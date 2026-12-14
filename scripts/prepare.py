@@ -42,7 +42,7 @@ campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
 special={
-    'w599647565':('library',6,35.6),'w604436540':('qiming',6,26.0),
+    'w599647565':('library',6,37.0),'w604436540':('qiming',6,26.0),
     'w604436541':('wing',5,21.5),'w604436542':('wing',5,21.5),'w604436543':('wing',5,21.5),
     'w604461376':('tower',11,37.6),'w604461377':('college',6,25.2),
     'w604461378':('qizhi',4,20.6),'r9454823':('shuiming',5,22.4),

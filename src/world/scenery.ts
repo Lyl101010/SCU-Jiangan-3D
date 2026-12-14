@@ -4,10 +4,11 @@ import { loadMap, loadData } from '../core/assets'
 import { conditions, Materials } from './materials'
 import { terrain } from './terrain'
 import { neighborhood, type Adjacent } from './neighbor'
-import { Planting, plantCell, type Plant, type Props } from './planting'
+import { hill,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, longBridge } from '../model/axial'
+import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
 import { market } from '../model/market'
 import { canteen } from '../model/commons'
@@ -20,6 +21,8 @@ import { publicPlaces } from '../model/landscape'
 import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
 import { Lake } from './water'
+import { shoreline } from '../model/shore'
+import { Grove } from './grove'
 import { Atmosphere,sunDir } from './atmosphere'
 import { Visitors } from './visitors'
 import { Motion } from './motion'
@@ -53,6 +56,7 @@ export class Scenery {
   readonly trees=new Map<string,Plant[]>()
   readonly blocks:Building[]=[]
   private details!:Planting
+  private grove!:Grove
   private mat!:Materials
   private atmosphere!:Atmosphere
   private water!:Lake
@@ -94,7 +98,9 @@ export class Scenery {
     const m=this.mat=new Materials(this.env,ground)
     this.motion=new Motion(m,sunDir)
     const stage=this.scene
-    this.details=new Planting(m,canopy,crowns)
+    this.grove=new Grove(m,plants,hill)
+    stage.add(this.grove.root)
+    this.details=new Planting(m,canopy,crowns,this.grove.region)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
     this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'))
     progress(49,'绘制明远湖与校园道路')
@@ -138,7 +144,10 @@ export class Scenery {
       else this.blocks.push(block)
     }
     stage.add(campusBlocks(this.blocks,m))
-    special('east',eastGateCenter,27,eastGate)
+    special('shore-library',[-177,55],112,(g,d)=>shoreline(g,this.data,d,'library'))
+    special('shore-island',[-296,174],106,(g,d)=>shoreline(g,this.data,d,'island'))
+    special('shore-canal',[-308,-6],288,(g,d)=>shoreline(g,this.data,d,'canal'))
+    special('east',eastGateCenter,47,(g,d)=>{eastGate(g,d);gateGarden(g,d)})
     special('long',[-313,232],233,longBridge)
     special('south',[28,416],67,(g,d)=>publicPlaces(g,this.data,d,'south'))
     special('youth',[-591,298],63,(g,d)=>publicPlaces(g,this.data,d,'youth'))
@@ -223,7 +232,7 @@ export class Scenery {
         tile.pending=controller
         loadData<Props>('tiles/'+k+'.json',controller.signal).then(p=>{
           if(controller.signal.aborted)return
-          const root=this.details.furniture(p,this.trees.get(k)||[])
+          const root=this.details.furniture(p)
           const selected=this.blocks.filter(b=>plantCell(b.center)===k)
           if(selected.length)root.add(facadeDetail(selected,this.mat))
           // Leave near-only fixtures out of the mirrored pass. The main
@@ -295,6 +304,7 @@ export class Scenery {
     this.lastProject.copy(camera.projectionMatrix)
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
+    this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
     this.renderer.info.reset()
     this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum)
@@ -306,9 +316,9 @@ export class Scenery {
     const info=this.renderer.info
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
       draws:info.render.calls,triangles:info.render.triangles,
-      geometry:info.memory.geometries,textures:info.memory.textures,
+      nearTrees:this.grove.count,geometry:info.memory.geometries,textures:info.memory.textures,
       fast:this.fast,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
-      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false)+Number(this.outside),
+      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false)+Number(this.outside)+Number(this.grove.pending),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

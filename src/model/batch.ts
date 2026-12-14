@@ -143,14 +143,15 @@ export class Batch implements Model {
     this.root.name=name
     for(const [key,g] of this.tris) {
       if(!g.indices.length)continue
-      if(key==='grass'){
+      const floor=key==='tile'?'paving':key==='grass'||key==='asphalt'?key:null
+      if(floor){
         for(let i=0;i<g.positions.length;i+=3){
           g.uvs[i/3*2]=g.positions[i];g.uvs[i/3*2+1]=g.positions[i+2]
         }
       }
       const geo=g.bake()
       if(key==='glass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
-      const material=key==='grass'?this.finish.floor('grass'):this.finish.use(key)
+      const material=floor?this.finish.floor(floor):this.finish.use(key)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
       put(mesh,this.root)

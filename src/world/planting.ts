@@ -19,11 +19,18 @@ varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
 uniform float clock, night, rain, clouds;
+uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
   float k=stem.w;
   float h=stem.z;
   vec3 base=vec3(stem.x,elevation,stem.y);
+  // Keep the whole tree in the reflected view below the lake.
+  vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
+  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<region.w){
+    gl_Position=vec4(-2.,-2.,-2.,1.);
+    return;
+  }
   // Determine the viewing angle about the centre of the crown. A nearby
   // pedestrian should never see the upper face hanging at eye level.
   vec3 offset=cameraPosition-base-vec3(0.,h*.53,0.);
@@ -64,10 +71,10 @@ void main(){
 }`
 export class Planting {
   private material:T.ShaderMaterial
-  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture){
+  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4}){
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
-      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,leafMap:{value:atlas},crownMap:{value:overhead}},
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,region,leafMap:{value:atlas},crownMap:{value:overhead}},
       fog:true,side:T.DoubleSide})
   }
   /** A spatial bucket fits the ground elevations. Frustum culling happens by bucket. */
@@ -104,18 +111,8 @@ export class Planting {
     for(const bucket of buckets.values())group.add(this.make(bucket))
     return group
   }
-  furniture(p:Props,plants:Plant[]) {
+  furniture(p:Props) {
     const b=new Batch(this.mat)
-    const rnd=seeded(plants.length+425)
-    for(const [x,z,h,sp] of plants) {
-      const base=hill(x,z)
-      b.cylinder([x,base+h*.193,z],h*.015,h*.386,0x725543,'wood',h*.0085,6)
-      // A branched skeleton stays in place as the foliage turns toward the eye.
-      if(sp!==2)for(let i=0;i<3;i++) {
-        const a=i*2.09+rnd()*.7
-        b.beam([x,base+h*.28,z],[x+Math.cos(a)*h*.173,base+h*(.53+rnd()*.14),z+Math.sin(a)*h*.173],h*.014,h*.014,0x574632,'metal')
-      }
-    }
     for(const [x,z,yaw] of p.lamps) {
       const {p}=frame([x,z],yaw)
       b.cylinder([x,2.95,z],.086,5.9,0x41494d,'metal',.06,7)

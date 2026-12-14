@@ -61,7 +61,8 @@ function follow(o:Location,p:Course,d:number,offset:number,personal=false) {
   o.z=p.z+(p.start+u)*p.s+(p.v+v)*p.c
   o.c=p.c*cos(angle)+p.s*sin(angle)
   o.s=p.s*cos(angle)-p.c*sin(angle)
-  o.turn=q===0?1/radius:0
+  const toApex=abs(mod(a,w+b)-w-b*.5)
+  o.turn=smooth(clamp((b*.5+1.26-toApex)/2.52))/radius
   o.distance=personal?d:d+offset*(theta+n*tau)
 }
 
@@ -82,8 +83,11 @@ function contains(r:Ring,x:number,z:number) {
 }
 class Paving {
   private bands:{l:number;r:number;top:number;bottom:number;rings:Ring[]}[]=[]
+  private crossings:Ring[]=[]
   constructor(data:Campus){
     for(const a of data.areas) {
+      if(a.layer==='path'&&a.plan[0].some(v=>abs(v[0]-bridgeX[0])<28&&abs(v[1]-bridgeX[1])<24))
+        this.crossings.push(a.plan[0])
       if(a.id!=='zigzag')continue
       let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity
       for(const [x,z] of a.plan[0]){
@@ -96,15 +100,20 @@ class Paving {
     if(bridge) {
       const u=(x-bridgeX[0])*bc-(z-bridgeX[1])*bs
       const v=abs((x-bridgeX[0])*bs+(z-bridgeX[1])*bc)
-      if(u<-381.4)return .104
+      if(u<-381.4){
+        const across=abs(v-8.5)
+        return abs(mod(u+381.4+1.56+1.605,3.21)-1.605)<1.24&&min(across,abs(across-3.21))<1.24?.107:.096
+      }
       if(u<-379)return .096+(u+381.4)*.035
       if(u<=0) {
         const pitch=379/118
         const along=mod(u+379,pitch)
         const across=abs(v-8.5)
+        if(abs(mod(u+379-.053+4*pitch,8*pitch)-4*pitch)<.042)return .197
         return abs(along-pitch*.5)<1.241&&min(across,abs(across-pitch))<1.241?.193:.18
       }
-      return u<2?.056:.074
+      for(let i=0;i<this.crossings.length;i++)if(contains(this.crossings[i],x,z))return .074
+      return .056
     }
     const dx=x-libraryX[0],dz=z-libraryX[1]
     const u=dx*lc-dz*ls,v=dx*ls+dz*lc-15.4
@@ -125,7 +134,7 @@ class Paving {
 enum Joint {
   Body,Head,LeftThigh,LeftCalf,LeftShoe,RightThigh,RightCalf,RightShoe,
   LeftUpper,LeftLower,LeftHand,RightUpper,RightLower,RightHand,
-  Cycle,Crank,Sunshade,Count
+  Cycle,Crank,Sunshade,Pelvis,RearWheel,FrontWheel,Count
 }
 enum Dye {
   Skin,Hair,Top,Trim,Jeans,Pack,Accent,Shoe,Sole,Metal,Rubber,Eye,Lip,Bike,Parasol,Count
@@ -187,17 +196,23 @@ class Tailor {
       this.xyz[i+2]=a[2]+x*dx.z+y*dy.z+z*dz.z
     }
   }
-  ring(radius:number,thick:number,c:Dye,n=26) {
+  ring(radius:number,thick:number,c:Dye,n=26,joint=Joint.Cycle,sides=5) {
     const base=this.joint.length
-    for(let i=0;i<n;i++)for(let j=0;j<5;j++) {
-      const t=i*tau/n,angle=tau*j/5,r=radius+thick*cos(angle)
-      this.vertex(Joint.Cycle,c,1,r*cos(t),r*sin(t),thick*sin(angle))
-      const a=base+5*i,b=base+5*((i+1)%n),k=(j+1)%5
+    for(let i=0;i<n;i++)for(let j=0;j<sides;j++) {
+      const t=i*tau/n,angle=tau*j/sides,r=radius+thick*cos(angle)
+      this.vertex(joint,c,1,r*cos(t),r*sin(t),thick*sin(angle))
+      const a=base+sides*i,b=base+sides*((i+1)%n),k=(j+1)%sides
       this.faces.push(a+j,b+j,b+k,a+j,b+k,a+k)
     }
   }
-  finish():Pattern {
+  finish(rider=false):Pattern {
     const pos=new Float32Array(this.xyz),index=new Uint16Array(this.faces)
+    // A seated rider's jacket folds up over the lap, keeping the waist clear.
+    for(let i=0;i<this.joint.length;i++)if(this.joint[i]===Joint.Body&&
+      (this.dye[i]===Dye.Top||this.dye[i]===Dye.Trim)){
+      const lift=.023+(rider?max(0,pos[3*i])*.54:0)
+      pos[3*i+1]+=lift*clamp((.14-pos[3*i+1])/.16)
+    }
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.BufferAttribute(pos,3))
     g.setIndex(new T.BufferAttribute(index,1))
@@ -249,7 +264,7 @@ function head(f:Tailor,style:Outfit) {
   if(h===4)f.oval(j,hair,-.067,.241,0,.069,.061,.066)
   if(!f.near)return
   // Small stylised features. No portrait textures.
-  f.loft(j,skin,[[.073,.107,.009,.014],[.084,.11,.015,.012],[.124,.104,.004,.006]],6,1.03)
+  f.loft(j,skin,[[.073,.106,.008,.014],[.083,.109,.011,.012],[.124,.104,.004,.006]],7,1.03)
   f.oval(j,Dye.Lip,.101,.053,0,.005,.0037,.017)
   for(const side of [-1,1]) {
     const z=.034*side
@@ -294,11 +309,13 @@ function torso(f:Tailor,style:Outfit) {
     if(style.bag) {
       const z=side*(width-.064)
       f.rod(j,Dye.Pack,[-.141,.366,z],[-.046,.498,z],.02)
-      f.rod(j,Dye.Pack,[-.046,.498,z],[.059,.473,z],.021)
-      f.rod(j,Dye.Pack,[.059,.473,z],[.111,.322,z*.91],.021)
-      f.rod(j,Dye.Pack,[.111,.322,z*.91],[.086,.176,z*1.1],.02)
-      f.rod(j,Dye.Pack,[.086,.176,z*1.1],[-.134,.072,side*.143],.018)
-      f.rod(j,metal,[.095,.261,z],[.102,.287,z*.95],.021,1,4)
+      f.rod(j,Dye.Pack,[-.046,.498,z],[.02,.51,z],.021)
+      f.rod(j,Dye.Pack,[.019,.51,z],[.095,.461,z*.89],.021)
+      f.rod(j,Dye.Pack,[.095,.463,z*.89],[.128,.322,z*.81],.021)
+      f.rod(j,Dye.Pack,[.128,.323,z*.81],[.102,.179,z*.92],.02)
+      f.rod(j,Dye.Pack,[.102,.181,z*.92],[.013,.121,side*(width-.006)],.019)
+      f.rod(j,Dye.Pack,[.013,.121,side*(width-.006)],[-.134,.109,side*.121],.018)
+      f.rod(j,metal,[.12,.26,z*.86],[.124,.283,z*.84],.022,1,4)
     }
     if(style.jacket) {
       f.rod(j,Dye.Trim,[.121,.003,side*.012],[.123,.194,side*.013],.006)
@@ -314,13 +331,15 @@ function torso(f:Tailor,style:Outfit) {
 const thigh=.446,calf=.433,shoulder=.31,forearm=.278
 function limbs(f:Tailor,style:Outfit,bike:boolean) {
   const n=f.near?9:f.mid?6:4
+  if(f.mid)f.loft(Joint.Pelvis,Dye.Jeans,[[-.126,-.012,.069,.097],[-.081,-.006,.097,.148],
+    [-.024,-.006,.096,.149],[.027,.003,.084,.129]],n)
   for(let i=0;i<2;i++) {
     const upper=Joint.LeftUpper+i*3,lower=upper+1,hand=upper+2
     const leg=Joint.LeftThigh+i*3,shin=leg+1,shoe=leg+2
     const c=Dye.Jeans,shirt=Dye.Top,sleeve=style.short?Dye.Skin:shirt
     f.loft(leg,c,f.mid?[
       [-thigh-.034,0,.063,.064],[-thigh+.034,.006,.068,.067],
-      [-.207,0,.089,.079],[-.068,-.009,.102,.084],[.061,-.008,.092,.079]
+      [-.207,0,.089,.077],[-.128,-.003,.081,.068],[-.071,-.003,.064,.049],[.009,0,.041,.038]
     ]:[[-thigh-.025,0,.062,.064],[.055,0,.099,.089]],n)
     f.loft(shin,c,f.mid?[
       [-calf+.023,0,.055,.054],[-calf+.061,-.006,.056,.057],
@@ -339,8 +358,12 @@ function limbs(f:Tailor,style:Outfit,bike:boolean) {
     } else f.loft(shoe,Dye.Shoe,[[-.078,.04,.139,.058],[.026,.003,.078,.055]],n)
     if(f.mid&&style.short) {
       f.loft(upper,Dye.Skin,[[-shoulder-.025,0,.044,.045],[-.103,0,.058,.051]],n)
-      f.loft(upper,shirt,[[-.198,.002,.069,.065],[-.047,.004,.073,.068],[.047,0,.049,.047]],n)
+      f.loft(upper,shirt,[[-.198,.002,.069,.065],[-.047,.004,.073,.068],
+        [.002,0,.066,.063],[.037,0,.05,.046],[.049,0,.023,.022]],n)
       if(f.near)f.loft(upper,Dye.Trim,[[-.207,.003,.069,.065],[-.191,.003,.07,.066]],n)
+    } else if(f.mid) {
+      f.loft(upper,shirt,[[-shoulder-.026,.003,.059,.055],[-.256,.003,.064,.058],
+        [-.068,0,.071,.066],[.001,0,.067,.064],[.036,0,.05,.048],[.051,0,.021,.022]],n)
     } else f.loft(upper,shirt,[[-shoulder-.026,.003,.061,.055],[.042,0,.072,.065]],n)
     const r=style.short?.032:.049
     f.loft(lower,sleeve,f.mid?[
@@ -348,8 +371,10 @@ function limbs(f:Tailor,style:Outfit,bike:boolean) {
     ]:[[-forearm,0,r,r],[.022,0,.054,.05]],n)
     if(f.near&&!style.short)f.loft(lower,Dye.Trim,[[-forearm+.003,0,.047,.046],[-forearm+.049,0,.052,.05]],n)
     if(f.mid) {
-      f.oval(hand,Dye.Skin,0,bike?-.008:-.041,0,.037,bike?.045:.068,.027)
-      if(f.near) f.oval(hand,Dye.Skin,.021,-.022,i===0?.025:-.025,.018,.029,.012)
+      if(bike)f.oval(hand,Dye.Skin,0,-.008,0,.037,.045,.027)
+      else f.loft(hand,Dye.Skin,[[-.119,.006,.019,.012],[-.102,.003,.033,.018],
+        [-.048,0,.039,.026],[-.016,0,.031,.027],[.018,0,.03,.026]],n)
+      if(f.near)f.oval(hand,Dye.Skin,.027,-.038,i===0?.017:-.017,.013,.035,.013)
     }
   }
 }
@@ -375,6 +400,7 @@ function bicycle(f:Tailor) {
     tube(rear,join,.018)
     tube(rear,bb,.026)
     tube(fork,front,.021)
+    for(const wheel of [Joint.RearWheel,Joint.FrontWheel])f.ring(.299,.032,ink,14,wheel,3)
     return
   }
   for(const d of [-1,1]) {
@@ -441,7 +467,7 @@ function pattern(style:Outfit,ride:boolean):Patterns {
     torso(f,style)
     limbs(f,style,ride)
     if(ride)bicycle(f)
-    return f.finish()
+    return f.finish(ride)
   }
   return [cut(0),cut(1),cut(2)]
 }
@@ -476,6 +502,47 @@ type Student={
   phase:number;stride:number;tempo:number;glance:number;shade:number
   color:Float32Array;patterns:Patterns;optional:boolean
 }
+
+/** Ease into each bicycle turn and recover speed on the straights.
+ * Integrate by distance, so pedalling, wheel rotation and travel never drift. */
+function position(at:Location,a:Student,t:number) {
+  const p=a.course
+  let d=a.lead+t*p.speed+(a.ride?1.21:.41)*sin(.231*t+a.tempo)
+  if(a.ride) {
+    const centre=mod(d,p.lap*.5)-p.length-PI*p.radius*.5
+    const radius=p.bridge?9:17
+    if(abs(centre)<radius*2) {
+      const k=centre/(radius*2)
+      d-=centre*(p.bridge?.498:.21)*(1-k*k)**3
+    }
+  }
+  follow(at,p,d,a.offset)
+}
+
+function bank(a:Student,at:Location) {
+  return -min(.115,at.turn*(a.course.bridge?.038:.089)*a.course.speed*a.course.speed)
+}
+
+/** Keep a whole number of strides per lap. Choose the nearest cadence that
+ * puts both crossings of the raised east edge midway between two footfalls.
+ * This avoids landing with just the heel or the toe on the upper surface. */
+function bridgeCadence(a:Student) {
+  const p=a.course,r=p.radius+a.offset
+  const lap=2*p.length+tau*r
+  const nominal=Math.round(lap/a.stride),eastSpan=2*(p.start+p.length)+PI*r
+  let best=Infinity,shift=0
+  for(let i=-19;i<=19;i++){
+    const stride=lap/(nominal+i)
+    const error=mod(eastSpan/stride+.25,.5)-.25
+    const cost=abs(error)+.003*abs(i)
+    if(cost>=best)continue
+    best=cost
+    shift=error*.5
+    a.stride=stride
+  }
+  a.phase=mod(.0195+p.start/a.stride-shift+(a.phase<.5?0:.5),1)
+}
+
 function visitors() {
   const people:Student[]=[],walk:Patterns[]=[],cycles:Patterns[]=[]
   const rand=seeded(170235705)
@@ -485,16 +552,17 @@ function visitors() {
   function add(p:Course,stations:number[],ride=false){
     for(let i=0;i<stations.length;i++) {
       const token=stations[i],pair=token<0,tee=rand()*tau,lead=p.length+abs(token)-p.lap*.5
-      const optional=ride?i%3===2:i%3===1
+      const optional=ride?i%3===2:i%3===1&&token!==-388
       for(let peer=0;peer<=(pair?1:0);peer++) {
         const style=ride?[0,2,3,5][cycleId%4]:Math.floor(rand()*looks.length)
         const scale=.931+.132*rand()
         const cache=ride?cycles:walk
         const shade=pair||ride?0:rand()
-        people.push({course:p,ride,offset:pair?(peer?.464:-.464):.64*(rand()-.5)*(ride?.46:1),
+        people.push({course:p,ride,offset:pair?(peer?.435:-.435):.64*(rand()-.5)*(ride?.12:1),
           lead:lead+(pair?(peer?.108:-.108):0),scale,
           phase:rand(),stride:(1.24+.129*rand())*scale,tempo:tee,glance:pair?(peer?-1:1):0,
-          shade,color:palette(rand,cycleId),patterns:cache[style]??=pattern(looks[style],ride),optional})
+          shade,color:palette(rand,ride&&!p.bridge?0:cycleId),
+          patterns:cache[style]??=pattern(looks[style],ride),optional})
         if(ride)cycleId++
       }
     }
@@ -512,6 +580,7 @@ function visitors() {
   add(court(6.65,1.21),[3,-16,28,40,-58,72,87,-103])
   add(court(10.11,3.08),[25],true)
   add(footway(bridgeX,bridgeAngle-PI/2,-35.9,15.6,-32.3,5.64,1.32),[2,18,-36,59,84,-108,130])
+  for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }
 
@@ -668,8 +737,13 @@ function shadowPatches(count:number) {
 }
 
 
-type Foot={x:number;y:number;z:number;tilt:number;yaw:number;lift:number;h:number;u:number;v:number}
-const foot=():Foot=>({x:0,y:0,z:0,tilt:0,yaw:0,lift:0,h:0,u:0,v:0})
+type Foot={x:number;y:number;z:number;tilt:number;yaw:number;lift:number;h:number;u:number;v:number;support:number}
+const foot=():Foot=>({x:0,y:0,z:0,tilt:0,yaw:0,lift:0,h:0,u:0,v:0,support:0})
+// Sample the actual sole at the matching geometric resolution. In particular,
+// one side of a shoe can be on a slightly raised strip of the plaza paving.
+const soles=[4,6,9].map((n,lod)=>Array.from({length:n},(_,i):Point=>[
+  (lod?.049:.04)+(lod?.125:.139)*cos(tau*i/n),(lod?.049:.058)*sin(tau*i/n)
+]))
 
 /** Lightweight animated extras for the pedestrian bridge and the library.
  * t is elapsed scene time in seconds. Playback can resume at any time without
@@ -688,6 +762,7 @@ export class Visitors {
   private readonly feet=[foot(),foot()]
   private readonly matrix=new T.Matrix4()
   private readonly turn=new T.Matrix4()
+  private readonly size=new T.Vector3()
   private readonly view=new T.Frustum()
   private readonly centre=new T.Sphere(new T.Vector3(),1.65)
   constructor(private m:Materials,data:Campus){
@@ -710,7 +785,7 @@ export class Visitors {
 
   /** During stance, adding (stride * -phase) cancels all motion of the root.
    * Sampling the same route again at the footfall also locks the shoe on bends. */
-  private footfall(a:Student,i:number,phase:number,ground:number) {
+  private footfall(a:Student,i:number,phase:number,lod:number) {
     const {at,step,paving}=this
     const k=i===0?-1:1,s=a.scale,f=this.feet[i]
     const p=mod(phase+i*.5,1)
@@ -722,10 +797,8 @@ export class Visitors {
       +.48*smooth(clamp((q-.16)/.65))
     const z=k*.088*s
     const u=step.x-z*step.s,v=step.z+z*step.c
-    const toe=.171*s,heel=.079*s,pb=a.course.bridge
+    const pb=a.course.bridge
     const h=paving.height(u,v,pb)
-    const top=paving.height(u+step.c*toe,v+step.s*toe,pb)
-    const back=paving.height(u-step.c*heel,v-step.s*heel,pb)
     const dx=u-at.x,dz=v-at.z
     f.x=(at.c*dx+at.s*dz)/s
     f.z=(at.c*dz-at.s*dx)/s
@@ -733,33 +806,64 @@ export class Visitors {
     f.u=u;f.v=v
     f.tilt=angle
     f.yaw=Math.atan2(at.c*step.s-at.s*step.c,at.c*step.c+at.s*step.s)+.058*k
-    f.lift=.103*lift*lift+.014*lift
-    f.y=(max(h,top-toe*sin(angle),back+heel*sin(angle))-ground)/s+.078*cos(angle)+f.lift
+    f.support=h
+    let rise=0
+    if(q>0) {
+      // Interpolate between successive planted soles. On a step down, the
+      // swing begins on the upper surface even after the foot clears its lip.
+      const start=at.distance+a.stride*(.2695-p)
+      follow(step,a.course,start,a.offset,true)
+      const h0=paving.height(step.x-z*step.s,step.z+z*step.c,pb)
+      follow(step,a.course,start+a.stride,a.offset,true)
+      const h1=paving.height(step.x-z*step.s,step.z+z*step.c,pb)
+      f.support=h0+(h1-h0)*smooth(q)
+      rise=abs(h1-h0)
+    }
+    f.lift=(.108+.72*rise)*lift*lift+.014*lift
+    const ca=cos(angle),sa=sin(angle),ct=cos(f.yaw),st=sin(f.yaw)
+    const c=at.c*ct-at.s*st,b=at.s*ct+at.c*st
+    const corners=soles[lod]
+    let contact=0
+    for(let j=0;j<corners.length;j++) {
+      const x=corners[j][0],side=corners[j][1]*s
+      const ahead=(ca*x+.078*sa)*s
+      const height=paving.height(u+c*ahead-b*side,v+b*ahead+c*side,pb)
+      contact=max(contact,height/s+.078*ca-x*sa)
+    }
+    f.y=q>0?max(contact,f.support/s+.078*ca+f.lift):contact
   }
 
   private walk(a:Student,t:number,shade:boolean,lod:number) {
-    const {pose,at,paving}=this
+    const {pose,at}=this
     const s=a.scale,phase=mod(at.distance/a.stride+a.phase,1),cycle=tau*phase
-    const ground=paving.height(at.x,at.z,a.course.bridge)
+    this.footfall(a,0,phase,lod)
+    this.footfall(a,1,phase,lod)
+    const balance=.5+.5*cos(cycle-.2695*tau)
+    let ground=this.feet[0].support*balance+this.feet[1].support*(1-balance)
+    if(a.course.bridge){
+      const u=(at.x-bridgeX[0])*bc-(at.z-bridgeX[1])*bs
+      if(abs(u)<.85)ground=min(ground,.056+.137*smooth(clamp((.197-u)/.884)))
+    }
     pose.reset(at,ground,s)
     const sway=-.017*sin(cycle),swing=cos(cycle)
     let pelvis=.886-.016*cos(2*cycle)
     for(let i=0;i<2;i++) {
-      this.footfall(a,i,phase,ground)
       const f=this.feet[i],k=i===0?-1:1
+      f.y-=ground/s
       // Limit extension even when stepping over the abutment's small drop.
-      const dx=f.x+k*.019*swing,dz=f.z-sway-.089*k
+      const dx=f.x+k*.014*swing,dz=f.z-sway-.089*k
       pelvis=min(pelvis,f.y+sqrt(max(.01,(thigh+calf-.002)**2-dx*dx-dz*dz)))
     }
     const tilt=-.048+.011*sin(2*cycle),yaw=.104*swing
     pose.place(Joint.Body,0,pelvis,sway,tilt,yaw)
+    pose.place(Joint.Pelvis,0,pelvis,sway,0,-.065*swing)
     const look=a.glance*(.126+.136*cos(.97*t+a.tempo))+.064*sin(.84*t+a.phase*11)
     pose.place(Joint.Head,.041,pelvis+.556,sway,.015*cos(2*cycle),look)
     if(shade)pose.place(Joint.Sunshade,.29,pelvis+.227,.19,.034)
     for(let i=0;i<2;i++) {
       const k=i===0?-1:1,f=this.feet[i]
       const leg=Joint.LeftThigh+i*3
-      pose.reach(leg,-k*.019*swing,pelvis,sway+k*.089,f.x,f.y,f.z,true)
+      pose.reach(leg,-k*.014*swing,pelvis,sway+k*.089,f.x,f.y,f.z,true)
       pose.place(leg+2,f.x,f.y,f.z,f.tilt,f.yaw)
       if(lod&&f.lift<.071)
         this.shadow(f.u+.036*at.c,f.v+.036*at.s,f.h,at.c,at.s,.405*s,.209*s)
@@ -782,20 +886,36 @@ export class Visitors {
   /** Height of the wheel contact tangent while passing the raised edge of
    * the deck. Before the hub clears the lip it still rolls on the upper edge. */
   private contact(x:number,z:number,bridge:boolean,r:number) {
-    const floor=this.paving.height(x,z,bridge)
-    if(!bridge)return floor
-    const u=(x-bridgeX[0])*bc-(z-bridgeX[1])*bs
-    return u>0&&u<r?max(floor,.18+sqrt(r*r-u*u)-r):floor
+    const {c,s}=this.at
+    let floor=this.paving.height(x,z,bridge)
+    if(bridge) {
+      const u=(x-bridgeX[0])*bc-(z-bridgeX[1])*bs
+      if(u>0&&u<r)floor=max(floor,.18+sqrt(r*r-u*u)-r)
+    }
+    for(let i=1;i<=6;i++) {
+      const a=r*sin(i*.082),rise=r*(1-cos(i*.082))
+      floor=max(floor,this.paving.height(x-a*c,z-a*s,bridge)-rise,
+        this.paving.height(x+a*c,z+a*s,bridge)-rise)
+    }
+    return floor
   }
 
   private ride(a:Student,t:number,lod:number) {
     const {at,pose}=this
     const s=a.scale,ax=axle*s,r=wheelR*s,bridge=a.course.bridge
-    const rear=this.contact(at.x-ax*at.c,at.z-ax*at.s,bridge,r)
-    const front=this.contact(at.x+ax*at.c,at.z+ax*at.s,bridge,r)
-    const pitch=Math.asin(clamp((front-rear)/(ax*2),-.31,.31))
-    const lean=-min(.229,at.turn*a.course.speed*a.course.speed*.061)
-    pose.reset(at,(front+rear)*.5,s,pitch,lean)
+    const lean=bank(a,at)
+    let pitch=0,rear=0,front=0
+    for(let i=0;i<2;i++) {
+      const reach=ax*cos(pitch)
+      rear=this.contact(at.x-reach*at.c,at.z-reach*at.s,bridge,r)
+      front=this.contact(at.x+reach*at.c,at.z+reach*at.s,bridge,r)
+      pitch=Math.asin(clamp((front-rear)/(ax*2*cos(lean)),-.31,.31))
+      if(abs(pitch)<.014)break
+    }
+    // Pitch around the line joining the hubs, not around an axle at road level.
+    const base=(front+rear)*.5+r*(1-cos(pitch))*cos(lean)
+    pose.reset(at,base,s,pitch,lean)
+    pose.root.setPosition(at.x+r*sin(pitch)*at.c,base,at.z+r*sin(pitch)*at.s)
     pose.place(Joint.Cycle,0,0,0)
     const crank=tau*a.phase-at.distance/(.925*s)
     pose.place(Joint.Crank,crankX,crankY,0,crank)
@@ -803,6 +923,7 @@ export class Visitors {
     const hip=.954+.007*cos(2*crank)
     const tilt=-.412+.025*cos(crank)
     pose.place(Joint.Body,-.148,hip,sway,tilt,.032*sin(crank))
+    pose.place(Joint.Pelvis,-.148,hip,sway,-.145)
     pose.place(Joint.Head,-.09-.55*sin(tilt),hip+.549*cos(tilt),sway,-.081,.088*sin(.63*t+a.phase))
     for(let i=0;i<2;i++) {
       const k=i===0?-1:1,leg=Joint.LeftThigh+i*3
@@ -814,14 +935,14 @@ export class Visitors {
       const arm=Joint.LeftUpper+i*3
       pose.reach(arm,-.148-.446*sin(tilt),hip+.446*cos(tilt),sway+.194*k,gripX,gripY,gripZ*k,false)
       pose.place(arm+2,gripX,gripY+.009,gripZ*k,-.73)
-      this.turn.makeRotationZ(-at.distance/r).scale(this.centre.center.set(s,s,s))
-      this.turn.setPosition(k*ax,r,0)
-      this.matrix.multiplyMatrices(pose.root,this.turn)
-      this.tyres.setMatrixAt(this.tyres.count++,this.matrix)
       if(lod) {
+        this.turn.makeRotationZ(-at.distance/r).scale(this.size.set(s,s,s))
+        this.turn.setPosition(k*ax,r,0)
+        this.matrix.multiplyMatrices(pose.root,this.turn)
+        this.tyres.setMatrixAt(this.tyres.count++,this.matrix)
         const wx=at.x+at.c*k*ax,wz=at.z+at.s*k*ax
         this.shadow(wx,wz,this.paving.height(wx,wz,bridge),at.c,at.s,.369*s,.127*s)
-      }
+      } else pose.place(Joint.RearWheel+i,k*axle,wheelR,0,-at.distance/r)
     }
   }
 
@@ -839,15 +960,14 @@ export class Visitors {
       const a=people[i]
       if((low||fast)&&a.optional)continue
       const p=a.course
-      const distance=a.lead+t*p.speed+(a.ride?1.21:.41)*sin(.231*t+a.tempo)
-      follow(at,p,distance,a.offset)
+      position(at,a,t)
       const dx=at.x-eye.x,dz=at.z-eye.z,dy=eye.y-1
       const d2=dx*dx+dy*dy+dz*dz
       if(d2>far*far||eye.y<2.5&&dx*dx+dz*dz<(a.ride?.93:.32))continue
       this.centre.center.set(at.x,1,at.z)
       if(!this.view.intersectsSphere(this.centre))continue
       let lod=d2<detail*detail?2:d2<middle*middle?1:0
-      const shade=a.shade>0&&a.shade<.12+.65*weather.rain.value
+      const shade=a.shade>0&&a.shade<.214+.56*weather.rain.value
       while(lod>0&&!figures.fits(a.patterns[lod],(people.length-i)*290))lod--
       if(!figures.fits(a.patterns[lod],shade?this.covers[lod].joint.length:0))continue
       if(a.ride)this.ride(a,t,lod)

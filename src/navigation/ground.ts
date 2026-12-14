@@ -2,7 +2,9 @@ import type { Campus, Point, Polygon } from '../core/types'
 import { inside } from '../core/geometry'
 import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
-import { librarySteps } from '../model/library'
+import { gateGardenBarriers } from '../model/gateGarden'
+import { librarySteps,libraryBed } from '../model/library'
+import { shoreHeight, shoreBarriers } from '../model/shore'
 import { marketBarriers } from '../model/market'
 import { courtBarriers } from '../model/courts'
 import { teachingBarriers } from '../model/wings'
@@ -38,7 +40,7 @@ function touches([x,z]:Point,shape:Polygon,padding=radius){
   return false
 }
 function level(x:number,z:number) {
-  let y=Math.max(librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0)
+  let y=Math.max(librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0,shoreHeight(x,z)??0)
   const onStairs=(basis:ReturnType<typeof frame>,a:number,b:number,inside:number,outside:number,run:number,rise:number)=>{
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
@@ -86,6 +88,9 @@ export class Ground {
     }
     insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')
     insert([[law.q(45.08,1.24),law.q(45.2,1.24),law.q(45.2,3.35),law.q(45.08,3.35)]],'building')
+    insert(libraryBed(),'building')
+    for(const shape of gateGardenBarriers())insert(shape,'building')
+    for(const shape of shoreBarriers(data))insert(shape,'building')
     for(const shape of teachingBarriers())insert(shape,'building')
     for(const shape of publicBarriers(data))insert(shape,'building')
     for(const shape of marketBarriers(data.buildings))insert(shape,'building')

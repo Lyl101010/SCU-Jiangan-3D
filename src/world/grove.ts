@@ -1,0 +1,243 @@
+import * as T from 'three'
+import { seeded } from '../core/geometry'
+import { loadData, loadMap } from '../core/assets'
+import type { Quality } from '../core/types'
+import type { Materials } from './materials'
+import type { Plant } from './planting'
+
+type TreeShape=[number[],number[]]
+const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0)
+const foliage=[0x63843a,0x52763c,0x406a45,0x88a44b,0x839c41,0x517745]
+const limit=96
+
+/** Decode a compact branch graph in units of 1/10000 tree heights. The
+ * taper and the lateral branches come from the very same tree as the
+ * distant card. Thin leaders have only three sides inside the canopy. */
+function barkGeometry(limbs:number[]){
+  const xyz:number[]=[],uv:number[]=[],idx:number[]=[],norm:number[]=[]
+  const a=new T.Vector3(),b=new T.Vector3(),axis=new T.Vector3()
+  const normal=new T.Vector3(),n=new T.Vector3()
+  for(let k=0;k<limbs.length;k+=8){
+    a.fromArray(limbs,k).multiplyScalar(.0001)
+    b.fromArray(limbs,k+3).multiplyScalar(.0001)
+    const r=limbs[k+6]*.0001,t=limbs[k+7]*.0001
+    axis.subVectors(b,a).normalize()
+    const sides=r>.009?9:r>.006?6:r>.004?4:3
+    const start=xyz.length/3
+    normal.crossVectors(axis,Math.abs(axis.y)<.88?up:right).normalize()
+    // The short overlap avoids cracks at branch joints.
+    a.addScaledVector(axis,-r*.55);b.addScaledVector(axis,t*.45)
+    for(let i=0;i<sides;i++){
+      n.copy(normal).applyAxisAngle(axis,i*Math.PI*2/sides)
+      xyz.push(a.x+n.x*r,a.y+n.y*r,a.z+n.z*r,b.x+n.x*t,b.y+n.y*t,b.z+n.z*t)
+      uv.push(i/sides,0,i/sides,1)
+      norm.push(n.x,n.y,n.z,n.x,n.y,n.z)
+      const l=start+i*2,j=start+((i+1)%sides)*2
+      idx.push(l,j,j+1,l,j+1,l+1)
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  g.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setIndex(idx)
+  return g
+}
+
+function sprays(clusters:number[],species:number){
+  const xyz:number[]=[],uv:number[]=[],idx:number[]=[],rgb:number[]=[]
+  const centre=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),pos=new T.Vector3()
+  const rnd=seeded(2578+species),color=new T.Color(foliage[species])
+  function fan(cell:number,spin:number,pitch:number,w:number,h:number,hang=0){
+    const origin=xyz.length/3
+    u.set(Math.cos(spin),0,Math.sin(spin))
+    v.set(Math.sin(spin)*Math.sin(pitch),Math.cos(pitch),-Math.cos(spin)*Math.sin(pitch))
+    // Occlusion by higher shoots on this branch. The light direction on
+    // the rotating instance is evaluated separately in the vertex shader.
+    const radial=Math.sqrt(centre.x**2+centre.z**2)
+    const exposed=Math.min(1,radial*2.9+.52*centre.y)
+    const tint=(.61+.65*rnd())*(.36+.63*exposed)
+    for(let j=0;j<4;j++){
+      const a=Number(j===1||j===2),b=Number(j>=2)
+      pos.copy(centre).addScaledVector(u,(a-.5)*w).addScaledVector(v,(b-.5-hang)*h)
+      xyz.push(pos.x,pos.y,pos.z)
+      uv.push((cell%4+.012+.976*a)/4,(1-Math.floor(cell/4)+.012+.976*b)/2)
+      const lum=(.77+b*.42)*tint
+      rgb.push(color.r*lum,color.g*lum,color.b*lum)
+    }
+    idx.push(origin,origin+1,origin+2,origin,origin+2,origin+3)
+  }
+  for(let k=0;k<clusters.length;k+=4){
+    centre.fromArray(clusters,k).multiplyScalar(.0001)
+    const size=clusters[k+3]*.0001,spin=rnd()*Math.PI*2
+    const cell=species===2?3:Math.floor(rnd()*3)
+    fan(cell,spin,rnd()*1.19-1.04,size*3.6,size*3.05)
+    fan(cell,spin+1.4+rnd()*.5,rnd()*.81+.52,size*3.8,size*3.3)
+    if(species===3){
+      for(let j=0;j<4;j++){
+        const span=Math.min(centre.y-.054,.247+.33*rnd())
+        fan(4+j%2,spin+j*2.4,rnd()*.13-.06,.087+.093*rnd(),span,.45)
+      }
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  g.setIndex(idx)
+  return g
+}
+
+const vs=`
+#include <fog_pars_vertex>
+varying vec2 vImage;
+varying vec3 vLight;
+varying vec3 coord;
+uniform float clock,night,rain,clouds;
+void main(){
+  vec3 origin=instanceMatrix[3].xyz;
+  vec3 relative=mat3(instanceMatrix)*position;
+  vec3 local=origin+relative;
+  vec3 toSun=normalize(vec3(1.03,1.,.21));
+  #ifdef LEAF
+    float swing=sin(clock*1.39+origin.x*1.71+origin.z+relative.y*.73);
+    local.x+=(.052+.08*rain)*swing*position.y*position.y;
+    local.z+=.025*sin(relative.x+relative.z+clock*2.3)*position.y;
+    vec3 norm=normalize(relative-vec3(0.,length(instanceMatrix[1].xyz)*.59,0.));
+    float direct=smoothstep(-.59,.87,dot(norm,toSun));
+    float cap=clamp(position.y,0.,1.);
+    vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
+    vLight=color*mix(fill,vec3(.744),clouds)*(.36+cap*cap*.92);
+  #else
+    float direct=max(0.,dot(normalize(mat3(instanceMatrix)*normal),toSun));
+    vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
+    // Pale lower trunks are visible in the university gate panorama.
+    if(distance(origin.xz,vec2(531.,-324.))<51. && relative.y<1.32)
+      vLight=vec3(.29,.314,.337)+direct*vec3(.535,.50,.41)*(1.-clouds*.75);
+  #endif
+  vLight*=instanceColor*mix(vec3(1.),vec3(.072,.118,.222),night);
+  coord=relative;
+  vImage=uv;
+  vec4 mvPosition=viewMatrix*vec4(local,1.);
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+}`
+const fs=`
+#include <fog_pars_fragment>
+uniform sampler2D atlas;
+varying vec2 vImage;
+varying vec3 vLight;
+varying vec3 coord;
+void main(){
+  #ifdef LEAF
+    vec4 texel=texture2D(atlas,vImage);
+    if(texel.a<.49) discard;
+    vec3 base=vLight*(.22+1.56*texel.rgb);
+  #else
+    vec2 cell=vec2(coord.x+coord.z*.66,coord.y);
+    vec2 rough=texture2D(atlas,cell*vec2(.21,.026)).rg;
+    float lichen=texture2D(atlas,cell*.041).r;
+    vec3 base=vLight*(.53+rough.r*.41+rough.g*.32+lichen*.35);
+    base*=.68+.32*smoothstep(0.,.63,coord.y);
+  #endif
+  gl_FragColor=vec4(base,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`
+
+type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number}
+export class Grove {
+  readonly root=new T.Group()
+  readonly region={value:new T.Vector4(0,0,0,0)}
+  private readonly items:Specimen[]=[]
+  private meshes:T.InstancedMesh[][]=[]
+  private state:'waiting'|'loading'|'ready'|'failed'='waiting'
+  private lastLevel:Quality|undefined
+  get pending(){return this.state==='loading'}
+  get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
+  constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number){
+    this.root.name='近处枝叶'
+    this.root.visible=false
+  }
+  private async prepare(changed:()=>void){
+    try{
+      this.state='loading'
+      const [forms,texture]=await Promise.all([loadData<TreeShape[]>('boughs.json'),loadMap('sprays.webp',true)])
+      texture.anisotropy=2
+      const material=(leaf:boolean)=>new T.ShaderMaterial({
+        fog:true,vertexColors:leaf,side:leaf?T.DoubleSide:T.FrontSide,defines:leaf?{LEAF:1}:{},
+        vertexShader:vs,fragmentShader:fs,uniforms:{
+          ...T.UniformsUtils.clone(T.UniformsLib.fog),...this.mat.env,atlas:{value:leaf?texture:this.mat.noise}
+        }
+      })
+      const bark=material(false),leaf=material(true)
+      for(const [k,[limbs,tips]] of forms.entries()){
+        const meshes=[
+          new T.InstancedMesh(barkGeometry(limbs),bark,limit),
+          new T.InstancedMesh(sprays(tips,k),leaf,limit)
+        ]
+        for(const m of meshes){
+          m.count=0;m.layers.set(1)
+          m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+          this.root.add(m)
+        }
+        this.meshes.push(meshes)
+      }
+      const rand=seeded(1701)
+      for(const p of this.plants){
+        const [x,z]=p,s=.81+rand()*.43
+        this.items.push({p,height:this.hill(x,z),angle:rand()*6.2832,
+          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0})
+      }
+      this.state='ready'
+      changed()
+    }catch{
+      this.state='failed'
+      window.dispatchEvent(new Event('tileerror'))
+    }
+  }
+  /** The card shader and CPU use a common clipping sphere. It is moved
+   * only after walking 1.6 m, and never during a mirrored pass. */
+  tick(cam:T.PerspectiveCamera,level:Quality,fast:boolean,changed:()=>void){
+    const {x,y,z}=cam.position,c=this.region.value
+    const radius=level==='low'?19:level==='medium'?35:56
+    if(fast||y>radius+14){
+      this.root.visible=false;c.w=0
+      return
+    }
+    if(this.state==='waiting')void this.prepare(changed)
+    if(this.state!=='ready')return
+    if(c.w>0&&this.lastLevel===level&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6)return
+    this.lastLevel=level
+    this.root.visible=true
+    const near:Specimen[]=[]
+    for(const item of this.items){
+      const [a,b,h]=item.p
+      const sq=(a-x)**2+(item.height+h*.47-y)**2+(b-z)**2
+      if(sq<radius*radius){item.distance=sq;near.push(item)}
+    }
+    near.sort((a,b)=>a.distance-b.distance)
+    const max=level==='low'?24:level==='medium'?55:limit
+    const clip=near.length>max?(near[max].distance+near[max-1].distance)*.5:radius*radius
+    c.set(x,y,z,clip)
+    const transform=new T.Matrix4(),scale=new T.Vector3()
+    for(const parts of this.meshes)for(const m of parts)m.count=0
+    for(const tree of near){
+      if(tree.distance>=clip)break
+      const [a,b,h,k]=tree.p
+      transform.makeRotationY(tree.angle).scale(scale.setScalar(h)).setPosition(a,tree.height,b)
+      for(const m of this.meshes[k]){
+        m.setMatrixAt(m.count,transform)
+        m.setColorAt(m.count++,tree.shade)
+      }
+    }
+    for(const parts of this.meshes)for(const m of parts){
+      m.visible=!!m.count
+      if(!m.count)continue
+      m.instanceMatrix.needsUpdate=true
+      m.instanceColor!.needsUpdate=true
+      m.computeBoundingSphere()
+    }
+  }
+}

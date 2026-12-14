@@ -1,4 +1,4 @@
-import type { Building, Point, Ring, Vec } from '../core/types'
+import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 
 const sill=1.5, halfWidth=43.575, stairRun=3.6
@@ -11,6 +11,12 @@ function entranceFrame(left: Point, right: Point) {
 }
 // Use the current OSM datum before the first model tile is streamed in.
 let entrance=entranceFrame([-138.86,118.54],[-76.14,57.91])
+const planter: Ring=[[-42.6,6.09],[-26.4,6.09],[-26.4,9.01],[-42.6,9.01]]
+
+/** The planter stands in front of the steps, clear of the principal approach. */
+export function libraryBed(): Polygon {
+  return [planter.map(([u,v])=>entrance.q(u,v))]
+}
 
 /** A continuous ramp under the nine steps keeps walking free of camera jumps. */
 export function librarySteps(x:number, z:number): number {
@@ -60,6 +66,14 @@ export function library(m: Model, b: Building, detail: boolean) {
       const a = p(x,base,z), c = p(u,h,v), d = p(u,base,v), e = p(x,h,z)
       if (first) m.quad(d,a,e,c,0x7193a6,'darkGlass')
       else m.quad(a,d,c,e,0x7193a6,'darkGlass')
+      if (detail && major) {
+        m.beam(a,e,.118,.118,0x30444f,'metal')
+        m.beam(d,c,.11,.11,0x374e59,'metal')
+        for (let j=0;j<=10;j++) {
+          const y=sill+2.375*j
+          if (base<y && y<h) m.beam(p(x,y,z),p(u,y,v),.083,.067,mullion,'metal')
+        }
+      }
     }
     edge(start, true)
     edge(end, false)
@@ -104,7 +118,8 @@ export function library(m: Model, b: Building, detail: boolean) {
       // The warm glazing is broken up by cool spandrels and fine metal rails.
       for (let row = 0; row <= 5; row++) {
         const y = sill + 4.75 * row
-        band(y - .61,y + .39,.021,0x718fa1,'darkGlass')
+        if (front && major) band(y-.31,y+.34,.021,0x809fb0,'darkGlass')
+        else band(y-.61,y+.39,.021,0x718fa1,'darkGlass')
         band(y + .35,y + .44,.042,mullion,'metal')
         band(y + 2.36,y + 2.43,.038,mullion,'metal')
         if (major) band(y + 3.99,y + 4.08,.04,0x526777,'metal')
@@ -117,15 +132,18 @@ export function library(m: Model, b: Building, detail: boolean) {
         m.quad(surfacePoint(a,base,.056),surfacePoint(c,base,.056),
           surfacePoint(c,top + (high-top)*c,.056),surfacePoint(a,top + (high-top)*a,.056),
           mullion,'metal')
-        if (major && (i*5 + j) % 6 === 1 && length / count > 1.05) {
+        const vent=front && base>9 && [2,4,10].includes(i)
+        if (major && ((i*5+j)%6===1 || vent) && length/count>1.05) {
           // A few outward-tilted top-hung vents visible from the plaza.
           const e = (j + 1) / count
-          const y = 12.0 + (i % 3) * 4.75
+          const y = vent ? 11.81:12.0 + (i % 3) * 4.75
           if (y <= base || y + 1.5 > Math.min(top,high)) continue
           m.quad(surfacePoint(a,y,.3),surfacePoint(e,y,.3),surfacePoint(e,y+1.43,.07),
             surfacePoint(a,y+1.43,.07),0x7198ae,'glass')
           m.quad(surfacePoint(a,y,.07),surfacePoint(e,y,.07),surfacePoint(e,y,.3),
             surfacePoint(a,y,.3),mullion,'metal')
+          m.beam(surfacePoint(a,y,.3),surfacePoint(e,y,.3),.063,.08,mullion,'metal')
+          m.beam(surfacePoint(e,y,.3),surfacePoint(e,y+1.43,.07),.073,.055,mullion,'metal')
         }
       }
       m.beam(p(x,top,z),p(X,high,Z),.13,.12,mullion,'metal')
@@ -133,10 +151,12 @@ export function library(m: Model, b: Building, detail: boolean) {
   }
 
   // The upper block recedes by about 19 m from the line of the low podium.
-  const core: Ring = [[-35.8,-19.3],[26.15,-19.3],[26.15,-56.2],[23.2,-66],
+  const core: Ring = [[-35.8,-20.9],[-34.48,-19.3],[26.15,-19.3],[26.15,-56.2],[23.2,-66],
     [16.6,-72.1],[6.9,-78.8],[-10.2,-80.4],[-29.75,-73.8],[-35.8,-68.4]]
   slab(core,0,25.7,stone)
-  slab(core,25.7,.09,0x746c65,'roof')
+  // Seat the roof just inside the parapet rather than duplicating the
+  // entire top face of the stone core.
+  slab(core.map(([x,z])=>[x*.9993,z*.9993-.035]),25.674,.116,0x746c65,'roof')
   if (detail) {
     for (let i = 0; i < core.length; i++) {
       const [x,z] = core[i], [u,v] = core[(i+1) % core.length]
@@ -145,20 +165,21 @@ export function library(m: Model, b: Building, detail: boolean) {
   }
 
   // Two successive waves flank the taller, recessed central atrium.
-  box(-5.25,26.64,-26.9,19.62,2.75,14.74,pale)
-  box(-22.71,26.05,-21,25.81,1.26,3.82,stone)
-  curtain(sample(detail ? 6 : 2, t => [-14.95+19.15*t, -18.96+.7*Math.sin(Math.PI*t),
-    27.29 + 1.78*t,-14.95+19.15*t,-19.63]), 7.45,0xa8c2d0,true,true)
+  box(-6.07,26.72,-26.9,18.69,2.64,14.74,pale)
+  box(-21.71,26.39,-21.08,25.42,1.73,3.82,stone)
+  curtain(sample(detail ? 7 : 3, t => [-15.42+18.68*t, -18.97+.69*Math.sin(Math.PI*t),
+    28.16 + 1.53*t-.36*Math.sin(2*Math.PI*t),-15.42+18.68*t,-19.63]), 7.45,0xa8c2d0,true,true)
   for (const side of [-1,1]) {
-    const [x0,x1] = side < 0 ? [-31.65,-6.37] : [.05,22.9]
-    curtain(sample(detail ? 10 : 5, t => {
+    const [x0,x1] = side < 0 ? [-29.82,-6.24] : [-.27,22.9]
+    curtain(sample(detail ? 16 : 6, t => {
       const x = x0 + t*(x1-x0)
       const theta = (side < 0 ? t : 1-t)*Math.PI*2
-      const z = -16.37 - 1.23*Math.sin(theta+.22) - .28*Math.cos(theta)
-      return [x,z,24.12-.41*(side<0 ? t : 1-t),x,-19.47]
-    }), 8.58, side < 0 ? glass : 0x9abed2,true,true)
+      const z = -16.18 - 1.43*Math.sin(theta+.12) - .24*Math.cos(theta)
+      const top = side < 0 ? 24.68-.97*t : 23.77+.39*t
+      return [x,z,top,x,-19.47]
+    }), side<0 ? 9.42:8.68, side < 0 ? glass : 0x9abed2,true,true)
   }
-  box(-33.78,16.1,-19.29,4.23,19.2,.45,stone)
+  box(-32.13,16.42,-19.29,4.58,19.68,.45,stone)
   box(24.56,16.1,-19.29,3.1,19.2,.45,stone)
 
   // Northeast return. The lower projecting box sits in front of a grid of flat windows.
@@ -191,24 +212,26 @@ export function library(m: Model, b: Building, detail: boolean) {
   box(-33.8,13.01,-59.9,4.22,25.99,4.92,stone)
   curtain([[-36.3,-61.3,24.8,-35.84,-61.3],[-36.3,-58.4,24.8,-35.84,-58.4]],1.8,glass,false)
   curtain([[-37.08,-56.3,23.13,-35.63,-56.3],[-37.08,-33.2,20.15,-35.63,-33.2]],1.56,0x9abcce,true,true)
-  curtain(sample(detail ? 6 : 3,t => {
-    const z=-30.95+8.51*t
-    return [-36.02-1.38*Math.sin(Math.PI*t),z,24.73,-35.65,z]
-  }),3.74,0x7fa6c0,false)
+  // A projecting half-round bay catches the light beyond the southwest
+  // stone jamb. Its wider arc is entirely above the low side terrace.
+  curtain(sample(detail ? 11 : 5,t => {
+    const angle=Math.PI*t, z=-25.535-6.105*Math.cos(angle), sweep=1.21*t**5
+    return [-35.96-3.71*Math.sin(angle)+sweep,z,25.26,-35.55+sweep,z]
+  }),6.62,0x7194aa,false)
   if (detail) {
-    box(-35.84,12.6,-20.17,.24,21.8,1.22,0x6e8c99,'darkGlass')
+    box(-34.62,15.94,-19.33,.13,18.66,.19,0x364751,'metal')
     box(-35.9,12.75,-32,.33,22,1.85,0x91afbd,'lit')
     for (let i=1;i<5;i++) box(-36.09,1.5+i*4.75,-32,.1,.93,1.86,stone)
   }
 
   // The rooftop ring seen in the university's aerial view sits on short posts.
   // A glazed strip runs across its open centre, perpendicular to the entrance axis.
-  const cx=-4.1, cz=-49.8
+  const cx=-4.52, cz=-46.86, rimDepth=17.64, peak=37, shoulder=34.16
   const rim=(angle:number, h:number, inset=0) =>
-    p(cx+(20.6-inset)*Math.sin(angle),h,cz+(15.7-inset)*Math.cos(angle))
-  const steps = detail ? 18 : 9
+    p(cx+(20.6-inset)*Math.sin(angle),h,cz+(rimDepth-inset)*Math.cos(angle))
+  const steps = detail ? 22 : 10
   for (const dir of [-1,1]) {
-    const capHeight = (t: number) => 28.55 + (dir>0 ? 7.05 : 4.08)*Math.max(0,1-(3.73*t)**1.32)
+    const capHeight = (t: number) => 28.55 + ((dir>0 ? peak:shoulder)-28.55)*Math.max(0,1-(3.07*t)**1.39)
     for (let i=0;i<steps;i++) {
       const a = i/steps, c = (i+1)/steps
       const A = a*dir*Math.PI, C = c*dir*Math.PI, high = capHeight(a), low = capHeight(c)
@@ -218,14 +241,18 @@ export function library(m: Model, b: Building, detail: boolean) {
       if (i>0 || dir>0) m.cylinder(rim(A,26.47,.24),.23,1.44,coping,'stone',.21,6)
       if (detail) {
         m.quad(rim(C,27.14,.46),rim(A,27.14,.46),rim(A,high,.46),rim(C,low,.46),stone,'stone')
-        m.beam(one,from,.055,.055,0xa18e75,'metal')
+        if (i>0 || dir>0) m.beam(one,from,.055,.055,0xa18e75,'metal')
         m.beam(from,to,.15,.12,0xab997d,'metal')
-        if (i===0 && dir>0) m.quad(rim(A,32.63,.46),rim(A,32.63),one,rim(A,high,.46),stone,'stone')
+        for (const y of [30.27,32.58,34.89]) {
+          if (y>=low-.08) continue
+          m.beam(rim(A,y,-.02),rim(C,y,-.02),.04,.052,0x998770,'metal')
+        }
+        if (i===0 && dir>0) m.quad(rim(A,shoulder,.46),rim(A,shoulder),one,rim(A,high,.46),stone,'stone')
       }
     }
   }
   m.cylinder(rim(Math.PI,26.47,.24),.23,1.44,coping,'stone',.21,6)
-  m.cylinder(p(cx,36.84,cz+15.49),.062,2.89,trim,'metal',.031,8)
+  m.cylinder(p(cx,peak+1.24,cz+rimDepth-.21),.062,2.89,mullion,'metal',.031,8)
   box(cx,26.2,cz,22.55,1.24,9.15,0x455a63,'metal')
   box(cx,26.84,cz,22.08,.18,8.72,0x577d95,'glass')
   for (const side of [-1,1]) {
@@ -248,68 +275,241 @@ export function library(m: Model, b: Building, detail: boolean) {
     return [x,riserFront(x)-setback]
   })
   slab([...arc(stairRun),[halfWidth,-20.18],[-halfWidth,-20.18]],.012,sill-.012,granite)
-  const risers = detail ? 9 : 3
+  const risers = 9
   for (let i=0;i<risers;i++) {
     const h = sill*(i+1)/risers, front = stairRun*i/risers
     slab([...arc(front),...arc(front+stairRun/risers).reverse()],0,h,
       i%2 ? 0xa29486 : 0xb6a896,'paving')
     if (detail) slab([...arc(front-.025),...arc(front+.075).reverse()],h-.057,.065,0xc8bdae,'paving')
   }
-  box(-30.78,3.64,-13.02,26.72,4.28,12.85,0x597585,'darkGlass')
+  // The entrance is clad in staggered courses of granite. A dark
+  // continuous backing closes the joints even at a grazing viewing angle.
+  // Each end of a course follows the local parapet height, so the upper
+  // joints fall gently toward the inset middle of the facade.
+  const courses = (line:Ring, y:number, top:number | number[], rows:number,
+                   lift:Point, hue:number, soldier=-1) => {
+    let distance=0
+    for (let i=1;i<line.length;i++) {
+      const [x,z]=line[i-1], [u,v]=line[i], span=Math.hypot(u-x,v-z)
+      const a=typeof top==='number' ? top:top[i-1], b=typeof top==='number' ? top:top[i]
+      const pos=(t:number,h:number,d:number) =>
+        p(x+(u-x)*t+d*lift[0],h,z+(v-z)*t+d*lift[1])
+      m.quad(pos(0,y,0),pos(1,y,0),pos(1,b,0),pos(0,a,0),
+        detail ? 0x695f55:hue,detail ? 'plaster':'stone')
+      if (!detail) continue
+      for (let j=0;j<rows;j++) {
+        const pitch=j===soldier ? 1.02:2.08, shift=(j%2)*pitch*.5
+        const seam=.016, gap=.014
+        const from=Math.floor((distance+shift)/pitch)
+        for (let k=from;k*pitch<distance+span+shift;k++) {
+          const t=Math.max(0,(k*pitch-shift-distance+gap)/span)
+          const r=Math.min(1,((k+1)*pitch-shift-distance-gap)/span)
+          if ((r-t)*span<.018) continue
+          const lower=(s:number)=>y+(a-y+(b-a)*s)*j/rows+seam
+          const upper=(s:number)=>y+(a-y+(b-a)*s)*(j+1)/rows-seam
+          const tone=((k*13+j*7)%13-6)*0x010101
+          m.quad(pos(t,lower(t),.028),pos(r,lower(r),.028),
+            pos(r,upper(r),.028),pos(t,upper(t),.028),hue+tone,'plaster')
+        }
+      }
+      distance+=span
+    }
+  }
+  const fascia=0xada092, pearl=0xb6a99a, soffit=6.64, crown=11.13
+  const brow:Ring=[[-19.5,-.42],[-17.09,-.33],[-14.76,-.4],[-11.44,-.7],[-8.62,-1.03],
+    [-6.32,-1.36],[-3.56,-1.67],[0,-1.86],[3.56,-1.67],[6.32,-1.24],
+    [8.62,-.94],[10.24,-.91],[11.89,-1.19],[13.02,-2.16]]
+  const crest=[11.42,11.44,11.34,11.07,10.79,10.54,10.31,10.19,10.23,10.35,10.49,10.55,10.53,10.38]
+  const faceLift:Point=[0,1]
+  courses(brow,soffit,crest,4,faceLift,pearl)
+  courses(brow.slice(0,6),sill,soffit,6,faceLift,fascia,5)
+  // Curved returns shade the glass without filling the mouth of the portal.
+  const jamb: Ring=[[6.48,-5.22],[6.55,-3.44],[6.82,-2.06],[7.31,-1.13],[8.62,-.16]]
+  courses([[-6.32,-1.36],[-6.32,-5.22]],sill,soffit,6,[1,0],0x756961)
+  courses(jamb,sill,soffit,6,[-.89,.46],0x6b5e57)
+  courses([[-19.5,-6.8],[-19.5,-.42]],sill,soffit,6,[-1,0],0x8d8278,5)
+  slab([...brow,[13.02,-6.82],[-19.5,-6.82]],soffit-.105,.105,0x50483f,'metal')
+  for (let i=1;i<brow.length;i++) {
+    const [x,z]=brow[i-1], [u,v]=brow[i]
+    m.quad(p(x,crest[i-1],z),p(u,crest[i],v),p(u,crown,-6.82),p(x,crown,-6.82),coping,'roof')
+    if (detail) {
+      m.beam(p(x,crest[i-1],z),p(u,crest[i],v),.104,.078,coping,'metal')
+      if (i>4 && i<=11) m.beam(p(x,soffit-.047,z+.08),p(u,soffit-.047,v+.08),.18,.16,0xc7bca9,'metal')
+    }
+  }
+  m.quad(p(13.02,soffit,-2.16),p(13.02,soffit,-6.82),
+    p(13.02,crown,-6.82),p(13.02,crest[13],-2.16),granite,'stone')
+  if (detail) m.sign('图书馆',p(.072,8.402,-1.57),7.18,2.06,yaw,0x725438,'serif')
+  m.sign('图书馆',p(0,8.48,-1.53),7.18,2.06,yaw,0xffd77a,'serif')
+
+  // Left colonnade, return glazing and the skylight behind the curved brow.
+  box(-30.78,3.64,-13.02,26.72,4.28,12.85,0x4e6976,'darkGlass')
   box(-31.09,6.18,-11.61,27.2,1.09,15.85,coping)
+  box(-3.23,8.84,-12.96,32.36,4.58,12.28,0x776a5d,'roof')
+  box(-3.05,crown+.045,-12.82,23.9,.12,12.19,0x6592a7,'glass')
+  const canopy: Ring=[[-19.5,-19.24],[-19.5,-6.82],[-19.5,-.42]]
+  for (let i=1;i<canopy.length;i++) {
+    const [,a]=canopy[i-1], [,b]=canopy[i], h=i===2 ? crest[0]:crown
+    m.quad(p(-19.5,soffit,a),p(-19.5,soffit,b),p(-19.5,h,b),p(-19.5,crown,a),0x4c6571,'darkGlass')
+    if (detail) {
+      for (const y of [6.76,8.18,9.62,11.06]) {
+        m.beam(p(-19.56,y,a),p(-19.56,y,b),.074,.071,0x445461,'metal')
+      }
+      const count=i===1 ? 7:4
+      for (let j=0;j<=count;j++) {
+        if (i===2 && j===0) continue
+        const v=a+(b-a)*j/count
+        m.beam(p(-19.56,soffit,v),p(-19.56,crown+(h-crown)*j/count,v),.1,.088,mullion,'metal')
+      }
+    }
+  }
+  // The glazed cover falls away toward the colonnade. Its diagonal front
+  // edge meets the roof of the terrace just behind the stone parapet.
+  const cover = (t:number,v:number):Vec => {
+    const front=-3.98+3.46*t
+    return p(-23.93+4.32*t,7.48+(3.88-.21*v)*t,front+(-13.71-front)*v)
+  }
+  const nose = (t:number,s:number) =>
+    p(-23.93+4.32*t,6.78+s*(.7+3.88*t),-3.98+3.46*t)
+  m.quad(nose(0,0),nose(1,0),nose(1,1),nose(0,1),0x5c7280,'darkGlass')
+  m.quad(cover(0,0),cover(1,0),cover(1,1),cover(0,1),0x628496,'glass')
+  m.quad(cover(0,1),p(-23.93,6.78,-13.71),nose(0,0),cover(0,0),0x475962,'darkGlass')
+  m.quad(nose(0,0),p(-23.93,6.78,-13.71),p(-19.61,6.78,-13.71),nose(1,0),0x504b45,'metal')
+  if (detail) {
+    for (const t of [0,.33,.66,1]) {
+      m.beam(nose(t,0),nose(t,1),.085,.086,mullion,'metal')
+      m.beam(cover(t,0),cover(t,1),.091,.092,trim,'metal')
+    }
+    for (const v of [0,.2,.4,.6,.8,1]) m.beam(cover(0,v),cover(1,v),.082,.096,mullion,'metal')
+    for (const s of [0,.43,.74]) m.beam(nose(0,s),nose(1,s),.078,.086,mullion,'metal')
+    box(-23.96,7.1,-8.84,.101,.13,9.81,trim,'metal')
+  }
+  // The set-back glazed doors remain darker than the exposed reading rooms.
+  const door=-5.19, lintel=4.19, frameColor=0xb6ada0
+  box(.08,4.08,-6.06,12.82,5.16,1.69,0x26363c,'lit')
+  box(.08,lintel,door+.09,12.76,.18,.26,frameColor,'metal')
+  box(.08,1.54,door+.07,12.79,.08,.27,0x908677,'metal')
+  box(.08,6.47,door+.067,12.8,.14,.19,0x716a60,'metal')
+  for (let j=0;j<=8;j++) {
+    const x=-6.24+j*1.58
+    if (!detail && j%2) continue
+    box(x,j%2 ? 2.87:4.03,door+.032,.089,j%2 ? 2.66:4.98,.126,frameColor,'metal')
+  }
+  // The right-hand stone wing has its own roofline. A deep niche separates
+  // the straight wall with four lights from the second bowed return.
   box(12.25,3.68,-14.1,60.74,4.38,11.2,granite)
   box(12.08,6.2,-13.83,61.45,1.1,11.87,roof,'roof')
-  box(-13.26,6.48,-9.8,11.46,9.96,18.36,granite)
-  box(10.28,6.48,-9.8,5.5,9.96,18.36,granite)
-  box(0,9.39,-9.8,15.06,4.14,18.36,granite)
-  box(0,7.3,-1.75,15.1,.12,2.51,trim,'metal')
-  box(-3.05,11.52,-12.82,23.9,.21,12.19,0x6592a7,'glass')
-  if (detail) {
-    for (let i=0;i<=16;i++) box(-15+i*1.49,11.65,-12.82,.092,.118,12.23,mullion,'metal')
-    for (let i=0;i<=6;i++) box(-3.06,11.65,-18.86+i*2.02,23.91,.118,.094,mullion,'metal')
-  }
-  box(0,4.41,-6.03,15.04,5.85,5.63,0x496371,'darkGlass')
-  box(0,3.08,-3.14,11.78,3.16,.21,0x63909b,'lit')
-  box(0,4.7,-3.03,12.7,.23,.35,0xc4bbb0,'metal')
-  m.sign('图书馆',p(0,9.25,-.505),7.56,1.98,yaw,0xf5cf7d,'serif')
-  box(14.89,4.95,-5.47,14.64,6.9,10.98,0xaba093)
-  box(26.71,6.82,-4.22,14.66,2.42,6.35,granite)
-  box(22.63,3.54,-4.42,2.23,4.15,1.15,0x393c3e,'darkGlass')
-  const wall: Ring = [[23,-1.29],[26.1,-1.62],[29.22,-1.8],[32.8,-1.44],
-    [36.05,-.67],[39.18,-.21],[43.24,-.2],[43.24,-18.77],[23,-18.77]]
-  slab(wall,1.5,6.51,0xa69b8c)
+  courses([[8.62,-.16],[23.03,-.16]],sill,7.99,7,faceLift,pearl,5)
+  courses([[23.03,-.16],[23.03,-3.84]],sill,7.99,7,[1,0],0x998c80,5)
+  courses([[8.62,-.94],[8.62,-.16]],soffit,7.99,1,[-1,0],0xb0a69a)
+  box(15.825,7.905,-4.995,14.39,.17,9.61,0xa39b8d,'roof')
+  box(17.98,7.25,-9.73,10.09,1.31,.133,granite)
+  box(24.08,3.57,-4.49,2.27,4.16,1.32,0x292c2e,'darkGlass')
+  box(24.28,6.78,-4.83,2.53,2.42,6.5,granite)
+  const wall:Ring=[[25.51,-1.59],[28.41,-1.86],[31.16,-1.71],[33.67,-1.23],
+    [36.05,-.67],[39.18,-.21],[43.24,-.2]]
+  courses(wall,sill,8.01,7,faceLift,0xafa497,6)
+  courses([[25.51,-3.86],[25.51,-1.59]],sill,8.01,7,[-1,0],0x82766c,6)
+  slab([...wall.map(([x,z]):Point=>[x,z-.025]),[43.23,-18.77],[25.52,-18.77]],7.88,.13,0xa29686,'roof')
+  box(43.14,4.72,-9.49,.2,6.45,18.56,granite)
+  box(34.36,7.26,-18.66,17.51,1.34,.19,granite)
+  box(25.605,7.25,-11.33,.183,1.32,14.82,granite)
+  box(-44.04,.753,-9.52,1.16,1.494,17.18,granite)
 
+  // The high bed in front of the west terrace shares a tree with the
+  // campus planting layer. Keep the adjacent plaza and the stair arc free.
+  slab(planter,.04,.68,0x796658)
+  const soil:Ring=planter.map(([x,z])=>[x< -35 ? x+.23:x-.23,z<7 ? z+.23:z-.23])
+  m.prism([planter,soil].map(line=>line.map(([x,z])=>q(x,z))),.72,.115,0xaf9882,'stone')
+  slab(soil,.71,.163,0x675442,'plaster')
+  box(-34.5,.963,7.55,15.51,.214,2.28,0x526a38,'plaster')
   if (!detail) return
-  // Door transom, handles, wall sconces and the open-side handrail.
-  for(let i=-4;i<=4;i++) box(i*1.46,3.14,-2.98,.088,3.26,.14,0xcfcac2,'metal')
-  for(let i=-3;i<=3;i+=2) {
-    for(const side of [-.16,.16]) box(i*1.46+side,2.69,-2.93,.052,.84,.07,0xe1cb98,'metal')
-    box(i*1.46,2.94,-2.93,2.8,.044,.055,0xd0b986,'metal')
+  for (let i=0;i<17;i++) {
+    const x=-41.81+.914*i
+    for (const z of [6.91,8.16]) {
+      const h=.26+.046*Math.sin(i*5.2+z)
+      const tint=(i+z<16 ? 0x6d803a:0x61723d)+(i%4)*0x030301
+      m.cylinder(p(x,1.019,z),.577,h,tint,'plaster',.46,7)
+    }
+    if (i%5!==3) m.cylinder(p(x+.12,1.186,8.24),.356,.145,i%3 ? 0xa94f38:0x964331,'plaster',.28,6)
   }
-  for(let i=-2;i<=2;i++) {
-    box(i*2.2,6.06,-3.17,.087,2.62,.16,trim,'metal')
-    box(i*2.2,7.25,-1.42,.62,.076,.31,0xffdf99,'lit')
+  for (const y of [.265,.486]) box(-34.5,y,9.022,16.21,.024,.024,0x55493f,'metal')
+  for (let i=0;i<=16;i++) box(-15+i*1.49,crown+.14,-12.82,.092,.118,12.23,mullion,'metal')
+  for (let i=0;i<=6;i++) box(-3.06,crown+.14,-18.86+i*2.02,23.91,.118,.094,mullion,'metal')
+
+  // Four pairs of entrance leaves with a common transom and safety stripe.
+  for (let j=0;j<8;j++) {
+    const x=-6.24+1.58*j
+    for (const [a,b] of [[1.585,4.088],[4.28,6.395]]) {
+      if (a>2 && j%2) continue
+      const color=a<2 ? [0x263e42,0x25434d,0x29464a,0x20393d][j%4]:j===2?0x52666c:0x3b5259
+      const end=x+(a<2 ? 1.536:3.116)
+      m.quad(p(x+.044,a,door),p(end,a,door),p(end,b,door),p(x+.044,b,door),color,'lit')
+    }
+    box(x+.79,2.82,door+.033,1.49,.067,.018,0xab4335,'metal')
+    box(x+.79,1.625,door+.034,1.49,.092,.033,0x908f8a,'metal')
+    const u=x+(j%2 ? .16:1.42)
+    box(u,2.65,door+.162,.043,.73,.061,0xe4cf9d,'metal')
+    for (const y of [2.32,2.98]) box(u,y,door+.109,.064,.061,.148,0xbeb197,'metal')
   }
+  // Narrow recessed expansion joints and returns finish the stone corners.
+  for (const [x,z,h] of [[-19.494,-.396,11.4],[-6.297,-1.354,6.55],[8.643,-.127,7.92],
+    [23.044,-.148,7.99],[25.503,-1.58,7.98],[43.22,-.183,7.96]]) {
+    m.beam(p(x,sill,z),p(x,h,z),.069,.067,0x63584e,'metal')
+  }
+  for (const x of [-6.135,6.295]) {
+    box(x,4.028,-4.93,.18,5.056,.43,0x3c3b35,'metal')
+    box(x,4.045,-4.709,.123,4.955,.039,0x918778,'metal')
+  }
+  box(.08,lintel+.02,-4.94,12.61,.091,.095,0xd5c8b5,'metal')
+  box(.08,6.402,-4.954,12.55,.112,.16,0x4f4a43,'metal')
+  for (let i=0;i<=5;i++) {
+    const x=-5.6+2.24*i
+    box(x,6.505,-3.414,.065,.069,2.86,0x5c534a,'metal')
+  }
+  box(.1,1.513,-4.35,8.28,.026,1.26,0x913a38,'plaster')
+  for (let i=-2;i<=2;i++) {
+    box(i*2.24,6.496,-3.41,.53,.036,.24,0xffdfa3,'lit')
+    box(i*2.24,6.521,-3.41,.67,.031,.33,0x6e6556,'metal')
+  }
+  // Two free-standing notice boards stay in the recess beyond the walkable
+  // landing. Graphic bars suggest the notices without inventing written text.
+  for (const x of [-1.35,3.68]) {
+    box(x,1.555,-3.56,.95,.11,.46,0x606467,'metal')
+    box(x,2.41,-3.56,.092,1.72,.085,0x747878,'metal')
+    box(x,3.08,-3.56,.92,1.64,.115,0x545c61,'metal')
+    box(x,3.08,-3.489,.846,1.56,.032,0xe4e0d4,'plaster')
+    box(x,3.735,-3.46,.855,.25,.046,0xb73b31,'metal')
+    for (const y of [3.36,3.23,3.1]) box(x-.056,y,-3.46,.561,.046,.03,0x8c9795,'metal')
+    box(x,2.727,-3.465,.749,.41,.027,0x73969b,'metal')
+  }
+  for (let i=0;i<4;i++) {
+    const x=10.22+3.68*i
+    box(x,6.64,-.067,.45,1.24,.145,0x62594c,'metal')
+    box(x,6.67,.04,.243,.979,.128,0xf3e7ce,'lit')
+    for (const h of [6.125,7.21]) box(x,h,.042,.34,.098,.176,0x716858,'metal')
+  }
+  // Glazing bars and a continuous open balustrade on the southwest terrace.
   box(-30.96,6.72,-11.49,26.74,.075,14.86,0x958b83,'roof')
   box(-30.96,6.87,-3.82,27.29,.37,.27,coping)
   box(-44.52,6.87,-11.46,.28,.36,15.47,coping)
-  for(let x=-41.9;x<-19;x+=1.72) box(x,3.58,-6.51,.071,4.19,.122,trim,'metal')
-  box(-31.35,4.31,-6.53,23.92,.09,.126,trim,'metal')
-  box(-31.35,5.58,-6.53,23.92,.11,.126,trim,'metal')
-  for(let i=0;i<10;i++) box(-44.39,2.06,-2.43-i*1.5,.094,1.13,.092,trim,'metal')
-  for(let i=0;i<4;i++) box(-44.39,1.84+i*.26,-8.94,.1,.058,15.15,0xb9c4c0,'metal')
-  // A low terrace supports the side railing at the angled end of the podium.
-  box(-44.04,.753,-9.52,1.16,1.494,17.18,granite)
-  for (let i=0;i<4;i++) {
-    const x=9.17+3.65*i
-    box(x,6.85,.14,.41,1.12,.24,0x554e44,'metal')
-    box(x,6.86,.294,.23,.99,.105,0xefe7d9,'lit')
-  }
-  for(let i=0;i<5;i++) {
+  for (let x=-41.9;x<-19;x+=1.72) box(x,3.58,-6.51,.071,4.19,.122,trim,'metal')
+  for (const y of [4.31,5.58]) box(-31.35,y,-6.53,23.92,.094,.126,trim,'metal')
+  for (let i=0;i<5;i++) {
     const x=-42.5+5.58*i
     m.cylinder(p(x,3.57,-4.66),.25,4.14,coping,'stone',.25,10)
     box(x,3.55,-6.55,.1,4.13,.24,trim,'metal')
   }
-  for(let i=0;i<16;i++) box(-43+i*1.54,2.06,-1.4,.093,1.15,.11,trim,'metal')
-  for(let j=0;j<4;j++) box(-31.4,1.84+.26*j,-1.4,23.32,.055,.11,0xb9c4c0,'metal')
+  const rail = (a:Point,c:Point,n:number,skipStart=false) => {
+    for (let i=skipStart ? 1:0;i<=n;i++) {
+      const x=a[0]+(c[0]-a[0])*i/n, z=a[1]+(c[1]-a[1])*i/n
+      box(x,2.07,z,.075,1.14,.075,trim,'metal')
+    }
+    for (let j=0;j<5;j++) {
+      const y=1.7+.236*j, w=j===4 ? .092:.041
+      m.beam(p(a[0],y,a[1]),p(c[0],y,c[1]),w,w,0xb9c4c0,'metal')
+    }
+  }
+  rail([-44.39,-16.16],[-44.39,-1.4],10)
+  rail([-44.39,-1.4],[-19.74,-1.4],16,true)
 }
