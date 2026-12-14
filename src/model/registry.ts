@@ -1,4 +1,7 @@
 import type { Building } from '../core/types'
+import { isResearch } from './research'
+import { isWorkshop } from './workshops'
+import { isEastResidence } from './eastResidences'
 import { isSouthLiving } from './southLiving'
 import { isWenxiang } from './wenxiang'
 import { isServiceBlock } from './services'
@@ -9,6 +12,10 @@ import { isSouthBlock } from './south'
  * inventory. A building footprint must belong to exactly one family. */
 export function family(b:Building){
   if(/^w59958911[4567]$/.test(b.id))return 'market'
+  if(isResearch(b))return 'research'
+  if(isWorkshop(b))return 'workshops'
+  if(b.id==='e-art-center')return 'arts-center'
+  if(isEastResidence(b))return 'east-residences'
   if(isSouthLiving(b))return 'south-living'
   if(isWenxiang(b))return 'wenxiang'
   if(isServiceBlock(b))return b.kind==='tennis'?'tennis':'clinic'

@@ -25,6 +25,10 @@ import { colleges } from '../model/colleges'
 import { Lake } from './water'
 import { Fountain } from './waterside'
 import { Streetlights } from './lights'
+import { research } from '../model/research'
+import { workshop } from '../model/workshops'
+import { artsCenter } from '../model/artsCenter'
+import { eastResidence } from '../model/eastResidences'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
 import { serviceBlock } from '../model/services'
@@ -148,6 +152,10 @@ export class Scenery {
         (g,d)=>blocks.forEach(b=>southBlock(g,b,d)))
     }
     const singles={
+      'research':[59,research],
+      'workshops':[57,workshop],
+      'arts-center':[78,artsCenter],
+      'east-residences':[73,eastResidence],
       'south-living':[63,southLiving],wenxiang:[64,wenxiang],tennis:[62,serviceBlock],clinic:[64,serviceBlock],
       hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],
       qiming:[100,qiming],mingyuan:[27,mingyuan],arena:[72,arena],aquatic:[62,aquatic],

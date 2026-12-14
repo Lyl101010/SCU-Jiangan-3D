@@ -123,14 +123,21 @@ export class Batch implements Model {
   }
   sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0) {
     const canvas=document.createElement('canvas')
-    canvas.width=Math.min(1536,Math.ceil(width/height*132));canvas.height=144
+    // One texture per sign, including vertical inscriptions and bilingual labels.
+    const lines=text.split('\n')
+    canvas.height=Math.min(1536,144*lines.length)
+    canvas.width=Math.max(1,Math.min(1536,Math.ceil(width/height*canvas.height*11/12)))
+    const step=canvas.height/lines.length
     const ctx=canvas.getContext('2d')!
     ctx.fillStyle='#'+new T.Color(color).getHexString()
     ctx.textAlign='center';ctx.textBaseline='middle'
-    ctx.font='bold 115px '+(family==='serif'?'"Noto Serif CJK SC","Songti SC","STSong",serif':family)
-    const chars=Array.from(text)
-    const unit=canvas.width/chars.length
-    for(const [i,s] of chars.entries())ctx.fillText(s,(i+.5)*unit,75,unit*.99)
+    ctx.font='bold '+Math.round(step*115/144)+'px '+(family==='serif'?'"Noto Serif CJK SC","Songti SC","STSong",serif':family)
+    for(const [row,line] of lines.entries()){
+      const chars=Array.from(line)
+      if(!chars.length)continue
+      const unit=canvas.width/chars.length
+      for(const [i,s] of chars.entries())ctx.fillText(s,(i+.5)*unit,(row+75/144)*step,unit*.99)
+    }
     const tex=new T.CanvasTexture(canvas)
     tex.anisotropy=8;tex.colorSpace=T.SRGBColorSpace
     const mat=new T.MeshBasicMaterial({map:tex,alphaTest:.31,side:T.FrontSide,polygonOffset:true,polygonOffsetUnits:-3})

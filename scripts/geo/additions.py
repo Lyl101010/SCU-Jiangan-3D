@@ -81,7 +81,7 @@ review = {
     'de4d839b': ('nw-b', 1, ''),
     'f65a92ec': ('nw-c', 3, ''),
     'b49584d2': ('east-services', 2, '东园学生服务中心'),
-    '25faa470': ('nw-research', 9, '多学科交叉研究创新大楼'),
+    '25faa470': ('nw-research', 10, '多学科交叉研究创新大楼'),
     'eb78c545': ('engineering', 2, '卓越工程师教学训练中心'),
     'f4f7d775': ('nw-hall', 1, ''),
     'a29ad359': ('nw-annex', 2, ''),
@@ -102,6 +102,10 @@ for f in ov['features']:
         # Simplify a narrow notch and a small sliver in the northern parapet.
         footprint = af.translate(footprint.simplify(2.4, preserve_topology=True), yoff=-2.5)
     label = {'name': name} if name else {}
+    if key == 'nw-research':
+        label.update(minFloors=10, roofEstimate=46.2)
+    if key == 'engineering':
+        label.update(designRidge=15.0)
     kind = 'shop' if key in {'east-services', 'west-services', 'west-a', 'west-b'} else 'lab'
     add(key, 'building', footprint, 'Overture+S2+SCU', 'inferred',
         gersId=f['id'], floors=floors, floorSource='estimated', kind=kind, **label)
@@ -111,7 +115,7 @@ for f in ov['features']:
 # The two occupied wings have separate opening notices. Model them separately.
 building('pitt-n', quad(889, 101, 70, 47, 35, 15, -39), 6,
          kind='college', name='匹兹堡学院大楼北楼', source='S2+SCUPI+OSM')
-building('pitt-s', quad(944, 165, 77, 51, 41, 17, -39), 6,
+building('pitt-s', quad(938.34, 158, 77, 69, 41, 17, -39), 6,
          kind='college', name='匹兹堡学院大楼南楼', source='S2+SCUPI+OSM')
 # The blue roof south of the white forecourt casts a shadow in winter.
 building('south-canteen', rect(937, 293, 58, 34, -32), 3,
@@ -139,7 +143,9 @@ road('south-loop', [(792, 269), (795, 305), (819, 364), (921, 334),
                     (966, 318), (1010, 289), (1041, 258)], 'service')
 road('south-east', [(941, 408), (973, 389), (1033, 340), (1103, 285)], 'pedestrian')
 road('south-court', [(795, 305), (801, 292), (806, 272), (833, 243), (866, 225)])
-road('south-front', [(836, 204), (872, 172.6), (901, 144), (940, 112)], 'pedestrian')
+road('south-front', [(836, 204), (872, 172.6), (877.25, 154.66),
+                     (882.99, 147.44), (934.28, 105.9)],
+     'pedestrian', source='S2+SCUPI+OSM')
 plaza('south-forecourt', rect(869, 185, 43, 31, -39))
 add('south-terrace', 'plaza', rect(919.5, 265, 60, 30, -32).difference(
     base['w1007530147'].buffer(.6, join_style='mitre')),
@@ -149,10 +155,18 @@ add('south-court-sport', 'sport', rect(1071, 341, 63, 29, -38),
 
 # East gate and independent college site. Three recorded buildings already
 # correspond to the college's published total. Do not fill the phase-II fields.
-building('art-center', quad(576, -245, 80, 59, 35, 24, -37), 5,
-         kind='college', name='多学科交叉融合平台及艺术教育中心')
-plaza('art-apron', rect(576, -245, 98, 79, -37))
-road('art-lane', [(576.62, -315.8), (632, -243), (562, -190)])
+# University plan and oblique roof imagery show attached wings and a
+# central volume, with a projecting hall on the east side.
+arts = at(Polygon([(-36, -30), (46, -30), (46, -13), (69, -13), (69, 18),
+                   (46, 18), (46, 42), (40, 46), (-21, 43), (-21, -18),
+                   (-36, -18)]), 576, -245, -37)
+building('art-center', arts, 14, kind='college', roofEstimate=56.0, name='多学科交叉融合平台及艺术教育中心')
+plaza('art-apron', at(Polygon([(-40, -45), (51, -45), (51, -18), (73, -18),
+                              (73, 23), (51, 23), (51, 51), (-25, 51),
+                              (-25, -11), (-40, -11)]), 576, -245, -37))
+road('art-lane', [(576.62, -315.8), (608.02, -325.47), (659.97, -258.19),
+                  (660.21, -239.59), (583.54, -181.82), (562, -190)])
+road('art-west', [(562, -190), (509.24, -260.48)])
 road('art-walk', [(562, -190), (584, -155), (548, -129), (529.86, -52.23)])
 add('east-basketball', 'sport', rect(587, -104, 61, 31, -37),
     'SCU+S2', 'estimated', leisure='pitch', sport='basketball')

@@ -146,10 +146,7 @@ function westOne(m:Model,b:Building,detail:boolean) {
   const f=bay(m,center,yaw)
   rotunda(m,detail,center,yaw)
   const sign=elevation(m,r[15],r[16])
-  for(const [j,s] of Array.from('西园一餐厅').entries()){
-    const y=11.74-j*1.654
-    m.sign(s,sign.p(3.07,y,.073),1.76,1.84,sign.yaw,0xb77d1c,script)
-  }
+  m.sign('西\n园\n一\n餐\n厅',sign.p(3.07,11.74-2*1.654,.073),1.76,1.654*5,sign.yaw,0xb77d1c,script)
   for(const y of [1.18,3.54,6.03,8.56,10.98]){
     sign.box(5.29,y,.041,.47,1.85,.13,blue,'glass')
     if(detail)sign.box(5.29,y,.118,.058,1.88,.07,dark)

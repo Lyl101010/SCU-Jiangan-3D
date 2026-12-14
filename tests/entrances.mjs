@@ -1,0 +1,34 @@
+/** Click actual, displayed triangles at the new entrances. These shots use
+ * the public URL camera presets and require neither hooks nor a profile build. */
+import {strict as assert} from 'node:assert'
+import {open,entry} from './browser.mjs'
+
+const {browser,page,errors}=await open({width:1024,height:668})
+const [name='doors',quality='low']=process.argv.slice(2)
+const cases=[
+  ['southBack',512,466,'e-south-canteen'],
+  ['southSteps',496,393,'e-south-canteen'],
+  ['researchEntry',507,375,'e-nw-research'],
+  ['artsDoor',506,393,'e-art-center'],
+  ['eastPorch',530,363,'w573626727'],
+  ['engineering',512,374,'e-engineering']
+]
+try{
+  for(const [view,x,y,expected] of cases){
+    await page.goto(entry+'?shot='+view+'&quality='+quality,{waitUntil:'domcontentloaded',timeout:80000})
+    await page.waitForSelector('body[data-ready=campus]',{timeout:80000})
+    await page.waitForSelector('#loader',{state:'hidden',timeout:80000})
+    await page.waitForFunction(()=>{const m=window.__metrics();return !m.fast&&!m.flight&&!m.loading&&m.frames>=2})
+    const before=await page.evaluate(()=>window.__metrics())
+    if(view==='southBack')assert.ok(before.camera[1]<-1.4,'sunken plaza lost its camera height')
+    assert.ok(!before.place)
+    await page.screenshot({path:'artifacts/'+name+'-'+view+'.png',timeout:62000})
+    assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[x,y]),'map')
+    await page.mouse.click(x,y)
+    const after=await page.evaluate(()=>window.__metrics())
+    assert.equal(after.place,expected,view+' selected '+after.place)
+    await page.waitForSelector('#info:not([hidden])')
+    console.log('PASS',view,before.camera.map(x=>x.toFixed(2)).join(','),expected)
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}

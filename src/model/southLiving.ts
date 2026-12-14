@@ -270,15 +270,161 @@ function rim():Segment[]{
     [-half,-end,-half,end],[half,-end,half,end],[-half,end,half,end]]
 }
 
+// The orientation points from the tree towards the sitter's knees. The six
+// tree centres match landscape.py. Only low planting fits under the lamps on
+// the two side walls of the lower court. All dimensions here are estimates.
+const seat=.46
+function bed(u:number,v:number,facing:number,lower=false){
+  const angle=yaw+facing*Math.PI/2
+  return {...frame(sunken.q(u,v),angle),angle,y:lower?floor:lip,
+    a:lower?2.55:1.81,b:lower?.36:.93,lower}
+}
+const beds=sides.flatMap(s=>[
+  bed(s*22.5,-11,-s),bed(s*22.5,.6,-s),bed(s*9.5,-15.5,0),
+  bed(s*12.93,-1.16,-s,true)
+])
+
 /** Full campus building polygons are handled by Ground itself. */
 export function southLivingBarriers(buildings:Building[]):Polygon[]{
   if(!buildings.some(b=>b.id===dining))return []
   const bars=rim()
   for(const side of sides)bars.push([side*stair,-end,side*stair,foot])
-  return bars.map(([x0,z0,x1,z1]):Polygon=>{
+  const shapes=bars.map(([x0,z0,x1,z1]):Polygon=>{
     const a=x0-.122,b=x1+.122,c=z0-.122,d=z1+.122
     return [[sunken.q(a,c),sunken.q(b,c),sunken.q(b,d),sunken.q(a,d)]]
   })
+  for(const {q,a,b} of beds)
+    shapes.push([[q(-a,-b),q(a,-b),q(a,b+seat),q(-a,b+seat)]])
+  return shapes
+}
+
+/** Flush bands like the grey, pale and red stone at Youth Square. The joints
+ * are cut in-plane. No part of the upper inlay spans the hole in the terrain. */
+function courses(m:Model,detail:boolean){
+  const {p}=sunken
+  const sand=0xe3d7bc,slate=0x686968,rose=0xb9806d,ash=0x948c84
+  const at=(y:number)=>(x0:number,x1:number,z0:number,z1:number,c:number)=>{
+    const a=Math.min(x0,x1),b=Math.max(x0,x1)
+    m.quad(p(a,y,z1),p(b,y,z1),p(b,y,z0),p(a,y,z0),c,'tile')
+  }
+  const upper=at(lip+.005),lower=at(floor+.014)
+  // Follow the rim on three sides. Turn the fourth band outwards along
+  // the entrance instead of drawing a stripe across the top step.
+  const surround=(i:number,j:number,tint:number)=>{
+    upper(-half-j,half+j,end+i,end+j,tint)
+    for(const s of sides){
+      upper(s*(half+i),s*(half+j),-end-i,end+i,tint)
+      upper(s*(stair+j),s*(half+j),-end-j,-end-i,tint)
+      upper(s*(stair+i),s*(stair+j),-20.46,-end-i,tint)
+    }
+  }
+  surround(.10,.27,slate)
+  surround(.27,.53,sand)
+  surround(.53,1.06,rose)
+  surround(1.06,1.23,sand)
+  // Dusty red approach and light transverse joints, with a different
+  // stone at the stair lip. Leave the full width of the landing clear.
+  const shades=[0xbc9583,0xc39b88,0xbf9382]
+  for(let i=0;i<4;i++){
+    const v=-20.46+3.45*i
+    upper(-stair-.1,stair+.1,v,v+.109,sand)
+    upper(-stair-.1,stair+.1,v+.109,v+3.45,shades[i%3])
+  }
+  upper(-stair-.1,stair+.1,-6.66,-6.47,slate)
+  upper(-stair-.1,stair+.1,-6.47,-end-.01,sand)
+  // The north-east corner of the plaza is clipped by the college parcel.
+  // Keep both rows of trees and their bands in the uninterrupted part.
+  for(const s of sides){
+    for(const [a,b,c] of [[20.45,20.68,sand],[20.68,23.77,0xb28d7d],[23.77,24,sand]]){
+      for(const v of [-11,.6])upper(s*a,s*b,v-2.55,v+2.55,c)
+    }
+    upper(s*6.95,s*12.05,-16.95,-16.72,sand)
+    upper(s*6.95,s*12.05,-16.72,-13.63,0xb28d7d)
+    upper(s*6.95,s*12.05,-13.63,-13.4,sand)
+    // The lines below finish short of the five glass storefronts.
+    lower(s*4.26,s*4.51,-5.74,1.85,slate)
+    lower(s*4.51,s*4.76,-5.74,1.85,sand)
+    lower(s*4.76,s*11.14,1.49,1.65,ash)
+    lower(s*4.76,s*11.14,1.65,1.85,sand)
+    lower(s*11.14,s*11.36,-5.74,4.86,sand)
+    lower(s*11.36,s*13.41,-5.74,4.86,0x96857b)
+  }
+  lower(-13.41,13.41,4.86,5.02,slate)
+  lower(-13.41,13.41,5.02,5.81,0xab8f82)
+  // A grated channel at the foot of the last flight. The small ribs
+  // and the intervening slots share a single plane, even at close range.
+  const count=detail?58:1
+  for(let k=0;k<count;k++){
+    const x=-3.98+k*7.96/count,t=x+7.96/count
+    lower(x,detail?t-.025:t,foot+.18,foot+.39,0x535855)
+    if(detail)lower(t-.025,t,foot+.18,foot+.39,0xa4a29c)
+  }
+}
+
+/** Low clipped planting. The irregular profile is closed at both ends so a
+ * view from below the rail also works when the close leaf clusters unload. */
+function foliage(m:Model,{a,b,p,y,lower}:ReturnType<typeof bed>,detail:boolean){
+  const length=a-.16,depth=b-.145
+  const count=detail?Math.ceil(length*4):3
+  const greens=lower?[0x587347,0x668548,0x63824e]:[0x788f42,0x8f9d49,0x82924a]
+  const section=(i:number)=>{
+    const t=2*i/count-1,x=length*t
+    const h=y+(lower?.61:.65)+Math.sin(i*6.84+x)*.047
+    return [p(x,y+.39,depth),p(x-.09*t,h,.71*depth),
+      p(x-.09*t,h+.049*Math.cos(i*3.55),-.71*depth),p(x,y+.39,-depth)]
+  }
+  let left=section(0)
+  m.quad(left[0],left[1],left[2],left[3],0x52662f,'plaster')
+  for(let i=1;i<=count;i++){
+    const right=section(i)
+    for(let k=0;k<3;k++){
+      const color=k===1?greens[i%3]:[0x536c39,0x60733a][(i+k)%2]
+      m.quad(left[k],right[k],right[k+1],left[k+1],color,'plaster')
+    }
+    left=right
+  }
+  m.quad(left[3],left[2],left[1],left[0],0x566b36,'plaster')
+  if(!detail)return
+  // Small fans along the two upper edges of the hedge. Neither the stone
+  // outline nor the centre occupied by the trunk depends on leaf detail.
+  for(let i=0;i<2*count;i++){
+    const x=(length-.21)*((i+.5)/count-1)
+    const z=depth*(i%2?.61:-.61)
+    for(let j=0;j<6;j++){
+      const phase=3.13*j+2.39*i+.25*j*j,dx=Math.cos(phase),dz=Math.sin(phase)
+      const l=.104+.067*Math.sin(i+3.78*j)
+      const h=y+(lower?.703:.749)+.067*Math.cos(i*5.27+j)
+      const u=x+dx*l,v=z+dz*l
+      m.quad(p(x-.052*dz,h-.24,z+.052*dx),p(x+.052*dz,h-.24,z-.052*dx),
+        p(u+.008*dz,h,v-.008*dx),p(u-.008*dz,h,v+.008*dx),greens[(i+j)%3],'plaster')
+    }
+  }
+}
+
+function seats(m:Model,detail:boolean){
+  for(const row of beds){
+    const {a,b,angle,p,y}=row
+    const box=(x:number,h:number,z:number,w:number,rise:number,d:number,c:number,s:Surface='stone')=>
+      m.box(p(x,y+h,z),[w,rise,d],c,angle,s)
+    box(0,.18,0,a*2-.10,.44,b*2-.10,0x9b8f81)
+    // A pale capstone, with a shallow reveal beneath the timber seat.
+    for(const s of sides){
+      box(0,.401,s*(b-.068),2*a,.084,.136,0xddd0b9)
+      box(s*(a-.068),.401,0,.136,.084,2*b-.272,0xd3c8b3)
+    }
+    box(0,.381,b+seat/2,a*2-.16,.046,seat-.062,0x423e36,'metal')
+    const strips=detail?5:1,step=seat/strips
+    for(let k=0;k<strips;k++)
+      box(0,.426,b+(k+.5)*step,a*2-.024,.052,step-.009,[0x995e39,0xb1794f,0xad6c42][k%3],'wood')
+    if(detail){
+      box(0,.059,0,a*2-.06,.083,b*2-.06,0x605d57)
+      for(const x of [.36-a,0,a-.36]){
+        box(x,.34,b+.183,.065,.042,.462,dark,'metal')
+        m.beam(p(x,y+.105,b-.05),p(x,y+.323,b+.325),.048,.064,dark)
+      }
+    }
+    foliage(m,row,detail)
+  }
 }
 
 // Keep the well bottom, lining, every step and rail even at low quality.
@@ -294,6 +440,8 @@ function plaza(m:Model,detail:boolean){
     m.beam(p(x0,y0,z0),p(x1,y1,z1),w,w,color)
   const rise=drop/20,tread=run/10
   box(0,floor-.09,0,2*half+.33,.18,end*2+.36,0xc1b4a5,'tile')
+  courses(m,detail)
+  seats(m,detail)
   for(const [x0,z0,x1,z1] of rim()){
     const w=x1-x0,d=z1-z0,n=Math.ceil((w+d)/1.59)
     box((x0+x1)/2,floor+drop/2,(z0+z1)/2,w+.141,drop,d+.141,0xb6ac9c)

@@ -235,7 +235,7 @@ function pitt(m:Model,b:Building,detail:boolean){
     }else{
       // The long side seen from the path has a taller blue-glass bay.
       const blue=main&&!j&&i===1
-      if(small)f.sill(w/2,.044,17.5,1.62,16.72,0xd5cabb,'paving')
+      if(small)f.sill(w/2,.044,17.5,1.62,9.5,0xd5cabb,'paving')
       const l=blue?16.38:1.44
       if(blue)glazing(m,f,detail,.21,l-.61,.26,base-.24,i,'court')
       for(let k=0;k<3;k++){

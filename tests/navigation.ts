@@ -1,6 +1,10 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import { bridgeFrame,gateFrame } from '../src/model/axial'
+import { researchBarriers } from '../src/model/research'
+import { workshopBarriers } from '../src/model/workshops'
+import { artsCenterBarriers } from '../src/model/artsCenter'
+import { eastResidenceBarriers } from '../src/model/eastResidences'
 import { southLivingBarriers } from '../src/model/southLiving'
 import { wenxiangBarriers } from '../src/model/wenxiang'
 import { courtBarriers } from '../src/model/courts'
@@ -39,6 +43,14 @@ assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')
 for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
+const researchMain=places.find(p=>p.id==='e-nw-research')!
+assert.ok(researchMain.aliases.includes('网安学院')&&researchMain.aliases.includes('网络空间安全学院'))
+assert.ok(researchMain.rank>places.find(p=>p.id==='w914372357')!.rank)
+for(const p of [[559.51,-285.16],[563.12,-280.37],[566.25,-276.22]] as Point[])sample(p,true,'arts court',.07)
+sample([566.73,-275.58],false,'arts door')
+sample([-874.42,-392.91],true,'research link underpass')
+sample([-842.97,-394.52],true,'research main landing',.56)
+sample([-882.03,-398.22],true,'research side landing',.56)
 for(const p of places){
   const loc=walkPoint(p)
   assert.ok(loc.every(Number.isFinite),p.name)
@@ -129,6 +141,10 @@ for(const u of [-12,0,11])for(const v of [-5,0,5]){
   const p=court.q(u,v)
   assert(!surfaces.some(area=>inside(p,area)),'no roof over south square')
 }
+for(const poly of researchBarriers(data.buildings))sample(poly[0][0],false,'research entrance')
+for(const poly of workshopBarriers(data.buildings))sample(poly[0][0],false,'workshops entrance')
+for(const poly of artsCenterBarriers(data.buildings))sample(poly[0][0],false,'arts-center entrance')
+for(const poly of eastResidenceBarriers(data.buildings))sample(poly[0][0],false,'east residence entrance')
 for(const poly of southLivingBarriers(data.buildings))sample(poly[0][0],false,'sunken terrace guard')
 for(const poly of wenxiangBarriers(data.buildings))sample(poly[0][0],false,'courtyard pillar')
 for(const side of [-1,1]){

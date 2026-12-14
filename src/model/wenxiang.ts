@@ -346,8 +346,7 @@ function stairTower(f:Wall,a:number,b:number,side:number,h:number,n:number) {
       const y=4.67+.394*j
       beam([v,y,.08],[v,y,1.51],.072,.095,iron)
     }
-    if(side>0)for(let j=0;j<3;j++)
-      f.m.sign('文学院'[j],f.p(middle+2.14,h-1.72-2.32*j,1.811),1.98,2.09,f.yaw,trim)
+    if(side>0)f.m.sign('文\n学\n院',f.p(middle+2.14,h-4.04,1.811),1.98,2.32*3,f.yaw,trim)
     // Warm recessed lighting below the projecting curtain wall.
     box(start+.26,end-.26,4.02,4.08,.79,.86,pale,'lit')
   }

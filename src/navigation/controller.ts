@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Point } from '../core/types'
 import type { Scenery } from '../world/scenery'
 import { views,type View } from '../core/views'
+import { southLivingHeight } from '../model/southLiving'
 import { Ground, eyeLevel } from './ground'
 import { catalog, type Place, stops, visit, walkPoint } from './places'
 
@@ -355,7 +356,9 @@ export class Navigator {
         this.camera.position.x+=x;this.camera.position.z+=z
         this.focus.x+=x;this.focus.z+=z
       }
-      if(this.camera.position.y<1.44){this.camera.position.y=1.44;this.camera.lookAt(this.focus)}
+      const eye=this.camera.position
+      const minimum=(southLivingHeight(eye.x,eye.z)??0)+1.44
+      if(eye.y<minimum){eye.y=minimum;this.camera.lookAt(this.focus)}
     }
     this.updateHeading()
   }

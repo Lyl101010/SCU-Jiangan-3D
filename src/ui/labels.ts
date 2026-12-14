@@ -3,6 +3,7 @@ import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
 import { inside, Triangles } from '../core/geometry'
 import { bridgeHeight, gateFrame } from '../model/axial'
+import { southLivingHeight } from '../model/southLiving'
 import { family } from '../model/registry'
 import { frame } from '../model/api'
 import type { Point } from '../core/types'
@@ -91,7 +92,11 @@ export class Labels {
     const cam=this.nav.camera,r=this.ray.ray
     this.ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam)
     const down=r.direction.y<-.0001
-    this.ray.far=down?Math.min(5000,(-.6-r.origin.y)/r.direction.y):5000
+    // Rays from inside the sunken court, or through its open ceiling, may
+    // legitimately hit geometry more than three metres below the campus.
+    const ground=down?r.at(Math.max(0,-r.origin.y/r.direction.y),new T.Vector3()):null
+    const lower=ground&&(r.origin.y<0||southLivingHeight(ground.x,ground.z)!==undefined)
+    this.ray.far=down?Math.min(5000,((lower?-3.75:-.6)-r.origin.y)/r.direction.y):5000
     let nearest:Place|undefined
     for(const hit of this.ray.intersectObject(this.proxy,false)){
       if(hit.faceIndex==null)continue
@@ -109,8 +114,8 @@ export class Labels {
       const p=this.landmark(o.id,hit.point)
       if(p){this.ray.far=hit.distance;nearest=p}
     }
-    if(nearest||!down)return nearest
-    const p=r.at(-r.origin.y/r.direction.y,new T.Vector3())
+    if(nearest||!ground||r.origin.y<0)return nearest
+    const p=ground
     const [u,z]=gateFrame.local([p.x,p.z])
     if(Math.abs(u)<=11&&Math.abs(z)<4.8)return this.nav.index.get('east')
     if(bridgeHeight(p.x,p.z)!==undefined)return this.nav.index.get('long')

@@ -51,9 +51,13 @@ def check_additions():
     assert terrace.disjoint(sup.base['w1007530147'])
     assert terrace.distance(buildings['e-south-canteen']) > 1
     assert terrace.covers(sup.rect(922.692, 270.103, 27, 12, -32))
+    assert not buildings['e-art-center'].interiors
+    assert 50 <= tags['e-art-center']['roofEstimate'] <= 62
+    assert tags['e-nw-research']['floors'] >= tags['e-nw-research']['minFloors']
+    assert tags['e-engineering']['designRidge'] == 15
     original_roads = group(original, 'road')
     roads = group(extra, 'road')
-    assert len(roads) == 35
+    assert len(roads) == 36
     streams = [
         line.buffer(2.65 if tags[key]['waterway'] == 'canal' else 1.8)
         for key, line in group(original, 'waterway').items()

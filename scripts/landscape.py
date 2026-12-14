@@ -66,7 +66,7 @@ for d in [-1,1]:
         for b in (12,21):
             x=x0-.7937*a-.608*d*b
             z=z0+.608*a-.7937*d*b
-            place(x+uni(-.4,.4),z+uni(-.4,.4),uni(8,11.8)*(.68 if a<79 and b==12 else 1),pick([0,4,4,5]) if b==12 else 2,4)
+            place(x+uni(-.4,.4),z+uni(-.4,.4),uni(8,11.8)*((.50 if b==12 else .73) if a<79 else 1),pick([0,4,4,5]) if b==12 else 2,4)
 # Tree wells at the east gate follow the gate frame. Keep later
 # additions separate from the random sequence of other neighbourhoods.
 def gate_tree(u,v,rng):
@@ -74,7 +74,7 @@ def gate_tree(u,v,rng):
     z=-315.38-.79329*u-.60885*v
     if not check(paths,x,z) and not check(shells,x,z):
         h=rng.uniform(11,14) if u==-10.4 else rng.uniform(8,11)
-        place(x,z,h,rng.choice([0,0,1,5] if abs(u)>12 else [1,4,5,5]),3,True)
+        place(x,z,h*(.77 if u>0 else 1),rng.choice([0,0,1,5] if abs(u)>12 else [1,4,5,5]),3,True)
 for u in (-26,-18.8,18.8,26):
     for v in (4,14,24,34):gate_tree(u,v,rnd)
 place(-24,97,6.2,0,4,True)
@@ -168,13 +168,16 @@ for p in canopy:
     if -48<dx*.970296-dz*.241922<-15 and -25<dz*.970296+dx*.241922<47:
         p[2]=min(p[2],4.8)
 # Small shrubs and furniture close to the camera, served by cell.
-for _ in range(2300):
-    x,z,_,_=pick(canopy)
-    x+=uni(-5,5); z+=uni(-5,5)
+# Seed each cluster by the parent tree location. Removing one tree for
+# a doorway must not reshuffle every district or invalidate the whole cache.
+for tx,tz,_,_ in canopy:
+    shrub=random.Random((round(tx*10)+20000)*40001+round(tz*10)+20000)
+    if shrub.random()>.27:continue
+    x=tx+shrub.uniform(-5,5);z=tz+shrub.uniform(-5,5)
     if not check(lawn,x,z):continue
-    for j in range(rnd.randint(2,6)):
-        a=x+uni(-2.7,2.7);b=z+uni(-1.7,1.7)
-        if check(lawn,a,b):hedges.append([round(a,1),round(b,1),round(uni(.6,1.65),1),pick([0,0,1,2])])
+    for j in range(shrub.randint(2,6)):
+        a=x+shrub.uniform(-2.7,2.7);b=z+shrub.uniform(-1.7,1.7)
+        if check(lawn,a,b):hedges.append([round(a,1),round(b,1),round(shrub.uniform(.6,1.65),1),shrub.choice([0,0,1,2])])
 for way in ways:
     if way['bridge']:continue
     l=LineString(way['path'])
@@ -189,6 +192,10 @@ for u in (-26,-18.8,18.8,26):gate_tree(u,-6.2,garden)
 for u in (-10.4,11.3):
     for v in (-8.1,4.4,11.3,18.45,25.6,32.75):gate_tree(u,v,garden)
 place(-124.09,115.88,6.3,0,3,True)
+# Match the six freestanding planters around the sunken dining plaza.
+for x,z,h,k in [(897.8,272.7,6.6,0),(903.9,282.5,6.2,0),(906.4,262.0,5.9,4),
+                (922.5,251.9,6.2,4),(935.9,248.9,6.7,0),(942.1,258.7,6.4,0)]:
+    place(x,z,h,k,3,True)
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
 for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:

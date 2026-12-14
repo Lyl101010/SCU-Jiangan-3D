@@ -42,6 +42,8 @@ campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
 special={
+    'w337931363':('lab',2,12.0),'w337931369':('lab',2,12.0),
+    'w337931371':('lab',2,12.5),'w914372357':('lab',3,14.0),
     'w599647565':('library',6,37.0),'w604436540':('qiming',6,26.0),
     'w604436541':('wing',5,21.5),'w604436542':('wing',5,21.5),'w604436543':('wing',5,21.5),
     'w604461376':('tower',11,37.6),'w604461377':('college',6,25.2),
@@ -74,6 +76,7 @@ def building(i,g,t):
         kind='arts' if '文襄' in name else 'shop' if '商业街' in name else 'lab'
         floors=int(t.get('building:levels',6 if kind=='arts' else 2 if kind=='shop' else 5 if g.area>1700 else 4 if g.area>900 else 3 if g.area>400 else 2))
         height=round(floors*(4.0 if kind!='shop' else 3.6)+.85,2)
+    height=t.get('designRidge',t.get('roofEstimate',height))
     category= ('生活服务' if kind in ['west','east','canteen','clinic','shop','dorm'] or name in ['收发室','菜鸟驿站'] else
                '图书文博' if kind in ['library','art'] else '行政办公' if kind=='tower' else
                '体育运动' if kind in ['arena','tennis','aquatic'] else '教学科研')
@@ -81,11 +84,18 @@ def building(i,g,t):
     if i.startswith('e-security-'):category='行政办公'
     if kind=='arts' and 'building:levels' not in t:evidence='照片推断·估高'
     if i=='w604433536':evidence='图示推断·估高'
+    if i in ('w337931363','w337931369','w337931371','w914372357'):evidence='照片推断·估高'
     if kind=='wing':evidence='照片与图示推断·估高'
     if i in ('w923118807','w914373394'):evidence='校方层数·估高'
     if i=='w599647565':evidence='设计方层数·估高'
     if i.startswith('e-') or i=='w1174250744':evidence='轮廓与高度估算'
+    if 'designRidge' in t:evidence='方案屋脊·层数估算'
+    if 'minFloors' in t:evidence=f"校方至少{t['minFloors']}层·估高"
     aliases=list(dict.fromkeys(a for a in meta.get('aliases',[])+[raw_name,meta.get('group','')] if a and a!=name and a!='体院馆'))
+    if i=='e-nw-research':aliases += ['网安学院','网络空间安全学院']
+    if i=='e-art-center':
+        aliases += ['艺术中心','艺术教育中心','多学科交叉融合平台']
+        evidence='卫星估高·层数估算'
     return dict(id=i,name=name,aliases=aliases,kind=kind,category=category,certainty=meta.get('certainty','inferred' if name else 'unnamed'),
                 center=xy(g.centroid.coords[0]),plan=plan(g),height=height,floors=floors,evidence=evidence)
 buildings=[]
@@ -147,6 +157,15 @@ if 'e-south-bridge' in geoms:emit('e-south-bridge','bridge',geoms['e-south-bridg
 def apron(x,z,c,s,lo,hi,back,front):
     return Polygon([(x+u*c+v*s,z-u*s+v*c) for u,v in [(lo,back),(hi,back),(hi,front),(lo,front)]])
 plazas=[
+        # Training centre and the offset shopfronts on the west pedestrian street.
+        apron(-390.08,-310.49,.61131262,-.79138921,10.45,19.70,-.05,22.9),
+        apron(-946.54,475.30,.97111544,.23861013,.2,50.38,-.05,9.15),
+        apron(-946.54,475.30,.97111544,.23861013,50.36,86.65,-4.17,9.15),
+        # Short links along the inner workshop courtyard.
+        apron(-326.09,-369.61,.79461314,.60711610,-8.30,25.0,1.52,4.5),
+        apron(-326.09,-369.61,.79461314,.60711610,23.5,32.1,-.05,12.95),
+        apron(-268.44,-293.57,.79842443,.60209503,-8.65,30.6,-36.51,-33.05),
+        apron(-268.44,-293.57,.79842443,.60209503,26.0,41.05,-39.70,-31.59),
         # Local axes agree with src/model/colleges.ts. The courtyards are
         # estimates from public photographs and the region's building plans.
         apron(-133.49,-170.94,.61491788,-.78859115,.6,46,.1,43),
@@ -205,6 +224,22 @@ for width, coords in [
     (2.8, [[452.8,-401.12], [470.76,-414.9]]),  # wx541
 ]:
     footways.append(LineString(coords).buffer(width/2, cap_style='flat', quad_segs=2))
+# Connecting strips, based on OSM courtyard edges and proposed entries.
+for width, coords in [
+    (2.7, [(73,-403),(66.27,-389.64),(98.08,-347.25),(105.05,-333.72),
+           (126.34,-305.94),(133.75,-300.25),(153.64,-313.24),(159.74,-311.52)]),
+    (2.75, [(86.5,-362.63),(145.12,-406.8)]),
+    (2.8, [(108.69,-328.95),(169.5,-374.77)]),
+    (2.8, [(132.22,-397.08),(128.13,-402.51)]),
+    (2.8, [(118.61,-386.82),(124.15,-379.48)]),
+    (3.2, [(175.67,-330.65),(172.36,-335.04)]),
+    (3.0, [(60.55,-468.85),(48.9,-484.3)]),
+    (3.0, [(66.64,-550.24),(47.26,-557.86)]),
+    (3.1, [(120.36,-530.52),(122.23,-531.98),(137.49,-512.18),(127.22,-502.33)]),
+]:
+    link=strip(coords,width)
+    assert campus.covers(link) and link.disjoint(water) and link.disjoint(shells)
+    footways.append(link)
 # Any open stream crossing receives a short deck, never the road texture alone.
 road_decks.append(unary_union(drives+footways).intersection(stream).buffer(.9))
 deck=unary_union(road_decks).difference(shells)
@@ -215,6 +250,12 @@ asphalt=unary_union(drives).difference(clear).difference(water.difference(deck).
 path=unary_union(footways).difference(water.union(clear)).difference(asphalt)
 # Link the promenades to the waterfront and school courtyards.
 plazas += [rect(-66,131,99,105,13.9),rect(-85,182,44,62,13.9)]
+# Photos of the research building show a stone forecourt at its main door.
+plazas += [
+    Polygon([(-865.05,-373.79),(-868.52,-390.59),(-819.09,-399.94),(-815.79,-383.97)]),
+    strip([(-843.89,-380.1),(-841.85,-370.23)],5),
+    strip([(-881.52,-398.31),(-876.5,-399.29)],3.2),
+]
 # Short entrance aprons on the presumed campus-facing side of each
 # residential tower, clipped against the shared lane and footprint masks.
 plazas += [
