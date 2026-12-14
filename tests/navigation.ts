@@ -1,13 +1,15 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import { bridgeFrame,gateFrame } from '../src/model/axial'
+import { southLivingBarriers } from '../src/model/southLiving'
+import { wenxiangBarriers } from '../src/model/wenxiang'
 import { courtBarriers } from '../src/model/courts'
 import { reeds } from '../src/model/reeds'
 import { serviceBarriers } from '../src/model/services'
 import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
-import { catalog, walkPoint, stops, visit } from '../src/navigation/places'
+import { catalog, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import { Ground } from '../src/navigation/ground'
 import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
@@ -22,8 +24,12 @@ function sample(p:Point,open:boolean,desc:string,y?:number){
   assert.equal(h!==null,open,desc+' @ '+p+' y='+h)
   if(y!==undefined)assert.ok(Math.abs(h!-y)<.03,desc+' expected y='+y+', got '+h)
 }
-assert.equal(data.buildings.length,143)
-assert.equal(new Set(data.buildings.map(b=>b.id)).size,143)
+const buildingIds=new Set(data.buildings.map(b=>b.id))
+assert.equal(data.buildings.length,144)
+assert.equal(buildingIds.size,data.buildings.length)
+assert(!buildingIds.has('e-south-dorm-a'))
+assert.equal(placeId('e-south-dorm-a'),'e-south-dorm-b')
+for(const key of buildingIds)assert.equal(placeId(key),key)
 for(const a of data.areas)for(const r of a.plan)assert.ok(r.length>=3&&r.every(p=>p.every(Number.isFinite)),a.id)
 for(const b of data.buildings){
   if(inside(b.center,b.plan)&&!['qiming','art'].includes(b.kind))sample(b.center,false,b.id+' building centre')
@@ -114,6 +120,33 @@ const view=door.q(0,11)
 const end=ground.move(view,-20*Math.sin(.769),-20*Math.cos(.769))
 assert.ok(door.local(end)[1]>=.30,'cannot traverse wall even at low FPS')
 for(const shape of courtBarriers(data))sample(shape[0][0],false,'sports barrier')
+// The sunken square should be visible through the two cut layers, with
+// walkable stairs in both directions and no straight drop across a guard.
+const court=frame([922.692,270.103],32*Math.PI/180)
+const soil:Campus['buildings'][0]['plan'][]=JSON.parse(readFileSync('public/data/earth.json','utf8'))
+const surfaces=soil.concat(data.areas.filter(a=>a.layer!=='campus').map(a=>a.plan))
+for(const u of [-12,0,11])for(const v of [-5,0,5]){
+  const p=court.q(u,v)
+  assert(!surfaces.some(area=>inside(p,area)),'no roof over south square')
+}
+for(const poly of southLivingBarriers(data.buildings))sample(poly[0][0],false,'sunken terrace guard')
+for(const poly of wenxiangBarriers(data.buildings))sample(poly[0][0],false,'courtyard pillar')
+for(const side of [-1,1]){
+  let p=court.q(0,side*6-2)
+  let y=ground.at(...p)!
+  for(let k=1;k<=120;k++){
+    const q=court.q(0,side*(6-k*.1)-2)
+    p=ground.move(p,q[0]-p[0],q[1]-p[1],y)
+    assert(Math.hypot(p[0]-q[0],p[1]-q[1])<.005,'sunken terrace steps')
+    const next=ground.at(...p,y)
+    assert(next!==null&&Math.abs(next-y)<.06,`smooth ramp over steps ${side}, ${k}, ${y} to ${next} at ${p}`)
+    y=next
+    sample(p,true,'south stair')
+  }
+  sample(p,true,'south terrace',side===1?.056:-3.17)
+}
+for(const pt of [[347.39,-343.09],[437.84,-395.24],[416.5,-392.74]] as Point[])
+  sample(pt,true,'through the Wenxiang galleries')
 const south=frame([738.5,94.5],Math.atan2(-59,45))
 for(let u=-36;u<37;u+=2)sample(south.q(u,0),true,'skybridge')
 sample(south.q(0,0),true,'skybridge height',5.96)

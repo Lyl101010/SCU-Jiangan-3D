@@ -26,10 +26,10 @@ type Info={body:string;label?:string;view?:string;walk?:Point;look?:Point;rank?:
 const facts:Record<string,Info>={
   w599562724:{body:'钢网架下是四片蓝绿色球场，抬头能看到分成八个锥面的膜顶。虚拟导览中可以从门口进入。',rank:70,view:'tennisRoof',walk:[-707.78,7.72],look:[-708.5,14.28]},
   w599573415:{body:'江安校医院临近西园二餐厅。主入口按校方全景中的招牌和转角位置还原，楼层和背面外观为估计。',rank:69,view:'clinic',walk:[-858.81,477.86],look:[-857.97,489.95]},
-  w599589115:{body:'步行街两侧是骑楼和商铺。经过高架连廊下方，向东北可到青春广场。招牌为示意。',view:'street',walk:[-757.34,436.67],look:[-724.72,413.51],rank:73},
+  w599589115:{body:'步行街两侧是骑楼和商铺。经过高架连廊下方，向东北可到青春广场。招牌为示意。',view:'street',walk:[-742.75,426.3],look:[-720.1,426.55],rank:73},
   w599647565:{body:'两片起伏的玻璃幕墙夹着中庭，屋顶有一圈向上卷起的弧形构架。到广场中央回望，能看见石阶上的金色馆名。',label:'江安图书馆',view:'library',walk:[-90.9,118.7],look:[-107.5,88.2],rank:110},
   w604436540:{body:'这里是同学们常说的“一教”。浅灰框架下有陶红色窗带，黄色端墙另一头连着水上报告厅。',view:'qiming',walk:[-78.7,201.8],look:[-85,213],rank:95},
-  w604436543:{body:'启明楼的西南翼。朝水上报告厅方向走，可从连廊下方前往 A 座。',view:'wingB',walk:[-193.12,337.76],look:[-172.5,317.22],rank:64},
+  w604436543:{body:'启明楼的西南翼。朝水上报告厅方向走，可从连廊下方前往 A 座。',view:'wingB',walk:[-193.12,337.76],look:[-177.3,341],rank:64},
   w604436542:{body:'三座弧形教学楼中居中的一座，外侧有连续的深色窗带。',view:'wingC',walk:[-121.04,282.25],look:[-117.9,286.55],rank:65},
   w604436541:{body:'靠近知识广场的一翼。橙红色外墙和浅色框架上方留有高挑的开口。',view:'wingD',walk:[-30.3,278.2],look:[-42.96,277.4],rank:65},
   w604461376:{body:'江安校区的行政楼。深色塔楼下方是玻璃雨棚和宽石阶，另一侧有连廊通向易明楼。',view:'mingyuan',walk:[101,360],look:[118,350],rank:93},
@@ -43,6 +43,10 @@ const facts:Record<string,Info>={
   w1174250744:{body:'游泳馆位于江安体育馆东北，外立面有连续竖向格栅。轮廓依据公开场地范围与实景估算。',view:'swimming',walk:[467,-135],look:[481,-146],rank:69},
   w604434193:{body:'翰雅楼是艺术学院所在的楼群。沿临河通廊可以看到美术馆的高窗，向南绕到坡脚，还能走上种着草的屋顶。',view:'art',walk:[-567,185],look:[-541,179],rank:80},
   r12537516:{body:'建筑与环境学院所在的筑景楼。门前两段宽石阶通向钢棚下的入口，回廊环绕中庭。',view:'designEntry',walk:[-132.55,-133.95],look:[-116.62,-146.37],rank:80},
+  w681334496:{body:'水明楼内院的独立低楼，暂无可靠名称。鸟瞰可见弧形外墙，步行起点设在院外，方便继续漫游。地图编号为 w681334496。',view:'innerAnnex',rank:0},
+  w604433537:{body:'文襄楼二区。灰砖外墙与浅色窗楣围出庭院，沿横廊可以穿到另一侧。',rank:75,view:'wenCourt'},
+  w604433538:{body:'文襄楼一区。楼体由高低不同的两段组成，最高处按公开地图的七层记录建模。',rank:73,view:'wen'},
+  w604433540:{body:'文襄楼群北侧的外国语学院。窗格、入口与院内支路依据校方图像推断。',rank:72,view:'wenEast'},
   w604433535:{body:'文襄楼群的一部分。正面是浅色石阶和高挑的玻璃门厅，立面有成排的深色竖窗。',view:'lawEntry',walk:[237.24,-205.18],look:[243.56,-210.08],label:'文襄楼 · 法学院',rank:78},
   w923118700:{body:'与东园四舍相邻的高层学生公寓，两栋宿舍之间是通向食堂的道路。',view:'eastLane',walk:[222.82,-537.33],look:[232.38,-546.14],rank:71},
   w956998276:{body:'东园高层公寓。橙白相间的阳台与两层深色基座参照同类宿舍推断。',view:'eastSix',walk:[126.22,-527.64],look:[118.18,-528.9],rank:68},
@@ -53,7 +57,16 @@ const facts:Record<string,Info>={
   'e-pitt-n':{body:'匹兹堡学院大楼北楼。入口有玻璃雨篷和上行外阶。南北楼轮廓均按公开资料估算。',rank:75,view:'scupi',walk:[863.38,147.86],look:[858.65,119.14]},
   w1157443194:{body:'灾后重建与管理学院的三栋建筑围出中庭。拱廊沿着庭院水池展开，灰色砖墙衬着红色窗框。',rank:71,view:'idmr'},
   w1157443195:{body:'灾后重建与管理学院楼群，西南入口和拱廊依据学院公开照片复原。',rank:56,view:'idmrDoor'},
-  'e-south-dorm-a':{body:'江安南区的学生生活区，建筑位置与轮廓依据公开资料近似还原。',rank:72,view:'south'}
+  'e-south-dorm-b':{body:'江安南区学生宿舍。三处高层体量共用组团名称，位置、轮廓和层高依据公开资料近似还原。',rank:72,view:'southLiving',walk:[852.66,301.32],look:[858.37,318.92]},
+  'e-south-dorm-c':{body:'食堂东侧的南区学生宿舍。长条形屋面可从卫星影像中辨认，楼号未核实。',walk:[984.53,336.60],look:[989.77,343.30]},
+  'e-south-dorm-d':{body:'南区运动场旁的折角高层宿舍。建筑轮廓和阳台分布为近似复原。',walk:[1046.27,291.21],look:[1052.1,298.71]},
+  'e-south-canteen':{body:'江安南区食堂位于学生宿舍和教学区之间，北侧为下沉广场。外观和位置按校方资料及卫星影像估算。',rank:76,view:'southFood',walk:[936.16,255.79],look:[927.99,278.58]},
+  'e-security-n':{body:'江安校区保卫办。地块内两处低楼沿用组团名称，楼体和楼层为近似复原。',walk:[-934.5,-32.24],look:[-945.78,-37.06]},
+  'e-security-s':{body:'江安校区保卫办所在楼群。南侧用房的具体用途与楼层待核实。',walk:[-934.5,-32.24],look:[-942.74,-23.18]}
+}
+/** Keep shared links useful after the southern compound was rechecked. */
+export function placeId(key:string|null){
+  return key==='e-south-dorm-a'?'e-south-dorm-b':key??''
 }
 function buildingPlace(b:Building):Place{
   const item=facts[b.id]
@@ -146,6 +159,7 @@ export function visit(p:Place,ratio:number):View{
   if(p.view&&views[p.view]){
     const v=views[p.view]
     if(ratio>=1.1)return v
+    if(p.id==='w681334496')return {...v,eye:[63.6,64.5,-81.43],fov:61}
     const dist=Math.hypot(v.eye[0]-v.aim[0],v.eye[2]-v.aim[2])
     // For portrait screens, pull back and up instead of stretching or clipping.
     const k=Math.min(1.86,1.02/ratio)

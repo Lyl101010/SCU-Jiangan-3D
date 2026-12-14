@@ -1,4 +1,5 @@
 import { Scenery } from '../world/scenery'
+import { placeId } from '../navigation/places'
 import { Navigator } from '../navigation/controller'
 import { Interface } from '../ui/interface'
 import { views } from './views'
@@ -18,7 +19,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   nav.start(Object.hasOwn(views,shot)?views[shot]:nav.homeView)
   if(import.meta.env.VITE_PROFILE==='1')Object.assign(window,{profileScene:world,profileNav:nav})
   const ui=new Interface(nav)
-  const place=nav.index.get(q.get('place')||'')
+  const place=nav.index.get(placeId(q.get('place')))
   if(place)nav.select(place,true,true)
   if(q.get('mode')==='walk')nav.walk(place||nav.index.get('long')!)
   else if(q.get('mode')==='tour')nav.tour()

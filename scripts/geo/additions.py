@@ -113,14 +113,13 @@ building('pitt-n', quad(889, 101, 70, 47, 35, 15, -39), 6,
          kind='college', name='匹兹堡学院大楼北楼', source='S2+SCUPI+OSM')
 building('pitt-s', quad(944, 165, 77, 51, 41, 17, -39), 6,
          kind='college', name='匹兹堡学院大楼南楼', source='S2+SCUPI+OSM')
-building('south-canteen', at(Polygon([
-    (-32, -23), (22, -23), (22, -18), (33, -18), (33, 21),
-    (-22, 21), (-22, 14), (-32, 14)]), 921, 260, -25), 3,
-    kind='canteen', name='江安南区食堂', source='S2+SCU+HQ')
+# The blue roof south of the white forecourt casts a shadow in winter.
+building('south-canteen', rect(937, 293, 58, 34, -32), 3,
+         kind='canteen', name='江安南区食堂', source='S2+SCU+HQ')
 # These are schematic massing elements. The project ID suffix is not a dorm
 # number and is deliberately excluded from public place names.
 for tag, x, z, w, angle in [
-    ('a', 847, 279, 62, -18), ('b', 861, 327, 71, -18), ('c', 995, 350, 76, -38)
+    ('b', 861, 327, 71, -18), ('c', 995, 350, 76, -38)
 ]:
     building('south-dorm-' + tag, residence(x, z, w, 17, angle), 15,
              kind='dorm', name='江安南区学生宿舍')
@@ -142,7 +141,9 @@ road('south-east', [(941, 408), (973, 389), (1033, 340), (1103, 285)], 'pedestri
 road('south-court', [(795, 305), (801, 292), (806, 272), (833, 243), (866, 225)])
 road('south-front', [(836, 204), (872, 172.6), (901, 144), (940, 112)], 'pedestrian')
 plaza('south-forecourt', rect(869, 185, 43, 31, -39))
-plaza('south-terrace', rect(920, 283, 72, 18, -25))
+add('south-terrace', 'plaza', rect(919.5, 265, 60, 30, -32).difference(
+    base['w1007530147'].buffer(.6, join_style='mitre')),
+    'S2+SCU+OSM+HQ', 'estimated', place='square')
 add('south-court-sport', 'sport', rect(1071, 341, 63, 29, -38),
     'S2', 'estimated', leisure='pitch')
 
@@ -199,6 +200,15 @@ road('lakeside-west', [(-496, -112), (-517, -121), (-539, -119),
      source='SCU-GIS+OSM')
 road('lakeside-north', [(-434, -218), (-445, -231), (-455, -244)],
      source='SCU-GIS+OSM')
+
+# Two low blocks inside the mapped parcel, plus campus pedestrian links.
+building('security-n', rect(-945.78, -37.06, 35.5, 7.7, -12.36), 2, kind='shop', name='保卫处', source='OSM+SCU-GIS+SCU', siteId='w1054316581')
+building('security-s', rect(-942.74, -23.18, 35.5, 7.7, -12.36), 2, kind='shop', name='保卫处', source='OSM+SCU-GIS+SCU', siteId='w1054316581')
+road('security-walk', [[-909.48, -37.72], [-924.72, -34.4], [-944.26, -30.12], [-955.01, -27.77]], source='OSM+SCU-GIS')
+road('wen-west', [[304.05, -330.17], [324.9, -302.54], [328.53, -292.75], [324.16, -276.94], [299.81, -256.08], [278.25, -239.83], [273.06, -233.42], [265.07, -227.4]], source='OSM+SCU-GIS+S2')
+road('wen-middle', [[394.67, -278.09], [374.5, -304.85], [368.68, -314.24], [356.64, -330.21]], source='OSM+SCU-GIS+S2')
+road('wen-east', [[403.21, -410.54], [424.92, -381.67], [435.35, -371.99], [444.16, -363.61], [461.02, -341.25], [467.77, -332.29]], source='OSM+SCU-GIS+S2')
+road('wen-court', [[401.83, -336.71], [431.38, -358.98], [444.16, -363.61], [467.43, -379.26], [484.2, -391.9], [498.58, -402.73], [517.91, -416.69]], source='OSM+SCU-GIS+S2')
 
 def serialize():
     out = {

@@ -24,7 +24,7 @@
 
 ## 补充与模型
 
-- 校界内另保留 21 处有证据的补充建筑体量，含 13 处交叉核对的 Overture（East Asian Buildings）轮廓与 8 处估计轮廓，见 [additions.geojson](data/geo/additions.geojson)。加上 121 片 OSM 建筑面和 1 处游泳馆推定面，共建模 143 个体量，不是现场独立楼栋数。全量来源、时间、边界及验证方法见 [OSM 与补充层](docs/OSM.md)。
+- 校界内另保留 22 处有证据的补充建筑体量，含 13 处交叉核对的 Overture（East Asian Buildings）轮廓与 9 处估计轮廓，见 [additions.geojson](data/geo/additions.geojson)。加上 121 片 OSM 建筑面和 1 处游泳馆推定面，共建模 144 个体量，不是现场独立楼栋数。全量来源、时间、边界及验证方法见 [OSM 与补充层](docs/OSM.md)。
 - © OpenStreetMap contributors · [Overture Maps](https://overturemaps.org/attribution/) (ODbL 1.0) · [Qian Shi et al., 2023](https://doi.org/10.5281/zenodo.8174931) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，截取、投影、取舍及校正) · Contains modified Copernicus Sentinel data 2026.
 - [既有 BIM、VR 及 3D 高校项目核查](docs/RELATED_PROJECTS.md)、[实景证据清单](docs/PHOTO_REFERENCES.md)、[图书馆](docs/LIBRARY.md)、[东门与长桥](docs/AXIAL.md)、[启明楼与明远楼](docs/TEACHING.md)。
 - 近景材质采用 [OSM2World 标准样式](https://github.com/tordanik/OSM2World-default-style/tree/3d82b2e97ae924b8e6599ed6664e407e9fe5ed30) 中公开的 Grass-2048 与 [ambientCG](https://ambientcg.com/) 的 Asphalt003、Bricks029、Concrete034、PavingStones072、Plaster002 法线纹理，适用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。在云端从已记录的版本校验原始 Git 对象摘要，缩放压缩为 WebP。[素材版本](data/cc0.json)和[重打包脚本](scripts/materials.py)随项目提供。
@@ -53,7 +53,7 @@
 
 ### 逐栋状态及最近补订
 
-[逐栋状态](BUILDING_STATUS.md)汇总 143 个建筑面。记录含官方名称依据、各自的中心、轮廓来源、层数与高度处理、源码链接及待核实项。使用[分组函数](src/model/registry.ts)与[生成器](scripts/inventory.mjs)保持一致。地图多边形拆分产生的 .1 等后缀沿用原要素证据。
+[逐栋状态](BUILDING_STATUS.md)汇总 144 个建筑面。记录含官方名称依据、各自的中心、轮廓来源、层数与高度处理、源码链接及待核实项。使用[分组函数](src/model/registry.ts)与[生成器](scripts/inventory.mjs)保持一致。地图多边形拆分产生的 .1 等后缀沿用原要素证据。
 
 [东门入口](docs/GATE_GARDEN.md)、[湖岸](docs/SHORE.md)、[匹兹堡学院与灾后重建学院](docs/SOUTH.md)、[行人和自行车](docs/VISITORS.md)分别记录来源、建模依据与检查方法。匹兹堡学院南北楼轮廓基于校方、用地与卫星资料推断。灾后重建学院的三栋楼沿用楼群名。行人与骑行路线仅表达空间尺度和校园活动。
 
@@ -63,3 +63,9 @@
 - [校园路牌](docs/WAYFINDING.md)参考[校方照片中的明远大道牌](https://www.scu.edu.cn/info/1207/22293.htm)与道路矢量。三个路名牌和八个双向牌的位置、箭头和排版为虚拟漫游设计。现场位置及开放情况未知。
 - [江安校医院与瑞升网球训练中心](docs/SERVICES.md)对照[体育学院场馆资料](https://pe.scu.edu.cn/info/1058/1052.htm)、[校方比赛照片](https://pe.scu.edu.cn/info/1060/3051.htm)、[另一组比赛现场](https://pe.scu.edu.cn/info/1060/3303.htm)和学校位置服务平台。江安有四片室内网球场，球馆的双排张拉膜、医院入口与两翼层数结合照片推断，顶棚与檐口高度为估算。
 - [水景与夜间照明](docs/WATERSIDE.md)区分有据的池面、岸线与推断的喷头、灯距、光晕、水生植物。东门内排树冠缩窄，依照宣传部 1701 号照片留出三道拱门的视线。柳枝纹理来自几何绘图。绿化均未调查单株。
+
+### 文襄楼与南区校正
+
+- [文襄楼七个面](docs/WENXIANG.md)采用学校[楼群实景](https://www.scu.edu.cn/info/1794/35386.htm)、位置平台及[文学院](https://wenxue.scu.edu.cn/)的参考画面。区分效果图、实景和示意图。楼群保留法学院既有模型，附楼 536 的单层屋面只由轴测示意图估计。楼门与支路位置未经测量。
+- [南区食宿及下沉广场](docs/SOUTH_LIVING.md)综合学校报道、后勤公告与 [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) 多期相对位移和阴影。剔除原高层候选 A，保留 B、C、D 的三处估算体量。影像分辨率 10 米，无法推断具体楼号和门窗格数。台阶、护栏及井口尺寸为场景设计。Contains modified Copernicus Sentinel data 2026.
+- [地理复查](docs/OSM.md)另补两排办公楼和五段步道，说明用地面、楼层资料、校界误差及未采纳轮廓的依据。东园一至三舍沿用六层高度估计，修正了东西园分组。东门地面与内排树冠再次参照 1701 号照片调整。

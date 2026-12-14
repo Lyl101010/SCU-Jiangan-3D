@@ -47,21 +47,24 @@ special={
     'w604461376':('tower',11,37.6),'w604461377':('college',6,25.2),
     'w604461378':('qizhi',4,20.6),'r9454823':('shuiming',5,22.4),
     'r12537516':('design',6,24.9),'w604434193':('art',4,16.5),
-    'w604433535':('law',5,22.5),
+    'w604433535':('law',5,22.5),'w604433536':('arts',1,4.65),
+    'w604433537':('arts',6,24.85),'w604433538':('arts',7,28.85),
+    **{f'w{i}':('arts',5,22.5) for i in range(604433539,604433543)},
     'w573621755':('arena',3,19.5),'w599562724':('tennis',1,16.5),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
     'w599579626':('canteen',3,13.0),'w599573415':('clinic',4,14.6),
     'w1174250744':('aquatic',2,16.0),
 }
 def building(i,g,t):
-    meta=official.get(i,{})
+    meta=official.get(i,official.get(t.get('siteId'),{}))
     raw_name=t.get('name','')
     name=meta.get('name',raw_name)
     if t.get('building')=='dormitory' or ('东园' in name and '舍' in name):
-        east=g.centroid.x>0 and i not in {'w573626705','w573626727','w604433995'}
+        east='东园' in name or (not name and g.centroid.x>0)
+        tower=east and i not in {'w573626705','w573626727','w604433995'}
         kind='east' if east else 'west'
-        floors=17 if i=='w923118807' else int(t.get('building:levels',16 if east else 6))
-        height=round(floors*(3.08 if east else 3.2)+0.9,2)
+        floors=17 if i=='w923118807' else int(t.get('building:levels',16 if tower else 6))
+        height=round(floors*(3.08 if tower else 3.2)+0.9,2)
     elif i in special: kind,floors,height=special[i]
     elif 'kind' in t:
         kind=t['kind']
@@ -75,6 +78,9 @@ def building(i,g,t):
                '图书文博' if kind in ['library','art'] else '行政办公' if kind=='tower' else
                '体育运动' if kind in ['arena','tennis','aquatic'] else '教学科研')
     evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower','qizhi','shuiming','canteen','art','design','law','college','clinic','tennis'] else '层高估算'
+    if i.startswith('e-security-'):category='行政办公'
+    if kind=='arts' and 'building:levels' not in t:evidence='照片推断·估高'
+    if i=='w604433536':evidence='图示推断·估高'
     if kind=='wing':evidence='照片与图示推断·估高'
     if i in ('w923118807','w914373394'):evidence='校方层数·估高'
     if i=='w599647565':evidence='设计方层数·估高'
@@ -119,11 +125,15 @@ stream=unary_union(streams).difference(unary_union([geoms[i] for i in water_ids]
 emit('streams','water',stream)
 for i in water_ids:emit(i,'water',geoms[i])
 water=unary_union([geoms[i] for i in water_ids]+[stream])
+# Service shops in the southern sunken square are below the open plaza.
+# The opening and lip use the same frame as src/model/southLiving.ts.
+well=rect(922.692,270.103,27,12,32)
+assert geoms['e-south-terrace'].covers(well) and well.disjoint(shells)
 # Vegetation outlines include ponds and stream beds. Cut all banks into the
 # vegetation too so that water is never hidden by an overlapping park polygon.
 for i in ids('green'):
     if i=='w920925179':continue
-    emit(i,'wood' if tags[i].get('natural')=='wood' or tags[i].get('landuse')=='forest' else 'grass',geoms[i].difference(water))
+    emit(i,'wood' if tags[i].get('natural')=='wood' or tags[i].get('landuse')=='forest' else 'grass',geoms[i].difference(water).difference(well))
 bridge_ids={'w681334499','w681334500'} | {f'w{n}' for n in range(925892658,925892669)}
 def bridgePoint(u,v):
     c=1/math.sqrt(1.0625)
@@ -186,6 +196,15 @@ for i in ids('road'):
         # stone paving, with no round asphalt cap on either deck.
         if i not in ('w931709482','w931709483'):
             (footways if side else drives).append(surface)
+# Estimated apron strips between the mapped wings and the courtyard paths.
+for width, coords in [
+    (2.6, [[262.72,-230.39], [265.1,-227.37]]),  # wx536
+    (2.3, [[358.81,-308.91], [377.37,-323.15]]),  # wx537
+    (3, [[403.41,-369.51], [418.76,-349.5]]),  # wx539
+    (3.2, [[449.41,-404.73], [452.8,-401.12], [471.4,-382.25], [473.59,-379.39]]),  # wx540
+    (2.8, [[452.8,-401.12], [470.76,-414.9]]),  # wx541
+]:
+    footways.append(LineString(coords).buffer(width/2, cap_style='flat', quad_segs=2))
 # Any open stream crossing receives a short deck, never the road texture alone.
 road_decks.append(unary_union(drives+footways).intersection(stream).buffer(.9))
 deck=unary_union(road_decks).difference(shells)
@@ -196,6 +215,13 @@ asphalt=unary_union(drives).difference(clear).difference(water.difference(deck).
 path=unary_union(footways).difference(water.union(clear)).difference(asphalt)
 # Link the promenades to the waterfront and school courtyards.
 plazas += [rect(-66,131,99,105,13.9),rect(-85,182,44,62,13.9)]
+# Short entrance aprons on the presumed campus-facing side of each
+# residential tower, clipped against the shared lane and footprint masks.
+plazas += [
+    rect(857.13,315.12,12,9,18),strip([(858.49,319.30),(852.65,301.33),(890.12,289.15)],5.4),
+    rect(987.31,340.15,12,9,38),strip([(990.02,343.62),(968.64,316.26)],5.4),
+    rect(1049.64,295.55,12,9,37.875),strip([(1052.35,299.03),(1029.43,269.57)],5.4),
+]
 # Preserve the circular lawn even where an estimated forecourt overlaps it.
 square_lawn=geoms['w920925179']
 plaza=unary_union(plazas).difference(water.buffer(.016,quad_segs=1).union(clear)).difference(asphalt).difference(square_lawn)
@@ -226,7 +252,8 @@ for u,v,x,z in [(18.9,5.76,53.1,5.25),(18.9,4.2,90,-17.1),
 ribbon=unary_union(bands).intersection(forecourt.buffer(-.4))
 emit('zigzag','paving',ribbon)
 emit('knowledge','plaza',forecourt)
-emit('square','plaza',plaza.difference(forecourt))
+assert all(g.disjoint(well) for g in (water,asphalt,path,paved,fields))
+emit('square','plaza',plaza.difference(forecourt).difference(well))
 emit('grass-circle','grass',geoms['w920925179'])
 from markings import strokes
 paint=strokes(ways,asphalt,deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
@@ -237,6 +264,6 @@ print(f"{len(buildings)} building parts, {len(areas)} surfaces, {len(ways)} road
 
 # Auxiliary base for the landscape renderer. The field has actual water holes.
 # Only layout.json is needed to inspect the white model.
-field=box(-3400,-3200,3400,3200).difference(water)
+field=box(-3400,-3200,3400,3200).difference(water).difference(well)
 land=[plan(g) for g in parts(sh.set_precision(field,.01)) if g.area>.1]
 (OUT/'earth.json').write_text(encode(land))

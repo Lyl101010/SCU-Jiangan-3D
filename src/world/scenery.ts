@@ -25,6 +25,8 @@ import { colleges } from '../model/colleges'
 import { Lake } from './water'
 import { Fountain } from './waterside'
 import { Streetlights } from './lights'
+import { southLiving } from '../model/southLiving'
+import { wenxiang } from '../model/wenxiang'
 import { serviceBlock } from '../model/services'
 import { knowledgePlaza } from '../model/plaza'
 import { shoreline } from '../model/shore'
@@ -146,7 +148,7 @@ export class Scenery {
         (g,d)=>blocks.forEach(b=>southBlock(g,b,d)))
     }
     const singles={
-      tennis:[62,serviceBlock],clinic:[64,serviceBlock],
+      'south-living':[63,southLiving],wenxiang:[64,wenxiang],tennis:[62,serviceBlock],clinic:[64,serviceBlock],
       hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],
       qiming:[100,qiming],mingyuan:[27,mingyuan],arena:[72,arena],aquatic:[62,aquatic],
       qizhi:[112,qizhi],shuiming:[103,shuiming],commons:[58,canteen]

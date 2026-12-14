@@ -31,8 +31,8 @@ export class Interface {
   private open=''
   private touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
   constructor(readonly nav:Navigator) {
-    initUI()
     const scene=nav.world
+    initUI(scene.data.buildings.length)
     this.atlas=new Atlas(scene.data)
     this.mini=new MapPanel(get<HTMLCanvasElement>('miniCanvas'),this.atlas,true)
     this.plan=new MapPanel(get<HTMLCanvasElement>('plan'),this.atlas)

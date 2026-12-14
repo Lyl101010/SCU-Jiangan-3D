@@ -21,9 +21,9 @@
 - [西侧楼翼](https://www.openstreetmap.org/way/1157443195)和[东侧楼翼](https://www.openstreetmap.org/way/1157443196)均按五层处理。[学校转载的学院合影](https://www.scu.edu.cn/info/1202/38584.htm)可见三开间入口、弧形门楣、浅色矩形门框与红色院名。模型暂将这个入口放在西侧楼翼朝主校区的一面。朝内侧补上拱窗和方格通风口。
 - 四层和五层主体分别约 16.85 米、20.85 米，坡顶另高约 1.6 米，角塔最高约 24 米。屋面坡度、拱廊跨度、水池边界、楼间连接位置及树木分布均为估算。室外漫游保留整栋楼的占地碰撞，室内和贴墙拱廊深处未开放。
 
-## 暂未精化的南区生活区
+## 南区生活区
 
-[学校 2025 年回顾](https://www.scu.edu.cn/info/1203/38371.htm)确认南区宿舍投用。[2024 年现场检查](https://www.scu.edu.cn/info/1207/28729.htm)、[2026 年春季检查](https://www.scu.edu.cn/info/1207/39185.htm)以及[迎新报道](https://www.scu.edu.cn/info/1207/40203.htm)的照片无法可靠对应四个宿舍轮廓。[南区食堂开餐](https://hqbzb.scu.edu.cn/info/1178/10514.htm)配图以室内为主，[下沉广场公告](https://hqbzb.scu.edu.cn/info/1023/9016.htm)未提供足以定位外立面的尺寸。沿用原有估算体量和普通分区立面，保留宿舍组团名，不推断楼号。
+[学校 2025 年回顾](https://www.scu.edu.cn/info/1203/38371.htm)确认南区宿舍投用。[2024 年现场检查](https://www.scu.edu.cn/info/1207/28729.htm)、[2026 年春季检查](https://www.scu.edu.cn/info/1207/39185.htm)以及[迎新报道](https://www.scu.edu.cn/info/1207/40203.htm)的照片无法可靠辨明各楼的楼号。[南区食堂开餐](https://hqbzb.scu.edu.cn/info/1178/10514.htm)配图以室内为主，[下沉广场公告](https://hqbzb.scu.edu.cn/info/1023/9016.htm)未提供足以定位外立面的尺寸。结合多期公开影像重新判读了三处高层体量，独立绘制宿舍和食堂立面，并给广场加上能走下去的两跑台阶。详见[南区食宿与下沉广场](SOUTH_LIVING.md)。
 
 ## 核查视角与几何
 

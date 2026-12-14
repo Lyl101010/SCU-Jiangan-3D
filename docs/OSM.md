@@ -46,7 +46,7 @@ X 向东、Z 向南，Y 向上。未混入 GCJ-02 或 BD-09。用 pyproj.Geod �
 
 ## 四、交叉核验及补充数据
 
-主底图保留原始标签，[补充层](../data/geo/additions.geojson)单独存放。补充层含 21 个建筑体量、30 条道路与步道、4 处铺装范围和 2 处运动区域。新增建筑投影约 3.23 公顷，新增线长约 6.08 千米。这些数量仅描述建模数据。所有新增位置、轮廓及层高均有推断成分，不宜用于工程或实时导航。
+主底图保留原始标签，[补充层](../data/geo/additions.geojson)单独存放。补充层含 22 个建筑体量、35 条道路与步道、4 处铺装范围和 2 处运动区域。新增建筑投影约 3.10 公顷，新增线长约 6.58 千米。这些数量仅描述建模数据。所有新增位置、轮廓及层高均有推断成分，不宜用于工程或实时导航。
 
 ### 开放建筑矢量
 
@@ -75,9 +75,16 @@ Qian Shi 等，2023 年，[A first high-quality vector data of buildings in East
 | SCU，东门体育区 | [校方报道](https://www.scu.edu.cn/info/1207/28729.htm)及平面图支持多学科交叉融合平台及艺术教育中心位置。庭院及楼层估算。未来游泳馆由主程序另按 OSM 运动场地内缩生成，补充层未重复添加 |
 | SCU，东侧独立地块 | [灾后重建与管理学院](https://idmr.scu.edu.cn/info/1015/1064.htm)说明三个楼体，OSM 已有三个建筑面。东侧二期用地在 2026 年影像仍以空地为主，不依据规划大面积补楼。通往该院的接驳线约 15 米在校界外，连接东门与公共道路 |
 | SCUPI，南区教学楼 | [2024 年北楼启用](https://scupi.scu.edu.cn/?p=16682)及 [2025 年南楼教学](https://scupi.scu.edu.cn/?p=20075)核实名称与使用情况。两座体量以 OSM 地块、屋顶和校方方位为依据，内院、长宽与层数估算 |
-| SCU、HQ，南区生活区 | [2025 年宿舍投入使用](https://www.scu.edu.cn/info/1203/38371.htm)、[南区食堂开餐](https://hqbzb.scu.edu.cn/info/1178/10514.htm)、[食堂下沉广场](https://hqbzb.scu.edu.cn/info/1023/9016.htm)、[2026 年过街天桥运行](https://www.scu.edu.cn/info/1207/40203.htm)。按 Sentinel-2 可辨屋面设置四个宿舍体量，使用同一组团名，不推断楼号。食堂、广场及天桥的位置、宽高和支路均为估算。根据[幼儿园介绍](https://hqbzb.scu.edu.cn/bmgk/jgsz/zx/jayey.htm)，毗邻幼儿园不计作南区宿舍 |
+| SCU、HQ，南区生活区 | [2025 年宿舍投入使用](https://www.scu.edu.cn/info/1203/38371.htm)、[南区食堂开餐](https://hqbzb.scu.edu.cn/info/1178/10514.htm)、[食堂下沉广场](https://hqbzb.scu.edu.cn/info/1023/9016.htm)、[2026 年过街天桥运行](https://www.scu.edu.cn/info/1207/40203.htm)。按两组同日不同视角的 Sentinel-2 观测及秋冬阴影保留三处高层宿舍体量，使用同一组团名，不推断楼号。食堂、广场及天桥的位置、宽高和支路均为估算。根据[幼儿园介绍](https://hqbzb.scu.edu.cn/bmgk/jgsz/zx/jayey.htm)，毗邻幼儿园不计作南区宿舍 |
 
-另外 8 个通过卫星影像和示意图估算的体量及新增道路、铺装和运动场采用 `confidence=estimated`。所有新增建筑的 `floors` 与 `kind` 用于三维建模，`floorSource=estimated` 明确区分公开层数。地物内部编号不作为校方编号。补充层按 ODbL 1.0 提供，原始资料的署名、许可及使用限制见上述各来源。
+### 2026-12-14 补查
+
+- [校方位置平台](https://gis.scu.edu.cn/)在 [w1054316581](https://www.openstreetmap.org/way/1054316581) 地块能辨认两排低楼。[校内办公目录](https://www.scu.edu.cn/info/1852/33293.htm)提到江安校区保卫办二楼。按同一组团估绘两块低楼和院间步道。楼层只按资料支持的下限估计。步道路面至楼体最小间隙约 1.65 米。
+- [文襄楼](WENXIANG.md)以校方示意图和 [w484339151](https://www.openstreetmap.org/way/484339151)、[w484339152](https://www.openstreetmap.org/way/484339152) 为参照，补绘四段步道约 447 米。最小净距约 1.53 米。五条短支路作为门前铺装，保存在 [prepare.py](../scripts/prepare.py)，不计入 35 段。东院两个不明小框未按楼房处理。
+- [南区食宿](SOUTH_LIVING.md)依据 2026 年 5 月 5 日、7 月 24 日两组反向观测，结合秋冬屋顶阴影复核。10 米分辨率只能用作筛选。原来估计的 A 处与开敞地视差相近，秋冬又大多落在相邻高楼的阴影内，不再作为独立楼体。B、C、D 均表现出相对地面的明显位移。食堂移至北侧白色开敞地以南约 30 米的蓝色屋面附近。广场边界与学院地块留约 0.6 米间隙，离食堂约 1.02 米。D 处至东侧路面最窄约 0.88 米，均指模型距离。
+- 复查剩余 Overture 候选中超过 450 平方米的 11 个面，包括运动场、旧工地、停车区与已覆盖体量，暂无充分证据新增大型独立校舍。北侧水工区及启智楼南侧各一处小面难以分辨是棚架还是建筑，暂不采用。东侧二期及规划田径场仍按资料中的开放用地。球场和绿地可能已发生变化。南区球场南侧的幼儿园按[后勤介绍](https://hqbzb.scu.edu.cn/bmgk/jgsz/zx/jayey.htm)归毗邻地块，与大学宿舍区分。菜鸟驿站 [w950228545](https://www.openstreetmap.org/way/950228545) 有约 139 平方米超出 OSM 校界，最远约 2.35 米。建筑与校界各自保留，不能由此草拟实地围墙。
+
+另外 9 个通过卫星影像和示意图估算的体量及新增道路、铺装和运动场采用 `confidence=estimated`。所有新增建筑的 `floors` 与 `kind` 用于三维建模，`floorSource=estimated` 明确区分公开层数。地物内部编号不作为校方编号。补充层按 ODbL 1.0 提供，原始资料的署名、许可及使用限制见上述各来源。
 
 其他核验途径也有覆盖限制。[Google Open Buildings V3](https://sites.research.google/gr/open-buildings/) 的 [分块清单](https://storage.googleapis.com/open-buildings-data/v3/score_thresholds_s2_level_4.csv)中无校园对应的 S2 Geometry 四级格 `36f`。[Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) 的[索引](https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv)中无九级 QuadKey `132030031`。[OpenAerialMap 范围查询](https://api.openaerialmap.org/meta?bbox=103.9859,30.5528,104.0119,30.5677)未返回影像。未引入许可受限的 [GlobalBuildingAtlas](https://github.com/zhu-xlab/GlobalBuildingAtlas) 高度产品。
 

@@ -23,7 +23,8 @@ export function notify(msg:string,duration=3200){
   toast.hidden=false;toast.textContent=msg
   timer=window.setTimeout(()=>toast.hidden=true,duration)
 }
-export function initUI(){
+export function initUI(total:number){
+  get('buildingCount').textContent=String(total)
   for(const el of all('i[data-icon]'))el.replaceWith(icon(el.dataset.icon!))
   for(const el of all('[data-close]'))el.onclick=()=>el.closest('dialog')!.close()
   for(const el of all<HTMLDialogElement>('dialog')){

@@ -1,12 +1,12 @@
 import { Atlas, MapPanel, bindPlan } from '../ui/map'
 import { get, onclick, initUI, Finder, info } from '../ui/components'
-import { catalog,type Place } from '../navigation/places'
+import { catalog,placeId,type Place } from '../navigation/places'
 import type { Campus, Point } from './types'
 
 /** Locally drawn 2D tour for disabled or unavailable WebGL 2. It uses the
  * exact same building footprints, names, aliases and attribution. */
 export function fallback(canvas:HTMLCanvasElement,data:Campus){
-  initUI()
+  initUI(data.buildings.length)
   const plan=new MapPanel(canvas,new Atlas(data))
   const places=catalog(data)
   let selected:Place|null=null
@@ -28,7 +28,7 @@ export function fallback(canvas:HTMLCanvasElement,data:Campus){
   onclick('plus',()=>scale(1.55));onclick('minus',()=>scale(.645))
   onclick('find',()=>choose(selected,true))
   addEventListener('resize',draw)
-  const place=new URLSearchParams(location.search).get('place')
+  const place=placeId(new URLSearchParams(location.search).get('place'))
   const start=places.find(p=>p.id===place)
   if(start)choose(start,true)
   else draw()

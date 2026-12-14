@@ -1,6 +1,18 @@
 import type { Vec } from './types'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
+  southLiving:{eye:[922,114,121],aim:[957,12,305],fov:51},
+  southBlock:{eye:[1078,1.7,339],aim:[1061,8,317],fov:51},
+  streetFace:{eye:[-742.75,1.71,426.3],aim:[-720.1,4.38,426.55],fov:68},
+  wingEntry:{eye:[-193.12,1.69,337.76],aim:[-177.3,3.64,341],fov:68},
+  southFood:{eye:[907,11,245],aim:[933,4,288],fov:51},
+  southSteps:{eye:[917.4,1.71,261.62],aim:[925.6,-1.44,274.82],fov:66},
+  southBack:{eye:[924.96,-1.53,273.7],aim:[917.85,1,261.71],fov:69},
+  innerAnnex:{eye:[69.07,39.5,-85.26],aim:[96,9,-104.45],fov:49},
+  wen:{eye:[499.29,95,-185.25],aim:[382.32,7,-326.16],fov:48},
+  wenWing:{eye:[375.25,17.93,-293],aim:[370.75,19,-341.23],fov:46},
+  wenCourt:{eye:[378.21,1.72,-300.31],aim:[356.05,8,-332.47],fov:59},
+  wenEast:{eye:[465.62,1.72,-390.09],aim:[449.47,6,-402.91],fov:59},
   art:{eye:[-649,56,234],aim:[-547,7,144],fov:51},
   artWest:{eye:[-606.5,1.74,150.6],aim:[-584.2,4.3,145],fov:52},
   artSlope:{eye:[-527.7,1.85,267],aim:[-528,4.9,228],fov:52},

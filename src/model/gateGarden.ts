@@ -36,7 +36,7 @@ function paving(m: Model, detail: boolean) {
     stone(-b,-a,lo,hi,color)
   }
   const half = 25/3 // ten 5/6 m modules on either side of the centre line
-  sideBand(half+.32, 27.75, back, front, 0xa59b8c)
+  sideBand(half+.32, 27.75, back, front, 0x827d76)
   sideBand(half, half+.32, back, front, 0xcfc8b9)
   stone(-half, half, back, -2.56, 0xb7aea0)
   stone(-half, half, -2.56, -2.31, 0xd5ccbb)
@@ -45,12 +45,12 @@ function paving(m: Model, detail: boolean) {
   stone(-1.12, 1.12, -2.31, 2.23, 0xb99f88)
   stone(-half, half, 2.23, threshold, 0xd3cabb)
   if (!detail) {
-    stone(-half, half, threshold, front, 0xa99b8b)
+    stone(-half, half, threshold, front, 0x81786a)
     return
   }
   // Stagger alternate courses by half a paver. A few variations per course
   // keep the running bond visible without making a separate mesh per stone.
-  const tones = [0xa99b8b,0xada091,0xa7998c,0xb0a192,0xa69789]
+  const tones = [0x81786a,0x857d71,0x7e756a,0x857c70,0x7e7468]
   for (let row = 0; row < 70; ++row) {
     const v = threshold + row*.5
     const offset = (row%2)*.5

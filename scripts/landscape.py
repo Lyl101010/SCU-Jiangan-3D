@@ -66,7 +66,7 @@ for d in [-1,1]:
         for b in (12,21):
             x=x0-.7937*a-.608*d*b
             z=z0+.608*a-.7937*d*b
-            place(x+uni(-.4,.4),z+uni(-.4,.4),uni(8,11.8),pick([0,4,4,5]) if b==12 else 2,4)
+            place(x+uni(-.4,.4),z+uni(-.4,.4),uni(8,11.8)*(.68 if a<79 and b==12 else 1),pick([0,4,4,5]) if b==12 else 2,4)
 # Tree wells at the east gate follow the gate frame. Keep later
 # additions separate from the random sequence of other neighbourhoods.
 def gate_tree(u,v,rng):
@@ -139,6 +139,9 @@ for j,r in enumerate([shore.exterior,*shore.interiors]):
                 for k in range(3):
                     bx,bz=x+uni(-1.6,1.6),z+uni(-1.6,1.6)
                     if check(lawn,bx,bz):hedges.append([round(bx,1),round(bz,1),round(uni(.7,1.65),1),pick([0,1,2])])
+# Young courtyard trees between the main paths of Wenxiang.
+for x,z,h in [(361.55,-332.53,6.2),(366.18,-326.5,5.7),(351.44,-328.3,5.8),(356.25,-322.03,5.5)]:
+    place(x,z,h,4,3.4)
 # Dense groves alternate with real clearings.
 for _ in range(25600):
     x=uni(-1225,1170);z=uni(-780,760)
@@ -216,7 +219,7 @@ shadow_cache={}
 for x,z,h,k in canopy:
     u=-(x-521.02)*.60885-(z+315.38)*.79329
     v=(x-521.02)*.79329-(z+315.38)*.60885
-    prune=(.57 if abs(u-11.3)<.18 else .63 if abs(u+10.4)<.18 else 1) if 0<v<19 else 1
+    prune=.55 if -8.5<v<19 and (abs(u-11.3)<.18 or abs(u+10.4)<.18) else 1
     radius=h*(.215 if k==2 else .41)*prune
     shade_tree(a,x,z,radius*.84,radius*.84,146)
     w=max(3,round(h*(1.01 if k==2 else .29+.89*prune)))

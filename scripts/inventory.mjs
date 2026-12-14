@@ -32,6 +32,8 @@ const custom={
   market:['商业街','market','MARKET','店面布局与连廊净高'],
   scupi:['匹兹堡学院','south','SOUTH','楼体位置、南楼立面'],
   idmr:['灾后重建与管理学院','south','SOUTH','分栋名、角塔及拱廊尺寸'],
+  'south-living':['南区食堂与宿舍','southLiving','SOUTH_LIVING','层高、入口、广场下沉深度'],
+  wenxiang:['文襄楼','wenxiang','WENXIANG','连廊高差、门厅及屋脊'],
   clinic:['江安校医院','services','SERVICES','入口凹深及侧翼层数'],
   tennis:['室内网球场','services','SERVICES','顶棚高度与出入口'],
   facade:['普通建筑','facade','CAMPUS_MAP','入口、立面、屋顶及高度']
@@ -45,7 +47,7 @@ const buildings=scene.buildings.map(b=>{
   const key=family(b)
   assert.ok(custom[key],key)
   assert(names[b.certainty]&&b.plan.length&&b.height>0,b.id)
-  const record=official[b.id]??official[b.id.split('.')[0]]
+  const record=official[b.id]??official[b.id.split('.')[0]]??official[extra[b.id]?.siteId]
   if(record)assert.equal(record.name,b.name,b.id)
   const layer=extra[b.id]??raw[b.id]??raw[b.id.split('.')[0]]
   assert(layer,'No geographic source for '+b.id)

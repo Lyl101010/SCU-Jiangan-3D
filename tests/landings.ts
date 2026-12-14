@@ -31,6 +31,8 @@ import {southBlock} from '../src/model/south'
 import {market} from '../src/model/market'
 import {courts} from '../src/model/courts'
 import {plantBase,crownScale} from '../src/world/planting'
+import {southLiving} from '../src/model/southLiving'
+import {wenxiang} from '../src/model/wenxiang'
 import {serviceBlock} from '../src/model/services'
 import {wayfinding} from '../src/model/wayfinding'
 import {knowledgePlaza} from '../src/model/plaza'
@@ -150,7 +152,7 @@ function visibility(rows:Landing[]){
   const shops=data.buildings.filter(b=>family(b)==='market')
   const special={library,wings:teachingWing,qiming,mingyuan,arena,aquatic,qizhi,shuiming,
     hanya,colleges,commons:canteen,'homes-east':residence,'homes-west':residence,
-    scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}
+    wenxiang,'south-living':southLiving,scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}
   for(const b of data.buildings){
     const kind=family(b)
     if(kind==='market')continue

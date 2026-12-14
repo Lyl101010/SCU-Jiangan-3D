@@ -20,8 +20,12 @@ export function hill(x:number,z:number) {
 export function crownScale(x:number,z:number){
   if(x<495||x>568||z> -280||z< -361)return 1
   const [u,v]=gateFrame.local([x,z])
-  if(v<0||v>19)return 1
-  return Math.abs(u-11.3)<.18?.57:Math.abs(u+10.4)<.18?.63:1
+  if(v< -8.5||v>19)return 1
+  return Math.abs(u-11.3)<.18||Math.abs(u+10.4)<.18?.55:1
+}
+// A change elsewhere on campus must not rotate or recolour this tree.
+export function specimenSeed(x:number,z:number){
+  return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
 }
 export function plantBase(x:number,z:number){return Math.max(hill(x,z),shoreHeight(x,z)??0)}
 const plantVs=`
@@ -92,7 +96,6 @@ export class Planting {
   }
   /** A spatial bucket fits the ground elevations. Frustum culling happens by bucket. */
   make(plants:Plant[],salt=0) {
-    const random=seeded(plants.length+salt)
     const g=new T.InstancedBufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3))
     g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2))
@@ -101,6 +104,7 @@ export class Planting {
     const bounds=new T.Box3()
     for(const [x,z,h,k] of plants){
       stems.push(x,z,h,k);heights.push(plantBase(x,z),crownScale(x,z))
+      const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48
       pigments.push(scale*(.813+random()*.25),scale*.94,scale*(1.01+random()*.27))
       bounds.expandByPoint(new T.Vector3(x,0,z))

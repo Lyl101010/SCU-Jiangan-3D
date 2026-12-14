@@ -43,10 +43,17 @@ def check_additions():
     # The main preparation step also renders this sports parcel as a hall.
     original_buildings['w1174250744'] = sup.base['w1174250744'].buffer(-3, join_style='mitre')
     buildings = group(extra, 'building')
-    assert len(buildings) == 21
+    assert len(buildings) == 22
+    assert 'e-south-dorm-a' not in buildings
+    for key in ('e-security-n', 'e-security-s'):
+        assert sup.base[tags[key]['siteId']].covers(buildings[key])
+    terrace = sup.geoms['e-south-terrace']
+    assert terrace.disjoint(sup.base['w1007530147'])
+    assert terrace.distance(buildings['e-south-canteen']) > 1
+    assert terrace.covers(sup.rect(922.692, 270.103, 27, 12, -32))
     original_roads = group(original, 'road')
     roads = group(extra, 'road')
-    assert len(roads) == 30
+    assert len(roads) == 35
     streams = [
         line.buffer(2.65 if tags[key]['waterway'] == 'canal' else 1.8)
         for key, line in group(original, 'waterway').items()
