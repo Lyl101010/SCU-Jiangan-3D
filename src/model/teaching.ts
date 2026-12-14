@@ -111,23 +111,26 @@ function qimingShell(s: Site, detail: boolean) {
   const l = Math.hypot(9.08,23.13)
   // This local frame runs from the back to the lake. +Z faces the plaza.
   const head = site(m,s.q(9.08,-23.13),yaw+Math.atan2(-23.13,-9.08))
-  prism([[1.79,-1.12],[5.3,-1.12],[5.3,-5.23],[12.5,-5.23],[12.5,back(12.5)],[10.62,-23.13]],0,25.64,concrete)
-  head.box(-.08,l+.05,14.7,26.08,-.39,.16,yellow,'plaster')
-  head.box(l*.4,l+.05,0,14.7,-.39,.16,yellow,'plaster')
-  head.box(-.08,l*.4,14.37,14.7,-1.82,.16,0xa09a83,'metal')
-  glazing(head,detail,.06,l*.4,0,14.39,-.84,6,3,paleGlass)
-  head.box(-.09,.14,0,14.37,-1.87,-.83,graphite,'metal')
+  const notch = l*.41
+  const cornice = 15.88
+  prism([[1.79,-1.12],[5.3,-1.12],[5.3,-5.23],[12.55,-5.23],[12.55,-23.16],[8.55,-12.32],[5.78,-13.53]],0,25.64,concrete)
+  head.box(-.08,l+.05,cornice,26.08,-.39,.16,yellow,'plaster')
+  head.box(notch,l+.05,0,cornice,-.39,.16,yellow,'plaster')
+  head.box(-.08,notch,cornice-.33,cornice,-3.45,.16,0xa09a83,'metal')
+  head.box(notch-.08,notch+.02,0,cornice,-3.45,.14,0xc5a657,'metal')
+  glazing(head,detail,-1.19,notch,0,cornice-.32,-3.03,7,4,paleGlass)
+  head.box(-1.24,-1.01,0,cornice-.33,-3.37,-2.95,graphite,'metal')
   glazing(s,detail,.08,4.29,.02,25.96,-.13,4,6,0x344f54)
   box(4.29,5.3,0,26,-1.14,.05,yellow,'plaster')
   box(.15,4.29,25.94,26,-1.12,-.12,concrete,'roof')
   if (detail) {
     for (let j=1; j<26; j++) {
-      const x = j<14.7 ? l*.4 : 0
+      const x = j<cornice ? notch : 0
       head.box(x,l,j-.02,j+.02,.158,.18,0xb89655,'metal')
     }
     for (let i=1; i<18; i++) {
       const x = l*i/18
-      head.box(x-.02,x+.02,x<l*.4 ? 14.7 : .1,26,.162,.182,0xc3a154,'metal')
+      head.box(x-.02,x+.02,x<notch ? cornice : .1,26,.162,.182,0xc3a154,'metal')
     }
     for (let j=1; j<23; j++)
       box(.05,4.27,j*1.1,j*1.1+.05,-.139,-.078,graphite,'metal')
@@ -254,9 +257,12 @@ function courtyard(s: Site, detail: boolean) {
   const a = site(s.m,s.q(end,back(end)),s.yaw+Math.PI+Math.atan(.01925))
   const len = end-12.53
   const w = len/36
+  const glassStart = 29*w
   for (let j=0; j<6; j++) {
     const y = j*floor
-    for (const [l,r] of j===3 || j===4 ? [[.15,end-slotR-.1],[end-slotL+.12,len]] : [[.15,len]]) {
+    const limit = j<4 ? glassStart : len
+    for (const [l,r] of j===3 || j===4 ? [[.15,end-slotR-.1],[end-slotL+.12,limit]] : [[.15,limit]]) {
+      if (r<=l) continue
       if (detail) {
         for (let i=0; i<36; i++) {
           const x = (i+.5)*w
@@ -272,9 +278,19 @@ function courtyard(s: Site, detail: boolean) {
   for (let i=0; i<=36; i++) {
     const x = i*w
     if (x > end-slotR && x < end-slotL) continue
-    a.box(x-.42,x+.42,.34,25.61,-.15,.17,i%12===0 ? 0xbebbac : wall,'plaster')
+    if (!detail && i%2 && i!==29) continue
+    a.box(x-.42,x+.42,i>=29 ? 16.8 : .34,25.61,-.15,.17,i%12===0 ? 0xbebbac : wall,'plaster')
   }
-  a.box(0,len,25.41,26.09,-.41,.32,edge)
+  // The recessed glazing turns the corner below the two-storey stone fascia.
+  glazing(a,detail,glassStart,len+.23,.12,15.56,.225,16,4,paleGlass)
+  a.box(glassStart,len+3.53,15.55,16.81,-.31,.46,wall)
+  a.box(len+.03,len+3.53,16.8,25.43,-.31,.16,wall)
+  a.box(0,len+3.53,25.41,26.09,-.41,.32,edge)
+  if (detail) for (let j=1; j<12; j++) {
+    if (j%3===0) continue
+    const y = .12+j*15.44/12
+    a.box(glassStart,len+.23,y-.038,y+.038,.183,.283,graphite,'metal')
+  }
   for (const x of [9.2,43.4,105.16]) {
     a.box(x-5.11,x+5.11,3.27,3.52,-.08,3.46,0x9a9e98,'metal')
     for (const dx of [-4.6,4.6]) a.box(x+dx-.1,x+dx+.1,0,3.29,2.73,2.93,graphite,'metal')
@@ -305,14 +321,37 @@ function auditorium(s: Site, detail: boolean) {
   prism(plan,16.74,17.06,0xc4bfae,'roof')
   glazing(s,detail,end,163.8,.06,15.58,-1.43,15,4,0x456069)
   box(end,169.52,15.49,17.07,-2.48,-1.08,yellow,'plaster')
-  box(161.76,167.82,0,17.12,-9.47,-1.09,yellow,'plaster')
+  box(161.76,167.82,0,17.85,-9.47,-1.09,yellow,'plaster')
+  beam([end,16.84,-1.23],[162.4,17.62,-1.23],.72,.47,yellow,'plaster')
   box(168,170.62,.02,20.32,-8.95,-2.63,wall)
   box(167.88,170.76,20.32,20.57,-9.1,-2.48,edge,'roof')
+  glazing(s,detail,167.86,170.45,.16,16.05,-2.36,2,1,0x384b52)
   const side = site(m,s.q(170.65,-2.5),s.yaw+Math.atan2(24.74,7.71))
   glazing(side,detail,1.96,25.67,.16,16.53,.09,14,4,0x415961)
   const rear = site(m,s.q(178.36,-27.24),s.yaw+Math.PI+Math.atan(.0364))
   glazing(rear,detail,.53,40.9,.24,16.51,.12,24,4,0x5d7e89)
   if (detail) {
+    for (let j=1; j<12; j++) {
+      if (j%3===0) continue
+      const y = .16+j*16.37/12
+      side.box(1.96,25.67,y-.046,y+.046,.06,.148,graphite,'metal')
+      rear.box(.53,40.9,y-.046,y+.046,.085,.178,graphite,'metal')
+    }
+    side.box(2.16,14.42,0,.46,.08,1.43,concrete,'paving')
+    for (let i=0; i<3; i++) {
+      const z = 1.43+i*.38
+      side.box(2.16,14.42,0,.46-i*.153,z,z+.38,sill,'paving')
+    }
+    for (const x of [2.34,8.29,14.24]) {
+      for (const z of [.51,1.36,2.46]) {
+        const y = z>2 ? .15 : .46
+        side.box(x-.037,x+.037,y,y+1,z-.037,z+.037,windowSilver,'metal')
+      }
+      for (const h of [1,1.43]) {
+        side.beam([x,h,.31],[x,h,1.42],.066,.066,windowSilver)
+        side.beam([x,h,1.42],[x,h-.39,2.67],.066,.066,windowSilver)
+      }
+    }
     for (let j=0; j<4; j++)
       box(166.22,167.09,1.22+j*4.1,3.16+j*4.1,-1.17,-1.03,blueGlass,'darkGlass')
     for (let j=1; j<18; j++)
@@ -393,6 +432,50 @@ function auditorium(s: Site, detail: boolean) {
   }
 }
 
+/** The covered open-sided passage seen between A and B from the southwest. */
+function classroomBridge(s: Site, detail: boolean) {
+  const { box, beam } = s
+  const left = 165.6, right = 169.1
+  const near = -26.7, far = -40.75
+  const roof = 7.97
+  const metal = 0x5a6669
+  box(left,right,4.4,4.84,far,near,0xbdbcb3)
+  box(left-.13,right+.13,roof-.1,roof,far,near,0x92aaa5,'glass')
+  for (const x of [left+.07,right-.07]) {
+    box(x-.095,x+.095,roof-.25,roof+.1,far,near,metal,'metal')
+    box(x-.059,x+.059,5.89,6.01,far,near,metal,'metal')
+    for (let i=0; i<=6; i++) {
+      if (!detail && i%3) continue
+      const z = far+(near-far)*i/6
+      box(x-.055,x+.055,4.82,roof,z-.054,z+.054,metal,'metal')
+      if (detail && i<6) {
+        const v = z+(near-far)/6
+        beam([x,4.9,z],[x,roof-.16,v],.032,.032,metal)
+        beam([x,4.9,v],[x,roof-.16,z],.032,.032,metal)
+      }
+    }
+    if (detail) for (let j=1; j<6; j++) {
+      const y = 4.85+.18*j
+      box(x-.022,x+.022,y-.018,y+.018,far,near,0xa1aba9,'metal')
+    }
+  }
+  if (detail) {
+    for (let i=1; i<36; i++) {
+      const z = far+(near-far)*i/36
+      box(left,right,roof-(i%6 ? .13 : .25),roof+.01,z-.04,z+.04,metal,'metal')
+      if (i%6===0) box(left,right,4.43,4.85,z-.046,z+.046,0x888c88,'metal')
+    }
+    for (const z of [near-.49,far+.67]) {
+      box(left+.14,right-.14,4.85,7.58,z-.043,z+.043,darkGlass,'darkGlass')
+      box(left+.14,right-.14,7.5,7.61,z-.083,z+.083,metal,'metal')
+      for (let j=1; j<4; j++) {
+        const x = left+.875*j
+        box(x-.04,x+.04,4.85,7.57,z-.08,z+.08,metal,'metal')
+      }
+    }
+  }
+}
+
 /** Qiming A (w604436540), including the over-water lecture room but excluding B/C/D. */
 export function qiming(m: Model, b: Building, detail: boolean) {
   const o = control(b,[-62.49,197.81])
@@ -402,6 +485,7 @@ export function qiming(m: Model, b: Building, detail: boolean) {
   qimingFacade(s,detail)
   courtyard(s,detail)
   auditorium(s,detail)
+  classroomBridge(s,detail)
 }
 
 const basalt = 0x555051
@@ -412,13 +496,13 @@ const steel = 0x34424b
 const towerW = 30.71
 const towerD = 29.89
 const lobbyHeight = 1.65
-const level = (i:number) => lobbyHeight + 4.1*i
+type FloorLevel = (index:number) => number
 
 /**
  * Sixteen vertical bays. The front is read from the plaza, clockwise around
  * the model. The corner loggia has no inter-floor fascia across its glass.
  */
-function towerFace(s: Site, side: number, length: number, detail: boolean) {
+function towerFace(s: Site, side: number, length: number, detail: boolean, level: FloorLevel) {
   const { box } = s
   const module = (length-.48)/16
   const axis = (i:number) => .24+i*module
@@ -455,8 +539,12 @@ function towerFace(s: Site, side: number, length: number, detail: boolean) {
     const [i0,i1] = region(j)
     const left = axis(i0), right = axis(i1)
     const base = j===-1 ? 0 : y+.37
-    box(left,right,h-.16,h+.018,-1.25,.024,0x4f4a4a)
-    if (j!==-1) box(left,right,y+.012,base,-1.27,.037,basalt)
+    if (detail) {
+      box(left,right,h-.16,h+.018,-1.25,.024,0x4f4a4a)
+      if (j!==-1) box(left,right,y+.012,base,-1.27,.037,basalt)
+    } else {
+      box(left,right,h-.16,h+(j<9 ? .37 : .018),-1.27,.037,basalt)
+    }
     const seed = side*7+j*13
     if (detail) {
       for (let i=i0; i<i1; i++) {
@@ -472,7 +560,7 @@ function towerFace(s: Site, side: number, length: number, detail: boolean) {
       }
       if (j!==-1) {
         box(left,right,y+1.38,y+1.47,-.27,-.092,0x313540,'metal')
-        box(left,right,y+3.16,y+3.216,-.266,-.14,0x657379,'metal')
+        box(left,right,h-.94,h-.884,-.266,-.14,0x657379,'metal')
         box(left,right,h-.38,h-.16,-.31,-.081,0x38393c,'metal')
       }
     } else {
@@ -491,7 +579,7 @@ function towerFace(s: Site, side: number, length: number, detail: boolean) {
       const x = a+(b-a)*j/6
       box(x-.069,x+.069,y0,y1,-1.08,-.765,steel,'metal')
     }
-    if (detail) for (const y of [y0+1.15,y0+3.83,y0+5.14,y0+7.11])
+    if (detail) for (const y of [y0+1.15,level(7)-.27,level(7)+1.04,y1-1.09])
       box(a,b,y,y+.087,-1.08,-.93,steel,'metal')
   }
   if (side===1 || side===2) {
@@ -506,15 +594,16 @@ function towerFace(s: Site, side: number, length: number, detail: boolean) {
         box(x-.06,x+.06,.06,2.94,-.21,0,windowSilver,'metal')
     }
   }
-  box(.002,length-.002,level(10)+.01,43.54,-1.56,.037,basalt)
+  const crown = level(10)+.99
+  box(.002,length-.002,level(10)+.01,crown-.1,-1.56,.037,basalt)
   if (detail) {
-    box(.002,length-.002,43.54,43.64,-.55,.1,0x87817c,'metal')
+    box(.002,length-.002,crown-.1,crown,-.55,.1,0x87817c,'metal')
     // A discreet perimeter gutter where the paving abuts the dark facade.
     box(.04,length-.04,0,.09,-.16,.44,0x595c5b,'paving')
   }
 }
 
-function towerLobby(s: Site, detail: boolean) {
+function towerLobby(s: Site, detail: boolean, level: FloorLevel) {
   const { box, p, m, beam, yaw } = s
   // The entrance is offset by half a building width. One threshold shared by
   // the two doors sits above ten steps, beside the partly exposed lower floor.
@@ -528,8 +617,10 @@ function towerLobby(s: Site, detail: boolean) {
         box(x+dx-.028,x+dx+.028,1.67,4.19,.012,.106,steel,'metal')
       for (const dx of [-.24,.24])
         box(x+dx-.025,x+dx+.025,2.27,3.47,.077,.203,0xdbc99f,'metal')
-      box(x-1.23,x+1.23,4.42,4.94,-.083,.05,0x205386,'metal')
-      m.sign(x<9?'出 口':'入 口',p(x,4.68,.066),1.17,.36,yaw,0xf3f8f4)
+      if (x>9) for (const dx of [-.94,.94]) {
+        box(x+dx-.68,x+dx+.68,4.42,4.94,-.083,.05,0x205386,'metal')
+        m.sign(dx<0?'出 口':'入 口',p(x+dx,4.68,.066),1.03,.36,yaw,0xf3f8f4)
+      }
     }
   }
   for (let i=0; i<10; i++) {
@@ -539,18 +630,18 @@ function towerLobby(s: Site, detail: boolean) {
     if (detail) box(.02,15.39,y-.055,y+.008,z+.364,z+.413,0x888b8c,'stone')
   }
   // Steel-framed canopy, fixed to the wall by four diagonal tie rods.
-  box(-.27,15.68,8.22,8.34,-.11,5.6,0x80a9ad,'glass')
-  box(-.26,15.68,8.05,8.27,5.51,5.67,steel,'metal')
+  box(2.14,14.66,6.22,6.34,-.11,5.35,0x80a9ad,'glass')
+  box(2.14,14.66,6.05,6.27,5.26,5.42,steel,'metal')
   for (let i=0; i<=8; i++) {
-    const x = -.19+i*1.974
-    box(x-.09,x+.09,7.92,8.23,-.42,5.72,steel,'metal')
+    const x = 2.24+i*1.54
+    box(x-.09,x+.09,5.92,6.23,-.42,5.47,steel,'metal')
   }
-  for (const x of [1.3,5.55,9.8,14.17])
-    beam([x,10.28,-.18],[x,8.21,4.98],.084,.084,0xa5aba9)
+  for (const x of [3.78,6.86,9.94,13.02])
+    beam([x,level(2)+.76,-.18],[x,6.21,4.89],.084,.084,0xa5aba9)
   if (!detail) return
   for (let i=1; i<=5; i++) {
     const z = i*.962
-    box(-.24,15.67,8.11,8.37,z-.05,z+.05,steel,'metal')
+    box(2.14,14.66,6.11,6.37,z-.05,z+.05,steel,'metal')
   }
   for (const x of [.18,15.21]) {
     for (let i=-1; i<=5; i++) {
@@ -567,9 +658,9 @@ function towerLobby(s: Site, detail: boolean) {
   box(7.12,8.45,2.18,3.93,.03,.143,0x276293,'metal')
   m.sign('明远楼',p(7.785,3.41,.167),1.11,.374,yaw,0xefeeeb)
   for (let i=0; i<3; i++) box(7.26,8.33,2.53+i*.179,2.56+i*.179,.141,.16,0x95b7d4,'metal')
-  for (const x of [16.84,22.6,28.39]) {
-    box(x-2.76,x+2.76,.09,.46,.9,2.42,0x777772,'stone')
-    box(x-2.68,x+2.68,.43,1.27,.98,2.34,0x507747,'plaster')
+  for (const x of [18.01,23.04,28.07]) {
+    box(x-2.46,x+2.46,.09,.46,.9,2.42,0x777772,'stone')
+    box(x-2.4,x+2.4,.43,1.27,.98,2.34,0x507747,'plaster')
     box(x-.17,x+.17,.03,.41,2.6,3.01,0x666a67,'metal')
     box(x-.29,x+.29,.37,.82,2.49,2.91,0xc6c8c1,'metal')
     box(x-.23,x+.23,.81,.884,2.53,2.87,0xdbd0b0,'lit')
@@ -608,19 +699,22 @@ export function mingyuan(m: Model, b: Building, detail: boolean) {
   const yaw = Math.atan2(o[1]-r[1],r[0]-o[0])
   const s = site(m,o,yaw)
   const { box, q } = s
-  box(1.19,towerW-1.19,0,42.95,-towerD+1.19,-1.19,charcoal)
+  // Ten complete window rows sit above the raised entrance and exposed low strip.
+  const crown = b.height || 37.6
+  const level = (i:number) => lobbyHeight + i*(crown-.99-lobbyHeight)/10
+  box(1.19,towerW-1.19,0,crown-.69,-towerD+1.19,-1.19,charcoal)
   const corners = [q(0,0),q(towerW,0),q(towerW,-towerD),q(0,-towerD)]
   corners.forEach((pt,i) =>
-    towerFace(site(m,pt,yaw+i*Math.PI/2),i,i%2?towerD:towerW,detail))
-  box(.13,towerW-.13,42.94,43.12,-towerD+.13,-.13,0xada9a0,'roof')
-  box(8.81,20.26,43.12,44.72,-21.43,-15.43,0xb6b6ad)
-  box(8.68,20.39,44.72,44.94,-21.59,-15.27,0x939593,'roof')
+    towerFace(site(m,pt,yaw+i*Math.PI/2),i,i%2?towerD:towerW,detail,level))
+  box(.13,towerW-.13,crown-.70,crown-.52,-towerD+.13,-.13,0xada9a0,'roof')
+  box(8.81,20.26,crown-.52,crown+1.08,-21.43,-15.43,0xb6b6ad)
+  box(8.68,20.39,crown+1.08,crown+1.3,-21.59,-15.27,0x939593,'roof')
   if (detail) {
     for (const x of [10.32,12.44,14.56,16.68,18.8]) {
-      box(x-.64,x+.64,43.51,44.3,-15.61,-15.36,0x565f61,'metal')
-      for (let j=0;j<3;j++) box(x-.66,x+.66,43.6+j*.22,43.65+j*.22,-15.41,-15.28,sill,'metal')
+      box(x-.64,x+.64,crown-.13,crown+.66,-15.61,-15.36,0x565f61,'metal')
+      for (let j=0;j<3;j++) box(x-.66,x+.66,crown-.04+j*.22,crown+.01+j*.22,-15.41,-15.28,sill,'metal')
     }
   }
-  towerLobby(s,detail)
+  towerLobby(s,detail,level)
   skyway(s,detail)
 }

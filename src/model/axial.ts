@@ -215,8 +215,8 @@ export function eastGate(m: Model, detail: boolean) {
       const tilt = Math.atan2(d0 - d1, y1 - y0)
       m.sign(side < 0 ? '严 谨 勤 奋' : '求 是 创 新', p(u, 0.865, (d0 + d1) / 2 + 0.083),
         7.4, 1.07, gateYaw, 0x3f3730, lettering, tilt)
-      for (let i = -6; i <= 6; ++i) {
-        const k = u + i * 0.76
+      for (let i = 0; i < 12; ++i) {
+        const k = u + (i - 5.5) * 0.82
         box(k, 1.608, bookV, 0.052, 0.046, 0.42, 0xaeb2ab, 'metal')
         for (const dir of [-1, 1]) {
           box(k, 1.479, bookV + 0.20 * dir, 0.052, 0.267, 0.044, 0xaeb2ab, 'metal')

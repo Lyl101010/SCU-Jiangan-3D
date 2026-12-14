@@ -1,0 +1,196 @@
+import * as T from 'three'
+import type { Building, Campus, Polygon, Quality, Weather, Vec, Point } from '../core/types'
+import { loadMap, loadData } from '../core/assets'
+import { conditions, Materials } from './materials'
+import { terrain, context } from './terrain'
+import { Planting, plantCell, type Plant, type Props } from './planting'
+import { Batch, release } from '../model/batch'
+import { campusBlocks, facadeDetail } from '../model/facade'
+import { eastGate, eastGateCenter, longBridge } from '../model/axial'
+import { library } from '../model/library'
+import { qiming, mingyuan } from '../model/teaching'
+import { Lake } from './water'
+import { Atmosphere } from './atmosphere'
+
+interface Landmark {
+  id:string
+  center:Point
+  radius:number
+  build:(detail:boolean)=>T.Group
+  current:T.Group
+  detail:boolean
+}
+interface Tile {
+  x:number;z:number;root?:T.Group;pending?:AbortController;failed?:boolean
+}
+
+export class Scenery {
+  readonly scene=new T.Scene()
+  readonly camera=new T.PerspectiveCamera(46,1,.15,5200)
+  readonly renderer:T.WebGLRenderer
+  readonly env=conditions()
+  readonly landmarks:Landmark[]=[]
+  readonly tiles=new Map<string,Tile>()
+  readonly trees=new Map<string,Plant[]>()
+  readonly blocks:Building[]=[]
+  private details!:Planting
+  private mat!:Materials
+  private atmosphere!:Atmosphere
+  private water!:Lake
+  private dirty=true
+  private lastProject=new T.Matrix4()
+  private lastPose=new T.Matrix4()
+  private lastTileCheck=-5
+  private lastRender=0
+  private clock=0
+  private detailRadius=280
+  private warm=false
+  private lastSundial=0
+  quality:Quality='medium'
+  weather:Weather='sunny'
+  resolution=1
+  frames=0
+  constructor(readonly canvas:HTMLCanvasElement, readonly data:Campus) {
+    const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+    renderer.outputColorSpace=T.SRGBColorSpace
+    renderer.toneMapping=T.NeutralToneMapping
+    this.camera.layers.enable(1)
+    this.scene.background=new T.Color(0xc1dfe9)
+    this.renderer.info.autoReset=false
+    this.resize()
+  }
+  async init(progress:(value:number,stage:string)=>void) {
+    const [earth,ground,canopy,plants,cells]=await Promise.all([
+      loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
+      loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json')])
+    const m=this.mat=new Materials(this.env,ground)
+    const stage=this.scene
+    this.details=new Planting(m,canopy)
+    this.atmosphere=new Atmosphere(stage,m,this.renderer)
+    this.water=new Lake(this.data.areas,m)
+    progress(49,'绘制明远湖与校园道路')
+    await new Promise(requestAnimationFrame)
+    stage.add(this.water.mesh,terrain(this.data,earth,m),context(m))
+    for(const p of plants){
+      const k=plantCell(p)
+      if(!this.trees.has(k))this.trees.set(k,[])
+      this.trees.get(k)!.push(p)
+    }
+    stage.add(this.details.forest(plants))
+    const special=(id:string,center:Point,radius:number,build:(obj:Batch,d:boolean)=>void)=>{
+      const make=(d:boolean)=>{const b=new Batch(m);build(b,d);return b.build(id)}
+      const item={id,center,radius,build:make,current:make(false),detail:false}
+      this.landmarks.push(item)
+      stage.add(item.current)
+    }
+    progress(65,'构建教学楼和学生园区')
+    await new Promise(requestAnimationFrame)
+    for(const block of this.data.buildings) {
+      if(block.kind==='library')special(block.id,block.center,56,(g,d)=>library(g,block,d))
+      else if(block.kind==='qiming')special(block.id,block.center,100,(g,d)=>qiming(g,block,d))
+      else if(block.kind==='tower')special(block.id,block.center,27,(g,d)=>mingyuan(g,block,d))
+      else this.blocks.push(block)
+    }
+    stage.add(campusBlocks(this.blocks,m))
+    special('east',eastGateCenter,27,eastGate)
+    special('long',[-306,231],198,longBridge)
+    for(const k of cells){
+      const [i,j]=k.split('_').map(Number)
+      this.tiles.set(k,{x:320*i+160,z:320*j+160})
+    }
+    progress(84,'调整光影与水面')
+    this.warm=true
+    this.setQuality(this.quality)
+    this.setWeather(this.weather)
+  }
+  resize(){
+    const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight
+    this.camera.aspect=w/h
+    this.camera.updateProjectionMatrix()
+    const limit=this.quality==='low'?.82:this.quality==='medium'?1.28:2.0
+    const maxPixels=this.quality==='low'?1010000:this.quality==='medium'?2150000:4000000
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio,limit,Math.sqrt(maxPixels/(w*h)))*this.resolution)
+    this.renderer.setSize(w,h,false)
+    this.changed()
+  }
+  setQuality(level:Quality) {
+    this.quality=level
+    this.detailRadius=level==='low'?105:level==='medium'?211:344
+    this.resolution=1
+    this.lastTileCheck=-5
+    this.resize()
+  }
+  setWeather(weather:Weather){ this.weather=weather;this.atmosphere?.set(weather);this.changed() }
+  changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed()}
+  private detail(t:number){
+    if(t-this.lastTileCheck<.15)return
+    this.lastTileCheck=t
+    const c=this.camera.position
+    for(const o of this.landmarks) {
+      const d=Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
+      const high=d<this.detailRadius*(o.detail?1.22:1)
+      if(o.detail!==high) {
+        release(o.current)
+        o.current=o.build(high);o.detail=high
+        this.scene.add(o.current)
+        this.changed()
+      }
+    }
+    const radius=this.quality==='high'?285:this.quality==='low'?90:182
+    for(const [k,tile] of this.tiles) {
+      const delta=Math.hypot(Math.max(0,Math.abs(tile.x-c.x)-160),Math.max(0,Math.abs(tile.z-c.z)-160),c.y)
+      if(delta<radius&&!tile.pending&&!tile.root&&!tile.failed) {
+        const controller=new AbortController()
+        tile.pending=controller
+        loadData<Props>('tiles/'+k+'.json',controller.signal).then(p=>{
+          if(controller.signal.aborted)return
+          const root=this.details.furniture(p,this.trees.get(k)||[])
+          const selected=this.blocks.filter(b=>plantCell(b.center)===k)
+          if(selected.length)root.add(facadeDetail(selected,this.mat))
+          tile.root=root
+          this.scene.add(root)
+          this.changed()
+        }).catch(error=>{
+          if(!controller.signal.aborted){ tile.failed=true;console.warn('部分近景暂时不可用',k,error); window.dispatchEvent(new Event('tileerror')) }
+        }).finally(()=>{if(tile.pending===controller)tile.pending=undefined})
+      }
+      if(delta>radius+94){
+        tile.pending?.abort()
+        if(tile.root){release(tile.root);tile.root=undefined;this.changed()}
+      }
+    }
+  }
+  render(t:number,focus:T.Vector3,force=false){
+    if(!this.warm)return false
+    const camera=this.camera
+    const dist=focus.distanceTo(camera.position)
+    camera.near=T.MathUtils.clamp(Math.min(camera.position.y*.039,dist*.037),.13,34)
+    camera.far=Math.max(4700,dist+3300)
+    camera.updateMatrixWorld()
+    camera.updateProjectionMatrix()
+    const moved=!camera.matrixWorld.equals(this.lastPose)||!camera.projectionMatrix.equals(this.lastProject)
+    const fps=this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
+    if(!this.dirty&&!force&&!moved&&t-this.lastRender<1/fps-.002)return false
+    this.detail(t)
+    this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
+    this.env.clock.value=this.clock
+    this.lastPose.copy(camera.matrixWorld)
+    this.lastProject.copy(camera.projectionMatrix)
+    this.lastRender=t
+    this.atmosphere.tick(camera,focus,dist,this.quality)
+    this.renderer.info.reset()
+    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved)
+    this.renderer.render(this.scene,camera)
+    this.dirty=false;this.frames++
+    return true
+  }
+  stats(){
+    const info=this.renderer.info
+    return {quality:this.quality,weather:this.weather,frames:this.frames,
+      draws:info.render.calls,triangles:info.render.triangles,
+      geometry:info.memory.geometries,textures:info.memory.textures,
+      active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
+      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length,
+      camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
+  }
+}

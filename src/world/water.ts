@@ -1,0 +1,112 @@
+import * as T from 'three'
+import type { Materials } from './materials'
+import type { Area, Quality } from '../core/types'
+import { Triangles } from '../core/geometry'
+const wl=-.6
+const vertex=`
+uniform mat4 mirror;
+varying vec4 screen;
+varying vec3 world;
+#include <fog_pars_vertex>
+void main(){
+  world=position;
+  screen=mirror*vec4(position,1.);
+  vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+}`
+const fragment=`
+uniform sampler2D reflection, noiseMap, shadowMap2D;
+uniform float clock, night, rain, clouds, reflectAmt;
+varying vec4 screen;
+varying vec3 world;
+#include <fog_pars_fragment>
+void main(){
+  vec2 pos=world.xz;
+  vec3 eye=cameraPosition-world;
+  float d=length(eye);
+  vec3 v=eye/d;
+  float t=clock;
+  vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
+  n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
+  n+=.52*(texture2D(noiseMap,pos*.0035+vec2(.01,t*.002)).rg-.5);
+  n+=(.32+rain*.98)*(texture2D(noiseMap,pos*.113-t*.028).ba-.5);
+  float fade=1.-smoothstep(60.,1300.,d);
+  vec3 normal=normalize(vec3(n.x*.25,1.,n.y*.27));
+  vec2 refuv=(screen.xy/max(.01,screen.w))*.5+.5;
+  float edged=smoothstep(.0,.045,min(min(refuv.x,refuv.y),min(1.-refuv.x,1.-refuv.y)));
+  vec2 duv=clamp(refuv+n*(.035+.032*rain)*mix(.4,1.,fade),.001,.999);
+  vec3 reflected=texture2D(reflection,duv).rgb;
+  float incidence=max(0.,dot(normal,v));
+  float fresnel=.24+.70*pow(1.-incidence,2.75);
+  vec3 sun=normalize(vec3(.7,1.,.49));
+  float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
+  float waves=texture2D(noiseMap,pos*.00026).g;
+  vec3 body=mix(vec3(.023,.245,.278),vec3(.074,.38,.395),waves);
+  body=mix(body,vec3(.102,.213,.242),clouds*.78);
+  vec3 sky=mix(vec3(.29,.587,.82),vec3(.63,.72,.76),clouds);
+  vec3 base=mix(body,sky,.067+fresnel*.19)*(1.-night*.93);
+  vec2 mapUV=pos/vec2(3072.,-2048.)+.5;
+  float shade=texture2D(shadowMap2D,mapUV).g;
+  base*=.44+.56*shade;
+  base=mix(base,reflected,edged*reflectAmt*(fresnel+.16)*(.53+.47*shade));
+  base+=vec3(.95,1.,1.1)*(.43*n.y+.3*n.x)*.12*fade*(1.-night*.91);
+  base+=vec3(1.,.89,.64)*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
+  gl_FragColor=vec4(max(vec3(0.),base),1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`
+
+export class Lake {
+  private rt=new T.WebGLRenderTarget(512,320,{type:T.HalfFloatType})
+  private cam=new T.PerspectiveCamera()
+  private transform=new T.Matrix4()
+  private reflectAmt={value:0}
+  private needs=true
+  private last=-5
+  readonly mesh:T.Mesh
+  constructor(data:Area[],m:Materials) {
+    const g=new Triangles()
+    data.filter(a=>a.layer==='water').forEach(a=>g.face(a.plan,wl,0xffffff))
+    const shader=new T.ShaderMaterial({uniforms:{
+      ...T.UniformsUtils.clone(T.UniformsLib.fog),
+      ...m.env,mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
+      shadowMap2D:{value:m.groundMap},reflectAmt:this.reflectAmt
+    },vertexShader:vertex,fragmentShader:fragment,fog:true,side:T.FrontSide})
+    this.mesh=new T.Mesh(g.bake(),shader)
+    this.mesh.name='明远湖和校园水体'
+  }
+  changed(){this.needs=true}
+  /** Render a mirrored camera only when the observer or scene has changed.
+   * Top surfaces and water are on layer 1, hidden from this pass. */
+  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean) {
+    const h=camera.position.y
+    if(quality==='low'||h>560||h<=wl){this.reflectAmt.value=0;return}
+    if(moved)this.needs=true
+    if(!this.needs||t-this.last<(quality==='high'?.061:.14))return
+    const size=quality==='high'?768:448
+    this.rt.setSize(size,Math.max(200,Math.min(820,Math.round(size/camera.aspect))))
+    this.cam.position.set(camera.position.x,2*wl-camera.position.y,camera.position.z)
+    const f=camera.getWorldDirection(new T.Vector3())
+    f.y=-f.y
+    this.cam.up.set(0,-1,0)
+    this.cam.lookAt(f.add(this.cam.position))
+    this.cam.projectionMatrix.copy(camera.projectionMatrix)
+    this.cam.updateMatrixWorld()
+    this.transform.multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse)
+    const saved=renderer.getRenderTarget(),shadows=renderer.shadowMap.needsUpdate
+    renderer.shadowMap.needsUpdate=false
+    this.mesh.visible=false
+    try {
+      renderer.setRenderTarget(this.rt)
+      renderer.render(scene,this.cam)
+    } finally {
+      renderer.setRenderTarget(saved)
+      renderer.shadowMap.needsUpdate=shadows
+      this.mesh.visible=true
+    }
+    this.reflectAmt.value=1-T.MathUtils.smoothstep(h,230,560)
+    this.last=t;this.needs=false
+  }
+}

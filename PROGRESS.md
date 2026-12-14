@@ -29,3 +29,9 @@
 - 增补层按校方公开资料、OSM、Overture 和 Copernicus 交叉核查，增加 21 处建筑体量、30 条线及运动场、铺装。现共 143 个建模体量。离线重建和相交检查通过。
 - 核对新增的 BIM 参展报道、失效的 VR 内嵌项目、3d-campus 项目实际校区与许可。转用学校可视化位置平台的真实全景与校园航拍，详见 docs/RELATED_PROJECTS.md。已保留地标双精度模型函数与可重复生成的树木、光照、36 个近景分区和压缩材质。
 - 当前默认入口仍为白模。下一步接入生产实时渲染、地标和交互，逐个对照机位。恢复时先核对 git log、git status、git ls-remote origin，然后 npm ci 和 npm run build。若要重做地表，使用 python3 scripts/landscape.py 和 python3 scripts/trees.py。
+
+## 2026-12-14 · 实时场景首次合成
+
+- 45922d8 已推送并核对 GitHub。已将 143 个体量、校内道路、草地、林冠、程序化砌面、太阳、天气、水面反射和重点地标接入默认入口。保留 ?white=1 作为白模复查。
+- 生产构建和 1280 × 800 Chromium 首张实景渲染通过。初始中画质载入 4 个近景块。初次截图暴露草纹过亮、远处方形天际线、首屏正面的图书馆细节不足、广场斜线越过环道等问题，尚未验收。接下来按实景机位分别复核并改善明暗层次、场馆、道路、植被和性能。
+- 云端可运行 npm run build 及 node tests/inspect.mjs '?shot=library' library 1200 800。后续需完善漫游交互、加载降级、搜索与小地图，接入 Actions 并验证 Pages。

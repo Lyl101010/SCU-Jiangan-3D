@@ -488,6 +488,7 @@
     "refs": [
       "N",
       "H",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -498,6 +499,7 @@
     "group": "知识广场",
     "refs": [
       "R",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -509,6 +511,7 @@
     "refs": [
       "M",
       "R",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -632,8 +635,7 @@
       "学生一食堂",
       "一食堂",
       "小吃城",
-      "西园一餐厅、小吃城",
-      "馨苑餐厅"
+      "西园一餐厅、小吃城"
     ],
     "group": "西园一餐厅",
     "refs": [
@@ -840,6 +842,19 @@
       "G"
     ],
     "certainty": "inferred"
+  },
+  "w914372357": {
+    "name": "多学科交叉研究创新大楼",
+    "aliases": [
+      "网络空间安全学院",
+      "网安学院"
+    ],
+    "group": "多学科交叉研究创新大楼",
+    "refs": [
+      "G",
+      "C"
+    ],
+    "certainty": "group"
   },
   "w1054316581": {
     "name": "保卫处",
@@ -1992,6 +2007,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2006,6 +2022,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2048,6 +2065,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2062,6 +2080,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2076,6 +2095,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2090,6 +2110,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2104,6 +2125,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2118,6 +2140,7 @@
       "M",
       "N",
       "EN",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"
@@ -2129,6 +2152,7 @@
     "refs": [
       "M",
       "N",
+      "T",
       "G"
     ],
     "certainty": "crosscheck"

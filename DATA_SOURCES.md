@@ -29,3 +29,5 @@
 - [既有 BIM、VR 及 3D 高校项目核查](docs/RELATED_PROJECTS.md)、[实景证据清单](docs/PHOTO_REFERENCES.md)、[图书馆](docs/LIBRARY.md)、[东门与长桥](docs/AXIAL.md)、[启明楼与明远楼](docs/TEACHING.md)。
 - 近景材质采用 [OSM2World 标准样式](https://github.com/tordanik/OSM2World-default-style/tree/3d82b2e97ae924b8e6599ed6664e407e9fe5ed30) 中公开的 Grass-2048 与 [ambientCG](https://ambientcg.com/) 的 Asphalt003、Bricks029、Concrete034、PavingStones072、Plaster002 法线纹理，适用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。在云端从已记录的版本校验原始 Git 对象摘要，缩放压缩为 WebP。[素材版本](data/cc0.json)和[重打包脚本](scripts/materials.py)随项目提供。
 - 树形、灌木、地面遮蔽及夜间照明分布使用程序生成。树种与冠幅参照湖岸、道路实景。校园外部只作空间背景，不据此判断具体建筑和位置。
+
+正式名称、位置、别名及个别不确定范围见[校区地图核验](docs/CAMPUS_MAP.md)。[名称表](data/official.json)在原始 OSM ID 上保留依据及置信度。层数公开值与渲染高度分开，图书馆据设计方 6 层，东园三食堂据校方 4 层，明远楼按楼层线索与照片透视估算檐口约 37.6 米。

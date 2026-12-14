@@ -1,0 +1,156 @@
+import * as T from 'three'
+import type { Weather, Quality } from '../core/types'
+import type { Materials } from './materials'
+import { seeded } from '../core/geometry'
+
+const sunDir=new T.Vector3(.70,1,.49).normalize()
+const skyVS=`
+varying vec3 ray;
+void main(){
+  ray=position;
+  vec4 screen=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+  gl_Position=screen.xyww;
+}`
+const skyFS=`
+uniform sampler2D noises;
+uniform float night, clouds, rain, clock;
+uniform vec3 sun;
+varying vec3 ray;
+float field(vec2 p) {
+  vec3 texA=texture2D(noises,p*.009).rgb;
+  vec3 texB=texture2D(noises,p*.021).gbr;
+  return texA.r*.49+texB.g*.27+texture2D(noises,p*.048).g*.135+texture2D(noises,p*.107).b*.07+texture2D(noises,p*.211).a*.035;
+}
+void main(){
+  vec3 d=normalize(ray);
+  float h=clamp(d.y,0.,1.);
+  float light=clamp(dot(d,sun),0.,1.);
+  vec3 day=mix(vec3(.83,.907,.945),vec3(.165,.492,.86),1.-exp(-h*3.2));
+  day=mix(day,vec3(.049,.235,.583),h*.78);
+  day+=vec3(1.,.73,.46)*(.135*pow(light,4.)+.55*pow(light,38.));
+  vec3 gray=mix(vec3(.74,.775,.84),vec3(.27,.35,.44),sqrt(h))*(1.-rain*.35);
+  vec3 sky=mix(day,gray,clouds);
+  vec2 p=(d.xz+vec2(.003*clock,.001*clock))/(h+.075);
+  float n=field(p*vec2(1.05,1.45));
+  float cover=smoothstep(.51-clouds*.26,.66-clouds*.14,n);
+  float sh=smoothstep(.39,.78,n+h*.12+light*.1);
+  vec3 bank=mix(vec3(.696,.77,.845),vec3(1.16,1.13,1.06),sh);
+  bank=mix(bank,vec3(.45,.53,.62)*(1.25-.38*rain),clouds);
+  sky=mix(sky,bank,cover*smoothstep(0.,.165,h)*.93);
+  float disc=smoothstep(.99935,.99973,light);
+  sky+=vec3(3.4,2.63,1.85)*disc*(1.-clouds);
+  vec3 dusk=mix(vec3(.081,.128,.226),vec3(.0045,.013,.046),1.-exp(-h*4.));
+  dusk+=cover*.029*smoothstep(.0,.18,h);
+  float moon=smoothstep(.99950,.99965,dot(d,normalize(vec3(-.61,.5,-.71))));
+  float rnd=fract(sin(dot(floor(d.xz/max(h,.085)*512.),vec2(39.78,88.81)))*4235.5);
+  dusk+=vec3(.75,.89,.98)*(moon+step(.9996,rnd)*smoothstep(.08,.6,h)*.5);
+  gl_FragColor=vec4(mix(sky,dusk,night),1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+
+/** Weather changes illumination and surfaces together; rain follows the viewer. */
+export class Atmosphere {
+  readonly sun=new T.DirectionalLight(0xffefd3,2.65)
+  readonly hemi=new T.HemisphereLight(0xe3f1ff,0x98948b,1.86)
+  readonly fog=new T.Fog(0xd6e6ed,300,2050)
+  private readonly rain:T.LineSegments
+  private readonly sky:T.Mesh
+  private weather:Weather='sunny'
+  private dirty=true
+  private last=new T.Vector3(1e5,1e5,1e5)
+  private range=0
+  constructor(private scene:T.Scene,private m:Materials,private renderer:T.WebGLRenderer) {
+    this.sky=new T.Mesh(new T.SphereGeometry(4000,32,16),new T.ShaderMaterial({
+      uniforms:{noises:{value:m.noise},sun:{value:sunDir},...m.env},vertexShader:skyVS,fragmentShader:skyFS,
+      side:T.BackSide,depthWrite:false,fog:false
+    }))
+    this.sky.frustumCulled=false
+    this.sky.renderOrder=1001
+    this.sun.shadow.bias=-.00028
+    this.sun.shadow.normalBias=.11
+    this.sun.shadow.radius=2
+    renderer.shadowMap.enabled=true
+    renderer.shadowMap.type=T.PCFSoftShadowMap
+    renderer.shadowMap.autoUpdate=false
+    scene.fog=this.fog
+    scene.add(this.sun,this.sun.target,this.hemi,this.sky)
+    const rng=seeded(1856),points=[]
+    for(let i=0;i<1700;i++){
+      const x=(rng()-.5)*104,z=(rng()-.5)*104,y=rng()*49,l=.41+rng()*1.3
+      points.push(x,y,z,x+l*.19,y-l,z+l*.067)
+    }
+    const geom=new T.BufferGeometry()
+    geom.setAttribute('position',new T.Float32BufferAttribute(points,3))
+    this.rain=new T.LineSegments(geom,new T.ShaderMaterial({
+      uniforms:{clock:m.env.clock},transparent:true,depthWrite:false,
+      vertexShader:`
+        uniform float clock;
+        varying float alpha;
+        void main(){
+          float y=mod(position.y-clock*18.,49.);
+          vec3 p=vec3(position.x+mod(clock*3.4,15.)-7.5,y-19.,position.z+mod(clock,8.)-4.);
+          alpha=.41*smoothstep(0.,4.,y)*(1.-smoothstep(39.,49.,y))*(1.-smoothstep(14.,60.,length(p)));
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        }`,
+      fragmentShader:`
+        varying float alpha;
+        void main(){
+          gl_FragColor=vec4(.84,.91,1.,alpha);
+          #include <colorspace_fragment>
+        }`
+    }))
+    this.rain.frustumCulled=false
+    scene.add(this.rain)
+    this.set('sunny')
+  }
+  set(weather:Weather){
+    const e=this.m.env,night=weather==='night',wet=weather==='rain',cloud=weather==='overcast'
+    this.weather=weather
+    e.night.value=+night;e.rain.value=+wet;e.clouds.value=wet?1:cloud?.86:0
+    this.hemi.color.setHex(night?0x819ce5:wet?0xb2c5d1:cloud?0xd6e0ee:0xe3edff)
+    this.hemi.groundColor.setHex(night?0x5c659a:0xb4ac97)
+    this.hemi.intensity=night?.72:wet?1.85:cloud?2.23:1.65
+    this.sun.intensity=night?.23:wet?.48:cloud?.85:2.52
+    this.sun.color.setHex(night?0xaabfff:cloud||wet?0xe1eeff:0xfff0d6)
+    this.fog.color.setHex(night?0x35466a:wet?0xa1b5c3:cloud?0xcbd8e0:0xd8e9f1)
+    this.scene.background=this.fog.color
+    this.rain.visible=wet
+    this.renderer.toneMappingExposure=night?1.04:wet?.94:1.03
+    this.dirty=true
+  }
+  changed(){this.dirty=true}
+  tick(camera:T.PerspectiveCamera,focus:T.Vector3,dist:number,level:Quality) {
+    const rain=this.weather==='rain',y=camera.position.y
+    this.fog.near=rain?51+Math.max(0,y*.81):Math.max(y*.87,200)
+    this.fog.far=(rain?910:this.weather==='night'?1590:1990)+y*1.6
+    this.rain.position.copy(camera.position)
+    this.rain.scale.setScalar(Math.max(1,y/51))
+    const enable=level!=='low' && dist<960 && this.weather!=='rain'
+    const range=dist>435?610:dist>170?325:dist>63?150:80
+    const res=level==='high'?2048:1024
+    if(this.sun.shadow.mapSize.width!==res){
+      this.sun.shadow.mapSize.setScalar(res)
+      this.sun.shadow.map?.dispose()
+      this.sun.shadow.map=null
+      this.dirty=true
+    }
+    const wasEnabled=this.sun.castShadow
+    this.sun.castShadow=enable
+    if(enable&&(!wasEnabled||this.range!==range||this.dirty||this.last.distanceTo(focus)>range*.26)) {
+      this.range=range
+      this.last.copy(focus)
+      const step=range*2/res
+      const target=this.sun.target.position
+      target.set(Math.round(focus.x/step)*step,0,Math.round(focus.z/step)*step)
+      this.sun.position.copy(target).addScaledVector(sunDir,920)
+      this.sun.target.updateMatrixWorld()
+      const cam=this.sun.shadow.camera
+      Object.assign(cam,{left:-range,right:range,top:range,bottom:-range,near:5,far:1900})
+      this.sun.shadow.normalBias=Math.max(.043,range/res*1.42)
+      cam.updateProjectionMatrix()
+      this.renderer.shadowMap.needsUpdate=true
+      this.dirty=false
+    }
+  }
+}
