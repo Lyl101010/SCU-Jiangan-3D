@@ -4,6 +4,49 @@ import type { Materials } from './materials'
 import { seeded } from '../core/geometry'
 
 export const sunDir=new T.Vector3(1.03,1,.21).normalize()
+// Use the original sun position and main cloud fields. Only the high-frequency
+// wisps and stars are omitted in the reduced CPU path.
+const nearSkyVS=`
+uniform vec3 sun;
+uniform float night,clouds,rain;
+varying vec3 ray,sky;
+void main(){
+  ray=normalize(position);
+  float h=max(0.,ray.y);
+  float light=clamp(dot(ray,sun),0.,1.);
+  vec3 day=mix(vec3(.687,.805,.879),vec3(.062,.225,.554),1.-exp(-h*4.9));
+  day=mix(day,vec3(.012,.061,.287),h*.87);
+  day+=vec3(1.,.73,.46)*(.135*pow(light,4.)+.55*pow(light,38.));
+  vec3 gray=mix(vec3(.74,.775,.84),vec3(.27,.35,.44),sqrt(h))*(1.-rain*.35);
+  vec3 dusk=mix(vec3(.081,.128,.226),vec3(.0045,.013,.046),1.-exp(-h*4.));
+  sky=mix(mix(day,gray,clouds),dusk,night);
+  vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+  gl_Position=p.xyww;
+}`
+const nearSkyFS=`
+uniform sampler2D noises;
+uniform vec3 sun;
+uniform float night, clouds, rain, clock;
+varying vec3 ray,sky;
+void main(){
+  vec3 d=normalize(ray);
+  float h=max(0.,d.y);
+  vec2 uv=(d.xz+clock*vec2(.003,.001))/(h+.075);
+  vec2 field=uv*vec2(.93,1.61)+clock*vec2(.0021,-.0019);
+  float detail=texture2D(noises,field*.009).r*.52+texture2D(noises,field*.021).b*.29+
+               texture2D(noises,field*.048).g*.14+texture2D(noises,field*.107).b*.05;
+  vec2 cells=uv*vec2(.44,.65)+detail*.27;
+  float n=texture2D(noises,cells*.009).r*.54+texture2D(noises,cells*.021).b*.30+
+          texture2D(noises,cells*.048).g*.16;
+  float cloud=smoothstep(.554-.25*clouds,.76-.22*clouds,n*.73+detail*.27);
+  vec3 bank=mix(vec3(.903,.974,1.),vec3(.46,.56,.66)*(1.28-.42*rain),clouds);
+  vec3 rgb=mix(sky,mix(bank,vec3(.04,.061,.104),night),cloud*smoothstep(.04,.21,h)*.79);
+  float disc=smoothstep(.99935,.99973,dot(d,sun));
+  rgb+=vec3(3.4,2.63,1.85)*disc*(1.-clouds)*(1.-night);
+  gl_FragColor=vec4(rgb,1.);
+  #include <colorspace_fragment>
+}`
+
 const skyVS=`
 varying vec3 ray;
 void main(){
@@ -60,6 +103,8 @@ export class Atmosphere {
   readonly fog=new T.Fog(0xd6e6ed,300,2050)
   private readonly rain:T.LineSegments
   private readonly sky:T.Mesh
+  private skyMain:T.Material
+  private skyMotion:T.Material
   private weather:Weather='sunny'
   private dirty=true
   private last=new T.Vector3(1e5,1e5,1e5)
@@ -69,6 +114,9 @@ export class Atmosphere {
       uniforms:{noises:{value:m.noise},sun:{value:sunDir},...m.env},vertexShader:skyVS,fragmentShader:skyFS,
       side:T.BackSide,depthWrite:false,fog:false
     }))
+    const sky=this.skyMain=this.sky.material as T.ShaderMaterial
+    this.skyMotion=new T.ShaderMaterial({uniforms:sky.uniforms,vertexShader:nearSkyVS,
+      fragmentShader:nearSkyFS,side:T.BackSide,depthWrite:false,fog:false})
     this.sky.frustumCulled=false
     this.sky.renderOrder=1001
     this.sun.position.copy(sunDir).multiplyScalar(920)
@@ -131,6 +179,7 @@ export class Atmosphere {
     this.fog.far=(rain?910:this.weather==='night'?1550:1720)+y*1.54
     this.rain.position.copy(camera.position)
     this.rain.scale.setScalar(Math.max(1,y/51))
+    this.sky.material=fast?this.skyMotion:this.skyMain
     if(fast)return
     const enable=level!=='low' && dist<960 && this.weather!=='rain'
     const range=dist>435?610:dist>170?325:dist>63?150:80

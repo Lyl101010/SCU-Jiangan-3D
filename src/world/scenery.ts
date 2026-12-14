@@ -37,7 +37,7 @@ import { shoreline } from '../model/shore'
 import { Grove } from './grove'
 import { Atmosphere,sunDir } from './atmosphere'
 import { Visitors } from './visitors'
-import { Motion } from './motion'
+import { Motion, MotionTarget } from './motion'
 
 interface Landmark {
   id:string
@@ -87,6 +87,7 @@ export class Scenery {
   private warm=false
   private outside=true
   private motion!:Motion
+  private target?:MotionTarget
   private fast=false
   private visitors!:Visitors
   private populated=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -311,7 +312,12 @@ export class Scenery {
     if(active){
       const dt=(t-this.lastRender)*1000
       if(this.moving&&dt>5&&dt<500)this.averageTime=.87*this.averageTime+.13*dt
-      if(this.software)this.drawnQuality=Math.min(.68,Math.sqrt(175000/(innerWidth*innerHeight)))
+      if(this.software){
+        // draw scale multiplies the resting pixel ratio, including on HiDPI
+        const ratio=this.renderer.getPixelRatio()/this.resolution
+        const motionLimit=this.quality==='low'?135000:this.quality==='high'?246000:175000
+        this.drawnQuality=Math.min(.82,Math.sqrt(motionLimit/(innerWidth*innerHeight))/ratio)
+      }
       else if(this.watch++%16===0){
         if(this.averageTime>38)this.drawnQuality=Math.max(.61,this.drawnQuality-.12)
         if(this.averageTime<22)this.drawnQuality=Math.min(1,this.drawnQuality+.08)
@@ -325,10 +331,9 @@ export class Scenery {
     const fps=this.software?(this.weather==='rain'?6:.65):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
     if(!this.dirty&&!force&&!moved&&t-this.lastRender<1/fps-.002)return false
     this.motionDetail(active&&this.software)
-    if(!this.fast){
-      this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-      this.detail(t)
-    }
+    this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    if(!this.fast)this.detail(t)
+    if(this.software)this.details.cull(camera,this.cameraFrustum,this.canvas.height,this.fast)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     this.env.clock.value=this.clock
     this.lastPose.copy(camera.matrixWorld)
@@ -340,8 +345,9 @@ export class Scenery {
     this.fountain.tick(camera,this.canvas.height,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
     this.renderer.info.reset()
-    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum)
-    this.renderer.render(this.scene,camera)
+    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum,this.fast)
+    if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
+    else this.renderer.render(this.scene,camera)
     this.dirty=false;this.frames++
     return true
   }

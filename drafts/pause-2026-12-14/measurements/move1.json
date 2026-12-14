@@ -1,0 +1,321 @@
+{
+  "url": "https://campus.test/SCU-Jiangan-3D/",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "quality": "medium",
+  "browser": "156.0.8078.79",
+  "first": {
+    "frames": 2,
+    "mode": "aerial",
+    "quality": "medium",
+    "triangles": 242392,
+    "draws": 213,
+    "width": 1280,
+    "height": 800,
+    "active": [
+      "-1_0",
+      "-1_1",
+      "0_0",
+      "0_1"
+    ],
+    "scale": 1,
+    "geometry": 233,
+    "textures": 21,
+    "camera": [
+      -18.000000000000057,
+      103.00000000000003,
+      271
+    ],
+    "at": 5639.5999999996275,
+    "jsHeap": 102737374
+  },
+  "settled": {
+    "frames": 4,
+    "mode": "aerial",
+    "quality": "medium",
+    "triangles": 312972,
+    "draws": 228,
+    "width": 1280,
+    "height": 800,
+    "active": [
+      "-1_0",
+      "-1_1",
+      "0_0",
+      "0_1"
+    ],
+    "scale": 1,
+    "geometry": 248,
+    "textures": 23,
+    "camera": [
+      -18.000000000000057,
+      103.00000000000003,
+      271
+    ],
+    "at": 11610.900000000373,
+    "jsHeap": 107320445
+  },
+  "device": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "logicalCPU": 5,
+    "dpr": 1,
+    "ready": 5092.699999999255,
+    "firstSubmit": 5075.5999999996275,
+    "encoded": 3254162,
+    "transfer": 3261062,
+    "resources": [
+      [
+        "?quality=medium",
+        13264,
+        13564,
+        10
+      ],
+      [
+        "title.woff",
+        11676,
+        11976,
+        45
+      ],
+      [
+        "assets/index-D-AZrVpe.js",
+        6800,
+        7100,
+        44
+      ],
+      [
+        "assets/index-CfDQNG9-.css",
+        21992,
+        22292,
+        46
+      ],
+      [
+        "gate.svg",
+        557,
+        857,
+        47
+      ],
+      [
+        "data/layout.json?v=d689ded7147a",
+        499719,
+        500019,
+        526
+      ],
+      [
+        "assets/start-BcjkOQkJ.js",
+        288313,
+        288613,
+        520
+      ],
+      [
+        "assets/OrbitControls-yu3EOB7m.js",
+        343529,
+        343829,
+        531
+      ],
+      [
+        "assets/geometry-BoDM4lRi.js",
+        184414,
+        184714,
+        533
+      ],
+      [
+        "assets/components-D4cubV6-.js",
+        171296,
+        171596,
+        534
+      ],
+      [
+        "data/cells.json?v=7c68d38527b9",
+        255,
+        555,
+        535
+      ],
+      [
+        "data/earth.json?v=942adf23460a",
+        14620,
+        14920,
+        535
+      ],
+      [
+        "data/canopy.json?v=b9ff6a174e82",
+        182613,
+        182913,
+        537
+      ],
+      [
+        "campus-plan.svg",
+        45696,
+        45996,
+        538
+      ],
+      [
+        "data/ground.webp?v=44aa5608dbac",
+        603398,
+        603698,
+        1709
+      ],
+      [
+        "data/trees.webp?v=bc2fe51ae44a",
+        395386,
+        395686,
+        1713
+      ],
+      [
+        "data/crowns.webp?v=f962eb652980",
+        95968,
+        96268,
+        1686
+      ],
+      [
+        "gate.svg",
+        557,
+        857,
+        1714
+      ],
+      [
+        "data/context.json?v=a8f9c57baddb",
+        357074,
+        357374,
+        2470
+      ],
+      [
+        "data/tiles/-1_0.json?v=5f1f82c12f62",
+        3151,
+        3451,
+        5096
+      ],
+      [
+        "data/tiles/-1_1.json?v=4733a7da48d1",
+        3565,
+        3865,
+        5097
+      ],
+      [
+        "data/tiles/0_0.json?v=dd2d2740e763",
+        8551,
+        8851,
+        5097
+      ],
+      [
+        "data/tiles/0_1.json?v=84bf7f251a0b",
+        1768,
+        2068,
+        5097
+      ]
+    ]
+  },
+  "pan": {
+    "seconds": 8.035300000000746,
+    "drawn": 28,
+    "fps": 3.48,
+    "distance": 579.545780254615,
+    "after": {
+      "frames": 33,
+      "mode": "aerial",
+      "quality": "medium",
+      "triangles": 71600,
+      "draws": 149,
+      "width": 529,
+      "height": 330,
+      "active": [
+        "-1_0",
+        "-1_1",
+        "0_0",
+        "0_1"
+      ],
+      "scale": 0.41339864235384227,
+      "geometry": 315,
+      "textures": 24,
+      "camera": [
+        341.61274268207757,
+        103.00000000000004,
+        -183.47990792949722
+      ],
+      "at": 21486.599999999627,
+      "jsHeap": 63648278
+    }
+  },
+  "walkStart": {
+    "frames": 41,
+    "mode": "walk",
+    "quality": "medium",
+    "triangles": 313168,
+    "draws": 228,
+    "width": 1280,
+    "height": 800,
+    "active": [
+      "-1_0",
+      "-1_1",
+      "0_0",
+      "0_1"
+    ],
+    "scale": 1,
+    "geometry": 382,
+    "textures": 24,
+    "camera": [
+      -123.5190171877725,
+      1.8199999999999998,
+      193.51635375138065
+    ],
+    "at": 29876.299999998882,
+    "jsHeap": 59593920
+  },
+  "walk": {
+    "seconds": 8.009300000000746,
+    "drawn": 47,
+    "fps": 5.87,
+    "distance": 13.255015389858878,
+    "after": {
+      "frames": 88,
+      "mode": "walk",
+      "quality": "medium",
+      "triangles": 85060,
+      "draws": 151,
+      "width": 529,
+      "height": 330,
+      "active": [
+        "-1_0",
+        "-1_1",
+        "0_0",
+        "0_1"
+      ],
+      "scale": 0.41339864235384227,
+      "geometry": 417,
+      "textures": 31,
+      "camera": [
+        -136.3782700223533,
+        1.8250552196807897,
+        196.73116696002523
+      ],
+      "at": 37887.40000000037,
+      "jsHeap": 54039541
+    }
+  },
+  "settledWalk": {
+    "frames": 99,
+    "mode": "walk",
+    "quality": "medium",
+    "triangles": 514312,
+    "draws": 427,
+    "width": 1280,
+    "height": 800,
+    "active": [
+      "-1_0",
+      "-1_1",
+      "0_0",
+      "0_1"
+    ],
+    "scale": 1,
+    "geometry": 426,
+    "textures": 38,
+    "camera": [
+      -136.3782700223533,
+      1.8199999999999998,
+      196.73116696002523
+    ],
+    "at": 42305.199999999255,
+    "jsHeap": 60688200
+  },
+  "errors": []
+}
