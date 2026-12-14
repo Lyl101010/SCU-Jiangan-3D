@@ -205,7 +205,9 @@ export function campusBlocks(blocks:Building[],m:Materials) {
     mesh.castShadow=mesh.receiveShadow=true
     root.add(mesh)
   }
-  root.add(trim.build('建筑轮廓、屋顶与门廊'))
+  const ledges=trim.build('建筑轮廓、屋顶与门廊')
+  ledges.userData.stationary=true
+  root.add(ledges)
   return root
 }
 

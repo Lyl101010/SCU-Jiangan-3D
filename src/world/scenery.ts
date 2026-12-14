@@ -15,13 +15,15 @@ import { qizhi, shuiming } from '../model/labs'
 import { arena, aquatic } from '../model/arena'
 import { qiming, mingyuan } from '../model/teaching'
 import { Lake } from './water'
-import { Atmosphere } from './atmosphere'
+import { Atmosphere,sunDir } from './atmosphere'
+import { Motion } from './motion'
 
 interface Landmark {
   id:string
   center:Point
   radius:number
   build:(detail:boolean)=>T.Group
+  coarse:T.Group
   current:T.Group
   detail:boolean
 }
@@ -57,7 +59,8 @@ export class Scenery {
   private detailRadius=280
   private warm=false
   private outside=true
-  private lastSundial=0
+  private motion!:Motion
+  private fast=false
   quality:Quality='medium'
   weather:Weather='sunny'
   resolution=1
@@ -78,6 +81,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json')])
     const m=this.mat=new Materials(this.env,ground)
+    this.motion=new Motion(m,sunDir)
     const stage=this.scene
     this.details=new Planting(m,canopy)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
@@ -93,7 +97,8 @@ export class Scenery {
     stage.add(this.details.forest(plants))
     const special=(id:string,center:Point,radius:number,build:(obj:Batch,d:boolean)=>void)=>{
       const make=(d:boolean)=>{const b=new Batch(m);build(b,d);return b.build(id)}
-      const item={id,center,radius,build:make,current:make(false),detail:false}
+      const coarse=make(false)
+      const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
       this.landmarks.push(item)
       stage.add(item.current)
     }
@@ -126,7 +131,10 @@ export class Scenery {
     this.setWeather(this.weather)
     // Context is independent of the foreground and never blocks first paint.
     void loadData<Adjacent>('context.json').then(json=>{
-      stage.add(neighborhood(json,m))
+      const neighbors=neighborhood(json,m)
+      neighbors.userData.stationary=true
+      if(this.fast)neighbors.visible=false
+      stage.add(neighbors)
       this.dirty=true
     }).catch(()=>window.dispatchEvent(new Event('tileerror'))).finally(()=>{this.outside=false})
   }
@@ -145,7 +153,7 @@ export class Scenery {
     this.quality=level
     this.detailRadius=level==='low'?105:level==='medium'?211:344
     this.resolution=1
-    this.moving=false;this.watch=0;this.averageTime=18
+    this.moving=false;this.watch=0;this.averageTime=18;this.drawnQuality=1
     this.lastTileCheck=-5
     this.resize()
   }
@@ -160,9 +168,11 @@ export class Scenery {
       const d=Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
       const high=d<this.detailRadius*(o.detail?1.2:1)*(o.id==='w599647565'?1.71:1)
       if(o.detail!==high) {
-        release(o.current)
-        o.current=o.build(high);o.detail=high
-        this.scene.add(o.current)
+        if(o.detail)release(o.current)
+        o.coarse.visible=!high
+        o.current=high?o.build(true):o.coarse
+        o.detail=high
+        if(high)this.scene.add(o.current)
         this.changed()
       }
     }
@@ -180,6 +190,7 @@ export class Scenery {
           // Leave near-only fixtures out of the mirrored pass. The main
           // crown and building silhouette remain visible in the reflection.
           root.traverse(o=>o.layers.set(1))
+          root.visible=!this.fast
           tile.root=root
           this.scene.add(root)
           this.changed()
@@ -191,6 +202,20 @@ export class Scenery {
         tile.pending?.abort()
         if(tile.root){release(tile.root);tile.root=undefined;this.changed()}
       }
+    }
+  }
+  private motionDetail(fast:boolean) {
+    if(fast===this.fast)return
+    this.fast=fast
+    this.motion.set(this.scene,fast)
+    for(const o of this.landmarks)if(o.detail){
+      o.coarse.visible=fast
+      o.current.visible=!fast
+    }
+    for(const tile of this.tiles.values())if(tile.root)tile.root.visible=!fast
+    if(!fast){
+      this.lastTileCheck=-5
+      this.changed()
     }
   }
   render(t:number,focus:T.Vector3,force=false){
@@ -208,7 +233,7 @@ export class Scenery {
     if(active){
       const dt=(t-this.lastRender)*1000
       if(this.moving&&dt>5&&dt<500)this.averageTime=.87*this.averageTime+.13*dt
-      if(this.software)this.drawnQuality=.5
+      if(this.software)this.drawnQuality=Math.min(.68,Math.sqrt(175000/(innerWidth*innerHeight)))
       else if(this.watch++%16===0){
         if(this.averageTime>38)this.drawnQuality=Math.max(.61,this.drawnQuality-.12)
         if(this.averageTime<22)this.drawnQuality=Math.min(1,this.drawnQuality+.08)
@@ -221,15 +246,16 @@ export class Scenery {
     if(wasMoving&&!active){this.water.changed();this.dirty=true}
     const fps=this.software?(this.weather==='rain'?6:.65):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
     if(!this.dirty&&!force&&!moved&&t-this.lastRender<1/fps-.002)return false
-    this.detail(t)
+    this.motionDetail(active&&this.software)
+    if(!this.fast)this.detail(t)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     this.env.clock.value=this.clock
     this.lastPose.copy(camera.matrixWorld)
     this.lastProject.copy(camera.projectionMatrix)
     this.lastRender=t
-    this.atmosphere.tick(camera,focus,dist,this.quality)
+    this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.renderer.info.reset()
-    this.water.update(this.renderer,this.scene,camera,t,this.software&&active?'low':this.quality,moved)
+    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved)
     this.renderer.render(this.scene,camera)
     this.dirty=false;this.frames++
     return true
@@ -239,7 +265,7 @@ export class Scenery {
     return {quality:this.quality,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
       draws:info.render.calls,triangles:info.render.triangles,
       geometry:info.memory.geometries,textures:info.memory.textures,
-      active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
+      fast:this.fast,active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false)+Number(this.outside),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }

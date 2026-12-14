@@ -3,7 +3,7 @@ import type { Weather, Quality } from '../core/types'
 import type { Materials } from './materials'
 import { seeded } from '../core/geometry'
 
-const sunDir=new T.Vector3(.70,1,.49).normalize()
+export const sunDir=new T.Vector3(.70,1,.49).normalize()
 const skyVS=`
 varying vec3 ray;
 void main(){
@@ -120,12 +120,13 @@ export class Atmosphere {
     this.dirty=true
   }
   changed(){this.dirty=true}
-  tick(camera:T.PerspectiveCamera,focus:T.Vector3,dist:number,level:Quality) {
+  tick(camera:T.PerspectiveCamera,focus:T.Vector3,dist:number,level:Quality,fast=false) {
     const rain=this.weather==='rain',y=camera.position.y
     this.fog.near=rain?51+Math.max(0,y*.81):Math.max(y*.86,132)
     this.fog.far=(rain?910:this.weather==='night'?1550:1640)+y*1.44
     this.rain.position.copy(camera.position)
     this.rain.scale.setScalar(Math.max(1,y/51))
+    if(fast)return
     const enable=level!=='low' && dist<960 && this.weather!=='rain'
     const range=dist>435?610:dist>170?325:dist>63?150:80
     const res=level==='high'?2048:1024

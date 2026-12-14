@@ -17,6 +17,7 @@ function addMesh(group:T.Group,g:Triangles,m:T.Material,name:string,ground=false
   if(!g.indices.length)return
   const mesh=new T.Mesh(g.bake(),m)
   mesh.name=name
+  if(name==='路面标识'||name==='curb')mesh.userData.stationary=true
   mesh.receiveShadow=true
   if(ground)mesh.layers.set(1)
   group.add(mesh)
@@ -91,7 +92,9 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   addMesh(group,paint,marking,'路面标识',true)
   const facilities=new Batch(m)
   courts(facilities,data)
-  group.add(facilities.build('运动场地与设备'))
+  const sports=facilities.build('运动场地与设备')
+  for(const part of sports.children)if(part instanceof T.InstancedMesh)part.userData.stationary=true
+  group.add(sports)
   const fixtures=new Batch(m)
   const head=frame([-121.7,184.3],Math.atan(.25))
   // Low masonry beds at the east end of the long bridge. The central

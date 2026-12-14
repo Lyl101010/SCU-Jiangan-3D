@@ -330,7 +330,7 @@ export class Navigator {
       if(this.dwell>5.45){
         if(this.step===stops.length-1){this.home();this.onTourComplete()}
         else this.tour(this.step+1)
-      }else if(!this.reduced){
+      }else if(!this.reduced&&!this.world.software){
         this.camera.position.sub(this.focus).applyAxisAngle(new T.Vector3(0,1,0),.014*elapsed).add(this.focus)
         this.camera.lookAt(this.focus)
       }

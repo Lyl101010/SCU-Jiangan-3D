@@ -6,7 +6,10 @@ const small=mode==='mobile'
 const viewport=small?{width:390,height:844,mobile:true}:{width:1280,height:800}
 const {browser,page,errors}=await open(viewport)
 const info={url:entry,viewport,quality,browser:browser.version()}
-const waitStable=()=>page.waitForFunction(()=>!window.__metrics().flight&&!window.__metrics().loading&&window.__metrics().scale===1,null,{timeout:95000})
+const waitStable=(frame=-1)=>page.waitForFunction(n=>{
+  const m=window.__metrics()
+  return m.frames>n&&!m.fast&&!m.flight&&!m.loading&&m.scale===1
+},frame,{timeout:95000})
 const summary=()=>page.evaluate(()=>{
   const {frames,mode,quality,triangles,draws,width,height,active,scale,geometry,textures,camera}=window.__metrics()
   return {frames,mode,quality,triangles,draws,width,height,active,scale,geometry,textures,camera,at:performance.now(),jsHeap:performance.memory?.usedJSHeapSize}
@@ -44,9 +47,10 @@ try{
   info.pan=await motion('ArrowRight',Number(seconds)*1000)
   await page.click('#reset')
   await waitStable()
+  const lastAerial=await summary()
   await page.click('#walk')
   await page.waitForFunction(()=>window.__metrics().mode==='walk')
-  await waitStable()
+  await waitStable(lastAerial.frames)
   info.walkStart=await summary()
   info.walk=await motion('w',Number(seconds)*1000)
   await waitStable()
