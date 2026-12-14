@@ -5,6 +5,7 @@ import { frame } from '../model/api'
 import { librarySteps } from '../model/library'
 import { marketBarriers } from '../model/market'
 import { courtBarriers } from '../model/courts'
+import { teachingBarriers } from '../model/wings'
 import { publicBarriers } from '../model/landscape'
 import { hanyaBarriers,hanyaHeight } from '../model/hanya'
 import { hill } from '../world/planting'
@@ -84,6 +85,8 @@ export class Ground {
       insert(shape,'building')
     }
     insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')
+    insert([[law.q(45.08,1.24),law.q(45.2,1.24),law.q(45.2,3.35),law.q(45.08,3.35)]],'building')
+    for(const shape of teachingBarriers())insert(shape,'building')
     for(const shape of publicBarriers(data))insert(shape,'building')
     for(const shape of marketBarriers(data.buildings))insert(shape,'building')
     for(const shape of courtBarriers(data))insert(shape,'building')
@@ -100,7 +103,7 @@ export class Ground {
     }
   }
   /** Returns the walkable ground level in metres, or null for a collision. */
-  at(x:number,z:number):number|null {
+  at(x:number,z:number,fromHeight?:number):number|null {
     const p:Point=[x,z]
     if(!Number.isFinite(x+z)||!inside(p,this.campus))return null
     if(gateBlocked(x,z)||bridgeBlocked(x,z))return null
@@ -108,8 +111,14 @@ export class Ground {
     if(deck!==undefined)return deck
     const [u,v]=ramp.local(p)
     if(Math.abs(u)<37&&Math.abs(v)<3.22){
-      if(Math.abs(v)>2.48)return null
-      return .12+5.84*Math.min(1,(37-Math.abs(u))/16)
+      const upper=.12+5.84*Math.min(1,(37-Math.abs(u))/16)
+      // A visitor arriving along the road stays below the overpass. A
+      // visitor ascending either ramp stays on the deck, behind its rails.
+      if(fromHeight===undefined||fromHeight>1.25||upper<1.5){
+        if(Math.abs(v)>2.48)return null
+        return upper
+      }
+      if(upper<2.53||Math.hypot(Math.abs(u)-17,v)<1.15)return null
     }
     const index=tile(x,z)
     for(const [tx,tz] of this.trunks.get(index)||[])
@@ -141,14 +150,21 @@ export class Ground {
     }
     return null
   }
-  move([x,z]:Point,dx:number,dz:number):Point{
+  move([x,z]:Point,dx:number,dz:number,atHeight?:number):Point{
     // Micro-steps cannot tunnel through a narrow railing on a slow device.
     const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.19))
     dx/=n;dz/=n
+    let current=atHeight??this.at(x,z)??0
+    const forward=(a:number,b:number)=>{
+      const y=this.at(a,b,current)
+      if(y===null||Math.abs(y-current)>.46)return false
+      x=a;z=b;current=y
+      return true
+    }
     for(let i=0;i<n;i++){
-      if(this.at(x+dx,z+dz)!==null){x+=dx;z+=dz;continue}
-      if(Math.abs(dx)>1e-6&&this.at(x+dx,z)!==null)x+=dx
-      if(Math.abs(dz)>1e-6&&this.at(x,z+dz)!==null)z+=dz
+      if(forward(x+dx,z+dz))continue
+      if(Math.abs(dx)>1e-6)forward(x+dx,z)
+      if(Math.abs(dz)>1e-6)forward(x,z+dz)
     }
     return [x,z]
   }

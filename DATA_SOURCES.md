@@ -42,3 +42,7 @@
 - 东园四舍采用[校方关于 17 层学生公寓的记载](https://www.scu.edu.cn/info/1207/12556.htm)，西园组团依据[共享资源中的庭院照片](https://commons.wikimedia.org/?curid=52426098)和楼体围合关系推断，六栋宿舍组团涉及九块地理轮廓。仅用于对照，未发布原图。名称和幢号沿用校内资料与公开地图。
 - [Sentinel-2 派生绿度](docs/VEGETATION.md)由三期观测合成。按 10 米网格双线性取样，用作树林生长密度和高度的权重，校方照片可辨的绿篱、行道树和楼体仍优先。Contains modified Copernicus Sentinel data 2026. 未发布原始卫星影像。
 - 校内补充铺地、绿化区、门前台阶及人行横道分别依据公开照片、主楼朝向和路口形状推断。标线只用于视觉辨识和步行导览，不能作为交通指引。几何生成见 [prepare.py](scripts/prepare.py)、[markings.py](scripts/markings.py) 和 [landscape.py](scripts/landscape.py)。
+
+[翰雅楼和美术馆](docs/HANYA.md) 与 [东西园宿舍](docs/RESIDENCE.md) 单列建筑特征、拍摄机位、缺少证据的部位及模型误差。西园树木高度靠近旧照片局部采用低矮树冠，不能据此推断今日树龄。树木贴图用[自编脚本](scripts/trees.py)生成三维枝干、叶片以及两方向的遮光，再从空中和侧面分别投影打包。六种树形、两种灌木形态只表达景观层次。
+
+[启明楼其余三翼与连廊](docs/WINGS.md)按校方全景、图示和院落朝向建模。东侧第 5 层的镂空、连续钢棚与树池分别按可见结构还原。楼高、跨距、角度和树池间距为估计。

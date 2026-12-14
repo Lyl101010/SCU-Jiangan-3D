@@ -16,7 +16,7 @@ const approach: Ring = [[-613.1,138.2],[-613.1,132],[-601.34,125.4],[-601.34,137
 const forecourt: Ring = [[-591.3,180.6],[-585.2,178],[-541.57,177.93],[-541.57,188.6],
   [-556.5,186.8],[-583.2,185.1]]
 const deck=8.34, green=deck+.115, toe=247.23
-const stepsStart=140.45
+const stepsStart=-591.9, wallStart=149.27, wallEnd=174.37
 const level=(z:number)=>green-(green-.44)*(z-209)/(toe-209)
 const circle = (x:number,z:number,r:number,n:number): Ring =>
   Array.from({length:n},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),z+r*Math.sin(2*Math.PI*i/n)])
@@ -31,9 +31,9 @@ export function hanyaBarriers(): Polygon[] {
   wall(-601.35,-574.18,114.8,138.03)
   wall(-577.9,-573.46,110.72,115.34)
   wall(-574.18,-568.25,119.36,131.67) // external flight to the enclosed studio
-  wall(-584.43,-555.14,144.02,178.03)
-  wall(-579.96,-554.86,143.52,144.15)
-  for (const x of [-579.96,-554.96]) wall(x,x+.16,stepsStart+1.08,143.52)
+  wall(-584.43,-555.14,149.14,178.03)
+  wall(-584.67,-584.3,wallStart,wallEnd)
+  for (const z of [wallStart,wallEnd-.16]) wall(stepsStart+.54,-584.5,z,z+.16)
   for (let i=0;i<=5;i++) {
     const z=102.15+8.29*i
     wall(-545.5,-544.67,z-.36,z+.36)
@@ -47,8 +47,8 @@ export function hanyaBarriers(): Polygon[] {
   wall(-541.75,-518.75,178.82,179.08)
   wall(-541.75,-541.56,178.82,228.28)
   wall(-541.75,-536.14,228.12,228.28)
-  wall(-536.26,-536.01,209,toe)
-  wall(-518.96,-518.75,178.82,toe)
+  wall(-536.26,-536.01,209,toe+.39)
+  wall(-518.96,-518.75,178.82,toe+.39)
   wall(-535.88,-522.05,210.05,211)
   // Short runs of raised lettering leave the stair on the east unobstructed.
   wall(-535.45,-521.98,223.48,223.64)
@@ -71,11 +71,12 @@ export function hanyaHeight(x:number,z:number): number | undefined {
       return .44-.36*(z-toe)/.78
     }
   }
-  if (x>=-579.96 && x<=-554.8 && z>=stepsStart && z<=143.52) {
-    return Math.min(.56,.11+(z-stepsStart)*.42)
+  if (x>=stepsStart && x<=-584.5 && z>=wallStart && z<=wallEnd) {
+    return Math.min(.56,.11+(x-stepsStart)*.42)
   }
   if ((z<=138.03 && x>=-601.35 && x<=-541.75) ||
       (z<=178.82 && z>=138.03 && x>=-584.43 && x<=-518.75) ||
+      (z>=147 && z<=174.54 && x>=-594.3 && x<=stepsStart) ||
       (z>=173.4 && z<=219.92 && x>=-518.75)) return .11
   if (insideRing([x,z],forecourt) || insideRing([x,z],approach)) return .095
 }
@@ -116,7 +117,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
                  color:number=glass,lit=false,depth=.036) => {
       rect(x,u,y,t,depth,color,lit ? 'lit':'glass')
       if (!detail) {
-        if (panes>=5) for (let i=1;i<panes;i++) {
+        if (panes>=6) for (let i=1;i<panes;i+=panes===6 || panes===8 ? 2:1) {
           const u0=x+(u-x)*i/panes
           rect(u0-.055,u0+.055,y,t,depth+.049,frameMetal)
         }
@@ -147,6 +148,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   m.prism([approach],0,.093,paving,'paving')
   m.prism([forecourt],0,.089,0xd4c7b5,'paving')
   path([-585,139.23],[-551.8,139.23],2.38,.132,0xded0bc)
+  path([-593.1,147],[-593.1,174.54],2.4,.106,0xd8cab6)
   path([-586,182.12],[-546,181.2],3.8,.112,0xe2d6c4)
   path([-546.8,181.36],[-539,175.6],4,.114,0xe2d6c4)
 
@@ -219,6 +221,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
     }
   }
   // Broad split stair on the courtyard side of the studio block.
+  block(-574.03,-573.58,119.85,131.66,.1,4.25,rough,'stone')
   for (let j=0;j<2;j++) {
     const y=.175+2.04*j, z=131.45-j*5.64
     m.beam([-570.98,y,z],[-570.98,y+2.04,z-4.53],5.3,.36,cream)
@@ -234,7 +237,8 @@ export function hanya(m: Model, b: Building, detail: boolean) {
 
   // The low gallery, two-storey riverside strip and the solid wall below
   // the roof garden have distinct footprints. Leave the cross passage open.
-  block(-584.43,-555.14,144.02,178.03,.1,soffit+.015,tile)
+  block(-584.43,-555.14,149.14,178.03,.1,soffit+.015,tile)
+  block(-584.43,-580.18,138.03,144.02,soffit,deck,tile)
   m.prism([river],.10,soffit-.075,tile,'mosaic')
   block(-541.75,-518.75,178.82,209,.08,soffit+.03,rough,'stone')
   const frontage=face([-584.43,178.03],[-555.14,178.03])
@@ -245,7 +249,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   const riverfront=face([-518.75,171.14],[-518.75,137.46])
   riverfront.windows(2,2,3.29,.53,2.42,.932,11,0x829fa9)
   face([-518.75,137.46],[-529.49,101.79]).windows(2,3,3.29,.54,2.37,.864,7,0x87a1aa)
-  face([-584.43,144.02],[-584.43,178.03]).windows(2,4,3.27,1.23,1.29,.35,2)
+  face([-555.14,149.14],[-584.43,149.14]).windows(2,4,3.27,1.23,1.29,.35,2)
   face([-541.75,102.2],[-541.75,144.6]).windows(2,4,3.25,.42,2.63,.923,5)
   for (let i=0;i<=5;i++) {
     const z=102.15+8.29*i
@@ -276,8 +280,18 @@ export function hanya(m: Model, b: Building, detail: boolean) {
       m.cylinder([-548.36,.36,z],1.09,.113,rough,'stone',1.05,12)
     }
   }
+  // Pale round rooflights over the enclosed gallery, distinct from the
+  // open passage's sky holes. Their glazing is inferred from the west view.
+  for (const z of [155.03,167.18]) {
+    m.prism([circle(-574.42,z,4.62,detail ? 24:8)],green-.018,.33,cream,'mosaic')
+    m.prism([circle(-574.42,z,4.31,detail ? 24:8)],green+.31,.045,0xafc1c4,'glass')
+    if (detail) for (let i=0;i<6;i++) {
+      const dx=4.32*Math.cos(Math.PI*i/6),dz=4.32*Math.sin(Math.PI*i/6)
+      m.beam([-574.42-dx,green+.365,z-dz],[-574.42+dx,green+.365,z+dz],.056,.046,frameMetal)
+    }
+  }
   const walks: [Point,Point][]=[
-    [[-573.8,145],[-583.8,177.32]], [[-583.6,177.24],[-556.14,153.43]],
+    [[-583.73,145.04],[-556.14,153.43]], [[-583.6,176.92],[-556.14,174.56]],
     [[-556.14,153.43],[-555.93,174.56]], [[-555.93,174.56],[-533.08,174.86]],
     [[-540.73,143.94],[-526.47,116.4]], [[-540.73,143.94],[-520.6,139.58]],
     [[-540.73,143.94],[-533.08,174.86]], [[-533.08,174.86],[-520.6,139.58]],
@@ -307,21 +321,23 @@ export function hanya(m: Model, b: Building, detail: boolean) {
     }
   }
 
-  // The north-facing display wall and three steps in the open court.
-  block(-579.96,-554.86,143.52,144.15,.1,7.56,0xbbad99,'stone')
-  block(-579.93,-554.8,stepsStart+1.055,143.5,.1,.56,lawn,'plaster')
-  for (const x of [-579.96,-554.96]) block(x,x+.16,stepsStart+1.08,143.52,.1,.64,cream,'stone')
+  // The west-facing exhibition panels look across the raised lawn toward
+  // the approach from the road. The court opens between this and the studio.
+  block(-584.67,-584.3,wallStart,wallEnd,.1,7.56,0xcbbfaa,'stone')
+  block(stepsStart+1.055,-584.61,wallStart,wallEnd,.02,.56,lawn,'plaster')
+  for (const z of [wallStart,wallEnd-.16]) block(stepsStart+.54,-584.5,z,z+.16,.03,.64,cream,'stone')
   for (let j=0;j<3;j++) {
-    block(-579.96,-554.79,stepsStart+j*.36,stepsStart+(j+1)*.36,.102,.25+.15*j,cream,'stone')
+    block(stepsStart+j*.36,stepsStart+(j+1)*.36,wallStart,wallEnd,.02,.25+.15*j,cream,'stone')
   }
   if (detail) {
-    const panels=face([-554.86,143.52],[-579.96,143.52])
+    const panels=face([-584.67,wallStart],[-584.67,wallEnd])
     const hues=[0x77aec5,0xc5cfcf,0xf0dbbd,0x9cbbbd,0x88a1bc,0xc37c68]
-    panels.light(18.84,23.74,.63,6.7,3,glassDeep)
+    panels.light(18.54,22.27,.63,6.7,3,glassDeep)
+    panels.post(22.45,.47,7.6,.14,.28,portal)
     for (let i=0;i<5;i++) {
       panels.post(1.64+4.18*i,.47,7.6,.14,.28,portal)
-      for (let j=0;j<4;j++) for (let k=0;k<3;k++) {
-        const x=1.99+i*4.18+k*1.25, y=1.04+j*1.46
+      for (let j=0;j<4;j++) for (let k=0;k<(i===4 ? 1:3);k++) {
+        const x=i===4 ? 22.88:1.99+i*4.18+k*1.25, y=1.04+j*1.46
         panels.rect(x,x+.89,y,y+1.09,.115,0xf3f1e9)
         panels.rect(x+.056,x+.83,y+.14,y+.995,.15,hues[(i*3+j*7+k)%6])
       }
@@ -382,6 +398,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   gable.rect(0,gable.w,.08,.44,0,rough,'stone')
   block(-536.14,-518.75,toe,toe+.39,.08,.32,cream,'paving')
   block(-536.14,-518.75,toe+.39,toe+.78,.08,.2,cream,'paving')
+  for (const x of [-536.14,-518.96]) block(x,x+.21,toe,toe+.39,.08,.52,cream,'stone')
   m.quad([-518.75,.08,toe],[-518.75,.08,209],[-518.75,green,209],
     [-518.75,.44,toe],rough,'stone')
   m.quad([-536.14,.08,228.28],[-536.14,.08,toe],[-536.14,.44,toe],

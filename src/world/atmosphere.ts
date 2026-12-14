@@ -3,7 +3,7 @@ import type { Weather, Quality } from '../core/types'
 import type { Materials } from './materials'
 import { seeded } from '../core/geometry'
 
-export const sunDir=new T.Vector3(.70,1,.49).normalize()
+export const sunDir=new T.Vector3(1.03,1,.21).normalize()
 const skyVS=`
 varying vec3 ray;
 void main(){
@@ -109,14 +109,14 @@ export class Atmosphere {
     this.weather=weather
     e.night.value=+night;e.rain.value=+wet;e.clouds.value=wet?1:cloud?.86:0
     this.hemi.color.setHex(night?0x819ce5:wet?0xb2c5d1:cloud?0xd6e0ee:0xe3edff)
-    this.hemi.groundColor.setHex(night?0x5c659a:0xc6bca6)
-    this.hemi.intensity=night?.72:wet?1.85:cloud?2.31:1.87
-    this.sun.intensity=night?.23:wet?.48:cloud?.85:2.67
+    this.hemi.groundColor.setHex(night?0x5c659a:0xcac3b1)
+    this.hemi.intensity=night?.72:wet?1.85:cloud?2.31:2.06
+    this.sun.intensity=night?.23:wet?.48:cloud?.85:3.18
     this.sun.color.setHex(night?0xaabfff:cloud||wet?0xe1eeff:0xffedce)
     this.fog.color.setHex(night?0x35466a:wet?0xa1b5c3:cloud?0xcbd8e0:0xd8e9f1)
     this.scene.background=this.fog.color
     this.rain.visible=wet
-    this.renderer.toneMappingExposure=night?1.08:wet?.86:.93
+    this.renderer.toneMappingExposure=night?1.08:wet?.89:.965
     this.dirty=true
   }
   changed(){this.dirty=true}

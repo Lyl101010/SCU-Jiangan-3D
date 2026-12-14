@@ -33,41 +33,48 @@ type Site=ReturnType<typeof at>
 function south(pass:Pass,data:Campus){
   const {m,detail}=pass
   const {p,box,beam,yaw}=at(pass,[37.42,458.06],Math.atan(.25))
-  const depth=5.62,v=0
+  // Reprojecting the front and rear corners in the south gate panorama
+  // gives a central opening about 2.38 times the height of one stone portal.
+  const depth=4.31,v=0
   // The two gatehouses have horizontal blades on the long elevations and
   // shorter returns over the green glazing at the outer ends.
   for(const s of [-1,1]){
-    const x=7.10*s
+    const x=9.02*s
     for(const k of [-1,1]){
-      box(x+k*1.334,1.857,v,.794,3.714,depth,granite,'stone',true)
+      box(x+k*1.176,3.108,v,.744,6.216,depth,granite,'stone',true)
     }
-    box(x,4.955,v,3.462,2.51,depth,granite)
-    box(x,6.24,v,3.50,.088,depth+.042,ash)
+    // The recessed stone spandrel stops short of the outer face, with a
+    // narrow shadow joint at the underside of the full-depth lintel.
+    box(x,4.564,v,1.622,1.72,depth-.332,0xb7ad9d)
+    box(x,5.822,v,1.627,.816,depth,granite)
+    box(x,6.24,v,3.139,.088,depth+.042,ash)
     for(const d of [-1,1]){
-      const z=v+d*2.832
-      box(x,4.987,z,1.94,1.59,.101,0xb7ad9d)
+      const z=v+d*depth*.5
       if(!detail)continue
       for(const k of [-1,1]){
-        box(x+k*1.365,3.12,z,.729,6.17,.133,granite)
-        for(let j=1;j<7;j++)box(x+k*1.365,j*.881,z+d*.079,.73,.022,.046,ash,'metal')
+        for(let j=1;j<7;j++)box(x+k*1.176,j*.904,z+d*.006,.744,.022,.037,ash,'metal')
       }
-      box(x,4.98,z+d*.066,1.96,.022,.044,ash,'metal')
-      box(x,3.737,z+d*.047,1.878,.102,.17,0xa79c89)
+      box(x,4.563,z-d*.154,1.615,.022,.032,ash,'metal')
+      box(x,5.425,z-d*.089,1.614,.032,.18,0x756e63,'metal')
+      box(x,3.733,z-d*.097,1.617,.073,.19,0xa79c89)
     }
     if(detail){
-      for(const k of [-1,1])for(const i of [-1,0,1]){
-        box(x+k*1.739,3.126,v+i*1.456,.039,6.21,.024,ash,'metal')
+      for(const k of [-1,1]){
+        for(let i=1;i<6;i++){
+          box(x+k*1.551,i*1.053,v,.018,.018,depth,ash,'metal')
+        }
+        for(const i of [-1,1])box(x+k*1.551,3.126,v+i*.718,.018,6.21,.024,ash,'metal')
       }
       box(x,3.675,v,1.09,.065,.31,0xffe4a4,'lit')
     }
 
     const house=s*18.83
-    box(house,1.966,v,8.11,3.89,5.72,0x28735f,'glass',true)
+    box(house,2.096,v,8.11,4.14,5.72,0x28735f,'glass',true)
     box(house,.224,v,8.31,.385,5.86,ash)
-    box(s*16.21,4.395,v,13.96,.615,6.59,limestone)
-    box(s*16.21,4.752,v,14.08,.14,6.68,ash,'roof')
-    for(const u of [10.12,14.33,22.78]){
-      box(s*u,2.04,v,.722,4.11,6.43,limestone,'stone',true)
+    box(s*16.94,4.459,v,12.75,.65,6.59,limestone)
+    box(s*16.94,4.811,v,12.83,.09,6.68,ash,'roof')
+    for(const u of [10.968,14.53,22.78]){
+      box(s*u,2.07,v,.722,4.17,6.43,limestone,'stone',true)
     }
     for(const d of [-1,1]){
       const z=v+d*2.969
@@ -76,22 +83,29 @@ function south(pass:Pass,data:Campus){
       }
       if(!detail)continue
       for(let i=-3;i<=3;i++)box(house+i*1.18,2.09,z-d*.127,.091,3.73,.153,black,'metal')
-      box(s*12.236,3.594,z,3.41,.197,.185,black,'metal')
-      for(const h of [3.48,3.97])box(s*12.236,h,z,3.39,.073,.145,steel,'metal')
+      box(s*12.749,3.594,z,2.924,.197,.185,black,'metal')
+      for(const h of [3.48,3.97])box(s*12.749,h,z,2.913,.073,.145,steel,'metal')
+      for(const u of [10.968,14.53,22.78]){
+        for(const h of [1.046,2.091,3.136])box(s*u,h,d*3.218,.711,.021,.028,ash,'metal')
+      }
     }
-    box(s*12.23,3.955,v,1.716,.061,.33,0xf9dfad,'lit')
-    for(const l of [9.71,13.48])box(s*l,.524,v-.59,.21,.974,1.04,steel,'metal',true)
+    box(s*12.749,3.955,v,1.716,.061,.33,0xf9dfad,'lit')
+    for(const l of [11.47,14.03]){
+      box(s*l,.524,v-.59,.21,.974,1.04,steel,'metal',true)
+      if(detail)box(s*l,1.022,v-.59,.226,.074,1.07,black,'metal')
+    }
     if(detail){
       for(let j=0;j<9;j++)box(s*23.185,.608+j*.369,v,.178,.092,5.79,steel,'metal')
-      beam([s*9.38,3.58,v+2.71],[s*13.87,3.58,v+2.71],.102,black)
+      beam([s*11.042,3.58,v+2.71],[s*14.247,3.58,v+2.71],.102,black)
     }
   }
-  box(0,.164,v,10.71,.258,5.65,ash,'stone',true)
-  box(0,.36,v,10.59,.268,5.45,0x809046,'plaster')
-  box(0,.53,v-2.38,10.54,.52,.745,hedge,'plaster')
-  box(0,.852,v+1.63,10.61,1.16,1.12,0x476238,'plaster')
-  if(detail)for(let i=-7;i<=7;i++){
-    box(i*.694,.769,v-2.37,.70,.099,.704,i%3?0x718244:0x7e8e47,'plaster')
+  box(0,.164,v,14.89,.258,4.35,ash,'stone',true)
+  box(0,.36,v,14.79,.268,4.24,0x809046,'plaster')
+  box(0,.53,v-1.73,14.68,.52,.745,hedge,'plaster')
+  box(0,1.012,v+1.48,14.76,1.48,1.12,0x476238,'plaster')
+  if(detail)for(let i=-10;i<=10;i++){
+    box(i*.694,.769,v-1.72,.70,.099,.704,i%3?0x718244:0x7e8e47,'plaster')
+    box(i*.694,1.749,v+1.47,.70,.096+.054*Math.cos(i*2),1.08,i%3?0x435b32:0x475e2e,'plaster')
   }
 
   // The exterior inscription is separate from the two deep portal walls.
@@ -161,17 +175,34 @@ function youth(pass:Pass){
   }
   // Lines in the plaza paving follow the axis of the dining hall. A flush
   // inlay leaves the underlying mapped square and its paths in place.
-  box(0,.102,61.18,15.31,.021,67.93,0xbd9180,'paving')
-  for(const u of [-7.54,0,7.54])box(u,.117,61.14,.212,.013,67.92,0xe0d6c8,'plaster')
-  for(let i=0;i<10;i++)box(0,.123,31.56+i*6.85,15.33,.016,.22,0xdfd4c8,'plaster')
+  box(0,.102,64.86,22.36,.021,76.38,0xbd9584,'paving')
+  for(const u of [-11.08,0,11.08])box(u,.117,64.86,.212,.013,76.38,0xe0d6c8,'plaster')
+  for(let i=0;i<16;i++)box(0,.123,28.24+i*4.81,22.38,.016,.274,0xdfd4c8,'plaster')
   for(const s of [-1,1]){
+    // The trunks are generated by the shared tree layer at these same centres.
+    // Keep the tree lawns continuous, with narrow, flush stone edging.
+    const row=s*16.1
+    box(row,.114,49.12,4.05,.065,35.18,0x789047,'plaster')
+    for(const end of [-1,1]){
+      box(row+end*2.036,.142,49.12,.118,.113,35.27,limestone)
+      box(row,.142,49.12+end*17.59,4.01,.113,.116,limestone)
+    }
     for(let i=0;i<4;i++){
       const u=s*(10.84+i*.34)
       clippedBed(pass,f,u,35.3+i*9.88,4.90,1.84,i%2===0)
       if(detail){
-        box(u,.113,30.55+i*9.88,6.16,.012,.155,limestone)
-        box(u,.114,39.93+i*9.88,6.16,.012,.155,limestone)
+        box(u,.117,30.55+i*9.88,6.16,.017,.155,limestone)
+        box(u,.117,39.93+i*9.88,6.16,.017,.155,limestone)
+        box(u-s*2.23,.559,35.3+i*9.88,.42,.341,1.65,cream)
+        m?.cylinder(p(row,.141,34.3+i*9.88),.781,.064,0x665242,'plaster',.756,10)
       }
+    }
+    for(const v of [39.24,59]){
+      const pole=row+s*1.35
+      f.barrier(pole,v,.31,.31)
+      m?.cylinder(p(pole,2.313,v),.084,4.39,0x55595a,'metal',.052,detail?9:5)
+      m?.cylinder(p(pole,4.519,v),.184,.221,0xf2e4c1,'lit',.279,detail?10:5)
+      m?.cylinder(p(pole,4.68,v),.359,.179,black,'metal',.069,detail?10:5)
     }
     clippedBed(pass,f,s*19.24,48.89,1.79,18.23,false)
   }

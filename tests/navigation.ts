@@ -83,5 +83,19 @@ for(const shape of courtBarriers(data))sample(shape[0][0],false,'sports barrier'
 const south=frame([738.5,94.5],Math.atan2(-59,45))
 for(let u=-36;u<37;u+=2)sample(south.q(u,0),true,'skybridge')
 sample(south.q(0,0),true,'skybridge height',5.96)
+for(let u=-9;u<=9;u+=2){
+  const start=south.q(u,-9),end=south.q(u,9)
+  const walk=ground.move(start,end[0]-start[0],end[1]-start[1],0)
+  assert.ok(Math.hypot(walk[0]-end[0],walk[1]-end[1])<.01,'below overpass')
+  for(let v=-5;v<=5;v+=.2){
+    const y=ground.at(...south.q(u,v),0)
+    assert.ok(y!==null&&y<.2,'road continues beneath the bridge')
+    checked++
+  }
+}
+for(const u of [-17,17])assert.equal(ground.at(...south.q(u,0),0),null,'bridge pier')
+const climb=south.q(-39,0),alight=south.q(39,0)
+const over=ground.move(climb,alight[0]-climb[0],alight[1]-climb[1])
+assert.ok(Math.hypot(over[0]-alight[0],over[1]-alight[1])<.01,'walk the entire overpass')
 assert.equal(ground.nearest([2000,0],20),null)
 console.log('Verified '+checked+' navigation samples, '+data.buildings.length+' models, '+trees.length+' trees.')

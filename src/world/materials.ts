@@ -188,10 +188,10 @@ export class Materials {
         float sky=smoothstep(-.145,.128,R.y+(haze-.5)*.072);
         float rim=pow(1.-clamp(dot(-gaze,N),0.,1.),2.);
         // Reflected light on the ceramic frit. Facets facing the bright
-        // southeast horizon are silver while those facing away stay blue.
+        // eastern horizon are silver while those facing away stay blue.
         vec2 direction=normalize(R.xz+vec2(.0001));
-        float sheen=pow(max(dot(direction,vec2(.81923,.57347)),0.),16.);
-        float spec=pow(max(dot(direction,vec2(.81923,.57347)),0.),88.);
+        float sheen=pow(max(dot(direction,vec2(.9798,.1998)),0.),16.);
+        float spec=pow(max(dot(direction,vec2(.9798,.1998)),0.),88.);
         float low=1.-smoothstep(.19,.6,abs(R.y));
         vec3 sceneColor=mix(vec3(.021,.082,.078),vec3(.142,.228,.237),haze);
         vec3 skyColor=mix(vec3(.19,.38,.62),vec3(.69,.8,.91),exp(-abs(R.y)*5.))*(.84+.21*haze);
@@ -245,9 +245,12 @@ export class Materials {
         #include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.12+.19*detail,rain*${grass?'.35':'1.'});`)
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-        float ao=.23+.77*sh.r*sh.r;
+        float ao=.25+.75*sh.r*sh.r;
+        float mottling=texture2D(noiseMap,uvWorld*.017).r;
+        float leafShade=smoothstep(.12,.53,1.-sh.g)*(1.-smoothstep(.79,.99,1.-sh.g));
+        sh.g+=leafShade*(mottling-.43)*.225;
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds);
-        outgoingLight*=ao*mix(vec3(.112,.19,.31),vec3(1.),directShade);
+        outgoingLight*=ao*mix(vec3(.159,.24,.359),vec3(1.),directShade);
         outgoingLight+=night*sh.b*vec3(1.68,.93,.4)*(.2+diffuseColor.rgb);
         ${grass?'':`
           float ripple=texture2D(noiseMap,uvWorld*.08+clock*.017).r;

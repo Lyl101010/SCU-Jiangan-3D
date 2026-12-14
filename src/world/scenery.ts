@@ -14,6 +14,7 @@ import { canteen } from '../model/commons'
 import { qizhi, shuiming } from '../model/labs'
 import { arena, aquatic } from '../model/arena'
 import { qiming, mingyuan } from '../model/teaching'
+import { teachingWing } from '../model/wings'
 import { residence,isResidence } from '../model/residence'
 import { publicPlaces } from '../model/landscape'
 import { hanya } from '../model/hanya'
@@ -81,13 +82,13 @@ export class Scenery {
     this.resize()
   }
   async init(progress:(value:number,stage:string)=>void) {
-    const [earth,ground,canopy,plants,cells]=await Promise.all([
+    const [earth,ground,canopy,plants,cells,crowns]=await Promise.all([
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
-      loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json')])
+      loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const m=this.mat=new Materials(this.env,ground)
     this.motion=new Motion(m,sunDir)
     const stage=this.scene
-    this.details=new Planting(m,canopy)
+    this.details=new Planting(m,canopy,crowns)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
     this.water=new Lake(this.data.areas,m)
     progress(49,'绘制明远湖与校园道路')
@@ -120,6 +121,7 @@ export class Scenery {
       if(block.id==='w604434193')special(block.id,block.center,109,(g,d)=>hanya(g,block,d))
       else if(['r12537516','w604433535','w604461377'].includes(block.id))special(block.id,block.center,71,(g,d)=>colleges(g,block,d))
       else if(block.kind==='library')special(block.id,block.center,56,(g,d)=>library(g,block,d))
+      else if(block.kind==='wing')special(block.id,block.center,block.id==='w604436543'?53:43,(g,d)=>teachingWing(g,block,d))
       else if(block.kind==='qiming')special(block.id,block.center,100,(g,d)=>qiming(g,block,d))
       else if(block.kind==='tower')special(block.id,block.center,27,(g,d)=>mingyuan(g,block,d))
       else if(block.kind==='arena')special(block.id,block.center,72,(g,d)=>arena(g,block,d))

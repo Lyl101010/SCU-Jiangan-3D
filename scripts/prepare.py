@@ -144,7 +144,10 @@ plazas=[
         apron(87.2,307.73,.60047351,-.79964465,-.2,25,0,10.2),
         strip([(-601,182.5),(-580,182),(-549,181.4),(-533,175)],7.8),
         strip([(-619,150),(-578,144.9)],6.3),
-        Polygon([(-58.7,214.7),(-201.5,319.1),(-187,342),(-37,228)]),
+        Polygon([(-58.7,214.7),(-205,327),(-193.6,346),(-37,228)]),
+        # South gate: the central title wall occupies the mapped road axis.
+        # The forecourt and two short access branches follow the openings.
+        rect(40.68,471.16,55,39,14.036),
         rect(-873.2,590.19,58,5.5,14),rect(-813.64,570.75,55,5.5,14),
         strip([(-845.09,669.86),(-829.57,665.99),(-817.23,657.6),(-790.94,651.46),(-782.27,640.74),(-762.87,635.91)],4.8),
         strip([(-883.73,568.65),(-876.95,595.82)],4.3),
@@ -174,6 +177,10 @@ for i in ids('road'):
         isbridge=t.get('bridge')=='yes'
         ways.append(dict(id=i,name=official.get(i,{}).get('name',''),path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
         surface=g.buffer(width/2,quad_segs=3)
+        if i=='w953475813':
+            def gatepoint(u,v):return (37.42+(.9701425*u+.2425356*v),458.06+.9701425*v-.2425356*u)
+            surface=unary_union([strip([gatepoint(16.6*s,7),gatepoint(16.6*s,15),
+                       gatepoint(4*s,26),gatepoint(0,31),gatepoint(0,35)],4.5) for s in (-1,1)])
         if isbridge:road_decks.append(surface.buffer(1.2,quad_segs=2))
         # The last few metres at the bridge abutments are continuous
         # stone paving, with no round asphalt cap on either deck.
@@ -184,17 +191,22 @@ road_decks.append(unary_union(drives+footways).intersection(stream).buffer(.9))
 deck=unary_union(road_decks).difference(shells)
 emit('roaddeck','bridge',deck)
 clear=shells.buffer(.12,quad_segs=1)
-asphalt=unary_union(drives).difference(clear).difference(water.difference(deck))
+fields=unary_union([geoms[i] for i in ids('sport') if i!='w1174250744'])
+asphalt=unary_union(drives).difference(clear).difference(water.difference(deck).buffer(.019,quad_segs=1)).difference(fields.buffer(.019,quad_segs=1))
 path=unary_union(footways).difference(water.union(clear)).difference(asphalt)
 # Link the promenades to the waterfront and school courtyards.
 plazas += [rect(-66,131,99,105,13.9),rect(-85,182,44,62,13.9)]
 # Preserve the circular lawn even where an estimated forecourt overlaps it.
 square_lawn=geoms['w920925179']
-plaza=unary_union(plazas).difference(water.union(clear)).difference(asphalt).difference(square_lawn)
+plaza=unary_union(plazas).difference(water.buffer(.016,quad_segs=1).union(clear)).difference(asphalt).difference(square_lawn)
 # Paving around the blocks and both sides of arterial roads.
 paved=unary_union([geom.buffer(3.4 if geom.area>2800 else 1.8,quad_segs=2) for geom in (geoms[i] for i in structure_ids)])
 paved=paved.union(asphalt.buffer(2.1,quad_segs=2)).difference(water).difference(shells).difference(asphalt).difference(plaza).difference(path).difference(square_lawn)
-emit('curb','curb',paved.simplify(.16,preserve_topology=True))
+# A last trim AFTER simplification prevents straightened curves from clipping
+# into corners. Leave a narrow tolerance for centimetre-grid quantisation.
+protected=unary_union([water,shells,asphalt,plaza,fields,path]).buffer(.022,quad_segs=1)
+paved=paved.simplify(.16,preserve_topology=True).difference(protected)
+emit('curb','curb',paved)
 emit('drive','road',asphalt)
 emit('path','path',path)
 # From the school's oblique 35705 photo, the narrow zigzags run nearly

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json, math, random
 from collections import defaultdict
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 from prepare import (ROOT,sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
@@ -31,6 +31,7 @@ paths=unary_union([asphalt,path,deck])
 banned=unary_union([shells.buffer(2.2),water.buffer(1.3),paths.buffer(1.2),plaza,courts.buffer(1.2),
                    geoms['e-south-bridge'].buffer(7.6),rect(37.42,458.06,48,14,14.036),
                    rect(40.08,468.74,29,4,14.036),rect(-556,182,98,12),
+                   LineString([(-158,-117),(-116.5,-149)]).buffer(7),
                    rect(-527,246,22,49),rect(-574,147,66,11,6),
                    bridgeRect(-430,31,-19,19),disk(-24,97,34),rect(544,-331,70,65,37),
                    rect(114,350,15,19,37),rect(-144,254,157,42,37),rect(-770,399,220,47,-53)])
@@ -92,6 +93,12 @@ for u in [-16.1,16.1]:
     for v in [34.3,44.18,54.06,63.94]:
         c,s=math.cos(1.820265),math.sin(1.820265)
         place(-658.10+u*c+v*s,314.68+v*c-u*s,uni(9,11),4,3,True)
+# Low planters along the covered passage at Qiming B, C and D.
+for u in (19,42,51,60,69,78,85,107,116,136,145,154,178):
+    v=-28.4-.022*u
+    x,z=-62.49-.8107623*u-.5853755*v,197.81+.5853755*u-.8107623*v
+    if not any(check(g,x,z) for g in (shells,water,paths)):
+        place(x,z,uni(8.5,12.5),2,4,True)
 # Reinforce road edges. Do not place props in the roadway or inside towers.
 for way in ways:
     if way['bridge'] or way['side']:continue
@@ -149,6 +156,11 @@ for _ in range(7600):
     if math.sin(x*.021)*math.cos(z*.04)+1.6*(green(x,z)-.46)<.15:continue
     if check(banned,x,z):continue
     place(x,z,uni(8,15),pick([0,0,1,2,4,5]),6,True)
+# The West No. 2 courtyard photograph shows smaller trees among the blocks.
+for p in canopy:
+    dx,dz=p[0]+810,p[1]-575
+    if -48<dx*.970296-dz*.241922<-15 and -25<dz*.970296+dx*.241922<47:
+        p[2]=min(p[2],4.8)
 # Small shrubs and furniture close to the camera, served by cell.
 for _ in range(2300):
     x,z,_,_=pick(canopy)
@@ -187,17 +199,33 @@ ao=Image.new('L',(W,H),255)
 sun=Image.new('L',(W,H),255)
 lam=Image.new('L',(W,H),0)
 a,s,n=map(ImageDraw.Draw,(ao,sun,lam))
+# Project the generated crown alpha, rather than an identical circular
+# shadow for every tree. These are soft shadows, not an aerial photograph.
+overhead=Image.open(OUT/'crowns.webp').getchannel('A')
+tile=overhead.width//4
+masks=[overhead.crop((tile*(k%4),tile*(k//4),tile*(k%4+1),tile*(k//4+1))) for k in range(6)]
+shadow_cache={}
 for x,z,h,k in canopy:
-    radius=h*(.215 if k==2 else .443)
-    shade_tree(a,x,z,radius,radius,100)
-    shade_tree(s,x-.56*h,z-.39*h,radius*1.17,radius,46)
+    radius=h*(.215 if k==2 else .41)
+    shade_tree(a,x,z,radius*.84,radius*.84,146)
+    w=max(3,round(h*(1.01 if k==2 else 1.18)))
+    d=max(3,round(h*(.455 if k==2 else .95)))
+    key=(k,w,d)
+    if key not in shadow_cache:
+        alpha=masks[k].resize((w,d),Image.Resampling.LANCZOS)
+        shadow_cache[key]=alpha.point(lambda i:255-min(211,i*1.15))
+    sx=round(W/2+x-.73*h-w*.5)
+    sz=round(H/2+z-.149*h-d*.5)
+    if not (0<=sx<=W-w and 0<=sz<=H-d):continue
+    sun.paste(ImageChops.darker(sun.crop((sx,sz,sx+w,sz+d)),shadow_cache[key]),(sx,sz))
+    s.line(pixels([(x,z),(x-.48*h,z-.098*h)]),fill=96,width=1)
 for b in buildings:
     h=b['height']
     for ring in b['plan']:
         a.line(pixels(ring+[ring[0]]),fill=51,width=5,joint='curve')
         for j,p in enumerate(ring):
             edge=[p,ring[j-1]]
-            s.polygon(pixels(edge)+pixels(edge[::-1],-.70*h,-.49*h),fill=50)
+            s.polygon(pixels(edge)+pixels(edge[::-1],-1.03*h,-.21*h),fill=50)
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
 for i in range(-372,1,21):
@@ -209,5 +237,5 @@ for b in buildings:
 # Cast the two long deck ribbons on the river and shoreline.
 for v in [-8.5,8.5]:
     s.polygon(pixels(list(bridgeRect(-379,0,v-5.3,v+5.3).exterior.coords),-1.5,-1.2),fill=90)
-texture=Image.merge('RGB',(ao.filter(ImageFilter.GaussianBlur(2.25)),sun.filter(ImageFilter.GaussianBlur(.92)),lam.filter(ImageFilter.GaussianBlur(5.0))))
+texture=Image.merge('RGB',(ao.filter(ImageFilter.GaussianBlur(1.91)),sun.filter(ImageFilter.GaussianBlur(.62)),lam.filter(ImageFilter.GaussianBlur(5.0))))
 texture.save(OUT/'ground.webp',quality=83,method=6)

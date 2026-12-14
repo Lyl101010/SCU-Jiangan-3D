@@ -17,37 +17,46 @@ attribute float elevation;
 attribute vec3 pigment;
 varying vec2 imageUv;
 varying vec3 shade;
+varying float top;
 uniform float clock, night, rain, clouds;
 #include <fog_pars_vertex>
 void main(){
   float k=stem.w;
   float h=stem.z;
   vec3 base=vec3(stem.x,elevation,stem.y);
-  vec3 fwd=normalize(cameraPosition-base);
+  // Determine the viewing angle about the centre of the crown. A nearby
+  // pedestrian should never see the upper face hanging at eye level.
+  vec3 offset=cameraPosition-base-vec3(0.,h*.53,0.);
+  vec3 fwd=offset/max(.001,length(offset));
   vec3 right=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]));
-  vec3 roof=normalize(cross(fwd,right));
-  float high=smoothstep(.21,1.,fwd.y);
+  vec3 roof=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+  float high=smoothstep(.38,.97,fwd.y);
+  top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
-  float w=h*(k==2.0?.419:k==3.0?1.15:k==4.0?.73:k>=6.?1.48:.93);
+  float w=h*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
-  vec3 loc=base+vec3(0.,h*.5,0.)+right*(position.x*w+swing)+upper*((y-.5)*h);
+  float span=mix(h,w,high);
+  vec3 loc=base+vec3(0.,h*(.5+.12*high),0.)+right*(position.x*w+swing)+upper*((y-.5)*span);
   vec4 mvPosition=viewMatrix*vec4(loc,1.);
   gl_Position=projectionMatrix*mvPosition;
   imageUv=(vec2(mod(k,4.),1.-floor(k/4.))+vec2(uv.x,uv.y))*.25;
   imageUv.y*=2.;
-  shade=pigment*mix(.53,1.04,y)*(1.-.44*clouds);
+  float flank=dot(right.xz,vec2(.9798,.1998));
+  float fill=mix(.68,1.11,y)+position.x*flank*.29;
+  shade=pigment*mix(fill,.99,high)*(1.-.39*clouds);
   shade=mix(shade,shade*vec3(.075,.126,.22),night);
   #include <fog_vertex>
 }`
 const plantFs=`
 varying vec2 imageUv;
 varying vec3 shade;
-uniform sampler2D leafMap;
+varying float top;
+uniform sampler2D leafMap, crownMap;
 #include <fog_pars_fragment>
 void main(){
- vec4 c=texture2D(leafMap,imageUv);
- if(c.a<.365) discard;
+ vec4 c=top>.5 ? texture2D(crownMap,imageUv) : texture2D(leafMap,imageUv);
+ if(c.a<.32) discard;
  gl_FragColor=vec4(c.rgb*shade,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -55,9 +64,10 @@ void main(){
 }`
 export class Planting {
   private material:T.ShaderMaterial
-  constructor(readonly mat:Materials,atlas:T.Texture){
+  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture){
+    atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
-      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,leafMap:{value:atlas}},
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,leafMap:{value:atlas},crownMap:{value:overhead}},
       fog:true,side:T.DoubleSide})
   }
   /** A spatial bucket fits the ground elevations. Frustum culling happens by bucket. */
@@ -71,8 +81,8 @@ export class Planting {
     const bounds=new T.Box3()
     for(const [x,z,h,k] of plants){
       stems.push(x,z,h,k);heights.push(hill(x,z))
-      const scale=.69+random()*.49
-      pigments.push(scale*(.765+random()*.23),scale*.923,scale*(1.02+random()*.34))
+      const scale=.70+random()*.48
+      pigments.push(scale*(.813+random()*.25),scale*.94,scale*(1.01+random()*.27))
       bounds.expandByPoint(new T.Vector3(x,0,z))
     }
     g.setAttribute('stem',new T.InstancedBufferAttribute(new Float32Array(stems),4))

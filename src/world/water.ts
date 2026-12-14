@@ -39,10 +39,10 @@ void main(){
   vec3 reflected=texture2D(reflection,duv).rgb;
   float incidence=max(0.,dot(normal,v));
   float fresnel=.113+.63*pow(1.-incidence,3.54);
-  vec3 sun=normalize(vec3(.7,1.,.49));
+  vec3 sun=normalize(vec3(1.03,1.,.21));
   float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
   float waves=texture2D(noiseMap,pos*.00026).g;
-  vec3 body=mix(vec3(.019,.116,.116),vec3(.066,.231,.219),waves);
+  vec3 body=mix(vec3(.021,.099,.107),vec3(.06,.197,.186),waves);
   body=mix(body,vec3(.102,.213,.242),clouds*.78);
   vec3 sky=mix(vec3(.14,.385,.57),vec3(.63,.72,.76),clouds);
   vec3 base=mix(body,sky,.067+fresnel*.19)*(1.-night*.93);
@@ -53,7 +53,7 @@ void main(){
   float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
   float reflectionAmt=mix(min(1.,fresnel+.33),fresnel*.66,skyBias);
   base=mix(base,reflected,edged*reflectAmt*reflectionAmt*(.61+.39*shade));
-  base+=vec3(.95,1.,1.1)*(.43*n.y+.3*n.x)*.064*fade*(1.-night*.91);
+  base+=vec3(.95,1.,1.1)*(.43*n.y+.3*n.x)*.045*fade*(1.-night*.91);
   base+=vec3(1.,.89,.64)*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
   gl_FragColor=vec4(max(vec3(0.),base),1.);
   #include <tonemapping_fragment>
