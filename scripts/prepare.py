@@ -13,6 +13,8 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'public'/'data'
 OUT.mkdir(parents=True,exist_ok=True)
 raw=json.loads((ROOT/'data/geo/campus.geojson').read_text())
+extra=json.loads((ROOT/'data/geo/additions.geojson').read_text())
+raw['features'].extend(extra['features'])
 official=json.loads((ROOT/'data/official.json').read_text())
 P=raw['local']
 def encode(o):
@@ -40,8 +42,8 @@ campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
 special={
-    'w599647565':('library',5,31.0),'w604436540':('qiming',6,26.0),
-    'w604436541':('wing',4,17.4),'w604436542':('wing',4,17.4),'w604436543':('wing',4,17.4),
+    'w599647565':('library',6,35.6),'w604436540':('qiming',6,26.0),
+    'w604436541':('wing',5,20.5),'w604436542':('wing',5,20.5),'w604436543':('wing',5,20.5),
     'w604461376':('tower',11,43.6),'w604461377':('college',6,25.2),
     'w604461378':('qizhi',6,25.2),'r9454823':('shuiming',6,25.5),
     'r12537516':('design',5,21.8),'w604434193':('art',5,23.0),
@@ -55,11 +57,15 @@ def building(i,g,t):
     raw_name=t.get('name','')
     name=meta.get('name',raw_name)
     if t.get('building')=='dormitory' or ('东园' in name and '舍' in name):
-        east=g.centroid.x>0
+        east=g.centroid.x>0 and i not in {'w573626705','w573626727','w604433995'}
         kind='east' if east else 'west'
         floors=int(t.get('building:levels',16 if east else 6))
         height=round(floors*(3.08 if east else 3.2)+0.9,2)
     elif i in special: kind,floors,height=special[i]
+    elif 'kind' in t:
+        kind=t['kind']
+        floors=int(t.get('floors',4))
+        height=round(floors*(3.22 if kind=='dorm' else 4.05)+.7,2)
     else:
         kind='arts' if '文襄' in name else 'shop' if '商业街' in name else 'lab'
         floors=int(t.get('building:levels',6 if kind=='arts' else 2 if kind=='shop' else 5 if g.area>1700 else 4 if g.area>900 else 3 if g.area>400 else 2))
@@ -101,8 +107,16 @@ for i in ids('sport'):
 # shore under the cantilever. The archived geometry stays untouched.
 geoms['r9454822']=geoms['r9454822'].union(Polygon([(-173,253),(-174.9,274.5),(-195.9,289.9),(-215,285),(-213,261)]))
 water_ids=ids('water')+ids('fountain')
+# OSM supplies the narrow streams as lines. Avoid rendering covered culverts.
+streams=[]
+for i in ids('waterway'):
+    t=tags[i]
+    if t.get('tunnel') or t['waterway']=='river' or not campus.intersects(geoms[i]):continue
+    streams.append(geoms[i].intersection(campus).buffer(2.65 if t['waterway']=='canal' else 1.8,quad_segs=2))
+stream=unary_union(streams).difference(unary_union([geoms[i] for i in water_ids]).buffer(.02)).difference(shells)
+emit('streams','water',stream)
 for i in water_ids:emit(i,'water',geoms[i])
-water=unary_union([geoms[i] for i in water_ids])
+water=unary_union([geoms[i] for i in water_ids]+[stream])
 bridge_ids={'w681334499','w681334500'} | {f'w{n}' for n in range(925892658,925892669)}
 def bridgePoint(u,v):
     c=1/math.sqrt(1.0625)
@@ -110,9 +124,10 @@ def bridgePoint(u,v):
 def bridgeRect(a,b,c,d):
     return Polygon([bridgePoint(u,v) for u,v in ((a,c),(b,c),(b,d),(a,d))])
 bridges=[bridgeRect(-379,0,v-5.3,v+5.3) for v in [-8.5,8.5]]
-bridges+=[bridgeRect(u-2.15,u+2.15,-3.2,3.2) for u in (-379,-288.35,-201.9,-148.65,-118.45,-78.05,-39.2)]
+bridges+=[bridgeRect(u-3,u+3,-3.2,3.2) for u in (-376,-288.35,-201.9,-148.65,-118.45,-78.05,-39.2)]
 emit('long','bridge',unary_union(bridges))
-plazas=[bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
+if 'e-south-bridge' in geoms:emit('e-south-bridge','bridge',geoms['e-south-bridge'].buffer(3,cap_style='flat'))
+plazas=[geoms['w604526845'].buffer(4.25,join_style='mitre'),geoms['w953475819'].buffer(4.25,join_style='mitre'),bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
         Polygon([(-145,115),(-79,43),(-23,86),(-37,159),(-97,194),(-125,199),(-122,171)]),
         rect(-24,238,42,210,14), rect(24,394,97,99,14),
         rect(538,-328,60,76,37), disk(-24,97,47), disk(-589,305,39)]
@@ -120,7 +135,7 @@ plazas += [geoms[i] for i in ids('plaza')+ids('parking') if i!='w920925179']
 road_decks=[geoms[i] for i in ids('bridge')+ids('dam')]
 drives=[];footways=[]
 for i in ids('road'):
-    if i in bridge_ids:continue
+    if i in bridge_ids or i=='e-south-bridge':continue
     t=tags[i];role=t['highway']
     side=role in ('footway','path','steps','pedestrian','cycleway')
     width={'primary':13,'secondary':11,'tertiary':12.4,'unclassified':7,'service':5,
@@ -132,12 +147,22 @@ for i in ids('road'):
         surface=g.buffer(width/2,quad_segs=3)
         if isbridge:road_decks.append(surface.buffer(1.2,quad_segs=2))
         (footways if side else drives).append(surface)
+# Any open stream crossing receives a short deck, never the road texture alone.
+road_decks.append(unary_union(drives+footways).intersection(stream).buffer(.9))
 deck=unary_union(road_decks).difference(shells)
 emit('roaddeck','bridge',deck)
 clear=shells.buffer(.12,quad_segs=1)
 asphalt=unary_union(drives).difference(clear).difference(water.difference(deck))
 path=unary_union(footways).difference(water.union(clear)).difference(asphalt)
-plaza=unary_union(plazas).difference(water.union(clear)).difference(asphalt)
+# Link the promenades to the waterfront and school courtyards.
+plazas += [rect(-66,131,99,105,13.9),rect(-85,182,44,62,13.9)]
+# Preserve the circular lawn even where an estimated forecourt overlaps it.
+square_lawn=geoms['w920925179']
+plaza=unary_union(plazas).difference(water.union(clear)).difference(asphalt).difference(square_lawn)
+# Paving around the blocks and both sides of arterial roads.
+paved=unary_union([geom.buffer(3.4 if geom.area>2800 else 1.8,quad_segs=2) for geom in (geoms[i] for i in structure_ids)])
+paved=paved.union(asphalt.buffer(2.1,quad_segs=2)).difference(water).difference(shells).difference(asphalt).difference(plaza).difference(path).difference(square_lawn)
+emit('curb','curb',paved.simplify(.16,preserve_topology=True))
 emit('drive','road',asphalt)
 emit('path','path',path)
 emit('square','plaza',plaza)
@@ -145,3 +170,9 @@ emit('grass-circle','grass',geoms['w920925179'])
 export=dict(buildings=buildings,areas=areas,ways=ways)
 (OUT/'layout.json').write_text(encode(export))
 print(f"{len(buildings)} building parts, {len(areas)} surfaces, {len(ways)} road paths. Plan area {shells.area:.0f} m²")
+
+# Auxiliary base for the landscape renderer. The field has actual water holes.
+# Only layout.json is needed to inspect the white model.
+field=box(-3400,-3200,3400,3200).difference(water)
+land=[plan(g) for g in parts(sh.set_precision(field,.01)) if g.area>.1]
+(OUT/'earth.json').write_text(encode(land))

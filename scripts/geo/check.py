@@ -14,6 +14,76 @@ from shapely import affinity
 import extract
 
 
+def check_additions():
+    import additions as sup
+
+    source = extract.DATA / 'additions.geojson'
+    assert sup.serialize().encode('utf-8') == source.read_bytes(), 'Supplement differs from rebuild'
+    extra = json.loads(source.read_text(encoding='utf-8'))['features']
+    original = sup.data['features']
+    tags = {f['id']: f['properties'] for f in original + extra}
+    assert len(tags) == len(original) + len(extra)
+    for f in extra:
+        assert f['id'].startswith('e-')
+        assert tags[f['id']]['source'] and tags[f['id']]['confidence'] in {'estimated', 'inferred'}
+        g = sh.geometry.shape(f['geometry'])
+        assert g.is_valid and not g.is_empty, f['id']
+        if g.geom_type == 'Polygon':
+            assert g.exterior.is_ccw and not any(r.is_ccw for r in g.interiors)
+        if tags[f['id']]['layerName'] == 'building':
+            assert tags[f['id']]['floorSource'] == 'estimated' and tags[f['id']]['floors'] >= 1
+    assert {t['gersId'] for t in tags.values() if 'gersId' in t} == {
+        f['id'] for f in sup.ov['features']
+    }
+
+    def group(items, layer):
+        return {f['id']: sup.local(f) for f in items if f['properties']['layerName'] == layer}
+
+    original_buildings = group(original, 'building')
+    # The main preparation step also renders this sports parcel as a hall.
+    original_buildings['w1174250744'] = sup.base['w1174250744'].buffer(-3, join_style='mitre')
+    buildings = group(extra, 'building')
+    assert len(buildings) == 21
+    original_roads = group(original, 'road')
+    roads = group(extra, 'road')
+    assert len(roads) == 30
+    streams = [
+        line.buffer(2.65 if tags[key]['waterway'] == 'canal' else 1.8)
+        for key, line in group(original, 'waterway').items()
+        if tags[key]['waterway'] != 'river' and not tags[key].get('tunnel')
+    ]
+    water = sh.union_all([*group(original, 'water').values(),
+                          *group(original, 'fountain').values(), *streams])
+    added = sh.union_all(list(buildings.values()))
+    originals = sh.union_all(list(original_buildings.values()))
+    assert abs(sum(g.area for g in buildings.values()) - added.area) < 0.05
+    assert sup.boundary.covers(added) and added.disjoint(originals) and added.disjoint(water)
+    assert sup.base['w1007530147'].covers(buildings['e-pitt-n'].union(buildings['e-pitt-s']))
+    assert buildings['e-east-services'].covers(sup.base['n8855606972'])
+    sports = sh.union_all([*group(extra, 'sport').values(), *group(original, 'sport').values()])
+    all_obstacles = sh.union_all([added, originals, sports, water])
+    widths = {'primary': 13, 'secondary': 11, 'tertiary': 12.4, 'unclassified': 7, 'service': 5,
+              'footway': 3.2, 'pedestrian': 5.2, 'path': 3, 'living_street': 6.4}
+    for key, road in (original_roads | roads).items():
+        width = widths.get(tags[key]['highway'], 8.8)
+        if key in {'w484339152','w484339161','w484339153','w604437738','w604437739'}:
+            width = 11
+        obstacles = all_obstacles if key in roads else added
+        assert road.distance(obstacles) >= width / 2, key
+    # The disaster institute approach crosses the public street at East Gate.
+    assert {key for key, g in roads.items() if g.difference(sup.boundary).length > 0.1} == {
+        'e-reconstruction-main'
+    }
+    assert roads['e-south-bridge'].crosses(original_roads['w219872348'])
+    assert roads['e-south-bridge'].crosses(original_roads['w539235898'])
+    assert roads['e-south-bridge'].touches(roads['e-bridge-north'])
+    assert roads['e-south-bridge'].touches(roads['e-bridge-south'])
+    assert roads['e-lakeside'].distance(water) > 5
+    print(f'Supplement: {len(buildings)} building masses, {added.area:.0f} m², '
+          f'{len(roads)} road segments, {sum(g.length for g in roads.values()):.0f} m.')
+    print('Offline supplement rebuild, provenance, topology and clearances checked.')
+
+
 def main():
     source = extract.DATA / 'campus.geojson'
     layer = json.loads(source.read_text(encoding='utf-8'))
@@ -94,3 +164,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    check_additions()

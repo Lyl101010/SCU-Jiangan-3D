@@ -1,0 +1,353 @@
+import type { Point, Polygon } from '../core/types'
+import { frame, type Model, type Surface } from './api'
+
+// The two axial landmarks are built in metres, directly in the campus frame.
+const gateYaw = Math.PI / 2 + Math.atan(0.7675)
+export const eastGateCenter: Point = frame([513.88, -309.9], gateYaw).q(0, 9)
+export const gateFrame = frame(eastGateCenter, gateYaw)
+const bridgeYaw = Math.atan(0.25)
+export const bridgeFrame = frame([-121.7, 184.3], bridgeYaw)
+
+const piers = [[-10.4, -9.02], [-4.86, -2.08], [2.08, 4.86], [9.02, 10.4]]
+const plinthLip = 0.18
+const plinthDepth = 2.35
+const bookU = 18.64, bookV = -1.24, bookWidth = 10.48, bookDepth = 2.22
+const lettering = 'KaiTi, STKaiti, "Noto Serif CJK SC", serif'
+export const gatePiers: Polygon[] = piers.map(([l, r]) => [[
+  gateFrame.q(l - plinthLip, -plinthDepth), gateFrame.q(r + plinthLip, -plinthDepth),
+  gateFrame.q(r + plinthLip, plinthDepth), gateFrame.q(l - plinthLip, plinthDepth),
+]])
+
+/** Pedestrian centre test with 28 cm of clearance around the stone bases. */
+export function gateBlocked(x: number, z: number) {
+  const [u, v] = gateFrame.local([x, z])
+  if (Math.abs(Math.abs(u) - bookU) <= bookWidth / 2 + 0.28 &&
+      Math.abs(v - bookV) <= bookDepth / 2 + 0.28) return true
+  return Math.abs(v) <= plinthDepth + 0.28 &&
+    piers.some(([l, r]) => u >= l - plinthLip - 0.28 && u <= r + plinthLip + 0.28)
+}
+
+// u increases eastward from the site of the western abutment to the library
+// plaza. Both parallel decks and all seven connections share one datum.
+const start = -379
+const deckY = 0.18
+const inner = 3.2
+const outer = 13.8
+const links = [-376, -288.35, -201.9, -148.65, -118.45, -78.05, -39.2]
+const halfLink = 3
+
+/** The central gaps have no floor. The caller still tests bridgeBlocked for rail clearance. */
+export function bridgeHeight(x: number, z: number): number | undefined {
+  const [u, v] = bridgeFrame.local([x, z])
+  if (u < start || u > 0 || Math.abs(v) > outer) return undefined
+  return Math.abs(v) >= inner || links.some(c => Math.abs(c - u) <= halfLink) ? deckY : undefined
+}
+
+/** Treat the railings and central water/planter slots as impassable. */
+export function bridgeBlocked(x: number, z: number): boolean {
+  const [u, v] = bridgeFrame.local([x, z])
+  const a = Math.abs(v)
+  if (u < start || u > 0.3 || a > outer + 0.25) return false
+  if (a >= outer - 0.78) return u <= 0
+  return a <= inner + 0.43 && !links.some(c => Math.abs(c - u) < halfLink - 0.43)
+}
+
+function builder(m: Model, basis: typeof gateFrame, yaw: number) {
+  return (u: number, y: number, v: number, w: number, h: number, d: number,
+    color: number, surface: Surface = 'stone') => {
+    m.box(basis.p(u, y, v), [w, h, d], color, yaw, surface)
+  }
+}
+
+/** The historical-style three-span portal stands inside the east entrance, on the canal axis. */
+export function eastGate(m: Model, detail: boolean) {
+  const box = builder(m, gateFrame, gateYaw)
+  const { p } = gateFrame
+  const brick = 0xbda88e, archStone = 0xae957a, archInner = 0xd8c3a4
+  const trim = 0x957758, dark = 0x735942, sandstone = 0xb29575
+  const base = 1.48, spring = 4.84, shoulder = 8.24
+  const halfDepth = 2.08
+
+  // Stone footing, tapered outside piers and vertical inside piers.
+  for (const [left, right] of piers) {
+    const mid = (left + right) / 2, w = right - left
+    box(mid, 0.73, 0, w + 0.1, 1.5, 4.32, 0x90745e)
+    box(mid, 0.115, 0, w + 2 * plinthLip, 0.27, 2 * plinthDepth, dark)
+    if (detail) {
+      box(mid, 0.32, 0, w + 0.24, 0.16, 4.52, 0x80634a)
+      box(mid, 0.45, 0, w + 0.16, 0.1, 4.41, trim)
+      box(mid, 1.17, 0, w + 0.16, 0.12, 4.44, dark)
+      box(mid, 1.31, 0, w + 0.28, 0.16, 4.54, trim)
+      box(mid, 1.43, 0, w + 0.35, 0.1, 4.58, 0x7c5f49)
+    }
+    if (Math.abs(mid) < 5) {
+      box(mid, (base + shoulder) / 2, 0, w, shoulder - base, 2 * halfDepth, brick, 'brick')
+      continue
+    }
+    const l = left < 0 ? left + 0.55 : left
+    const r = right > 0 ? right - 0.55 : right
+    const d = halfDepth
+    m.quad(p(left, base, d), p(right, base, d), p(r, shoulder, d), p(l, shoulder, d), brick, 'brick')
+    m.quad(p(right, base, -d), p(left, base, -d), p(l, shoulder, -d), p(r, shoulder, -d), brick, 'brick')
+    m.quad(p(left, base, -d), p(left, base, d), p(l, shoulder, d), p(l, shoulder, -d), brick, 'brick')
+    m.quad(p(right, base, d), p(right, base, -d), p(r, shoulder, -d), p(r, shoulder, d), brick, 'brick')
+  }
+
+  // Each arch is an actual tunnel. A row of curved soffit quads connects the
+  // two stone spandrels. The span stays clear from the ground up to the spring.
+  for (const center of [-6.94, 0, 6.94]) {
+    const crest = center === 0 ? 7.8 : 7.53
+    const rise = center === 0 ? 2.08 : 1.83
+    const arc = (t: number, r = 0): Point =>
+      [center - (2.08 + r) * Math.cos(t), spring + (rise + r) * Math.sin(t)]
+    const n = detail ? 24 : 8
+    for (let i = 0; i < n; ++i) {
+      const t = i * Math.PI / n, next = (i + 1) * Math.PI / n
+      const [a, h] = arc(t), [b, k] = arc(next)
+      const d = halfDepth
+      m.quad(p(a, h, -d), p(b, k, -d), p(b, k, d), p(a, h, d), archInner)
+      m.quad(p(a, h, d), p(b, k, d), p(b, crest, d), p(a, crest, d), archStone)
+      m.quad(p(b, k, -d), p(a, h, -d), p(a, crest, -d), p(b, crest, -d), archStone)
+      if (detail) {
+        const [a1, h1] = arc(t, 0.103), [b1, k1] = arc(next, 0.103)
+        const front = d + 0.026
+        m.quad(p(a, h, front), p(b, k, front), p(b1, k1, front), p(a1, h1, front),
+          i % 5 === 0 ? 0x9f8062 : sandstone)
+      }
+    }
+    box(center, (crest + shoulder) / 2, 0, 4.16, shoulder - crest, halfDepth * 2, brick, 'brick')
+    if (detail) {
+      box(center, crest, halfDepth + 0.02, 4.22, 0.08, 0.13, trim)
+      // Paired shallow scrolls suggest the carved lintel without borrowing a photographic texture.
+      for (const side of [-1, 1]) {
+        const volute = (t: number) => {
+          const angle = 1.35 - t * Math.PI * 2.1
+          const r = (1 - t * 0.86) * 0.45
+          return p(center + side * (1.49 + r * Math.cos(angle)),
+            crest - 0.64 + r * Math.sin(angle), halfDepth + 0.031)
+        }
+        for (let i = 0; i < 14; ++i) m.beam(volute(i / 14), volute((i + 1) / 14), 0.048, 0.05, trim)
+        m.beam(p(center + side * 1.61, crest - 0.2, halfDepth + 0.033),
+          p(center + side * 0.22, crest - 0.4, halfDepth + 0.033), 0.055, 0.05, trim)
+      }
+      const y = crest - 0.4
+      for (const sign of [-1, 1]) {
+        for (const side of [-1, 1]) {
+          m.beam(p(center, y + 0.235 * sign, halfDepth + 0.05),
+            p(center + 0.23 * side, y, halfDepth + 0.05), 0.045, 0.06, dark)
+        }
+      }
+    }
+  }
+
+  // Stepped, flat parapet with four short pinnacles and a rounded central cap.
+  box(0, shoulder + 0.07, 0, 19.96, 0.14, 4.34, dark)
+  box(0, 9.04, 0, 19.54, 1.32, 4.05, trim)
+  box(0, 9.69, 0, 19.62, 0.106, 4.24, dark)
+  box(0, 9.57, 0, 7.58, 2.11, 4.29, sandstone)
+  box(0, 10.64, 0, 7.47, 0.16, 4.43, trim)
+  const profile: Point[] = [
+    [-0.78, 10.72], [-0.58, 11.1], [-0.5, 11.69], [-0.415, 11.9],
+    [-0.25, 12.03], [0, 12.09], [0.25, 12.03], [0.415, 11.9],
+    [0.5, 11.69], [0.58, 11.1], [0.78, 10.72],
+  ]
+  const crown = detail ? profile : [profile[0], profile[2], profile[5], profile[8], profile[10]]
+  for (let i = 1; i < crown.length; ++i) {
+    const [a, y] = crown[i - 1], [b, h] = crown[i]
+    const d = 2.07
+    m.quad(p(a, 10.54, d), p(b, 10.54, d), p(b, h, d), p(a, y, d), trim)
+    m.quad(p(b, 10.54, -d), p(a, 10.54, -d), p(a, y, -d), p(b, h, -d), trim)
+    m.quad(p(a, y, d), p(b, h, d), p(b, h, -d), p(a, y, -d), sandstone)
+  }
+  for (const side of [-1, 1]) {
+    for (const central of [true, false]) {
+      const u = (central ? 3.47 : 9.55) * side
+      const top = central ? 11.0 : 9.95
+      const width = central ? 0.58 : 0.34
+      box(u, (top + 8.38) / 2, 0, width, top - 8.38, 4.47, trim)
+      box(u, top, 0, width + 0.15, 0.135, 4.58, dark)
+      for (const face of [-1, 1]) {
+        m.cylinder(p(u, top + 0.28, 2 * face), width * 0.51, 0.48, trim, 'stone', width * 0.22, 8)
+        if (detail) {
+          m.cylinder(p(u, top + 0.22, 2 * face), width * 0.57, 0.076, dark, 'stone', width * 0.5, 8)
+          m.cylinder(p(u, top + 0.54, 2 * face), width * 0.22, 0.12, sandstone, 'stone', 0.02, 8)
+        }
+      }
+    }
+    if (detail) {
+      for (const face of [-1, 1]) {
+        const u = side * 6.56
+        box(u, 9.02, face * 2.044, 5.55, 0.8, 0.07, dark)
+        for (let j = -3; j <= 3; j++) {
+          box(u + 0.78 * j, 9.02, face * 2.09, 0.74, 0.66, 0.046, j % 3 ? 0x917254 : 0xa18364)
+        }
+      }
+    }
+  }
+  box(0, 9.6, 2.19, 5.58, 1.12, 0.12, 0x725740)
+  box(0, 9.6, 2.266, 5.39, 0.935, 0.08, 0xa88d6d)
+  if (detail) {
+    for (const side of [-1, 1]) {
+      box(0, 9.6 + side * 0.54, 2.29, 5.62, 0.084, 0.11, 0x816348)
+      box(side * 2.75, 9.6, 2.29, 0.094, 1.03, 0.11, 0x816348)
+      box(0, 9.58 + side * 0.94, 2.16, 6.45, 0.087, 0.14, 0x957552)
+    }
+  }
+  // Render the original right-to-left traditional inscription in screen order.
+  m.sign('學大川四立國', p(0, 9.6, 2.36), 4.87, 0.79, gateYaw, 0x355735, lettering)
+
+  // The two book-shaped stone inscriptions flank the arch, not the outer road.
+  for (const side of [-1, 1]) {
+    const u = side * bookU, a = u - bookWidth / 2, b = u + bookWidth / 2
+    const y0 = 0.24, y1 = 1.51, d0 = bookV + 1.06, d1 = bookV + 0.08
+    const red = 0x8d4230
+    box(u, 0.112, bookV, bookWidth, 0.256, bookDepth, 0x662f22)
+    box(u, y1, bookV, bookWidth, 0.066, 0.17, red)
+    for (const face of [-1, 1]) {
+      const z0 = bookV + face * 1.06, z1 = bookV + face * 0.08
+      const l = face > 0 ? a : b, r = face > 0 ? b : a
+      m.quad(p(l, y0, z0), p(r, y0, z0), p(r, y1, z1), p(l, y1, z1), red)
+      m.quad(p(r, y0, z0), p(r, y0, 2 * bookV - z0), p(r, y1, 2 * bookV - z1), p(r, y1, z1), red)
+      m.quad(p(l + face * 0.22, 0.313, z0 - face * 0.022), p(r - face * 0.22, 0.313, z0 - face * 0.022),
+        p(r - face * 0.22, 1.472, z1 + face * 0.066), p(l + face * 0.22, 1.472, z1 + face * 0.066), 0xe3dcd0, 'plaster')
+    }
+    if (detail) {
+      const tilt = Math.atan2(d0 - d1, y1 - y0)
+      m.sign(side < 0 ? '严 谨 勤 奋' : '求 是 创 新', p(u, 0.865, (d0 + d1) / 2 + 0.083),
+        7.4, 1.07, gateYaw, 0x3f3730, lettering, tilt)
+      for (let i = -6; i <= 6; ++i) {
+        const k = u + i * 0.76
+        box(k, 1.608, bookV, 0.052, 0.046, 0.42, 0xaeb2ab, 'metal')
+        for (const dir of [-1, 1]) {
+          box(k, 1.479, bookV + 0.20 * dir, 0.052, 0.267, 0.044, 0xaeb2ab, 'metal')
+        }
+      }
+    }
+  }
+}
+
+/** Two distinct bridge decks. Each opening is bounded by four separate rail spans. */
+export function longBridge(m: Model, detail: boolean) {
+  const box = builder(m, bridgeFrame, bridgeYaw)
+  const { p } = bridgeFrame
+  const railColor = 0xdce2e0, postColor = 0xb8c4c5
+  const midpoint = (outer + inner) / 2
+
+  // Stitch posts to the segment ends. At low LOD only the coping and handrail
+  // remain continuous. Never span a walkable connection with a handrail.
+  function railing(from: number, to: number, offset: number, across = false) {
+    const length = to - from, middle = (from + to) / 2
+    const bar = (t: number, h: number, w: number, height: number, depth: number,
+      color: number, surface: Surface = 'metal') => {
+      if (across) box(offset, deckY + h, t, depth, height, w, color, surface)
+      else box(t, deckY + h, offset, w, height, depth, color, surface)
+    }
+    bar(middle, 0.084, length + 0.03, 0.172, 0.237, 0xbec2bf, 'stone')
+    if (detail) {
+      // Six faces on the large round grip, four lighter bars beneath it.
+      const grip = (t: number, i: number) => {
+        const a = Math.PI * i / 3
+        const h = deckY + 1.275 + Math.sin(a) * 0.055, r = Math.cos(a) * 0.055
+        return across ? p(offset - r, h, t) : p(t, h, offset + r)
+      }
+      for (let i = 0; i < 6; ++i) {
+        m.quad(grip(from, i), grip(to, i), grip(to, i + 1), grip(from, i + 1), railColor, 'metal')
+      }
+      for (const y of [0.38, 0.604, 0.828, 1.052]) {
+        bar(middle, y, length, 0.036, 0.036, railColor)
+      }
+    } else {
+      bar(middle, 1.24, length, 0.154, 0.128, railColor)
+    }
+    const segments = Math.max(1, Math.round(length / (detail ? 2.48 : 26)))
+    for (let i = 0; i <= segments; i++) {
+      const t = from + (0.08 + (length - 0.16) * i / segments)
+      bar(t, 0.71, detail ? 0.086 : 0.14, 1.094, 0.162, postColor)
+      if (detail && (across || Math.abs(offset) > 10 || i % 2 === 0 || i === segments)) {
+        bar(t, 1.26, 0.102, 0.147, 0.175, 0xa1acae)
+      }
+    }
+  }
+
+  const pattern = [0xcecbc2, 0xc0c1bc, 0xbdbdb5, 0xcecfc9, 0xc8c6bc]
+  for (const side of [-1, 1]) {
+    const v = side * midpoint
+    box(start / 2, deckY - 0.2, v, -start, 0.4, outer - inner, 0xdedbd1, 'paving')
+    box(start / 2, deckY - 0.43, v, -start, 0.09, outer - inner - 0.55, 0x737d7d)
+    railing(start, 0, side * (outer - 0.13))
+    if (detail) {
+      // The light granite bands around these square fields are the deck itself.
+      const count = 118, pitch = -start / count, half = 1.241
+      for (let i = 0; i < count; i++) {
+        for (const j of [-1, 0, 1]) {
+          const u = start + (i + 0.5) * pitch, z = v + j * pitch
+          const a = u - half, b = u + half, c = z - half, d = z + half
+          const y = deckY + 0.013
+          m.quad(p(a, y, c), p(a, y, d), p(b, y, d), p(b, y, c),
+            pattern[(i * 7 + j * 3 + 3) % pattern.length], 'mosaic')
+        }
+        if (i % 8 === 0) {
+          box(start + i * pitch + 0.053, deckY + 0.008, v,
+            0.083, 0.018, outer - inner - 0.48, 0x8e9291, 'metal')
+        }
+      }
+      for (let u = -8; u > start; u -= 13) {
+        for (const z of [v - 3.22, v + 3.22]) m.cylinder(p(u, -0.728, z), 0.437, 1.016, 0x788482, 'stone', 0.46, 8)
+      }
+    }
+  }
+
+  for (let i = 0; i < links.length; ++i) {
+    const c = links[i], left = c + halfLink, right = i + 1 < links.length ? links[i + 1] - halfLink : 0
+    box(c, deckY - 0.2, 0, 2 * halfLink, 0.4, 2 * inner, 0xd6d6cf, 'paving')
+    for (const side of [-1, 1]) railing(left - 0.12, right + (right ? 0.12 : 0), side * (inner + 0.13))
+    railing(-inner - 0.13, inner + 0.13, left - 0.12, true)
+    railing(-inner - 0.13, inner + 0.13, right + (right ? 0.12 : -0.12), true)
+    // The dark upright and cantilever stay on the railing side of the clear path.
+    if (detail && i > 0) {
+      const pole = left - 0.22
+      box(pole, deckY + 2.27, 0, 0.143, 4.54, 0.143, 0x464a4e, 'metal')
+      box(pole + 0.13, deckY + 3.02, 0, 0.414, 1.74, 0.26, 0x3b4147, 'metal')
+      box(pole + 0.64, deckY + 4.53, 0, 1.47, 0.106, 0.135, 0x464a4e, 'metal')
+      box(pole + 0.91, deckY + 4.457, 0, 0.83, 0.065, 0.113, 0xffe7b1, 'lit')
+    }
+  }
+
+  // Planting belongs on the two dry interruptions of the canal, not in open water.
+  for (const [u, span] of [[-305, 19], [-272, 19], [-133.55, 22]]) {
+    box(u, 0.257, 0, span, 0.514, 5.8, 0xa99f89)
+    box(u, 0.596, 0, span - 0.35, 0.265, 5.44, 0x536829, 'plaster')
+    if (detail) {
+      const leaves = [0x78932e, 0x688335, 0x4f7538, 0x638141]
+      for (let i = 0; i < 10; ++i) {
+        for (const s of [-1, 1]) {
+          const x = u + (i - 4.5) * (span - 2.1) / 9
+          const h = 0.39 + 0.24 * Math.cos(i * 12.8 + s)
+          m.cylinder(p(x, 0.684 + h / 2, s * 1.18), 1.32, h, leaves[(i + 1 + s) % 4], 'plaster', 0.87, 7)
+        }
+      }
+    }
+  }
+
+  // Twin rows of silver poles. Both faces of the top lamp can catch a highlight
+  // in daylight. The underside switches to the scene's warm emissive material at night.
+  for (const side of [-1, 1]) {
+    const v = side * (outer - 0.42)
+    for (let i = 0; i < 29; ++i) {
+      // Approximate interval inferred from the first eight poles in the east-end photo.
+      const u = -0.24 - 13.4 * i
+      if (detail) {
+        m.cylinder(p(u, deckY + 2.92, v), 0.091, 5.84, railColor, 'metal', 0.055, 8)
+        m.cylinder(p(u, deckY + 0.24, v), 0.147, 0.48, postColor, 'metal', 0.105, 8)
+        box(u, deckY + 5.52, v - side * 0.52, 0.08, 0.085, 1.13, railColor, 'metal')
+        box(u, deckY + 5.50, v - side * 1.06, 0.46, 0.101, 0.78, postColor, 'metal')
+        box(u, deckY + 5.416, v - side * 1.06, 0.415, 0.083, 0.68, 0xffe0aa, 'lit')
+        box(u, deckY + 4.79, v - side * 0.26, 0.063, 0.061, 0.58, postColor, 'metal')
+        box(u, deckY + 4.835, v - side * 0.49, 0.215, 0.174, 0.211, 0xf6ddaf, 'lit')
+      } else {
+        box(u, deckY + 2.89, v, 0.133, 5.78, 0.133, railColor, 'metal')
+        box(u, deckY + 5.45, v - side * 0.632, 0.35, 0.151, 1.42, 0xffeac9, 'lit')
+      }
+    }
+  }
+}

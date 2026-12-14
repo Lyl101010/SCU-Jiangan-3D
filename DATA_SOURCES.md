@@ -21,3 +21,11 @@
 - 估算包括未标楼层、所有未给定的高度、不可见立面、简化地形、植被、小品和示意性铺装。没有现场实测。对未知名称保留为空，资料不足时不虚构专名。
 
 详见 [OSM 覆盖报告](docs/OSM.md)。原始建筑无互相压叠。西园车道 w604500132 和两处商业实体的交集从渲染路面裁掉。未来游泳馆由[校方新闻](https://www.scu.edu.cn/info/1794/35390.htm)确认建成，外轮廓按 OSM 的运动用地 w1174250744 内缩估算。水上报告厅下方的明远湖岸按照片可见立柱作局部修正。东校门校界入口与门内三拱牌楼分开，位置按[后勤部说明](https://hqbzb.scu.edu.cn/info/1179/11705.htm)、道路和景观水道相对关系估算。江安[第一基础教学楼](https://www.scu.edu.cn/info/1207/11386.htm)在导览中按启明楼别名处理。
+
+## 补充与模型
+
+- 校界内另保留 21 处有证据的补充建筑体量，含 13 处交叉核对的 Overture（East Asian Buildings）轮廓与 8 处估计轮廓，见 [additions.geojson](data/geo/additions.geojson)。加上 121 片 OSM 建筑面和 1 处游泳馆推定面，共建模 143 个体量，不是现场独立楼栋数。全量来源、时间、边界及验证方法见 [OSM 与补充层](docs/OSM.md)。
+- © OpenStreetMap contributors · [Overture Maps](https://overturemaps.org/attribution/) (ODbL 1.0) · [Qian Shi et al., 2023](https://doi.org/10.5281/zenodo.8174931) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，截取、投影、取舍及校正) · Contains modified Copernicus Sentinel data 2026.
+- [既有 BIM、VR 及 3D 高校项目核查](docs/RELATED_PROJECTS.md)、[实景证据清单](docs/PHOTO_REFERENCES.md)、[图书馆](docs/LIBRARY.md)、[东门与长桥](docs/AXIAL.md)、[启明楼与明远楼](docs/TEACHING.md)。
+- 近景材质采用 [OSM2World 标准样式](https://github.com/tordanik/OSM2World-default-style/tree/3d82b2e97ae924b8e6599ed6664e407e9fe5ed30) 中公开的 Grass-2048 与 [ambientCG](https://ambientcg.com/) 的 Asphalt003、Bricks029、Concrete034、PavingStones072、Plaster002 法线纹理，适用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。在云端从已记录的版本校验原始 Git 对象摘要，缩放压缩为 WebP。[素材版本](data/cc0.json)和[重打包脚本](scripts/materials.py)随项目提供。
+- 树形、灌木、地面遮蔽及夜间照明分布使用程序生成。树种与冠幅参照湖岸、道路实景。校园外部只作空间背景，不据此判断具体建筑和位置。

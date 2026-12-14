@@ -1,0 +1,180 @@
+"""Reproducible plant distribution, area lights and baked ground occlusion.
+These are illustrative elements, not an inventory of individual trees.
+"""
+from __future__ import annotations
+import json, math, random
+from collections import defaultdict
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from shapely.geometry import Point, Polygon, LineString, box
+from shapely.ops import unary_union
+from prepare import (sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
+                     buildings,asphalt,plaza,path,paved,deck,disk,rect)
+rnd=random.Random(1896)
+uni=rnd.uniform
+pick=rnd.choice
+canopy=[];lights=[];hedges=[];benches=[]
+spacing=defaultdict(list)
+woods=unary_union([geoms[i] for i in ['w681334505','w681334506','w681334507','w599647564','w953475816']])
+courts=unary_union([geoms[i] for i in ids('sport')])
+paths=unary_union([asphalt,path,deck])
+banned=unary_union([shells.buffer(2.2),water.buffer(1.3),paths.buffer(1.2),plaza,courts.buffer(1.2),
+                   bridgeRect(-430,31,-19,19),disk(-24,97,34),rect(544,-331,70,65,37),
+                   rect(114,350,15,19,37),rect(-144,254,157,42,37),rect(-770,399,220,47,-53)])
+lawn=campus.difference(banned)
+for g in (banned,woods,lawn,campus,shells,water,courts,plaza,paths):sh.prepare(g)
+def check(g,x,z):return bool(sh.contains_xy(g,x,z))
+def place(x,z,size,species=0,gap=4,hard=False):
+    if not hard and not check(lawn,x,z):return
+    ix,iz=int(x//8),int(z//8)
+    for i in range(ix-1,ix+2):
+        for j in range(iz-1,iz+2):
+            for px,pz in spacing[i,j]:
+                if (x-px)**2+(z-pz)**2 < gap**2:return
+    spacing[ix,iz].append((x,z))
+    canopy.append([round(x,1),round(z,1),round(size,1),species])
+def row(a,b,n,t,heights,jitter=.5,hard=False):
+    x,z=a;dx=b[0]-x;dz=b[1]-z
+    for i in range(n+1):
+        place(x+dx*i/n+uni(-jitter,jitter),z+dz*i/n+uni(-jitter,jitter),uni(*heights),t,3,hard)
+# Cypresses and broadleaf stands frame the library in the waterfront photos.
+row((-188,50),(-180,32),5,2,(10,17),.4)
+row((-174,29),(-148,14),7,2,(9,15),.65)
+row((-141,14),(-108,32),6,2,(10,15),.5)
+row((-182,79),(-166,98),5,2,(10,14),.5)
+row((-148,125),(-133,151),5,3,(6.5,9.5),1.6)
+# Symmetric tree avenues alongside the two axial ponds.
+for d in [-1,1]:
+    x0,z0=513.9,-310
+    for a in range(9,585,9):
+        for b in (12,21):
+            x=x0-.7937*a-.608*d*b
+            z=z0+.608*a-.7937*d*b
+            place(x+uni(-.4,.4),z+uni(-.4,.4),uni(8,11.8),pick([0,4,4,5]) if b==12 else 2,4)
+# The gate's four flanking rows leave the three openings unobstructed.
+for u in (-23,-13,13,23):
+    for v in (2,11,20,29):
+        x=521.02-.60885*u+.79329*v
+        z=-315.38-.79329*u-.60885*v
+        if not check(paths,x,z) and not check(shells,x,z):
+            place(x,z,uni(8,11),pick([0,0,1,5]),4,True)
+place(-24,97,6.2,0,4,True)
+# Tidy groves along boundaries of athletic fields.
+for i in ids('sport'):
+    if i=='w1174250744':continue
+    curve=geoms[i].buffer(4).exterior
+    for dist in np.arange(0,curve.length,9):
+        p=curve.interpolate(dist)
+        place(p.x,p.y,uni(7,11.5),pick([0,1,2,4]),5)
+# Reinforce road edges. Do not place props in the roadway or inside towers.
+for way in ways:
+    if way['bridge'] or way['side']:continue
+    line=LineString(way['path'])
+    w=way['width']*.5
+    if line.length<22:continue
+    kind=pick([0,0,1,4,5])
+    for side in [-1,1]:
+        for distance in np.arange(4+uni(0,4),line.length-3,uni(8,11)):
+            p=line.interpolate(distance);p2=line.interpolate(distance+1)
+            dx=p2.x-p.x; dz=p2.y-p.y
+            ox,oz=side*dz,-side*dx
+            x,z=p.x+ox*(w+3.25),p.y+oz*(w+3.25)
+            place(x+uni(-.4,.4),z+uni(-.4,.4),uni(7.5,12),kind,4.9)
+        if side==1 or w<4.7:continue
+        for dist in np.arange(12,line.length-4,30):
+            p=line.interpolate(dist);b=line.interpolate(dist+1)
+            dx,dz=b.x-p.x,b.y-p.y
+            x,z=p.x-(w+1)*dz,p.y+(w+1)*dx
+            if not check(campus,x,z) or any(check(g,x,z) for g in (shells,water,courts,paths)):continue
+            lights.append([*xy((x,z)),round(math.atan2(-dx,dz),3)])
+# Waterfront walkways, willow groups and alternating shrubs.
+shore=geoms['r9454822']
+for j,r in enumerate([shore.exterior,*shore.interiors]):
+    for d in np.arange(0,r.length,6):
+        a=r.interpolate(d); b=r.interpolate(d+1 if d+1<r.length else d)
+        dx,dz=b.x-a.x,b.y-a.y
+        for sign in [-1,1]:
+            w=uni(2.4,6)
+            x=a.x+dz*w*sign;z=a.y-dx*w*sign
+            if not check(lawn,x,z):continue
+            if rnd.random()<.62:
+                place(x,z,uni(6.5,10.1),pick([0,1,2,3,3,3]),4.6)
+            else:
+                for k in range(3):
+                    bx,bz=x+uni(-1.6,1.6),z+uni(-1.6,1.6)
+                    if check(lawn,bx,bz):hedges.append([round(bx,1),round(bz,1),round(uni(.7,1.65),1),pick([0,1,2])])
+# Dense groves alternate with real clearings.
+for _ in range(16450):
+    x=uni(-1225,1170);z=uni(-780,760)
+    if not check(lawn,x,z):continue
+    dense=check(woods,x,z)
+    f=math.sin(x*.037+z*.058)+math.sin(x*.093)*math.cos(z*.064)+math.cos(z*.041-x*.017)
+    if not dense and (f<-.2 or rnd.random()<.23):continue
+    place(x,z,uni(7.4,15) if dense else uni(5.6,11.4),pick([0,0,0,1,1,2,3,4,5,5]),5.4 if dense else 7)
+# Regional context kept deliberately generic, not used for navigation.
+for _ in range(4500):
+    x=uni(-1680,1530);z=uni(-1130,1050)
+    if check(campus,x,z) or check(water,x,z) or check(paths,x,z):continue
+    if check(campus,x+25,z) or check(campus,x-25,z) or check(campus,x,z-25) or check(campus,x,z+25):continue
+    if math.sin(x*.021)*math.cos(z*.04)<.15:continue
+    place(x,z,uni(8,15),pick([0,0,1,2,4,5]),6,True)
+# Small shrubs and furniture close to the camera, served by cell.
+for _ in range(2300):
+    x,z,_,_=pick(canopy)
+    x+=uni(-5,5); z+=uni(-5,5)
+    if not check(lawn,x,z):continue
+    for j in range(rnd.randint(2,6)):
+        a=x+uni(-2.7,2.7);b=z+uni(-1.7,1.7)
+        if check(lawn,a,b):hedges.append([round(a,1),round(b,1),round(uni(.6,1.65),1),pick([0,0,1,2])])
+for way in ways:
+    if way['bridge']:continue
+    l=LineString(way['path'])
+    for d in np.arange(19,l.length-7,62):
+        p=l.interpolate(d);q=l.interpolate(d+1);dx,dz=q.x-p.x,q.y-p.y
+        shift=way['width']/2+1.5
+        x,z=p.x+dz*shift,p.y-dx*shift
+        if not check(campus,x,z) or any(check(g,x,z) for g in [paths,water,shells,courts]):continue
+        benches.append([*xy([x,z]),round(math.atan2(-dz,dx),3)])
+(OUT/'canopy.json').write_text(encode(canopy))
+cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
+for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:
+    for obj in seq:cells[f'{math.floor(obj[0]/320)}_{math.floor(obj[1]/320)}'][key].append(obj)
+(OUT/'tiles').mkdir(exist_ok=True)
+for k,v in sorted(cells.items()):(OUT/f'tiles/{k}.json').write_text(encode(v))
+(OUT/'cells.json').write_text(encode(sorted(cells)))
+print('canopy, shrubs, lamps, benches, tiles',len(canopy),len(hedges),len(lights),len(benches),len(cells))
+
+# Pack grayscale contact occlusion, projected sunlight and night light pools.
+W,H=3072,2048
+def pixels(seq,dx=0,dz=0):return [(round(x+W*.5+dx),round(z+H*.5+dz)) for x,z in seq]
+def shade_tree(draw,x,z,rx,rz,c):
+    x+=W/2;z+=H/2
+    draw.ellipse((x-rx,z-rz,x+rx,z+rz),fill=c)
+ao=Image.new('L',(W,H),255)
+sun=Image.new('L',(W,H),255)
+lam=Image.new('L',(W,H),0)
+a,s,n=map(ImageDraw.Draw,(ao,sun,lam))
+for x,z,h,k in canopy:
+    radius=h*(.185 if k==2 else .37)
+    shade_tree(a,x,z,radius*.84,radius*.84,128)
+    shade_tree(s,x-.56*h,z-.39*h,radius*1.18,radius,76)
+for b in buildings:
+    h=b['height']
+    for ring in b['plan']:
+        a.line(pixels(ring+[ring[0]]),fill=87,width=5,joint='curve')
+        for j,p in enumerate(ring):
+            edge=[p,ring[j-1]]
+            s.polygon(pixels(edge)+pixels(edge[::-1],-.70*h,-.49*h),fill=50)
+for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
+for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
+for i in range(-372,1,21):
+    for side in [-12.5,12.5]:
+        from prepare import bridgePoint
+        shade_tree(n,*bridgePoint(i,side),5,5,235)
+for b in buildings:
+    for ring in b['plan']:n.line(pixels(ring+[ring[0]]),fill=100,width=4,joint='curve')
+# Cast the two long deck ribbons on the river and shoreline.
+for v in [-8.5,8.5]:
+    s.polygon(pixels(list(bridgeRect(-379,0,v-5.3,v+5.3).exterior.coords),-1.5,-1.2),fill=90)
+texture=Image.merge('RGB',(ao.filter(ImageFilter.GaussianBlur(2.25)),sun.filter(ImageFilter.GaussianBlur(.92)),lam.filter(ImageFilter.GaussianBlur(5.0))))
+texture.save(OUT/'ground.webp',quality=83,method=6)

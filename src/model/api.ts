@@ -1,5 +1,5 @@
 import type { Polygon, Vec, Point } from '../core/types'
-export type Surface = 'stone'|'glass'|'metal'|'lit'|'plaster'|'roof'|'paving'|'brick'|'wood'|'darkGlass'
+export type Surface = 'stone'|'glass'|'metal'|'lit'|'plaster'|'roof'|'paving'|'mosaic'|'brick'|'wood'|'darkGlass'
 /**
  * All inputs use absolute metres X east, Y up, Z south.
  * Colors are sRGB hex numbers. yaw is Three.js rotation about Y in radians.
@@ -15,7 +15,7 @@ export interface Model {
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface):void
-  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string):void
+  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number):void
 }
 /** Right-handed local frame with +X across, +Z facing the viewer. */
 export function frame([x,z]:Point, yaw:number) {

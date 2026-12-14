@@ -1,0 +1,150 @@
+import * as T from 'three'
+import type { Vec, Polygon } from '../core/types'
+import { Triangles } from '../core/geometry'
+import type { Materials } from '../world/materials'
+import type { Model, Surface } from './api'
+
+const up=new T.Vector3(0,1,0)
+const unit=new T.Vector3(1,0,0)
+const sharedBox=new T.BoxGeometry(1,1,1)
+// vertexColors is shared with merged surfaces. An explicit white attribute
+// keeps instanceColor independent of previous WebGL attribute bindings.
+sharedBox.setAttribute('color',new T.BufferAttribute(new Float32Array(3*sharedBox.attributes.position.count).fill(1),3))
+const scratch=new T.Object3D()
+function put(mesh:T.Object3D,parent:T.Object3D,cast=true) {
+  mesh.castShadow=cast
+  mesh.receiveShadow=true
+  parent.add(mesh)
+}
+type Item={mat:T.Matrix4;color:number}
+
+/** Pack unique surfaces, instance repetitive fittings, and keep signage
+ * separate so alpha masks remain crisp without sorting transparent walls. */
+export class Batch implements Model {
+  readonly root=new T.Group()
+  private tris=new Map<Surface,Triangles>()
+  private boxes=new Map<Surface,Item[]>()
+  constructor(private finish:Materials){}
+  private bucket(key:Surface) {
+    let buf=this.tris.get(key)
+    if(!buf){buf=new Triangles();this.tris.set(key,buf)}
+    return buf
+  }
+  private instance(surface:Surface,c:number) {
+    let list=this.boxes.get(surface)
+    if(!list){list=[];this.boxes.set(surface,list)}
+    scratch.updateMatrix()
+    list.push({mat:scratch.matrix.clone(),color:c})
+  }
+  box(pos:Vec,size:Vec,c:number,yaw=0,surface:Surface='stone') {
+    if(Math.min(...size)<.0001)return
+    if(['metal','plaster','lit','darkGlass','glass'].includes(surface)) {
+      scratch.position.fromArray(pos);scratch.scale.fromArray(size)
+      scratch.rotation.set(0,yaw,0)
+      this.instance(surface,c)
+      return
+    }
+    const g=this.bucket(surface),[x,y,z]=pos
+    const co=Math.cos(yaw),si=Math.sin(yaw)
+    const a=size[0]/2,h=size[1]/2,b=size[2]/2
+    const q=(u:number,j:number,v:number):Vec=>[x+u*co+v*si,y+j,z+v*co-u*si]
+    const l=q(-a,-h,b),r=q(a,-h,b),f=q(a,-h,-b),k=q(-a,-h,-b)
+    const L=q(-a,h,b),R=q(a,h,b),F=q(a,h,-b),K=q(-a,h,-b)
+    g.quad(l,r,R,L,c,.89)
+    g.quad(r,f,F,R,c,.89)
+    g.quad(f,k,K,F,c,.89)
+    g.quad(k,l,L,K,c,.89)
+    g.quad(L,R,F,K,c)
+    g.quad(k,f,r,l,c)
+  }
+  prism(plan:Polygon,base:number,height:number,color:number,surface:Surface='stone'){
+    this.bucket(surface).solid(plan,base,base+height,color)
+  }
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone'){
+    this.bucket(surface).quad(a,b,c,d,color,.95)
+  }
+  cylinder([x,y,z]:Vec,radius:number,height:number,color:number,surface:Surface='metal',topRadius=radius,segments=12){
+    const points:Vec[]=[],tops:Vec[]=[]
+    const g=this.bucket(surface)
+    const low=y-height*.5,hi=y+height*.5
+    for(let i=0;i<segments;i++){
+      const a=i*Math.PI*2/segments,c=Math.cos(a),s=-Math.sin(a)
+      points.push([x+c*radius,low,z+s*radius]);tops.push([x+c*topRadius,hi,z+s*topRadius])
+    }
+    for(let i=0;i<segments;i++){
+      const j=(i+1)%segments
+      g.quad(points[i],points[j],tops[j],tops[i],color,.87)
+    }
+    for(const [arr,y1,invert] of [[points,low,true],[tops,hi,false]] as const) {
+      if(y1<.05)continue
+      const start=g.positions.length/3
+      for(const [a,b,c] of arr)g.vertex(a,b,c,a,c,color)
+      for(let i=1;i<segments-1;i++)g.indices.push(start,start+i+(invert?1:0),start+i+(invert?0:1))
+    }
+  }
+  beam(a:Vec,b:Vec,width:number,height:number,color:number,surface:Surface='metal'){
+    const dir=new T.Vector3().fromArray(b).sub(new T.Vector3().fromArray(a)),length=dir.length()
+    if(length<.0001)return
+    dir.normalize()
+    scratch.scale.set(length,height,width)
+    scratch.position.fromArray(a).addScaledVector(dir,length*.5)
+    if(Math.abs(dir.y)>.999)scratch.quaternion.setFromUnitVectors(unit,dir)
+    else {
+      const z=dir.clone().cross(up).normalize()
+      scratch.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(dir,z.clone().cross(dir),z))
+    }
+    this.instance(surface,color)
+  }
+  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0) {
+    const canvas=document.createElement('canvas')
+    canvas.width=Math.min(1536,Math.ceil(width/height*132));canvas.height=144
+    const ctx=canvas.getContext('2d')!
+    ctx.fillStyle='#'+new T.Color(color).getHexString()
+    ctx.textAlign='center';ctx.textBaseline='middle'
+    ctx.font='bold 115px '+(family==='serif'?'"Noto Serif CJK SC","Songti SC","STSong",serif':family)
+    const chars=Array.from(text)
+    const unit=canvas.width/chars.length
+    for(const [i,s] of chars.entries())ctx.fillText(s,(i+.5)*unit,75,unit*.99)
+    const tex=new T.CanvasTexture(canvas)
+    tex.anisotropy=8;tex.colorSpace=T.SRGBColorSpace
+    const mat=new T.MeshBasicMaterial({map:tex,alphaTest:.31,side:T.FrontSide,polygonOffset:true,polygonOffsetUnits:-3})
+    mat.userData.local=true
+    const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat)
+    mesh.position.fromArray(pos);mesh.rotation.y=yaw;mesh.rotateX(-tilt)
+    this.root.add(mesh)
+  }
+  build(name='') {
+    this.root.name=name
+    for(const [key,g] of this.tris) {
+      if(!g.indices.length)continue
+      const mesh=new T.Mesh(g.bake(),this.finish.use(key))
+      mesh.name=key
+      put(mesh,this.root)
+    }
+    for(const [key,items] of this.boxes){
+      const mesh=new T.InstancedMesh(sharedBox,this.finish.use(key),items.length)
+      const color=new T.Color()
+      for(let i=0;i<items.length;i++){
+        mesh.setMatrixAt(i,items[i].mat);mesh.setColorAt(i,color.setHex(items[i].color))
+      }
+      mesh.name=key+'-instances'
+      mesh.computeBoundingSphere()
+      put(mesh,this.root,key!=='glass'&&key!=='lit')
+    }
+    this.tris.clear();this.boxes.clear()
+    return this.root
+  }
+}
+
+export function release(root:T.Object3D) {
+  root.removeFromParent()
+  root.traverse(o=>{
+    if(o instanceof T.InstancedMesh)o.dispose()
+    if(o instanceof T.Mesh||o instanceof T.Points) {
+      if(o.geometry!==sharedBox&&!o.geometry.userData.shared)o.geometry.dispose()
+      for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m.userData.local) {
+        m.map?.dispose();m.dispose()
+      }
+    }
+  })
+}

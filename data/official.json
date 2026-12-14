@@ -10,7 +10,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -25,7 +26,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -42,7 +44,8 @@
       "M",
       "N",
       "EN",
-      "L"
+      "L",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -63,7 +66,8 @@
       "N",
       "EN",
       "O",
-      "B"
+      "B",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -84,7 +88,8 @@
       "N",
       "EN",
       "O",
-      "B"
+      "B",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -105,7 +110,8 @@
       "N",
       "EN",
       "O",
-      "B"
+      "B",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -126,7 +132,8 @@
       "N",
       "EN",
       "O",
-      "B"
+      "B",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -142,7 +149,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -152,14 +160,16 @@
       "第二实验楼",
       "第二基础实验楼",
       "第二基础教学实验楼",
-      "二实验"
+      "二实验",
+      "二基教"
     ],
     "group": "水明楼",
     "refs": [
       "M",
       "N",
       "O",
-      "L"
+      "L",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -176,7 +186,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -192,7 +203,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -207,7 +219,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "group"
   },
@@ -223,7 +236,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "group"
   },
@@ -239,7 +253,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "group"
   },
@@ -254,7 +269,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "group"
   },
@@ -270,7 +286,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "group"
   },
@@ -286,7 +303,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "group"
   },
@@ -301,7 +319,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "group"
   },
@@ -317,7 +336,8 @@
       "M",
       "N",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -331,7 +351,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -345,7 +366,8 @@
     "group": "明远广场",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -355,7 +377,8 @@
     "group": "明远湖",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -365,7 +388,8 @@
     "group": "江安河",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -375,7 +399,8 @@
     "group": "江安河",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -385,7 +410,8 @@
     "group": "江安河",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -395,7 +421,8 @@
     "group": "江安河",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -405,7 +432,8 @@
     "group": "江安河",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -415,7 +443,8 @@
     "group": "德水",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -425,7 +454,8 @@
     "group": "景观水道",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -435,7 +465,8 @@
     "group": "景观水道",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -445,7 +476,8 @@
     "group": "白石桥",
     "refs": [
       "M",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -455,7 +487,8 @@
     "group": "不高山",
     "refs": [
       "N",
-      "H"
+      "H",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -464,7 +497,8 @@
     "aliases": [],
     "group": "知识广场",
     "refs": [
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -474,7 +508,8 @@
     "group": "青春广场",
     "refs": [
       "M",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -490,7 +525,7 @@
       "M",
       "S"
     ],
-    "certainty": "crosscheck"
+    "certainty": "group"
   },
   "w599562720": {
     "name": "西区游泳池",
@@ -501,7 +536,8 @@
     "group": "西区游泳池",
     "refs": [
       "M",
-      "L"
+      "L",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -511,56 +547,69 @@
     "group": "网球场",
     "refs": [
       "M",
-      "L"
+      "L",
+      "G"
     ],
     "certainty": "crosscheck"
   },
   "w599640324": {
-    "name": "篮球场",
+    "name": "三号运动场",
     "aliases": [
-      "西区篮球场"
+      "西区篮球场",
+      "篮球场",
+      "网球场",
+      "3号运动场"
     ],
-    "group": "西区体育运动场区",
+    "group": "三号运动场",
     "refs": [
-      "M"
+      "M",
+      "G"
     ],
     "certainty": "crosscheck"
   },
   "w599640325": {
-    "name": "西区体育运动场",
+    "name": "二号运动场",
     "aliases": [
-      "二号运动场",
+      "西区体育运动场",
       "西区体育运动场区",
-      "西区运动场"
+      "西区运动场",
+      "2号运动场"
     ],
-    "group": "西区体育运动场区",
+    "group": "二号运动场",
     "refs": [
       "M",
+      "G",
       "EN"
     ],
     "certainty": "crosscheck"
   },
   "w599640330": {
-    "name": "西区球场",
+    "name": "二号运动场旁球场",
     "aliases": [
       "排球场",
       "篮球场",
-      "体操练习区"
+      "体操练习区",
+      "羽毛球场"
     ],
-    "group": "西区体育运动场区",
+    "group": "二号运动场",
     "refs": [
-      "M"
+      "M",
+      "G"
     ],
     "certainty": "group"
   },
   "w604464166": {
-    "name": "训练场",
+    "name": "一号运动场",
     "aliases": [
-      "足球训练场"
+      "训练场",
+      "足球训练场",
+      "足球场",
+      "1号运动场"
     ],
-    "group": "训练场",
+    "group": "一号运动场",
     "refs": [
-      "M"
+      "M",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -571,9 +620,10 @@
     ],
     "group": "体育学院管理用房",
     "refs": [
-      "M"
+      "M",
+      "G"
     ],
-    "certainty": "crosscheck"
+    "certainty": "group"
   },
   "w599571305": {
     "name": "西园一餐厅",
@@ -582,13 +632,15 @@
       "学生一食堂",
       "一食堂",
       "小吃城",
-      "西园一餐厅、小吃城"
+      "西园一餐厅、小吃城",
+      "馨苑餐厅"
     ],
     "group": "西园一餐厅",
     "refs": [
       "M",
       "EN",
-      "F"
+      "F",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -602,7 +654,8 @@
     "group": "西园二餐厅",
     "refs": [
       "M",
-      "F"
+      "F",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -612,12 +665,14 @@
       "东园餐厅",
       "东园三餐厅",
       "第三学生食堂",
-      "三食堂"
+      "三食堂",
+      "东园食堂"
     ],
     "group": "东园三食堂",
     "refs": [
       "M",
-      "F"
+      "F",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -630,13 +685,15 @@
     "group": "江安校医院",
     "refs": [
       "M",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
   "w599589114": {
-    "name": "商业街",
+    "name": "商业街三段",
     "aliases": [
+      "商业街",
       "商业步行街",
       "步行街"
     ],
@@ -644,13 +701,15 @@
     "refs": [
       "M",
       "N",
+      "G",
       "EN"
     ],
     "certainty": "group"
   },
   "w599589115": {
-    "name": "商业街",
+    "name": "商业街二段",
     "aliases": [
+      "商业街",
       "商业步行街",
       "步行街"
     ],
@@ -658,13 +717,15 @@
     "refs": [
       "M",
       "N",
+      "G",
       "EN"
     ],
     "certainty": "group"
   },
   "w599589116": {
-    "name": "商业街",
+    "name": "商业街一段",
     "aliases": [
+      "商业街",
       "商业步行街",
       "步行街"
     ],
@@ -672,13 +733,15 @@
     "refs": [
       "M",
       "N",
+      "G",
       "EN"
     ],
     "certainty": "group"
   },
   "w599589117": {
-    "name": "商业街",
+    "name": "商业街四段",
     "aliases": [
+      "商业街",
       "商业步行街",
       "步行街"
     ],
@@ -686,9 +749,128 @@
     "refs": [
       "M",
       "N",
+      "G",
       "EN"
     ],
     "certainty": "group"
+  },
+  "w599562724": {
+    "name": "瑞升网球训练中心",
+    "aliases": [
+      "四川大学瑞升网球训练中心",
+      "网球训练中心"
+    ],
+    "group": "瑞升网球训练中心",
+    "refs": [
+      "G"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599534385": {
+    "name": "实验动物中心",
+    "aliases": [],
+    "group": "实验动物中心",
+    "refs": [
+      "G"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599652893": {
+    "name": "迎宾楼",
+    "aliases": [],
+    "group": "迎宾楼",
+    "refs": [
+      "G"
+    ],
+    "certainty": "inferred"
+  },
+  "w337931363": {
+    "name": "制造工程实验楼",
+    "aliases": [],
+    "group": "制造工程实验楼",
+    "refs": [
+      "G"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599537885": {
+    "name": "纳米医学技术实验楼",
+    "aliases": [],
+    "group": "纳米医学技术实验楼",
+    "refs": [
+      "G"
+    ],
+    "certainty": "group"
+  },
+  "w599537886": {
+    "name": "纳米医学技术实验楼",
+    "aliases": [],
+    "group": "纳米医学技术实验楼",
+    "refs": [
+      "G"
+    ],
+    "certainty": "group"
+  },
+  "w599537887": {
+    "name": "纳米医学技术实验楼",
+    "aliases": [],
+    "group": "纳米医学技术实验楼",
+    "refs": [
+      "G"
+    ],
+    "certainty": "group"
+  },
+  "w337931369": {
+    "name": "热/钳工车间",
+    "aliases": [
+      "热钳工车间",
+      "钳工车间"
+    ],
+    "group": "热/钳工车间",
+    "refs": [
+      "G"
+    ],
+    "certainty": "inferred"
+  },
+  "w337931371": {
+    "name": "机加工车间",
+    "aliases": [],
+    "group": "机加工车间",
+    "refs": [
+      "G"
+    ],
+    "certainty": "inferred"
+  },
+  "w1054316581": {
+    "name": "保卫处",
+    "aliases": [],
+    "group": "保卫处",
+    "refs": [
+      "G"
+    ],
+    "certainty": "group"
+  },
+  "w599562714": {
+    "name": "艺术与媒介分中心",
+    "aliases": [
+      "艺术学院工坊"
+    ],
+    "group": "艺术与媒介分中心",
+    "refs": [
+      "G"
+    ],
+    "certainty": "inferred"
+  },
+  "w227345201": {
+    "name": "水闸",
+    "aliases": [
+      "江安河水闸"
+    ],
+    "group": "水闸",
+    "refs": [
+      "G"
+    ],
+    "certainty": "crosscheck"
   },
   "w599534386": {
     "name": "新能源与低碳技术研究院",
@@ -696,7 +878,8 @@
     "group": "新能源与低碳技术研究院",
     "refs": [
       "M",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -716,7 +899,8 @@
     ],
     "group": "土木结构实验室",
     "refs": [
-      "M"
+      "M",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -727,46 +911,51 @@
     ],
     "group": "喜马拉雅文化及宗教研究中心",
     "refs": [
-      "M"
+      "M",
+      "G"
     ],
     "certainty": "crosscheck"
   },
   "w1157443194": {
     "name": "灾后重建与管理学院",
     "aliases": [
-      "灾后重建与管理学院一期"
+      "灾后重建学院",
+      "香港赛马会大厦"
     ],
     "group": "灾后重建与管理学院",
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "D"
     ],
     "certainty": "group"
   },
   "w1157443195": {
     "name": "灾后重建与管理学院",
     "aliases": [
-      "灾后重建与管理学院一期"
+      "灾后重建学院"
     ],
     "group": "灾后重建与管理学院",
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "D"
     ],
     "certainty": "group"
   },
   "w1157443196": {
     "name": "灾后重建与管理学院",
     "aliases": [
-      "灾后重建与管理学院一期"
+      "灾后重建学院"
     ],
     "group": "灾后重建与管理学院",
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "D"
     ],
     "certainty": "group"
   },
@@ -784,11 +973,13 @@
     "certainty": "group"
   },
   "w1238079275": {
-    "name": "江安校区幼儿园",
+    "name": "川大江安幼儿园",
     "aliases": [
+      "江安校区幼儿园",
+      "江安幼儿园",
       "幼儿园"
     ],
-    "group": "江安校区幼儿园",
+    "group": "川大江安幼儿园",
     "refs": [
       "S"
     ],
@@ -803,7 +994,8 @@
     "refs": [
       "M",
       "EN",
-      "T"
+      "T",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -817,7 +1009,8 @@
     "refs": [
       "M",
       "EN",
-      "T"
+      "T",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -834,7 +1027,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -851,7 +1045,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -868,7 +1063,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -885,7 +1081,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -902,7 +1099,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -919,7 +1117,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -936,7 +1135,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -953,7 +1153,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -970,7 +1171,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -987,7 +1189,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1004,7 +1207,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1021,7 +1225,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1038,7 +1243,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1055,7 +1261,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1072,7 +1279,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1089,7 +1297,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1106,7 +1315,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1123,7 +1333,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1140,7 +1351,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1157,7 +1369,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1174,7 +1387,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1191,7 +1405,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1208,7 +1423,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1225,7 +1441,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1242,7 +1459,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1259,7 +1477,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1276,7 +1495,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1293,7 +1513,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1310,7 +1531,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1327,7 +1549,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1344,7 +1567,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1361,7 +1585,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1378,7 +1603,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1395,7 +1621,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1412,7 +1639,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1429,7 +1657,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1446,7 +1675,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1463,7 +1693,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1480,7 +1711,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1497,7 +1729,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1514,7 +1747,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1531,7 +1765,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1548,7 +1783,8 @@
     "refs": [
       "M",
       "EN",
-      "O"
+      "O",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1557,11 +1793,11 @@
     "aliases": [
       "东园一舍",
       "东园学生宿舍1舍",
-      "东园学生宿舍一号楼",
       "学生东园"
     ],
     "group": "东园1舍",
     "refs": [
+      "G",
       "M",
       "EN"
     ],
@@ -1572,11 +1808,11 @@
     "aliases": [
       "东园二舍",
       "东园学生宿舍2舍",
-      "东园学生宿舍二号楼",
       "学生东园"
     ],
     "group": "东园2舍",
     "refs": [
+      "G",
       "M",
       "EN"
     ],
@@ -1587,14 +1823,13 @@
     "aliases": [
       "东园三舍",
       "东园学生宿舍3舍",
-      "东园学生宿舍三号楼",
       "学生东园"
     ],
     "group": "东园3舍",
     "refs": [
+      "G",
       "M",
-      "EN",
-      "E"
+      "EN"
     ],
     "certainty": "crosscheck"
   },
@@ -1603,13 +1838,16 @@
     "aliases": [
       "东园四舍",
       "东园学生宿舍4舍",
-      "东园学生宿舍四号楼",
-      "学生东园"
+      "学生东园",
+      "东园研究生宿舍4舍",
+      "研究生宿舍"
     ],
     "group": "东园4舍",
     "refs": [
+      "G",
       "M",
-      "EN"
+      "EN",
+      "E"
     ],
     "certainty": "crosscheck"
   },
@@ -1618,11 +1856,11 @@
     "aliases": [
       "东园五舍",
       "东园学生宿舍5舍",
-      "东园学生宿舍五号楼",
       "学生东园"
     ],
     "group": "东园5舍",
     "refs": [
+      "G",
       "M",
       "EN",
       "H"
@@ -1634,26 +1872,26 @@
     "aliases": [
       "东园六舍",
       "东园学生宿舍6舍",
-      "东园学生宿舍六号楼",
       "学生东园"
     ],
     "group": "东园6舍",
     "refs": [
+      "G",
       "M",
       "EN"
     ],
-    "certainty": "inferred"
+    "certainty": "crosscheck"
   },
   "w956998275": {
     "name": "东园7舍",
     "aliases": [
       "东园七舍",
       "东园学生宿舍7舍",
-      "东园学生宿舍七号楼",
       "学生东园"
     ],
     "group": "东园7舍",
     "refs": [
+      "G",
       "M",
       "EN"
     ],
@@ -1664,11 +1902,11 @@
     "aliases": [
       "东园八舍",
       "东园学生宿舍8舍",
-      "东园学生宿舍八号楼",
       "学生东园"
     ],
     "group": "东园8舍",
     "refs": [
+      "G",
       "M",
       "EN"
     ],
@@ -1683,7 +1921,8 @@
     "refs": [
       "M",
       "N",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1696,7 +1935,8 @@
     "refs": [
       "M",
       "N",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1709,7 +1949,8 @@
     "refs": [
       "M",
       "N",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1722,7 +1963,8 @@
     "refs": [
       "M",
       "N",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1735,7 +1977,8 @@
     "refs": [
       "M",
       "N",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1748,7 +1991,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1761,7 +2005,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1774,7 +2019,8 @@
     "refs": [
       "M",
       "N",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1787,7 +2033,8 @@
     "refs": [
       "M",
       "N",
-      "R"
+      "R",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1800,7 +2047,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1813,7 +2061,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1826,7 +2075,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1839,7 +2089,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1852,7 +2103,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1865,7 +2117,8 @@
     "refs": [
       "M",
       "N",
-      "EN"
+      "EN",
+      "G"
     ],
     "certainty": "crosscheck"
   },
@@ -1875,7 +2128,8 @@
     "group": "明远路",
     "refs": [
       "M",
-      "N"
+      "N",
+      "G"
     ],
     "certainty": "crosscheck"
   },

@@ -44,14 +44,56 @@ X 向东、Z 向南，Y 向上。未混入 GCJ-02 或 BD-09。用 pyproj.Geod �
 - 东部独立地块、江安南区、西北和北部科研区部分建筑未录入。w1174250744 是未来游泳馆的场地范围，w1007530147 是匹兹堡学院用地，均不等同于建筑实测外墙线。w604464166 标有足球场，不能据此确认其有标准环形跑道。
 - 缺少可靠的逐点地形标高、桥净空、建筑高度、树木和路灯清单。社区标注有新旧差异。已知校方图中的规划或施工状态不能自动作为已建成证据。
 
-## 四、重建与复核
+## 四、交叉核验及补充数据
+
+主底图保留原始标签，[补充层](../data/geo/additions.geojson)单独存放。补充层含 21 个建筑体量、30 条道路与步道、4 处铺装范围和 2 处运动区域。新增建筑投影约 3.23 公顷，新增线长约 6.08 千米。这些数量仅描述建模数据。所有新增位置、轮廓及层高均有推断成分，不宜用于工程或实时导航。
+
+### 开放建筑矢量
+
+Qian Shi 等，2023 年，[A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework](https://doi.org/10.5281/zenodo.8174931)，[原始元数据](https://zenodo.org/api/records/8174931)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。经 [Overture Maps 建筑主题](https://docs.overturemaps.org/guides/buildings/) 2026-11-18.0 获取，[主题署名和许可](https://docs.overturemaps.org/attribution/)为 ODbL 1.0。原始研究发表于 2023 年，Overture 的发行时间不代表当年重新航测。
+
+- [发行索引](https://stac.overturemaps.org/2026-11-18.0/catalog.json)的 [00465 分片](https://stac.overturemaps.org/2026-11-18.0/buildings/building/00465/00465.json)覆盖校园。读取 GeoParquet 元数据与相交的第 11、14 行组（从 0 开始计数）。以经度 103.985–104.012、纬度 30.552–30.568 的边框筛选，得到 1503 条，其中 1373 条源自上述 East Asian Buildings 数据。
+- 再以建筑面质心落入 OSM 校界为条件，得到 226 条非 OSM 候选。许多小块与球场、喷泉、旧工棚重合，或无法与近年图像对应。仅保留 13 条核对过方位或屋顶的[最小摘录](../data/geo/overture.geojson)。保留完整 GERS id、来源和许可，将经纬度舍入至小数点后八位。
+- 派生的建筑以 `gersId` 回指原始记录，`confidence=inferred` 表示可用公开轮廓推断。考虑识别的是屋顶边缘，为避免与估算路幅相交，`e-north-workshop` 向东移 2.2 米，`e-nw-annex` 简化细小凹口并向北移 2.5 米，`e-nw-hall` 在校界内缩 0.5 米处裁切。其余保留筛选出的平面。这些微调仅用于场景，未回写 OSM 或 Overture。
+
+### 卫星影像和实景对照
+
+**Contains modified Copernicus Sentinel data 2026.** 查阅 [Sentinel 数据法律声明](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)。通过 [Earth Search](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a) 查找 [Sentinel-2 L2A 公开数据](https://registry.opendata.aws/sentinel-2-l2a-cogs/)，只读取校园周边的真彩色小窗口。以 pyproj 将 WGS84 投到 UTM 48N（EPSG:32648），据栅格自带变换进行比对。原点约为东距 404000 米、北距 3381267 米。像素边长 10 米，大楼轮廓可相差数个像素。影像仅用来辨别建筑组团、屋顶方向、场地类型与新旧变化，不用来认定精确楼层，未随网站分发。
+
+| 时间 | 场景编号 | 核验用途 |
+|---|---|---|
+| 2026-09-05 | S2B_48RVU_20260905_0_L2A | 南区宿舍群及天桥，体育馆红顶、游泳馆浅色顶，西北科研区 |
+| 2026-10-20 | S2C_48RVU_20261020_0_L2A | 核对南区楼群朝向、运动区与水面 |
+| 2026-11-21 | S2A_48RUU_20261121_1_L2A | 交叉比对东边规划用地、北部地块与屋顶 |
+| 2023-07-05、2024-08-13、2025-08-03 | S2A_48RUU_20230705_0_L2A、S2B_48RUU_20240813_0_L2A、S2C_48RVU_20250803_0_L2A | 仅回顾施工前后的变化，未将旧影像直接转换为已建楼宇 |
+
+[校方平面图](https://www.scu.edu.cn/info/1356/2435.htm)、[校方可视化位置服务平台](https://gis.scu.edu.cn/)和各单位新闻用于辨认名称、用途与相对方位。未把校方图片、商用图层或照片作为发布素材。以下来源代号对应补充层的 `source` 字段。
+
+| 代号及范围 | 可确认的内容与仍需估算的部分 |
+|---|---|
+| SCU、SCU-GIS，主校区 | [卓越工程师训练中心](https://www.scu.edu.cn/info/1207/16686.htm)和校方位置平台支持中心位置及功能。校方平台还标有多学科交叉研究创新大楼、环湖绿道。东园服务点与 OSM n8855606972 一致，显示名沿用点位。道路走向按校方示意、现有路网和干燥岸线推断 |
+| SCU，东门体育区 | [校方报道](https://www.scu.edu.cn/info/1207/28729.htm)及平面图支持多学科交叉融合平台及艺术教育中心位置。庭院及楼层估算。未来游泳馆由主程序另按 OSM 运动场地内缩生成，补充层未重复添加 |
+| SCU，东侧独立地块 | [灾后重建与管理学院](https://idmr.scu.edu.cn/info/1015/1064.htm)说明三个楼体，OSM 已有三个建筑面。东侧二期用地在 2026 年影像仍以空地为主，不依据规划大面积补楼。通往该院的接驳线约 15 米在校界外，连接东门与公共道路 |
+| SCUPI，南区教学楼 | [2024 年北楼启用](https://scupi.scu.edu.cn/?p=16682)及 [2025 年南楼教学](https://scupi.scu.edu.cn/?p=20075)核实名称与使用情况。两座体量以 OSM 地块、屋顶和校方方位为依据，内院、长宽与层数估算 |
+| SCU、HQ，南区生活区 | [2025 年宿舍投入使用](https://www.scu.edu.cn/info/1203/38371.htm)、[南区食堂开餐](https://hqbzb.scu.edu.cn/info/1178/10514.htm)、[食堂下沉广场](https://hqbzb.scu.edu.cn/info/1023/9016.htm)、[2026 年过街天桥运行](https://www.scu.edu.cn/info/1207/40203.htm)。按 Sentinel-2 可辨屋面设置四个宿舍体量，使用同一组团名，不推断楼号。食堂、广场及天桥的位置、宽高和支路均为估算。根据[幼儿园介绍](https://hqbzb.scu.edu.cn/bmgk/jgsz/zx/jayey.htm)，毗邻幼儿园不计作南区宿舍 |
+
+另外 8 个通过卫星影像和示意图估算的体量及新增道路、铺装和运动场采用 `confidence=estimated`。所有新增建筑的 `floors` 与 `kind` 用于三维建模，`floorSource=estimated` 明确区分公开层数。地物内部编号不作为校方编号。补充层按 ODbL 1.0 提供，原始资料的署名、许可及使用限制见上述各来源。
+
+其他核验途径也有覆盖限制。[Google Open Buildings V3](https://sites.research.google/gr/open-buildings/) 的 [分块清单](https://storage.googleapis.com/open-buildings-data/v3/score_thresholds_s2_level_4.csv)中无校园对应的 S2 Geometry 四级格 `36f`。[Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) 的[索引](https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv)中无九级 QuadKey `132030031`。[OpenAerialMap 范围查询](https://api.openaerialmap.org/meta?bbox=103.9859,30.5528,104.0119,30.5677)未返回影像。未引入许可受限的 [GlobalBuildingAtlas](https://github.com/zhu-xlab/GlobalBuildingAtlas) 高度产品。
+
+## 五、重建与复核
 
 以下为云端维护命令。浏览者无需安装工具。默认使用离线快照，站点编译无需 Python。
 
 ```sh
 python3 -m pip install -r scripts/geo/requirements.txt
 python3 scripts/geo/extract.py
+python3 scripts/geo/additions.py
 python3 scripts/geo/check.py
 ```
 
-更新源数据时优先使用已有的同范围 OSM XML 摘录，传给 `--import-xml 路径`。脚本还提供单次小范围 `--refresh`，应遵守 [OSMF API 使用政策](https://operations.osmfoundation.org/policies/api/)，禁止在访客请求、CI 或定时作业中触发。更新后检查所有差异，尤其是新关系、多部件外环、变更的名称与被替换的 id。检查脚本针对当前快照设置了明确的比较基准。
+2026-12-14 UTC 在新建的 Python 3.12 环境安装锁定依赖，验证两个 GeoJSON 文件离线重建逐字节相同。补充层通过校界、原有建筑、水面、渠道与道路宽度检查。环湖步道中心线与底图水面的最短距离约为 6.31 米。天桥两端与接入步道相接，跨过川大路两条道路中心线。上述测试检查几何关系，最终渲染的高度、碰撞及通行动线需另外测试。
+
+另有可选[上游审计脚本](../scripts/geo/verify_overture.py)，在安装 `pyarrow==26.0.1` 后执行 `python3 scripts/geo/verify_overture.py`。本次在线读取约 8.92 MB 的三个 HTTPS 区段，与 GeoParquet 逐条核对了 13 个要素的几何及来源字段。Overture 按月轮换，旧分片到期后此在线审计可能失效，离线构建和测试仍使用本仓库的小摘录。不得使用最新分片替换旧分片后直接沿用其字节偏移。
+
+更新源数据时优先使用已有的同范围 OSM XML 摘录，传给 `--import-xml 路径`。脚本还提供单次小范围 `--refresh`，应遵守 [OSMF API 使用政策](https://operations.osmfoundation.org/policies/api/)，当前网站和自动构建均不会触发该请求。更新后检查所有差异，尤其是新关系、多部件外环、变更的名称与被替换的 id。检查脚本针对当前快照设置了明确的比较基准。

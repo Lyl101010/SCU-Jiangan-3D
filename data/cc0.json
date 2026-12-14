@@ -1,0 +1,29 @@
+{
+  "commit": "3d82b2e97ae924b8e6599ed6664e407e9fe5ed30",
+  "files": {
+    "Grass-2048.JPG": {
+      "source": "textures/Grass-2048.JPG",
+      "sha1": "599ba713e07a42a069ff208454645ae7a294e420"
+    },
+    "Asphalt003_Normal.jpg": {
+      "source": "textures/cc0textures/Asphalt003/Asphalt003_Normal.jpg",
+      "sha1": "f1434b46dff459b036c91724e981aa756a137446"
+    },
+    "Bricks029_Normal.jpg": {
+      "source": "textures/cc0textures/Bricks029/Bricks029_Normal.jpg",
+      "sha1": "93e962c0c888a0045c615b1a6ded84e1d190dc0e"
+    },
+    "Concrete034_Normal.jpg": {
+      "source": "textures/cc0textures/Concrete034/Concrete034_Normal.jpg",
+      "sha1": "52c92d50ee3d3f6ac1a9b85a19e42363538a58c3"
+    },
+    "PavingStones072_Normal.jpg": {
+      "source": "textures/cc0textures/PavingStones072/PavingStones072_Normal.jpg",
+      "sha1": "73cef9a001c0feaec4d40821e3b7745711bcf85e"
+    },
+    "Plaster002_Normal.jpg": {
+      "source": "textures/cc0textures/Plaster002/Plaster002_Normal.jpg",
+      "sha1": "29f478032b8406d89a7bade3d70195917ffd0474"
+    }
+  }
+}

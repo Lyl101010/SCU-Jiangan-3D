@@ -1,1 +1,2 @@
-shapely==2.2.0
+-r geo/requirements.txt
+Pillow==13.0.0

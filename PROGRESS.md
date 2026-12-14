@@ -22,3 +22,10 @@
 
 - 用户已提供 https://github.com/Lyl101010/SCU-Jiangan-3D 。读到现有公开 main 分支、初始提交 22f7a87 和已配置的 Pages 工作流模式。保留初始 README 和提交历史，将调查与白模一起合入，无需修改可见性。
 - 先同步白模基线，下一阶段合入建筑模型、分区植被与实景核对后的修正。Pages 地址需要在工作流完成后实测。
+
+## 2026-12-14 · 地理补全与模型资源
+
+- 已核对 GitHub main 提交 8197af2，初始说明、调查与白模历史均可远端读取。
+- 增补层按校方公开资料、OSM、Overture 和 Copernicus 交叉核查，增加 21 处建筑体量、30 条线及运动场、铺装。现共 143 个建模体量。离线重建和相交检查通过。
+- 核对新增的 BIM 参展报道、失效的 VR 内嵌项目、3d-campus 项目实际校区与许可。转用学校可视化位置平台的真实全景与校园航拍，详见 docs/RELATED_PROJECTS.md。已保留地标双精度模型函数与可重复生成的树木、光照、36 个近景分区和压缩材质。
+- 当前默认入口仍为白模。下一步接入生产实时渲染、地标和交互，逐个对照机位。恢复时先核对 git log、git status、git ls-remote origin，然后 npm ci 和 npm run build。若要重做地表，使用 python3 scripts/landscape.py 和 python3 scripts/trees.py。
