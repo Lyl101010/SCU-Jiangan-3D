@@ -1,0 +1,147 @@
+import type { Campus, Point, Polygon } from '../core/types'
+import { inside } from '../core/geometry'
+import { bridgeBlocked, bridgeHeight, gateBlocked, bridgeFrame } from '../model/axial'
+import { frame } from '../model/api'
+import { librarySteps } from '../model/library'
+import { courtBarriers } from '../model/courts'
+import { hill } from '../world/planting'
+
+export const eyeLevel=1.64
+const radius=.315
+const ramp=frame([738.5,94.5],Math.atan2(-59,45))
+const south=frame([37.42,458.06],Math.atan(.25))
+const office=frame([113.62,343.66],Math.atan2(-.7962,.60503))
+const labs=frame([193.89,222.36],Math.atan2(.611321,.791383))
+const labs2=frame([-37.06,-29.38],Math.atan2(-.800914,.598779))
+const surfaceHeight={water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
+type Kind=keyof typeof surfaceHeight
+type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
+const gridWidth=48
+const tile=(x:number,z:number)=>Math.floor(x/gridWidth)+Math.floor(z/gridWidth)*4096
+function touches([x,z]:Point,shape:Polygon,padding=radius){
+  if(inside([x,z],shape))return true
+  if(padding<=0)return false
+  for(const ring of shape)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [x0,z0]=ring[j],[x1,z1]=ring[i]
+    if(x<Math.min(x0,x1)-padding||x>Math.max(x0,x1)+padding||z<Math.min(z0,z1)-padding||z>Math.max(z0,z1)+padding)continue
+    const dx=x1-x0,dz=z1-z0
+    const u=Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz||1)))
+    if((x-x0-dx*u)**2+(z-z0-dz*u)**2<=padding*padding)return true
+  }
+  return false
+}
+function level(x:number,z:number) {
+  let y=Math.max(librarySteps(x,z),hill(x,z))
+  const onStairs=(basis:ReturnType<typeof frame>,a:number,b:number,inside:number,outside:number,run:number,rise:number)=>{
+    const [u,v]=basis.local([x,z])
+    if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
+  }
+  onStairs(office,0,15.34,0,6.08,3.9,1.65)
+  onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
+  onStairs(labs2,15.7,33.5,0,3.8,1.9,.8)
+  return y
+}
+function streetFurniture(x:number,z:number){
+  const [u,v]=bridgeFrame.local([x,z])
+  if(u>5.36&&u<10.85&&[-47,-34,-21,0,18,31,44].some(c=>Math.abs(v-c)<3.33))return true
+  const [a,b]=south.local([x,z])
+  if((Math.abs(a)<13.32&&Math.abs(b-11)<1.12)||
+    (Math.abs(Math.abs(a)-15.6)<4.52&&Math.abs(b+.35)<3.2)||
+    (Math.abs(Math.abs(a)-6.2)<2.04&&Math.abs(b)<2.73))return true
+  return false
+}
+
+/** The index is independent of which high-detail meshes have been streamed in.
+ * A thin eye-level capsule slides along walls. Water is solid except where an
+ * actual deck or one of the seven ladder-like connections crosses it. */
+export class Ground {
+  private campus:Polygon
+  private cells=new Map<number,Entry[]>()
+  private trunks=new Map<number,Point[]>()
+  constructor(data:Campus,trees:Iterable<[number,number,number,number][]>) {
+    this.campus=data.areas.find(a=>a.layer==='campus')!.plan
+    const insert=(shape:Polygon,kind:Kind)=>{
+      const xs=shape[0].map(v=>v[0]),zs=shape[0].map(v=>v[1])
+      const minX=Math.min(...xs)-radius,minZ=Math.min(...zs)-radius
+      const maxX=Math.max(...xs)+radius,maxZ=Math.max(...zs)+radius
+      const e={shape,kind,minX,minZ,maxX,maxZ}
+      for(let i=Math.floor(minX/gridWidth);i<=Math.floor(maxX/gridWidth);i++)
+        for(let j=Math.floor(minZ/gridWidth);j<=Math.floor(maxZ/gridWidth);j++){
+          const k=i+j*4096
+          if(!this.cells.has(k))this.cells.set(k,[])
+          this.cells.get(k)!.push(e)
+        }
+    }
+    for(const b of data.buildings){
+      // Only the two cantilever corners are above open water. Leave the
+      // report hall columns in the lake and retain the rest of the building.
+      const shape=b.kind==='qiming'?[b.plan[0].filter(([x,z])=>Math.hypot(x+187.03,z-259.26)>.1&&Math.hypot(x+206.59,z-274.12)>.1)]:b.plan
+      insert(shape,'building')
+    }
+    for(const shape of courtBarriers(data))insert(shape,'building')
+    for(const a of data.areas){
+      if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue
+      insert(a.plan,a.layer as Kind)
+    }
+    for(const row of trees)for(const [x,z] of row){
+      const keys=new Set([tile(x-.52,z-.52),tile(x+.52,z-.52),tile(x-.52,z+.52),tile(x+.52,z+.52)])
+      for(const key of keys){
+        if(!this.trunks.has(key))this.trunks.set(key,[])
+        this.trunks.get(key)!.push([x,z])
+      }
+    }
+  }
+  /** Returns the walkable ground level in metres, or null for a collision. */
+  at(x:number,z:number):number|null {
+    const p:Point=[x,z]
+    if(!Number.isFinite(x+z)||!inside(p,this.campus))return null
+    if(gateBlocked(x,z)||bridgeBlocked(x,z)||streetFurniture(x,z))return null
+    const deck=bridgeHeight(x,z)
+    if(deck!==undefined)return deck
+    const [u,v]=ramp.local(p)
+    if(Math.abs(u)<37&&Math.abs(v)<3.22){
+      if(Math.abs(v)>2.48)return null
+      return .12+5.84*Math.min(1,(37-Math.abs(u))/16)
+    }
+    const index=tile(x,z)
+    for(const [tx,tz] of this.trunks.get(index)||[])
+      if((x-tx)**2+(z-tz)**2<.49**2)return null
+    let water=false,over=false,base=0
+    for(const e of this.cells.get(index)||[]){
+      if(x<e.minX||x>e.maxX||z<e.minZ||z>e.maxZ)continue
+      if(e.kind==='building'){
+        if(touches(p,e.shape))return null
+      }else if(e.kind==='water'){
+        if(touches(p,e.shape,.28))water=true
+      }else if(inside(p,e.shape)){
+        if(e.kind==='bridge')over=true
+        base=Math.max(base,surfaceHeight[e.kind])
+      }
+    }
+    if(water&&!over)return null
+    return Math.max(base,level(x,z))
+  }
+  nearest([x,z]:Point,max=145):Point|null{
+    if(this.at(x,z)!==null)return [x,z]
+    for(let r=.85;r<=max;r+=r<8?.9:2.7){
+      const n=r<4?12:r<12?20:32
+      for(let i=0;i<n;i++){
+        const a=Math.PI*2*i/n
+        const dx=x+r*Math.cos(a),dz=z+r*Math.sin(a)
+        if(this.at(dx,dz)!==null)return [dx,dz]
+      }
+    }
+    return null
+  }
+  move([x,z]:Point,dx:number,dz:number):Point{
+    // Micro-steps cannot tunnel through a narrow railing on a slow device.
+    const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.19))
+    dx/=n;dz/=n
+    for(let i=0;i<n;i++){
+      if(this.at(x+dx,z+dz)!==null){x+=dx;z+=dz;continue}
+      if(Math.abs(dx)>1e-6&&this.at(x+dx,z)!==null)x+=dx
+      if(Math.abs(dz)>1e-6&&this.at(x,z+dz)!==null)z+=dz
+    }
+    return [x,z]
+  }
+}

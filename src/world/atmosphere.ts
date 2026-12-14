@@ -25,7 +25,7 @@ void main(){
   vec3 d=normalize(ray);
   float h=clamp(d.y,0.,1.);
   float light=clamp(dot(d,sun),0.,1.);
-  vec3 day=mix(vec3(.723,.837,.932),vec3(.098,.331,.72),1.-exp(-h*4.1));
+  vec3 day=mix(vec3(.687,.805,.879),vec3(.094,.332,.744),1.-exp(-h*5.));
   day=mix(day,vec3(.033,.126,.386),h*.78);
   day+=vec3(1.,.73,.46)*(.135*pow(light,4.)+.55*pow(light,38.));
   vec3 gray=mix(vec3(.74,.775,.84),vec3(.27,.35,.44),sqrt(h))*(1.-rain*.35);
@@ -45,7 +45,6 @@ void main(){
   float rnd=fract(sin(dot(floor(d.xz/max(h,.085)*512.),vec2(39.78,88.81)))*4235.5);
   dusk+=vec3(.75,.89,.98)*(moon+step(.9996,rnd)*smoothstep(.08,.6,h)*.5);
   gl_FragColor=vec4(mix(sky,dusk,night),1.);
-  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`
 

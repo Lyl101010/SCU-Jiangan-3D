@@ -1,7 +1,15 @@
 import type { Vec } from './types'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
-  home:{eye:[12,148,262],aim:[-255,3,89],fov:49},
+  home:{eye:[-18,103,271],aim:[-224,5,108],fov:52},
+  mobile:{eye:[-20,218,439],aim:[-209,0,142],fov:56},
+  westField:{eye:[-325,235,707],aim:[-409,0,486],fov:46},
+  eastField:{eye:[595,128,176],aim:[530,0,65],fov:47},
+  pools:{eye:[-753,142,251],aim:[-761,0,105],fov:47},
+  swimming:{eye:[429,3,-189],aim:[475,7,-180],fov:45},
+  courts:{eye:[-690,224,416],aim:[-599,0,229],fov:55},
+  river:{eye:[-487,44,15],aim:[-634,2,-45],fov:49},
+  canteen:{eye:[-595.7,4.2,298.8],aim:[-640,6.6,310],fov:48},
   medium:{eye:[-39,83,246],aim:[-221,2,109],fov:57},
   sun:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
   sky:{eye:[-7,229,346],aim:[-236,3,111],fov:48},

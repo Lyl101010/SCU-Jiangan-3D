@@ -2,7 +2,8 @@ import * as T from 'three'
 import type { Building, Campus, Polygon, Quality, Weather, Vec, Point } from '../core/types'
 import { loadMap, loadData } from '../core/assets'
 import { conditions, Materials } from './materials'
-import { terrain, context } from './terrain'
+import { terrain } from './terrain'
+import { neighborhood, type Adjacent } from './neighbor'
 import { Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
@@ -45,6 +46,7 @@ export class Scenery {
   private clock=0
   private detailRadius=280
   private warm=false
+  private outside=true
   private lastSundial=0
   quality:Quality='medium'
   weather:Weather='sunny'
@@ -70,7 +72,7 @@ export class Scenery {
     this.water=new Lake(this.data.areas,m)
     progress(49,'绘制明远湖与校园道路')
     await new Promise(requestAnimationFrame)
-    stage.add(this.water.mesh,terrain(this.data,earth,m),context(m))
+    stage.add(this.water.mesh,terrain(this.data,earth,m))
     for(const p of plants){
       const k=plantCell(p)
       if(!this.trees.has(k))this.trees.set(k,[])
@@ -102,6 +104,11 @@ export class Scenery {
     this.warm=true
     this.setQuality(this.quality)
     this.setWeather(this.weather)
+    // Context is independent of the foreground and never blocks first paint.
+    void loadData<Adjacent>('context.json').then(json=>{
+      stage.add(neighborhood(json,m))
+      this.dirty=true
+    }).catch(()=>window.dispatchEvent(new Event('tileerror'))).finally(()=>{this.outside=false})
   }
   resize(){
     const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight
@@ -191,7 +198,7 @@ export class Scenery {
       draws:info.render.calls,triangles:info.render.triangles,
       geometry:info.memory.geometries,textures:info.memory.textures,
       active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
-      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false),
+      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false)+Number(this.outside),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

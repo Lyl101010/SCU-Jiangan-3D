@@ -1,9 +1,10 @@
 import * as T from 'three'
 import type { Campus, Polygon, Layer, Point } from '../core/types'
-import { Triangles, seeded } from '../core/geometry'
+import { Triangles } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { frame } from '../model/api'
 import type { Materials } from './materials'
+import { courts } from '../model/courts'
 import { hill } from './planting'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
@@ -88,6 +89,9 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   }
   const marking=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-7})
   addMesh(group,paint,marking,'路面标识',true)
+  const facilities=new Batch(m)
+  courts(facilities,data)
+  group.add(facilities.build('运动场地与设备'))
   const fixtures=new Batch(m)
   const head=frame([-121.7,184.3],Math.atan(.25))
   // Low masonry beds at the east end of the long bridge. The central
@@ -158,19 +162,4 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   features.add(fixtures.build('校门、护岸与南区天桥'))
   group.add(features)
   return group
-}
-
-/** Neutral, unlabelled skyline outside the mapped campus; no inferred addresses. */
-export function context(m:Materials){
-  const rng=seeded(1927),g=new Triangles()
-  for(let i=0;i<780;i++){
-    const x=rng()*4250-2125,z=rng()*3240-1620
-    if(Math.abs(x)<1280&&Math.abs(z)<890)continue
-    const w=17+rng()*39,d=14+rng()*15,h=(rng()>.7?48:10)+rng()*29
-    const r=frame([x,z],rng()>.54?.245:.644)
-    g.solid([[r.q(-w,-d),r.q(-w,d),r.q(w,d),r.q(w,-d)]],-.5,h,rng()>.5?0xc8cbc6:0xb2c1c4,0xc2c5c4)
-  }
-  const city=new T.Mesh(g.bake(),m.use('plaster'))
-  city.name='校外远景 · 示意'
-  return city
 }
