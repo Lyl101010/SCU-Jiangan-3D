@@ -72,16 +72,18 @@ def sprites(size=192):
                         sizeLeaf=u(.021,.064) if pine else u(.031,.092)
                         leaf(x,y,sizeLeaf,angle2,.10 if pine else u(.19,.37))
         elif species<=5:
-            for i in range(9):
+            # Willow fans are about three times taller than they are wide in 3D.
+            # Counter their aspect ratio in the atlas. Leave space between twigs.
+            for i in range(7):
                 x=.5+u(-.35,.35)
                 phase=u(0,2*pi);rise=u(.6,.957);amp=u(.013,.095)
                 last=(.5,.04)
-                for j in range(49):
-                    t=j/48
+                for j in range(36):
+                    t=j/35
                     a=(x+.067*sin(phase+t*6)+amp*t,.061+rise*t)
-                    stroke(last,a,.004,(153,154,126))
+                    stroke(last,a,.003,(153,154,126))
                     for side in (-1,1):
-                        leaf(a[0],a[1],u(.04,.116),pi*.5+side*u(.41,1.24),.125)
+                        leaf(a[0],a[1],u(.025,.061),pi*.5+side*u(.62,1.35),.117)
                     last=a
         else:
             for i in range(107):

@@ -1,0 +1,50 @@
+/** Compare a release to its real public deployment, without cache-busting.
+ * Run after GitHub Actions has completed, on the exact build being tested.
+ * Requires Node 22.12+. Node 24 can use the cloud's --use-env-proxy flag. */
+import {readdir,readFile,stat} from 'node:fs/promises'
+import {join} from 'node:path'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+
+const root=new URL('https://lyl101010.github.io/SCU-Jiangan-3D/')
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
+const files=[]
+for(const file of await readdir('dist',{recursive:true})){
+  if((await stat(join('dist',file))).isFile())files.push(file)
+}
+assert(files.includes('index.html'),'Build the production site first')
+const summary=[],failures=[]
+const check=async file=>{
+  const url=new URL(file==='index.html'?'':file,root)
+  const expected=await readFile(join('dist',file))
+  const response=await fetch(url,{signal:AbortSignal.timeout(30000),redirect:'error'})
+  assert.equal(response.status,200,file+' HTTP '+response.status)
+  const type=response.headers.get('Content-Type')||''
+  if(file.endsWith('.js'))assert.match(type,/javascript/)
+  if(file.endsWith('.css'))assert.match(type,/text\/css/)
+  if(file.endsWith('.json'))assert.match(type,/application\/json/)
+  if(file.endsWith('.html'))assert.match(type,/text\/html/)
+  const actual=Buffer.from(await response.arrayBuffer())
+  const hash=digest(actual)
+  assert.equal(hash,digest(expected),file+' differs from this release')
+  summary.push({file,bytes:actual.length,sha256:hash,mime:type})
+}
+
+const queue=files.slice().sort()
+const worker=async()=>{
+  while(queue.length){
+    const file=queue.shift()
+    try {await check(file)}
+    catch(e){failures.push({file,message:e.message})}
+  }
+}
+await Promise.all(Array.from({length:4},worker))
+summary.sort((a,b)=>a.file.localeCompare(b.file))
+if(process.argv.includes('--json'))console.log(JSON.stringify({url:root.href,summary,failures},null,2))
+else{
+  console.log(root.href,summary.length,'of',files.length,'files identical,',
+    summary.reduce((sum,r)=>sum+r.bytes,0),'bytes after decoding.')
+  console.log('index.html',summary.find(r=>r.file==='index.html')?.sha256)
+  for(const f of failures)console.error(f.file,f.message)
+}
+if(failures.length)process.exitCode=1

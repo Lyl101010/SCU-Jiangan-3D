@@ -1,9 +1,13 @@
 import * as T from 'three'
 import type { Materials } from './materials'
-import type { Point } from '../core/types'
+import type { Campus, Point, Vec } from '../core/types'
+import { wayfinding } from '../model/wayfinding'
+import type { Streetlights } from './lights'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { frame } from '../model/api'
+import { gateFrame } from '../model/axial'
+import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
 export type Props={plants:Plant[],lamps:[number,number,number][],seats:[number,number,number][]}
@@ -11,9 +15,18 @@ export function hill(x:number,z:number) {
   const r=Math.hypot((x+733)/96,(z+180)/56)
   return r<1 ? 7.3*(Math.cos(r*Math.PI)+1)*.5 : 0
 }
+// The thin inner avenue in SCU photo 1701 leaves all three arches visible.
+// Only narrow the row in its local planting pits. Keep the trunk height.
+export function crownScale(x:number,z:number){
+  if(x<495||x>568||z> -280||z< -361)return 1
+  const [u,v]=gateFrame.local([x,z])
+  if(v<0||v>19)return 1
+  return Math.abs(u-11.3)<.18?.57:Math.abs(u+10.4)<.18?.63:1
+}
+export function plantBase(x:number,z:number){return Math.max(hill(x,z),shoreHeight(x,z)??0)}
 const plantVs=`
 attribute vec4 stem;
-attribute float elevation;
+attribute vec2 profile;
 attribute vec3 pigment;
 varying vec2 imageUv;
 varying vec3 shade;
@@ -24,7 +37,7 @@ uniform vec4 region;
 void main(){
   float k=stem.w;
   float h=stem.z;
-  vec3 base=vec3(stem.x,elevation,stem.y);
+  vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<region.w){
@@ -40,7 +53,7 @@ void main(){
   float high=smoothstep(.38,.97,fwd.y);
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
-  float w=h*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
+  float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   float span=mix(h,w,high);
@@ -71,7 +84,7 @@ void main(){
 }`
 export class Planting {
   private material:T.ShaderMaterial
-  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4}){
+  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4},private lights:Streetlights){
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,region,leafMap:{value:atlas},crownMap:{value:overhead}},
@@ -87,14 +100,14 @@ export class Planting {
     const stems:number[]=[],pigments:number[]=[],heights:number[]=[]
     const bounds=new T.Box3()
     for(const [x,z,h,k] of plants){
-      stems.push(x,z,h,k);heights.push(hill(x,z))
+      stems.push(x,z,h,k);heights.push(plantBase(x,z),crownScale(x,z))
       const scale=.70+random()*.48
       pigments.push(scale*(.813+random()*.25),scale*.94,scale*(1.01+random()*.27))
       bounds.expandByPoint(new T.Vector3(x,0,z))
     }
     g.setAttribute('stem',new T.InstancedBufferAttribute(new Float32Array(stems),4))
     g.setAttribute('pigment',new T.InstancedBufferAttribute(new Float32Array(pigments),3))
-    g.setAttribute('elevation',new T.InstancedBufferAttribute(new Float32Array(heights),1))
+    g.setAttribute('profile',new T.InstancedBufferAttribute(new Float32Array(heights),2))
     g.instanceCount=plants.length
     g.boundingSphere=bounds.expandByScalar(23).getBoundingSphere(new T.Sphere())
     const mesh=new T.Mesh(g,this.material)
@@ -111,8 +124,10 @@ export class Planting {
     for(const bucket of buckets.values())group.add(this.make(bucket))
     return group
   }
-  furniture(p:Props) {
+  furniture(p:Props,data:Campus,key:string) {
     const b=new Batch(this.mat)
+    wayfinding(b,data,key)
+    const bulbs:Vec[]=[]
     for(const [x,z,yaw] of p.lamps) {
       const {p}=frame([x,z],yaw)
       b.cylinder([x,2.95,z],.086,5.9,0x41494d,'metal',.06,7)
@@ -120,6 +135,7 @@ export class Planting {
       b.beam(p(0,5.85,0),p(.68,6.1,0),.09,.082,0xd6d3bf)
       b.box(p(.84,6.12,0),[.72,.135,.32],0x747c77,yaw,'metal')
       b.box(p(.84,6.04,0),[.68,.06,.29],0xffefc3,yaw,'lit')
+      bulbs.push(p(.84,6.01,0))
     }
     for (const [x,z,yaw] of p.seats){
       const {p}=frame([x,z],yaw)
@@ -131,6 +147,7 @@ export class Planting {
       for(let i=0;i<2;i++)b.box(p(0,.778+i*.15,-.205),[1.84,.126,.061],0xb57d4e,yaw,'wood')
     }
     const group=b.build('路灯和长椅')
+    if(bulbs.length)group.add(this.lights.cluster(bulbs))
     if(p.plants.length)group.add(this.make(p.plants.map(([x,z,h,k])=>[x,z,h,6+(k%2)])))
     return group
   }

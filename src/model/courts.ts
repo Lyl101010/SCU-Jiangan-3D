@@ -231,16 +231,16 @@ function basket(s:Site,sign:number,end:number) {
            p(.15*x-.019*z,h-.37,rim+.15*z+.019*x),p(.15*x,h-.37,rim+.15*z),paint,'plaster')
   }
 }
-function basketball(s:Site,length=28){
+function basketball(s:Site,length=28,paintCourt=0x537e9b,paintKey=0xca7654){
   const end=length/2
-  pad(s,0,0,16.9,length+1.8,0x537e9b)
+  pad(s,0,0,16.9,length+1.8,paintCourt)
   edge(s,15,length,.097)
   arc(s,0,0,1.8,0,PI*2,22,.094)
   pad(s,0,0,15,.094,paint,lineY)
   const a=Math.acos(6.6/6.75),rise=1.575+6.75*Math.sin(a)
   for(const d of sides){
     const key=d*(end-5.8)
-    pad(s,0,d*(end-2.9),4.9,5.8,0xca7654,deck+.01)
+    pad(s,0,d*(end-2.9),4.9,5.8,paintKey,deck+.01)
     pad(s,0,key,4.9,.093,paint,lineY)
     for(const k of sides){
       pad(s,k*2.45,d*(end-2.9),.096,5.8,paint,lineY)
@@ -265,11 +265,11 @@ function net(s:Site,w:number,h:number,sag:number,drop:number){
     }
   }
 }
-function racket(s:Site,type:Racket) {
+function racket(s:Site,type:Racket,south=false) {
   const tennis=type==='tennis',volley=type==='volleyball'
   const w=tennis?10.97:volley?9:6.1,d=tennis?23.77:volley?18:13.4
-  pad(s,0,0,w+(tennis?2.5:2),d+2.7,volley?0x448d88:0x899b91)
-  pad(s,0,0,w,d,volley?0xe29a60:0xb66249,deck+.01)
+  pad(s,0,0,w+(tennis?2.5:2),d+2.7,south?0xbf664a:volley?0x448d88:0x899b91)
+  pad(s,0,0,w,d,south?0x439377:volley?0xe29a60:0xb66249,deck+.01)
   edge(s,w,d,.095)
   for(const k of sides){
     if(!volley)pad(s,k*(tennis?4.115:2.59),0,.094,d,paint,lineY)
@@ -389,8 +389,15 @@ function draw(data:Campus,m?:Model) {
       case 'e-east-basketball':
       case 'e-south-court-sport':{
         const south=a.id==='e-south-court-sport'
-        for(const x of [-19,0,19])basketball(at(s,x,0),south?25:27)
-        surround(s,29.5,south?14.1:15)
+        if(south){
+          // SCUPI March 2026: two colours of basketball surfacing and
+          // a low net. Allocation within the estimated parcel is schematic.
+          basketball(at(s,-19,0),25,0x5883a7,0xd17b57)
+          basketball(at(s,0,0),25,0x4f937b,0xc87955)
+          racket(at(s,19,0),'tennis',true)
+          block(s,19,0,12.79,.08)
+        }else for(const x of [-19,0,19])basketball(at(s,x,0),27)
+        surround(s,29.5,south?14.1:15,south?4.21:3.2)
         for(const d of sides)lamp(s,d*28.4,d*12,-d)
         break
       }

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
 import { bridgeFrame } from '../model/axial'
+import { plazaHeight } from '../model/plaza'
 import type { Materials } from './materials'
 
 const { PI,cos,sin,hypot,min,max,abs,sqrt } = Math
@@ -119,7 +120,7 @@ class Paving {
     const u=dx*lc-dz*ls,v=dx*ls+dz*lc-15.4
     const r2=u*u+v*v
     if(r2<4.18*4.18)return r2<1.11*1.11?.1205:.1015
-    let y=.056
+    let y=plazaHeight(u,v+15.4)
     next:for(let i=0;i<this.bands.length;i++) {
       const b=this.bands[i]
       if(x<b.l||x>b.r||z<b.top||z>b.bottom||!contains(b.rings[0],x,z))continue

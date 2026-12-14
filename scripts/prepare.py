@@ -48,9 +48,9 @@ special={
     'w604461378':('qizhi',4,20.6),'r9454823':('shuiming',5,22.4),
     'r12537516':('design',6,24.9),'w604434193':('art',4,16.5),
     'w604433535':('law',5,22.5),
-    'w573621755':('arena',3,19.5),'w599562724':('tennis',2,13.2),
+    'w573621755':('arena',3,19.5),'w599562724':('tennis',1,16.5),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
-    'w599579626':('canteen',3,13.0),'w599573415':('clinic',3,12.5),
+    'w599579626':('canteen',3,13.0),'w599573415':('clinic',4,14.6),
     'w1174250744':('aquatic',2,16.0),
 }
 def building(i,g,t):
@@ -74,7 +74,7 @@ def building(i,g,t):
     category= ('生活服务' if kind in ['west','east','canteen','clinic','shop','dorm'] or name in ['收发室','菜鸟驿站'] else
                '图书文博' if kind in ['library','art'] else '行政办公' if kind=='tower' else
                '体育运动' if kind in ['arena','tennis','aquatic'] else '教学科研')
-    evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower','qizhi','shuiming','canteen','art','design','law','college'] else '层高估算'
+    evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower','qizhi','shuiming','canteen','art','design','law','college','clinic','tennis'] else '层高估算'
     if kind=='wing':evidence='照片与图示推断·估高'
     if i in ('w923118807','w914373394'):evidence='校方层数·估高'
     if i=='w599647565':evidence='设计方层数·估高'
@@ -208,16 +208,21 @@ protected=unary_union([water,shells,asphalt,plaza,fields,path]).buffer(.022,quad
 paved=paved.simplify(.16,preserve_topology=True).difference(protected)
 emit('curb','curb',paved)
 emit('drive','road',asphalt)
-emit('path','path',path)
+# w484339154 is a walkable line on Knowledge Square, not a light stripe
+# across the actual stone pattern. Keep the full way in the navigation data.
+emit('path','path',path.difference(bridgeRect(15.3,85,-6.2,-1.4)))
 # From the school's oblique 35705 photo, the narrow zigzags run nearly
 # parallel to the bridge. Trace in the deck frame, then clip before display.
-forecourt=plaza.intersection(bridgeRect(0,100,-83,61))
+forecourt=plaza.intersection(bridgeRect(0,100,-107,61))
 bands=[]
-for k in range(-4,5):
-    v=14.1*k-4.7
-    for edge in [-1,1]:
-        for d in [-.44,.44]:
-            bands.append(LineString([bridgePoint(18,v+d),bridgePoint(83,v+edge*6.9+d)]).buffer(.34,cap_style='flat'))
+# Paired stone inlays from 35705, 1702 and the school's aerial view, see docs/PLAZA.md.
+for u,v,x,z in [(18.9,5.76,53.1,5.25),(18.9,4.2,90,-17.1),
+                (18.9,-5.48,91,-18.55),(18.9,-7.05,87.6,-25.3),
+                (18.9,-19.5,85.8,-27.1),(18.9,-21.14,77.25,-36.35),
+                (18.9,-34.93,74.35,-41.7),(18.9,-36.85,71.6,-52.46),
+                (18.9,-50.55,70.9,-54.41),(47.8,-67.1,70.8,-58.15)]:
+    for d in (-.33,.33):
+        bands.append(LineString([bridgePoint(u,v+d),bridgePoint(x,z+d)]).buffer(.27,cap_style='flat'))
 ribbon=unary_union(bands).intersection(forecourt.buffer(-.4))
 emit('zigzag','paving',ribbon)
 emit('knowledge','plaza',forecourt)

@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
-import type { Quality } from '../core/types'
+import type { Campus,Quality } from '../core/types'
+import { marsh } from './marsh'
 import type { Materials } from './materials'
-import type { Plant } from './planting'
+import { crownScale, type Plant } from './planting'
 
 type TreeShape=[number[],number[]]
 const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0)
@@ -131,7 +132,8 @@ varying vec3 coord;
 void main(){
   #ifdef LEAF
     vec4 texel=texture2D(atlas,vImage);
-    if(texel.a<.49) discard;
+    // Fade the nearest leaf fragments before they cover the whole lens.
+    if(texel.a*smoothstep(.32,1.36,vFogDepth)<.49) discard;
     vec3 base=vLight*(.22+1.56*texel.rgb);
   #else
     vec2 cell=vec2(coord.x+coord.z*.66,coord.y);
@@ -156,7 +158,7 @@ export class Grove {
   private lastLevel:Quality|undefined
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
-  constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number){
+  constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus){
     this.root.name='近处枝叶'
     this.root.visible=false
   }
@@ -165,6 +167,7 @@ export class Grove {
       this.state='loading'
       const [forms,texture]=await Promise.all([loadData<TreeShape[]>('boughs.json'),loadMap('sprays.webp',true)])
       texture.anisotropy=2
+      if(this.data)this.root.add(marsh(this.data,texture,this.mat.env))
       const material=(leaf:boolean)=>new T.ShaderMaterial({
         fog:true,vertexColors:leaf,side:leaf?T.DoubleSide:T.FrontSide,defines:leaf?{LEAF:1}:{},
         vertexShader:vs,fragmentShader:fs,uniforms:{
@@ -226,7 +229,8 @@ export class Grove {
     for(const tree of near){
       if(tree.distance>=clip)break
       const [a,b,h,k]=tree.p
-      transform.makeRotationY(tree.angle).scale(scale.setScalar(h)).setPosition(a,tree.height,b)
+      const w=h*crownScale(a,b)
+      transform.makeRotationY(tree.angle).scale(scale.set(w,h,w)).setPosition(a,tree.height,b)
       for(const m of this.meshes[k]){
         m.setMatrixAt(m.count,transform)
         m.setColorAt(m.count++,tree.shade)

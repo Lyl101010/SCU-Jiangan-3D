@@ -1,4 +1,5 @@
 import type { Building } from '../core/types'
+import { isServiceBlock } from './services'
 import { isResidence } from './residence'
 import { isSouthBlock } from './south'
 
@@ -6,6 +7,7 @@ import { isSouthBlock } from './south'
  * inventory. A building footprint must belong to exactly one family. */
 export function family(b:Building){
   if(/^w59958911[4567]$/.test(b.id))return 'market'
+  if(isServiceBlock(b))return b.kind==='tennis'?'tennis':'clinic'
   if(isResidence(b))return b.kind==='east'?'homes-east':'homes-west'
   if(isSouthBlock(b))return b.id.startsWith('e-pitt-')?'scupi':'idmr'
   if(b.id==='w604434193')return 'hanya'

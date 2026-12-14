@@ -1,4 +1,4 @@
-import type { Point, Polygon } from '../core/types'
+import type { Point, Polygon, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 
 // The two axial landmarks are built in metres, directly in the campus frame.
@@ -37,11 +37,19 @@ const links = [-376, -288.35, -201.9, -148.65, -118.45, -78.05, -39.2]
 const halfLink = 3
 // The short northbound footpath meets the bridge on the dry causeway.
 const lakeGate = [-290.8, -287]
-const flowerBeds = [-59, -45, -31, -16, 0, 16, 31]
+const flowerBeds = [-59, -45, -31, -16, .30, 16, 31]
 const treeBeds = [-57, -45, -34, -22, -11, 11, 22, 34]
 const shoreRuns = [[-34.95, -13.78], [13.78, 27.14]]
 const bedU = 10.94, bedWidth = 6.3, treeU = 17.65, shoreU = -0.14
 const rampWidth = 14.13, rampLength = 2.4, rampY = 0.096
+const lampPosition = (i:number) => -0.24 - 13.4 * i
+export function bridgeLamps(): Vec[] {
+  const lights=flowerBeds.map(v=>bridgeFrame.p(bedU,3.375,v))
+  for(const side of [-1,1])for(let i=0;i<29;i++){
+    lights.push(bridgeFrame.p(lampPosition(i),deckY+4.55,side*(outer-.42-.82)))
+  }
+  return lights
+}
 
 /** The central gaps have no floor. The caller still tests bridgeBlocked for rail clearance. */
 export function bridgeHeight(x: number, z: number): number | undefined {
@@ -517,7 +525,7 @@ export function longBridge(m: Model, detail: boolean) {
     const v = side * (outer - 0.42)
     for (let i = 0; i < 29; ++i) {
       // Approximate interval inferred from the first eight poles in the east-end photo.
-      const u = -0.24 - 13.4 * i
+      const u = lampPosition(i)
       if (detail) {
         m.cylinder(p(u, deckY + 2.795, v), 0.087, 5.59, railColor, 'metal', 0.054, 8)
         m.cylinder(p(u, deckY + 0.24, v), 0.147, 0.48, postColor, 'metal', 0.105, 8)

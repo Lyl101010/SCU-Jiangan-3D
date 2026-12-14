@@ -1,0 +1,28 @@
+# 网站构建、托管和容量
+
+[正式站点](https://lyl101010.github.io/SCU-Jiangan-3D/)由 [GitHub Pages](https://github.com/Lyl101010/SCU-Jiangan-3D/deployments/github-pages) 静态托管。访问者只需浏览器。网站没有应用服务器、数据库、外部地图密钥或需要保持开启的开发会话。仓库为公开的 [Lyl101010/SCU-Jiangan-3D](https://github.com/Lyl101010/SCU-Jiangan-3D)，发布源为 GitHub Actions。
+
+## 自动构建
+
+[工作流](../.github/workflows/pages.yml)使用 Node.js 24、锁定版本的 Action 和 [npm 依赖锁](../package-lock.json)。主分支的相关变更自动运行。只修改 Markdown 或 docs 目录不重新发布网站。生产构建直接使用仓库中已准备好的派生数据及纹理，无需临时连接学校、地图或影像网站。
+
+1. 在干净环境中执行 `npm ci --no-audit --no-fund`。执行 `npm run check:records` 核对数据来源、逐栋清单和项目记录。
+2. `npm test` 检查步行、桥面、障碍物和场地。`npm run build` 先执行 TypeScript 检查，再由 Vite 生成 `dist/`。使用 `base: './'`、相对模块和资源网址，地点、天气和机位存于查询参数。刷新任意地点时，Pages 仍返回项目目录的入口。
+3. `node scripts/verify.mjs` 检查生产目录的资源、分区、页面编号、署名与体积。上传的 Pages 包只含 `dist/`。构建作业只能读取仓库与 Pages，发布作业才有 Pages 写入和签发身份令牌的权限。
+4. 在 [工作流记录](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/workflows/pages.yml)中核对代码提交与部署结论。部署完成后，用同一提交的生产产物执行 `node scripts/check-site.mjs`。脚本以四路并发访问正式站的页面、脚本、纹理、许可和逐区文件，计算解码后的 SHA-256。云端使用代理时可在 Node 24 传入 `--use-env-proxy`。结果中的文件总字节数与按需加载的首屏网络流量分开记录。
+5. 正式站浏览器测试设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`。桌面、触屏、地图、刷新、性能、巡游按各测试脚本运行。故障注入使用独立生产副本并移除该变量。详见[进度](../PROGRESS.md)。
+
+## 容量与边界
+
+2026-12-14 UTC 查阅 [GitHub Pages 限制](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) 和 [GitHub 大文件说明](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)。
+
+| 对象 | GitHub 公布的约束 | 本项目的处理 |
+|---|---|---|
+| 源仓库 | 建议不超过 1 GB | 只保留源码、可分发的源摘录与派生数据、测试、说明和精选渲染。忽略开发依赖、缓存、原图和中间物。 |
+| 发布站点 | 不超过 1 GB | 构建时累计文件大小，超出即失败。地理面与参数通过 JSON 表达，大量相似建筑在客户端生成。 |
+| 单个文件 | Git 推送超过 50 MiB 有警告，超过 100 MiB 阻止。网页上传限制为 25 MiB。 | 当前通过 Git 推送。生产文件按 100 MiB 检查。无需 Git LFS。 |
+| 部署时间 | 超过 10 分钟超时 | 将数据生成与常规网页构建分开。构建作业最长 8 分钟，发布作业最长 10 分钟。 |
+| 带宽 | 每月 100 GB 软限制 | 仅在靠近时加载分区、叶片与近景法线纹理。复用浏览器正常缓存。不承诺无限流量。 |
+| 发布频次 | 每小时 10 次构建软限制。使用自定义 GitHub Actions 进行构建发布时豁免这一项。 | 当前使用自定义工作流，仍避免仅因文档更新重新部署。 |
+
+实际部署与测量按项目提交追溯。由于网络缓存，刚发布时不同节点可能短暂返回不同版本。若校验不符，先对照部署记录、入口脚本文件名和响应状态，复核后再声明已上线。出现回归时，保留历史并通过更正提交或对受影响提交执行 `git revert` 后重新验证。

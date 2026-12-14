@@ -7,8 +7,8 @@
 | 范围 | 记录 | 解释 |
 |---|---:|---|
 | 建筑面 | 143 | 同一楼群可含多个面。同一面也可能包含连体建筑。 |
-| 专项模型 | 35 | 单体或成组编写，结合实景、平面和局部估计。 |
-| 通用模型 | 108 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
+| 专项模型 | 37 | 单体或成组编写，结合实景、平面和局部估计。 |
+| 通用模型 | 106 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
 | 名称交叉核对 | 77 | 可用资料能对应名称，不能据此断言高度已实测。 |
 | 仅核至楼群 | 20 | 分栋对应关系仍有不确定性。 |
 | 位置或名称推断 | 22 | 查阅补绘与命名依据。 |
@@ -22,7 +22,9 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|
 | [东门与长桥](docs/AXIAL.md) | 三拱门、[入口前庭](docs/GATE_GARDEN.md)、两幅桥面、横接与护栏 | 桥板标高、外侧书形石刻题字 |
 | [明远湖](docs/SHORE.md) | 水域和内环、草坡、石级、观景平台 | 岸坡断面与平台精确位置 |
-| [公共空间](docs/LANDSCAPE.md) | 南门、白石桥、景观水道、青春广场 | 现状铺地、构件尺度 |
+| [公共空间](docs/LANDSCAPE.md) | 南门、白石桥、景观水道、青春广场与[示意喷泉](docs/WATERSIDE.md) | 现状铺地、喷头位置和高度 |
+| [知识广场](docs/PLAZA.md) | 环岛、石带、入口圆纹 | 铺装范围与接缝 |
+| [校园路牌](docs/WAYFINDING.md) | 路名和导览方向牌 | 牌位、方向和版面为推断 |
 | [运动场](docs/COURTS.md) | 球场、跑道、设备和标线 | 场地设备与数量 |
 | [地形及植被](docs/VEGETATION.md) | 相对高差、树木、灌木、绿地明暗 | 树位、树种与高程 |
 
@@ -145,7 +147,19 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w1157443195](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w1157443195) | 灾后重建与管理学院 | 仅楼群 M·EN·O·D | 696, -352 | OSM | 5 / 20.85 | 层高估算 | [专项](src/model/south.ts) | 分栋名、角塔及拱廊尺寸 |
 | [w1157443196](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w1157443196) | 灾后重建与管理学院 | 仅楼群 M·EN·O·D | 756, -394 | OSM | 5 / 20.85 | 层高估算 | [专项](src/model/south.ts) | 分栋名、角塔及拱廊尺寸 |
 
-### [普通建筑](docs/CAMPUS_MAP.md) · 108 个面
+### [江安校医院](docs/SERVICES.md) · 1 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [w599573415](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573415) | 江安校医院 | 交叉核对 M·O·G | -831, 480 | OSM | 4 / 14.6 | 照片推断·估高 | [专项](src/model/services.ts) | 入口凹深及侧翼层数 |
+
+### [室内网球场](docs/SERVICES.md) · 1 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [w599562724](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562724) | 瑞升网球训练中心 | 交叉核对 G | -708, 35 | OSM | 1 / 16.5 | 照片推断·估高 | [专项](src/model/services.ts) | 顶棚高度与出入口 |
+
+### [普通建筑](docs/CAMPUS_MAP.md) · 106 个面
 
 #### 生活服务
 
@@ -176,7 +190,6 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599571304](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571304) | 西园13舍 | 交叉核对 M·EN·O·G | -684, 234 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599573411](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573411) | 西园10舍 | 交叉核对 M·EN·O·G | -932, 392 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599573412](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573412) | 西园10舍 | 交叉核对 M·EN·O·G | -913, 423 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599573415](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573415) | 江安校医院 | 交叉核对 M·O·G | -831, 480 | OSM | 3 / 12.5 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599579631](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631) | 西园8舍 | 交叉核对 M·EN·O·G | -746, 489 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599579632](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579632) | 西园8舍 | 交叉核对 M·EN·O·G | -721, 522 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599579633](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579633) | 西园9舍 | 交叉核对 M·EN·O·G | -673, 436 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
@@ -263,9 +276,3 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [e-nw-c](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-c) | 未命名建筑 | 未命名 | -733, -435 | 补绘 Overture+S2+SCU | 3 / 12.85 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-nw-hall](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-hall) | 未命名建筑 | 未命名 | -1117, -243 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-nw-research](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-research) | 多学科交叉研究创新大楼 | 推断 | -848, -420 | 补绘 Overture+S2+SCU | 9 / 37.15 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |
-
-#### 体育运动
-
-| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
-|---|---|---|---|---|---|---|---|---|
-| [w599562724](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562724) | 瑞升网球训练中心 | 交叉核对 G | -708, 35 | OSM | 2 / 13.2 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |

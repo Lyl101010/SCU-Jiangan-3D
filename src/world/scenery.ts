@@ -4,7 +4,7 @@ import { loadMap, loadData } from '../core/assets'
 import { conditions, Materials } from './materials'
 import { terrain } from './terrain'
 import { neighborhood, type Adjacent } from './neighbor'
-import { hill,Planting, plantCell, type Plant, type Props } from './planting'
+import { plantBase,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, longBridge } from '../model/axial'
@@ -23,6 +23,10 @@ import { publicPlaces } from '../model/landscape'
 import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
 import { Lake } from './water'
+import { Fountain } from './waterside'
+import { Streetlights } from './lights'
+import { serviceBlock } from '../model/services'
+import { knowledgePlaza } from '../model/plaza'
 import { shoreline } from '../model/shore'
 import { Grove } from './grove'
 import { Atmosphere,sunDir } from './atmosphere'
@@ -62,6 +66,8 @@ export class Scenery {
   private mat!:Materials
   private atmosphere!:Atmosphere
   private water!:Lake
+  private fountain!:Fountain
+  private lights!:Streetlights
   private dirty=true
   private cameraFrustum=new T.Frustum()
   private clipMatrix=new T.Matrix4()
@@ -100,11 +106,15 @@ export class Scenery {
     const m=this.mat=new Materials(this.env,ground)
     this.motion=new Motion(m,sunDir)
     const stage=this.scene
-    this.grove=new Grove(m,plants,hill)
+    this.grove=new Grove(m,plants,plantBase,this.data)
     stage.add(this.grove.root)
-    this.details=new Planting(m,canopy,crowns,this.grove.region)
+    this.lights=new Streetlights(this.env)
+    stage.add(this.lights.crossing)
+    this.details=new Planting(m,canopy,crowns,this.grove.region,this.lights)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
     this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'))
+    this.fountain=new Fountain(this.data,this.env)
+    stage.add(this.fountain.root)
     progress(49,'绘制明远湖与校园道路')
     await new Promise(requestAnimationFrame)
     stage.add(this.water.mesh,terrain(this.data,earth,m))
@@ -113,7 +123,6 @@ export class Scenery {
       if(!this.trees.has(k))this.trees.set(k,[])
       this.trees.get(k)!.push(p)
     }
-    stage.add(this.details.forest(plants))
     const special=(id:string,center:Point,radius:number,build:(obj:Batch,d:boolean)=>void)=>{
       const make=(d:boolean)=>{const b=new Batch(m);build(b,d);return b.build(id)}
       const coarse=make(false)
@@ -137,6 +146,7 @@ export class Scenery {
         (g,d)=>blocks.forEach(b=>southBlock(g,b,d)))
     }
     const singles={
+      tennis:[62,serviceBlock],clinic:[64,serviceBlock],
       hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],
       qiming:[100,qiming],mingyuan:[27,mingyuan],arena:[72,arena],aquatic:[62,aquatic],
       qizhi:[112,qizhi],shuiming:[103,shuiming],commons:[58,canteen]
@@ -153,6 +163,8 @@ export class Scenery {
     special('shore-library',[-177,55],112,(g,d)=>shoreline(g,this.data,d,'library'))
     special('shore-island',[-310,174],124,(g,d)=>shoreline(g,this.data,d,'island'))
     special('shore-canal',[-308,-6],288,(g,d)=>shoreline(g,this.data,d,'canal'))
+    stage.add(this.details.forest(plants))
+    special('plaza',[-69,129],78,(g,d)=>knowledgePlaza(g,this.data,d))
     special('east',eastGateCenter,47,(g,d)=>{eastGate(g,d);gateGarden(g,d)})
     special('long',[-313,232],233,longBridge)
     special('south',[28,416],67,(g,d)=>publicPlaces(g,this.data,d,'south'))
@@ -238,7 +250,7 @@ export class Scenery {
         tile.pending=controller
         loadData<Props>('tiles/'+k+'.json',controller.signal).then(p=>{
           if(controller.signal.aborted)return
-          const root=this.details.furniture(p)
+          const root=this.details.furniture(p,this.data,k)
           const selected=this.blocks.filter(b=>plantCell(b.center)===k)
           if(selected.length)root.add(facadeDetail(selected,this.mat))
           // Leave near-only fixtures out of the mirrored pass. The main
@@ -314,6 +326,8 @@ export class Scenery {
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
+    this.lights.tick(this.canvas.height,this.fast)
+    this.fountain.tick(camera,this.canvas.height,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
     this.renderer.info.reset()
     this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum)

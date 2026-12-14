@@ -2,7 +2,8 @@ import * as T from 'three'
 import type { Materials } from './materials'
 import type { Area, Quality } from '../core/types'
 import { Triangles } from '../core/geometry'
-const wl=-.6
+export const waterLevel=-.6
+const wl=waterLevel
 const vertex=`
 uniform mat4 mirror;
 varying vec4 screen;
@@ -21,6 +22,18 @@ uniform float clock, night, rain, clouds, reflectAmt;
 varying vec4 screen;
 varying vec3 world;
 #include <fog_pars_fragment>
+// A small expanding ring in each active cell. The phase, offset and
+// lifetime are decorrelated so showers do not form a regular lattice.
+vec2 rainRing(vec2 position,float tick){
+  vec2 cell=floor(position);
+  vec3 seed=texture2D(noiseMap,(cell+.5)/256.).rgb;
+  vec2 offset=fract(position)-.31-.38*seed.xy;
+  float age=fract(seed.z*4.18+tick);
+  float r=length(offset);
+  float pulse=(r-.31*age)*61.;
+  float edge=exp(-abs(pulse)*.47)*sin(pulse);
+  return offset/(r+.001)*edge*(1.-age);
+}
 void main(){
   vec2 pos=world.xz;
   vec3 eye=cameraPosition-world;
@@ -32,26 +45,30 @@ void main(){
   n+=.52*(texture2D(noiseMap,pos*.0035+vec2(.01,t*.002)).rg-.5);
   n+=(.32+rain*.98)*(texture2D(noiseMap,pos*.113-t*.028).ba-.5);
   float fade=1.-smoothstep(60.,1300.,d);
-  vec3 normal=normalize(vec3(n.x*.12,1.,n.y*.163));
+  if(rain>.1&&d<65.){
+    n+=rain*(1.-smoothstep(25.,65.,d))*
+      (rainRing(pos*1.54,t*1.38)+rainRing(pos.yx*1.31+3.2,t*1.72).yx)*1.66;
+  }
+  vec3 normal=normalize(vec3(n.x*.10,1.,n.y*.137));
   vec2 refuv=(screen.xy/max(.01,screen.w))*.5+.5;
   float edged=smoothstep(.0,.045,min(min(refuv.x,refuv.y),min(1.-refuv.x,1.-refuv.y)));
-  vec2 duv=clamp(refuv+n*(.014+.031*rain)*mix(.4,1.,fade),.001,.999);
+  vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade),.001,.999);
   vec3 reflected=texture2D(reflection,duv).rgb;
   float incidence=max(0.,dot(normal,v));
   float fresnel=.113+.63*pow(1.-incidence,3.54);
   vec3 sun=normalize(vec3(1.03,1.,.21));
   float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
   float waves=texture2D(noiseMap,pos*.00026).g;
-  vec3 body=mix(vec3(.021,.099,.107),vec3(.06,.197,.186),waves);
+  vec3 body=mix(vec3(.014,.064,.106),vec3(.045,.151,.166),waves);
   body=mix(body,vec3(.102,.213,.242),clouds*.78);
-  vec3 sky=mix(vec3(.14,.385,.57),vec3(.63,.72,.76),clouds);
-  vec3 base=mix(body,sky,.067+fresnel*.19)*(1.-night*.93);
+  vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
+  vec3 base=mix(body,sky,.052+fresnel*.147)*(1.-night*.93);
   vec2 mapUV=pos/vec2(3072.,-2048.)+.5;
   float shade=texture2D(shadowMap2D,mapUV).g;
   base*=.44+.56*shade;
   reflected=min(reflected,vec3(1.28));
   float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
-  float reflectionAmt=mix(min(1.,fresnel+.33),fresnel*.66,skyBias);
+  float reflectionAmt=mix(min(1.,fresnel+.33),fresnel*.52,skyBias);
   base=mix(base,reflected,edged*reflectAmt*reflectionAmt*(.61+.39*shade));
   base+=vec3(.95,1.,1.1)*(.43*n.y+.3*n.x)*.045*fade*(1.-night*.91);
   base+=vec3(1.,.89,.64)*sparkle*2.05*(1.-clouds)*(1.-night)*shade;

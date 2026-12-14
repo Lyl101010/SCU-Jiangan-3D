@@ -2,6 +2,9 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import { bridgeFrame,gateFrame } from '../src/model/axial'
 import { courtBarriers } from '../src/model/courts'
+import { reeds } from '../src/model/reeds'
+import { serviceBarriers } from '../src/model/services'
+import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
 import { catalog, walkPoint, stops, visit } from '../src/navigation/places'
@@ -25,6 +28,10 @@ for(const a of data.areas)for(const r of a.plan)assert.ok(r.length>=3&&r.every(p
 for(const b of data.buildings){
   if(inside(b.center,b.plan)&&!['qiming','art'].includes(b.kind))sample(b.center,false,b.id+' building centre')
 }
+const lakeside=reeds(data),lakeArea=data.areas.find(a=>a.id==='r9454822')!
+assert(lakeside.length>100)
+console.log(lakeside.length,'reed clusters in the mapped lake')
+for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
 for(const p of places){
   const loc=walkPoint(p)
@@ -46,6 +53,16 @@ for(const p of places){
   }
 }
 for(const id of stops)assert.ok(places.find(p=>p.id===id),'missing stop '+id)
+for(const shape of wayfindingBarriers(data))sample(shape[0][0],false,'wayfinding')
+for(const shape of serviceBarriers(data.buildings))sample(shape[0][0],false,'tennis or clinic fixture')
+const tennis=data.buildings.find(b=>b.id==='w599562724')!
+const [,t1,t2]=tennis.plan[0]
+const pitch=frame(tennis.center,Math.atan2(t1[1]-t2[1],t2[0]-t1[0]))
+for(let i=0;i<=320;i++)sample(pitch.q(-2.41,33.85-i*.2),true,'tennis through aisle')
+for(const x of [-29.775,-9.925,9.925,29.775]){
+  sample(pitch.q(x,0),false,'net')
+  for(const v of [-12,12])sample(pitch.q(x,v),true,'indoor court',.09)
+}
 for(const shape of publicBarriers(data))sample(shape[0][0],false,'public fixture')
 for(const shape of hanyaBarriers())sample(shape[0][0],false,'Hanya wall or pier')
 sample([-556.95,136.67],true,'courtyard under art building')
@@ -66,6 +83,15 @@ for(const [x,z] of trees){
   assert.ok(Math.abs(frame([738.5,94.5],Math.atan2(-59,45)).local([x,z])[1])>3.1||
     Math.hypot(x-738.5,z-94.5)>37.5,'tree in skybridge')
 }
+// Follow the mapped path continuously across the library end of the bridge.
+const [entrance,exit]=data.ways.find(w=>w.id==='w484339154')!.path
+let crossing:Point=entrance
+for(let i=1;i<=850;i++){
+  const x=entrance[0]+(exit[0]-entrance[0])*i/850,z=entrance[1]+(exit[1]-entrance[1])*i/850
+  crossing=ground.move(crossing,x-crossing[0],z-crossing[1])
+  assert.ok(Math.hypot(crossing[0]-x,crossing[1]-z)<.002,'footpath through Knowledge Square')
+  sample(crossing,true,'cross the entire square')
+}
 const g=gateFrame.q,l=bridgeFrame.q
 for(const u of [-6.94,0,6.94])for(let z=-4;z<=4;z+=.2)sample(g(u,z),true,'arch')
 for(const u of [-9.7,-3.44,3.44,9.7])sample(g(u,0),false,'pier')
@@ -76,7 +102,7 @@ for(const u of [-316,-184,-91,-55,-11]){
   sample(l(u,13.65),false,'rail')
 }
 for(let v=-8.5;v>=-19;v-=.1)sample(l(-288.9,v),true,'north lakeside exit')
-for(const v of [-59,-45,-31,-16,0,16,31])sample(l(10.94,v),false,'raised flower bed')
+for(const v of [-59,-45,-31,-16,.30,16,31])sample(l(10.94,v),false,'raised flower bed')
 sample([-261,84],false,'lake')
 sample([-178.43,323.11],true,'A to B corridor')
 sample([112.02,331.64],true,'office corridor')

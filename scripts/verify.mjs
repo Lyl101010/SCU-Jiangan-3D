@@ -37,5 +37,5 @@ for(const f of files){
   assert.ok(s.size<100*1024**2,'File exceeds 100 MiB '+f)
   size+=s.size
 }
-assert.ok(size<1024**3,'Site exceeds 1 GiB')
+assert.ok(size<1_000_000_000,'Site exceeds 1 GB')
 console.log('Verified',required.size,'linked files and',ids.length,'DOM identifiers;',size,'bytes ready for Pages.')

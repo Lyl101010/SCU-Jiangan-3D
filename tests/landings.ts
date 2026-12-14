@@ -30,7 +30,10 @@ import {family} from '../src/model/registry'
 import {southBlock} from '../src/model/south'
 import {market} from '../src/model/market'
 import {courts} from '../src/model/courts'
-import {hill} from '../src/world/planting'
+import {plantBase,crownScale} from '../src/world/planting'
+import {serviceBlock} from '../src/model/services'
+import {wayfinding} from '../src/model/wayfinding'
+import {knowledgePlaza} from '../src/model/plaza'
 import type {Materials} from '../src/world/materials'
 
 type Settings={
@@ -147,7 +150,7 @@ function visibility(rows:Landing[]){
   const shops=data.buildings.filter(b=>family(b)==='market')
   const special={library,wings:teachingWing,qiming,mingyuan,arena,aquatic,qizhi,shuiming,
     hanya,colleges,commons:canteen,'homes-east':residence,'homes-west':residence,
-    scupi:southBlock,idmr:southBlock}
+    scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}
   for(const b of data.buildings){
     const kind=family(b)
     if(kind==='market')continue
@@ -167,6 +170,8 @@ function visibility(rows:Landing[]){
   for(const k of ['library','island','canal'] as const)
     add('shore-'+k,m=>shoreline(m,data,true,k))
   add('courts',m=>courts(m,data))
+  add('plaza',m=>knowledgePlaza(m,data,true))
+  add('wayfinding',m=>{for(const cell of load('cells'))wayfinding(m,data,cell)})
   return Object.fromEntries(samples.map((group,i)=>[rows[i].id,
     group.map(ray=>[ray.hit,ray.hit?+ray.far.toFixed(2):null])]))
 }
@@ -186,7 +191,7 @@ function alphaLookup({w,h,bits}:Alpha) {
 // toward the sky. The latter only matters for overhead views.
 async function treesInView(rows:Landing[],rays:ReturnType<typeof visibility>,angles=directions){
   const {Grove}=await import('../src/world/grove')
-  const grove=new Grove({env:{}} as Materials,trees,hill)
+  const grove=new Grove({env:{}} as Materials,trees,plantBase)
   await (grove as unknown as {prepare(f:()=>void):Promise<void>}).prepare(()=>{})
   const {leaves,trees:atlas}=options.foliage!
   const leafAlpha=alphaLookup(leaves),cardAlpha=alphaLookup(atlas)
@@ -207,7 +212,7 @@ async function treesInView(rows:Landing[],rays:ReturnType<typeof visibility>,ang
       let kind='',distance=far
       for(const hit of test.intersectObject(grove.root,true)){
         const leaf=(hit.object as T.Mesh<T.BufferGeometry,T.ShaderMaterial>).material.defines.LEAF
-        if(!leaf||hit.uv&&leafAlpha(hit.uv.x,hit.uv.y)){
+        if(!leaf||hit.distance>.82&&hit.uv&&leafAlpha(hit.uv.x,hit.uv.y)){
           kind=leaf?'leaf':'trunk';distance=hit.distance;break
         }
       }
@@ -215,9 +220,9 @@ async function treesInView(rows:Landing[],rays:ReturnType<typeof visibility>,ang
       for(const [tx,tz,h,k] of trees){
         const u=tx-x,v=tz-z,d=u*r.dx+v*r.dz
         if(d<=0||d>=distance||Math.abs(u)>distance+12||Math.abs(v)>distance+12)continue
-        const base=hill(tx,tz)
+        const base=plantBase(tx,tz)
         if(u*u+v*v+(base+h*.47-y)**2<range)continue
-        const width=h*(k===2?.433:k===3?1.15:k===4?.78:k>=6?1.48:.965)
+        const width=h*crownScale(tx,tz)*(k===2?.433:k===3?1.15:k===4?.78:k>=6?1.48:.965)
         const txu=.5+(lateral*d+u*r.dz-v*r.dx)/width,ty=(y-base+d*slope/cap)/h
         if(txu<0||txu>=1||ty<0||ty>=1)continue
         const depth=d*Math.sqrt(1+slope*slope)/cap

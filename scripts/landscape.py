@@ -214,10 +214,13 @@ tile=overhead.width//4
 masks=[overhead.crop((tile*(k%4),tile*(k//4),tile*(k%4+1),tile*(k//4+1))) for k in range(6)]
 shadow_cache={}
 for x,z,h,k in canopy:
-    radius=h*(.215 if k==2 else .41)
+    u=-(x-521.02)*.60885-(z+315.38)*.79329
+    v=(x-521.02)*.79329-(z+315.38)*.60885
+    prune=(.57 if abs(u-11.3)<.18 else .63 if abs(u+10.4)<.18 else 1) if 0<v<19 else 1
+    radius=h*(.215 if k==2 else .41)*prune
     shade_tree(a,x,z,radius*.84,radius*.84,146)
-    w=max(3,round(h*(1.01 if k==2 else 1.18)))
-    d=max(3,round(h*(.455 if k==2 else .95)))
+    w=max(3,round(h*(1.01 if k==2 else .29+.89*prune)))
+    d=max(3,round(h*(.455 if k==2 else .95*prune)))
     key=(k,w,d)
     if key not in shadow_cache:
         alpha=masks[k].resize((w,d),Image.Resampling.LANCZOS)
@@ -236,10 +239,12 @@ for b in buildings:
             s.polygon(pixels(edge)+pixels(edge[::-1],-1.03*h,-.21*h),fill=50)
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
-for i in range(-372,1,21):
-    for side in [-12.5,12.5]:
-        from prepare import bridgePoint
-        shade_tree(n,*bridgePoint(i,side),5,5,235)
+# Match the actual fixture spacing and height in src/model/axial.ts.
+for i in range(29):
+    for side in [-12.25,12.25]:
+        shade_tree(n,*bridgePoint(-.24-13.4*i,side),5.1,5.1,218)
+for v in [-59,-45,-31,-16,.30,16,31]:
+    shade_tree(n,*bridgePoint(10.94,v),5.9,5.9,216)
 for b in buildings:
     for ring in b['plan']:n.line(pixels(ring+[ring[0]]),fill=100,width=4,joint='curve')
 # Cast the two long deck ribbons on the river and shoreline.

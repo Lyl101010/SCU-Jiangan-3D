@@ -32,6 +32,8 @@ const custom={
   market:['商业街','market','MARKET','店面布局与连廊净高'],
   scupi:['匹兹堡学院','south','SOUTH','楼体位置、南楼立面'],
   idmr:['灾后重建与管理学院','south','SOUTH','分栋名、角塔及拱廊尺寸'],
+  clinic:['江安校医院','services','SERVICES','入口凹深及侧翼层数'],
+  tennis:['室内网球场','services','SERVICES','顶棚高度与出入口'],
   facade:['普通建筑','facade','CAMPUS_MAP','入口、立面、屋顶及高度']
 }
 const names={crosscheck:'交叉核对',group:'仅楼群',inferred:'推断',unnamed:'未命名'}
@@ -78,7 +80,9 @@ const body=[
   '| 对象 | 已建内容 | 仍需核实 |','|---|---|---|',
   '| [东门与长桥](docs/AXIAL.md) | 三拱门、[入口前庭](docs/GATE_GARDEN.md)、两幅桥面、横接与护栏 | 桥板标高、外侧书形石刻题字 |',
   '| [明远湖](docs/SHORE.md) | 水域和内环、草坡、石级、观景平台 | 岸坡断面与平台精确位置 |',
-  '| [公共空间](docs/LANDSCAPE.md) | 南门、白石桥、景观水道、青春广场 | 现状铺地、构件尺度 |',
+  '| [公共空间](docs/LANDSCAPE.md) | 南门、白石桥、景观水道、青春广场与[示意喷泉](docs/WATERSIDE.md) | 现状铺地、喷头位置和高度 |',
+  '| [知识广场](docs/PLAZA.md) | 环岛、石带、入口圆纹 | 铺装范围与接缝 |',
+  '| [校园路牌](docs/WAYFINDING.md) | 路名和导览方向牌 | 牌位、方向和版面为推断 |',
   '| [运动场](docs/COURTS.md) | 球场、跑道、设备和标线 | 场地设备与数量 |',
   '| [地形及植被](docs/VEGETATION.md) | 相对高差、树木、灌木、绿地明暗 | 树位、树种与高程 |','',
   '## 逐栋记录','',
