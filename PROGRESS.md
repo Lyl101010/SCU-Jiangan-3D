@@ -75,3 +75,9 @@
 
 - 已核对 f3cc1fd。Playwright 调用实际构建包，桌面 1136 × 720、手机模拟 390 × 844、二维降级三组通过。已验证别名“一教”、地点详情、按键步行、鼠标拖动、模拟触屏摇杆和转向、夜间、地名开关、画质、地图、全校视角、巡游暂停前后切换与退出、刷新。只代表云端软件光栅，未在实体手机测试。修正窄屏检索分类挤压，调整竖屏开场取景。
 - 依据仓库现有 Pages 工作流模式添加 .github/workflows/pages.yml，所有官方 Action 固定到具体版本的提交 SHA。默认分支推送自动构建并发布 dist，纯文档提交跳过。构建前运行 npm test，发布前检查文件引用和体积。下步用 gh run list、gh run view 跟踪实际发布，再以 CAMPUS_URL 验证。
+
+## 2026-12-14 · Pages 首发与输入计时修正
+
+- 已核对 b62cec2，GitHub Actions [49210848831](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/49210848831) 构建与部署成功。实际请求 https://lyl101010.github.io/SCU-Jiangan-3D/ 返回 HTTP 200，首页与生产包 SHA-256 相同。首次真实网络冷启动 1280 × 800 中画质，Chromium 软件光栅 SwiftShader，首屏稳定时累计传输约 149.6 万字节，应用就绪标记 4.94 秒。云端 4 核无独立显卡，首轮持续平移 1.62 帧/秒，长桥步行 1.12 帧/秒。
+- 在线桌面测试发现低频绘制时快速按键可能完全落在两帧之间。按输入事件时间积分，在松键、转向与摇杆状态改变前推进步行，沿用分段碰撞检测。增加可复测的 tests/performance.mjs。准备对比动态精度和固定画面开销，复测线上三个设备配置，并继续第二轮地标和景观精化。
+- 复测时指定 CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/ 运行 node tests/performance.mjs online desktop medium 8 和 node tests/smoke.mjs desktop。云端不并行压测多个浏览器，完整性能表将在最后一次验证后更新。

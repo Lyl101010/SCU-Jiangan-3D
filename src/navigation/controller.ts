@@ -29,7 +29,7 @@ export class Navigator {
   flight:Flight|null=null
   heading=0
   private pitch=0
-  private clock=0
+  private walkTime=0
   private last=0
   private sway=0
   private stride=0
@@ -127,9 +127,14 @@ export class Navigator {
         e.preventDefault()
         this.interrupt()
       }
+      this.advanceWalk(e.timeStamp)
       this.keys.add(e.code)
     })
-    document.addEventListener('keyup',e=>this.keys.delete(e.code))
+    document.addEventListener('keyup',e=>{
+      if(!this.keys.has(e.code))return
+      this.advanceWalk(e.timeStamp)
+      this.keys.delete(e.code)
+    })
   }
   stopInput(){
     this.keys.clear();this.motion=[0,0];this.pointer=undefined;this.speed=0
@@ -139,6 +144,7 @@ export class Navigator {
     try{this.world.canvas.requestPointerLock()?.catch(()=>{})}catch{this.message('按住画面拖动，可以自由转向')}
   }
   private turn(x:number,y:number){
+    this.advanceWalk(performance.now())
     this.heading+=x;this.pitch=clamp(this.pitch+y,-1.345,1.4)
   }
   private resetControls(){
@@ -215,7 +221,7 @@ export class Navigator {
     this.camera.position.set(x,(this.ground.at(x,z)??0)+eyeLevel,z)
     if(Math.hypot(look[0]-x,look[1]-z)>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
     this.pitch=p?.block||p?.id==='east'?.12:0
-    this.sway=0;this.stride=0;this.camera.fov=69
+    this.sway=0;this.stride=0;this.camera.fov=69;this.walkTime=performance.now()
     this.updateWalk(0)
     this.change()
     return true
@@ -228,7 +234,7 @@ export class Navigator {
     this.fly({eye:[x-Math.sin(this.heading)*135,128,z+Math.cos(this.heading)*135],aim:[x,0,z],fov:48})
     this.change();return true
   }
-  stick(x:number,y:number){this.motion=[x,y]}
+  stick(x:number,y:number,time=performance.now()){this.advanceWalk(time);this.motion=[x,y]}
   tour(step=0){
     this.resetControls()
     this.mode='tour';this.step=(step+stops.length)%stops.length
@@ -280,6 +286,16 @@ export class Navigator {
     return [(Math.sin(this.heading)*forward+Math.cos(this.heading)*right)/n,
       (-Math.cos(this.heading)*forward+Math.sin(this.heading)*right)/n]
   }
+  /** Integrate the interval ending at each change of input. Down and up can
+   * both arrive between GPU frames. Split long in-focus intervals so a slow
+   * driver neither loses the press nor jumps through railings or stairs. */
+  private advanceWalk(time:number){
+    if(this.mode!=='walk'||time<=this.walkTime)return
+    const seconds=Math.min(1.75,(time-this.walkTime)/1000)
+    this.walkTime=time
+    const steps=Math.max(1,Math.ceil(seconds/.052))
+    for(let i=0;i<steps;i++)this.updateWalk(seconds/steps)
+  }
   private updateWalk(dt:number) {
     const [dx,dz]=this.intent()
     const moving=Math.hypot(dx,dz)>.036
@@ -304,9 +320,9 @@ export class Navigator {
   }
   tick(t:number){
     const elapsed=this.last===0?0:Math.min(.85,Math.max(0,t-this.last))
-    this.last=t;this.clock+=elapsed
+    this.last=t
     const dt=Math.min(.16,elapsed)
-    if(this.mode==='walk'){this.updateWalk(dt);return}
+    if(this.mode==='walk'){this.advanceWalk(t*1000);return}
     if(this.mode==='tour'&&this.paused)return
     if(this.flight)this.updateFlight(elapsed)
     else if(this.mode==='tour'){

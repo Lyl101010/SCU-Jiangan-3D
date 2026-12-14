@@ -24,7 +24,6 @@ export class Interface {
   readonly atlas:Atlas
   readonly mini:MapPanel
   readonly plan:MapPanel
-  private instructed=false
   private watch=0
   private shownMode=''
   private helpTimeout=0
@@ -135,7 +134,7 @@ export class Interface {
       if(e.pointerId!==this.stickId)return
       const {left,top,width,height}=stick.getBoundingClientRect()
       const x=e.clientX-left-width/2,y=e.clientY-top-height/2,len=Math.max(width*.335,Math.hypot(x,y))
-      nav.stick(x/len,-y/len)
+      nav.stick(x/len,-y/len,e.timeStamp)
       stick.firstElementChild!.setAttribute('style','transform:translate('+(x/len*31)+'px,'+(y/len*31)+'px)')
     }
     stick.addEventListener('pointerdown',e=>{
@@ -145,7 +144,7 @@ export class Interface {
     const stop=(e:PointerEvent)=>{
       if(this.stickId!==e.pointerId)return
       this.stickId=undefined
-      nav.stick(0,0);stick.firstElementChild!.removeAttribute('style')
+      nav.stick(0,0,e.timeStamp);stick.firstElementChild!.removeAttribute('style')
     }
     for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,stop as EventListener)
     addEventListener('resize',()=>{this.paintMap();this.draw()})

@@ -16,6 +16,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   const nav=new Navigator(world)
   const shot=q.get('shot')||''
   nav.start(Object.hasOwn(views,shot)?views[shot]:nav.homeView)
+  if(import.meta.env.VITE_PROFILE==='1')Object.assign(window,{profileScene:world,profileNav:nav})
   const ui=new Interface(nav)
   const place=nav.index.get(q.get('place')||'')
   if(place)nav.select(place,true,true)
