@@ -1,32 +1,45 @@
-import * as T from 'three'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Scenery } from '../world/scenery'
+import { Navigator } from '../navigation/controller'
+import { Interface } from '../ui/interface'
 import { views } from './views'
 import type { Campus, Quality, Weather } from './types'
+
 export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(value:number,stage:string)=>void){
   const q=new URLSearchParams(location.search)
+  progress(35,'准备三维场景')
   const world=new Scenery(canvas,data)
-  world.setQuality((q.get('quality')||'medium') as Quality)
-  world.setWeather((q.get('weather')||'sunny') as Weather)
-  const camera=world.camera
-  const orbit=new OrbitControls(camera,canvas)
-  orbit.maxPolarAngle=Math.PI*.83
-  orbit.maxDistance=3300
-  const v=views[q.get('shot')||'home']||views.home
-  orbit.target.fromArray(v.aim)
-  camera.position.fromArray(v.eye)
-  camera.fov=v.fov||46
-  orbit.update()
+  const quality=q.get('quality') as Quality,weather=q.get('weather') as Weather
+  const small=innerWidth<=640&&navigator.hardwareConcurrency<=4
+  world.setQuality(['low','medium','high'].includes(quality)?quality:small?'low':'medium')
+  world.setWeather(['sunny','overcast','rain','night'].includes(weather)?weather:'sunny')
   await world.init(progress)
-  Object.assign(window,{__metrics:()=>world.stats()})
-  window.addEventListener('resize',()=>world.resize())
-  function loop(t:number){
-    orbit.update()
-    world.render(t*.001,orbit.target)
-    requestAnimationFrame(loop)
+  const nav=new Navigator(world)
+  const shot=q.get('shot')||''
+  nav.start(Object.hasOwn(views,shot)?views[shot]:nav.homeView)
+  const ui=new Interface(nav)
+  const place=nav.index.get(q.get('place')||'')
+  if(place)nav.select(place,true,true)
+  if(q.get('mode')==='walk')nav.walk(place||nav.index.get('long')!)
+  else if(q.get('mode')==='tour')nav.tour()
+  progress(92,'绘制第一帧')
+  Object.assign(window,{__metrics:()=>({...world.stats(),mode:nav.mode,place:nav.selected?.id,
+    heading:nav.heading,focus:nav.focus.toArray(),fov:nav.camera.fov,flight:!!nav.flight,
+    step:nav.step,paused:nav.paused,locked:nav.locked,labels:ui.labels.enabled,
+    visits:nav.places.length})})
+  addEventListener('resize',()=>world.resize())
+  const frame=(ms:number)=>{
+    const t=ms/1000
+    if(!document.hidden&&document.body.dataset.ready==='campus'){
+      nav.tick(t)
+      ui.frame(t,world.render(t,nav.focus))
+    }
+    requestAnimationFrame(frame)
   }
-  world.render(performance.now()*.001,orbit.target,true)
-  document.body.dataset.ready='campus'
-  document.querySelector('header')!.textContent='四川大学 · 江安校区'
-  requestAnimationFrame(loop)
+  await new Promise(requestAnimationFrame)
+  const t=performance.now()*.001
+  world.render(t,nav.focus,true)
+  performance.mark('campus-submitted')
+  ui.frame(t,true)
+  await new Promise(requestAnimationFrame)
+  requestAnimationFrame(frame)
 }

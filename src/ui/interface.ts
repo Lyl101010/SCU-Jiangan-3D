@@ -1,0 +1,218 @@
+import type { Weather,Quality } from '../core/types'
+import { Atlas, MapPanel } from './map'
+import { Labels } from './labels'
+import { all,Finder,get,icon,info,initUI,modal,notify,onclick,weatherText } from './components'
+import type { Navigator } from '../navigation/controller'
+
+const weather=Object.keys(weatherText) as Weather[]
+const levels:Record<Quality,string>={
+  low:'降低分辨率，保留基本光影，适合手机或低功耗设备。',
+  medium:'近处显示动态阴影、湖面倒影和材质细节。',
+  high:'显示更多远景细节，提高阴影和倒影分辨率。'
+}
+const shown=(id:string,ok:boolean)=>get(id).hidden=!ok
+const setLabel=(id:string,title:string)=>{get(id).setAttribute('aria-label',title);get(id).title=title}
+function toggle(id:string){
+  const state=get(id).getAttribute('aria-checked')!=='true'
+  get(id).setAttribute('aria-checked',String(state))
+  return state
+}
+
+export class Interface {
+  readonly finder:Finder
+  readonly labels:Labels
+  readonly atlas:Atlas
+  readonly mini:MapPanel
+  readonly plan:MapPanel
+  private instructed=false
+  private watch=0
+  private shownMode=''
+  private helpTimeout=0
+  private stickId?:number
+  private open=''
+  private touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+  constructor(readonly nav:Navigator) {
+    initUI()
+    const scene=nav.world
+    this.atlas=new Atlas(scene.data)
+    this.mini=new MapPanel(get<HTMLCanvasElement>('miniCanvas'),this.atlas,true)
+    this.plan=new MapPanel(get<HTMLCanvasElement>('plan'),this.atlas)
+    this.labels=new Labels(get('labels'),nav,p=>{
+      this.panels()
+      if(nav.mode==='tour')nav.interrupt()
+      nav.select(p,false)
+    })
+    nav.change=()=>this.draw()
+    nav.message=notify
+    nav.onTourComplete=()=>notify('已走完全部 11 站，回到明远湖畔')
+    nav.pick=(x,y)=>{
+      if(this.open||this.finder.open||nav.mode==='tour')return
+      const p=this.labels.pick(x,y)
+      if(p)nav.select(p,false)
+      else nav.clear()
+    }
+    this.finder=new Finder(nav.places,p=>nav.select(p),()=>{
+      if(nav.locked)document.exitPointerLock()
+      if(nav.mode==='tour')nav.interrupt()
+      nav.stopInput();nav.clear();this.panels()
+    })
+    onclick('weather',()=>this.panels(this.open==='weather'?'':'weather'))
+    onclick('settings',()=>this.panels(this.open==='settings'?'':'settings'))
+    all('[data-sky]').forEach(b=>b.onclick=()=>{
+      const selected=b.dataset.sky as Weather
+      if(weather.includes(selected))scene.setWeather(selected)
+      this.panels();this.draw()
+    })
+    all('[data-quality]').forEach(b=>b.onclick=()=>{
+      scene.setQuality(b.dataset.quality as Quality)
+      this.draw()
+    })
+    onclick('names',()=>{this.labels.enabled=toggle('names');this.labels.draw(performance.now()/1000)})
+    onclick('miniSwitch',()=>{document.body.dataset.mini=toggle('miniSwitch')?'on':'off';this.paintMap()})
+    document.addEventListener('pointerdown',e=>{
+      if(this.open&&!(e.target as Element).closest('#topRight'))this.panels()
+    },true)
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&this.open){e.preventDefault();this.panels()}
+    },true)
+    for(const id of ['guide','help','sources'])onclick(id,()=>{
+      this.panels();modal(id==='sources'?'credits':'manual')
+      nav.stopInput()
+    })
+    onclick('fullscreen',async()=>{
+      try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+      catch{notify('浏览器没有允许全屏，仍可以在当前窗口浏览')}
+    })
+    if(!document.fullscreenEnabled)shown('fullscreen',false)
+    addEventListener('fullscreenchange',()=>{
+      const full=Boolean(document.fullscreenElement)
+      get('fullscreen').replaceChildren(icon(full?'Minimize':'Maximize'))
+      setLabel('fullscreen',full?'退出全屏':'进入全屏')
+      scene.resize()
+    })
+    onclick('home',()=>{this.finder.hide();nav.home()})
+    onclick('overview',()=>nav.campus())
+    onclick('reset',()=>nav.home())
+    onclick('north',()=>nav.north())
+    onclick('plus',()=>nav.zoom(1))
+    onclick('minus',()=>nav.zoom(-1))
+    onclick('closeInfo',()=>nav.clear())
+    onclick('find',()=>{if(nav.selected)nav.select(nav.selected)})
+    onclick('walkHere',()=>nav.walk())
+    onclick('aerial',()=>nav.aerial())
+    onclick('walk',()=>{
+      if(nav.mode==='walk'){this.hint();return}
+      // For the opening lake view the centre is over water. Start the visitor
+      // on the library end of the crossing, looking straight along the deck.
+      const overLake=!nav.selected&&Math.hypot(nav.focus.x+224,nav.focus.z-108)<20
+      nav.walk(overLake?nav.index.get('long')!:nav.selected)
+    })
+    onclick('tour',()=>nav.tour())
+    onclick('exitTour',()=>nav.aerial())
+    onclick('pause',()=>nav.pause())
+    onclick('prev',()=>nav.tour(nav.step-1))
+    onclick('next',()=>nav.tour(nav.step+1))
+    for(const id of ['mini','smallMap'])onclick(id,()=>{
+      get('atlasTip').textContent=nav.mode==='walk'?'点选位置，前往附近的可步行区域':'点击地点或校园内的空地前往'
+      this.panels();modal('atlas');this.paintMap()
+    })
+    onclick('bigView',()=>{get<HTMLDialogElement>('atlas').close();nav.campus()})
+    onclick('plan',e=>{
+      const pos=this.plan.point(e.offsetX,e.offsetY)
+      const hit=this.plan.hit(e.offsetX,e.offsetY,nav.places)
+      if(!hit&&!this.atlas.visible(pos)){
+        get('atlasTip').textContent='请在校园边界内选点'
+        return
+      }
+      get<HTMLDialogElement>('atlas').close()
+      if(hit){
+        if(nav.mode==='walk')nav.walk(hit)
+        else nav.select(hit)
+      }else nav.teleport(pos)
+    })
+    const stick=get('stick')
+    const update=(e:PointerEvent)=>{
+      if(e.pointerId!==this.stickId)return
+      const {left,top,width,height}=stick.getBoundingClientRect()
+      const x=e.clientX-left-width/2,y=e.clientY-top-height/2,len=Math.max(width*.335,Math.hypot(x,y))
+      nav.stick(x/len,-y/len)
+      stick.firstElementChild!.setAttribute('style','transform:translate('+(x/len*31)+'px,'+(y/len*31)+'px)')
+    }
+    stick.addEventListener('pointerdown',e=>{
+      this.stickId=e.pointerId;stick.setPointerCapture(e.pointerId);e.preventDefault();update(e)
+    })
+    stick.addEventListener('pointermove',update)
+    const stop=(e:PointerEvent)=>{
+      if(this.stickId!==e.pointerId)return
+      this.stickId=undefined
+      nav.stick(0,0);stick.firstElementChild!.removeAttribute('style')
+    }
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,stop as EventListener)
+    addEventListener('resize',()=>{this.paintMap();this.draw()})
+    addEventListener('tileerror',()=>notify('部分近景暂时未能加载，基础地图仍可使用'))
+    this.draw()
+  }
+  private hint(){
+    const nav=this.nav
+    const walk=nav.mode==='walk'
+    const tip=get('tip')
+    clearTimeout(this.helpTimeout)
+    if(!walk){tip.hidden=true;return}
+    tip.textContent=this.touch?'左侧摇杆移动 · 拖动画面转向':nav.locked?'W A S D 行走 · E 查询 · Esc 释放鼠标':'W A S D 行走 · 拖动转向 · 单击锁定鼠标'
+    tip.hidden=false
+    this.helpTimeout=window.setTimeout(()=>tip.hidden=true,nav.locked?3800:6200)
+  }
+  private panels(panel=''){
+    this.open=panel
+    for(const id of ['settings','weather']){
+      shown(id+'Panel',panel===id)
+      get(id).setAttribute('aria-expanded',String(panel===id))
+    }
+    if(panel&&innerWidth<650&&this.nav.mode!=='tour')this.nav.clear()
+  }
+  private paintMap(){
+    const nav=this.nav,p=nav.position
+    if(get('mini').clientWidth)this.mini.draw(p,nav.heading,[],nav.selected)
+    if(get<HTMLDialogElement>('atlas').open)this.plan.draw(p,nav.heading,nav.places,nav.selected)
+  }
+  private draw(){
+    const nav=this.nav,scene=nav.world
+    const walk=nav.mode==='walk',tour=nav.mode==='tour'
+    document.body.dataset.mode=nav.mode
+    document.body.dataset.locked=nav.locked?'yes':'no'
+    document.body.dataset.place=nav.selected?.id||''
+    for(const id of ['walk','aerial','tour'])get(id).setAttribute('aria-pressed',String(nav.mode===id))
+    const stamp=nav.mode+nav.locked
+    if(stamp!==this.shownMode){this.hint();this.shownMode=stamp}
+    shown('stick',walk&&this.touch);shown('reticle',walk)
+    shown('modes',!tour);shown('tourPanel',tour)
+    info(tour?null:nav.selected)
+    if(tour){
+      get('counter').textContent=String(nav.step+1).padStart(2,'0')+' / '+nav.route.length
+      get('tourTitle').textContent=nav.selected?.name||''
+      get('pause').replaceChildren(icon(nav.paused?'Play':'Pause'))
+      setLabel('pause',nav.paused?'继续巡游':'暂停巡游')
+    }
+    const [text,glyph,color]=weatherText[scene.weather]
+    get('skyName').textContent=text
+    get('skyIcon').replaceChildren(icon(glyph));get('skyIcon').style.color=color
+    get('weather').setAttribute('aria-label','切换天气，当前'+text)
+    all('[data-sky]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sky===scene.weather)))
+    all('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===scene.quality)))
+    get('qualityNote').textContent=levels[scene.quality]
+    this.paintMap()
+  }
+  frame(t:number,render:boolean){
+    const nav=this.nav
+    if(render||t>this.watch+.3){
+      this.watch=t
+      get('needle').style.transform='rotate('+(-nav.heading)+'rad)'
+      this.paintMap()
+      this.labels.draw(t)
+    }
+    if(nav.mode==='tour'){
+      const pos=nav.flight?nav.flight.time/nav.flight.duration*2.7:2.7+nav.dwell
+      get('tripBar').firstElementChild!.setAttribute('style','width:'+(pos/8.15*100)+'%')
+    }
+  }
+}

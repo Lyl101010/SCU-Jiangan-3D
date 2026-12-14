@@ -9,6 +9,7 @@ import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, longBridge } from '../model/axial'
 import { library } from '../model/library'
+import { market } from '../model/market'
 import { canteen } from '../model/commons'
 import { qizhi, shuiming } from '../model/labs'
 import { arena, aquatic } from '../model/arena'
@@ -98,7 +99,10 @@ export class Scenery {
     }
     progress(65,'构建教学楼和学生园区')
     await new Promise(requestAnimationFrame)
+    const shops=this.data.buildings.filter(b=>/^w59958911[4567]$/.test(b.id))
+    special('market',[-738,416],127,(g,d)=>market(g,shops,d))
     for(const block of this.data.buildings) {
+      if(shops.includes(block))continue
       if(block.kind==='library')special(block.id,block.center,56,(g,d)=>library(g,block,d))
       else if(block.kind==='qiming')special(block.id,block.center,100,(g,d)=>qiming(g,block,d))
       else if(block.kind==='tower')special(block.id,block.center,27,(g,d)=>mingyuan(g,block,d))

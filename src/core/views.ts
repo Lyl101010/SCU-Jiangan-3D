@@ -39,5 +39,7 @@ export const views:Record<string,View>={
   youth:{eye:[-512,59,363],aim:[-630,1,292],fov:47},
   southGate:{eye:[53,13,513],aim:[32,4,446],fov:43},
   stadium:{eye:[-429.41,1.7,485.74],aim:[-441.12,1.85,416.46],fov:56},
+  street:{eye:[-757.34,1.82,436.67],aim:[-724.72,3.46,413.51],fov:63},
+  shops:{eye:[-711.57,2,404.41],aim:[-723.5,3.25,411.77],fov:70},
   gym:{eye:[345,32,-185],aim:[424,9,-93],fov:44}
 }

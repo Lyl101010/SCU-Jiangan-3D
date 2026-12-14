@@ -22,6 +22,7 @@ export interface Place {
 }
 type Info={body:string;label?:string;view?:string;walk?:Point;look?:Point;rank?:number}
 const facts:Record<string,Info>={
+  w599589115:{body:'步行街两侧是骑楼和商铺。经过高架连廊下方，向东北可到青春广场。招牌为示意。',view:'street',walk:[-757.34,436.67],look:[-724.72,413.51],rank:73},
   w599647565:{body:'两片起伏的玻璃幕墙夹着中庭，屋顶有一圈向上卷起的弧形构架。到广场中央回望，能看见石阶上的金色馆名。',label:'江安图书馆',view:'library',walk:[-90.9,118.7],look:[-107.5,88.2],rank:110},
   w604436540:{body:'这里是同学们常说的“一教”。浅灰框架下有陶红色窗带，黄色端墙另一头连着水上报告厅。',view:'qiming',walk:[-78.7,201.8],look:[-85,213],rank:95},
   w604461376:{body:'江安校区的行政楼。深色塔楼下方是玻璃雨棚和宽石阶，另一侧有连廊通向易明楼。',view:'mingyuan',walk:[101,360],look:[118,350],rank:93},

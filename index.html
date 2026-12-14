@@ -1,17 +1,160 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#eff4f1" />
-  <meta name="description" content="鸟瞰四川大学江安校区，走过明远湖上的长桥，在图书馆、教学区与东西园之间自由漫游。非官方三维校园。" />
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5, viewport-fit=cover"/>
+  <meta name="theme-color" content="#f3f3ed"/>
+  <meta name="description" content="在浏览器里鸟瞰四川大学江安校区，走过明远湖上的长桥，在图书馆、教学区与东西园之间自由漫游。非官方三维校园导览。"/>
   <title>江安漫游 · 四川大学江安校区</title>
-  <style>body{margin:0;background:#edf1ec;font:16px system-ui;color:#293e40}canvas{display:block;width:100%;height:100dvh}header,footer{position:fixed;left:24px;padding:10px;background:#fffe;border-radius:10px}header{top:24px}footer{bottom:20px;font-size:13px}a{color:inherit}</style>
+  <link rel="icon" href="./gate.svg" type="image/svg+xml"/>
+  <link rel="preload" href="./title.woff" as="font" type="font/woff" crossorigin/>
+  <link rel="stylesheet" href="./src/ui/site.css"/>
 </head>
 <body>
-  <header>四川大学 · 江安校区</header>
-  <canvas id="map" aria-label="江安校区地图"></canvas>
-  <footer>非官方导览 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
+  <canvas id="map" tabindex="0" aria-label="四川大学江安校区三维场景"></canvas>
+  <div id="labels" aria-label="场景地点"></div>
+  <div id="ui" hidden>
+    <div id="top">
+      <div class="floating" id="brand">
+        <button id="home" title="回到初始视角" aria-label="江安漫游，回到初始视角">
+          <img src="./gate.svg" alt="" width="40" height="40"/>
+          <span><strong>江安漫游</strong><small>四川大学 · 江安校区</small></span>
+        </button>
+        <div class="separator"></div>
+        <div id="searchBox">
+          <button id="magnify" aria-label="搜索地点"><i data-icon="Search"></i></button>
+          <input type="text" id="query" aria-label="搜索建筑、景点或道路" placeholder="搜索建筑、景点、道路" aria-autocomplete="list" aria-controls="results" aria-expanded="false" role="combobox" autocomplete="off" spellcheck="false"/>
+          <kbd id="shortcut">/</kbd>
+          <button class="unfilled" id="cancelSearch" aria-label="关闭搜索" hidden><i data-icon="X"></i></button>
+        </div>
+      </div>
+      <div class="floating panel" id="searchPanel" hidden>
+        <div class="filter-scroll" id="filters"></div>
+        <div class="listTitle" id="resultTitle"></div>
+        <div role="listbox" aria-label="匹配地点" id="results"></div>
+      </div>
+      <article class="floating panel" id="info" aria-live="polite" hidden>
+        <div class="infoTop">
+          <span id="category"></span><button id="closeInfo" class="unfilled" aria-label="关闭地点详情"><i data-icon="X"></i></button>
+        </div>
+        <h1 id="placeTitle"></h1>
+        <p id="description"></p>
+        <p id="evidence"></p>
+        <div class="infoActions">
+          <button id="find" class="secondary"><i data-icon="Scan"></i>定位</button>
+          <button id="walkHere" class="primary"><i data-icon="Footprints"></i>到这里步行</button>
+        </div>
+      </article>
+    </div>
+    <div id="topRight">
+      <button class="floating weatherKey" id="weather" title="切换天气与昼夜" aria-haspopup="true" aria-expanded="false">
+        <span id="skyIcon"><i data-icon="Sun"></i></span><span id="skyName">晴天</span><i data-icon="ChevronDown"></i>
+      </button>
+      <div class="floating utilities">
+        <button id="settings" title="显示设置" aria-label="显示设置" aria-haspopup="true" aria-expanded="false"><i data-icon="SlidersHorizontal"></i></button>
+        <button id="fullscreen" title="进入全屏" aria-label="进入全屏"><i data-icon="Maximize"></i></button>
+      </div>
+      <section class="floating panel" id="weatherPanel" aria-label="选择天气" hidden>
+        <span class="listTitle">天气与昼夜</span>
+        <button data-sky="sunny"><i data-icon="Sun"></i>晴天</button>
+        <button data-sky="overcast"><i data-icon="Cloud"></i>阴天</button>
+        <button data-sky="rain"><i data-icon="CloudRain"></i>雨天</button>
+        <button data-sky="night"><i data-icon="MoonStar"></i>夜间</button>
+      </section>
+      <section class="floating panel" id="settingsPanel" aria-label="显示设置" hidden>
+        <h2>显示设置</h2>
+        <div id="qualityLabel">画面质量</div>
+        <div class="levels" role="group" aria-labelledby="qualityLabel">
+          <button data-quality="low">流畅</button><button data-quality="medium">均衡</button><button data-quality="high">高清</button>
+        </div>
+        <p id="qualityNote"></p>
+        <button id="names" class="toggle" role="switch" aria-checked="true"><i data-icon="MapPin"></i>地点名称<span></span></button>
+        <button id="miniSwitch" class="toggle" role="switch" aria-checked="true"><i data-icon="Map"></i>小地图<span></span></button>
+        <button id="guide" class="menuAction"><i data-icon="CircleHelp"></i>操作指南<i data-icon="ChevronRight"></i></button>
+        <button id="sources" class="menuAction"><i data-icon="Info"></i>数据与说明<i data-icon="ChevronRight"></i></button>
+      </section>
+    </div>
+    <div id="tools">
+      <button class="floating" id="north" aria-label="恢复正北方向" title="朝向正北">
+        <svg id="needle" viewBox="0 0 44 44" aria-hidden="true"><text x="22" y="10" font-size="9" font-weight="700" fill="#384344" text-anchor="middle">N</text><path d="M22 12 27.8 27 22 25 16.2 27Z" fill="#b42933"/><path d="M22 38 27.8 27 22 25 16.2 27Z" fill="#a1abae"/></svg>
+      </button>
+      <div class="floating vButtons">
+        <button id="plus" aria-label="放大" title="放大"><i data-icon="Plus"></i></button>
+        <button id="minus" aria-label="缩小" title="缩小"><i data-icon="Minus"></i></button>
+      </div>
+      <div class="floating vButtons">
+        <button id="overview" aria-label="全校鸟瞰" title="全校鸟瞰"><i data-icon="Scan"></i></button>
+        <button id="reset" aria-label="重置视角" title="重置视角"><i data-icon="RotateCcw"></i></button>
+      </div>
+      <button class="floating" id="help" aria-label="操作指南" title="操作指南"><i data-icon="CircleHelp"></i></button>
+    </div>
+    <button id="mini" class="floating" title="展开校园地图" aria-label="展开校园地图">
+      <canvas id="miniCanvas"></canvas><span><i data-icon="Expand"></i></span>
+    </button>
+    <button class="floating" id="smallMap" aria-label="展开校园地图" title="展开校园地图"><i data-icon="Map"></i></button>
+    <div id="centerDock">
+      <div id="tip" hidden aria-live="polite"></div>
+      <div class="floating" id="tourPanel" hidden>
+        <div class="tourLine"><span id="counter"></span><b id="tourTitle"></b><button id="exitTour" class="unfilled" title="退出巡游" aria-label="退出巡游"><i data-icon="X"></i></button></div>
+        <div id="tripBar"><span></span></div>
+        <div class="play">
+          <button id="prev" aria-label="上一站" title="上一站"><i data-icon="SkipBack"></i></button>
+          <button id="pause" class="primary" aria-label="暂停巡游" title="暂停巡游"><i data-icon="Pause"></i></button>
+          <button id="next" aria-label="下一站" title="下一站"><i data-icon="SkipForward"></i></button>
+        </div>
+      </div>
+      <nav class="floating" id="modes" aria-label="浏览模式">
+        <button id="aerial" aria-pressed="true"><i data-icon="Layers"></i>鸟瞰</button>
+        <button id="walk" aria-pressed="false"><i data-icon="Footprints"></i>步行</button>
+        <button id="tour" aria-pressed="false"><i data-icon="Route"></i>巡游</button>
+      </nav>
+    </div>
+    <div id="stick" aria-label="虚拟摇杆" hidden><span></span></div>
+    <div id="reticle" hidden></div>
+    <div id="toast" role="status" hidden></div>
+    <footer>
+      <button id="about">非官方导览</button><span>·</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+    </footer>
+    <div id="fallbackNote" class="floating" hidden>当前使用二维地图</div>
+  </div>
+  <dialog id="atlas" aria-labelledby="atlasTitle">
+    <div class="dialogHeader"><h2 id="atlasTitle">江安校区地图</h2><button class="unfilled" data-close aria-label="关闭地图"><i data-icon="X"></i></button></div>
+    <div class="atlasArea"><canvas id="plan" aria-label="点击校园内任意位置前往"></canvas></div>
+    <div class="atlasBottom"><span id="atlasTip">点击地图前往对应位置</span><button class="secondary" id="bigView"><i data-icon="Layers"></i>全校鸟瞰</button></div>
+  </dialog>
+  <dialog id="manual" aria-labelledby="manualTitle">
+    <div class="dialogHeader"><h2 id="manualTitle">操作指南</h2><button class="unfilled" data-close aria-label="关闭操作指南"><i data-icon="X"></i></button></div>
+    <div class="dialogBody">
+      <section><i data-icon="Layers"></i><div><h3>鸟瞰</h3><p>拖动画面旋转，右键拖动平移，滚轮缩放。触屏用单指旋转、双指平移或捏合。点击右下方的取景框查看全校。</p></div></section>
+      <section><i data-icon="Search"></i><div><h3>找地点</h3><p>点击楼体或标签查看详情。按 / 搜索楼名、别名或道路，再按回车前往。也可以展开左下角的地图选点。</p></div></section>
+      <section><i data-icon="Footprints"></i><div><h3>步行</h3><p>用 W A S D 或方向键行走，按住 Shift 快走。拖动转向，单击画面锁定鼠标，按 Esc 释放，按 E 查询正前方。手机用左下角摇杆移动，右手拖动画面转向。</p></div></section>
+      <section><i data-icon="Route"></i><div><h3>巡游</h3><p>自动经过 11 个站点。可以暂停、切换站点或拖动画面接管视角。</p></div></section>
+    </div>
+  </dialog>
+  <dialog id="credits" aria-labelledby="creditTitle">
+    <div class="dialogHeader"><h2 id="creditTitle">关于江安漫游</h2><button class="unfilled" data-close aria-label="关闭数据说明"><i data-icon="X"></i></button></div>
+    <div class="dialogBody credits">
+      <p>四川大学江安校区非官方三维导览。校内 143 个建筑体量按公开地图、学校资料和影像重建，部分轮廓、楼高、入口和地形为估算。仅展示室外空间，不用于实地导航或工程测量。</p>
+      <h3>地图与建筑</h3>
+      <p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>、<a href="https://overturemaps.org/">Overture Maps</a>。派生数据库按 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 提供。建筑数据还包括 <a href="https://doi.org/10.5281/zenodo.8174931">Qian Shi 等，2023</a>，使用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，经过裁切和简化。</p>
+      <p>© DLR/EOC，<a href="https://geoservice.dlr.de/web/datasets/wsf_3d">WSF® 3D v02 Building Height</a>，CC BY 4.0。格网裁切用于周边估高。Contains modified Copernicus Sentinel data 2026.</p>
+      <h3>外观与素材</h3>
+      <p>校方地图、校园风景照片和全景仅用于目视核对。模型及树木图集独立制作。近景材质取自 OSM2World 默认样式的 CC0 素材。</p>
+      <p><a href="./licenses/three.txt">Three.js</a>　<a href="./licenses/earcut.txt">Earcut</a>　<a href="./licenses/lucide.txt">Lucide</a>　<a href="./licenses/font.txt">Noto Serif CJK</a></p>
+      <div><a href="https://github.com/Lyl101010/SCU-Jiangan-3D">项目仓库</a><a href="https://github.com/Lyl101010/SCU-Jiangan-3D/blob/main/DATA_SOURCES.md">核验与署名</a><a href="https://github.com/Lyl101010/SCU-Jiangan-3D/tree/main/data/geo">地理数据</a></div>
+    </div>
+  </dialog>
+  <section id="loader" aria-live="polite">
+    <div class="loadingCard">
+      <img src="./gate.svg" alt="" width="59" height="59"/>
+      <div class="loadingTitle">江安漫游</div>
+      <div class="caption">四川大学 · 江安校区</div>
+      <div id="loadingTrack"><span></span></div>
+      <div id="loadingStatus"><span id="stage">正在打开校园</span><b id="percent">0%</b></div>
+      <div id="recovery" hidden><button id="retry" class="primary">重新加载</button><button id="flat" class="secondary">查看二维地图</button></div>
+    </div>
+    <noscript>请开启浏览器的 JavaScript 以浏览校园。</noscript>
+  </section>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

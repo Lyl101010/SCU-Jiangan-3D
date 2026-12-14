@@ -3,6 +3,7 @@ import { inside } from '../core/geometry'
 import { bridgeBlocked, bridgeHeight, gateBlocked, bridgeFrame } from '../model/axial'
 import { frame } from '../model/api'
 import { librarySteps } from '../model/library'
+import { marketBarriers } from '../model/market'
 import { courtBarriers } from '../model/courts'
 import { hill } from '../world/planting'
 
@@ -78,6 +79,7 @@ export class Ground {
       const shape=b.kind==='qiming'?[b.plan[0].filter(([x,z])=>Math.hypot(x+187.03,z-259.26)>.1&&Math.hypot(x+206.59,z-274.12)>.1)]:b.plan
       insert(shape,'building')
     }
+    for(const shape of marketBarriers(data.buildings))insert(shape,'building')
     for(const shape of courtBarriers(data))insert(shape,'building')
     for(const a of data.areas){
       if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue

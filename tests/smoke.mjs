@@ -1,0 +1,99 @@
+import { strict as assert } from 'node:assert'
+import {open,entry} from './browser.mjs'
+const [kind='desktop',key=kind]=process.argv.slice(2)
+const phone=kind==='mobile',two=kind==='flat',touch=phone||kind==='landscape'
+const {browser,page,errors}=await open(phone?{width:390,height:844,mobile:true}:touch?{width:844,height:390,mobile:true}:{width:1136,height:720})
+const snap=name=>page.screenshot({path:'artifacts/'+key+'-'+name+'.png',timeout:60000})
+const metrics=()=>page.evaluate(()=>window.__metrics?.())
+const wait=predicate=>page.waitForFunction(predicate,null,{timeout:60000})
+const button=async id=>{
+  if(touch)await page.tap('#'+id,{timeout:25000})
+  else await page.click('#'+id,{timeout:25000})
+}
+const delay=ms=>page.waitForTimeout(ms)
+const settle=async()=>{
+  await wait(()=>!window.__metrics().flight&&!window.__metrics().loading&&window.__metrics().scale===1)
+  await page.evaluate(()=>new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res(true)))))
+}
+const logged=async label=>{const m=await metrics();console.log(label,m?.mode,m?.weather,m?.quality,m?.camera?.map(v=>+v.toFixed(2)),m?.frames)}
+const moved=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
+try{
+  page.setDefaultTimeout(30000)
+  await page.goto(entry+(two?'?flat=1':phone?'':'?quality=low'),{waitUntil:'domcontentloaded',timeout:65000})
+  await page.waitForSelector('body[data-ready='+(two?'fallback':'campus')+']',{timeout:65000})
+  if(!two)await settle()
+  await page.waitForSelector('#loader',{state:'hidden'})
+  await snap('home')
+  if(!two)await logged('ready')
+  await button('magnify')
+  await page.fill('#query','一教')
+  await wait(()=>document.querySelector('#match-0')?.textContent.includes('启明楼A座'))
+  await snap('results')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('#info')
+  assert.equal(await page.textContent('#placeTitle'),'启明楼A座')
+  if(two){
+    await snap('entry');await button('closeInfo');await button('reset')
+    await button('plus');await button('minus');await button('about')
+    await page.waitForSelector('#credits[open]')
+  }else{
+    await settle();await snap('entry');await logged('search')
+    await button('walkHere')
+    await wait(()=>window.__metrics().mode==='walk')
+    const a=await metrics()
+    if(touch){
+      const session=await page.context().newCDPSession(page)
+      const box=await page.locator('#stick').boundingBox()
+      assert.ok(box)
+      const drag=async(x,y,dx,dy,ms)=>{
+        const touch=async(type,tx,ty)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{id:0,x:tx,y:ty}]})
+        await touch('touchStart',x,y)
+        await touch('touchMove',x+dx,y+dy)
+        await delay(ms);await touch('touchEnd',0,0)
+      }
+      await drag(box.x+box.width/2,box.y+box.height/2,4,-38,1300)
+      await delay(280)
+      const b=await metrics()
+      assert.ok(moved(a.camera,b.camera)>.09,'touch movement')
+      await drag(280,213,-100,17,520)
+      await delay(380)
+      assert.ok(Math.abs((await metrics()).heading-b.heading)>.04,'touch look')
+    }else{
+      await page.keyboard.down('w');await delay(1250);await page.keyboard.up('w');await delay(320)
+      assert.ok(moved(a.camera,(await metrics()).camera)>.09,'walking')
+      await page.mouse.move(578,421);await page.mouse.down();await page.mouse.move(698,405,{steps:4});await page.mouse.up()
+      await delay(230)
+      assert.ok(Math.abs((await metrics()).heading-a.heading)>.06,'drag look')
+    }
+    await snap('walk');await logged('walk')
+    await button('aerial');await settle()
+    await button('weather');await page.locator('[data-sky=night]').click()
+    assert.equal((await metrics()).weather,'night');await settle();await snap('night')
+    await button('settings');await button('names')
+    assert.equal((await metrics()).labels,false)
+    await button('names')
+    await page.locator('[data-quality=low]').click()
+    await snap('settings')
+    await button('settings')
+    await button('mini')
+    await page.waitForSelector('#atlas[open]')
+    await snap('atlas')
+    await button('bigView');await settle();await logged('map')
+    await button('tour');await wait(()=>window.__metrics().mode==='tour')
+    await button('pause');await wait(()=>window.__metrics().paused)
+    await button('next');await wait(()=>window.__metrics().step===1)
+    await button('prev');await wait(()=>window.__metrics().step===0)
+    await snap('tour')
+    await button('exitTour');await wait(()=>window.__metrics().mode==='aerial')
+    await button('reset');await settle()
+    await page.reload({waitUntil:'domcontentloaded',timeout:65000})
+    await page.waitForSelector('body[data-ready=campus]',{timeout:65000})
+    await logged('reload')
+  }
+  assert.deepEqual(errors,[])
+  console.log('PASS',kind,entry)
+}catch(err){
+  console.error('STATE',await metrics().catch(()=>null),errors)
+  await snap('failure').catch(()=>{})
+  throw err
+}finally{await browser.close()}
