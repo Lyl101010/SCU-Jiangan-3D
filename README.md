@@ -1,4 +1,7 @@
-# 江安漫游 · 四川大学三维校园
+# SCU-Jiangan-3D
+An interactive 3D digital twin of Sichuan University's Jiang'an Campus, featuring real-world geographic data, realistic rendering, and immersive campus exploration.
+
+## 江安漫游 · 四川大学三维校园
 
 基于 OpenStreetMap 和校方公开资料的非官方三维校园导览。工程使用 Three.js、TypeScript、Vite 和静态资源，无需应用服务器，访问者只需浏览器。
 

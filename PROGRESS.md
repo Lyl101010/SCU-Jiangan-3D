@@ -17,3 +17,8 @@
 - 在生产包上用 Playwright 运行 Chromium，测试拦截静态文件按项目子路径返回。1380 × 850 截图已复核，初次阴影条纹经分离地表接收与建筑投射修正。内置 Sites 预览转发器两次等待超时，此次测试只验证构建产物，不代表线上发布。
 - 运行 npm run build、node tests/inspect.mjs '?white=1' white 1380 850 可复核。scripts/prepare.py 使用 Shapely 生成 public/data/layout.json。
 - 即将进入耗时的环境与建筑精细化阶段。保留可调试的白模，继续补全东南区、湖面、植被和道路环境。
+
+## 2026-12-14 · 接入指定的 GitHub 仓库
+
+- 用户已提供 https://github.com/Lyl101010/SCU-Jiangan-3D 。读到现有公开 main 分支、初始提交 22f7a87 和已配置的 Pages 工作流模式。保留初始 README 和提交历史，将调查与白模一起合入，无需修改可见性。
+- 先同步白模基线，下一阶段合入建筑模型、分区植被与实景核对后的修正。Pages 地址需要在工作流完成后实测。
