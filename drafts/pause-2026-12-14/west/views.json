@@ -1,0 +1,107 @@
+{
+  "westEightGate": {
+    "eye": [
+      -763.74,
+      1.72,
+      532.77
+    ],
+    "aim": [
+      -758.33,
+      1.91,
+      531.32
+    ],
+    "fov": 59,
+    "belowRoof": [],
+    "nearCanopy": []
+  },
+  "westTenGate": {
+    "eye": [
+      -882.29,
+      1.73,
+      388.42
+    ],
+    "aim": [
+      -952.65,
+      4.6,
+      401.35
+    ],
+    "fov": 47,
+    "belowRoof": [],
+    "nearCanopy": []
+  },
+  "westTenInside": {
+    "eye": [
+      -917.8,
+      2.32,
+      407.19
+    ],
+    "aim": [
+      -950.86,
+      9.3,
+      409.36
+    ],
+    "fov": 46,
+    "belowRoof": [],
+    "nearCanopy": []
+  },
+  "westBlue": {
+    "eye": [
+      -599.55,
+      64,
+      687.43
+    ],
+    "aim": [
+      -681.97,
+      12.5,
+      617.28
+    ],
+    "fov": 49,
+    "belowRoof": [],
+    "nearCanopy": []
+  },
+  "westCourts": {
+    "eye": [
+      -716.22,
+      73,
+      322.82
+    ],
+    "aim": [
+      -863.64,
+      9,
+      256.52
+    ],
+    "fov": 50,
+    "belowRoof": [],
+    "nearCanopy": []
+  },
+  "westRed": {
+    "eye": [
+      -881.1,
+      111,
+      252.63
+    ],
+    "aim": [
+      -972.94,
+      11,
+      124.02
+    ],
+    "fov": 55,
+    "belowRoof": [],
+    "nearCanopy": []
+  },
+  "westTwentyTwo": {
+    "eye": [
+      -849.47,
+      69,
+      90.15
+    ],
+    "aim": [
+      -938.94,
+      8,
+      51.65
+    ],
+    "fov": 51,
+    "belowRoof": [],
+    "nearCanopy": []
+  }
+}
