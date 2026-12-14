@@ -1,5 +1,5 @@
 import type { Campus } from './core/types'
-import { loadData } from './core/assets'
+import { loadData, warmBase } from './core/resources'
 
 const get=(id:string)=>document.getElementById(id)!
 const params=new URLSearchParams(location.search)
@@ -51,8 +51,10 @@ async function start(){
     try{flat=!canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})}
     catch{flat=true}
   }
+  const layout=loadData<Campus>('layout.json')
   const code=flat?import('./core/fallback'):params.has('white')?import('./core/white'):import('./core/start')
-  const [data,module]=await Promise.all([loadData<Campus>('layout.json').then(data=>{
+  if(!flat&&!params.has('white'))warmBase()
+  const [data,module]=await Promise.all([layout.then(data=>{
     progress(25,'读取楼宇与道路')
     return data
   }),code])

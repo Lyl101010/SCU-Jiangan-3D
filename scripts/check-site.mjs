@@ -1,4 +1,4 @@
-/** Compare a release to its real public deployment, without cache-busting.
+/** Compare a release to its real public deployment, using the same URLs as the app.
  * Run after GitHub Actions has completed, on the exact build being tested.
  * Requires Node 22.12+. Node 24 can use the cloud's --use-env-proxy flag. */
 import {readdir,readFile,stat} from 'node:fs/promises'
@@ -17,6 +17,10 @@ const summary=[],failures=[]
 const check=async file=>{
   const url=new URL(file==='index.html'?'':file,root)
   const expected=await readFile(join('dist',file))
+  // Apply the same content-based key the application uses on Pages. A
+  // bare URL remains useful for checking direct links to the source data.
+  if(!process.argv.includes('--bare')&&/^(?:data|materials)\//.test(file))
+    url.searchParams.set('v',digest(expected).slice(0,12))
   const response=await fetch(url,{signal:AbortSignal.timeout(30000),redirect:'error'})
   assert.equal(response.status,200,file+' HTTP '+response.status)
   const type=response.headers.get('Content-Type')||''
@@ -27,7 +31,7 @@ const check=async file=>{
   const actual=Buffer.from(await response.arrayBuffer())
   const hash=digest(actual)
   assert.equal(hash,digest(expected),file+' differs from this release')
-  summary.push({file,bytes:actual.length,sha256:hash,mime:type})
+  summary.push({file,query:url.search,bytes:actual.length,sha256:hash,mime:type})
 }
 
 const queue=files.slice().sort()

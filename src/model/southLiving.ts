@@ -142,7 +142,7 @@ function pair(m:Model,f:Front,x:number,w:number,bottom:number,rise:number,seed:n
 }
 
 // A folded cream fascia casts a real shadow onto the windows. The
-// near mesh closes its underside and top edge without overlapping slabs.
+// near mesh adds the top edge and the narrow drip moulding.
 function belt(f:Front,y:number,left:number,right:number,detail:boolean,depth=.293,h=.56){
   const {panel,slab}=f,x=(left+right)/2,w=right-left
   panel(x,y-h/2,depth,w,h,cream,'plaster')
@@ -228,7 +228,11 @@ function residential(m:Model,b:Building,detail:boolean){
     belt(f,H-.28,l,r,detail,.31,1.03)
     if(detail){
       for(const side of sides)box(side*(r-.068),H*.5,.108,.121,H-.42,.245,0xadac9f)
-      if(w>32)box((Math.floor(count/2)-count/2)*unit,H*.5,.183,.136,H-.64,.179,0xcbc6b8)
+      if(w>32){
+        // Stop the vertical trim at the canopy above the entrance.
+        const bottom=entrance?3.02:.32,top=H-.32
+        box((Math.floor(count/2)-count/2)*unit,(bottom+top)/2,.183,.136,top-bottom,.179,0xcbc6b8)
+      }
     }
   }
   // Short, stepped roof upstands over the circulation cores. Their heights

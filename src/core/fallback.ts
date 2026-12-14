@@ -13,6 +13,7 @@ export function fallback(canvas:HTMLCanvasElement,data:Campus){
   const draw=()=>plan.draw(null,0,places,selected)
   const choose=(p:Place|null,center=false)=>{
     selected=p
+    document.body.dataset.place=p?.id||''
     if(p&&center){plan.center=p.point.slice() as Point;plan.zoom=innerWidth<640?7:4}
     info(p);draw()
   }

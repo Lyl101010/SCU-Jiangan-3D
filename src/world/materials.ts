@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { seeded } from '../core/geometry'
+import { resource } from '../core/resources'
 import type { Surface } from '../model/api'
 
 export interface Conditions {
@@ -128,12 +129,11 @@ export class Materials {
   async detail(changed:()=>void) {
     if(this.preparing)return
     this.preparing=true
-    const base=new URL('materials/',new URL(import.meta.env.BASE_URL,document.baseURI))
     const loader=new T.TextureLoader()
     const all=[...new Set(Object.values(relief).map(entry=>entry[0]))]
     await Promise.allSettled([...all,'Grass-2048'].map(async file=>{
       const grass=file==='Grass-2048'
-      const map=await loader.loadAsync(new URL(file+(grass?'':'_Normal')+'.webp',base).href)
+      const map=await loader.loadAsync(resource('materials/'+file+(grass?'':'_Normal')+'.webp'))
       map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
       if(grass){
         const ctx=document.createElement('canvas')

@@ -16,7 +16,7 @@ const checkError=async pattern=>{
   assert.ok(await page.isVisible('#flat'))
 }
 const missing=route=>route.fulfill({status:404,body:'Simulated missing resource'})
-const failure='**/data/earth.json'
+const failure=/\/data\/earth\.json(?:\?.*)?$/
 page.setDefaultTimeout(60000)
 const at='?quality=low&place=w599647565'
 try{
@@ -40,7 +40,7 @@ try{
   assert.ok(errors.some(e=>e.includes('earth.json')&&e.includes('404')))
   await page.unroute(failure,missing)
   errors.length=0
-  const optional='**/data/tiles/*.json'
+  const optional=/\/data\/tiles\/[^/?]+\.json(?:\?.*)?$/
   await page.route(optional,missing)
   await page.click('#retry')
   await ready()
