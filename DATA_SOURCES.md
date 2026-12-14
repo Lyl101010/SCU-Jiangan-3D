@@ -81,3 +81,13 @@
 - [多学科交叉研究创新大楼](docs/RESEARCH.md)综合校方[入口实景](https://ccs.scu.edu.cn/info/1012/2276.htm)和[楼层记录](https://ccs.scu.edu.cn/info/1012/1974.htm)。资料可确认主楼至少十层，46.2 米按模型估算，西翼高度和两楼之间的架空通廊由公开图像推断。
 - [多学科交叉融合平台及艺术教育中心](docs/ARTS_CENTER.md)把 56 米的高体和约 17 米的低翼分开建模。保留了缺少外观证据的部位和判断依据。中央高体的层数、两翼的连通形式和玻璃窗格都没有精确测量。
 - [南区下沉广场](docs/SOUTH_LIVING.md)的树池、木条座椅和下层花池是参照江安校内其它广场设计的景观。入口方向和地下店面不代表真实商户信息。
+
+### 暂停时另存的候选资料
+
+以下调查在用户暂停前已完成或部分完成。详见[阶段草稿索引](https://github.com/Lyl101010/SCU-Jiangan-3D/tree/79beee7ab4a4ef7f6096cfeb2e2d584a9783b15f/drafts/pause-2026-12-14)。尚未计入正式版的 61 个专项建筑面。
+
+- [建环学院公开介绍](https://acem.scu.edu.cn/info/1074/8805.htm)、[修缮报道](https://acem.scu.edu.cn/info/1004/10488.htm)与校方图示支持重新判断土木结构和基础力学实验楼的高低与朝向。三面代码初稿尚未接入。面积和排窗不能独立确定屋脊和层数。
+- [快递服务中心照片](https://hqbzb.scu.edu.cn/info/1178/10967.htm)、[驿站报道](https://hqbzb.scu.edu.cn/info/1178/10829.htm)用于辨认立面。收发室、迎宾楼和西园三处屋面依据校图、OSM 与已有 Sentinel-2 资料推断。无近景资料的部分待核。
+- [新能源与低碳技术研究院](https://inelt.scu.edu.cn/yjyjs/yjyjs.htm)、[院方入口照片](https://inelt.scu.edu.cn/info/1013/2040.htm)及[学校建设通报](https://www.scu.edu.cn/info/1207/17707.htm)是主楼外观依据。扩建候选与西北部分楼号仍不确定。校方图示文字与地图的纳米楼分栋有冲突，尚未改名。
+- [西园宿舍资料](https://hqbzb.scu.edu.cn/info/1025/3070.htm)、[八舍](https://hqbzb.scu.edu.cn/info/1020/8757.htm)、[十舍](https://hqbzb.scu.edu.cn/info/1020/7179.htm)及校方位置图用于记录 19 组、39 面候选方向。分组和拟入口保存在暂停分支。真实位置和颜色仍需核对。
+- [截图](docs/SCREENSHOTS.md)全部为本项目自行渲染，保留画面归属和地图署名。草稿只保留判断记录、必要坐标与代码，校方实景、受限影像、原始下载和登录信息均未上传。

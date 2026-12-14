@@ -3,6 +3,10 @@ An interactive 3D digital twin of Sichuan University's Jiang'an Campus, featurin
 
 ## 江安漫游 · 四川大学三维校园
 
+[打开在线校园](https://lyl101010.github.io/SCU-Jiangan-3D/) · [阶段截图](docs/SCREENSHOTS.md) · [版本与暂停记录](docs/PAUSE.md)
+
+本阶段开发已暂停。已发布的站点可独立访问，未验收的改动保存在单独分支。
+
 基于 OpenStreetMap 和校方公开资料的非官方三维校园导览。工程使用 Three.js、TypeScript、Vite 和静态资源，无需应用服务器，访问者只需浏览器。
 
 开发与托管方使用 Node 22.12 或更高版本，在云端运行 `npm ci` 和 `npm run build`，构建产物位于 `dist`。资源均用相对路径以兼容 GitHub Pages 项目目录。校区资料和估算见 [DATA_SOURCES.md](DATA_SOURCES.md)，阶段状态见 [PROGRESS.md](PROGRESS.md)。

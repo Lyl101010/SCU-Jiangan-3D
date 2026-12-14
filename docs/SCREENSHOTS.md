@@ -1,0 +1,67 @@
+# 江安漫游 · 阶段截图
+
+[打开正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) · [已完成范围与限制](PAUSE.md)
+
+这些图片均取自暂停前的云端 Chromium 实际渲染，原图 1024 × 668。点击图片查看 PNG。版本按截图产生时的场景区分。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。完整署名和估算见[资料记录](../DATA_SOURCES.md)。
+
+## 线上版本 71eaf8d 的独立生产构建
+
+### 明远湖、图书馆和长桥
+
+[![明远湖、图书馆和长桥](screenshots/v11-home.png)](screenshots/v11-home.png)
+
+### 东门牌坊及文襄楼一侧的树列
+
+[![东门牌坊及文襄楼一侧的树列](screenshots/v11-gate.png)](screenshots/v11-gate.png)
+
+### 艺术教育中心主楼与低翼
+
+[![艺术教育中心主楼与低翼](screenshots/v11-artsCampus.png)](screenshots/v11-artsCampus.png)
+
+### 西北科研楼、低翼与玻璃连廊
+
+[![西北科研楼、低翼与玻璃连廊](screenshots/v11-research.png)](screenshots/v11-research.png)
+
+### 从下沉广场底部看座椅和栏杆
+
+[![从下沉广场底部看座椅和栏杆](screenshots/v11-lowerBench.png)](screenshots/v11-lowerBench.png)
+
+## 第十一轮整合检查
+
+这些图在同一轮的收尾改动之前截取。
+
+### 东园一至三舍
+
+[![东园一至三舍](screenshots/v11a-eastLow.png)](screenshots/v11a-eastLow.png)
+
+### 食堂前的广场、树池与台阶
+
+[![食堂前的广场、树池与台阶](screenshots/v11a-southTerrace.png)](screenshots/v11a-southTerrace.png)
+
+### 工程训练中心和实验车间组团
+
+[![工程训练中心和实验车间组团](screenshots/v11a-workshopYard.png)](screenshots/v11a-workshopYard.png)
+
+### 匹兹堡学院南北两楼
+
+[![匹兹堡学院南北两楼](screenshots/v11a-pittAerial.png)](screenshots/v11a-pittAerial.png)
+
+## 较早轮次的地标留档
+
+下列画面可用于追溯变化。较早全景未包含最新一批修订。
+
+### 文襄楼与景观水道
+
+[![文襄楼与景观水道](screenshots/v10-wen.png)](screenshots/v10-wen.png)
+
+### 江安图书馆近景
+
+[![江安图书馆近景](screenshots/v9-library.png)](screenshots/v9-library.png)
+
+### 夜间长桥
+
+[![夜间长桥](screenshots/v9-bridge-night.png)](screenshots/v9-bridge-night.png)
+
+### 较早版本全校鸟瞰
+
+[![较早版本全校鸟瞰](screenshots/v6-overview.png)](screenshots/v6-overview.png)
