@@ -1,0 +1,84 @@
+{
+  "attribution": "Contains modified Copernicus Sentinel data 2026.",
+  "terms": "https://dataspace.copernicus.eu/terms-and-conditions",
+  "input": {
+    "projection": "EPSG:32648",
+    "west": 402420,
+    "north": 3382340,
+    "widthMetres": 3160,
+    "heightMetres": 2160,
+    "collection": "sentinel-2-l2a",
+    "validSCL": [
+      4,
+      5,
+      6
+    ],
+    "value": "Temporal median of (B08 - B04) / (B08 + B04) for valid samples. BOA offset already applied in these COGs.",
+    "sha256Encoding": "row major, little-endian uint16 for B04 and B08, uint8 for SCL"
+  },
+  "output": {
+    "name": "weights.png",
+    "width": 308,
+    "height": 206,
+    "west": -1540,
+    "north": -1030,
+    "step": 10,
+    "local": {
+      "lon0": 103.999,
+      "lat0": 30.56,
+      "xk": 95939.95287970293,
+      "zk": 110861.9336177984,
+      "x": "east",
+      "z": "south"
+    },
+    "value": "Bilinear sample at pixel centre, NDVI clipped to [0.15,0.85], mapped to [0,255]. Visual guide only.",
+    "sha256Pixels": "933b54a02f071bf9127628a7361750fca33df84f679e5d47e0e1370b10e0a462"
+  },
+  "scenes": [
+    {
+      "id": "S2B_48RVU_20260905_0_L2A",
+      "date": "2026-09-05T03:59:41.304000Z",
+      "stac": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_48RVU_20260905_0_L2A",
+      "path": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/R/VU/2026/9/S2B_48RVU_20260905_0_L2A/",
+      "earthsearch:boa_offset_applied": true,
+      "stacBandScale": 0.0001,
+      "stacBandOffset": -0.1,
+      "redTCICorrelation": 0.999981,
+      "sha256": {
+        "B04": "c6c74285e9889d7c55076dbaaa250c73a402bf3abca7fefb3d64ed0a3bb226a7",
+        "B08": "173e89504fa5b744e81deb0087c12ee0710b08944b7ed6b5ff2e41fa55c7830c",
+        "SCL": "def73031b2740d217b139a68a9888182e9e6ecec27e51c3314c158d4e1fa5bc3"
+      }
+    },
+    {
+      "id": "S2C_48RVU_20261020_0_L2A",
+      "date": "2026-10-20T03:59:44.189000Z",
+      "stac": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2C_48RVU_20261020_0_L2A",
+      "path": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/R/VU/2026/10/S2C_48RVU_20261020_0_L2A/",
+      "earthsearch:boa_offset_applied": true,
+      "stacBandScale": 0.0001,
+      "stacBandOffset": -0.1,
+      "redTCICorrelation": 0.99998,
+      "sha256": {
+        "B04": "afd208aef0b3ae1097e7c5ba43b6e36fec6d681bf8700740acab0633bef29dbe",
+        "B08": "ff00adff5b5b0f9044470454ea006898ff61bc341fed5c69b8c59219432186b1",
+        "SCL": "a73ed1c02fd08d39a3c826aadd46efaa11ba805ddeb88b25b779089b556845f3"
+      }
+    },
+    {
+      "id": "S2A_48RUU_20261121_1_L2A",
+      "date": "2026-11-21T03:59:55.031000Z",
+      "stac": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_48RUU_20261121_1_L2A",
+      "path": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/R/UU/2026/11/S2A_48RUU_20261121_1_L2A/",
+      "earthsearch:boa_offset_applied": true,
+      "stacBandScale": 0.0001,
+      "stacBandOffset": -0.1,
+      "redTCICorrelation": 0.999393,
+      "sha256": {
+        "B04": "f3e19ba7eee0e064ab36cdf15b347c5e7a61b6e646cacde40faa6e9f8ec6996f",
+        "B08": "da273aa4afdcb4d00878f7722ce7aa0e6e72db4fbb4fac7cf4bec8dcd8ff8469",
+        "SCL": "a25e2e1dca64a7d5b35a06d2c6b681320595e22fa79cbd1c3187ac67195477c3"
+      }
+    }
+  ]
+}

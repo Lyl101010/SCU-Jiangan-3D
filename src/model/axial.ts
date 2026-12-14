@@ -35,10 +35,19 @@ const inner = 3.2
 const outer = 13.8
 const links = [-376, -288.35, -201.9, -148.65, -118.45, -78.05, -39.2]
 const halfLink = 3
+// The short northbound footpath meets the bridge on the dry causeway.
+const lakeGate = [-290.8, -287]
+const flowerBeds = [-59, -45, -31, -16, 0, 16, 31]
+const treeBeds = [-57, -45, -34, -22, -11, 11, 22, 34]
+const shoreRuns = [[-34.95, -13.78], [13.78, 27.14]]
+const bedU = 10.94, bedWidth = 6.3, treeU = 17.65, shoreU = -0.14
+const rampWidth = 14.13, rampLength = 2.4, rampY = 0.096
 
 /** The central gaps have no floor. The caller still tests bridgeBlocked for rail clearance. */
 export function bridgeHeight(x: number, z: number): number | undefined {
   const [u, v] = bridgeFrame.local([x, z])
+  if (u >= start - rampLength && u < start && Math.abs(v) <= rampWidth)
+    return deckY + (u - start) * (deckY - rampY) / rampLength
   if (u < start || u > 0 || Math.abs(v) > outer) return undefined
   return Math.abs(v) >= inner || links.some(c => Math.abs(c - u) <= halfLink) ? deckY : undefined
 }
@@ -47,7 +56,12 @@ export function bridgeHeight(x: number, z: number): number | undefined {
 export function bridgeBlocked(x: number, z: number): boolean {
   const [u, v] = bridgeFrame.local([x, z])
   const a = Math.abs(v)
+  if (Math.abs(u - bedU) <= bedWidth / 2 + 0.31 &&
+      flowerBeds.some(c => Math.abs(v - c) <= bedWidth / 2 + 0.31)) return true
+  if (Math.abs(u - shoreU) < 0.53 &&
+      shoreRuns.some(([lo, hi]) => v >= lo - 0.32 && v <= hi + 0.32)) return true
   if (u < start || u > 0.3 || a > outer + 0.25) return false
+  if (v < 0 && u > lakeGate[0] + 0.29 && u < lakeGate[1] - 0.29 && a >= outer - 0.78) return false
   if (a >= outer - 0.78) return u <= 0
   return a <= inner + 0.43 && !links.some(c => Math.abs(c - u) < halfLink - 0.43)
 }
@@ -226,12 +240,100 @@ export function eastGate(m: Model, detail: boolean) {
   }
 }
 
+/** The west approach runs from Mingyuan Avenue to the bridge. Its end is
+ * oblique to the shore, with a short slope meeting the raised deck. */
+function westApproach(m: Model, detail: boolean) {
+  const { p } = bridgeFrame
+  const end = start - rampLength
+  const atRoad = (v: number) => -412.36 + v * 0.205
+  const width = rampWidth
+  const band = (a: number, b: number, y: number, color: number) => {
+    m.quad(p(atRoad(a),y,a), p(atRoad(b),y,b), p(end,y,b), p(end,y,a), color, 'paving')
+  }
+  band(-width, -inner, rampY, 0xcfc9bf)
+  band(-inner, inner, rampY, 0xbfa99b)
+  band(inner, width, rampY, 0xcfc9bf)
+  m.quad(p(end,rampY,-width), p(end,rampY,width),
+    p(start,deckY,width), p(start,deckY,-width), 0xd6d1c8, 'paving')
+  // Pale granite lines carry the two deck edges across the old road marking.
+  for (const sign of [-1, 1]) {
+    for (const v of [inner, 13.66]) band(v * sign - 0.16, v * sign + 0.16, rampY + 0.008, 0xeee7da)
+    if (!detail) continue
+    for (let i = 0; i < 8; i++) {
+      const u = end - 1.56 - i * 3.21
+      for (const offset of [5.29, 8.5, 11.71]) {
+        const v = sign * offset, y = rampY + 0.011, half = 1.24
+        m.quad(p(u-half,y,v-half), p(u-half,y,v+half), p(u+half,y,v+half), p(u+half,y,v-half),
+          i % 3 ? 0xc7c8c2 : 0xc0c0b7, 'mosaic')
+      }
+    }
+  }
+}
+
+/** Forecourt beside the library. Tree pits are flush with the paving. The
+ * separate row of high square beds has matching footprints in bridgeBlocked. */
+function eastForecourt(m: Model, detail: boolean) {
+  const box = builder(m, bridgeFrame, bridgeYaw)
+  const { p, q } = bridgeFrame
+  // Stone strip under the beds, including the return towards Qiming A.
+  box(10.92, 0.056, -13.18, 8.73, 0.087, 100.66, 0x94867a, 'paving')
+  for (const v of flowerBeds) {
+    const u = bedU
+    box(u, 0.26, v, bedWidth, 0.435, bedWidth, 0x907663)
+    box(u, 0.49, v, bedWidth - 0.32, 0.098, bedWidth - 0.32, 0x73513d, 'plaster')
+    // Opposing triangular beds separated by a narrow diagonal stone joint.
+    const a = 2.84
+    for (const side of [-1, 1]) {
+      const corner = a * side
+      m.prism([[q(u - corner, v + corner), q(u + corner - side * 0.17, v + corner),
+        q(u - corner, v - corner + side * 0.17)]], 0.52, side > 0 ? 0.265 : 0.208,
+        side > 0 ? 0x6d802e : 0x766240, 'plaster')
+      if (!detail) continue
+      box(u + side * 3.039, 0.49, v, 0.222, 0.148, bedWidth, 0xb29980)
+      box(u, 0.49, v + side * 3.039, 5.86, 0.148, 0.222, 0xb29980)
+    }
+    if (detail) {
+      m.beam(p(u-a,0.666,v-a),p(u+a,0.666,v+a),0.156,0.274,0xa18a72,'stone')
+      // The slender lamps stand above low, clipped planting.
+      m.cylinder(p(u,0.817,v),0.292,0.394,0x7a7065,'metal',0.211,8)
+      m.cylinder(p(u,1.952,v),0.138,2.31,0x626466,'metal',0.101,8)
+      m.cylinder(p(u,3.171,v),0.132,0.251,0x45474a,'metal',0.298,8)
+      m.cylinder(p(u,3.375,v),0.26,0.211,0xffe7b2,'lit',0.283,8)
+      m.cylinder(p(u,3.521,v),0.337,0.159,0x55595a,'metal',0.054,8)
+    } else {
+      box(u,1.938,v,0.222,2.526,0.222,0x666760,'metal')
+      box(u,3.34,v,0.522,0.311,0.522,0xf9d8a8,'lit')
+    }
+  }
+  for (const v of treeBeds) {
+    // The trunks themselves are part of the shared tree layer.
+    if (!detail) continue
+    m.cylinder(p(treeU,0.088,v),1.068,0.081,0xc8b397,'stone',1.063,16)
+    m.cylinder(p(treeU,0.128,v),0.927,0.035,0x6d6145,'plaster',0.924,16)
+  }
+  // The masonry railing follows the short straight stretch of the east bank.
+  for (const [lo, hi] of shoreRuns) {
+    const length = hi - lo, n = Math.round(length / (detail ? 2.97 : 6.03))
+    box(shoreU, 0.12, (lo+hi)/2, 0.417, 0.193, length, 0xab9a86)
+    for (const y of detail ? [0.389,0.591,0.801,1.014] : [0.523,1.014]) {
+      box(shoreU, y, (lo+hi)/2, 0.062, 0.053, length, 0xafb6b4, 'metal')
+    }
+    for (let j = 0; j <= n; j++) {
+      const z = lo + 0.173 + (length - 0.346) * j / n
+      box(shoreU, 0.627, z, 0.328, 1.092, 0.338, 0x8f7863)
+      if (detail) box(shoreU, 1.185, z, 0.393, 0.111, 0.403, 0xa08a78)
+    }
+  }
+}
+
 /** Two distinct bridge decks. Each opening is bounded by four separate rail spans. */
 export function longBridge(m: Model, detail: boolean) {
   const box = builder(m, bridgeFrame, bridgeYaw)
   const { p } = bridgeFrame
   const railColor = 0xdce2e0, postColor = 0xb8c4c5
   const midpoint = (outer + inner) / 2
+  westApproach(m, detail)
+  eastForecourt(m, detail)
 
   // Stitch posts to the segment ends. At low LOD only the coping and handrail
   // remain continuous. Never span a walkable connection with a handrail.
@@ -262,10 +364,30 @@ export function longBridge(m: Model, detail: boolean) {
     const segments = Math.max(1, Math.round(length / (detail ? 2.48 : 26)))
     for (let i = 0; i <= segments; i++) {
       const t = from + (0.08 + (length - 0.16) * i / segments)
-      bar(t, 0.71, detail ? 0.086 : 0.14, 1.094, 0.162, postColor)
-      if (detail && (across || Math.abs(offset) > 10 || i % 2 === 0 || i === segments)) {
-        bar(t, 1.26, 0.102, 0.147, 0.175, 0xa1acae)
+      if (!detail) {
+        bar(t, 0.71, 0.14, 1.094, 0.162, postColor)
+        continue
       }
+      // Two thin, curved plates cradle the rail. The four round bars remain
+      // visible in the narrow gap between them, as in the close side views.
+      const point = (along: number, h: number, r: number) => across
+        ? p(offset - r, deckY + h, t + along) : p(t + along, deckY + h, offset + r)
+      for (const s of [-1,1]) {
+        const a = s * 0.063, b = s * 0.039
+        for (const r of [-0.081, 0.081]) {
+          m.quad(point(a,0.168,r),point(b,0.168,r),point(b,1.196,r),point(a,1.196,r),postColor,'metal')
+        }
+        m.quad(point(a,0.168,-0.081),point(a,0.168,0.081),
+          point(a,1.196,0.081),point(a,1.196,-0.081),postColor,'metal')
+        m.quad(point(a,1.196,-0.081),point(a,1.196,0.081),
+          point(a,1.27,0.104),point(a,1.27,-0.104),postColor,'metal')
+        m.quad(point(a,1.27,-0.104),point(a,1.27,0.104),
+          point(a,1.364,0.041),point(a,1.364,-0.041),railColor,'metal')
+        m.quad(point(a,1.27,s*0.104),point(-a,1.27,s*0.104),
+          point(-a,1.364,s*0.041),point(a,1.364,s*0.041),postColor,'metal')
+      }
+      m.quad(point(-0.063,1.364,-0.041),point(-0.063,1.364,0.041),
+        point(0.063,1.364,0.041),point(0.063,1.364,-0.041),railColor,'metal')
     }
   }
 
@@ -274,7 +396,12 @@ export function longBridge(m: Model, detail: boolean) {
     const v = side * midpoint
     box(start / 2, deckY - 0.2, v, -start, 0.4, outer - inner, 0xdedbd1, 'paving')
     box(start / 2, deckY - 0.43, v, -start, 0.09, outer - inner - 0.55, 0x737d7d)
-    railing(start, 0, side * (outer - 0.13))
+    if (side < 0) {
+      railing(start, lakeGate[0], -outer + 0.13)
+      railing(lakeGate[1], 0, -outer + 0.13)
+    } else {
+      railing(start, 0, outer - 0.13)
+    }
     if (detail) {
       // The light granite bands around these square fields are the deck itself.
       const count = 118, pitch = -start / count, half = 1.241
@@ -329,24 +456,36 @@ export function longBridge(m: Model, detail: boolean) {
     }
   }
 
-  // Twin rows of silver poles. Both faces of the top lamp can catch a highlight
-  // in daylight. The underside switches to the scene's warm emissive material at night.
+  // Twin rows of slender silver poles with tilted, flared lamp housings.
+  // Face each light down and towards its own deck.
   for (const side of [-1, 1]) {
     const v = side * (outer - 0.42)
     for (let i = 0; i < 29; ++i) {
       // Approximate interval inferred from the first eight poles in the east-end photo.
       const u = -0.24 - 13.4 * i
       if (detail) {
-        m.cylinder(p(u, deckY + 2.92, v), 0.091, 5.84, railColor, 'metal', 0.055, 8)
+        m.cylinder(p(u, deckY + 2.795, v), 0.087, 5.59, railColor, 'metal', 0.054, 8)
         m.cylinder(p(u, deckY + 0.24, v), 0.147, 0.48, postColor, 'metal', 0.105, 8)
-        box(u, deckY + 5.52, v - side * 0.52, 0.08, 0.085, 1.13, railColor, 'metal')
-        box(u, deckY + 5.50, v - side * 1.06, 0.46, 0.101, 0.78, postColor, 'metal')
-        box(u, deckY + 5.416, v - side * 1.06, 0.415, 0.083, 0.68, 0xffe0aa, 'lit')
-        box(u, deckY + 4.79, v - side * 0.26, 0.063, 0.061, 0.58, postColor, 'metal')
-        box(u, deckY + 4.835, v - side * 0.49, 0.215, 0.174, 0.211, 0xf6ddaf, 'lit')
+        box(u, deckY + 5.378, v, 0.113, 0.106, 0.114, 0x545e5e, 'metal')
+        m.beam(p(u,deckY+4.238,v),p(u,deckY+4.342,v-side*0.627),0.064,0.061,postColor)
+        box(u, deckY + 4.446, v - side * 0.603, 0.058, 0.248, 0.063, 0x71797a, 'metal')
+        const casing = (i: number, front: boolean) => {
+          const h = front ? 0.149 : -0.139
+          const x = (i === 0 || i === 3 ? -1 : 1) * (front ? 0.227 : 0.148)
+          const t = (i < 2 ? -1 : 1) * (front ? 0.207 : 0.124)
+          return p(u+x, deckY+4.655+0.737*t-0.676*h, v-side*(0.692+0.676*t+0.737*h))
+        }
+        for (let k = 0; k < 4; k++) {
+          const j = (k + 1) % 4
+          m.quad(casing(k,false),casing(j,false),casing(j,true),casing(k,true),0xa2acae,'metal')
+        }
+        for (const front of [true,false]) {
+          m.quad(casing(0,front),casing(1,front),casing(2,front),casing(3,front),
+            front ? 0xffdf9e : postColor, front ? 'lit' : 'metal')
+        }
       } else {
-        box(u, deckY + 2.89, v, 0.133, 5.78, 0.133, railColor, 'metal')
-        box(u, deckY + 5.45, v - side * 0.632, 0.35, 0.151, 1.42, 0xffeac9, 'lit')
+        box(u, deckY + 2.795, v, 0.133, 5.59, 0.133, railColor, 'metal')
+        box(u, deckY + 4.5, v - side * 0.45, 0.316, 0.177, 0.98, 0xffeac9, 'lit')
       }
     }
   }

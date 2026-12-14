@@ -1,6 +1,22 @@
 import type { Vec } from './types'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
+  art:{eye:[-649,56,234],aim:[-547,7,144],fov:51},
+  artSlope:{eye:[-527.7,1.85,267],aim:[-528,4.9,228],fov:52},
+  artGallery:{eye:[-589,2,190],aim:[-562,4.3,178],fov:58},
+  artDoor:{eye:[-567,1.7,185],aim:[-541,5,179],fov:62},
+  design:{eye:[-150.91,50,-76.2],aim:[-112.26,11,-169.74],fov:47},
+  designEntry:{eye:[-149.14,5,-121.08],aim:[-116.27,9.5,-148.86],fov:45},
+  law:{eye:[197.36,97,-124.41],aim:[266.41,11,-247.53],fov:46},
+  lawEntry:{eye:[223,3,-194.15],aim:[244,10,-211],fov:54},
+  yiming:{eye:[59.05,28,385.15],aim:[118.2,10,305.71],fov:48},
+  office:{eye:[51.65,47,396.95],aim:[127.21,10,317.71],fov:45},
+  southGateWalk:{eye:[32.33,1.7,437.69],aim:[37.42,2.77,458.06],fov:58},
+  whiteWalk:{eye:[-611.65,1.82,-.17],aim:[-603.68,2.53,-46.84],fov:62},
+  youthWalk:{eye:[-553.27,2.54,288.69],aim:[-630.92,4.64,307.96],fov:53},
+  canalWalk:{eye:[257.34,2.91,-113.08],aim:[351.41,1.4,-185.97],fov:55},
+  westLane:{eye:[-824.1,7.5,630.05],aim:[-842.99,6.75,579.1],fov:43},
+  eastLane:{eye:[247.18,9.5,-499.67],aim:[220.1,11.8,-535.61],fov:54},
   home:{eye:[-18,103,271],aim:[-224,5,108],fov:52},
   mobile:{eye:[-50,228,490],aim:[-175,0,90],fov:60},
   westField:{eye:[-325,235,707],aim:[-409,0,486],fov:46},

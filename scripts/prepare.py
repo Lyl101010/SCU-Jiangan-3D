@@ -43,10 +43,11 @@ campus=geoms['w342761481']
 # Floor estimates describe the rendering, not surveyed storey counts.
 special={
     'w599647565':('library',6,35.6),'w604436540':('qiming',6,26.0),
-    'w604436541':('wing',5,20.5),'w604436542':('wing',5,20.5),'w604436543':('wing',5,20.5),
+    'w604436541':('wing',5,21.5),'w604436542':('wing',5,21.5),'w604436543':('wing',5,21.5),
     'w604461376':('tower',11,37.6),'w604461377':('college',6,25.2),
     'w604461378':('qizhi',4,20.6),'r9454823':('shuiming',5,22.4),
-    'r12537516':('design',5,21.8),'w604434193':('art',5,23.0),
+    'r12537516':('design',6,24.9),'w604434193':('art',4,16.5),
+    'w604433535':('law',5,22.5),
     'w573621755':('arena',3,19.5),'w599562724':('tennis',2,13.2),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
     'w599579626':('canteen',3,13.0),'w599573415':('clinic',3,12.5),
@@ -59,7 +60,7 @@ def building(i,g,t):
     if t.get('building')=='dormitory' or ('东园' in name and '舍' in name):
         east=g.centroid.x>0 and i not in {'w573626705','w573626727','w604433995'}
         kind='east' if east else 'west'
-        floors=int(t.get('building:levels',16 if east else 6))
+        floors=17 if i=='w923118807' else int(t.get('building:levels',16 if east else 6))
         height=round(floors*(3.08 if east else 3.2)+0.9,2)
     elif i in special: kind,floors,height=special[i]
     elif 'kind' in t:
@@ -73,7 +74,10 @@ def building(i,g,t):
     category= ('生活服务' if kind in ['west','east','canteen','clinic','shop','dorm'] or name in ['收发室','菜鸟驿站'] else
                '图书文博' if kind in ['library','art'] else '行政办公' if kind=='tower' else
                '体育运动' if kind in ['arena','tennis','aquatic'] else '教学科研')
-    evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower','qizhi','shuiming','canteen'] else '层高估算'
+    evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower','qizhi','shuiming','canteen','art','design','law','college'] else '层高估算'
+    if kind=='wing':evidence='照片与图示推断·估高'
+    if i in ('w923118807','w914373394'):evidence='校方层数·估高'
+    if i=='w599647565':evidence='设计方层数·估高'
     if i.startswith('e-') or i=='w1174250744':evidence='轮廓与高度估算'
     aliases=list(dict.fromkeys(a for a in meta.get('aliases',[])+[raw_name,meta.get('group','')] if a and a!=name and a!='体院馆'))
     return dict(id=i,name=name,aliases=aliases,kind=kind,category=category,certainty=meta.get('certainty','inferred' if name else 'unnamed'),
@@ -130,7 +134,22 @@ bridges=[bridgeRect(-379,0,v-5.3,v+5.3) for v in [-8.5,8.5]]
 bridges+=[bridgeRect(u-3,u+3,-3.2,3.2) for u in (-376,-288.35,-201.9,-148.65,-118.45,-78.05,-39.2)]
 emit('long','bridge',unary_union(bridges))
 if 'e-south-bridge' in geoms:emit('e-south-bridge','bridge',geoms['e-south-bridge'].buffer(3,cap_style='flat'))
+def apron(x,z,c,s,lo,hi,back,front):
+    return Polygon([(x+u*c+v*s,z-u*s+v*c) for u,v in [(lo,back),(hi,back),(hi,front),(lo,front)]])
 plazas=[
+        # Local axes agree with src/model/colleges.ts. The courtyards are
+        # estimates from public photographs and the region's building plans.
+        apron(-133.49,-170.94,.61491788,-.78859115,.6,46,.1,43),
+        apron(213.35,-250.68,.61269282,-.79032114,27,62,-.1,13),
+        apron(87.2,307.73,.60047351,-.79964465,-.2,25,0,10.2),
+        strip([(-601,182.5),(-580,182),(-549,181.4),(-533,175)],7.8),
+        strip([(-619,150),(-578,144.9)],6.3),
+        Polygon([(-58.7,214.7),(-201.5,319.1),(-187,342),(-37,228)]),
+        rect(-873.2,590.19,58,5.5,14),rect(-813.64,570.75,55,5.5,14),
+        strip([(-845.09,669.86),(-829.57,665.99),(-817.23,657.6),(-790.94,651.46),(-782.27,640.74),(-762.87,635.91)],4.8),
+        strip([(-883.73,568.65),(-876.95,595.82)],4.3),
+        strip([(-816.52,532.31),(-806.12,574.03)],4.3),
+        rect(220.1,-535.61,23,56,37),
         # Entrance aprons from the university panoramas. Leave the avenue
         # and adjoining campus roads untouched by clipping them below.
         Polygon([(219,-470),(246,-439),(253,-426),(213,-410),(193,-444)]),
@@ -192,7 +211,10 @@ emit('zigzag','paving',ribbon)
 emit('knowledge','plaza',forecourt)
 emit('square','plaza',plaza.difference(forecourt))
 emit('grass-circle','grass',geoms['w920925179'])
-export=dict(buildings=buildings,areas=areas,ways=ways)
+from markings import strokes
+paint=strokes(ways,asphalt,deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
+export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint)
+print(len(paint),'clipped road markings,',sum(1 for a in paint if a[4]==2),'crossing stripes')
 (OUT/'layout.json').write_text(encode(export))
 print(f"{len(buildings)} building parts, {len(areas)} surfaces, {len(ways)} road paths. Plan area {shells.area:.0f} m²")
 

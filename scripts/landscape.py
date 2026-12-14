@@ -8,8 +8,18 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
-from prepare import (sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
+from prepare import (ROOT,sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
                      buildings,asphalt,plaza,path,paved,deck,disk,rect)
+# Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
+# A high reading may be grass or shrubs. It is only a probability modifier.
+vegetation=np.asarray(Image.open(ROOT/'data/geo/vegetation/weights.png'),dtype=float)/255
+def green(x,z):
+    u,v=(x+1535)*.1,(z+1025)*.1
+    if not(0<=u<307 and 0<=v<205):return .5
+    i,j=int(u),int(v)
+    a,b=u-i,v-j
+    return float((1-b)*((1-a)*vegetation[j,i]+a*vegetation[j,i+1])+
+                 b*((1-a)*vegetation[j+1,i]+a*vegetation[j+1,i+1]))
 rnd=random.Random(1896)
 uni=rnd.uniform
 pick=rnd.choice
@@ -19,6 +29,9 @@ woods=unary_union([geoms[i] for i in ['w681334505','w681334506','w681334507','w5
 courts=unary_union([geoms[i] for i in ids('sport')])
 paths=unary_union([asphalt,path,deck])
 banned=unary_union([shells.buffer(2.2),water.buffer(1.3),paths.buffer(1.2),plaza,courts.buffer(1.2),
+                   geoms['e-south-bridge'].buffer(7.6),rect(37.42,458.06,48,14,14.036),
+                   rect(40.08,468.74,29,4,14.036),rect(-556,182,98,12),
+                   rect(-527,246,22,49),rect(-574,147,66,11,6),
                    bridgeRect(-430,31,-19,19),disk(-24,97,34),rect(544,-331,70,65,37),
                    rect(114,350,15,19,37),rect(-144,254,157,42,37),rect(-770,399,220,47,-53)])
 lawn=campus.difference(banned)
@@ -70,9 +83,15 @@ for i in ids('sport'):
         place(p.x,p.y,uni(7,11.5),pick([0,1,2,4]),5)
 # Trees in individual stone beds along the east end of the bridge.
 from prepare import bridgePoint
-for v in [-47,-34,-21,-8,5,18,31,44]:
-    x,z=bridgePoint(14.5,v)
+for v in [-57,-45,-34,-22,-11,11,22,34]:
+    x,z=bridgePoint(17.65,v)
     place(x,z,uni(3.5,5.3),0,2,True)
+# The tall parallel rows facing the West No.1 dining hall are visible in
+# the university panorama. Keep the paths across Youth Square open.
+for u in [-16.1,16.1]:
+    for v in [34.3,44.18,54.06,63.94]:
+        c,s=math.cos(1.820265),math.sin(1.820265)
+        place(-658.10+u*c+v*s,314.68+v*c-u*s,uni(9,11),4,3,True)
 # Reinforce road edges. Do not place props in the roadway or inside towers.
 for way in ways:
     if way['bridge'] or way['side']:continue
@@ -116,14 +135,19 @@ for _ in range(25600):
     if not check(lawn,x,z):continue
     dense=check(woods,x,z)
     f=math.sin(x*.037+z*.058)+math.sin(x*.093)*math.cos(z*.064)+math.cos(z*.041-x*.017)
-    if not dense and (f<-.48 or rnd.random()<.18):continue
-    place(x,z,uni(8.2,17.4) if dense else uni(6.1,12.5),pick([0,0,0,1,1,2,3,4,5,5]),5.4 if dense else 7)
+    signal=green(x,z)
+    if not dense:
+        if f+4.85*(signal-.46)<-.52 or rnd.random()>.40+.67*signal:continue
+    elif rnd.random()>.65+.49*signal:continue
+    height=uni(8.2,17.4) if dense else uni(6.1,12.5)
+    place(x,z,height*(.91+signal*.16),pick([0,0,0,1,1,2,3,4,5,5]),5.4 if dense else 8.55-2.8*signal)
 # Regional context kept deliberately generic, not used for navigation.
 for _ in range(7600):
     x=uni(-1680,1530);z=uni(-1130,1050)
     if check(campus,x,z) or check(water,x,z) or check(paths,x,z):continue
     if check(campus,x+25,z) or check(campus,x-25,z) or check(campus,x,z-25) or check(campus,x,z+25):continue
-    if math.sin(x*.021)*math.cos(z*.04)<.15:continue
+    if math.sin(x*.021)*math.cos(z*.04)+1.6*(green(x,z)-.46)<.15:continue
+    if check(banned,x,z):continue
     place(x,z,uni(8,15),pick([0,0,1,2,4,5]),6,True)
 # Small shrubs and furniture close to the camera, served by cell.
 for _ in range(2300):

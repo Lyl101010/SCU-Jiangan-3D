@@ -1,16 +1,21 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import { inside } from '../core/geometry'
-import { bridgeBlocked, bridgeHeight, gateBlocked, bridgeFrame } from '../model/axial'
+import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
 import { librarySteps } from '../model/library'
 import { marketBarriers } from '../model/market'
 import { courtBarriers } from '../model/courts'
+import { publicBarriers } from '../model/landscape'
+import { hanyaBarriers,hanyaHeight } from '../model/hanya'
 import { hill } from '../world/planting'
 
 export const eyeLevel=1.64
 const radius=.315
 const ramp=frame([738.5,94.5],Math.atan2(-59,45))
-const south=frame([37.42,458.06],Math.atan(.25))
+const design=frame([-133.49,-170.94],Math.atan2(-.78859115,.61491788))
+const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
+const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
+const step=(x:number)=>Math.max(0,Math.min(1,x))
 const office=frame([113.62,343.66],Math.atan2(-.7962,.60503))
 const labs=frame([193.89,222.36],Math.atan2(.611321,.791383))
 const labs2=frame([-37.06,-29.38],Math.atan2(-.800914,.598779))
@@ -32,7 +37,7 @@ function touches([x,z]:Point,shape:Polygon,padding=radius){
   return false
 }
 function level(x:number,z:number) {
-  let y=Math.max(librarySteps(x,z),hill(x,z))
+  let y=Math.max(librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0)
   const onStairs=(basis:ReturnType<typeof frame>,a:number,b:number,inside:number,outside:number,run:number,rise:number)=>{
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
@@ -40,16 +45,14 @@ function level(x:number,z:number) {
   onStairs(office,0,15.34,0,6.08,3.9,1.65)
   onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
   onStairs(labs2,15.7,33.5,0,3.8,1.9,.8)
+  onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)
+  onStairs(law,43,58.2,0,4.19,3.04,1.32)
+  const [lu,lv]=law.local([x,z])
+  if(lu>=30&&lu<=45.2&&lv>=1.15&&lv<=3.13)y=Math.max(y,1.32*step((lu-30)/13))
+  const [u,v]=design.local([x,z])
+  if(u>=25.05&&u<=(v>7.11?34.45:32.4)&&v>=0&&v<=13.57)
+    y=Math.max(y,2.1*(step((13.57-v)/4.76)+step((7.11-v)/4.76)))
   return y
-}
-function streetFurniture(x:number,z:number){
-  const [u,v]=bridgeFrame.local([x,z])
-  if(u>5.36&&u<10.85&&[-47,-34,-21,0,18,31,44].some(c=>Math.abs(v-c)<3.33))return true
-  const [a,b]=south.local([x,z])
-  if((Math.abs(a)<13.32&&Math.abs(b-11)<1.12)||
-    (Math.abs(Math.abs(a)-15.6)<4.52&&Math.abs(b+.35)<3.2)||
-    (Math.abs(Math.abs(a)-6.2)<2.04&&Math.abs(b)<2.73))return true
-  return false
 }
 
 /** The index is independent of which high-detail meshes have been streamed in.
@@ -74,11 +77,14 @@ export class Ground {
         }
     }
     for(const b of data.buildings){
+      if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
       // Only the two cantilever corners are above open water. Leave the
       // report hall columns in the lake and retain the rest of the building.
       const shape=b.kind==='qiming'?[b.plan[0].filter(([x,z])=>Math.hypot(x+187.03,z-259.26)>.1&&Math.hypot(x+206.59,z-274.12)>.1)]:b.plan
       insert(shape,'building')
     }
+    insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')
+    for(const shape of publicBarriers(data))insert(shape,'building')
     for(const shape of marketBarriers(data.buildings))insert(shape,'building')
     for(const shape of courtBarriers(data))insert(shape,'building')
     for(const a of data.areas){
@@ -97,7 +103,7 @@ export class Ground {
   at(x:number,z:number):number|null {
     const p:Point=[x,z]
     if(!Number.isFinite(x+z)||!inside(p,this.campus))return null
-    if(gateBlocked(x,z)||bridgeBlocked(x,z)||streetFurniture(x,z))return null
+    if(gateBlocked(x,z)||bridgeBlocked(x,z))return null
     const deck=bridgeHeight(x,z)
     if(deck!==undefined)return deck
     const [u,v]=ramp.local(p)

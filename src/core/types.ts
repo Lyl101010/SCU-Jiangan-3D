@@ -24,6 +24,7 @@ export interface Campus {
   buildings:Building[]
   areas:Area[]
   ways:Way[]
+  paint:[number,number,number,number,number][]
 }
 export type Quality = 'low'|'medium'|'high'
 export type Weather = 'sunny'|'overcast'|'rain'|'night'

@@ -14,6 +14,10 @@ import { canteen } from '../model/commons'
 import { qizhi, shuiming } from '../model/labs'
 import { arena, aquatic } from '../model/arena'
 import { qiming, mingyuan } from '../model/teaching'
+import { residence,isResidence } from '../model/residence'
+import { publicPlaces } from '../model/landscape'
+import { hanya } from '../model/hanya'
+import { colleges } from '../model/colleges'
 import { Lake } from './water'
 import { Atmosphere,sunDir } from './atmosphere'
 import { Motion } from './motion'
@@ -106,9 +110,16 @@ export class Scenery {
     await new Promise(requestAnimationFrame)
     const shops=this.data.buildings.filter(b=>/^w59958911[4567]$/.test(b.id))
     special('market',[-738,416],127,(g,d)=>market(g,shops,d))
+    for(const side of ['east','west']){
+      const homes=this.data.buildings.filter(b=>isResidence(b)&&b.kind===side)
+      special('homes-'+side,side==='east'?[173,-539]:[-831,598],side==='east'?113:122,
+        (g,d)=>homes.forEach(b=>residence(g,b,d)))
+    }
     for(const block of this.data.buildings) {
-      if(shops.includes(block))continue
-      if(block.kind==='library')special(block.id,block.center,56,(g,d)=>library(g,block,d))
+      if(shops.includes(block)||isResidence(block))continue
+      if(block.id==='w604434193')special(block.id,block.center,109,(g,d)=>hanya(g,block,d))
+      else if(['r12537516','w604433535','w604461377'].includes(block.id))special(block.id,block.center,71,(g,d)=>colleges(g,block,d))
+      else if(block.kind==='library')special(block.id,block.center,56,(g,d)=>library(g,block,d))
       else if(block.kind==='qiming')special(block.id,block.center,100,(g,d)=>qiming(g,block,d))
       else if(block.kind==='tower')special(block.id,block.center,27,(g,d)=>mingyuan(g,block,d))
       else if(block.kind==='arena')special(block.id,block.center,72,(g,d)=>arena(g,block,d))
@@ -120,7 +131,11 @@ export class Scenery {
     }
     stage.add(campusBlocks(this.blocks,m))
     special('east',eastGateCenter,27,eastGate)
-    special('long',[-306,231],198,longBridge)
+    special('long',[-313,232],233,longBridge)
+    special('south',[28,416],67,(g,d)=>publicPlaces(g,this.data,d,'south'))
+    special('youth',[-591,298],63,(g,d)=>publicPlaces(g,this.data,d,'youth'))
+    special('white',[-613,-34],39,(g,d)=>publicPlaces(g,this.data,d,'white'))
+    special('canal',[284,-134],287,(g,d)=>publicPlaces(g,this.data,d,'canal'))
     for(const k of cells){
       const [i,j]=k.split('_').map(Number)
       this.tiles.set(k,{x:320*i+160,z:320*j+160})

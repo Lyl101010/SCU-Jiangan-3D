@@ -2,6 +2,9 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import { bridgeFrame,gateFrame } from '../src/model/axial'
 import { courtBarriers } from '../src/model/courts'
+import { publicBarriers } from '../src/model/landscape'
+import { hanyaBarriers } from '../src/model/hanya'
+import { catalog, walkPoint, stops, visit } from '../src/navigation/places'
 import { Ground } from '../src/navigation/ground'
 import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
@@ -20,7 +23,40 @@ assert.equal(data.buildings.length,143)
 assert.equal(new Set(data.buildings.map(b=>b.id)).size,143)
 for(const a of data.areas)for(const r of a.plan)assert.ok(r.length>=3&&r.every(p=>p.every(Number.isFinite)),a.id)
 for(const b of data.buildings){
-  if(inside(b.center,b.plan)&&b.kind!=='qiming')sample(b.center,false,b.id+' building centre')
+  if(inside(b.center,b.plan)&&!['qiming','art'].includes(b.kind))sample(b.center,false,b.id+' building centre')
+}
+const places=catalog(data)
+for(const p of places){
+  const loc=walkPoint(p)
+  assert.ok(loc.every(Number.isFinite),p.name)
+  const actual=ground.nearest(loc)
+  assert.ok(actual,'landing for '+p.id+' '+p.name)
+  sample(actual,true,p.name+' walkable')
+  for(const ratio of [.46,.95,1.8]){
+    const v=visit(p,ratio)
+    assert.ok(v.eye[1]>0&&v.eye.every(Number.isFinite)&&v.aim.every(Number.isFinite),p.name)
+  }
+}
+for(const id of stops)assert.ok(places.find(p=>p.id===id),'missing stop '+id)
+for(const shape of publicBarriers(data))sample(shape[0][0],false,'public fixture')
+for(const shape of hanyaBarriers())sample(shape[0][0],false,'Hanya wall or pier')
+sample([-556.95,136.67],true,'courtyard under art building')
+sample([-567,185],true,'gallery forecourt')
+for(let x=-539;x<-516;x+=.25)sample([x,175.6],true,'art through passage')
+for(let z=247;z>=181;z-=.25)sample([-520.2,z],true,'outdoor roof walk')
+sample([-520.2,197],true,'green roof',8.455)
+const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
+const design=frame([-133.49,-170.94],Math.atan2(-.78859115,.61491788))
+const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
+sample(law.q(37,2),true,'wheelchair ramp',1.32*7/13)
+sample(law.q(50,1),true,'law entrance',1.32)
+sample(law.q(44,3.4),false,'law return wall')
+sample(design.q(28,7.8),true,'design landing',2.1)
+sample(design.q(28,1.8),true,'design top step',4.2)
+sample(yiming.q(11.5,1.8),true,'yiming steps',1.65)
+for(const [x,z] of trees){
+  assert.ok(Math.abs(frame([738.5,94.5],Math.atan2(-59,45)).local([x,z])[1])>3.1||
+    Math.hypot(x-738.5,z-94.5)>37.5,'tree in skybridge')
 }
 const g=gateFrame.q,l=bridgeFrame.q
 for(const u of [-6.94,0,6.94])for(let z=-4;z<=4;z+=.2)sample(g(u,z),true,'arch')
@@ -31,6 +67,8 @@ for(const u of [-316,-184,-91,-55,-11]){
   sample(l(u,0),false,'no crossing')
   sample(l(u,13.65),false,'rail')
 }
+for(let v=-8.5;v>=-19;v-=.1)sample(l(-288.9,v),true,'north lakeside exit')
+for(const v of [-59,-45,-31,-16,0,16,31])sample(l(10.94,v),false,'raised flower bed')
 sample([-261,84],false,'lake')
 sample([-178.43,323.11],true,'A to B corridor')
 sample([112.02,331.64],true,'office corridor')

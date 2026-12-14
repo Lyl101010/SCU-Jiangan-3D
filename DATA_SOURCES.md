@@ -35,3 +35,10 @@
 ### 运动场、餐饮、实验楼与周边
 
 实地影像的判读方法与模型不确定性分别记录在[运动场地](docs/COURTS.md)、[体育馆和游泳馆](docs/ARENA.md)、[西园和东园餐厅](docs/COMMONS.md)、[启智与水明两座实验楼](docs/LABS.md)。[校外地理背景](docs/CONTEXT.md)包含 OSM 和 Overture 的邻域数据。区域高度参考 © DLR/EOC, WSF® 3D v02 Building Height，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，已裁切格网并结合地块估高。数据主要反映 2011–2013 年的高差和 2017–2019 年的聚居区掩膜，不用于指定校内单栋楼高度。
+
+### 地标、通行面与绿地补订
+
+- [校园公共空间](docs/LANDSCAPE.md)依据学校全景重建南大门、白石桥、文化长廊与青春广场。[学院楼](docs/COLLEGES.md)说明筑景楼、易明楼和法学院入口。翰雅楼的种植屋面与临河通廊结合[艺术学院照片](http://art.scu.edu.cn/en/College_introduction/Today_s_Campus.htm)和校方全景推断。建筑高低、坡度、立面与道路细部都没有现场测量。
+- 东园四舍采用[校方关于 17 层学生公寓的记载](https://www.scu.edu.cn/info/1207/12556.htm)，西园组团依据[共享资源中的庭院照片](https://commons.wikimedia.org/?curid=52426098)和楼体围合关系推断，六栋宿舍组团涉及九块地理轮廓。仅用于对照，未发布原图。名称和幢号沿用校内资料与公开地图。
+- [Sentinel-2 派生绿度](docs/VEGETATION.md)由三期观测合成。按 10 米网格双线性取样，用作树林生长密度和高度的权重，校方照片可辨的绿篱、行道树和楼体仍优先。Contains modified Copernicus Sentinel data 2026. 未发布原始卫星影像。
+- 校内补充铺地、绿化区、门前台阶及人行横道分别依据公开照片、主楼朝向和路口形状推断。标线只用于视觉辨识和步行导览，不能作为交通指引。几何生成见 [prepare.py](scripts/prepare.py)、[markings.py](scripts/markings.py) 和 [landscape.py](scripts/landscape.py)。

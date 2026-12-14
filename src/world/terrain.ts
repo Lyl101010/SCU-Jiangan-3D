@@ -73,20 +73,9 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const x=dz*k,z=-dx*k
     paint.quad([a[0]-x,y,a[1]-z],[b[0]-x,y,b[1]-z],[b[0]+x,y,b[1]+z],[a[0]+x,y,a[1]+z],color)
   }
-  for(const way of data.ways){
-    if(way.side||way.width<8.5||way.id==='w484339153')continue
-    for(let i=1;i<way.path.length;i++){
-      const [ax,az]=way.path[i-1],[bx,bz]=way.path[i]
-      const length=Math.hypot(bx-ax,bz-az)
-      if(length<8)continue
-      const {q}=frame([ax,az],Math.atan2(az-bz,bx-ax))
-      const y=way.bridge?.144:.061
-      for(const dir of [-1,1]){
-        const shift=dir*(way.width*.5-.42)
-        rect(q(2,shift),q(length-2,shift),.12,y)
-      }
-      if(way.width>=10.5)for(let n=4;n<length-5.5;n+=7)rect(q(n,0),q(n+3,0),.143,y,0xf4cf70)
-    }
+  for(const [x,z,u,v,style] of data.paint){
+    const kind=style%3
+    rect([x,z],[u,v],kind===2?.49:kind===1?.143:.12,style>=3?.144:.061,kind===1?0xf3ce72:0xeee6d4)
   }
   const marking=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-7})
   addMesh(group,paint,marking,'路面标识',true)
@@ -96,24 +85,6 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   for(const part of sports.children)if(part instanceof T.InstancedMesh)part.userData.stationary=true
   group.add(sports)
   const fixtures=new Batch(m)
-  const head=frame([-121.7,184.3],Math.atan(.25))
-  // Low masonry beds at the east end of the long bridge. The central
-  // openings line up with both decks, avoiding obstructions at the two ramps.
-  for(const v of [-47,-34,-21,-8,5,18,31,44]){
-    fixtures.box(head.p(14.5,.18,v),[1.8,.36,1.8],0x8d7862,.245,'paving')
-    fixtures.cylinder(head.p(14.5,.38,v),.81,.11,0x706753,'stone',.8,16)
-  }
-  for(const v of [-47,-34,-21,0,18,31,44]){
-    const u=8.1
-    fixtures.box(head.p(u,.29,v),[4.76,.54,6.05],0x958674,.245,'stone')
-    fixtures.box(head.p(u,.59,v),[4.3,.21,5.61],0x647d46,.245,'plaster')
-    for(const side of [-1,1]) {
-      fixtures.box(head.p(u+side*2.27,.64,v),[.29,.18,6.05],0xbaaa93,.245,'stone')
-      fixtures.box(head.p(u,.64,v+side*2.9),[4.7,.18,.29],0xbaaa93,.245,'stone')
-    }
-    fixtures.cylinder(head.p(u,1.72,v),.22,2.37,0xc6b89c,'stone',.17,6)
-    fixtures.cylinder(head.p(u,3.02,v),.2,.26,0xfde4ab,'lit',.2,6)
-  }
   const door=frame([-107.5,88.225],Math.atan2(60.63,62.72))
   fixtures.cylinder(door.p(0,.087,15.4),4.18,.029,0x645f60,'stone',4.18,48)
   fixtures.cylinder(door.p(0,.107,15.4),1.11,.027,0xe6d8bf,'stone',1.11,32)
@@ -127,8 +98,6 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       const f=frame(a,yaw)
       if(w<30)continue
       fixtures.box(f.p(w/2,.12,0),[w,.37,.85],0xe1d2b9,yaw)
-      for(let j=1;j<w-.8;j+=4.65)
-        fixtures.box(f.p(j,.4,0),[.67,.68,.67],0xc3b8a7,yaw)
     }
   }
   for(const a of data.areas.filter(a=>a.layer==='water')){
@@ -141,16 +110,6 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       fixtures.beam([x,-.195,z],[e,-.195,n],.42,.53,0xb4a98d,'stone')
     }
   }
-  const south=frame([37.42,458.06],Math.atan(.25))
-  for(const dir of [-1,1]){
-    const u=dir*6.2
-    fixtures.box(south.p(u,3.05,0),[3.4,6.1,4.8],0xb4ac98,.245,'stone')
-    fixtures.box(south.p(dir*15.6,1.64,-.35),[8,3.24,5.5],0x47998a,.245,'glass')
-    fixtures.box(south.p(dir*14,4.28,0),[14.5,.81,7.1],0xe1ddd3,.245,'stone')
-    for(let k=0;k<9;k++)fixtures.box(south.p(dir*16,.42+k*.372,2.6),[8.4,.09,.17],0x838987,.245,'metal')
-  }
-  fixtures.box(south.p(0,.86,11),[26,1.72,1.6],0xaf6c52,.245,'stone')
-  fixtures.sign('四川大学',south.p(0,1.02,11.84),6.4,1.14,.245,0xf5dba1)
   const pi=frame([738.5,94.5],Math.atan2(-59,45))
   for(let j=-37;j<37;j++){
     const h=.12+5.84*Math.min(1,(37-Math.abs(j+.5))/16)

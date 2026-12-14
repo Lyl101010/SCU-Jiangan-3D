@@ -44,6 +44,9 @@ export function info(place:Place|null){
   const confidence=b?.certainty==='group'?'名称核实到楼群':b?.certainty==='inferred'?'位置或名称为推断':b?.certainty==='unnamed'?'暂无可靠楼名':''
   if(b) {
     if(b.evidence.startsWith('公开'))labels.push(b.floors+' 层（公开地图）')
+    else if(b.evidence.startsWith('校方'))labels.push(b.floors+' 层（校方资料）')
+    else if(b.evidence.startsWith('设计方'))labels.push(b.floors+' 层（设计方资料）')
+    else if(b.kind==='art')labels.push('主体约 2 至 4 层')
     else if(!['arena','aquatic'].includes(b.kind))labels.push('约 '+b.floors+' 层')
     labels.push('模型高约 '+Math.round(b.height)+' 米')
     if(b.id.startsWith('e-')||b.kind==='aquatic')labels.push('轮廓估算')
