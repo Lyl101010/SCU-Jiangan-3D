@@ -10,7 +10,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   world.setWeather((q.get('weather')||'sunny') as Weather)
   const camera=world.camera
   const orbit=new OrbitControls(camera,canvas)
-  orbit.maxPolarAngle=Math.PI*.496
+  orbit.maxPolarAngle=Math.PI*.83
   orbit.maxDistance=3300
   const v=views[q.get('shot')||'home']||views.home
   orbit.target.fromArray(v.aim)

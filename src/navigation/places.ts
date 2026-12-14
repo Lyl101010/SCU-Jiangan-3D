@@ -1,0 +1,140 @@
+import type { Building, Campus, Category, Point, Polygon, Ring, Vec } from '../core/types'
+import { views, type View } from '../core/views'
+import { broadFace } from '../model/facade'
+import { frame } from '../model/api'
+import { bridgeFrame, gateFrame } from '../model/axial'
+
+export interface Place {
+  id:string
+  name:string
+  aliases:string[]
+  category:Category
+  point:Point
+  y:number
+  shape?:Polygon
+  block?:Building
+  label?:string
+  body?:string
+  walk?:Point
+  look?:Point
+  view?:string
+  rank:number
+}
+type Info={body:string;label?:string;view?:string;walk?:Point;look?:Point;rank?:number}
+const facts:Record<string,Info>={
+  w599647565:{body:'两片起伏的玻璃幕墙夹着中庭，屋顶有一圈向上卷起的弧形构架。到广场中央回望，能看见石阶上的金色馆名。',label:'江安图书馆',view:'library',walk:[-90.9,118.7],look:[-107.5,88.2],rank:110},
+  w604436540:{body:'这里是同学们常说的“一教”。浅灰框架下有陶红色窗带，黄色端墙另一头连着水上报告厅。',view:'qiming',walk:[-78.7,201.8],look:[-85,213],rank:95},
+  w604461376:{body:'江安校区的行政楼。深色塔楼下方是玻璃雨棚和宽石阶，另一侧有连廊通向易明楼。',view:'mingyuan',walk:[101,360],look:[118,350],rank:93},
+  w604461378:{body:'第一基础实验楼。白色框架、外廊和圆形楼梯间围合出院落，深色端塔高出主楼。',view:'qizhi',walk:[334,237],look:[324.3,225.6],rank:79},
+  r9454823:{body:'第二基础实验楼，位于图书馆东北侧。平面围出两处内院，入口上方有一排橘红色的高窗。',view:'shuiming',walk:[-36,1],look:[-23.45,-8.84],rank:85},
+  w604461377:{body:'综合楼，靠近明远楼。两栋楼间的架空连廊下方可以步行穿过。',rank:56},
+  w599571305:{body:'从长桥西端经过青春广场，就能看到玻璃弧面门厅和竖排金色馆名。',view:'westCafe',walk:[-603.84,300.86],look:[-633.2,308.34],rank:84},
+  w599579626:{body:'西园步行街西侧。两座陶红色塔体之间，是银灰色弧形门厅。',view:'westCafe2',walk:[-876.42,466.19],look:[-881.78,487.03],rank:74},
+  w914373394:{body:'左侧宽阶梯连接二楼，右侧高门架内嵌着深棕色挑出体块。',view:'eastCafe',walk:[202.54,-441.21],look:[243.43,-451.48],rank:77},
+  w573621755:{body:'体育馆的前沿沿弧线展开，采光窗上方是挑出的金属顶棚。可从馆前广场观看主入口。',rank:91,view:'gym',walk:[383,-142],look:[392,-131]},
+  w1174250744:{body:'游泳馆位于江安体育馆东北，外立面有连续竖向格栅。轮廓依据公开场地范围与实景估算。',view:'swimming',walk:[467,-135],look:[481,-146],rank:69},
+  w604434193:{body:'翰雅楼位于明远湖西侧，靠近长桥西端。',rank:74},
+  r12537516:{body:'建筑与环境学院所在的筑景楼。俯瞰时可以看到中间的院落。',rank:80},
+  w604433535:{body:'文襄楼群的一部分，靠近东园与景观水道。',label:'文襄楼 · 法学院',rank:78},
+  w923118807:{body:'东园北部的学生生活区。高层宿舍的阳台和竖向色带沿立面重复。',view:'east',rank:79},
+  w599628789:{body:'西园南侧的宿舍区。低层宿舍围绕院落排布，楼间有步道和成排行道树。',view:'west',rank:77},
+  'e-pitt-n':{body:'匹兹堡学院大楼北楼。南北楼均根据公开补充资料估算轮廓。',rank:75},
+  'e-south-dorm-a':{body:'江安南区的学生生活区，建筑位置与轮廓依据公开资料近似还原。',rank:72,view:'south'}
+}
+function buildingPlace(b:Building):Place{
+  const item=facts[b.id]
+  const rank=item?.rank??(b.name?b.certainty==='crosscheck'?43:b.certainty==='group'?29:22:0)
+  return {id:b.id,name:b.name||'未命名建筑',category:b.category,aliases:b.aliases,point:b.center,
+    shape:b.plan,y:b.height,block:b,...item,rank}
+}
+function midway(path:Ring):Point{
+  let len=0
+  const lengths=path.map(([x,z],i)=>{
+    if(i>0)len+=Math.hypot(x-path[i-1][0],z-path[i-1][1])
+    return len
+  })
+  const i=lengths.findIndex(v=>v>=len*.5)
+  if(i<1)return path[0]
+  const t=(len*.5-lengths[i-1])/(lengths[i]-lengths[i-1])
+  return [path[i-1][0]*(1-t)+path[i][0]*t,path[i-1][1]*(1-t)+path[i][1]*t]
+}
+export const popular=['w599647565','long','r9454822','w604436540','w604461376','east','w573621755','w925856181']
+export const stops=['east','w604526845','w599647565','long','r9454822','hall','w604436540','w604461376','w573621755','w599640325','w925856181']
+export const categories:Category[]=['校园风光','教学科研','图书文博','生活服务','体育运动','行政办公']
+export function catalog(data:Campus){
+  const all=data.buildings.map(buildingPlace)
+  const add=(id:string,name:string,point:Point,aliases:string[],info:Info,y=0,category:Category='校园风光')=>{
+    const shape=data.areas.find(a=>a.id===id)?.plan
+    all.push({id,name,point,aliases,y,category,rank:63,...info,shape})
+  }
+  const games=(id:string,name:string,point:Point,aliases:string[],info:Info)=>add(id,name,point,aliases,info,0,'体育运动')
+  add('long','长桥',[-300,228.8],['江安长桥','江安大桥'],{rank:106,view:'bridge',body:'两幅平行的桥面从知识广场通向青春广场。走到横向连接处，可以换到另一侧看湖。',walk:bridgeFrame.q(-4,8.5),look:bridgeFrame.q(-214,8.5)},1.25)
+  add('r9454822','明远湖',[-235,13],['江安湖','湖区','湖心岛'],{rank:104,view:'lake',body:'站在湖边望向东南，能看到江安图书馆、长桥和伸向水面的报告厅。步行入口设在岸边。',walk:[-332.5,92.2],look:[-137,95]})
+  add('east','东门牌坊',gateFrame.q(0,0),['仿古校门','东校门','东大门','江安校门','牌楼','仿古门'],{rank:96,view:'gate',body:'这座三拱仿古校门位于东门以内。正面的“國立四川大學”从右向左读，穿过中间的拱门就是景观水道。',walk:[539.27,-329.38],look:gateFrame.q(0,0)},12.15)
+  add('hall','水上报告厅',[-189,274],['第一教学楼报告厅','水上演讲厅'],{rank:80,view:'hall',body:'启明楼向湖面悬挑的报告厅，临水端是倾斜玻璃窗，下方有四根圆柱。从长桥南侧望过去最清楚。',walk:bridgeFrame.q(-87,12),look:[-189,274]},17.8,'教学科研')
+  add('w604526845','景观水道',[389,-216],['水景长廊','文化长廊','水渠'],{rank:81,view:'canal',walk:[499,-288],look:[331,-167],body:'从东门牌坊向西南延伸的水道，两侧是石质步道和行道树。'})
+  add('w920925179','知识广场',[-24,97],['图书馆广场','知识广场大草坪'],{rank:88,view:'medium',walk:[-80,143],look:[-141,83],body:'图书馆前的开阔广场。向西走是桥头花池和长桥，向东能看见环形草坪。'})
+  add('w925856181','青春广场',[-588,304],['西园广场'],{rank:88,view:'youth',walk:[-568,302],look:[-639,312],body:'长桥西端的广场，向西是弧形玻璃门厅的西园一餐厅，往西南可到商业街。'})
+  add('n8825322620','南大门',[37.42,458.06],['南校门','南门'],{rank:83,view:'southGate',walk:[37,449],look:[20,404],body:'江安校区南侧入口，内侧是明远广场。'},6.1)
+  add('n8825322618','东南门',[547.23,209.45],['东南校门'],{rank:48,body:'江安校区东南侧入口，位置依据公开校界和校门点位。'})
+  add('w604463312','明远广场喷泉',[23.29,397.63],['明远广场','喷泉','南大门广场'],{rank:72,walk:[16,422],look:[23.29,397.63],body:'南门内侧的长方形水景，水池范围来自公开地图，喷泉效果仅作示意。'})
+  add('w953612114','白石桥',[-611.63,-33.95],['江安河桥'],{rank:67,view:'river',walk:[-610,-33],look:[-603,-71],body:'明远大道上跨江安河的桥梁，可从桥上远望河道与不高山。'})
+  add('w681334505','不高山',[-733,-180],['不高山公园'],{rank:73,view:'hill',walk:[-699,-156],look:[-732,-183],body:'江安河西侧的林地。模型用平缓的小丘近似地势，高程和树木位置为估算。'},8)
+  add('w291753949','江安河',[-574,-132],['江安河畔'],{rank:49,view:'river',walk:[-609,-39],look:[-571,-78],body:'蜿蜒穿行校区的河流，标注使用公开地图水面范围。'})
+  add('w836330308','德水',[167,195],['德水河'],{rank:39,body:'教学区东侧的水景，岸线依据公开地图简化。'})
+  add('e-south-bridge','南区过街天桥',[738.5,94.5],['南区天桥'],{rank:58,walk:[738.5,94.5],look:[761,124],body:'连接南区的步行通道。桥位、坡道与净高为简化估算。'},6.3)
+  games('w604464166','一号运动场',[530,65],['东区运动场','1号运动场','足球训练场','足球场'],{rank:78,view:'eastField',walk:[572.65,75.07],look:[596.58,64.42],body:'东侧的足球训练场，按照校方平面资料绘制并列的两片草场。'})
+  games('w599640325','二号运动场',[-394,464],['西区运动场','2号运动场','田径场','操场','跑道'],{rank:83,view:'westField',walk:[-429.41,485.74],look:[-441.12,416.46],body:'长桥西南方的田径场。环形跑道围着一片足球场，东西两侧是球类场地。'})
+  games('w599640324','三号运动场',[-518,531],['3号运动场','篮球场','多功能运动场'],{rank:63,walk:[-505.64,571.1],look:[-512.28,559.63],body:'西园一带的多功能球场。各片球场的划线和设施为简化推断。'})
+  games('w599640330','二号运动场旁球场',[-290,486],['篮球场','羽毛球场'],{rank:46,body:'二号运动场东侧的球类运动场地。'})
+  games('w599562720','西区游泳池',[-819,105],['游泳池','露天泳池'],{rank:62,view:'pools',body:'西区的露天游泳池区域，水池和周边步道根据场地估算。'})
+  games('w599562722','网球场',[-698,116],['室外网球场','西区网球场'],{rank:58,view:'pools',walk:[-696.11,146.61],look:[-692.86,126.22],body:'位于西园宿舍和室内网球训练中心附近的室外场地。'})
+  const roads=new Set(['长桥'])
+  for(const way of data.ways){
+    if(!way.name||roads.has(way.name))continue
+    roads.add(way.name)
+    add(way.id,way.name,midway(way.path),[],{rank:18,body:'校园道路。选择步行可前往这段道路的中部。'})
+  }
+  return all
+}
+const lookup=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[\s·（）()_-]/g,'').replaceAll('寝室','宿舍').replaceAll('饭堂','食堂')
+export function search(list:Place[],raw:string,category?:Category){
+  const key=lookup(raw)
+  const result=list.filter(p=>p.rank&&(!category||p.category===category)).map(p=>{
+    const score=key?Math.max(...[p.name,...p.aliases].map((label,i)=>{
+      const s=lookup(label)
+      return s===key?2000-(i?200:0):s.startsWith(key)?1000:s.includes(key)?500:0
+    })):1
+    return {p,score:score?score+p.rank:0}
+  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score)
+  const names=new Set<string>()
+  return result.map(v=>v.p).filter(p=>{
+    if(names.has(p.name))return false
+    names.add(p.name);return true
+  })
+}
+
+export function visit(p:Place,ratio:number):View{
+  if(p.view&&views[p.view]){
+    const v=views[p.view]
+    if(ratio>=1.1)return v
+    const dist=Math.hypot(v.eye[0]-v.aim[0],v.eye[2]-v.aim[2])
+    // For portrait screens, pull back and up instead of stretching or clipping.
+    const k=Math.min(1.86,1.02/ratio)
+    if(['long','r9454822','east','hall','w599647565'].includes(p.id)){
+      const eye:Vec=[v.aim[0]+(v.eye[0]-v.aim[0])*k,v.eye[1]+(p.id==='east'?4:dist*.124),v.aim[2]+(v.eye[2]-v.aim[2])*k]
+      return {eye,aim:v.aim,fov:Math.min(67,(v.fov||46)+14)}
+    }
+  }
+  const [x,z]=p.point
+  const r=Math.max(24,...(p.shape?.[0].map(([px,pz])=>Math.hypot(px-x,pz-z))||[52]))
+  const yaw=p.block?broadFace(p.block).yaw+.33:.36
+  const range=Math.min(r,135)*(ratio<1?2.66:1.52)+p.y*.74
+  return {eye:frame([x,z],yaw).p(0,p.y+range*.68,range),aim:[x,p.y*.35,z],fov:50}
+}
+export function walkPoint(p:Place):Point{
+  if(p.walk)return p.walk
+  if(!p.block)return p.point
+  const front=broadFace(p.block)
+  return frame(front.center,front.yaw).q(0,Math.min(17,front.w*.44+6))
+}

@@ -205,7 +205,7 @@ export class Materials {
     const grass=kind==='grass'
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.FrontSide,map:this.texture(kind),roughness:grass?.99:.85,
-      polygonOffset:offset!==0,polygonOffsetFactor:offset*.18,polygonOffsetUnits:offset
+      polygonOffset:offset!==0,polygonOffsetFactor:offset*.007,polygonOffsetUnits:offset*.5
     })
     m.name=cache
     this.layer(m,kind)

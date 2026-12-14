@@ -9,6 +9,9 @@ import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, longBridge } from '../model/axial'
 import { library } from '../model/library'
+import { canteen } from '../model/commons'
+import { qizhi, shuiming } from '../model/labs'
+import { arena, aquatic } from '../model/arena'
 import { qiming, mingyuan } from '../model/teaching'
 import { Lake } from './water'
 import { Atmosphere } from './atmosphere'
@@ -29,6 +32,12 @@ export class Scenery {
   readonly scene=new T.Scene()
   readonly camera=new T.PerspectiveCamera(46,1,.15,5200)
   readonly renderer:T.WebGLRenderer
+  readonly software:boolean
+  private moving=false
+  private lastActive=0
+  private drawnQuality=1
+  private averageTime=18
+  private watch=0
   readonly env=conditions()
   readonly landmarks:Landmark[]=[]
   readonly tiles=new Map<string,Tile>()
@@ -54,6 +63,8 @@ export class Scenery {
   frames=0
   constructor(readonly canvas:HTMLCanvasElement, readonly data:Campus) {
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+    const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
+    this.software=!!info&&/swiftshader|llvmpipe|softpipe|software|lavapipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
     renderer.outputColorSpace=T.SRGBColorSpace
     renderer.toneMapping=T.ACESFilmicToneMapping
     this.camera.layers.enable(1)
@@ -91,6 +102,11 @@ export class Scenery {
       if(block.kind==='library')special(block.id,block.center,56,(g,d)=>library(g,block,d))
       else if(block.kind==='qiming')special(block.id,block.center,100,(g,d)=>qiming(g,block,d))
       else if(block.kind==='tower')special(block.id,block.center,27,(g,d)=>mingyuan(g,block,d))
+      else if(block.kind==='arena')special(block.id,block.center,72,(g,d)=>arena(g,block,d))
+      else if(block.kind==='aquatic')special(block.id,block.center,62,(g,d)=>aquatic(g,block,d))
+      else if(block.kind==='qizhi')special(block.id,block.center,112,(g,d)=>qizhi(g,block,d))
+      else if(block.kind==='shuiming')special(block.id,block.center,103,(g,d)=>shuiming(g,block,d))
+      else if(['w599571305','w599579626','w914373394'].includes(block.id))special(block.id,block.center,58,(g,d)=>canteen(g,block,d))
       else this.blocks.push(block)
     }
     stage.add(campusBlocks(this.blocks,m))
@@ -110,7 +126,7 @@ export class Scenery {
       this.dirty=true
     }).catch(()=>window.dispatchEvent(new Event('tileerror'))).finally(()=>{this.outside=false})
   }
-  resize(){
+  resize(shift=false){
     const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
@@ -118,12 +134,14 @@ export class Scenery {
     const maxPixels=this.quality==='low'?1010000:this.quality==='medium'?2150000:4000000
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,limit,Math.sqrt(maxPixels/(w*h)))*this.resolution)
     this.renderer.setSize(w,h,false)
-    this.changed()
+    if(!shift)this.changed()
+    else this.dirty=true
   }
   setQuality(level:Quality) {
     this.quality=level
     this.detailRadius=level==='low'?105:level==='medium'?211:344
     this.resolution=1
+    this.moving=false;this.watch=0;this.averageTime=18
     this.lastTileCheck=-5
     this.resize()
   }
@@ -155,6 +173,9 @@ export class Scenery {
           const root=this.details.furniture(p,this.trees.get(k)||[])
           const selected=this.blocks.filter(b=>plantCell(b.center)===k)
           if(selected.length)root.add(facadeDetail(selected,this.mat))
+          // Leave near-only fixtures out of the mirrored pass. The main
+          // crown and building silhouette remain visible in the reflection.
+          root.traverse(o=>o.layers.set(1))
           tile.root=root
           this.scene.add(root)
           this.changed()
@@ -176,8 +197,25 @@ export class Scenery {
     camera.far=Math.max(4700,dist+3300)
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
-    const moved=!camera.matrixWorld.equals(this.lastPose)||!camera.projectionMatrix.equals(this.lastProject)
-    const fps=this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
+    const moved=this.lastPose.elements.some((value,i)=>Math.abs(value-camera.matrixWorld.elements[i])>1e-7)||
+      Math.abs(camera.projectionMatrix.elements[5]-this.lastProject.elements[5])>1e-6
+    if(moved&&this.frames>0)this.lastActive=t
+    const active=this.frames>0&&(moved||t-this.lastActive<.26&&this.lastActive>0)
+    if(active){
+      const dt=(t-this.lastRender)*1000
+      if(this.moving&&dt>5&&dt<500)this.averageTime=.87*this.averageTime+.13*dt
+      if(this.software)this.drawnQuality=.5
+      else if(this.watch++%16===0){
+        if(this.averageTime>38)this.drawnQuality=Math.max(.61,this.drawnQuality-.12)
+        if(this.averageTime<22)this.drawnQuality=Math.min(1,this.drawnQuality+.08)
+      }
+    }
+    const scale=active?this.drawnQuality:1
+    if(Math.abs(this.resolution-scale)>.05){this.resolution=scale;this.resize(true)}
+    const wasMoving=this.moving
+    this.moving=active
+    if(wasMoving&&!active){this.water.changed();this.dirty=true}
+    const fps=this.software?(this.weather==='rain'?6:.65):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
     if(!this.dirty&&!force&&!moved&&t-this.lastRender<1/fps-.002)return false
     this.detail(t)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
@@ -187,14 +225,14 @@ export class Scenery {
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality)
     this.renderer.info.reset()
-    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved)
+    this.water.update(this.renderer,this.scene,camera,t,this.software&&active?'low':this.quality,moved)
     this.renderer.render(this.scene,camera)
     this.dirty=false;this.frames++
     return true
   }
   stats(){
     const info=this.renderer.info
-    return {quality:this.quality,weather:this.weather,frames:this.frames,
+    return {quality:this.quality,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
       draws:info.render.calls,triangles:info.render.triangles,
       geometry:info.memory.geometries,textures:info.memory.textures,
       active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),

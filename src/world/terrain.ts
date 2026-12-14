@@ -10,7 +10,7 @@ import { hill } from './planting'
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
   road:[.045,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[.079,0xd5cebd,'paving',-3],
   paving:[.092,0xe7ddd0,'stone',-7],plaza:[.056,0xb5a99b,'paving',-2],wood:[.014,0x658e5a,'grass',-1],
-  grass:[.011,0x8eb164,'grass',-1],sport:[.086,0xb86753,'plaster',-3],
+  grass:[.011,0x8eb164,'grass',-1],sport:[.086,0xb86753,'plaster',0],
   bridge:[.125,0xb7b7b4,'stone',-2]
 }
 function addMesh(group:T.Group,g:Triangles,m:T.Material,name:string,ground=false) {
