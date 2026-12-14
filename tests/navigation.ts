@@ -32,6 +32,14 @@ for(const p of places){
   const actual=ground.nearest(loc)
   assert.ok(actual,'landing for '+p.id+' '+p.name)
   sample(actual,true,p.name+' walkable')
+  assert.deepEqual(actual,loc,p.name+' should not need automatic relocation')
+  const target=p.look??p.point
+  const dx=target[0]-loc[0],dz=target[1]-loc[1]
+  const len=Math.hypot(dx,dz)
+  assert.ok(len>.5,'initial heading '+p.id)
+  const end=ground.move(loc,4*dx/len,4*dz/len,ground.at(...loc)!)
+  assert.ok(((end[0]-loc[0])*dx+(end[1]-loc[1])*dz)/len>3.95,p.id+' first four metres')
+  checked++
   for(const ratio of [.46,.95,1.8]){
     const v=visit(p,ratio)
     assert.ok(v.eye[1]>0&&v.eye.every(Number.isFinite)&&v.aim.every(Number.isFinite),p.name)

@@ -1,5 +1,6 @@
 import type { Campus, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import { bridgeFrame } from './axial'
 
 type Zone = 'library' | 'island' | 'canal'
 type Quad = [Vec, Vec, Vec, Vec]
@@ -161,6 +162,11 @@ function grades(sites: Sites, lake: Polygon) {
     [29,-351.52,155.80,.63], [31,-366.7,134.87,.32],
     [33,-367.73,104.1,0]
   ],8)
+  // The mapped trail approaches through a 3.8 m opening in the north rail.
+  // Stay outside the deck, tapering to the existing footpath's height.
+  const lip = bridgeFrame.p
+  patch(island,[lip(-290.68,.179,-13.8),lip(-287.12,.179,-13.8),
+    lip(-287.41,.079,-15.14),lip(-290.51,.079,-15.14)],0xc6b8a6,'paving')
   const canal = zone('canal')
   bank(canal,outer,[
     [15,-133.77,-49.38,0], [17,-154.11,-64.22,.54],
@@ -252,6 +258,24 @@ function steps(site: View) {
     // Slender inlays visually separate the lower path from the lawn.
     m.box(p((end-3.12)/2,0.079,3.085),[end+3.12,0.019,0.119],paleStone,yaw,'stone')
     m.box(p(-3.04,0.079,(back+3)/2),[0.105,0.019,3-back],paleStone,yaw,'stone')
+    const edge = (x: number,z: number,u: number,v: number) =>
+      m.quad(p(x,0,z),p(u,0,v),p(u,base,v),p(x,base,z),darkStone,'stone')
+    edge(-3.12,back,-3.12,3.18)
+    edge(-3.12,3.18,45.79,3.18)
+    edge(end,0.94,44.35,0.94)
+  }
+  // A low masonry lip is visible along part of the toe of the grass bank in
+  // the university's aerial photo. Do not continue it around the soft shore.
+  const rim = sites.data.areas.find(a => a.id === 'r9454822')!.plan[0]
+  for (let i = 195; i < 201; i++) {
+    const a = rim[i], b = rim[i+1]
+    m.beam(vertex(a,-.154),vertex(b,-.154),.25,.414,0x7c7869,'stone')
+    if (!detail) continue
+    const n = Math.ceil(length(a,b)/1.58)
+    for (let j = 0; j < n; j++) {
+      const left = between(a,b,(j+.008)/n), right = between(a,b,(j+.992)/n)
+      m.beam(vertex(left,.059),vertex(right,.059),.28,.054,j%3 ? 0xaea188 : 0x9d9687,'stone')
+    }
   }
 }
 
@@ -332,7 +356,16 @@ function lookout(site: View, wood: boolean) {
   }
   const depth = back - front
   m.box(p(0,-0.221,(back+front)/2),[half*2,0.686,depth],wood ? grain : tanStone,yaw,wood ? 'wood' : 'paving')
-  m.box(p(0,-0.241,front-0.044),[half*2,0.538,0.103],wood ? brown : darkStone,yaw,wood ? 'wood' : 'stone')
+  if (!wood) {
+    // Follow the slight point of the peninsula with two low masonry faces.
+    for (const s of [-1,1]) {
+      const a = p(s*half,.083,s<0 ? .093 : .012), b = p(0,.083,-.623)
+      m.quad(a,b,p(0,.083,front),p(s*half,.083,front),tanStone,'stone')
+      m.quad([a[0],-.557,a[2]],[b[0],-.557,b[2]],b,a,darkStone,'stone')
+    }
+  } else {
+    m.box(p(0,-0.241,front-0.044),[half*2,0.538,0.103],brown,yaw,'wood')
+  }
   if (detail && wood) {
     for (const edge of [-2.48,-0.56]) {
       m.quad(p(edge,top,back),p(edge,0.053,11.66),p(edge,0,11.66),p(edge,0,back),brown,'wood')

@@ -1,0 +1,115 @@
+/** Rebuild project memory from the actual browser registry and data.
+ * No screenshots, credentials, network access or browser session needed.
+ * The optional --check mode is non-mutating and runs in CI. */
+import { build } from 'esbuild'
+import { readFile, writeFile, access } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+const read=async f=>readFile(f,'utf8')
+const json=async f=>JSON.parse(await read(f))
+const {outputFiles}=await build({
+  entryPoints:['src/model/registry.ts'],write:false,bundle:true,platform:'node',format:'esm'
+})
+const {family}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const scene=await json('public/data/layout.json')
+const official=await json('data/official.json')
+const raw=Object.fromEntries((await json('data/geo/campus.geojson')).features.map(b=>[b.id,b.properties]))
+const extra=Object.fromEntries((await json('data/geo/additions.geojson')).features.map(b=>[b.id,b.properties]))
+const group=(items,key)=>Object.groupBy(items,b=>b[key])
+const custom={
+  library:['图书馆','library','LIBRARY','湖侧背立面、顶环尺寸'],
+  qiming:['启明 A 座及报告厅','teaching','TEACHING','悬挑底板、后院'],
+  wings:['启明其余三翼','wings','WINGS','院内连廊高差'],
+  mingyuan:['明远楼','teaching','TEACHING','檐口与塔楼凹角'],
+  colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],
+  hanya:['艺术学院','hanya','HANYA','坡道、屋面边界'],
+  qizhi:['启智楼','labs','LABS','院内廊道与端塔'],
+  shuiming:['水明楼','labs','LABS','内院与端窗'],
+  arena:['体育馆','arena','ARENA','檐口跨度、高度'],
+  aquatic:['游泳馆','arena','ARENA','楼体外边界、采光窗'],
+  commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
+  'homes-east':['东园宿舍','residence','RESIDENCE','层数与阳台差异'],
+  'homes-west':['西园宿舍','residence','RESIDENCE','端墙、古树与院门'],
+  market:['商业街','market','MARKET','店面布局与连廊净高'],
+  scupi:['匹兹堡学院','south','SOUTH','楼体位置、南楼立面'],
+  idmr:['灾后重建与管理学院','south','SOUTH','分栋名、角塔及拱廊尺寸'],
+  facade:['普通建筑','facade','CAMPUS_MAP','入口、立面、屋顶及高度']
+}
+const names={crosscheck:'交叉核对',group:'仅楼群',inferred:'推断',unnamed:'未命名'}
+const checked=new Set(),facets=new Set()
+const base='https://lyl101010.github.io/SCU-Jiangan-3D/?place='
+const buildings=scene.buildings.map(b=>{
+  assert(!checked.has(b.id),'duplicate '+b.id)
+  checked.add(b.id)
+  const key=family(b)
+  assert.ok(custom[key],key)
+  assert(names[b.certainty]&&b.plan.length&&b.height>0,b.id)
+  const record=official[b.id]??official[b.id.split('.')[0]]
+  if(record)assert.equal(record.name,b.name,b.id)
+  const layer=extra[b.id]??raw[b.id]??raw[b.id.split('.')[0]]
+  assert(layer,'No geographic source for '+b.id)
+  const shape=b.id==='w1174250744'?'运动用地内缩':extra[b.id]?'补绘 '+layer.source:'OSM'
+  const basis=record?.refs?.length?' '+record.refs.join('·'):''
+  const ref=names[b.certainty]+basis
+  const [title,file,doc,gap]=custom[key]
+  facets.add(file)
+  const status=key==='facade'?'通用':'专项'
+  const position=b.center.map(n=>Math.round(n)).join(', ')
+  const tail=[!b.name?'用途与名称':null,extra[b.id]?'轮廓':null,gap].filter(Boolean).join('、')
+  return {...b,key,title,file,doc,
+    line:'| ['+b.id+']('+base+encodeURIComponent(b.id)+') | '+(b.name||'未命名建筑')+' | '+ref+' | '+position+' | '+shape+
+      ' | '+b.floors+' / '+b.height+' | '+b.evidence+' | ['+status+'](src/model/'+file+'.ts) | '+tail+' |'}
+})
+const groups=group(buildings,'key'),facts=group(buildings,'certainty')
+const generic=groups.facade.length
+const body=[
+  '# 建筑建模状态与证据索引','',
+  '按真实场景的[模型分组](src/model/registry.ts)和[地理数据](public/data/layout.json)生成。名称、楼群归属和证据代码见[校方地图核验](docs/CAMPUS_MAP.md)及[名称表](data/official.json)。点击编号可在正式网站定位，点击建模状态可查看代码。最新提交是否已上线，以[进度记录](PROGRESS.md)与实际部署提交为准。','',
+  '## 总览','',
+  '| 范围 | 记录 | 解释 |','|---|---:|---|',
+  '| 建筑面 | '+buildings.length+' | 同一楼群可含多个面。同一面也可能包含连体建筑。 |',
+  '| 专项模型 | '+(buildings.length-generic)+' | 单体或成组编写，结合实景、平面和局部估计。 |',
+  '| 通用模型 | '+generic+' | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |',
+  '| 名称交叉核对 | '+facts.crosscheck.length+' | 可用资料能对应名称，不能据此断言高度已实测。 |',
+  '| 仅核至楼群 | '+facts.group.length+' | 分栋对应关系仍有不确定性。 |',
+  '| 位置或名称推断 | '+facts.inferred.length+' | 查阅补绘与命名依据。 |',
+  '| 未命名 | '+facts.unnamed.length+' | 数据中保留空名，前端可点击查询编号。 |','',
+  'X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经 103.999°、北纬 30.560°。层数与高度为场景元数据，复杂楼体的局部屋顶、塔尖和附属构件可能超出。无现场实测。S2 代表 Sentinel-2，SCU 为学校资料，SCUPI 为匹兹堡学院资料，HQ 为后勤资料。OSM 轮廓也可能过时。详见[地理记录](docs/OSM.md)和[资料及许可](DATA_SOURCES.md)。','',
+  '## 非建筑地标','',
+  '| 对象 | 已建内容 | 仍需核实 |','|---|---|---|',
+  '| [东门与长桥](docs/AXIAL.md) | 三拱门、[入口前庭](docs/GATE_GARDEN.md)、两幅桥面、横接与护栏 | 桥板标高、外侧书形石刻题字 |',
+  '| [明远湖](docs/SHORE.md) | 水域和内环、草坡、石级、观景平台 | 岸坡断面与平台精确位置 |',
+  '| [公共空间](docs/LANDSCAPE.md) | 南门、白石桥、景观水道、青春广场 | 现状铺地、构件尺度 |',
+  '| [运动场](docs/COURTS.md) | 球场、跑道、设备和标线 | 场地设备与数量 |',
+  '| [地形及植被](docs/VEGETATION.md) | 相对高差、树木、灌木、绿地明暗 | 树位、树种与高程 |','',
+  '## 逐栋记录','',
+  '此处的建模状态描述当前源码。几何检查、相机截图和真人设备验证属于不同证据，详见专项说明和进度。修改模型分类或地理数据后，在云端执行 `npm run inventory`。',''
+]
+for(const [key,[title,file,doc]] of Object.entries(custom)){
+  const items=groups[key]
+  if(!items)continue
+  await Promise.all([access('docs/'+doc+'.md'),access('src/model/'+file+'.ts')])
+  body.push('### ['+title+'](docs/'+doc+'.md) · '+items.length+' 个面','')
+  for(const [category,set] of Object.entries(group(items,'category'))){
+    if(key==='facade')body.push('#### '+category,'')
+    body.push('| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |',
+      '|---|---|---|---|---|---|---|---|---|')
+    for(const item of set)body.push(item.line)
+    body.push('')
+  }
+}
+const inventory=body.join('\n')
+const article='BUILDING_STATUS.md'
+assert.equal((inventory.match(/^\| \[.*\]\(https:\/\/lyl101010/gm)||[]).length,buildings.length)
+if(process.argv.includes('--check')){
+  assert((await read(article))===inventory,'Building index changed. Run npm run inventory.')
+  const requirements=await read('PROJECT_REQUIREMENTS.md')
+  for(let i=1;i<=27;i++)assert(requirements.includes('**R'+String(i).padStart(2,'0')+'　'),'missing requirement '+i)
+  for(const file of ['AGENTS.md','PROJECT_REQUIREMENTS.md','PROJECT_PLAN.md','PROGRESS.md','DATA_SOURCES.md','BUILDING_STATUS.md','DECISIONS.md']){
+    const md=await read(file)
+    assert(md.length>300,file+' is incomplete')
+    for(const [,target] of md.matchAll(/\]\(([^)\s]+)\)/g)){
+      if(!target.startsWith('#')&&!target.match(/^[a-z]+:/))await access(target.split('#')[0])
+    }
+  }
+}else await writeFile(article,inventory)
+console.log('Building index:',buildings.length,'footprints,',buildings.length-generic,'specialized,',generic,'general; source files:',facets.size)

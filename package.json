@@ -12,7 +12,9 @@
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
     "preview": "vite preview",
-    "test": "node tests/geometry.mjs"
+    "test": "node tests/geometry.mjs",
+    "inventory": "node scripts/inventory.mjs",
+    "check:records": "node scripts/inventory.mjs --check"
   },
   "dependencies": {
     "lucide": "0.577.0",

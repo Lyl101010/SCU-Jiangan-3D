@@ -77,22 +77,22 @@ function builder(m: Model, basis: typeof gateFrame, yaw: number) {
 export function eastGate(m: Model, detail: boolean) {
   const box = builder(m, gateFrame, gateYaw)
   const { p } = gateFrame
-  const brick = 0xbda88e, archStone = 0xae957a, archInner = 0xd8c3a4
-  const trim = 0x957758, dark = 0x735942, sandstone = 0xb29575
+  const brick = 0xb8a89b, archStone = 0xb29e83, archInner = 0xdacbbb
+  const trim = 0x92725d, dark = 0x674d40, sandstone = 0xa8896d
   const base = 1.48, spring = 4.84, shoulder = 8.24
   const halfDepth = 2.08
 
   // Stone footing, tapered outside piers and vertical inside piers.
   for (const [left, right] of piers) {
     const mid = (left + right) / 2, w = right - left
-    box(mid, 0.73, 0, w + 0.1, 1.5, 4.32, 0x90745e)
+    box(mid, 0.73, 0, w + 0.1, 1.5, 4.32, 0x8e705e)
     box(mid, 0.115, 0, w + 2 * plinthLip, 0.27, 2 * plinthDepth, dark)
     if (detail) {
-      box(mid, 0.32, 0, w + 0.24, 0.16, 4.52, 0x80634a)
+      box(mid, 0.32, 0, w + 0.24, 0.16, 4.52, 0x795942)
       box(mid, 0.45, 0, w + 0.16, 0.1, 4.41, trim)
       box(mid, 1.17, 0, w + 0.16, 0.12, 4.44, dark)
       box(mid, 1.31, 0, w + 0.28, 0.16, 4.54, trim)
-      box(mid, 1.43, 0, w + 0.35, 0.1, 4.58, 0x7c5f49)
+      box(mid, 1.43, 0, w + 0.35, 0.1, 4.58, 0x785642)
     }
     if (Math.abs(mid) < 5) {
       box(mid, (base + shoulder) / 2, 0, w, shoulder - base, 2 * halfDepth, brick, 'brick')
@@ -114,7 +114,7 @@ export function eastGate(m: Model, detail: boolean) {
     const rise = center === 0 ? 2.08 : 1.83
     const arc = (t: number, r = 0): Point =>
       [center - (2.08 + r) * Math.cos(t), spring + (rise + r) * Math.sin(t)]
-    const n = detail ? 24 : 8
+    const n = detail ? 32 : 10
     for (let i = 0; i < n; ++i) {
       const t = i * Math.PI / n, next = (i + 1) * Math.PI / n
       const [a, h] = arc(t), [b, k] = arc(next)
@@ -126,29 +126,55 @@ export function eastGate(m: Model, detail: boolean) {
         const [a1, h1] = arc(t, 0.103), [b1, k1] = arc(next, 0.103)
         const front = d + 0.026
         m.quad(p(a, h, front), p(b, k, front), p(b1, k1, front), p(a1, h1, front),
-          i % 5 === 0 ? 0x9f8062 : sandstone)
+          i % 4 === 0 ? 0x9f886d : 0xb49c81)
       }
     }
     box(center, (crest + shoulder) / 2, 0, 4.16, shoulder - crest, halfDepth * 2, brick, 'brick')
     if (detail) {
-      box(center, crest, halfDepth + 0.02, 4.22, 0.08, 0.13, trim)
-      // Paired shallow scrolls suggest the carved lintel without borrowing a photographic texture.
-      for (const side of [-1, 1]) {
-        const volute = (t: number) => {
-          const angle = 1.35 - t * Math.PI * 2.1
-          const r = (1 - t * 0.86) * 0.45
-          return p(center + side * (1.49 + r * Math.cos(angle)),
-            crest - 0.64 + r * Math.sin(angle), halfDepth + 0.031)
+      // The middle arch has a taller carved field. The two outside fields
+      // carry broader scrolls tapering towards the spring line. Model the
+      // relief with two chamfered strips meeting at a raised ridge.
+      box(center, crest-.023, halfDepth+.021, 4.23, .071, .106, dark)
+      box(center, crest-.08, halfDepth+.042, 4.18, .039, .117, sandstone)
+      for (const side of [-1,1]) {
+        const carve = (path: Point[], width: number, depth = .086) => {
+          const point = (i: number, k: number) => {
+            const [x,y] = path[i]
+            const a = path[Math.max(0,i-1)], b = path[Math.min(path.length-1,i+1)]
+            const dx = b[0]-a[0], dy = b[1]-a[1]
+            const w = k*width/Math.hypot(dx,dy)
+            return p(center+side*(x-dy*w),crest-y-dx*w,halfDepth+(k===0 ? depth : .012))
+          }
+          for (let j = 1; j < path.length; ++j) {
+            m.quad(point(j-1,-1),point(j,-1),point(j,0),point(j-1,0),0x846e56)
+            m.quad(point(j-1,0),point(j,0),point(j,1),point(j-1,1),0xc2ac8d)
+          }
         }
-        for (let i = 0; i < 14; ++i) m.beam(volute(i / 14), volute((i + 1) / 14), 0.048, 0.05, trim)
-        m.beam(p(center + side * 1.61, crest - 0.2, halfDepth + 0.033),
-          p(center + side * 0.22, crest - 0.4, halfDepth + 0.033), 0.055, 0.05, trim)
-      }
-      const y = crest - 0.4
-      for (const sign of [-1, 1]) {
-        for (const side of [-1, 1]) {
-          m.beam(p(center, y + 0.235 * sign, halfDepth + 0.05),
-            p(center + 0.23 * side, y, halfDepth + 0.05), 0.045, 0.06, dark)
+        const curl = (x: number, y: number, radius: number, start: number, spin: number,
+          width: number, count: number) => {
+          const points: Point[] = []
+          for (let i = 0; i <= count; ++i) {
+            const t = i/count, a = start+spin*t, r = radius*(1-.89*t)
+            points.push([x+Math.cos(a)*r,y+Math.sin(a)*r])
+          }
+          carve(points,width)
+        }
+        const inner = center===0
+        carve([[.02,.55],[.2,.64],[.45,.628],[.71,.553],[.93,.384],[1.16,.267],
+          [1.42,.247],[1.68,.312],[1.842,.464]],.062)
+        curl(1.586,.694,.414,-2.55,7.21,.068,17)
+        curl(.483,.385,.238,.77,-6.67,.052,13)
+        curl(1.812,1.254,.221,-1.751,6.07,.046,11)
+        carve([[1.036,.338],[1.023,.546],[1.079,.773],[1.247,.919],
+          [1.533,1.017],[1.711,1.098]],.056)
+        carve([[1.727,1.444],[1.872,1.536],[1.939,1.68],[1.927,1.846]],.038)
+        // The floral boss at the keystone is flanked by a second pair of
+        // pointed leaves on the central portal.
+        carve([[0,.169],[.089,.274],[.118,.386],[.088,.48],[0,.55]],.05,.108)
+        if (inner) {
+          carve([[.725,.544],[.839,.648],[.921,.752],[.913,.898],[.783,.785],
+            [.704,.64],[.725,.544]],.042,.099)
+          carve([[1.04,.574],[1.194,.532],[1.306,.619],[1.164,.699],[1.04,.574]],.03,.092)
         }
       }
     }
@@ -173,6 +199,24 @@ export function eastGate(m: Model, detail: boolean) {
     m.quad(p(b, 10.54, -d), p(a, 10.54, -d), p(a, y, -d), p(b, h, -d), trim)
     m.quad(p(a, y, d), p(b, h, d), p(b, h, -d), p(a, y, -d), sandstone)
   }
+  if (detail) {
+    // A recessed horseshoe outline on the central crown.
+    for (const face of [-1,1]) {
+      const z = face*2.093
+      for (const side of [-1,1]) {
+        box(side*.334,11.18,z,.059,.861,.064,dark)
+        box(side*.49,10.81,face*2.097,.126,.173,.08,sandstone)
+      }
+      for (let i = 0; i < 12; ++i) {
+        const rim = (k: number, r: number) => {
+          const a = Math.PI*k/12
+          return p(r*Math.cos(a),11.6+r*Math.sin(a),face*2.12)
+        }
+        m.quad(rim(i,.305),rim(i,.365),rim(i+1,.365),rim(i+1,.305),dark)
+      }
+      box(0,10.93,z,.643,.053,.081,dark)
+    }
+  }
   for (const side of [-1, 1]) {
     for (const central of [true, false]) {
       const u = (central ? 3.47 : 9.55) * side
@@ -181,26 +225,44 @@ export function eastGate(m: Model, detail: boolean) {
       box(u, (top + 8.38) / 2, 0, width, top - 8.38, 4.47, trim)
       box(u, top, 0, width + 0.15, 0.135, 4.58, dark)
       for (const face of [-1, 1]) {
-        m.cylinder(p(u, top + 0.28, 2 * face), width * 0.51, 0.48, trim, 'stone', width * 0.22, 8)
-        if (detail) {
-          m.cylinder(p(u, top + 0.22, 2 * face), width * 0.57, 0.076, dark, 'stone', width * 0.5, 8)
-          m.cylinder(p(u, top + 0.54, 2 * face), width * 0.22, 0.12, sandstone, 'stone', 0.02, 8)
+        const v = 2*face
+        if (!detail) {
+          m.cylinder(p(u,top+.32,v),width*.53,.52,trim,'stone',width*.21,6)
+          continue
+        }
+        // Short stepped stone finials. There is no projecting timber roof.
+        box(u,top+.109,v,width+.083,.093,width+.032,sandstone)
+        m.cylinder(p(u,top+.203,v),width*.472,.127,trim,'stone',width*.577,8)
+        m.cylinder(p(u,top+.284,v),width*.579,.044,dark,'stone',width*.564,8)
+        m.cylinder(p(u,top+.349,v),width*.41,.092,sandstone,'stone',width*.324,8)
+        m.cylinder(p(u,top+.464,v),width*.326,.147,trim,'stone',width*.234,8)
+        m.cylinder(p(u,top+.565,v),width*.237,.075,trim,'stone',.024,8)
+        for (const dir of [-1,1]) {
+          box(u+dir*width*.318,(top+8.55)/2,face*2.245,
+            .049,top-8.66,.061,0x785a49)
+          box(u+dir*width*.396,(top+8.55)/2,face*2.253,
+            .033,top-8.66,.067,0xa8886a)
         }
       }
     }
     if (detail) {
       for (const face of [-1, 1]) {
         const u = side * 6.56
-        box(u, 9.02, face * 2.044, 5.55, 0.8, 0.07, dark)
-        for (let j = -3; j <= 3; j++) {
-          box(u + 0.78 * j, 9.02, face * 2.09, 0.74, 0.66, 0.046, j % 3 ? 0x917254 : 0xa18364)
+        box(u, 9.02, face * 2.044, 5.56, 0.764, 0.07, dark)
+        for (let j = -2; j <= 2; j++) {
+          box(u + 1.081*j,9.02,face*2.09,1.068,.576,.046,j%2 ? 0x90715c : 0x997b64)
+        }
+        for (const dir of [-1,1]) {
+          box(u,9.02+dir*.524,face*2.062,5.572,.073,.115,0xa1836d)
         }
       }
     }
   }
-  box(0, 9.6, 2.19, 5.58, 1.12, 0.12, 0x725740)
-  box(0, 9.6, 2.266, 5.39, 0.935, 0.08, 0xa88d6d)
+  box(0, 9.6, 2.19, 5.58, 1.12, 0.12, 0x634b40)
+  box(0, 9.6, 2.266, 5.39, 0.935, 0.08, 0x95785e)
   if (detail) {
+    box(0,8.472,0,7.647,.176,4.508,dark)
+    box(0,8.583,0,7.563,.053,4.43,sandstone)
     for (const side of [-1, 1]) {
       box(0, 9.6 + side * 0.54, 2.29, 5.62, 0.084, 0.11, 0x816348)
       box(side * 2.75, 9.6, 2.29, 0.094, 1.03, 0.11, 0x816348)
@@ -208,7 +270,7 @@ export function eastGate(m: Model, detail: boolean) {
     }
   }
   // Render the original right-to-left traditional inscription in screen order.
-  m.sign('學大川四立國', p(0, 9.6, 2.36), 4.87, 0.79, gateYaw, 0x355735, lettering)
+  m.sign('學大川四立國', p(0, 9.6, 2.36), 5.036, 0.797, gateYaw, 0x56705b, lettering)
 
   // The two book-shaped stone inscriptions flank the arch, not the outer road.
   for (const side of [-1, 1]) {
@@ -223,19 +285,12 @@ export function eastGate(m: Model, detail: boolean) {
       m.quad(p(l, y0, z0), p(r, y0, z0), p(r, y1, z1), p(l, y1, z1), red)
       m.quad(p(r, y0, z0), p(r, y0, 2 * bookV - z0), p(r, y1, 2 * bookV - z1), p(r, y1, z1), red)
       m.quad(p(l + face * 0.22, 0.313, z0 - face * 0.022), p(r - face * 0.22, 0.313, z0 - face * 0.022),
-        p(r - face * 0.22, 1.472, z1 + face * 0.066), p(l + face * 0.22, 1.472, z1 + face * 0.066), 0xe3dcd0, 'plaster')
+        p(r - face * 0.22, 1.472, z1 + face * 0.066), p(l + face * 0.22, 1.472, z1 + face * 0.066), 0xd8cebd, 'plaster')
     }
     if (detail) {
       const tilt = Math.atan2(d0 - d1, y1 - y0)
       m.sign(side < 0 ? '严 谨 勤 奋' : '求 是 创 新', p(u, 0.865, (d0 + d1) / 2 + 0.083),
         7.4, 1.07, gateYaw, 0x3f3730, lettering, tilt)
-      for (let i = 0; i < 12; ++i) {
-        const k = u + (i - 5.5) * 0.82
-        box(k, 1.608, bookV, 0.052, 0.046, 0.42, 0xaeb2ab, 'metal')
-        for (const dir of [-1, 1]) {
-          box(k, 1.479, bookV + 0.20 * dir, 0.052, 0.267, 0.044, 0xaeb2ab, 'metal')
-        }
-      }
     }
   }
 }

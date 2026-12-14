@@ -3,6 +3,13 @@ import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
 import { inside, Triangles } from '../core/geometry'
 import { bridgeHeight, gateFrame } from '../model/axial'
+import { family } from '../model/registry'
+import { frame } from '../model/api'
+import type { Point } from '../core/types'
+const lecture=frame([-62.49,197.81],Math.atan2(197.81-277.70,-173.14+62.49))
+const aliases:Record<string,string>={canal:'w604526845',white:'w953612114',youth:'w925856181',
+  'shore-library':'r9454822','shore-island':'r9454822','shore-canal':'r9454822'}
+
 
 type Anchor={place:Place;pin:HTMLButtonElement;pos:T.Vector3;last:boolean}
 const lens=new T.Vector3()
@@ -14,13 +21,26 @@ export class Labels {
   private ranges:{place:Place;max:number}[]=[]
   private objects:Anchor[]=[]
   private ray=new T.Raycaster()
+  private bounds=new T.Sphere()
+  private basic=new Set<string>()
+  private groups=new Map<string,Place[]>()
   private last=-1
   private stamp=''
   enabled=true
   constructor(private host:HTMLElement,private nav:Navigator,private inspect:(p:Place)=>void){
+    this.ray.layers.enable(1)
+    this.ray.layers.enable(2)
+    for(const b of nav.world.blocks)this.basic.add(b.id)
     const g=new Triangles()
     for(const p of nav.places){
       if(p.block){
+        if(!this.basic.has(p.id)){
+          const group=family(p.block)
+          if(['homes-east','homes-west','market','scupi','idmr'].includes(group)){
+            if(!this.groups.has(group))this.groups.set(group,[])
+            this.groups.get(group)!.push(p)
+          }
+        }
         g.solid(p.block.plan,0,p.y,0xffffff)
         this.ranges.push({place:p,max:g.indices.length/3})
       }
@@ -47,21 +67,54 @@ export class Labels {
     if(!first||first.faceIndex==null)return
     return this.ranges.find(r=>first.faceIndex!<r.max)?.place
   }
+  private landmark(id:string,{x,z}:T.Vector3) {
+    const p:Point=[x,z]
+    const group=this.groups.get(id)
+    if(group){
+      // Pick the actual block inside a group of merged dorms or shops.
+      // For a sign or balcony outside the footprint, use the closest one.
+      const inPlan=group.find(m=>m.shape&&inside(p,m.shape))
+      const d=(m:Place)=>Math.hypot(x-m.point[0],z-m.point[1])
+      return inPlan??group.reduce((a,b)=>d(a)<d(b)?a:b)
+    }
+    if(id==='w604436540'){
+      const [u,v]=lecture.local(p)
+      if(u>136.5&&u<162&&v>=-1.75&&v<24)id='hall'
+    }
+    if(id==='south')id=z<427?'w604463312':'n8825322620'
+    return this.nav.index.get(aliases[id]||id)
+  }
+  /** Use the displayed triangles for special landmarks. The cheap hulls
+   * are still used for name occlusion and ordinary extruded buildings.
+   * Checking distance to the ground prevents hits through the floor. */
   pick(x:number,y:number){
-    const cam=this.nav.camera
-    this.ray.far=5000
+    const cam=this.nav.camera,r=this.ray.ray
     this.ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam)
-    const b=this.rayPlace()
-    const r=this.ray.ray
-    if(r.direction.y>=-.0001)return b
+    const down=r.direction.y<-.0001
+    this.ray.far=down?Math.min(5000,(-.6-r.origin.y)/r.direction.y):5000
+    let nearest:Place|undefined
+    for(const hit of this.ray.intersectObject(this.proxy,false)){
+      if(hit.faceIndex==null)continue
+      const p=this.ranges.find(r=>hit.faceIndex!<r.max)?.place
+      if(!p||!this.basic.has(p.id))continue
+      this.ray.far=hit.distance;nearest=p;break
+    }
+    for(const o of this.nav.world.landmarks){
+      this.bounds.center.set(o.center[0],11,o.center[1])
+      this.bounds.radius=o.radius*1.3+33
+      if(!r.intersectsSphere(this.bounds)||this.bounds.distanceToPoint(r.origin)>this.ray.far)continue
+      const visible=o.current.visible?o.current:o.coarse
+      const hit=this.ray.intersectObject(visible,true)[0]
+      if(!hit)continue
+      const p=this.landmark(o.id,hit.point)
+      if(p){this.ray.far=hit.distance;nearest=p}
+    }
+    if(nearest||!down)return nearest
     const p=r.at(-r.origin.y/r.direction.y,new T.Vector3())
-    const d=p.distanceTo(cam.position)
-    if(b&&d+6>bDistance(cam,b))return b
     const [u,z]=gateFrame.local([p.x,p.z])
     if(Math.abs(u)<=11&&Math.abs(z)<4.8)return this.nav.index.get('east')
     if(bridgeHeight(p.x,p.z)!==undefined)return this.nav.index.get('long')
-    const item=this.nav.places.find(q=>q.shape&&!q.block&&inside([p.x,p.z],q.shape))
-    return item??b
+    return this.nav.places.find(q=>q.shape&&!q.block&&inside([p.x,p.z],q.shape))
   }
   draw(t:number){
     const nav=this.nav,cam=nav.camera
@@ -101,6 +154,7 @@ export class Labels {
         if(nav.selected&&!mini&&x<358+a&&y<447)return
         if(mini&&nav.selected&&y>h-324)return
         if(!focused&&walk&&dist<20&&p.block&&p.y>12)return
+        if(!focused&&water&&cam.position.y<4&&dist>85)return
         const box=[x-a-8,y-marginY-9,x+a+8,y+7]
         if(boxes.some(l=>l[0]<box[2]&&box[0]<l[2]&&l[1]<box[3]&&box[1]<l[3]))return
         // An inexpensive proxy mesh ignores vegetation, but hides labels on
@@ -119,7 +173,4 @@ export class Labels {
       if(ok!==o.last){pin.hidden=!ok;o.last=ok}
     }
   }
-}
-function bDistance(cam:T.PerspectiveCamera,p:Place){
-  return Math.hypot(p.point[0]-cam.position.x,p.point[1]-cam.position.z,cam.position.y-p.y*.45)
 }

@@ -16,7 +16,9 @@ import { qizhi, shuiming } from '../model/labs'
 import { arena, aquatic } from '../model/arena'
 import { qiming, mingyuan } from '../model/teaching'
 import { teachingWing } from '../model/wings'
-import { residence,isResidence } from '../model/residence'
+import { residence } from '../model/residence'
+import { southBlock } from '../model/south'
+import { family, type Family } from '../model/registry'
 import { publicPlaces } from '../model/landscape'
 import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
@@ -121,31 +123,35 @@ export class Scenery {
     }
     progress(65,'构建教学楼和学生园区')
     await new Promise(requestAnimationFrame)
-    const shops=this.data.buildings.filter(b=>/^w59958911[4567]$/.test(b.id))
+    const members=(key:Family)=>this.data.buildings.filter(b=>family(b)===key)
+    const shops=members('market')
     special('market',[-738,416],127,(g,d)=>market(g,shops,d))
-    for(const side of ['east','west']){
-      const homes=this.data.buildings.filter(b=>isResidence(b)&&b.kind===side)
-      special('homes-'+side,side==='east'?[173,-539]:[-831,598],side==='east'?113:122,
+    for(const side of ['homes-east','homes-west'] as const){
+      const homes=members(side)
+      special(side,side==='homes-east'?[173,-539]:[-831,598],side==='homes-east'?113:122,
         (g,d)=>homes.forEach(b=>residence(g,b,d)))
     }
+    for(const group of ['scupi','idmr'] as const){
+      const blocks=members(group)
+      special(group,group==='scupi'?[916,133]:[717,-385],88,
+        (g,d)=>blocks.forEach(b=>southBlock(g,b,d)))
+    }
+    const singles={
+      hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],
+      qiming:[100,qiming],mingyuan:[27,mingyuan],arena:[72,arena],aquatic:[62,aquatic],
+      qizhi:[112,qizhi],shuiming:[103,shuiming],commons:[58,canteen]
+    } as const
     for(const block of this.data.buildings) {
-      if(shops.includes(block)||isResidence(block))continue
-      if(block.id==='w604434193')special(block.id,block.center,109,(g,d)=>hanya(g,block,d))
-      else if(['r12537516','w604433535','w604461377'].includes(block.id))special(block.id,block.center,71,(g,d)=>colleges(g,block,d))
-      else if(block.kind==='library')special(block.id,block.center,56,(g,d)=>library(g,block,d))
-      else if(block.kind==='wing')special(block.id,block.center,block.id==='w604436543'?53:43,(g,d)=>teachingWing(g,block,d))
-      else if(block.kind==='qiming')special(block.id,block.center,100,(g,d)=>qiming(g,block,d))
-      else if(block.kind==='tower')special(block.id,block.center,27,(g,d)=>mingyuan(g,block,d))
-      else if(block.kind==='arena')special(block.id,block.center,72,(g,d)=>arena(g,block,d))
-      else if(block.kind==='aquatic')special(block.id,block.center,62,(g,d)=>aquatic(g,block,d))
-      else if(block.kind==='qizhi')special(block.id,block.center,112,(g,d)=>qizhi(g,block,d))
-      else if(block.kind==='shuiming')special(block.id,block.center,103,(g,d)=>shuiming(g,block,d))
-      else if(['w599571305','w599579626','w914373394'].includes(block.id))special(block.id,block.center,58,(g,d)=>canteen(g,block,d))
-      else this.blocks.push(block)
+      const kind=family(block)
+      if(kind==='facade')this.blocks.push(block)
+      else if(Object.hasOwn(singles,kind)){
+        const [radius,build]=singles[kind as keyof typeof singles]
+        special(block.id,block.center,radius,(g,d)=>build(g,block,d))
+      }
     }
     stage.add(campusBlocks(this.blocks,m))
     special('shore-library',[-177,55],112,(g,d)=>shoreline(g,this.data,d,'library'))
-    special('shore-island',[-296,174],106,(g,d)=>shoreline(g,this.data,d,'island'))
+    special('shore-island',[-310,174],124,(g,d)=>shoreline(g,this.data,d,'island'))
     special('shore-canal',[-308,-6],288,(g,d)=>shoreline(g,this.data,d,'canal'))
     special('east',eastGateCenter,47,(g,d)=>{eastGate(g,d);gateGarden(g,d)})
     special('long',[-313,232],233,longBridge)
@@ -255,6 +261,7 @@ export class Scenery {
   private motionDetail(fast:boolean) {
     if(fast===this.fast)return
     this.fast=fast
+    document.body.toggleAttribute('data-moving',fast)
     this.motion.set(this.scene,fast)
     if(fast)this.camera.layers.enable(2)
     else this.camera.layers.disable(2)

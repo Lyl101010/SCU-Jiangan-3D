@@ -119,8 +119,8 @@ export class Navigator {
         else if(this.selected)this.clear()
         return
       }
-      if(this.mode==='tour'&&e.code==='Space'&&!(e.target instanceof HTMLButtonElement)){
-        e.preventDefault();this.pause();return
+      if(this.mode==='tour'&&e.code==='Space'&&(!(e.target instanceof HTMLButtonElement)||!!e.target.closest('#tourPanel'))){
+        e.preventDefault();if(!e.repeat)this.pause();return
       }
       if(this.mode==='walk'&&e.code==='KeyE'){this.pick(innerWidth/2,innerHeight/2);return}
       if(!movementKeys.includes(e.code)||this.mode==='tour')return
@@ -238,12 +238,14 @@ export class Navigator {
   }
   stick(x:number,y:number,time=performance.now()){this.advanceWalk(time);this.motion=[x,y]}
   tour(step=0){
+    const hold=this.mode==='tour'&&this.paused
     this.resetControls()
+    this.paused=hold
     this.mode='tour';this.step=(step+stops.length)%stops.length
     this.dwell=0
     const place=this.index.get(stops[this.step])!
     this.selected=place
-    this.fly(visit(place,this.camera.aspect),false,2.7)
+    this.fly(visit(place,this.camera.aspect),hold,2.7)
     this.change()
   }
   pause(){

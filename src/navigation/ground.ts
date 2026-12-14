@@ -5,6 +5,7 @@ import { frame } from '../model/api'
 import { gateGardenBarriers } from '../model/gateGarden'
 import { librarySteps,libraryBed } from '../model/library'
 import { shoreHeight, shoreBarriers } from '../model/shore'
+import { southBarriers } from '../model/south'
 import { marketBarriers } from '../model/market'
 import { courtBarriers } from '../model/courts'
 import { teachingBarriers } from '../model/wings'
@@ -93,6 +94,7 @@ export class Ground {
     for(const shape of shoreBarriers(data))insert(shape,'building')
     for(const shape of teachingBarriers())insert(shape,'building')
     for(const shape of publicBarriers(data))insert(shape,'building')
+    for(const shape of southBarriers(data.buildings))insert(shape,'building')
     for(const shape of marketBarriers(data.buildings))insert(shape,'building')
     for(const shape of courtBarriers(data))insert(shape,'building')
     for(const a of data.areas){

@@ -1,0 +1,26 @@
+import type { Building } from '../core/types'
+import { isResidence } from './residence'
+import { isSouthBlock } from './south'
+
+/** Shared by model construction, click identification and the project
+ * inventory. A building footprint must belong to exactly one family. */
+export function family(b:Building){
+  if(/^w59958911[4567]$/.test(b.id))return 'market'
+  if(isResidence(b))return b.kind==='east'?'homes-east':'homes-west'
+  if(isSouthBlock(b))return b.id.startsWith('e-pitt-')?'scupi':'idmr'
+  if(b.id==='w604434193')return 'hanya'
+  if(['r12537516','w604433535','w604461377'].includes(b.id))return 'colleges'
+  if(['w599571305','w599579626','w914373394'].includes(b.id))return 'commons'
+  switch(b.kind){
+    case 'library':return 'library'
+    case 'qiming':return 'qiming'
+    case 'wing':return 'wings'
+    case 'tower':return 'mingyuan'
+    case 'arena':return 'arena'
+    case 'aquatic':return 'aquatic'
+    case 'qizhi':return 'qizhi'
+    case 'shuiming':return 'shuiming'
+    default:return 'facade'
+  }
+}
+export type Family=ReturnType<typeof family>

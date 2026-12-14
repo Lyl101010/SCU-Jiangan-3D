@@ -549,10 +549,11 @@ function visitors() {
   let cycleId=0
   // Hand-spaced group positions preserve quiet stretches between clusters.
   // A negative station denotes a pair travelling side by side.
-  function add(p:Course,stations:number[],ride=false){
+  function add(p:Course,stations:number[],ride=false,thin?:number[]){
     for(let i=0;i<stations.length;i++) {
       const token=stations[i],pair=token<0,tee=rand()*tau,lead=p.length+abs(token)-p.lap*.5
-      const optional=ride?i%3===2:i%3===1&&token!==-388
+      // Keep a walking pair in the foreground of both standard approaches.
+      const optional=thin?thin.includes(i):ride?i%3===2:i%3===1&&token!==-388
       for(let peer=0;peer<=(pair?1:0);peer++) {
         const style=ride?[0,2,3,5][cycleId%4]:Math.floor(rand()*looks.length)
         const scale=.931+.132*rand()
@@ -577,7 +578,7 @@ function visitors() {
   }
   // The library steps and medallion use a different local axis to the bridge.
   const court=(r:number,velocity:number)=>footway(libraryX,libraryAngle,-20.1,15.2,18.49,r,velocity)
-  add(court(6.65,1.21),[3,-16,28,40,-58,72,87,-103])
+  add(court(6.65,1.21),[3,-16,28,40,-58,72,87,-103],false,[2,4,5,7])
   add(court(10.11,3.08),[25],true)
   add(footway(bridgeX,bridgeAngle-PI/2,-35.9,15.6,-32.3,5.64,1.32),[2,18,-36,59,84,-108,130])
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)

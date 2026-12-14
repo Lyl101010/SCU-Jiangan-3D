@@ -1,5 +1,6 @@
 import type { Building, Campus, Category, Point, Polygon, Ring, Vec } from '../core/types'
 import { views, type View } from '../core/views'
+import { approaches } from './landings'
 import { broadFace } from '../model/facade'
 import { frame } from '../model/api'
 import { bridgeFrame, gateFrame } from '../model/axial'
@@ -25,7 +26,7 @@ const facts:Record<string,Info>={
   w599589115:{body:'步行街两侧是骑楼和商铺。经过高架连廊下方，向东北可到青春广场。招牌为示意。',view:'street',walk:[-757.34,436.67],look:[-724.72,413.51],rank:73},
   w599647565:{body:'两片起伏的玻璃幕墙夹着中庭，屋顶有一圈向上卷起的弧形构架。到广场中央回望，能看见石阶上的金色馆名。',label:'江安图书馆',view:'library',walk:[-90.9,118.7],look:[-107.5,88.2],rank:110},
   w604436540:{body:'这里是同学们常说的“一教”。浅灰框架下有陶红色窗带，黄色端墙另一头连着水上报告厅。',view:'qiming',walk:[-78.7,201.8],look:[-85,213],rank:95},
-  w604436543:{body:'启明楼的西南翼。朝水上报告厅方向走，可从连廊下方前往 A 座。',view:'wingB',walk:[-195.01,335.43],look:[-172.5,317.22],rank:64},
+  w604436543:{body:'启明楼的西南翼。朝水上报告厅方向走，可从连廊下方前往 A 座。',view:'wingB',walk:[-193.12,337.76],look:[-172.5,317.22],rank:64},
   w604436542:{body:'三座弧形教学楼中居中的一座，外侧有连续的深色窗带。',view:'wingC',walk:[-121.04,282.25],look:[-117.9,286.55],rank:65},
   w604436541:{body:'靠近知识广场的一翼。橙红色外墙和浅色框架上方留有高挑的开口。',view:'wingD',walk:[-30.3,278.2],look:[-42.96,277.4],rank:65},
   w604461376:{body:'江安校区的行政楼。深色塔楼下方是玻璃雨棚和宽石阶，另一侧有连廊通向易明楼。',view:'mingyuan',walk:[101,360],look:[118,350],rank:93},
@@ -41,12 +42,14 @@ const facts:Record<string,Info>={
   r12537516:{body:'建筑与环境学院所在的筑景楼。门前两段宽石阶通向钢棚下的入口，回廊环绕中庭。',view:'designEntry',walk:[-132.55,-133.95],look:[-116.62,-146.37],rank:80},
   w604433535:{body:'文襄楼群的一部分。正面是浅色石阶和高挑的玻璃门厅，立面有成排的深色竖窗。',view:'lawEntry',walk:[237.24,-205.18],look:[243.56,-210.08],label:'文襄楼 · 法学院',rank:78},
   w923118700:{body:'与东园四舍相邻的高层学生公寓，两栋宿舍之间是通向食堂的道路。',view:'eastLane',walk:[222.82,-537.33],look:[232.38,-546.14],rank:71},
-  w956998276:{body:'东园高层公寓。橙白相间的阳台与两层深色基座参照同类宿舍推断。',view:'eastSix',walk:[136.92,-543.83],look:[118.93,-529.5],rank:68},
+  w956998276:{body:'东园高层公寓。橙白相间的阳台与两层深色基座参照同类宿舍推断。',view:'eastSix',walk:[126.22,-527.64],look:[118.18,-528.9],rank:68},
   w599579627:{body:'西园六舍的宿舍组团，几栋楼之间围出开放的绿地与步道。',view:'westLane',walk:[-854.32,586.48],look:[-855.72,580.96],rank:66},
   w599579629:{body:'西园七舍的宿舍组团，可从二舍一侧往北看成排的浅色宿舍楼。',view:'westLane',walk:[-807.67,564.65],look:[-804.86,575.29],rank:66},
   w923118807:{body:'东园北部的学生生活区。高层宿舍的阳台和竖向色带沿立面重复。',view:'east',walk:[222.24,-536.86],look:[212.29,-528.5],rank:79},
   w599628789:{body:'西园南侧的宿舍区。低层宿舍围绕院落排布，楼间有步道和成排行道树。',view:'west',walk:[-810.94,613.46],look:[-807.77,626.07],rank:77},
-  'e-pitt-n':{body:'匹兹堡学院大楼北楼。南北楼均根据公开补充资料估算轮廓。',rank:75},
+  'e-pitt-n':{body:'匹兹堡学院大楼北楼。入口有玻璃雨篷和上行外阶。南北楼轮廓均按公开资料估算。',rank:75,view:'scupi',walk:[863.38,147.86],look:[858.65,119.14]},
+  w1157443194:{body:'灾后重建与管理学院的三栋建筑围出中庭。拱廊沿着庭院水池展开，灰色砖墙衬着红色窗框。',rank:71,view:'idmr'},
+  w1157443195:{body:'灾后重建与管理学院楼群，西南入口和拱廊依据学院公开照片复原。',rank:56,view:'idmrDoor'},
   'e-south-dorm-a':{body:'江安南区的学生生活区，建筑位置与轮廓依据公开资料近似还原。',rank:72,view:'south'}
 }
 function buildingPlace(b:Building):Place{
@@ -67,7 +70,11 @@ function midway(path:Ring):Point{
   return [path[i-1][0]*(1-t)+path[i][0]*t,path[i-1][1]*(1-t)+path[i][1]*t]
 }
 export const popular=['w599647565','long','r9454822','w604436540','w604461376','east','w573621755','w925856181']
-export const stops=['east','w604526845','w599647565','long','r9454822','hall','w604436540','w604461376','w573621755','w599640325','w925856181']
+export const stops=[
+  'east','w604526845','w573621755','w923118807','r9454823','w599647565',
+  'long','r9454822','hall','w604436540','w604461376','w604463312',
+  'w599640325','w599628789','w599589115','w925856181','w604434193'
+]
 export const categories:Category[]=['校园风光','教学科研','图书文博','生活服务','体育运动','行政办公']
 export function catalog(data:Campus){
   const all=data.buildings.map(buildingPlace)
@@ -77,7 +84,7 @@ export function catalog(data:Campus){
   }
   const games=(id:string,name:string,point:Point,aliases:string[],info:Info)=>add(id,name,point,aliases,info,0,'体育运动')
   add('long','长桥',[-300,228.8],['江安长桥','江安大桥'],{rank:106,view:'bridge',body:'两幅平行的桥面从知识广场通向青春广场。走到横向连接处，可以换到另一侧看湖。',walk:bridgeFrame.q(-4,8.5),look:bridgeFrame.q(-214,8.5)},1.25)
-  add('r9454822','明远湖',[-235,13],['江安湖','湖区','湖心岛'],{rank:104,view:'lake',body:'站在湖边望向东南，能看到江安图书馆、长桥和伸向水面的报告厅。步行入口设在岸边。',walk:[-360.72,59.2],look:[-143.2,60]})
+  add('r9454822','明远湖',[-235,13],['江安湖','湖区','湖心岛'],{rank:104,view:'lake',body:'站在湖边望向东南，能看到江安图书馆、长桥和伸向水面的报告厅。步行入口设在岸边。',walk:[-365.25,57.5],look:[-143.2,60]})
   add('east','东门牌坊',gateFrame.q(0,0),['仿古校门','东校门','东大门','江安校门','牌楼','仿古门'],{rank:96,view:'gate',body:'这座三拱仿古校门位于东门以内。正面的“國立四川大學”从右向左读，穿过中间的拱门就是景观水道。',walk:[539.27,-329.38],look:gateFrame.q(0,0)},12.15)
   add('hall','水上报告厅',[-189,274],['第一教学楼报告厅','水上演讲厅'],{rank:80,view:'hall',body:'启明楼向湖面悬挑的报告厅，临水端是倾斜玻璃窗，下方有四根圆柱。从长桥南侧望过去最清楚。',walk:bridgeFrame.q(-87,8.5),look:[-189,274]},17.8,'教学科研')
   add('w604526845','景观水道',[389,-216],['水景长廊','文化长廊','水渠'],{rank:81,view:'canal',walk:[499,-288],look:[331,-167],body:'从东门牌坊向西南延伸的水道，两侧是石质步道和行道树。'})
@@ -103,6 +110,7 @@ export function catalog(data:Campus){
     roads.add(way.name)
     add(way.id,way.name,midway(way.path),[],{rank:18,body:'校园道路。选择步行可前往这段道路的中部。'})
   }
+  for(const p of all)if(approaches[p.id])Object.assign(p,approaches[p.id])
   return all
 }
 const lookup=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[\s·（）()_-]/g,'').replaceAll('寝室','宿舍').replaceAll('饭堂','食堂')

@@ -8,3 +8,7 @@ An interactive 3D digital twin of Sichuan University's Jiang'an Campus, featurin
 开发与托管方使用 Node 22.12 或更高版本，在云端运行 `npm ci` 和 `npm run build`，构建产物位于 `dist`。资源均用相对路径以兼容 GitHub Pages 项目目录。校区资料和估算见 [DATA_SOURCES.md](DATA_SOURCES.md)，阶段状态见 [PROGRESS.md](PROGRESS.md)。
 
 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。校方图文只作核对，不再发布。项目未获校方背书。
+
+## 项目记录
+
+[完整要求](PROJECT_REQUIREMENTS.md) · [接手与恢复](AGENTS.md) · [路线与验收](PROJECT_PLAN.md) · [进度](PROGRESS.md) · [逐栋建模状态](BUILDING_STATUS.md) · [技术决策](DECISIONS.md) · [资料与许可](DATA_SOURCES.md)

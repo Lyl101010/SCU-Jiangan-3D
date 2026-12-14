@@ -1,7 +1,7 @@
 import {createElement, type IconNode, Search, X, ChevronDown, ChevronRight, SlidersHorizontal,
   Scan, Footprints, Sun, MoonStar, CloudRain, Cloud, Plus, Minus, Expand, Maximize, Minimize,
   Route, Layers, Map, MapPin, Info, CircleHelp, RotateCcw, Pause, Play, SkipBack, SkipForward,
-  TreePine, LibraryBig, School, Building2, Landmark, Volleyball, Bike} from 'lucide'
+  TreePine, LibraryBig, School, Building2, Landmark, Volleyball, Bike, LocateFixed, Link2} from 'lucide'
 import type { Category,Weather } from '../core/types'
 import {categories,popular,search,type Place} from '../navigation/places'
 
@@ -9,13 +9,14 @@ export const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getEle
 export const all=<T extends HTMLElement=HTMLButtonElement>(query:string)=>Array.from(document.querySelectorAll<T>(query))
 const icons:Record<string,IconNode>={Search,X,ChevronDown,ChevronRight,SlidersHorizontal,Scan,Footprints,Sun,
   Cloud,CloudRain,MoonStar,Plus,Minus,Expand,Maximize,Minimize,Route,Layers,Map,MapPin,Info,CircleHelp,
-  RotateCcw,Pause,Play,SkipBack,SkipForward,TreePine,LibraryBig,School,Building2,Landmark,Volleyball,Bike}
+  RotateCcw,Pause,Play,SkipBack,SkipForward,TreePine,LibraryBig,School,Building2,Landmark,Volleyball,Bike,LocateFixed,Link2}
 const types:Record<Category,string>={'校园风光':'TreePine','生活服务':'Building2','教学科研':'School','行政办公':'Landmark','图书文博':'LibraryBig','体育运动':'Volleyball'}
 export const weatherText:Record<Weather,[string,string,string]>={sunny:['晴天','Sun','#e59913'],overcast:['阴天','Cloud','#667981'],rain:['雨天','CloudRain','#3172ae'],night:['夜间','MoonStar','#635798']}
 export function icon(name:string){return createElement(icons[name]||MapPin,{'stroke-width':1.87,'aria-hidden':'true',focusable:'false'})}
 export const onclick=(id:string,fn:(e:MouseEvent)=>void)=>get(id).addEventListener('click',fn)
 export function modal(id:string){get<HTMLDialogElement>(id).showModal()}
 let timer=0
+let active:Place|null=null
 export function notify(msg:string,duration=3200){
   clearTimeout(timer)
   const toast=get('toast')
@@ -33,8 +34,30 @@ export function initUI(){
   }
   all<HTMLAnchorElement>('#credits a').forEach(a=>{a.target='_blank';a.rel='noopener'})
   onclick('about',()=>modal('credits'))
+  onclick('copyPlace',async()=>{
+    if(!active)return
+    const id=active.id
+    const link=new URL(location.pathname,location.origin)
+    link.searchParams.set('place',id)
+    const weather=get('weatherPanel').querySelector<HTMLElement>('[aria-pressed=true]')?.dataset.sky
+    if(weather&&weather!=='sunny')link.searchParams.set('weather',weather)
+    try{
+      await navigator.clipboard.writeText(link.href)
+      notify('地点链接已复制')
+    }catch{
+      if(active?.id!==id)return
+      const field=get<HTMLInputElement>('placeUrl')
+      field.hidden=false;field.value=link.href;field.select()
+      notify('浏览器限制了剪贴板，请复制选中的链接')
+    }
+  })
 }
 export function info(place:Place|null){
+  if(active!==place){
+    get('placeUrl').hidden=true
+    get('info').scrollTop=0
+    active=place
+  }
   document.body.dataset.info=place?'yes':'no'
   get('info').hidden=!place
   if(!place)return

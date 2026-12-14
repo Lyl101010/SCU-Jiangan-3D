@@ -35,11 +35,14 @@
       </div>
       <article class="floating panel" id="info" aria-live="polite" hidden>
         <div class="infoTop">
-          <span id="category"></span><button id="closeInfo" class="unfilled" aria-label="关闭地点详情"><i data-icon="X"></i></button>
+          <span id="category"></span>
+          <button id="copyPlace" class="unfilled" title="复制地点链接" aria-label="复制地点链接"><i data-icon="Link2"></i></button>
+          <button id="closeInfo" class="unfilled" aria-label="关闭地点详情"><i data-icon="X"></i></button>
         </div>
         <h1 id="placeTitle"></h1>
         <p id="description"></p>
         <p id="evidence"></p>
+        <input id="placeUrl" type="url" aria-label="地点链接" readonly hidden>
         <div class="infoActions">
           <button id="find" class="secondary"><i data-icon="Scan"></i>定位</button>
           <button id="walkHere" class="primary"><i data-icon="Footprints"></i>到这里步行</button>
@@ -120,7 +123,15 @@
   </div>
   <dialog id="atlas" aria-labelledby="atlasTitle">
     <div class="dialogHeader"><h2 id="atlasTitle">江安校区地图</h2><button class="unfilled" data-close aria-label="关闭地图"><i data-icon="X"></i></button></div>
-    <div class="atlasArea"><canvas id="plan" aria-label="点击校园内任意位置前往"></canvas></div>
+    <div class="atlasArea">
+      <canvas id="plan" tabindex="0" aria-label="校园地图。用方向键平移，加减键缩放，回车前往中央"></canvas>
+      <div class="atlasTools floating">
+        <button id="mapPlus" title="放大地图" aria-label="放大地图"><i data-icon="Plus"></i></button>
+        <button id="mapMinus" title="缩小地图" aria-label="缩小地图"><i data-icon="Minus"></i></button>
+        <button id="mapLocate" title="查看当前视角的位置" aria-label="查看当前视角的位置"><i data-icon="LocateFixed"></i></button>
+        <button id="mapFit" title="显示整张地图" aria-label="显示整张地图"><i data-icon="Scan"></i></button>
+      </div>
+    </div>
     <div class="atlasBottom"><span id="atlasTip">点击地图前往对应位置</span><button class="secondary" id="bigView"><i data-icon="Layers"></i>全校鸟瞰</button></div>
   </dialog>
   <dialog id="manual" aria-labelledby="manualTitle">
@@ -129,7 +140,7 @@
       <section><i data-icon="Layers"></i><div><h3>鸟瞰</h3><p>拖动画面旋转，右键拖动平移，滚轮缩放。触屏用单指旋转、双指平移或捏合。点击右下方的取景框查看全校。</p></div></section>
       <section><i data-icon="Search"></i><div><h3>找地点</h3><p>点击楼体或标签查看详情。按 / 搜索楼名、别名或道路，再按回车前往。也可以展开左下角的地图选点。</p></div></section>
       <section><i data-icon="Footprints"></i><div><h3>步行</h3><p>用 W A S D 或方向键行走，按住 Shift 快走。拖动转向，单击画面锁定鼠标，按 Esc 释放，按 E 查询正前方。手机用左下角摇杆移动，右手拖动画面转向。</p></div></section>
-      <section><i data-icon="Route"></i><div><h3>巡游</h3><p>自动经过 11 个站点。可以暂停、切换站点或拖动画面接管视角。</p></div></section>
+      <section><i data-icon="Route"></i><div><h3>巡游</h3><p>自动经过 <span id="stationCount"></span> 个站点。按空格暂停或继续，也可以切换站点，或拖动画面自行浏览。</p></div></section>
     </div>
   </dialog>
   <dialog id="credits" aria-labelledby="creditTitle">

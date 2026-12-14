@@ -1,5 +1,5 @@
 import type { Weather,Quality } from '../core/types'
-import { Atlas, MapPanel } from './map'
+import { Atlas, MapPanel, bindPlan } from './map'
 import { Labels } from './labels'
 import { all,Finder,get,icon,info,initUI,modal,notify,onclick,weatherText } from './components'
 import type { Navigator } from '../navigation/controller'
@@ -43,7 +43,8 @@ export class Interface {
     })
     nav.change=()=>this.draw()
     nav.message=notify
-    nav.onTourComplete=()=>notify('已走完全部 11 站，回到明远湖畔')
+    get('stationCount').textContent=String(nav.route.length)
+    nav.onTourComplete=()=>notify('已走完全部 '+nav.route.length+' 站，回到明远湖畔')
     nav.pick=(x,y)=>{
       if(this.open||this.finder.open||nav.mode==='tour')return
       const p=this.labels.pick(x,y)
@@ -114,13 +115,13 @@ export class Interface {
     onclick('prev',()=>nav.tour(nav.step-1))
     onclick('next',()=>nav.tour(nav.step+1))
     for(const id of ['mini','smallMap'])onclick(id,()=>{
-      get('atlasTip').textContent=nav.mode==='walk'?'点选位置，前往附近的可步行区域':'点击地点或校园内的空地前往'
+      get('atlasTip').textContent=nav.mode==='walk'?'点选位置前往附近步道':'点选前往，拖动或缩放地图'
       this.panels();modal('atlas');this.paintMap()
     })
     onclick('bigView',()=>{get<HTMLDialogElement>('atlas').close();nav.campus()})
-    onclick('plan',e=>{
-      const pos=this.plan.point(e.offsetX,e.offsetY)
-      const hit=this.plan.hit(e.offsetX,e.offsetY,nav.places)
+    const controls=bindPlan(this.plan,()=>this.paintMap(),(x,y)=>{
+      const pos=this.plan.point(x,y)
+      const hit=this.plan.hit(x,y,nav.places)
       if(!hit&&!this.atlas.visible(pos)){
         get('atlasTip').textContent='请在校园边界内选点'
         return
@@ -130,6 +131,15 @@ export class Interface {
         if(nav.mode==='walk')nav.walk(hit)
         else nav.select(hit)
       }else nav.teleport(pos)
+    })
+    onclick('mapPlus',()=>controls.zoom(1.55))
+    onclick('mapMinus',()=>controls.zoom(1/1.55))
+    onclick('mapFit',()=>controls.reset())
+    onclick('mapLocate',()=>{
+      const [x,z]=nav.position
+      this.plan.center=[Math.max(-1200,Math.min(1200,x)),Math.max(-780,Math.min(780,z))]
+      this.plan.zoom=nav.mode==='walk'?6:2.55
+      this.paintMap()
     })
     const stick=get('stick')
     const update=(e:PointerEvent)=>{

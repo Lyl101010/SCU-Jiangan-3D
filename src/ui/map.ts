@@ -101,11 +101,11 @@ export class MapPanel {
         return b.rank-a.rank
       })
       for(const p of candidates){
-        if(p!==selected&&p.rank<(k>.66?22:k>.34?55:72))continue
+        if(p!==selected&&p.rank<(k>1.21?18:k>.66?22:k>.34?55:72))continue
         const a=toX(p.point[0]),b=toY(p.point[1])
         const label=p.label||p.name,s=c.measureText(label).width+9
         const rect=[a-s/2,b-10,a+s/2,b+10]
-        if(a<6||b<9||a>w-6||b>h-9||this.labels.some(({rect:l})=>l[0]<rect[2]&&rect[0]<l[2]&&l[1]<rect[3]&&rect[1]<l[3]))continue
+        if(a<s/2+3||b<10||a>w-3-s/2||b>h-10||this.labels.some(({rect:l})=>l[0]<rect[2]&&rect[0]<l[2]&&l[1]<rect[3]&&rect[1]<l[3]))continue
         this.labels.push({p,rect})
         if(p===selected){
           c.fillStyle='#a32f30'
@@ -140,4 +140,80 @@ export class MapPanel {
       c.fill();c.stroke();c.restore()
     }
   }
+}
+
+/** Shared pointing, panning and zoom for both the modal and WebGL fallback.
+ * Keep the map position beneath the cursor or pinch midpoint fixed. */
+export function bindPlan(plan:MapPanel,redraw:()=>void,choose:(x:number,y:number)=>void) {
+  const el=plan.canvas,contacts=new Map<number,Point>()
+  const local=(e:MouseEvent):Point=>{
+    const rect=el.getBoundingClientRect()
+    return [e.clientX-rect.left,e.clientY-rect.top]
+  }
+  const clamp=()=>{
+    plan.center[0]=Math.max(-1210,Math.min(1210,plan.center[0]))
+    plan.center[1]=Math.max(-780,Math.min(780,plan.center[1]))
+  }
+  const change=(ratio:number,pivot:Point=[el.clientWidth/2,el.clientHeight/2],target=pivot)=>{
+    const next=Math.min(22,Math.max(1,ratio*plan.zoom))
+    const before=plan.point(...pivot),after=plan.point(...target)
+    const factor=plan.zoom/next
+    plan.center=[
+      before[0]-(after[0]-plan.center[0])*factor,
+      before[1]-(after[1]-plan.center[1])*factor
+    ]
+    plan.zoom=next
+    clamp()
+    redraw()
+  }
+  const reset=()=>{plan.zoom=1;plan.center=[0,0];redraw()}
+  const gesture=()=>{
+    const [p,q]=Array.from(contacts.values())
+    return {point:q?[(p[0]+q[0])*.5,(p[1]+q[1])*.5] as Point:p,
+      distance:q?Math.max(.1,Math.hypot(q[0]-p[0],q[1]-p[1])):0}
+  }
+  let moved=false,start:Point=[0,0]
+  el.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return
+    const p=local(e)
+    if(!contacts.size){start=p;moved=false}
+    else moved=true
+    el.setPointerCapture(e.pointerId);contacts.set(e.pointerId,p)
+  })
+  el.addEventListener('pointermove',e=>{
+    if(!contacts.has(e.pointerId))return
+    const before=gesture(),[x,y]=local(e)
+    moved=moved||Math.hypot(x-start[0],y-start[1])>4
+    if(!moved)return
+    contacts.set(e.pointerId,[x,y])
+    const after=gesture()
+    change(before.distance?after.distance/before.distance:1,before.point,after.point)
+  })
+  for(const type of ['pointerup','pointercancel','lostpointercapture'] as const){
+    el.addEventListener(type,e=>{
+      if(type==='pointercancel')moved=true
+      contacts.delete(e.pointerId)
+    })
+  }
+  el.addEventListener('click',e=>{
+    if(!moved&&e.button===0)choose(...local(e))
+  })
+  el.addEventListener('wheel',e=>{
+    e.preventDefault()
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1)
+    change(Math.exp(-Math.max(-.5,Math.min(.5,pixels*.002))),local(e))
+  },{passive:false})
+  el.addEventListener('keydown',e=>{
+    const key=e.key,mid:Point=[el.clientWidth/2,el.clientHeight/2]
+    if(['=','+','-','_','0'].includes(key)){
+      if(key==='0')reset()
+      else change(key==='+'||key==='='?1.55:1/1.55)
+    }else if(key.startsWith('Arrow')){
+      change(1,mid,[mid[0]+(key==='ArrowLeft'?55:key==='ArrowRight'?-55:0),
+        mid[1]+(key==='ArrowUp'?55:key==='ArrowDown'?-55:0)])
+    }else if(key==='Enter'||key===' ')choose(...mid)
+    else return
+    e.preventDefault();e.stopPropagation()
+  })
+  return {reset,zoom:(ratio:number)=>change(ratio)}
 }

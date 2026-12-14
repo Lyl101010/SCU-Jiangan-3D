@@ -65,20 +65,20 @@ function paving(m: Model, detail: boolean) {
   // Paired flush plates are visible in the panorama. The lettering is too
   // small to identify reliably, so only the frames and corner studs are drawn.
   for (const v of [13.25, 21.25]) {
-    stone(-1.035,1.035,v-.48,v+.48,0x695e53,.094)
+    stone(-.843,.843,v-.397,v+.397,0x736454,.094)
     for (const s of signs) {
-      const u = .505*s
-      m.quad(p(u-.49,.101,v+.445),p(u+.49,.101,v+.445),
-        p(u+.49,.101,v-.445),p(u-.49,.101,v-.445),s<0 ? 0xaa8b66 : 0x826752,'metal')
+      const u = .408*s
+      m.quad(p(u-.393,.101,v+.371),p(u+.393,.101,v+.371),
+        p(u+.393,.101,v-.371),p(u-.393,.101,v-.371),s<0 ? 0x968473 : 0x806d5d,'metal')
       for (const i of signs) for (const j of signs) {
-        m.cylinder(p(u+.407*i,.104,v+.377*j),.021,.01,0x544b41,'metal',.021,5)
+        m.cylinder(p(u+.337*i,.104,v+.32*j),.021,.01,0x544b41,'metal',.021,5)
       }
     }
   }
 }
 
 function treePits(m: Model, detail: boolean) {
-  // Match scripts/landscape.py, including the two openings behind the arch.
+  // Match scripts/landscape.py, including the two trees near the canal.
   for (const u of [-26,-18.8,-10.4,11.3,18.8,26]) {
     const inner = Math.abs(u) < 13
     const row = inner ? [-8.1,4.4,11.3,18.45,25.6,32.75] : [-6.2,4,14,24,34]
@@ -94,7 +94,7 @@ function treePits(m: Model, detail: boolean) {
 
 /** Second pair of book-shaped stones visible just inside the edge of the
  * university panorama. Only the first pair has a readable inscription. */
-function outerBooks(m: Model, detail: boolean) {
+function outerBooks(m: Model) {
   for (const side of signs) {
     const u = side*outerU, a = u-outerWidth/2, b = u+outerWidth/2
     const v = outerV, red = 0x914535
@@ -118,7 +118,7 @@ function outerBooks(m: Model, detail: boolean) {
 function bindings(m: Model) {
   for (const s of signs) for (const [u,v] of [[s*18.64,-1.24],[s*outerU,outerV]]) {
     for (const side of signs) {
-      const x = u+side*5.24
+      const x = u+side*outerWidth/2
       const disc = (i: number, r: number): Vec => {
         const a = Math.PI*i/8
         return p(x+side*.016,.746+r*Math.cos(a),v+side*r*Math.sin(a))
@@ -131,6 +131,17 @@ function bindings(m: Model) {
           p(x-side*a,.24+1.27*t,v+face*(1.119-.98*t))
         for (const [a,b] of [[.39,.45],[.53,.55],[1.085,1.113]]) {
           m.quad(page(a,.067),page(b,.067),page(b,.958),page(a,.958),0x8a7963,'plaster')
+        }
+        // Interlocking side borders repeat the location of the engraved
+        // panels. No guessed lettering or copied logo is drawn here.
+        for (let k = 0; k < 3; ++k) {
+          const t = .116+.265*k
+          const ornament = (i: number, d: number) =>
+            page(.806+(.194+d)*Math.sin(Math.PI*i/2),t+.121+(.097+d/2)*Math.cos(Math.PI*i/2))
+          for (let j = 0; j < 4; ++j) {
+            m.quad(ornament(j,-.023),ornament(j,.023),ornament(j+1,.023),
+              ornament(j+1,-.023),0x8d8069,'plaster')
+          }
         }
       }
     }
@@ -160,7 +171,7 @@ function flowerRows(m: Model, detail: boolean) {
       continue
     }
     const count = outer ? 4 : 10
-    m.box(p(u,.28,potV-.116),[width-.12,.323,.483],0x694334,yaw)
+    m.box(p(u,.2615,potV-.116),[width-.12,.359,.483],0x694334,yaw)
     for (let i = 0; i < count; ++i) {
       const x = u+((i+.5)/count-.5)*width
       const v = potV+.215
@@ -168,28 +179,44 @@ function flowerRows(m: Model, detail: boolean) {
       m.cylinder(p(x,.336,v),.158,.054,0xae5c3f,'stone',.158,7)
       for (let j = 0; j < 10; ++j) {
         const a = j*2.39996+i, dx = Math.cos(a), dz = Math.sin(a)
-        const h = .489+.17*Math.abs(Math.cos(i*2.11+j))
+        const h = .513+.172*Math.abs(Math.cos(i*2.11+j))
         const leaf = (r: number,k: number,y: number) => p(x+r*dx-k*dz,y,v+r*dz+k*dx)
         m.quad(leaf(.013,-.02,.33),leaf(.148,-.083,h),leaf(.256,.009,h-.045),
           leaf(.109,.061,h-.02),[0x3b5927,0x647633,0x476328,0x315528][(i+j)%4],'plaster')
       }
+      // The second tier fills the gap between the front pots and the pier.
+      for (let j = 0; j < 7; ++j) {
+        const a = j*2.4+i, dx = Math.cos(a), dz = Math.sin(a)
+        const y = .626+.159*Math.abs(Math.sin(i+j*3.1))
+        const leaf = (r: number,h: number,t: number) =>
+          p(x+dx*r-dz*t,h,potV-.118+dz*r+dx*t)
+        m.quad(leaf(.002,.413,0),leaf(.122,y-.066,-.094),
+          leaf(.248,y,.006),leaf(.13,y-.063,.087),[0x496b32,0x375828,0x5e772e][(i+j)%3],'plaster')
+      }
     }
     if (!outer && u<0) continue
-    const top = outer ? 1.16 : 1.93, reach = outer ? .486 : .818
-    const v = potV-.119
-    m.cylinder(p(u,(top+.39)/2,v),.129,top-.39,0x564538,'wood',.091,7)
-    for (let i = 0; i < 23; ++i) {
+    const hub = outer ? .74 : 1.105, reach = outer ? .55 : .955
+    const v = potV-.068
+    m.cylinder(p(u,(hub+.39)/2,v),.154,hub-.39,0x564538,'wood',.103,7)
+    for (let i = 0; i < 37; ++i) {
       const a = i*2.39996, dx = Math.cos(a), dz = Math.sin(a)
-      const frond = (t: number, s: number) => {
-        const r = reach*(.68+.32*Math.cos(i*1.4))*t
-        const w = (.014+.08*Math.sin(t*Math.PI))*s
-        const y = top-.042+reach*t*(1.04-.31*Math.cos(i*1.4)-1.08*t)
-        return p(u+dx*r-w*dz,y,v+dz*r+w*dx)
+      const tier = i/36
+      const frond = (t: number, s: number, extension = 0) => {
+        const r = reach*(.844+.214*Math.sin(Math.PI*tier)-.271*tier+.075*Math.sin(3*i))*t
+        const w = (.012+.076*Math.sin(t*Math.PI)+extension)*s*reach
+        const y = hub+reach*t*(.956+1.71*tier-1.201*t)+.065*Math.cos(i)
+        return p(u+dx*r-w*dz,y,v+.57*(dz*r+w*dx))
       }
+      const tone = [0x254821,0x42622c,0x4f692c,0x395b31][i%4]
       for (let j = 0; j < 4; ++j) {
         const t = j/4, b = (j+1)/4
-        m.quad(frond(t,-1),frond(t,1),frond(b,1),frond(b,-1),
-          [0x254821,0x42622c,0x4f692c][i%3],'plaster')
+        m.quad(frond(t,-1),frond(t,1),frond(b,1),frond(b,-1),tone,'plaster')
+        if (j===0 || j===3) continue
+        // A pointed leaflet on either side gives the fronds a serrated edge.
+        for (const s of signs) {
+          m.quad(frond(t,.43*s),frond(t+.16,s,.092),frond(t+.22,s,.061),
+            frond(b,.29*s),tone,'plaster')
+        }
       }
     }
   }
@@ -200,6 +227,6 @@ export function gateGarden(m: Model, detail: boolean) {
   paving(m, detail)
   treePits(m, detail)
   flowerRows(m, detail)
-  outerBooks(m, detail)
+  outerBooks(m)
   if (detail) bindings(m)
 }
