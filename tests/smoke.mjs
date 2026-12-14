@@ -3,7 +3,7 @@ import {open,entry} from './browser.mjs'
 const [kind='desktop',key=kind]=process.argv.slice(2)
 const phone=kind==='mobile',two=kind==='flat',touch=phone||kind==='landscape'
 const {browser,page,errors}=await open(phone?{width:390,height:844,mobile:true}:touch?{width:844,height:390,mobile:true}:{width:1136,height:720})
-const snap=name=>page.screenshot({path:'artifacts/'+key+'-'+name+'.png',timeout:60000})
+const snap=name=>page.screenshot({path:'artifacts/'+key+'-'+name+'.png',timeout:60000,animations:'disabled'})
 const metrics=()=>page.evaluate(()=>window.__metrics?.())
 const wait=predicate=>page.waitForFunction(predicate,null,{timeout:60000})
 const button=async id=>{

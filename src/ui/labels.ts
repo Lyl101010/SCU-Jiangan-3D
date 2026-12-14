@@ -78,6 +78,10 @@ export class Labels {
     const queue=count?[count,...this.objects.filter(o=>o!==count)]:this.objects
     for(const o of queue){
       const {place:p,pin,pos}=o
+      if(p.id==='long'){
+        if(mini)pos.set(-214,3.2,207.38)
+        else pos.set(-275,4.2,222.62)
+      }
       const focused=p===nav.selected
       let ok=false
       const test=()=>{

@@ -70,3 +70,8 @@
 - 远端 5c3f4b4 已核对。完成商业街四段与连廊、键鼠和触屏操作、鸟瞰/步行/11 站巡游、地名和别名搜索、点选、换景、小地图、昼夜天气、三档画质、帮助与说明。无法启动 WebGL 2 时进入可检索和缩放的二维地图。小地图和加载底图均使用项目的地理数据。
 - npm run build、npm test、node scripts/verify.mjs 通过。实测桌面和 390 × 844 首屏已正常显示。生产包 3,151,849 字节，仅指目录原始大小。竖屏图书馆有裁切，后续调整。自动化输入和重载正在检查，尚待验证真实 Pages。
 - 运行 node tests/smoke.mjs flat、node tests/smoke.mjs mobile、node tests/smoke.mjs desktop。后续接入 Actions，并设置 CAMPUS_URL 环境变量复测线上访问。
+
+## 2026-12-14 · 生产包端到端输入测试
+
+- 已核对 f3cc1fd。Playwright 调用实际构建包，桌面 1136 × 720、手机模拟 390 × 844、二维降级三组通过。已验证别名“一教”、地点详情、按键步行、鼠标拖动、模拟触屏摇杆和转向、夜间、地名开关、画质、地图、全校视角、巡游暂停前后切换与退出、刷新。只代表云端软件光栅，未在实体手机测试。修正窄屏检索分类挤压，调整竖屏开场取景。
+- 依据仓库现有 Pages 工作流模式添加 .github/workflows/pages.yml，所有官方 Action 固定到具体版本的提交 SHA。默认分支推送自动构建并发布 dist，纯文档提交跳过。构建前运行 npm test，发布前检查文件引用和体积。下步用 gh run list、gh run view 跟踪实际发布，再以 CAMPUS_URL 验证。

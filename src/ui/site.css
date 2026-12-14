@@ -58,7 +58,7 @@ p{line-height:1.73}
 #searchPanel,#info{top:calc(100% + 12px);left:0;width:100%}
 #searchPanel{padding:16px 9px 10px;display:flex;flex-direction:column;gap:8px;max-height:min(62dvh,527px)}
 .filter-scroll{display:flex;gap:5px;flex-wrap:wrap;padding:0 5px 1px}
-.filter-scroll button{background:#f0f2f2;border-radius:7px;padding:6px 9px;font-size:12px;font-weight:500;line-height:1.4;color:var(--soft)}
+.filter-scroll button{flex:none;background:#f0f2f2;border-radius:7px;padding:6px 9px;font-size:12px;font-weight:500;line-height:1.4;color:var(--soft)}
 .filter-scroll button[aria-pressed=true]{background:#f5e5e8;color:var(--scarlet);font-weight:600}
 .listTitle{font-size:12px;line-height:1.5;letter-spacing:.035em;color:var(--gray);display:block}
 #resultTitle{padding:4px 10px 0}
@@ -247,7 +247,7 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
   .searchOpen #searchBox{width:100%;gap:11px}
   .searchOpen #query{display:block;flex:1;width:0;font-size:16px}
   #searchPanel{max-height:min(62dvh,470px)}
-  .filter-scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+  .filter-scroll{flex-wrap:wrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
   .filter-scroll button{height:33px;font-size:13px;padding:6px 11px}
   #info{position:fixed;top:auto;bottom:calc(var(--bottom) + 63px);left:var(--left);width:min(390px,calc(100vw - var(--left) - var(--right)));padding:12px 17px 16px;max-height:calc(100dvh - 176px)}
   #info h1{font-size:20px;margin-top:0;margin-bottom:6px}
