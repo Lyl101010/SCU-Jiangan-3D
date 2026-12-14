@@ -2,6 +2,7 @@ import type { Building, Campus, Category, Point, Polygon, Ring, Vec } from '../c
 import { views, type View } from '../core/views'
 import { approaches } from './landings'
 import { broadFace } from '../model/facade'
+import { family } from '../model/registry'
 import { frame } from '../model/api'
 import { bridgeFrame, gateFrame } from '../model/axial'
 
@@ -110,7 +111,15 @@ export function catalog(data:Campus){
     roads.add(way.name)
     add(way.id,way.name,midway(way.path),[],{rank:18,body:'校园道路。选择步行可前往这段道路的中部。'})
   }
-  for(const p of all)if(approaches[p.id])Object.assign(p,approaches[p.id])
+  for(const p of all){
+    if(approaches[p.id])Object.assign(p,approaches[p.id])
+    // Use the same exterior wall as walkPoint. The centre of a bent or
+    // elongated footprint may be well outside the opening field of view.
+    if(p.rank>0&&p.block&&!p.walk&&!p.look&&family(p.block)==='facade'){
+      const face=broadFace(p.block)
+      if(face.w>10)p.look=face.center
+    }
+  }
   return all
 }
 const lookup=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[\s·（）()_-]/g,'').replaceAll('寝室','宿舍').replaceAll('饭堂','食堂')

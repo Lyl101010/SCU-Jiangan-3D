@@ -57,6 +57,14 @@ try{
   await ready()
   await page.waitForFunction(()=>window.__metrics().active.length>0&&!window.__metrics().loading)
   assert.deepEqual(errors,[])
+  // A modal is in the top layer. A recovery panel underneath would be unusable.
+  await page.click('#magnify')
+  await page.fill('#query','明远楼')
+  await page.waitForSelector('#match-0')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(()=>window.__metrics().place==='w604461376')
+  await page.click('#mini')
+  await page.waitForSelector('#atlas[open]')
   const invoked=await page.evaluate(()=>{
     const gl=document.querySelector('#map').getContext('webgl2')
     const ext=gl.getExtension('WEBGL_lose_context')
@@ -65,9 +73,10 @@ try{
   })
   assert.ok(invoked,'Missing context loss extension')
   await checkError(/显卡/)
+  assert.equal(await page.locator('dialog[open]').count(),0)
   await page.click('#flat')
   await ready('fallback')
-  assert.equal(await page.textContent('#placeTitle'),'江安图书馆')
+  assert.equal(await page.textContent('#placeTitle'),'明远楼')
   assert.deepEqual(errors,[])
   console.log('PASS clean retry, WebGL context loss, recovery with flat map')
 }catch(error){

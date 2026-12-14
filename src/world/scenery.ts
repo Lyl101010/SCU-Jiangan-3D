@@ -253,6 +253,8 @@ export class Scenery {
         }).finally(()=>{if(tile.pending===controller)tile.pending=undefined})
       }
       if(delta>radius+94){
+        // A transient connection failure should not poison the tile on the next visit.
+        tile.failed=false
         tile.pending?.abort()
         if(tile.root){release(tile.root);tile.root=undefined;this.changed()}
       }
