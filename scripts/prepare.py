@@ -45,7 +45,7 @@ special={
     'w599647565':('library',6,35.6),'w604436540':('qiming',6,26.0),
     'w604436541':('wing',5,20.5),'w604436542':('wing',5,20.5),'w604436543':('wing',5,20.5),
     'w604461376':('tower',11,37.6),'w604461377':('college',6,25.2),
-    'w604461378':('qizhi',6,25.2),'r9454823':('shuiming',6,25.5),
+    'w604461378':('qizhi',4,20.6),'r9454823':('shuiming',5,22.4),
     'r12537516':('design',5,21.8),'w604434193':('art',5,23.0),
     'w573621755':('arena',3,19.5),'w599562724':('tennis',2,13.2),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
@@ -73,10 +73,10 @@ def building(i,g,t):
     category= ('生活服务' if kind in ['west','east','canteen','clinic','shop','dorm'] or name in ['收发室','菜鸟驿站'] else
                '图书文博' if kind in ['library','art'] else '行政办公' if kind=='tower' else
                '体育运动' if kind in ['arena','tennis','aquatic'] else '教学科研')
-    evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower'] else '层高估算'
+    evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower','qizhi','shuiming','canteen'] else '层高估算'
     if i.startswith('e-') or i=='w1174250744':evidence='轮廓与高度估算'
     aliases=list(dict.fromkeys(a for a in meta.get('aliases',[])+[raw_name,meta.get('group','')] if a and a!=name and a!='体院馆'))
-    return dict(id=i,name=name,aliases=aliases,kind=kind,category=category,
+    return dict(id=i,name=name,aliases=aliases,kind=kind,category=category,certainty=meta.get('certainty','inferred' if name else 'unnamed'),
                 center=xy(g.centroid.coords[0]),plan=plan(g),height=height,floors=floors,evidence=evidence)
 buildings=[]
 areas=[]
@@ -98,8 +98,6 @@ for i in structure_ids:
         buildings.append(r)
 shells=unary_union([geoms[i] for i in structure_ids])
 emit('w342761481','campus',campus)
-for i in ids('green'):
-    emit(i,'wood' if tags[i].get('natural')=='wood' or tags[i].get('landuse')=='forest' else 'grass',geoms[i])
 for i in ids('sport'):
     if i!='w1174250744': emit(i,'sport',geoms[i])
 # The OSM lake edge detours around the elevated lecture hall roof.
@@ -117,6 +115,11 @@ stream=unary_union(streams).difference(unary_union([geoms[i] for i in water_ids]
 emit('streams','water',stream)
 for i in water_ids:emit(i,'water',geoms[i])
 water=unary_union([geoms[i] for i in water_ids]+[stream])
+# Vegetation outlines include ponds and stream beds. Cut all banks into the
+# vegetation too so that water is never hidden by an overlapping park polygon.
+for i in ids('green'):
+    if i=='w920925179':continue
+    emit(i,'wood' if tags[i].get('natural')=='wood' or tags[i].get('landuse')=='forest' else 'grass',geoms[i].difference(water))
 bridge_ids={'w681334499','w681334500'} | {f'w{n}' for n in range(925892658,925892669)}
 def bridgePoint(u,v):
     c=1/math.sqrt(1.0625)
@@ -127,7 +130,7 @@ bridges=[bridgeRect(-379,0,v-5.3,v+5.3) for v in [-8.5,8.5]]
 bridges+=[bridgeRect(u-3,u+3,-3.2,3.2) for u in (-376,-288.35,-201.9,-148.65,-118.45,-78.05,-39.2)]
 emit('long','bridge',unary_union(bridges))
 if 'e-south-bridge' in geoms:emit('e-south-bridge','bridge',geoms['e-south-bridge'].buffer(3,cap_style='flat'))
-plazas=[geoms['w604526845'].buffer(4.25,join_style='mitre'),geoms['w953475819'].buffer(4.25,join_style='mitre'),bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
+plazas=[geoms['w1174250744'].buffer(7.75,join_style=2),Polygon([(434,-188),(444,-169),(415,-136),(381,-109),(379,-82),(355,-64),(331,-99)]),geoms['w604526845'].buffer(4.25,join_style='mitre'),geoms['w953475819'].buffer(4.25,join_style='mitre'),bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
         Polygon([(-145,115),(-79,43),(-23,86),(-37,159),(-97,194),(-125,199),(-122,171)]),
         rect(-24,238,42,210,14), rect(24,394,97,99,14),
         rect(538,-328,60,76,37), disk(-24,97,47), disk(-589,305,39)]
@@ -143,10 +146,13 @@ for i in ids('road'):
     if i in ('w484339152','w484339161','w484339153','w604437738','w604437739'):width=11
     for g in parts(geoms[i],1):
         isbridge=t.get('bridge')=='yes'
-        ways.append(dict(id=i,path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
+        ways.append(dict(id=i,name=official.get(i,{}).get('name',''),path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
         surface=g.buffer(width/2,quad_segs=3)
         if isbridge:road_decks.append(surface.buffer(1.2,quad_segs=2))
-        (footways if side else drives).append(surface)
+        # The last few metres at the bridge abutments are continuous
+        # stone paving, with no round asphalt cap on either deck.
+        if i not in ('w931709482','w931709483'):
+            (footways if side else drives).append(surface)
 # Any open stream crossing receives a short deck, never the road texture alone.
 road_decks.append(unary_union(drives+footways).intersection(stream).buffer(.9))
 deck=unary_union(road_decks).difference(shells)
@@ -165,7 +171,19 @@ paved=paved.union(asphalt.buffer(2.1,quad_segs=2)).difference(water).difference(
 emit('curb','curb',paved.simplify(.16,preserve_topology=True))
 emit('drive','road',asphalt)
 emit('path','path',path)
-emit('square','plaza',plaza)
+# From the school's oblique 35705 photo, the narrow zigzags run nearly
+# parallel to the bridge. Trace in the deck frame, then clip before display.
+forecourt=plaza.intersection(bridgeRect(0,100,-83,61))
+bands=[]
+for k in range(-4,5):
+    v=14.1*k-4.7
+    for edge in [-1,1]:
+        for d in [-.44,.44]:
+            bands.append(LineString([bridgePoint(18,v+d),bridgePoint(83,v+edge*6.9+d)]).buffer(.34,cap_style='flat'))
+ribbon=unary_union(bands).intersection(forecourt.buffer(-.4))
+emit('zigzag','paving',ribbon)
+emit('knowledge','plaza',forecourt)
+emit('square','plaza',plaza.difference(forecourt))
 emit('grass-circle','grass',geoms['w920925179'])
 export=dict(buildings=buildings,areas=areas,ways=ways)
 (OUT/'layout.json').write_text(encode(export))

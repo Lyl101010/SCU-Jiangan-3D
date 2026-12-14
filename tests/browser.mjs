@@ -13,7 +13,7 @@ export async function open({width=1280,height=800,mobile=false}={}) {
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,locale:'zh-CN'})
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e)})
-  page.on('console',m=>{if(['error','warning'].includes(m.type())){if(m.type()==='error')errors.push(m.text());console.error(m.type(),m.text().slice(0,900))}})
+  page.on('console',m=>{if(['error','warning'].includes(m.type())){if(m.type()==='error'||/GL_INVALID|INVALID_OPERATION|Shader Error/.test(m.text()))errors.push(m.text());console.error(m.type(),m.text().slice(0,900))}})
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
   page.on('requestfailed',r=>{if(!r.failure()?.errorText?.endsWith('ABORTED'))errors.push(r.url()+' '+r.failure()?.errorText)})
   if (!process.env.CAMPUS_URL) await page.route('**/*',route=>{

@@ -66,6 +66,11 @@ for i in ids('sport'):
     for dist in np.arange(0,curve.length,9):
         p=curve.interpolate(dist)
         place(p.x,p.y,uni(7,11.5),pick([0,1,2,4]),5)
+# Trees in individual stone beds along the east end of the bridge.
+from prepare import bridgePoint
+for v in [-47,-34,-21,-8,5,18,31,44]:
+    x,z=bridgePoint(14.5,v)
+    place(x,z,uni(3.5,5.3),0,2,True)
 # Reinforce road edges. Do not place props in the roadway or inside towers.
 for way in ways:
     if way['bridge'] or way['side']:continue
@@ -97,22 +102,22 @@ for j,r in enumerate([shore.exterior,*shore.interiors]):
             w=uni(2.4,6)
             x=a.x+dz*w*sign;z=a.y-dx*w*sign
             if not check(lawn,x,z):continue
-            if rnd.random()<.62:
-                place(x,z,uni(6.5,10.1),pick([0,1,2,3,3,3]),4.6)
+            if rnd.random()<.82:
+                place(x,z,uni(7.,12.3),pick([0,1,2,3,3,3]),4.6)
             else:
                 for k in range(3):
                     bx,bz=x+uni(-1.6,1.6),z+uni(-1.6,1.6)
                     if check(lawn,bx,bz):hedges.append([round(bx,1),round(bz,1),round(uni(.7,1.65),1),pick([0,1,2])])
 # Dense groves alternate with real clearings.
-for _ in range(16450):
+for _ in range(25600):
     x=uni(-1225,1170);z=uni(-780,760)
     if not check(lawn,x,z):continue
     dense=check(woods,x,z)
     f=math.sin(x*.037+z*.058)+math.sin(x*.093)*math.cos(z*.064)+math.cos(z*.041-x*.017)
-    if not dense and (f<-.2 or rnd.random()<.23):continue
-    place(x,z,uni(7.4,15) if dense else uni(5.6,11.4),pick([0,0,0,1,1,2,3,4,5,5]),5.4 if dense else 7)
+    if not dense and (f<-.48 or rnd.random()<.18):continue
+    place(x,z,uni(8.2,17.4) if dense else uni(6.1,12.5),pick([0,0,0,1,1,2,3,4,5,5]),5.4 if dense else 7)
 # Regional context kept deliberately generic, not used for navigation.
-for _ in range(4500):
+for _ in range(7600):
     x=uni(-1680,1530);z=uni(-1130,1050)
     if check(campus,x,z) or check(water,x,z) or check(paths,x,z):continue
     if check(campus,x+25,z) or check(campus,x-25,z) or check(campus,x,z-25) or check(campus,x,z+25):continue
@@ -141,6 +146,8 @@ for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:
     for obj in seq:cells[f'{math.floor(obj[0]/320)}_{math.floor(obj[1]/320)}'][key].append(obj)
 (OUT/'tiles').mkdir(exist_ok=True)
 for k,v in sorted(cells.items()):(OUT/f'tiles/{k}.json').write_text(encode(v))
+for f in (OUT/'tiles').glob('*_*.json'):
+    if f.stem not in cells and all(n.lstrip('-').isdigit() for n in f.stem.split('_')):f.unlink()
 (OUT/'cells.json').write_text(encode(sorted(cells)))
 print('canopy, shrubs, lamps, benches, tiles',len(canopy),len(hedges),len(lights),len(benches),len(cells))
 
@@ -155,13 +162,13 @@ sun=Image.new('L',(W,H),255)
 lam=Image.new('L',(W,H),0)
 a,s,n=map(ImageDraw.Draw,(ao,sun,lam))
 for x,z,h,k in canopy:
-    radius=h*(.185 if k==2 else .37)
-    shade_tree(a,x,z,radius*.84,radius*.84,128)
-    shade_tree(s,x-.56*h,z-.39*h,radius*1.18,radius,76)
+    radius=h*(.215 if k==2 else .443)
+    shade_tree(a,x,z,radius,radius,100)
+    shade_tree(s,x-.56*h,z-.39*h,radius*1.17,radius,46)
 for b in buildings:
     h=b['height']
     for ring in b['plan']:
-        a.line(pixels(ring+[ring[0]]),fill=87,width=5,joint='curve')
+        a.line(pixels(ring+[ring[0]]),fill=51,width=5,joint='curve')
         for j,p in enumerate(ring):
             edge=[p,ring[j-1]]
             s.polygon(pixels(edge)+pixels(edge[::-1],-.70*h,-.49*h),fill=50)

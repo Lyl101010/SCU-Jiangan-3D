@@ -7,9 +7,9 @@ import type { Materials } from './materials'
 import { hill } from './planting'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
-  road:[.045,0x81868b,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[.079,0xd5cebd,'paving',-3],
-  plaza:[.056,0xcab6a1,'paving',-2],wood:[.014,0x7f9e58,'grass',-1],
-  grass:[.011,0x97b858,'grass',-1],sport:[.086,0xb86753,'plaster',-3],
+  road:[.045,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[.079,0xd5cebd,'paving',-3],
+  paving:[.092,0xe7ddd0,'stone',-7],plaza:[.056,0xb5a99b,'paving',-2],wood:[.014,0x658e5a,'grass',-1],
+  grass:[.011,0x8eb164,'grass',-1],sport:[.086,0xb86753,'plaster',-3],
   bridge:[.125,0xb7b7b4,'stone',-2]
 }
 function addMesh(group:T.Group,g:Triangles,m:T.Material,name:string,ground=false) {
@@ -24,7 +24,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   const group=new T.Group(),features=new T.Group(),land=new Triangles(),bank=new Triangles()
   group.name='草地、道路与岸线'
   for(const g of earth) {
-    land.face(g,0,0x9bb964)
+    land.face(g,0,0x84ab6c)
     bank.sides(g,-1.5,0,0x8b805e,.63)
   }
   addMesh(group,land,m.floor('grass'),'草坪',true)
@@ -37,7 +37,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const [y,c]=style
     if(!mats.has(a.layer))mats.set(a.layer,new Triangles())
     const g=mats.get(a.layer)!
-    const tint=a.id==='w599562720'?0x86bfca:a.id==='w599562722'?0x5d9674:c
+    const tints:Record<string,number>={
+      w599562720:0xd3c7b6,w599562722:0x4a8a73,w599640324:0x648d83,w599640325:0xb65b47,
+      w599640330:0x64968b,w604464166:0xa75e4c,knowledge:0xad8c77}
+    const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
     g.face(a.plan,y,tint)
     if(a.layer==='bridge')g.sides(a.plan,-.42,y,0x9a9a98)
   }
@@ -83,15 +86,44 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       if(way.width>=10.5)for(let n=4;n<length-5.5;n+=7)rect(q(n,0),q(n+3,0),.143,y,0xf4cf70)
     }
   }
-  // Pale double zigzag in the library forecourt, matched to the school aerial.
-  const zigs:Point[]=[[-117.5,170],[-63,82],[-105,181],[-57,90],[-91,190],[-49,101],[-75,196],[-43,114],[-57,201]]
-  for(let i=1;i<zigs.length;i++){
-    const a=zigs[i-1],b=zigs[i]
-    for(const d of [-.75,.75])rect([a[0]+d,a[1]],[b[0]+d,b[1]],1.04,.097,0xece6da)
-  }
   const marking=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-7})
   addMesh(group,paint,marking,'路面标识',true)
   const fixtures=new Batch(m)
+  const head=frame([-121.7,184.3],Math.atan(.25))
+  // Low masonry beds at the east end of the long bridge. The central
+  // openings line up with both decks, avoiding obstructions at the two ramps.
+  for(const v of [-47,-34,-21,-8,5,18,31,44]){
+    fixtures.box(head.p(14.5,.18,v),[1.8,.36,1.8],0x8d7862,.245,'paving')
+    fixtures.cylinder(head.p(14.5,.38,v),.81,.11,0x706753,'stone',.8,16)
+  }
+  for(const v of [-47,-34,-21,0,18,31,44]){
+    const u=8.1
+    fixtures.box(head.p(u,.29,v),[4.76,.54,6.05],0x958674,.245,'stone')
+    fixtures.box(head.p(u,.59,v),[4.3,.21,5.61],0x647d46,.245,'plaster')
+    for(const side of [-1,1]) {
+      fixtures.box(head.p(u+side*2.27,.64,v),[.29,.18,6.05],0xbaaa93,.245,'stone')
+      fixtures.box(head.p(u,.64,v+side*2.9),[4.7,.18,.29],0xbaaa93,.245,'stone')
+    }
+    fixtures.cylinder(head.p(u,1.72,v),.22,2.37,0xc6b89c,'stone',.17,6)
+    fixtures.cylinder(head.p(u,3.02,v),.2,.26,0xfde4ab,'lit',.2,6)
+  }
+  const door=frame([-107.5,88.225],Math.atan2(60.63,62.72))
+  fixtures.cylinder(door.p(0,.087,15.4),4.18,.029,0x645f60,'stone',4.18,48)
+  fixtures.cylinder(door.p(0,.107,15.4),1.11,.027,0xe6d8bf,'stone',1.11,32)
+  // Capstones along the two pools on the axial promenade.
+  for(const pool of data.areas.filter(a=>['w604526845','w953475819'].includes(a.id))) {
+    const ring=pool.plan[0]
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length]
+      const w=Math.hypot(b[0]-a[0],b[1]-a[1])
+      const yaw=Math.atan2(a[1]-b[1],b[0]-a[0])
+      const f=frame(a,yaw)
+      if(w<30)continue
+      fixtures.box(f.p(w/2,.12,0),[w,.37,.85],0xe1d2b9,yaw)
+      for(let j=1;j<w-.8;j+=4.65)
+        fixtures.box(f.p(j,.4,0),[.67,.68,.67],0xc3b8a7,yaw)
+    }
+  }
   for(const a of data.areas.filter(a=>a.layer==='water')){
     const stream=a.id==='streams'
     if(stream||a.id==='w291753948'||a.id==='w291753949')continue

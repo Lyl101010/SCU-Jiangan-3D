@@ -16,9 +16,10 @@ export interface Building {
   height: number
   floors: number
   evidence: string
+  certainty: 'crosscheck'|'group'|'inferred'|'unnamed'
 }
 export interface Area { id:string; plan:Polygon; layer:Layer }
-export interface Way { id:string; path:Ring; width:number; bridge:boolean; side:boolean }
+export interface Way { id:string; name:string; path:Ring; width:number; bridge:boolean; side:boolean }
 export interface Campus {
   buildings:Building[]
   areas:Area[]

@@ -36,7 +36,7 @@ void main(){
   gl_Position=projectionMatrix*mvPosition;
   imageUv=(vec2(mod(k,4.),1.-floor(k/4.))+vec2(uv.x,uv.y))*.25;
   imageUv.y*=2.;
-  shade=pigment*mix(.68,1.23,y)*(1.-.34*clouds);
+  shade=pigment*mix(.53,1.04,y)*(1.-.44*clouds);
   shade=mix(shade,shade*vec3(.075,.126,.22),night);
   #include <fog_vertex>
 }`
@@ -71,8 +71,8 @@ export class Planting {
     const bounds=new T.Box3()
     for(const [x,z,h,k] of plants){
       stems.push(x,z,h,k);heights.push(hill(x,z))
-      const scale=.77+random()*.56
-      pigments.push(scale*(.94+random()*.25),scale,scale*(.9+random()*.22))
+      const scale=.69+random()*.49
+      pigments.push(scale*(.765+random()*.23),scale*.923,scale*(1.02+random()*.34))
       bounds.expandByPoint(new T.Vector3(x,0,z))
     }
     g.setAttribute('stem',new T.InstancedBufferAttribute(new Float32Array(stems),4))

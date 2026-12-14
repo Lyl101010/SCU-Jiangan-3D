@@ -53,7 +53,7 @@ export class Scenery {
   constructor(readonly canvas:HTMLCanvasElement, readonly data:Campus) {
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
     renderer.outputColorSpace=T.SRGBColorSpace
-    renderer.toneMapping=T.NeutralToneMapping
+    renderer.toneMapping=T.ACESFilmicToneMapping
     this.camera.layers.enable(1)
     this.scene.background=new T.Color(0xc1dfe9)
     this.renderer.info.autoReset=false
@@ -126,9 +126,10 @@ export class Scenery {
     if(t-this.lastTileCheck<.15)return
     this.lastTileCheck=t
     const c=this.camera.position
+    if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
     for(const o of this.landmarks) {
       const d=Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
-      const high=d<this.detailRadius*(o.detail?1.22:1)
+      const high=d<this.detailRadius*(o.detail?1.2:1)*(o.id==='w599647565'?1.71:1)
       if(o.detail!==high) {
         release(o.current)
         o.current=o.build(high);o.detail=high
@@ -190,7 +191,7 @@ export class Scenery {
       draws:info.render.calls,triangles:info.render.triangles,
       geometry:info.memory.geometries,textures:info.memory.textures,
       active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
-      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length,
+      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

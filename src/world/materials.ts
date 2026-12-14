@@ -70,6 +70,12 @@ function surfaceMap(fabric:Fabric):T.Texture {
     }
   })
 }
+const relief:Partial<Record<Fabric,[string,number,number,number]>>={
+  stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
+  paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
+  road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
+  mosaic:['Concrete034',.59,.35,.2],roof:['Concrete034',.26,.2,.33]
+}
 const varying='varying vec3 vCampusPos;\n'
 export function campusShader(shader:T.WebGLProgramParametersWithUniforms,env:Conditions) {
   Object.assign(shader.uniforms,env)
@@ -87,6 +93,56 @@ export class Materials {
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
   constructor(readonly env:Conditions,readonly groundMap:T.Texture){}
+  private detailed=false
+  private normals=new Map<string,T.Texture>()
+  private layer(mat:T.MeshStandardMaterial,kind:Fabric) {
+    mat.userData.fabric=kind
+    if(!this.detailed||!relief[kind])return
+    const [file,x,z,amount]=relief[kind]!
+    const map=this.normals.get(file)
+    if(map){
+      // Distinct UV scales share the texture source and its one GPU image.
+      mat.normalMap=map.clone()
+      mat.normalMap.repeat.set(x,z)
+      mat.normalScale.set(amount,amount)
+      mat.needsUpdate=true
+    }
+  }
+  preparing=false
+  get pending(){return this.preparing&&!this.detailed}
+  /** Share the five small CC0 height details between materials. The base
+   * scene never waits for them; they only load when approaching the ground. */
+  async detail(changed:()=>void) {
+    if(this.preparing)return
+    this.preparing=true
+    const base=new URL('materials/',new URL(import.meta.env.BASE_URL,document.baseURI))
+    const loader=new T.TextureLoader()
+    const all=[...new Set(Object.values(relief).map(entry=>entry[0]))]
+    await Promise.allSettled([...all,'Grass-2048'].map(async file=>{
+      const grass=file==='Grass-2048'
+      const map=await loader.loadAsync(new URL(file+(grass?'':'_Normal')+'.webp',base).href)
+      map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+      if(grass){
+        const ctx=document.createElement('canvas')
+        ctx.width=ctx.height=512
+        const brush=ctx.getContext('2d')!
+        brush.drawImage(map.image,0,0,512,512)
+        const im=brush.getImageData(0,0,512,512)
+        for(let j=0;j<im.data.length;j+=4){
+          const l=im.data[j+1]*.84+134
+          im.data[j]=l;im.data[j+1]=l;im.data[j+2]=l
+        }
+        brush.putImageData(im,0,0)
+        const grassMap=this.texture('grass')
+        grassMap.image=ctx;grassMap.repeat.setScalar(.27);grassMap.needsUpdate=true;map.dispose()
+      }else this.normals.set(file,map)
+    }))
+    this.detailed=true
+    this.items.forEach(m=>{
+      if(m instanceof T.MeshStandardMaterial)this.layer(m,m.userData.fabric)
+    })
+    changed()
+  }
   texture(kind:Fabric) {
     let map=this.maps.get(kind)
     if(!map){map=surfaceMap(kind);this.maps.set(kind,map)}
@@ -103,23 +159,40 @@ export class Materials {
       map:textured?this.texture(key as Fabric):null
     })
     m.name=key
+    if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>key==='lit'?'luminous':gl?'pane':'solid'
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
+      shader.uniforms.skyNoise={value:this.noise}
+      shader.fragmentShader='uniform sampler2D skyNoise;\n'+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 N = inverseTransformDirection(normal,viewMatrix);
         vec3 gaze=normalize(vCampusPos-cameraPosition);
         vec3 R=reflect(gaze,N);
-        float sky=smoothstep(-0.16,0.30,R.y+0.034*sin(R.x*31.0)+.02*sin(R.z*24.));
-        float rim=pow(1.-max(dot(-gaze,N),0.),2.);
-        vec3 reflected=mix(vec3(.045,.094,.108),mix(vec3(.42,.69,.88),vec3(.89,.92,.91),clouds*.68),sky);
-        vec2 id=floor(vec2((vCampusPos.x+vCampusPos.z*.72)*.39,vCampusPos.y*.31));
+        float haze=texture2D(skyNoise,R.xz*.018+R.y*.011).g;
+        float sky=smoothstep(-.145,.128,R.y+(haze-.5)*.072);
+        float rim=pow(1.-clamp(dot(-gaze,N),0.,1.),2.);
+        // Reflected light on the ceramic frit. Facets facing the bright
+        // southeast horizon are silver while those facing away stay blue.
+        vec2 direction=normalize(R.xz+vec2(.0001));
+        float sheen=pow(max(dot(direction,vec2(.81923,.57347)),0.),16.);
+        float spec=pow(max(dot(direction,vec2(.81923,.57347)),0.),88.);
+        float low=1.-smoothstep(.19,.6,abs(R.y));
+        vec3 sceneColor=mix(vec3(.021,.082,.078),vec3(.142,.228,.237),haze);
+        vec3 skyColor=mix(vec3(.19,.38,.62),vec3(.69,.8,.91),exp(-abs(R.y)*5.))*(.84+.21*haze);
+        vec3 reflected=mix(sceneColor,mix(skyColor,vec3(.54,.63,.68),clouds*.69),sky);
+        vec2 id=floor(vec2((vCampusPos.x+vCampusPos.z*.72)*.42,vCampusPos.y*.31));
         float randomLight=fract(sin(dot(id,vec2(3.7,97.37)))*1276.14);
-        float light=${key==='lit'?'.87+randomLight*.25':'step(.72,randomLight)*.53'};
-        outgoingLight=mix(outgoingLight,reflected*(1.-night*.9),.28+.5*rim);
-        outgoingLight+=night*vec3(1.35,.84,.37)*light;
+        float light=${key==='lit'?'.58+randomLight*.54':'step(.77,randomLight)*.27'};
+        float transmittance=smoothstep(.12,.51,diffuseColor.g);
+        reflected+=vec3(1.06,.998,.903)*(sheen*.81+spec*.97)*low*sky*(1.-clouds)*transmittance;
+        reflected*=mix(.46,1.1,transmittance);
+        outgoingLight=mix(outgoingLight,reflected*(1.-night*.951),.29+.43*rim+transmittance*.21);
+        float floorBand=.83+.17*sin(vCampusPos.y*1.34+1.);
+        float lamps=pow(max(0.,sin(vCampusPos.y*5.5-id.x*.071)*cos(id.x*2.72)),6.);
+        outgoingLight+=night*vec3(1.41,.847,.34)*light*(1.+lamps*1.83)*floorBand;
         #include <opaque_fragment>`)
     }
     this.items.set(key,m)
@@ -135,6 +208,7 @@ export class Materials {
       polygonOffset:offset!==0,polygonOffsetFactor:offset*.18,polygonOffsetUnits:offset
     })
     m.name=cache
+    this.layer(m,kind)
     m.customProgramCacheKey=()=>grass?'lawn-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
@@ -149,18 +223,19 @@ export class Materials {
         sh=mix(sh,vec3(1.,1.,0.),smoothstep(.457,.498,max(abs(groundUV.x-.5),abs(groundUV.y-.5))));
         float detail = texture2D(noiseMap,uvWorld*.000165).r*.66+texture2D(noiseMap,uvWorld*.00078).g*.34;
         ${grass?`
-        diffuseColor.rgb *= mix(vec3(.52,.72,.62),vec3(1.44,1.21,.96),detail);
-        diffuseColor.rgb *= .96+.08*sin(uvWorld.x*.91-uvWorld.y*.22);`:`
+        float broad=texture2D(noiseMap,uvWorld*.000059+vec2(.15,.673)).b;
+        diffuseColor.rgb *= mix(vec3(.42,.61,.55),vec3(1.41,1.32,.97),detail*.71+broad*.29);
+        diffuseColor.rgb *= .83+texture2D(noiseMap,uvWorld*.003).a*.21;`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.12+.19*detail,rain*${grass?'.35':'1.'});`)
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-        float ao=mix(.3,1.,sh.r);
-        float directShade=1.-(1.-sh.g)*.7*(1.-night)*(1.-.75*clouds);
-        outgoingLight*=ao*mix(vec3(.12,.21,.29),vec3(1.),directShade);
-        outgoingLight+=night*sh.b*vec3(.62,.35,.15)*(.2+diffuseColor.rgb);
+        float ao=.23+.77*sh.r*sh.r;
+        float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds);
+        outgoingLight*=ao*mix(vec3(.112,.19,.31),vec3(1.),directShade);
+        outgoingLight+=night*sh.b*vec3(1.68,.93,.4)*(.2+diffuseColor.rgb);
         ${grass?'':`
           float ripple=texture2D(noiseMap,uvWorld*.08+clock*.017).r;
           float glint=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
