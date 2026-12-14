@@ -1,0 +1,21 @@
+# 资料、许可与精度
+
+## 地理基底
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。从 [OSM API](https://api.openstreetmap.org/api/0.6/map?bbox=103.9859,30.5528,104.0119,30.5677) 提取，校界为 [way 342761481](https://www.openstreetmap.org/way/342761481)。社区数据可能过时。保留可复现的最小 OSM 摘录和派生 GeoJSON，按 ODbL 1.0 提供该数据库和改动。[主站](https://www.openstreetmap.org/) 与 [Overpass Turbo](https://overpass-turbo.eu/) 可查看，实际矢量来自前述只读地图 API。未使用在线地图瓦片。
+
+以东经 103.999°、北纬 30.560° 为原点，在 WGS84 椭球上按原点的经纬弧度系数转换，东为 X 正、南为 Z 正、上为 Y 正，单位为米。未混合 GCJ-02、BD-09。水面内环保留为岛，建筑内环保留为院。面积与长度为原始图形计算值。校界约 214.83 公顷，121 片建筑面合计投影约 20.42 公顷。这个占地比例不能当作对现实建筑的完整率。西北、东边及南区有资料空白。
+
+## 校方图文
+
+下列页面已于 2026-12-14 UTC 访问核对，均返回 HTTP 200。图像仅供目视核实，著作权归原权利人，仓库和网站不收录这些图片、截图或摄影纹理。
+
+- [校方校园地图](https://www.scu.edu.cn/info/1356/2435.htm)和[国际交流处辅助图](https://global.scu.edu.cn/oso/article/index/1092?lang=zh)含江安图，区分现有、在建和规划。示意图不作为直接经纬度依据。
+- [楼宇与道路命名](https://www.scu.edu.cn/info/1182/1807.htm)的江安部分核对明远楼、易明楼、启明楼、启智楼、水明楼等。注意望江也有教学楼，[基础教学楼](https://www.scu.edu.cn/info/1876/34857.htm)的望江照片不能移用到江安。
+- [宣传部校园风景](https://xcb.scu.edu.cn/xczy/xyfj.htm)中的[长桥](https://xcb.scu.edu.cn/info/1029/1700.htm)、[校门](https://xcb.scu.edu.cn/info/1029/1701.htm)、[图书馆正面](https://xcb.scu.edu.cn/info/1029/1702.htm)、[临湖侧](https://xcb.scu.edu.cn/info/1029/1703.htm)、[教学楼](https://xcb.scu.edu.cn/info/1029/1704.htm)、[水上报告厅](https://xcb.scu.edu.cn/info/1029/1705.htm)用于观察外观。另与[东校门](https://www.scu.edu.cn/info/1876/34854.htm)及[第一教学楼](https://www.scu.edu.cn/info/1876/34851.htm)交叉核对。
+
+## 置信度
+
+- 公开记录指带 id 的 OSM 几何、校方命名或其他注明的公开记录，并非现场测量。
+- 照片推断只适用于参考画面可见的形态、色彩、数量与相对比例。
+- 估算包括未标楼层、所有未给定的高度、不可见立面、简化地形、植被、小品和示意性铺装。没有现场实测。对未知名称保留为空，资料不足时不虚构专名。

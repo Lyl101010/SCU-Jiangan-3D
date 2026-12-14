@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+.vite/
+.venv/
+.DS_Store
+.env*
+*.log
+*.tmp
+*.tar
+*.zip
+__pycache__/
+*.pyc
+playwright-report/
+test-results/
+artifacts/
+.openai/
