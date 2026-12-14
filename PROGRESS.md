@@ -149,3 +149,10 @@
 - 按校方图像重做[广场铺装](docs/PLAZA.md)与门前弧形石带，加入[11 处路牌](docs/WAYFINDING.md)。桥头中央花池沿铺地方向微调 30 厘米，w484339154 步行中心线全长可通。近景和远景共用东门内排树冠宽度，照顾三道门孔。水边草丛共 723 簇。夜间灯光、雨波和示意喷泉的范围见[水景记录](docs/WATERSIDE.md)。
 - [校医院与网球馆](docs/SERVICES.md)按实景特征独立建模，通用面变为 106 个，专项面增至 37 个。北门可从铺地走进 4 片室内球场。围幕、立柱、灯杆、座椅、球网、各路牌与医疗楼外挂构件有实际障碍。检查覆盖 5,773 处导航样本，63 项资源、92 个 DOM 编号。生产包约 3.86 MB。新增[部署说明](docs/DEPLOYMENT.md)和[正式站逐文件校验](scripts/check-site.mjs)。
 - **下一轮**　先运行 node tests/views.mjs v9 'gate,plazaRing,roundel,library,librarySign,marketSign,roadSign,tennisRoof,tennisDoor,tennis,clinic,fountain,poolside-night,shore,lake,bridgeWalk-night,bridge-night,shore-rain,home' 1024 668 medium，并重跑 scripts/geo/landings.py --foliage --strict、scripts/geo/audit.py --navigation。复核天气、白模、校外背景与贴地细节。南区运动场按匹兹堡学院活动资料调整色块与围网，新增可检索的第 173 个地点。正在补核文襄楼、南区食宿设施及西北缺失轮廓。完成阶段验收前继续优化软件渲染移动帧耗时、全设备启动时间与正式网址实测。
+
+## 2026-12-14 · 第九轮实景复核与下一轮地理校正
+
+- c81c35e 推送后通过 [49219892181](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/49219892181)。在同一提交的干净目录生产构建，并逐一检查正式站，69 个文件共 3,858,797 字节（解码后），与线上逐个一致。首页 SHA-256 为 c8b652384bc294870672aa41fe6383ea19050a03de9ea46d957e0a76c8ff87cd。
+- 173 个地点均可在原定位置落地、前行四米、接通路网。54 个起点直接在路上，其余含长桥需找出口。通路长度中位数 8.66 米，最长 148.24 米。正前方前 20 米在树冠近似测试中无遮挡。校内道路中心线采样 147,841 次，长桥、横接段、南区天桥可通行。西园商业街两段原始线和南门基座一段原始线仍有遮挡，见[交叉检查](docs/GEOMETRY_AUDIT.md)。校内可走空间与道路中心线分开判断。
+- 1024 × 668 均衡档第九轮画面已复核图书馆弧形玻璃、广场圆盘、路牌、球馆进门、水景、夜间长桥和东门。东门左侧枝叶侵入边拱，牌坊前石板偏浅。继续对照宣传部 1701 号图。实际网页与渲染效果还需要在后续版本复查。
+- **下一轮**　多期 Sentinel-2 逐片复查后，南区原估计 A 处缺少高楼的视差，原食堂位置更像北侧的开敞地。调整宿舍、食堂、广场和通道，保持原分享链接。补入文襄楼步道和西北两块有依据的低楼，复查东园低层宿舍、文襄楼的主次屋面，再细化南区生活区。先运行 python scripts/geo/additions.py 和 python scripts/geo/check.py，再用项目的 Python 依赖重建地表。按 [AGENTS.md](AGENTS.md) 复核逐栋表和真实碰撞。每轮保留建模误差，最后再测正式站性能和完整交互。
