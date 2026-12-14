@@ -130,7 +130,14 @@ bridges=[bridgeRect(-379,0,v-5.3,v+5.3) for v in [-8.5,8.5]]
 bridges+=[bridgeRect(u-3,u+3,-3.2,3.2) for u in (-376,-288.35,-201.9,-148.65,-118.45,-78.05,-39.2)]
 emit('long','bridge',unary_union(bridges))
 if 'e-south-bridge' in geoms:emit('e-south-bridge','bridge',geoms['e-south-bridge'].buffer(3,cap_style='flat'))
-plazas=[geoms['w1174250744'].buffer(7.75,join_style=2),Polygon([(434,-188),(444,-169),(415,-136),(381,-109),(379,-82),(355,-64),(331,-99)]),geoms['w604526845'].buffer(4.25,join_style='mitre'),geoms['w953475819'].buffer(4.25,join_style='mitre'),bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
+plazas=[
+        # Entrance aprons from the university panoramas. Leave the avenue
+        # and adjoining campus roads untouched by clipping them below.
+        Polygon([(219,-470),(246,-439),(253,-426),(213,-410),(193,-444)]),
+        Polygon([(114,342),(134,368),(112,379),(95,357)]),
+        rect(385,-147,29,25,37),
+        rect(-25,-6,34,18,-53),rect(324,228,32,21,37),
+        geoms['w1174250744'].buffer(7.75,join_style=2),Polygon([(434,-188),(444,-169),(415,-136),(381,-109),(379,-82),(355,-64),(331,-99)]),geoms['w604526845'].buffer(4.25,join_style='mitre'),geoms['w953475819'].buffer(4.25,join_style='mitre'),bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
         Polygon([(-145,115),(-79,43),(-23,86),(-37,159),(-97,194),(-125,199),(-122,171)]),
         rect(-24,238,42,210,14), rect(24,394,97,99,14),
         rect(538,-328,60,76,37), disk(-24,97,47), disk(-589,305,39)]

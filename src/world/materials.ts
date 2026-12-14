@@ -35,11 +35,24 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  if(fabric==='marketPaving'){
+    return repeatTexture(512,.25,(ctx,n)=>{
+      ctx.fillStyle='#9e9284'
+      ctx.fillRect(0,0,n,n)
+      const w=n/12,h=n/24
+      for(let i=0;i<24;i++)for(let j=0;j<=12;j++){
+        const v=Math.floor(rng()*18)-9
+        const [r,g,b]=rng()<.74?[187,104,84]:[229,195,149]
+        ctx.fillStyle='rgb('+(r+v)+','+(g+v)+','+(b+v)+')'
+        ctx.fillRect((j-(i%2)*.5)*w,i*h,w-1,h-1)
+      }
+    })
+  }
   return repeatTexture(grass?512:256,1/sizes[fabric],(ctx,n)=>{
     ctx.fillStyle='#efefef'
     ctx.fillRect(0,0,n,n)

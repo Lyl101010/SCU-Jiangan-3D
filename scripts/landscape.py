@@ -26,6 +26,8 @@ for g in (banned,woods,lawn,campus,shells,water,courts,plaza,paths):sh.prepare(g
 def check(g,x,z):return bool(sh.contains_xy(g,x,z))
 def place(x,z,size,species=0,gap=4,hard=False):
     if not hard and not check(lawn,x,z):return
+    if ((x-386)**2+(z+149)**2<13**2 or (x-101)**2+(z-360)**2<13**2 or
+        (x-234)**2+(z+450)**2<14**2 or (x+24)**2+(z+8)**2<10**2):return
     ix,iz=int(x//8),int(z//8)
     for i in range(ix-1,ix+2):
         for j in range(iz-1,iz+2):
@@ -52,8 +54,8 @@ for d in [-1,1]:
             z=z0+.608*a-.7937*d*b
             place(x+uni(-.4,.4),z+uni(-.4,.4),uni(8,11.8),pick([0,4,4,5]) if b==12 else 2,4)
 # The gate's four flanking rows leave the three openings unobstructed.
-for u in (-23,-13,13,23):
-    for v in (2,11,20,29):
+for u in (-27,-16,16,27):
+    for v in (5,15,25,35):
         x=521.02-.60885*u+.79329*v
         z=-315.38-.79329*u-.60885*v
         if not check(paths,x,z) and not check(shells,x,z):

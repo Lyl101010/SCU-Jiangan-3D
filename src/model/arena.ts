@@ -1,6 +1,14 @@
 import type { Building, Point, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 
+// Campus paving has a small clearance around each map polygon. Continue
+// it underneath the sheltered colonnades and overlap the clearance at grade.
+function apron(m: Model, b: Building) {
+  const [u,v]=b.center
+  const edge: Ring=b.plan[0].map(([x,z])=>[x+.008*(x-u),z+.008*(z-v)])
+  m.prism([edge],0,.094,0xc4bdaf,'paving')
+}
+
 /** The arena's elliptical drum and triangular canopy have different axes.
  * The fitted drum centre is 9 m west of the centroid of their union.
  * See docs/ARENA.md for the observations and unmeasured dimensions. */
@@ -28,7 +36,7 @@ export function arena(m: Model, b: Building, detail: boolean) {
                  color: number, surface: Surface = 'metal') =>
     m.quad(pos(i,low,d), pos(j,low,d), pos(j,high,d), pos(i,high,d), color, surface)
 
-  m.prism(b.plan, 0,.09, 0xc4bdaf,'paving')
+  apron(m,b)
   m.prism([ring(-.55)], .08,.18, jamb,'stone')
   m.prism([ring(-.85)], .26,3.34, 0x405766,'darkGlass')
   m.prism([ring(.04)], 3.6,1.96, silver,'metal')
@@ -162,6 +170,7 @@ export function arena(m: Model, b: Building, detail: boolean) {
 
   // Six returning flights, on alternating runs, with a continuous landing
   // across both runs. The stair is visible in silhouette through the canopy.
+  box(-42.54,8.11,17.02,.44,16.1,.56,white)
   for (let i=0; i<6; i++) {
     const y0=.24+2.64*i, y1=y0+2.64, z=i%2 ? 18.24 : 20.94
     const x0=i%2 ? -41.22 : -35.05, x1=i%2 ? -35.05 : -41.22
@@ -218,6 +227,7 @@ export function aquatic(m: Model, b: Building, detail: boolean) {
   const left=-32.6, right=37.5, front=38.6, rear=-34.8
   const entrance=left+10*(right-left)/16
   const eaves = b.height-1.72
+  apron(m,b)
 
   // The lower glazing is set well back on the northwest side. The white
   // terrace and roof each turn all four corners with a curved cross section.
@@ -251,7 +261,7 @@ export function aquatic(m: Model, b: Building, detail: boolean) {
       Array.from({length:steps+1},(_,i)=>fn(i*Math.PI/(2*steps)))
     sweep(arc(t=>[4.3*Math.sin(t),eaves+1.6*(1-Math.cos(t))]))
     sweep(arc(t=>[3.6+.7*Math.cos(t),4.68+1.33*Math.sin(t)]))
-    panel(0,b.height-.064,d+4.26,2*w+8.6,.135,.12,pearl)
+    panel(0,b.height-.073,d+4.32,2*w+8.6,.133,.087,pearl)
     panel(0,4.645,d+4.31,2*w+8.6,.045,.05,reveal)
 
     // A glazed guard and thin cap sit on the outer edge of the terrace.
@@ -320,12 +330,20 @@ export function aquatic(m: Model, b: Building, detail: boolean) {
     if (detail) box(-36.04,4.43,38.83-8.86*i,8.09,.31,.44,porcelain)
   }
   box(-39.68,4.41,5.94,.78,.31,67.21,porcelain)
-  box(39.03,10.18,.03,3.06,8.31,79.51,porcelain,'plaster')
-  box(-.22,10.19,-37.64,80.1,8.32,2.54,porcelain,'plaster')
+  // White returned end walls frame the screened facades at both far corners.
+  for (const end of [-1,1]) {
+    box(39.03,10.63,end*35.06,3.06,9.22,9.46,porcelain,'plaster')
+    box(end*35.96,10.62,-37.64,8.22,9.18,2.63,porcelain,'plaster')
+  }
+  if (detail) {
+    for (let i=-19;i<=19;i++) {
+      box(2.11*i,b.height+.005,0,.06,.03,80.91,0xbabdbb)
+    }
+  }
 
   // The end cheek of the upper volume folds down beside the outside stair.
   const rise=6.01, run=12.66
-  m.beam(p(-38.94,.1,-38.99),p(-38.94,rise,-38.99+run),4.52,.43,porcelain)
+  m.beam(p(-38.94,.2,-38.99),p(-38.94,rise,-38.99+run),4.52,.43,porcelain)
   m.quad(p(-41.32,.035,-39.8),p(-41.32,.035,-26.1),
     p(-41.32,6.56,-26.1),p(-41.32,.8,-39.8),pearl,'plaster')
   m.beam(p(-41.28,.67,-39.66),p(-41.28,6.5,-26.14),.52,.52,pearl)
@@ -357,7 +375,7 @@ export function aquatic(m: Model, b: Building, detail: boolean) {
   }
   for (let i=0; i<4; i++) {
     const deep=3.88-i*.36
-    box(entrance,.07+.14*i,38.66+deep/2,10.53,.14,deep,0xd2cec7,'stone')
+    box(entrance,.15+.12*i,38.66+deep/2,10.53,.125,deep,0xd2cec7,'stone')
   }
   for (const dx of [-5.04,0,5.04]) {
     m.beam(p(entrance+dx,1.47,39.57),p(entrance+dx,1.47,41.37),.065,.063,handrail)
