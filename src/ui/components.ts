@@ -1,7 +1,7 @@
 import {createElement, type IconNode, Search, X, ChevronDown, ChevronRight, SlidersHorizontal,
   Scan, Footprints, Sun, MoonStar, CloudRain, Cloud, Plus, Minus, Expand, Maximize, Minimize,
   Route, Layers, Map, MapPin, Info, CircleHelp, RotateCcw, Pause, Play, SkipBack, SkipForward,
-  TreePine, LibraryBig, School, Building2, Landmark, Volleyball} from 'lucide'
+  TreePine, LibraryBig, School, Building2, Landmark, Volleyball, Bike} from 'lucide'
 import type { Category,Weather } from '../core/types'
 import {categories,popular,search,type Place} from '../navigation/places'
 
@@ -9,7 +9,7 @@ export const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getEle
 export const all=<T extends HTMLElement=HTMLButtonElement>(query:string)=>Array.from(document.querySelectorAll<T>(query))
 const icons:Record<string,IconNode>={Search,X,ChevronDown,ChevronRight,SlidersHorizontal,Scan,Footprints,Sun,
   Cloud,CloudRain,MoonStar,Plus,Minus,Expand,Maximize,Minimize,Route,Layers,Map,MapPin,Info,CircleHelp,
-  RotateCcw,Pause,Play,SkipBack,SkipForward,TreePine,LibraryBig,School,Building2,Landmark,Volleyball}
+  RotateCcw,Pause,Play,SkipBack,SkipForward,TreePine,LibraryBig,School,Building2,Landmark,Volleyball,Bike}
 const types:Record<Category,string>={'校园风光':'TreePine','生活服务':'Building2','教学科研':'School','行政办公':'Landmark','图书文博':'LibraryBig','体育运动':'Volleyball'}
 export const weatherText:Record<Weather,[string,string,string]>={sunny:['晴天','Sun','#e59913'],overcast:['阴天','Cloud','#667981'],rain:['雨天','CloudRain','#3172ae'],night:['夜间','MoonStar','#635798']}
 export function icon(name:string){return createElement(icons[name]||MapPin,{'stroke-width':1.87,'aria-hidden':'true',focusable:'false'})}

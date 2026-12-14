@@ -18,6 +18,32 @@ function put(mesh:T.Object3D,parent:T.Object3D,cast=true) {
 }
 type Item={mat:T.Matrix4;color:number}
 
+/** A curved curtain wall is built as separate panes and spandrels. Share
+ * the horizontal component of the reflection across shallow joins only.
+ * Keep corners, tilted vents, reveals, colour and all UV seams separate. */
+function curtainNormals(g:T.BufferGeometry){
+  const {position,normal}=g.attributes
+  type Sector={axis:T.Vector3;sum:T.Vector3;index:number[]}
+  const posts=new Map<number,Sector[]>()
+  const n=new T.Vector3()
+  for(let i=0;i<position.count;i++){
+    if(Math.abs(normal.getY(i))>.012)continue
+    const key=Math.round(position.getX(i)*200)*1e6+Math.round(position.getZ(i)*200)
+    let sectors=posts.get(key)
+    if(!sectors){sectors=[];posts.set(key,sectors)}
+    n.fromBufferAttribute(normal,i)
+    let side=sectors.find(s=>n.dot(s.axis)>.90)
+    if(!side){side={axis:n.clone(),sum:new T.Vector3(),index:[]};sectors.push(side)}
+    side.sum.add(n)
+    side.index.push(i)
+  }
+  for(const sectors of posts.values())for(const s of sectors){
+    if(s.index.length<2)continue
+    s.sum.normalize()
+    for(const i of s.index)normal.setXYZ(i,s.sum.x,s.sum.y,s.sum.z)
+  }
+}
+
 /** Pack unique surfaces, instance repetitive fittings, and keep signage
  * separate so alpha masks remain crisp without sorting transparent walls. */
 export class Batch implements Model {
@@ -117,7 +143,15 @@ export class Batch implements Model {
     this.root.name=name
     for(const [key,g] of this.tris) {
       if(!g.indices.length)continue
-      const mesh=new T.Mesh(g.bake(),this.finish.use(key))
+      if(key==='grass'){
+        for(let i=0;i<g.positions.length;i+=3){
+          g.uvs[i/3*2]=g.positions[i];g.uvs[i/3*2+1]=g.positions[i+2]
+        }
+      }
+      const geo=g.bake()
+      if(key==='glass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
+      const material=key==='grass'?this.finish.floor('grass'):this.finish.use(key)
+      const mesh=new T.Mesh(geo,material)
       mesh.name=key
       put(mesh,this.root)
     }

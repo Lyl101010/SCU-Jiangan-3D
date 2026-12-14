@@ -207,6 +207,7 @@ export function campusBlocks(blocks:Building[],m:Materials) {
   }
   const ledges=trim.build('建筑轮廓、屋顶与门廊')
   ledges.userData.stationary=true
+  ledges.traverse(o=>o.layers.set(1))
   root.add(ledges)
   return root
 }

@@ -21,6 +21,7 @@ import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
 import { Lake } from './water'
 import { Atmosphere,sunDir } from './atmosphere'
+import { Visitors } from './visitors'
 import { Motion } from './motion'
 
 interface Landmark {
@@ -56,6 +57,9 @@ export class Scenery {
   private atmosphere!:Atmosphere
   private water!:Lake
   private dirty=true
+  private cameraFrustum=new T.Frustum()
+  private clipMatrix=new T.Matrix4()
+  private sphere=new T.Sphere()
   private lastProject=new T.Matrix4()
   private lastPose=new T.Matrix4()
   private lastTileCheck=-5
@@ -66,6 +70,8 @@ export class Scenery {
   private outside=true
   private motion!:Motion
   private fast=false
+  private visitors!:Visitors
+  private populated=!matchMedia('(prefers-reduced-motion: reduce)').matches
   quality:Quality='medium'
   weather:Weather='sunny'
   resolution=1
@@ -90,7 +96,7 @@ export class Scenery {
     const stage=this.scene
     this.details=new Planting(m,canopy,crowns)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
-    this.water=new Lake(this.data.areas,m)
+    this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'))
     progress(49,'绘制明远湖与校园道路')
     await new Promise(requestAnimationFrame)
     stage.add(this.water.mesh,terrain(this.data,earth,m))
@@ -143,6 +149,9 @@ export class Scenery {
       this.tiles.set(k,{x:320*i+160,z:320*j+160})
     }
     progress(84,'调整光影与水面')
+    this.visitors=new Visitors(m,this.data)
+    this.visitors.root.visible=this.populated
+    stage.add(this.visitors.root)
     this.warm=true
     this.setQuality(this.quality)
     this.setWeather(this.weather)
@@ -174,6 +183,12 @@ export class Scenery {
     this.lastTileCheck=-5
     this.resize()
   }
+  get showVisitors(){return this.populated}
+  set showVisitors(value:boolean) {
+    this.populated=value
+    this.visitors.root.visible=value
+    this.changed()
+  }
   setWeather(weather:Weather){ this.weather=weather;this.atmosphere?.set(weather);this.changed() }
   changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed()}
   private detail(t:number){
@@ -184,14 +199,21 @@ export class Scenery {
     for(const o of this.landmarks) {
       const d=Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
       const high=d<this.detailRadius*(o.detail?1.2:1)*(o.id==='w599647565'?1.71:1)
-      if(o.detail!==high) {
-        if(o.detail)release(o.current)
-        o.coarse.visible=!high
-        o.current=high?o.build(true):o.coarse
-        o.detail=high
-        if(high)this.scene.add(o.current)
-        this.changed()
+      if(o.detail===high)continue
+      this.sphere.center.set(o.center[0],10,o.center[1])
+      this.sphere.radius=o.radius*1.23+32
+      if(high&&!this.cameraFrustum.intersectsSphere(this.sphere))continue
+      if(o.detail)release(o.current)
+      // Layer 0 is shared. The main camera adds 1, the reflection adds 2.
+      // Switch only the camera mask while moving on a software rasterizer.
+      o.coarse.traverse(obj=>obj.layers.set(high?2:0))
+      o.current=high?o.build(true):o.coarse
+      o.detail=high
+      if(high){
+        o.current.traverse(obj=>obj.layers.set(1))
+        this.scene.add(o.current)
       }
+      this.changed()
     }
     const radius=this.quality==='high'?285:this.quality==='low'?90:182
     for(const [k,tile] of this.tiles) {
@@ -225,10 +247,9 @@ export class Scenery {
     if(fast===this.fast)return
     this.fast=fast
     this.motion.set(this.scene,fast)
-    for(const o of this.landmarks)if(o.detail){
-      o.coarse.visible=fast
-      o.current.visible=!fast
-    }
+    if(fast)this.camera.layers.enable(2)
+    else this.camera.layers.disable(2)
+    for(const o of this.landmarks)if(o.detail)o.current.visible=!fast
     for(const tile of this.tiles.values())if(tile.root)tile.root.visible=!fast
     if(!fast){
       this.lastTileCheck=-5
@@ -264,25 +285,29 @@ export class Scenery {
     const fps=this.software?(this.weather==='rain'?6:.65):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
     if(!this.dirty&&!force&&!moved&&t-this.lastRender<1/fps-.002)return false
     this.motionDetail(active&&this.software)
-    if(!this.fast)this.detail(t)
+    if(!this.fast){
+      this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      this.detail(t)
+    }
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     this.env.clock.value=this.clock
     this.lastPose.copy(camera.matrixWorld)
     this.lastProject.copy(camera.projectionMatrix)
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
+    if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
     this.renderer.info.reset()
-    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved)
+    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum)
     this.renderer.render(this.scene,camera)
     this.dirty=false;this.frames++
     return true
   }
   stats(){
     const info=this.renderer.info
-    return {quality:this.quality,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
+    return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
       draws:info.render.calls,triangles:info.render.triangles,
       geometry:info.memory.geometries,textures:info.memory.textures,
-      fast:this.fast,active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
+      fast:this.fast,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false)+Number(this.outside),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }

@@ -39,6 +39,7 @@ export class Navigator {
   private lockTime=-10
   private previous?:View
   private speed=0
+  private floor=0
   change=()=>{}
   message=(_text:string)=>{}
   pick=(_x:number,_y:number)=>{}
@@ -218,7 +219,8 @@ export class Navigator {
     this.mode='walk';this.orbit.enabled=false
     this.selected=null
     const [x,z]=start
-    this.camera.position.set(x,(this.ground.at(x,z)??0)+eyeLevel,z)
+    this.floor=this.ground.at(x,z)??0
+    this.camera.position.set(x,this.floor+eyeLevel,z)
     if(Math.hypot(look[0]-x,look[1]-z)>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
     this.pitch=p?.block||p?.id==='east'?.12:0
     this.sway=0;this.stride=0;this.camera.fov=69;this.walkTime=performance.now()
@@ -302,12 +304,13 @@ export class Navigator {
     const target=moving?(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')?4.12:1.68):0
     this.speed+=(target-this.speed)*(1-Math.exp(-dt*15))
     const length=this.speed*dt
-    const floor=this.camera.position.y-eyeLevel
+    const floor=this.floor
     const [x,z]=moving?this.ground.move(this.position,dx*length,dz*length,floor):this.position
     const moved=Math.hypot(x-this.camera.position.x,z-this.camera.position.z)
     this.stride+=moved*8.3
     this.sway+=((moved>0&&!this.reduced?.026:0)-this.sway)*(1-Math.exp(-dt*12))
-    const y=eyeLevel+(this.ground.at(x,z,floor)??floor)
+    this.floor=this.ground.at(x,z,floor)??floor
+    const y=eyeLevel+this.floor
     const lift=(y-this.camera.position.y)*(1-Math.exp(-dt*19))
     this.camera.position.set(x,this.camera.position.y+lift,z)
     this.camera.rotation.set(this.pitch,-this.heading,0,'YXZ')
@@ -341,6 +344,9 @@ export class Navigator {
         this.focus.x+=dx*step;this.focus.z+=dz*step
         this.camera.position.x+=dx*step;this.camera.position.z+=dz*step
       }
+      // Time-based inertia settles in about the same number of seconds
+      // on a high-refresh touch screen and on a slow browser.
+      this.orbit.dampingFactor=clamp(1-Math.exp(-9*elapsed),.07,.96)
       this.orbit.update()
       const x=clamp(this.focus.x,-1222,1203)-this.focus.x,z=clamp(this.focus.z,-811,765)-this.focus.z
       if(x||z){

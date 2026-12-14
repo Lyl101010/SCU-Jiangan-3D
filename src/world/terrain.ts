@@ -41,7 +41,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const g=mats.get(a.layer)!
     const tints:Record<string,number>={
       w599562720:0xd3c7b6,w599562722:0x4a8a73,w599640324:0x648d83,w599640325:0xb65b47,
-      w599640330:0x64968b,w604464166:0xa75e4c,knowledge:0xad8c77}
+      w599640330:0x64968b,w604464166:0xa75e4c,knowledge:0x967961}
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
     g.face(a.plan,y,tint)
     if(a.layer==='bridge')g.sides(a.plan,-.42,y,0x9a9a98)
@@ -83,6 +83,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   courts(facilities,data)
   const sports=facilities.build('运动场地与设备')
   for(const part of sports.children)if(part instanceof T.InstancedMesh)part.userData.stationary=true
+  sports.traverse(o=>o.layers.set(1))
   group.add(sports)
   const fixtures=new Batch(m)
   const door=frame([-107.5,88.225],Math.atan2(60.63,62.72))

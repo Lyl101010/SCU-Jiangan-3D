@@ -173,7 +173,7 @@ export class Materials {
     })
     m.name=key
     if(textured)this.layer(m,key as Fabric)
-    m.customProgramCacheKey=()=>key==='lit'?'luminous':gl?'pane':'solid'
+    m.customProgramCacheKey=()=>gl?key:'solid'
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
@@ -184,28 +184,41 @@ export class Materials {
         vec3 N = inverseTransformDirection(normal,viewMatrix);
         vec3 gaze=normalize(vCampusPos-cameraPosition);
         vec3 R=reflect(gaze,N);
-        float haze=texture2D(skyNoise,R.xz*.018+R.y*.011).g;
-        float sky=smoothstep(-.145,.128,R.y+(haze-.5)*.072);
-        float rim=pow(1.-clamp(dot(-gaze,N),0.,1.),2.);
-        // Reflected light on the ceramic frit. Facets facing the bright
-        // eastern horizon are silver while those facing away stay blue.
+        // Sample the same weather as the sky. The two elevation bands
+        // distinguish the distant tree line from the high blue sky.
         vec2 direction=normalize(R.xz+vec2(.0001));
-        float sheen=pow(max(dot(direction,vec2(.9798,.1998)),0.),16.);
-        float spec=pow(max(dot(direction,vec2(.9798,.1998)),0.),88.);
-        float low=1.-smoothstep(.19,.6,abs(R.y));
-        vec3 sceneColor=mix(vec3(.021,.082,.078),vec3(.142,.228,.237),haze);
-        vec3 skyColor=mix(vec3(.19,.38,.62),vec3(.69,.8,.91),exp(-abs(R.y)*5.))*(.84+.21*haze);
-        vec3 reflected=mix(sceneColor,mix(skyColor,vec3(.54,.63,.68),clouds*.69),sky);
-        vec2 id=floor(vec2((vCampusPos.x+vCampusPos.z*.72)*.42,vCampusPos.y*.31));
-        float randomLight=fract(sin(dot(id,vec2(3.7,97.37)))*1276.14);
-        float light=${key==='lit'?'.58+randomLight*.54':'step(.77,randomLight)*.27'};
-        float transmittance=smoothstep(.12,.51,diffuseColor.g);
-        reflected+=vec3(1.06,.998,.903)*(sheen*.81+spec*.97)*low*sky*(1.-clouds)*transmittance;
-        reflected*=mix(.46,1.1,transmittance);
-        outgoingLight=mix(outgoingLight,reflected*(1.-night*.951),.29+.43*rim+transmittance*.21);
-        float floorBand=.83+.17*sin(vCampusPos.y*1.34+1.);
-        float lamps=pow(max(0.,sin(vCampusPos.y*5.5-id.x*.071)*cos(id.x*2.72)),6.);
-        outgoingLight+=night*vec3(1.41,.847,.34)*light*(1.+lamps*1.83)*floorBand;
+        float haze=texture2D(skyNoise,R.xz*.027+R.y*.011).g;
+        float row=texture2D(skyNoise,direction*.16).r;
+        float sky=smoothstep(.004,.10,R.y-(row-.46)*.085);
+        float rim=pow(1.-clamp(dot(-gaze,N),0.,1.),2.);
+        float transmittance=smoothstep(.12,.52,diffuseColor.g);
+        float silver=${key==='darkGlass'?'.18':'1.'};
+        float low=1.-smoothstep(.32,.69,abs(R.y));
+        float facing=max(dot(direction,vec2(.9798,.1998)),0.);
+        float sheen=pow(facing,27.);
+        float strip=pow(facing,198.);
+        float centre=pow(facing,624.);
+        vec3 below=mix(vec3(.011,.026,.029),vec3(.071,.135,.121),row*haze);
+        below=mix(below,vec3(.15,.145,.136),smoothstep(.05,.37,-R.y));
+        vec3 blue=mix(vec3(.025,.105,.267),vec3(.268,.419,.548),exp(-abs(R.y)*4.8))*(.79+.32*haze);
+        vec3 reflected=mix(below,mix(blue,vec3(.284,.348,.398),clouds*.73),sky);
+        reflected+=vec3(1.,.966,.879)*(sheen*.41+strip*1.84+centre*2.3)
+                   *low*sky*(1.-clouds)*transmittance*silver;
+        vec2 panel=vec2((vCampusPos.x-vCampusPos.z*.83)*.53,
+                        (vCampusPos.y-.4)*.236);
+        vec2 id=floor(panel);
+        float rnd=texture2D(skyNoise,(id+.5)/256.).r;
+        float light=${key==='lit'?'.35+smoothstep(.12,.45,rnd)*.54':'step(.825,rnd)*.15'};
+        // The recess is darker just under the slab. A narrow horizontal
+        // glint suggests a row of interior lights at night.
+        float floorBand=1.-smoothstep(.73,.97,fract(panel.y))*.34;
+        vec3 rooms=outgoingLight*(.18+.17*rnd)*floorBand;
+        vec3 tint=mix(vec3(.91,.978,1.),vec3(1.),smoothstep(.2,.8,transmittance));
+        reflected*=tint*mix(.29,1.13,transmittance)*(.87+.13*rnd);
+        outgoingLight=rooms+reflected*(.57+.35*rim+.19*transmittance)*(1.-night*.947);
+        float lamps=smoothstep(.965,.998,cos(panel.y*6.283185+1.97))*step(.23,rnd);
+        vec3 bulb=mix(vec3(1.22,.578,.179),vec3(.88,.782,.558),rnd);
+        outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
         #include <opaque_fragment>`)
     }
     this.items.set(key,m)

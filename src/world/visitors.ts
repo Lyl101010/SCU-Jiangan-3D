@@ -1,0 +1,867 @@
+import * as T from 'three'
+import { seeded } from '../core/geometry'
+import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
+import { bridgeFrame } from '../model/axial'
+import type { Materials } from './materials'
+
+const { PI,cos,sin,hypot,min,max,abs,sqrt } = Math
+const tau=2*PI
+const clamp=(v:number,l=0,r=1)=>min(r,max(l,v))
+const smooth=(x:number)=>x*x*(3-2*x)
+const mod=(x:number,p:number)=>x-Math.floor(x/p)*p
+
+// All route dimensions are in metres. u points down the straight, v to
+// the right. The two people in a pair follow concentric arcs at the ends.
+type Course={
+  x:number;z:number;c:number;s:number;start:number;length:number;v:number
+  radius:number;lap:number;bridge:boolean;speed:number
+}
+const footway=(o:Point,yaw:number,l:number,r:number,v:number,radius:number,speed:number,bridge=false):Course=>({
+  x:o[0],z:o[1],c:cos(yaw),s:-sin(yaw),start:l,length:r-l,v,radius,
+  lap:2*(r-l)+tau*radius,bridge,speed
+})
+type Location={x:number;z:number;c:number;s:number;turn:number;distance:number}
+const location=():Location=>({x:0,z:0,c:1,s:0,turn:0,distance:0})
+
+/** Tangent-continuous paths. The odometer accounts for the different inside
+ * and outside radii through a turn, keeping both partners in step with the ground. */
+function follow(o:Location,p:Course,d:number,offset:number,personal=false) {
+  const radius=p.radius+offset,travelR=personal?radius:p.radius
+  const lap=p.length*2+tau*travelR
+  const n=Math.floor(d/lap),a=d-n*lap,w=p.length,b=PI*travelR
+  let theta=0,u=0,v=0
+  if(a<w) {
+    u=a
+    v=radius
+  } else if(a<w+b) {
+    theta=(a-w)/travelR
+    u=w+radius*sin(theta)
+    v=radius*cos(theta)
+  } else if(a<2*w+b) {
+    theta=PI
+    u=2*w+b-a
+    v=-radius
+  } else {
+    theta=PI+(a-2*w-b)/travelR
+    u=radius*sin(theta)
+    v=radius*cos(theta)
+  }
+  // A shallow meander in the straight sections breaks up parallel lines.
+  const q=theta===0?1:theta===PI?-1:0
+  let drift=0
+  if(q!==0) {
+    const amp=p.bridge?.069:.19
+    const k=tau*Math.max(1,Math.round(w/38))/w
+    const t=sin(k*u)
+    v+=amp*t*t*t
+    drift=q*amp*3*t*t*cos(k*u)*k
+  }
+  const angle=theta-drift
+  o.x=p.x+(p.start+u)*p.c-(p.v+v)*p.s
+  o.z=p.z+(p.start+u)*p.s+(p.v+v)*p.c
+  o.c=p.c*cos(angle)+p.s*sin(angle)
+  o.s=p.s*cos(angle)-p.c*sin(angle)
+  o.turn=q===0?1/radius:0
+  o.distance=personal?d:d+offset*(theta+n*tau)
+}
+
+const bridgeX=bridgeFrame.q(0,0),bridgeAngle=Math.atan(.25)
+const libraryX:Point=[-107.5,88.225],libraryAngle=Math.atan2(60.63,62.72)
+const bc=cos(bridgeAngle),bs=sin(bridgeAngle)
+const lc=cos(libraryAngle),ls=sin(libraryAngle)
+
+// Restrict the exact point-in-polygon tests to the overlapping stone
+// strips. The knowledge plaza itself is continuous at y=.056.
+function contains(r:Ring,x:number,z:number) {
+  let hit=false
+  for(let i=0,j=r.length-1;i<r.length;j=i++) {
+    const a=r[i],b=r[j]
+    if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])hit=!hit
+  }
+  return hit
+}
+class Paving {
+  private bands:{l:number;r:number;top:number;bottom:number;rings:Ring[]}[]=[]
+  constructor(data:Campus){
+    for(const a of data.areas) {
+      if(a.id!=='zigzag')continue
+      let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity
+      for(const [x,z] of a.plan[0]){
+        l=min(l,x);r=max(r,x);top=min(top,z);bottom=max(bottom,z)
+      }
+      this.bands.push({l,r,top,bottom,rings:a.plan})
+    }
+  }
+  height(x:number,z:number,bridge:boolean) {
+    if(bridge) {
+      const u=(x-bridgeX[0])*bc-(z-bridgeX[1])*bs
+      const v=abs((x-bridgeX[0])*bs+(z-bridgeX[1])*bc)
+      if(u<-381.4)return .104
+      if(u<-379)return .096+(u+381.4)*.035
+      if(u<=0) {
+        const pitch=379/118
+        const along=mod(u+379,pitch)
+        const across=abs(v-8.5)
+        return abs(along-pitch*.5)<1.241&&min(across,abs(across-pitch))<1.241?.193:.18
+      }
+      return u<2?.056:.074
+    }
+    const dx=x-libraryX[0],dz=z-libraryX[1]
+    const u=dx*lc-dz*ls,v=dx*ls+dz*lc-15.4
+    const r2=u*u+v*v
+    if(r2<4.18*4.18)return r2<1.11*1.11?.1205:.1015
+    let y=.056
+    next:for(let i=0;i<this.bands.length;i++) {
+      const b=this.bands[i]
+      if(x<b.l||x>b.r||z<b.top||z>b.bottom||!contains(b.rings[0],x,z))continue
+      for(let j=1;j<b.rings.length;j++)if(contains(b.rings[j],x,z))continue next
+      y=.092
+      break
+    }
+    return y
+  }
+}
+
+enum Joint {
+  Body,Head,LeftThigh,LeftCalf,LeftShoe,RightThigh,RightCalf,RightShoe,
+  LeftUpper,LeftLower,LeftHand,RightUpper,RightLower,RightHand,
+  Cycle,Crank,Sunshade,Count
+}
+enum Dye {
+  Skin,Hair,Top,Trim,Jeans,Pack,Accent,Shoe,Sole,Metal,Rubber,Eye,Lip,Bike,Parasol,Count
+}
+const ink=Dye.Rubber,metal=Dye.Metal
+type Section=[number,number,number,number,number?] // height, x centre, radii x,z, optional z centre
+type Pattern={
+  pos:Float32Array;norm:Float32Array;index:Uint16Array
+  dye:Uint8Array;shade:Float32Array;joint:Uint8Array
+}
+
+/** A few reusable garment cuts and hair profiles, each made from elliptical
+ * sections in joint space. No per-frame tessellation or normal reconstruction. */
+class Tailor {
+  private xyz:number[]=[]
+  private faces:number[]=[]
+  private joint:number[]=[]
+  private dye:number[]=[]
+  private shade:number[]=[]
+  constructor(readonly lod:number){}
+  get near(){return this.lod===2}
+  get mid(){return this.lod!==0}
+  private vertex(j:Joint,c:Dye,k:number,x:number,y:number,z:number) {
+    this.xyz.push(x,y,z)
+    this.joint.push(j)
+    this.dye.push(c)
+    this.shade.push(k)
+  }
+  loft(j:Joint,c:Dye,rows:Section[],n:number,k=1) {
+    const start=this.joint.length,end=start+(rows.length-1)*n
+    for(let i=0;i<rows.length;i++) {
+      const [y,x,rx,rz,z=0]=rows[i]
+      const shade=k*(.88+.12*i/(rows.length-1))
+      for(let l=0;l<n;l++) {
+        const t=tau*l/n
+        this.vertex(j,c,shade,x+rx*cos(t),y,z+rz*sin(t))
+        if(i===0)continue
+        const a=start+(i-1)*n+l,b=start+(i-1)*n+(l+1)%n
+        this.faces.push(a,a+n,b+n,a,b+n,b)
+      }
+    }
+    for(let i=1;i<n-1;i++)this.faces.push(start,start+i,start+i+1,end,end+i+1,end+i)
+  }
+  oval(j:Joint,c:Dye,x:number,y:number,z:number,rx:number,ry:number,rz:number,k=1,n=this.near?8:5) {
+    this.loft(j,c,[[y-ry,x,rx*.34,rz*.34,z],[y,x,rx,rz,z],[y+ry,x,rx*.34,rz*.34,z]],n,k)
+  }
+  rod(j:Joint,c:Dye,a:Vec,b:Vec,r:number,k=1,n=5) {
+    const start=this.xyz.length
+    const dy=new T.Vector3().fromArray(b).sub(new T.Vector3().fromArray(a))
+    const length=dy.length()
+    dy.normalize()
+    const dx=new T.Vector3(0,abs(dy.z)>.94?1:0,abs(dy.z)>.94?0:1).cross(dy).normalize()
+    const dz=dx.clone().cross(dy)
+    this.loft(j,c,[[0,0,r,r],[length,0,r,r]],n,k)
+    for(let i=start;i<this.xyz.length;i+=3) {
+      const x=this.xyz[i],y=this.xyz[i+1],z=this.xyz[i+2]
+      this.xyz[i]=a[0]+x*dx.x+y*dy.x+z*dz.x
+      this.xyz[i+1]=a[1]+x*dx.y+y*dy.y+z*dz.y
+      this.xyz[i+2]=a[2]+x*dx.z+y*dy.z+z*dz.z
+    }
+  }
+  ring(radius:number,thick:number,c:Dye,n=26) {
+    const base=this.joint.length
+    for(let i=0;i<n;i++)for(let j=0;j<5;j++) {
+      const t=i*tau/n,angle=tau*j/5,r=radius+thick*cos(angle)
+      this.vertex(Joint.Cycle,c,1,r*cos(t),r*sin(t),thick*sin(angle))
+      const a=base+5*i,b=base+5*((i+1)%n),k=(j+1)%5
+      this.faces.push(a+j,b+j,b+k,a+j,b+k,a+k)
+    }
+  }
+  finish():Pattern {
+    const pos=new Float32Array(this.xyz),index=new Uint16Array(this.faces)
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.BufferAttribute(pos,3))
+    g.setIndex(new T.BufferAttribute(index,1))
+    g.computeVertexNormals()
+    return {pos,index,norm:g.attributes.normal.array as Float32Array,joint:new Uint8Array(this.joint),
+      dye:new Uint8Array(this.dye),shade:new Float32Array(this.shade)}
+  }
+}
+
+
+type Outfit={hair:number;short:boolean;bag:boolean;jacket:boolean}
+const looks:Outfit[]=[
+  {hair:0,short:true,bag:true,jacket:false},
+  {hair:1,short:true,bag:false,jacket:false},
+  {hair:2,short:false,bag:true,jacket:true},
+  {hair:3,short:true,bag:true,jacket:false},
+  {hair:4,short:false,bag:false,jacket:true},
+  {hair:0,short:false,bag:true,jacket:false},
+  {hair:2,short:true,bag:true,jacket:false},
+  {hair:1,short:false,bag:true,jacket:true}
+]
+
+function head(f:Tailor,style:Outfit) {
+  const j=Joint.Head,n=f.near?12:f.mid?7:5
+  const h=style.hair,skin=Dye.Skin,hair=Dye.Hair
+  if(!f.mid){
+    f.loft(j,skin,[[.018,.029,.065,.071],[.155,.018,.094,.09]],n)
+    f.loft(j,hair,[[.137,-.012,.096,.096],[.248,-.009,.084,.081]],n)
+    return
+  }
+  f.loft(j,skin,[[.009,.047,.036,.041],[.033,.036,.065,.065],[.093,.023,.087,.081],
+    [.142,.019,.089,.086],[.202,.007,.072,.073]],n)
+  // Sloping fringe and a lower contour behind the ears.
+  f.loft(j,hair,[[.036,-.041,.046,.064],[.115,-.026,.076,.092],
+    [.168,.002,.108,.103],[.224,-.003,.091,.088],[.259,-.002,.04,.039]],n)
+  if(h===1||h===4) {
+    f.loft(j,hair,[[h===1?-.085:-.009,-.078,.043,.104],
+      [.03,-.067,.063,.106],[.135,-.046,.061,.097]],n)
+  }
+  if(h===2) {
+    f.oval(j,hair,-.105,.173,0,.046,.056,.05)
+    f.loft(j,hair,[[-.094,-.17,.019,.024],[.058,-.153,.044,.048],[.165,-.126,.03,.036]],n)
+    if(f.near)f.oval(j,Dye.Accent,-.126,.16,0,.035,.018,.041)
+  }
+  if(h===3) {
+    f.loft(j,Dye.Pack,[[.167,.006,.117,.11],[.219,.006,.102,.097],[.272,-.002,.045,.046]],n)
+    f.oval(j,Dye.Pack,.118,.166,0,.079,.011,.088,1.1)
+  }
+  if(h===4)f.oval(j,hair,-.067,.241,0,.069,.061,.066)
+  if(!f.near)return
+  // Small stylised features. No portrait textures.
+  f.loft(j,skin,[[.073,.107,.009,.014],[.084,.11,.015,.012],[.124,.104,.004,.006]],6,1.03)
+  f.oval(j,Dye.Lip,.101,.053,0,.005,.0037,.017)
+  for(const side of [-1,1]) {
+    const z=.034*side
+    f.oval(j,Dye.Eye,.103,.115,z,.005,.0056,.0095,1,6)
+    f.rod(j,hair,[.105,.132,z-.012],[.101,.134,z+.012],.0032)
+    if(h===1||h===4) f.oval(j,hair,.021,.059,side*.079,.043,.095,.018)
+    else f.oval(j,skin,-.012,.096,side*.082,.017,.025,.011)
+    if(h!==3) {
+      f.oval(j,hair,.067,.167,side*.048,.043,side>0?.037:.025,.041)
+      f.oval(j,hair,-.014,.143,.083*side,.045,.046,.015)
+    }
+  }
+}
+
+function torso(f:Tailor,style:Outfit) {
+  const j=Joint.Body,n=f.near?12:f.mid?7:5
+  const width=style.hair===1||style.hair===2?.163:.182
+  if(!f.mid) {
+    f.loft(j,Dye.Top,[[-.022,0,.128,.165],[.432,0,.127,.202],[.523,0,.086,.101]],n)
+    if(style.bag)f.loft(j,Dye.Pack,[[.018,-.16,.065,.13],[.393,-.151,.067,.129]],n)
+    return
+  }
+  f.loft(j,Dye.Top,[[-.036,.003,.123,width+.012],[.017,.002,.136,width+.014],
+    [.145,-.003,.117,width-.015],[.314,.004,.134,width-.006],
+    [.425,0,.124,width+.015],[.478,-.008,.101,width+.012],[.515,-.013,.084,.089]],n)
+  f.loft(j,Dye.Skin,[[.473,.012,.058,.065],[.601,.027,.048,.052]],n,.91)
+  f.loft(j,Dye.Trim,[[.486,.002,.087,.096],[.531,-.009,.071,.073]],n)
+  if(style.bag) {
+    f.loft(j,Dye.Pack,[[.01,-.172,.065,.103],[.054,-.179,.093,.136],
+      [.33,-.17,.082,.137],[.416,-.154,.064,.099],[.438,-.136,.046,.073]],n)
+    if(f.near){
+      f.loft(j,Dye.Pack,[[.049,-.237,.039,.093],[.073,-.238,.059,.116],
+        [.17,-.244,.054,.118],[.206,-.227,.033,.108]],10,1.15)
+      f.rod(j,metal,[-.289,.17,-.08],[-.289,.17,.08],.004)
+      f.rod(j,Dye.Accent,[-.256,.306,-.023],[-.256,.306,.023],.013)
+      f.rod(j,Dye.Pack,[-.158,.412,-.048],[-.161,.464,0],.012)
+      f.rod(j,Dye.Pack,[-.161,.464,0],[-.158,.412,.048],.012)
+    }
+  }
+  if(!f.near)return
+  for(const side of [-1,1]) {
+    if(style.bag) {
+      const z=side*(width-.064)
+      f.rod(j,Dye.Pack,[-.141,.366,z],[-.046,.498,z],.02)
+      f.rod(j,Dye.Pack,[-.046,.498,z],[.059,.473,z],.021)
+      f.rod(j,Dye.Pack,[.059,.473,z],[.111,.322,z*.91],.021)
+      f.rod(j,Dye.Pack,[.111,.322,z*.91],[.086,.176,z*1.1],.02)
+      f.rod(j,Dye.Pack,[.086,.176,z*1.1],[-.134,.072,side*.143],.018)
+      f.rod(j,metal,[.095,.261,z],[.102,.287,z*.95],.021,1,4)
+    }
+    if(style.jacket) {
+      f.rod(j,Dye.Trim,[.121,.003,side*.012],[.123,.194,side*.013],.006)
+      f.rod(j,Dye.Trim,[.123,.194,side*.013],[.138,.314,side*.015],.006)
+      f.rod(j,Dye.Trim,[.138,.314,side*.015],[.077,.493,side*.047],.007)
+      f.rod(j,Dye.Trim,[.119,.16,side*.054],[.077,.084,side*.134],.005)
+    }
+  }
+  if(!style.jacket)f.rod(j,Dye.Trim,[.133,.355,.018],[.119,.352,.063],.009)
+  f.loft(j,Dye.Top,[[-.039,.004,.128,width+.013],[-.007,.001,.134,width+.015]],n,.81)
+}
+
+const thigh=.446,calf=.433,shoulder=.31,forearm=.278
+function limbs(f:Tailor,style:Outfit,bike:boolean) {
+  const n=f.near?9:f.mid?6:4
+  for(let i=0;i<2;i++) {
+    const upper=Joint.LeftUpper+i*3,lower=upper+1,hand=upper+2
+    const leg=Joint.LeftThigh+i*3,shin=leg+1,shoe=leg+2
+    const c=Dye.Jeans,shirt=Dye.Top,sleeve=style.short?Dye.Skin:shirt
+    f.loft(leg,c,f.mid?[
+      [-thigh-.034,0,.063,.064],[-thigh+.034,.006,.068,.067],
+      [-.207,0,.089,.079],[-.068,-.009,.102,.084],[.061,-.008,.092,.079]
+    ]:[[-thigh-.025,0,.062,.064],[.055,0,.099,.089]],n)
+    f.loft(shin,c,f.mid?[
+      [-calf+.023,0,.055,.054],[-calf+.061,-.006,.056,.057],
+      [-.144,-.012,.067,.061],[-.047,.001,.064,.062],[.028,0,.06,.06]
+    ]:[[-calf+.037,0,.056,.055],[.021,0,.069,.067]],n,.97)
+    if(f.mid) {
+      f.loft(shin,c,[[-calf+.014,.001,.057,.06],[-calf+.049,.001,.06,.061]],n,.84)
+      f.loft(shoe,Dye.Sole,[[-.078,.049,.125,.049],[-.054,.045,.133,.055]],n)
+      f.loft(shoe,Dye.Shoe,[[-.053,.046,.132,.054],[-.023,.039,.125,.052],
+        [.019,-.007,.074,.048],[.043,-.008,.058,.047]],n)
+      if(f.near) {
+        f.rod(shoe,Dye.Sole,[.105,-.014,-.034],[.105,-.014,.034],.004)
+        f.rod(shoe,Dye.Sole,[.08,-.002,-.039],[.08,-.002,.039],.005)
+        f.rod(shoe,Dye.Sole,[.045,.013,-.037],[.045,.013,.037],.005)
+      }
+    } else f.loft(shoe,Dye.Shoe,[[-.078,.04,.139,.058],[.026,.003,.078,.055]],n)
+    if(f.mid&&style.short) {
+      f.loft(upper,Dye.Skin,[[-shoulder-.025,0,.044,.045],[-.103,0,.058,.051]],n)
+      f.loft(upper,shirt,[[-.198,.002,.069,.065],[-.047,.004,.073,.068],[.047,0,.049,.047]],n)
+      if(f.near)f.loft(upper,Dye.Trim,[[-.207,.003,.069,.065],[-.191,.003,.07,.066]],n)
+    } else f.loft(upper,shirt,[[-shoulder-.026,.003,.061,.055],[.042,0,.072,.065]],n)
+    const r=style.short?.032:.049
+    f.loft(lower,sleeve,f.mid?[
+      [-forearm+.004,0,r,r*.94],[-.1,-.004,r+.013,r+.009],[.024,.002,r+.014,r+.01]
+    ]:[[-forearm,0,r,r],[.022,0,.054,.05]],n)
+    if(f.near&&!style.short)f.loft(lower,Dye.Trim,[[-forearm+.003,0,.047,.046],[-forearm+.049,0,.052,.05]],n)
+    if(f.mid) {
+      f.oval(hand,Dye.Skin,0,bike?-.008:-.041,0,.037,bike?.045:.068,.027)
+      if(f.near) f.oval(hand,Dye.Skin,.021,-.022,i===0?.025:-.025,.018,.029,.012)
+    }
+  }
+}
+
+
+const wheelR=.331, wheelBase=1.053, axle=wheelBase/2
+const crankX=-.026,crankY=.293,pedalR=.162
+const gripX=.385,gripY=1.102,gripZ=.237
+function bicycle(f:Tailor) {
+  const j=Joint.Cycle,c=Dye.Bike
+  const rear:Vec=[-axle,wheelR,0],front:Vec=[axle,wheelR,0]
+  const bb:Vec=[crankX,crankY,0],join:Vec=[-.145,.747,0]
+  const fork:Vec=[.419,.705,0],stem:Vec=[.363,.927,0]
+  const tube=(a:Vec,b:Vec,r:number,dye=c)=>f.rod(j,dye,a,b,r,1,f.mid?6:4)
+  tube(bb,join,.024)
+  tube([-.048,.394,0],fork,.031)
+  tube(fork,stem,.032)
+  tube(stem,[gripX,gripY,0],.016,metal)
+  tube(join,[-.179,.863,0],.019,metal)
+  tube([gripX,gripY,-gripZ],[gripX,gripY,gripZ],.014,metal)
+  f.oval(j,ink,-.148,.87,0,.129,.032,.083)
+  if(!f.mid) {
+    tube(rear,join,.018)
+    tube(rear,bb,.026)
+    tube(fork,front,.021)
+    return
+  }
+  for(const d of [-1,1]) {
+    const z=d*.057
+    tube([rear[0],wheelR,z],join,.012)
+    tube([rear[0],wheelR,z],[bb[0],bb[1],d*.034],.013)
+    tube([front[0],wheelR,z],[fork[0],fork[1],d*.018],.016)
+    tube([gripX,gripY,d*.178],[gripX,gripY,d*.291],.021,ink)
+  }
+  f.oval(j,metal,crankX,crankY,.071,.098,.098,.015,.72)
+  f.oval(j,ink,-axle,wheelR,.07,.051,.051,.016)
+  for(const d of [-1,1])tube([crankX,crankY+d*.087,.072],[-axle,wheelR+d*.048,.072],.006,ink)
+  const k=Joint.Crank
+  for(const d of [-1,1]) {
+    f.rod(k,metal,[0,0,d*.082],[d*pedalR,0,d*.089],.012)
+    f.rod(k,ink,[d*pedalR,0,d*.087],[d*pedalR,0,d*.172],.012)
+  }
+  if(!f.near)return
+  // Shallow, open wire basket over the front wheel.
+  const frame=metal
+  for(const z of [-.144,.144]) {
+    tube([.418,.83,z],[.704,.83,z],.008,ink)
+    tube([.397,1.031,z],[.757,1.031,z],.01,ink)
+    tube([.447,.829,z],[.419,.729,0],.008,frame)
+    for(let k=0;k<=5;k++){
+      const i=k/5
+      tube([.418+.286*i,.83,z],[.397+.36*i,1.031,z],.004,ink)
+    }
+  }
+  for(const d of [-1,1]) {
+    const x=d<0?.397:.757
+    tube([x,1.031,-.144],[x,1.031,.144],.009,ink)
+    for(let i=-2;i<=2;i++)
+      tube([d<0?.418:.704,.83,i*.047],[x,1.031,i*.047],.004,ink)
+  }
+  for(let i=0;i<6;i++)tube([.421+i*.056,.827,-.144],[.421+i*.056,.827,.144],.005,ink)
+  tube([-.625,.719,-.09],[-.31,.719,-.09],.009,metal)
+  tube([-.625,.719,.09],[-.31,.719,.09],.009,metal)
+  for(const z of [-.09,.09])tube([-.606,.719,z],[-axle,wheelR,z*.68],.009,metal)
+  for(let i=0;i<5;i++)tube([-.625+i*.079,.719,-.09],[-.625+i*.079,.719,.09],.008,metal)
+  tube([-.31,.719,0],join,.009,metal)
+  f.oval(j,Dye.Lip,-.638,.716,0,.019,.03,.045,1.2)
+  f.oval(j,Dye.Sole,.467,.778,0,.041,.039,.034)
+}
+
+function umbrella(f:Tailor) {
+  const j=Joint.Sunshade,c=Dye.Parasol
+  f.rod(j,metal,[0,-.11,0],[0,1.012,0],.0085)
+  f.loft(j,c,[[.762,0,.492,.492],[.812,0,.477,.477],[.935,0,.284,.284],[.988,0,.031,.031]],10)
+  if(!f.near)return
+  f.rod(j,ink,[0,.975,0],[0,1.029,0],.013)
+  for(let i=0;i<10;i++){
+    const x=.49*cos(i*tau/10),z=.49*sin(i*tau/10)
+    f.rod(j,c,[x,.765,z],[x*.58,.939,z*.58],.004,.75)
+    f.rod(j,c,[x*.58,.939,z*.58],[0,.993,0],.004,.75)
+  }
+}
+
+type Patterns=[Pattern,Pattern,Pattern]
+function pattern(style:Outfit,ride:boolean):Patterns {
+  const cut=(lod:number)=>{
+    const f=new Tailor(lod)
+    head(f,style)
+    torso(f,style)
+    limbs(f,style,ride)
+    if(ride)bicycle(f)
+    return f.finish()
+  }
+  return [cut(0),cut(1),cut(2)]
+}
+function shadePattern(lod:number){
+  const f=new Tailor(lod)
+  umbrella(f)
+  return f.finish()
+}
+
+const shirts=[0x42688b,0xebe8df,0x364759,0xb55245,0x729488,0xe9dbbf,0x97afbe,
+  0xb8866f,0xdcb454,0x576b70,0x373944,0xaa7794,0xcdcfcd,0x749fbe,0xb9cbb4]
+const canvas=[0x243443,0x303439,0xa98c64,0x7e4237,0x484846,0x425d4c,0x315e8d]
+const denim=[0x424a56,0x8195a7,0x30323b,0x3f5b7b,0x756c62,0x364962,0xc4b9a7]
+const shares=[0xf1b42f,0x66aeb7,0x3c7191,0xe8bd56,0x7eaf91]
+const parasols=[0xe5d8c5,0xe0adb3,0x404966,0x719bb3,0x74536a]
+
+function palette(rng:()=>number,seq:number) {
+  const pick=(a:number[])=>a[Math.floor(a.length*rng())]
+  const colors=[
+    pick([0xc48e6a,0xe0ad86,0xedc3a1,0xdeac88,0xd9a07d,0xe7b990]),
+    pick([0x251f20,0x302422,0x48352b,0x1f1e24,0x292628]),
+    pick(shirts),pick([0xf1e9d9,0x444754,0xbfc5c3,0x5a625f]),pick(denim),pick(canvas),
+    pick(shirts),pick([0xdddcd6,0x373b43,0x454344,0x765443,0xe6e3d7]),
+    0xf5eee2,0xb1b8b7,0x282d31,0x302621,0x9e534d,shares[seq%shares.length],pick(parasols)
+  ]
+  const v=new Float32Array(3*Dye.Count)
+  colors.forEach((c,i)=>new T.Color(c).toArray(v,i*3))
+  return v
+}
+type Student={
+  course:Course;ride:boolean;offset:number;lead:number;scale:number
+  phase:number;stride:number;tempo:number;glance:number;shade:number
+  color:Float32Array;patterns:Patterns;optional:boolean
+}
+function visitors() {
+  const people:Student[]=[],walk:Patterns[]=[],cycles:Patterns[]=[]
+  const rand=seeded(170235705)
+  let cycleId=0
+  // Hand-spaced group positions preserve quiet stretches between clusters.
+  // A negative station denotes a pair travelling side by side.
+  function add(p:Course,stations:number[],ride=false){
+    for(let i=0;i<stations.length;i++) {
+      const token=stations[i],pair=token<0,tee=rand()*tau,lead=p.length+abs(token)-p.lap*.5
+      const optional=ride?i%3===2:i%3===1
+      for(let peer=0;peer<=(pair?1:0);peer++) {
+        const style=ride?[0,2,3,5][cycleId%4]:Math.floor(rand()*looks.length)
+        const scale=.931+.132*rand()
+        const cache=ride?cycles:walk
+        const shade=pair||ride?0:rand()
+        people.push({course:p,ride,offset:pair?(peer?.464:-.464):.64*(rand()-.5)*(ride?.46:1),
+          lead:lead+(pair?(peer?.108:-.108):0),scale,
+          phase:rand(),stride:(1.24+.129*rand())*scale,tempo:tee,glance:pair?(peer?-1:1):0,
+          shade,color:palette(rand,cycleId),patterns:cache[style]??=pattern(looks[style],ride),optional})
+        if(ride)cycleId++
+      }
+    }
+  }
+  for(const north of [false,true]) {
+    const v=north?-8.61:8.09
+    const route=(radius:number,speed:number)=>footway(bridgeX,bridgeAngle,-392,2.13,v,radius,speed,true)
+    add(route(north?1.88:1.77,north?1.28:1.36),north?
+      [-14,51,103,-162,194,258,-298,348,376,-409,455,513,-565,625,717,-772]:
+      [22,-87,129,196,-241,305,347,-388,426,489,-534,607,654,-706,748,-791])
+    add(route(north?3.42:3.11,north?3.57:3.86),north?[53,339,578]:[167,423,694],true)
+  }
+  // The library steps and medallion use a different local axis to the bridge.
+  const court=(r:number,velocity:number)=>footway(libraryX,libraryAngle,-20.1,15.2,18.49,r,velocity)
+  add(court(6.65,1.21),[3,-16,28,40,-58,72,87,-103])
+  add(court(10.11,3.08),[25],true)
+  add(footway(bridgeX,bridgeAngle-PI/2,-35.9,15.6,-32.3,5.64,1.32),[2,18,-36,59,84,-108,130])
+  return people
+}
+
+
+/** One joint transform per rigid panel. The origin of each limb is its
+ * proximal joint. Lengths and target coordinates below use a 1.73 m student. */
+class Pose {
+  readonly bones=Array.from({length:Joint.Count},()=>new T.Matrix4())
+  readonly root=new T.Matrix4()
+  private readonly local=new T.Matrix4()
+  private readonly angles=new T.Euler()
+  scale=1
+  reset(at:Location,height:number,scale:number,pitch=0,lean=0) {
+    this.scale=scale
+    this.angles.set(lean,-Math.atan2(at.s,at.c),pitch,'YXZ')
+    this.root.makeRotationFromEuler(this.angles).setPosition(at.x,height,at.z)
+  }
+  place(j:Joint,x:number,y:number,z:number,pitch=0,yaw=0,roll=0) {
+    const s=this.scale
+    this.local.makeRotationFromEuler(this.angles.set(roll,-yaw,pitch,'YXZ')).setPosition(x*s,y*s,z*s)
+    this.bones[j].multiplyMatrices(this.root,this.local)
+  }
+  // Solve a two-link chain in the vertical plane through the target. The
+  // elbow bends towards the back and the knee towards the front.
+  reach(j:Joint,x:number,y:number,z:number,tx:number,ty:number,tz:number,leg:boolean) {
+    const a=leg?thigh:shoulder,b=leg?calf:forearm
+    const dx=tx-x,dy=ty-y,dz=tz-z
+    const d=clamp(hypot(dx,dy,dz),abs(a-b)+.0001,a+b-.0001)
+    const q=leg?1:-1
+    const roll=Math.atan2(-dz,-dy),base=Math.atan2(dx,hypot(dy,dz))
+    const first=base+q*Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1))
+    const second=base-q*Math.acos(clamp((b*b+d*d-a*a)/(2*b*d),-1,1))
+    this.place(j,x,y,z,first,0,roll)
+    const forward=a*sin(first),down=a*cos(first)
+    this.place(j+1,x+forward,y-down*cos(roll),z-down*sin(roll),second,0,roll)
+    this.place(j+2,tx,ty,tz,leg?0:second)
+  }
+}
+
+/** All visible clothes and bodies share one draw. Buffers are reused after
+ * each frame. Updates stop at the last live index, including on software GL. */
+class Figures {
+  private readonly capacity=65532
+  private readonly positions=new T.BufferAttribute(new Float32Array(3*this.capacity),3)
+  private readonly normals=new T.BufferAttribute(new Float32Array(3*this.capacity),3)
+  private readonly colors=new T.BufferAttribute(new Float32Array(3*this.capacity),3)
+  private readonly indices=new T.BufferAttribute(new Uint16Array(6*this.capacity),1)
+  private readonly geo=new T.BufferGeometry()
+  readonly mesh:T.Mesh
+  count=0
+  elements=0
+  constructor(m:T.Material){
+    this.geo.setAttribute('position',this.positions.setUsage(T.DynamicDrawUsage))
+    this.geo.setAttribute('normal',this.normals.setUsage(T.DynamicDrawUsage))
+    this.geo.setAttribute('color',this.colors.setUsage(T.DynamicDrawUsage))
+    this.geo.setIndex(this.indices.setUsage(T.DynamicDrawUsage))
+    this.geo.setDrawRange(0,0)
+    this.mesh=new T.Mesh(this.geo,m)
+    this.mesh.name='行人与骑行者'
+    this.mesh.receiveShadow=true
+    this.mesh.frustumCulled=false
+  }
+  fits(form:Pattern,reserve:number){return this.count+form.joint.length+reserve<this.capacity}
+  append(form:Pattern,palette:Float32Array,pose:Pose) {
+    const p=this.positions.array,n=this.normals.array,c=this.colors.array,f=this.indices.array
+    const V=form.pos,N=form.norm,K=form.shade,S=pose.scale
+    const offset=this.count
+    for(let i=0,j=0;i<form.joint.length;i++,j+=3) {
+      const m=pose.bones[form.joint[i]].elements
+      const x=V[j]*S,y=V[j+1]*S,z=V[j+2]*S
+      const a=N[j],b=N[j+1],e=N[j+2]
+      const k=j+offset*3,dye=form.dye[i]*3
+      p[k]=m[0]*x+m[4]*y+m[8]*z+m[12]
+      p[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13]
+      p[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14]
+      n[k]=m[0]*a+m[4]*b+m[8]*e
+      n[k+1]=m[1]*a+m[5]*b+m[9]*e
+      n[k+2]=m[2]*a+m[6]*b+m[10]*e
+      c[k]=K[i]*palette[dye]
+      c[k+1]=K[i]*palette[dye+1]
+      c[k+2]=K[i]*palette[dye+2]
+    }
+    for(let i=0;i<form.index.length;i++)f[this.elements+i]=offset+form.index[i]
+    this.count+=form.joint.length
+    this.elements+=form.index.length
+  }
+  finish() {
+    this.mesh.visible=this.count>0
+    this.geo.setDrawRange(0,this.elements)
+    if(!this.count)return
+    update(this.positions,3*this.count)
+    update(this.normals,3*this.count)
+    update(this.colors,3*this.count)
+    update(this.indices,this.elements)
+  }
+}
+
+function update(b:T.BufferAttribute,n:number) {
+  b.clearUpdateRanges()
+  b.addUpdateRange(0,n)
+  b.needsUpdate=true
+}
+
+function wheels(material:T.Material) {
+  const f=new Tailor(1),j=Joint.Cycle
+  f.ring(wheelR-.022,.022,ink)
+  f.ring(wheelR-.046,.009,metal)
+  f.rod(j,metal,[0,0,-.068],[0,0,.068],.023,1,7)
+  for(let i=0;i<12;i++) {
+    const t=i*PI/6
+    f.rod(j,metal,[0,0,i%2?.031:-.031],[.286*cos(t),.286*sin(t),0],.0028,.91,3)
+  }
+  f.rod(j,Dye.Accent,[.189,0,0],[.242,0,0],.012)
+  const form=f.finish(),g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(form.pos,3))
+  g.setAttribute('normal',new T.BufferAttribute(form.norm,3))
+  g.setIndex(new T.BufferAttribute(form.index,1))
+  const color=new Float32Array(form.dye.length*3)
+  const rgb=new T.Color()
+  for(let i=0;i<form.dye.length;i++)
+    rgb.setHex(form.dye[i]===ink?0x282b2b:form.dye[i]===metal?0xb2babe:0xedaa42).toArray(color,3*i)
+  g.setAttribute('color',new T.BufferAttribute(color,3))
+  const mesh=new T.InstancedMesh(g,material,20)
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.name='自行车轮组'
+  mesh.count=0
+  mesh.receiveShadow=true
+  mesh.frustumCulled=false
+  return mesh
+}
+
+function shadowPatches(count:number) {
+  // A fading ellipse in linear alpha. No image asset or canvas is required.
+  const size=48,rgba=new Uint8Array(4*size*size)
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const u=(i+.5)*2/size-1,v=(j+.5)*2/size-1
+    const a=clamp(1-u*u-v*v),p=(i+j*size)*4
+    rgba[p]=rgba[p+1]=rgba[p+2]=255
+    rgba[p+3]=Math.round(237*a*a)
+  }
+  const tex=new T.DataTexture(rgba,size,size,T.RGBAFormat)
+  tex.minFilter=tex.magFilter=T.LinearFilter
+  tex.needsUpdate=true
+  const material=new T.MeshBasicMaterial({
+    map:tex,color:0x201825,transparent:true,opacity:.33,depthWrite:false,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2
+  })
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),material,count*3)
+  mesh.name='鞋底与轮胎接触阴影'
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.count=0
+  mesh.frustumCulled=false
+  return mesh
+}
+
+
+type Foot={x:number;y:number;z:number;tilt:number;yaw:number;lift:number;h:number;u:number;v:number}
+const foot=():Foot=>({x:0,y:0,z:0,tilt:0,yaw:0,lift:0,h:0,u:0,v:0})
+
+/** Lightweight animated extras for the pedestrian bridge and the library.
+ * t is elapsed scene time in seconds. Playback can resume at any time without
+ * accumulating an integration error, even after a camera or quality change. */
+export class Visitors {
+  readonly root=new T.Group()
+  private readonly people=visitors()
+  private readonly figures:Figures
+  private readonly tyres:ReturnType<typeof wheels>
+  private readonly contacts=shadowPatches(this.people.length)
+  private readonly covers=[shadePattern(0),shadePattern(1),shadePattern(2)]
+  private readonly pose=new Pose()
+  private readonly at=location()
+  private readonly step=location()
+  private readonly paving:Paving
+  private readonly feet=[foot(),foot()]
+  private readonly matrix=new T.Matrix4()
+  private readonly turn=new T.Matrix4()
+  private readonly view=new T.Frustum()
+  private readonly centre=new T.Sphere(new T.Vector3(),1.65)
+  constructor(private m:Materials,data:Campus){
+    this.paving=new Paving(data)
+    const textile=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,metalness:.02})
+    textile.name='织物与皮肤'
+    this.figures=new Figures(textile)
+    this.tyres=wheels(textile)
+    this.root.name='长桥与知识广场的同学'
+    this.root.add(this.figures.mesh,this.tyres,this.contacts)
+    // The camera enables layer 1. Exclude the moving extras from the cached
+    // lake reflection and the static campus shadow map.
+    this.root.traverse(o=>o.layers.set(1))
+  }
+
+  private shadow(x:number,z:number,y:number,c:number,s:number,length:number,width:number) {
+    this.matrix.set(c*length,0,-s*width,x,0,1,0,y+.006,s*length,0,c*width,z,0,0,0,1)
+    this.contacts.setMatrixAt(this.contacts.count++,this.matrix)
+  }
+
+  /** During stance, adding (stride * -phase) cancels all motion of the root.
+   * Sampling the same route again at the footfall also locks the shoe on bends. */
+  private footfall(a:Student,i:number,phase:number,ground:number) {
+    const {at,step,paving}=this
+    const k=i===0?-1:1,s=a.scale,f=this.feet[i]
+    const p=mod(phase+i*.5,1)
+    const q=clamp((p-.539)/.461)
+    const relative=.2695-p+smooth(q)
+    follow(step,a.course,at.distance+a.stride*relative,a.offset,true)
+    const lift=sin(q*PI)
+    const angle=.17*(1-smooth(clamp(p/.098)))-.31*smooth(clamp((p-.421)/.118))
+      +.48*smooth(clamp((q-.16)/.65))
+    const z=k*.088*s
+    const u=step.x-z*step.s,v=step.z+z*step.c
+    const toe=.171*s,heel=.079*s,pb=a.course.bridge
+    const h=paving.height(u,v,pb)
+    const top=paving.height(u+step.c*toe,v+step.s*toe,pb)
+    const back=paving.height(u-step.c*heel,v-step.s*heel,pb)
+    const dx=u-at.x,dz=v-at.z
+    f.x=(at.c*dx+at.s*dz)/s
+    f.z=(at.c*dz-at.s*dx)/s
+    f.h=h
+    f.u=u;f.v=v
+    f.tilt=angle
+    f.yaw=Math.atan2(at.c*step.s-at.s*step.c,at.c*step.c+at.s*step.s)+.058*k
+    f.lift=.103*lift*lift+.014*lift
+    f.y=(max(h,top-toe*sin(angle),back+heel*sin(angle))-ground)/s+.078*cos(angle)+f.lift
+  }
+
+  private walk(a:Student,t:number,shade:boolean,lod:number) {
+    const {pose,at,paving}=this
+    const s=a.scale,phase=mod(at.distance/a.stride+a.phase,1),cycle=tau*phase
+    const ground=paving.height(at.x,at.z,a.course.bridge)
+    pose.reset(at,ground,s)
+    const sway=-.017*sin(cycle),swing=cos(cycle)
+    let pelvis=.886-.016*cos(2*cycle)
+    for(let i=0;i<2;i++) {
+      this.footfall(a,i,phase,ground)
+      const f=this.feet[i],k=i===0?-1:1
+      // Limit extension even when stepping over the abutment's small drop.
+      const dx=f.x+k*.019*swing,dz=f.z-sway-.089*k
+      pelvis=min(pelvis,f.y+sqrt(max(.01,(thigh+calf-.002)**2-dx*dx-dz*dz)))
+    }
+    const tilt=-.048+.011*sin(2*cycle),yaw=.104*swing
+    pose.place(Joint.Body,0,pelvis,sway,tilt,yaw)
+    const look=a.glance*(.126+.136*cos(.97*t+a.tempo))+.064*sin(.84*t+a.phase*11)
+    pose.place(Joint.Head,.041,pelvis+.556,sway,.015*cos(2*cycle),look)
+    if(shade)pose.place(Joint.Sunshade,.29,pelvis+.227,.19,.034)
+    for(let i=0;i<2;i++) {
+      const k=i===0?-1:1,f=this.feet[i]
+      const leg=Joint.LeftThigh+i*3
+      pose.reach(leg,-k*.019*swing,pelvis,sway+k*.089,f.x,f.y,f.z,true)
+      pose.place(leg+2,f.x,f.y,f.z,f.tilt,f.yaw)
+      if(lod&&f.lift<.071)
+        this.shadow(f.u+.036*at.c,f.v+.036*at.s,f.h,at.c,at.s,.405*s,.209*s)
+      const arm=Joint.LeftUpper+i*3
+      const x=-.451*sin(tilt)-.184*yaw*k,y=pelvis+.446+.005*k*swing,z=sway+k*.187
+      if(shade&&i===1) {
+        pose.reach(arm,x,y,z,.29,pelvis+.272,.19,false)
+        pose.place(arm+2,.29,pelvis+.268,.19)
+        continue
+      }
+      const upper=-.162+.314*k*cos(cycle-.11)
+      const lower=upper+.256+.091*k*swing
+      pose.place(arm,x,y,z,upper,0,-.103*k)
+      const ex=x+shoulder*sin(upper),ey=y-shoulder*cos(upper),ez=z+.031*k
+      pose.place(arm+1,ex,ey,ez,lower,0,-.056*k)
+      pose.place(arm+2,ex+forearm*sin(lower),ey-forearm*cos(lower),ez+.015*k,lower*.61)
+    }
+  }
+
+  /** Height of the wheel contact tangent while passing the raised edge of
+   * the deck. Before the hub clears the lip it still rolls on the upper edge. */
+  private contact(x:number,z:number,bridge:boolean,r:number) {
+    const floor=this.paving.height(x,z,bridge)
+    if(!bridge)return floor
+    const u=(x-bridgeX[0])*bc-(z-bridgeX[1])*bs
+    return u>0&&u<r?max(floor,.18+sqrt(r*r-u*u)-r):floor
+  }
+
+  private ride(a:Student,t:number,lod:number) {
+    const {at,pose}=this
+    const s=a.scale,ax=axle*s,r=wheelR*s,bridge=a.course.bridge
+    const rear=this.contact(at.x-ax*at.c,at.z-ax*at.s,bridge,r)
+    const front=this.contact(at.x+ax*at.c,at.z+ax*at.s,bridge,r)
+    const pitch=Math.asin(clamp((front-rear)/(ax*2),-.31,.31))
+    const lean=-min(.229,at.turn*a.course.speed*a.course.speed*.061)
+    pose.reset(at,(front+rear)*.5,s,pitch,lean)
+    pose.place(Joint.Cycle,0,0,0)
+    const crank=tau*a.phase-at.distance/(.925*s)
+    pose.place(Joint.Crank,crankX,crankY,0,crank)
+    const sway=.012*sin(crank)
+    const hip=.954+.007*cos(2*crank)
+    const tilt=-.412+.025*cos(crank)
+    pose.place(Joint.Body,-.148,hip,sway,tilt,.032*sin(crank))
+    pose.place(Joint.Head,-.09-.55*sin(tilt),hip+.549*cos(tilt),sway,-.081,.088*sin(.63*t+a.phase))
+    for(let i=0;i<2;i++) {
+      const k=i===0?-1:1,leg=Joint.LeftThigh+i*3
+      const px=crankX+k*pedalR*cos(crank),py=crankY+k*pedalR*sin(crank)
+      const shoePitch=-.053+.077*k*cos(crank)
+      const x=px-.053,y=py+.089-.053*sin(shoePitch),z=.129*k
+      pose.reach(leg,-.148,hip,sway+k*.091,x,y,z,true)
+      pose.place(leg+2,x,y,z,shoePitch)
+      const arm=Joint.LeftUpper+i*3
+      pose.reach(arm,-.148-.446*sin(tilt),hip+.446*cos(tilt),sway+.194*k,gripX,gripY,gripZ*k,false)
+      pose.place(arm+2,gripX,gripY+.009,gripZ*k,-.73)
+      this.turn.makeRotationZ(-at.distance/r).scale(this.centre.center.set(s,s,s))
+      this.turn.setPosition(k*ax,r,0)
+      this.matrix.multiplyMatrices(pose.root,this.turn)
+      this.tyres.setMatrixAt(this.tyres.count++,this.matrix)
+      if(lod) {
+        const wx=at.x+at.c*k*ax,wz=at.z+at.s*k*ax
+        this.shadow(wx,wz,this.paving.height(wx,wz,bridge),at.c,at.s,.369*s,.127*s)
+      }
+    }
+  }
+
+  tick(camera:T.PerspectiveCamera,t:number,quality:Quality,fast:boolean) {
+    const {people,figures,at,tyres,contacts,pose}=this
+    figures.count=figures.elements=tyres.count=contacts.count=0
+    const eye=camera.position,low=quality==='low'
+    const far=fast?162:low?231:quality==='high'?490:375
+    const detail=fast?0:low?8.5:quality==='high'?25:16.3
+    const middle=fast?17:low?34:quality==='high'?78:53
+    this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const weather=this.m.env
+    contacts.material.opacity=.41-.08*weather.clouds.value-.12*weather.night.value
+    for(let i=0;i<people.length;i++) {
+      const a=people[i]
+      if((low||fast)&&a.optional)continue
+      const p=a.course
+      const distance=a.lead+t*p.speed+(a.ride?1.21:.41)*sin(.231*t+a.tempo)
+      follow(at,p,distance,a.offset)
+      const dx=at.x-eye.x,dz=at.z-eye.z,dy=eye.y-1
+      const d2=dx*dx+dy*dy+dz*dz
+      if(d2>far*far||eye.y<2.5&&dx*dx+dz*dz<(a.ride?.93:.32))continue
+      this.centre.center.set(at.x,1,at.z)
+      if(!this.view.intersectsSphere(this.centre))continue
+      let lod=d2<detail*detail?2:d2<middle*middle?1:0
+      const shade=a.shade>0&&a.shade<.12+.65*weather.rain.value
+      while(lod>0&&!figures.fits(a.patterns[lod],(people.length-i)*290))lod--
+      if(!figures.fits(a.patterns[lod],shade?this.covers[lod].joint.length:0))continue
+      if(a.ride)this.ride(a,t,lod)
+      else this.walk(a,t,shade,lod)
+      figures.append(a.patterns[lod],a.color,pose)
+      if(shade)figures.append(this.covers[lod],a.color,pose)
+      const h=this.paving.height(at.x,at.z,p.bridge)
+      const shadowLength=1.85-.85*weather.clouds.value-.34*weather.night.value
+      this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength,.708)
+    }
+    figures.finish()
+    tyres.visible=tyres.count>0
+    contacts.visible=contacts.count>0
+    if(tyres.count)update(tyres.instanceMatrix,16*tyres.count)
+    if(contacts.count)update(contacts.instanceMatrix,16*contacts.count)
+  }
+}

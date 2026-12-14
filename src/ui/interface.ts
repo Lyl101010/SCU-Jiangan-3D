@@ -67,6 +67,8 @@ export class Interface {
       this.draw()
     })
     onclick('names',()=>{this.labels.enabled=toggle('names');this.labels.draw(performance.now()/1000)})
+    get('visitors').setAttribute('aria-checked',String(scene.showVisitors))
+    onclick('visitors',()=>{scene.showVisitors=toggle('visitors')})
     onclick('miniSwitch',()=>{document.body.dataset.mini=toggle('miniSwitch')?'on':'off';this.paintMap()})
     document.addEventListener('pointerdown',e=>{
       if(this.open&&!(e.target as Element).closest('#topRight'))this.panels()

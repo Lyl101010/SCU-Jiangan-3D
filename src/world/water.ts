@@ -62,16 +62,24 @@ void main(){
 }`
 
 export class Lake {
-  private rt=new T.WebGLRenderTarget(512,320,{type:T.HalfFloatType})
+  private rt:T.WebGLRenderTarget
+  private readonly boundaries:T.Box3[]=[]
   private cam=new T.PerspectiveCamera()
   private transform=new T.Matrix4()
   private reflectAmt={value:0}
   private needs=true
   private last=-5
   readonly mesh:T.Mesh
-  constructor(data:Area[],m:Materials) {
+  constructor(data:Area[],m:Materials,floatColor:boolean) {
+    this.rt=new T.WebGLRenderTarget(512,320,{type:floatColor?T.HalfFloatType:T.UnsignedByteType})
+    this.cam.layers.enable(2)
     const g=new Triangles()
-    data.filter(a=>a.layer==='water').forEach(a=>g.face(a.plan,wl,0xffffff))
+    data.filter(a=>a.layer==='water').forEach(a=>{
+      g.face(a.plan,wl,0xffffff)
+      // Bounds of small pools are kept separate. A road without a body
+      // of water in its view does not need to draw another campus.
+      this.boundaries.push(new T.Box3().setFromPoints(a.plan[0].map(([x,z])=>new T.Vector3(x,wl,z))))
+    })
     const shader=new T.ShaderMaterial({uniforms:{
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
       ...m.env,mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
@@ -83,9 +91,14 @@ export class Lake {
   changed(){this.needs=true}
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
-  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean) {
+  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum) {
     const h=camera.position.y
-    if(quality==='low'||h>560||h<=wl){this.reflectAmt.value=0;return}
+    if(quality==='low'||h>560||h<=wl||
+        !this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)){
+      this.reflectAmt.value=0
+      this.needs=true
+      return
+    }
     if(moved)this.needs=true
     if(!this.needs||t-this.last<(quality==='high'?.061:.14))return
     const size=quality==='high'?768:448

@@ -25,18 +25,23 @@ void main(){
   vec3 d=normalize(ray);
   float h=clamp(d.y,0.,1.);
   float light=clamp(dot(d,sun),0.,1.);
-  vec3 day=mix(vec3(.687,.805,.879),vec3(.094,.332,.744),1.-exp(-h*5.));
-  day=mix(day,vec3(.033,.126,.386),h*.78);
+  vec3 day=mix(vec3(.687,.805,.879),vec3(.062,.225,.554),1.-exp(-h*4.9));
+  day=mix(day,vec3(.012,.061,.287),h*.87);
   day+=vec3(1.,.73,.46)*(.135*pow(light,4.)+.55*pow(light,38.));
   vec3 gray=mix(vec3(.74,.775,.84),vec3(.27,.35,.44),sqrt(h))*(1.-rain*.35);
   vec3 sky=mix(day,gray,clouds);
   vec2 p=(d.xz+vec2(.003*clock,.001*clock))/(h+.075);
-  float n=field(p*vec2(.66,.94));
-  float cover=smoothstep(.535-clouds*.26,.725-clouds*.21,n);
+  vec2 wind=vec2(.0021,-.0019)*clock;
+  float detail=field(p*vec2(.93,1.61)+wind);
+  float n=field(p*vec2(.44,.65)+detail*.27)*.73+detail*.27;
+  float wisps=texture2D(noises,p*vec2(.012,.064)+detail*.004).g;
+  float veil=smoothstep(.51,.78,detail*.77+wisps*.23)*smoothstep(.08,.41,h);
+  sky=mix(sky,vec3(.69,.762,.87),.26*veil*(1.-clouds));
+  float cover=smoothstep(.543-clouds*.25,.732-clouds*.22,n);
   float sh=smoothstep(.39,.78,n+h*.12+light*.1);
   vec3 bank=mix(vec3(.696,.77,.845),vec3(1.16,1.13,1.06),sh);
   bank=mix(bank,vec3(.45,.53,.62)*(1.25-.38*rain),clouds);
-  sky=mix(sky,bank,cover*smoothstep(.025,.23,h)*.79);
+  sky=mix(sky,bank,cover*smoothstep(.045,.25,h)*.79);
   float disc=smoothstep(.99935,.99973,light);
   sky+=vec3(3.4,2.63,1.85)*disc*(1.-clouds);
   vec3 dusk=mix(vec3(.081,.128,.226),vec3(.0045,.013,.046),1.-exp(-h*4.));
@@ -110,8 +115,8 @@ export class Atmosphere {
     e.night.value=+night;e.rain.value=+wet;e.clouds.value=wet?1:cloud?.86:0
     this.hemi.color.setHex(night?0x819ce5:wet?0xb2c5d1:cloud?0xd6e0ee:0xe3edff)
     this.hemi.groundColor.setHex(night?0x5c659a:0xcac3b1)
-    this.hemi.intensity=night?.72:wet?1.85:cloud?2.31:2.06
-    this.sun.intensity=night?.23:wet?.48:cloud?.85:3.18
+    this.hemi.intensity=night?.72:wet?1.75:cloud?2.11:1.62
+    this.sun.intensity=night?.23:wet?.55:cloud?.85:3.28
     this.sun.color.setHex(night?0xaabfff:cloud||wet?0xe1eeff:0xffedce)
     this.fog.color.setHex(night?0x35466a:wet?0xa1b5c3:cloud?0xcbd8e0:0xd8e9f1)
     this.scene.background=this.fog.color
@@ -122,8 +127,8 @@ export class Atmosphere {
   changed(){this.dirty=true}
   tick(camera:T.PerspectiveCamera,focus:T.Vector3,dist:number,level:Quality,fast=false) {
     const rain=this.weather==='rain',y=camera.position.y
-    this.fog.near=rain?51+Math.max(0,y*.81):Math.max(y*.86,132)
-    this.fog.far=(rain?910:this.weather==='night'?1550:1640)+y*1.44
+    this.fog.near=rain?51+Math.max(0,y*.81):Math.max(y*.85,132)+Math.max(0,y-140)*.43
+    this.fog.far=(rain?910:this.weather==='night'?1550:1720)+y*1.54
     this.rain.position.copy(camera.position)
     this.rain.scale.setScalar(Math.max(1,y/51))
     if(fast)return
