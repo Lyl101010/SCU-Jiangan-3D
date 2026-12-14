@@ -69,3 +69,7 @@
 - [文襄楼七个面](docs/WENXIANG.md)采用学校[楼群实景](https://www.scu.edu.cn/info/1794/35386.htm)、位置平台及[文学院](https://wenxue.scu.edu.cn/)的参考画面。区分效果图、实景和示意图。楼群保留法学院既有模型，附楼 536 的单层屋面只由轴测示意图估计。楼门与支路位置未经测量。
 - [南区食宿及下沉广场](docs/SOUTH_LIVING.md)综合学校报道、后勤公告与 [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) 多期相对位移和阴影。剔除原高层候选 A，保留 B、C、D 的三处估算体量。影像分辨率 10 米，无法推断具体楼号和门窗格数。台阶、护栏及井口尺寸为场景设计。Contains modified Copernicus Sentinel data 2026.
 - [地理复查](docs/OSM.md)另补两排办公楼和五段步道，说明用地面、楼层资料、校界误差及未采纳轮廓的依据。东园一至三舍沿用六层高度估计，修正了东西园分组。东门地面与内排树冠再次参照 1701 号照片调整。
+
+### 东北部与匹院楼影复核
+
+[艺术教育中心与匹院南楼的屋面判读](docs/ROOF_EVIDENCE.md)保留了影像日期、波段、样点选择、对照区和方向校正方法。学校[现场报道](https://www.scu.edu.cn/info/1207/28729.htm)可核实项目和校区，定位采用校方图示和已有道路。中央高体约 56 米是几组观测相符的估计，不能由此确定实际层数。南楼亮带可由加深约 18 米的屋面解释，也可能包含平台或另一种附属空间。地面轮廓和卫星看到的屋顶有视角差异。Contains modified Copernicus Sentinel data 2026.
