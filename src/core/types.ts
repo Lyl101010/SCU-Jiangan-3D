@@ -1,0 +1,28 @@
+/** Horizontal coordinates are [east, south] in metres. Y is up. Rings do not repeat the closing vertex. */
+export type Point = [number,number]
+export type Ring = Point[]
+export type Polygon = Ring[]
+export type Vec = [number,number,number]
+export type Layer = 'campus'|'grass'|'water'|'wood'|'paving'|'sport'|'curb'|'road'|'path'|'bridge'|'plaza'|'pool'|'track'|'bank'
+export type Category = '教学科研'|'图书文博'|'生活服务'|'体育运动'|'校园风光'|'行政办公'
+export interface Building {
+  id: string
+  name: string
+  aliases: string[]
+  kind: string
+  category: Category
+  center: Point
+  plan: Polygon
+  height: number
+  floors: number
+  evidence: string
+}
+export interface Area { id:string; plan:Polygon; layer:Layer }
+export interface Way { id:string; path:Ring; width:number; bridge:boolean; side:boolean }
+export interface Campus {
+  buildings:Building[]
+  areas:Area[]
+  ways:Way[]
+}
+export type Quality = 'low'|'medium'|'high'
+export type Weather = 'sunny'|'overcast'|'rain'|'night'

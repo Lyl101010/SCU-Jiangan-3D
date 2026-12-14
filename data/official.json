@@ -1,0 +1,1966 @@
+{
+  "w604461376": {
+    "name": "明远楼",
+    "aliases": [
+      "行政楼",
+      "江安行政楼"
+    ],
+    "group": "明远楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604461377": {
+    "name": "易明楼",
+    "aliases": [
+      "综合楼",
+      "综合教学楼"
+    ],
+    "group": "易明楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604461378": {
+    "name": "启智楼",
+    "aliases": [
+      "第一实验楼",
+      "第一基础实验楼",
+      "一实验",
+      "实验大楼"
+    ],
+    "group": "启智楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "L"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604436540": {
+    "name": "启明楼A座",
+    "aliases": [
+      "第一教学楼",
+      "第一基础教学楼",
+      "基础教学楼",
+      "一教",
+      "一教A",
+      "一教A座",
+      "第一教学楼A座"
+    ],
+    "group": "启明楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O",
+      "B"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604436541": {
+    "name": "启明楼D座",
+    "aliases": [
+      "第一教学楼",
+      "第一基础教学楼",
+      "基础教学楼",
+      "一教",
+      "一教D",
+      "一教D座",
+      "第一教学楼D座"
+    ],
+    "group": "启明楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O",
+      "B"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604436542": {
+    "name": "启明楼C座",
+    "aliases": [
+      "第一教学楼",
+      "第一基础教学楼",
+      "基础教学楼",
+      "一教",
+      "一教C",
+      "一教C座",
+      "第一教学楼C座"
+    ],
+    "group": "启明楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O",
+      "B"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604436543": {
+    "name": "启明楼B座",
+    "aliases": [
+      "第一教学楼",
+      "第一基础教学楼",
+      "基础教学楼",
+      "一教",
+      "一教B",
+      "一教B座",
+      "第一教学楼B座"
+    ],
+    "group": "启明楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O",
+      "B"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599647565": {
+    "name": "江安图书馆",
+    "aliases": [
+      "江安校区图书馆",
+      "图书馆",
+      "江安馆"
+    ],
+    "group": "江安图书馆",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "r9454823": {
+    "name": "水明楼",
+    "aliases": [
+      "第二实验楼",
+      "第二基础实验楼",
+      "第二基础教学实验楼",
+      "二实验"
+    ],
+    "group": "水明楼",
+    "refs": [
+      "M",
+      "N",
+      "O",
+      "L"
+    ],
+    "certainty": "crosscheck"
+  },
+  "r12537516": {
+    "name": "筑景楼",
+    "aliases": [
+      "建筑与环境学院",
+      "建筑与环境学院楼",
+      "建环学院",
+      "建筑与环境学院大楼"
+    ],
+    "group": "筑景楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604433535": {
+    "name": "文襄楼·法学院",
+    "aliases": [
+      "文科楼群",
+      "文科楼",
+      "法学院"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604433536": {
+    "name": "文襄楼",
+    "aliases": [
+      "文科楼群",
+      "文科楼"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w604433537": {
+    "name": "文襄楼·二区",
+    "aliases": [
+      "文科楼群",
+      "文科楼",
+      "文科楼二区"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w604433538": {
+    "name": "文襄楼·一区",
+    "aliases": [
+      "文科楼群",
+      "文科楼",
+      "文科楼一区"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w604433539": {
+    "name": "文襄楼",
+    "aliases": [
+      "文科楼群",
+      "文科楼"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w604433540": {
+    "name": "文襄楼·外国语学院",
+    "aliases": [
+      "文科楼群",
+      "文科楼",
+      "外国语学院"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w604433541": {
+    "name": "文襄楼·三区",
+    "aliases": [
+      "文科楼群",
+      "文科楼",
+      "文科楼三区"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w604433542": {
+    "name": "文襄楼",
+    "aliases": [
+      "文科楼群",
+      "文科楼"
+    ],
+    "group": "文襄楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w604434193": {
+    "name": "翰雅楼",
+    "aliases": [
+      "艺术学院",
+      "艺术学院楼",
+      "江安艺术大楼"
+    ],
+    "group": "翰雅楼",
+    "refs": [
+      "M",
+      "N",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w573621755": {
+    "name": "江安体育馆",
+    "aliases": [
+      "江安校区体育馆",
+      "体育馆"
+    ],
+    "group": "江安体育馆",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604463312": {
+    "name": "明远广场喷泉",
+    "aliases": [
+      "明远广场",
+      "行政楼前广场",
+      "喷泉"
+    ],
+    "group": "明远广场",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "r9454822": {
+    "name": "明远湖",
+    "aliases": [],
+    "group": "明远湖",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w291753949": {
+    "name": "江安河",
+    "aliases": [],
+    "group": "江安河",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w291753948": {
+    "name": "江安河",
+    "aliases": [],
+    "group": "江安河",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w218590954": {
+    "name": "江安河",
+    "aliases": [],
+    "group": "江安河",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w1365534448": {
+    "name": "江安河",
+    "aliases": [],
+    "group": "江安河",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w1365534449": {
+    "name": "江安河",
+    "aliases": [],
+    "group": "江安河",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w836330308": {
+    "name": "德水",
+    "aliases": [],
+    "group": "德水",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604526845": {
+    "name": "景观水道",
+    "aliases": [],
+    "group": "景观水道",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w953475819": {
+    "name": "景观水道",
+    "aliases": [],
+    "group": "景观水道",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w953612114": {
+    "name": "白石桥",
+    "aliases": [],
+    "group": "白石桥",
+    "refs": [
+      "M",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w681334505": {
+    "name": "不高山",
+    "aliases": [],
+    "group": "不高山",
+    "refs": [
+      "N",
+      "H"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w920925179": {
+    "name": "知识广场",
+    "aliases": [],
+    "group": "知识广场",
+    "refs": [
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w925856181": {
+    "name": "青春广场",
+    "aliases": [],
+    "group": "青春广场",
+    "refs": [
+      "M",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w1174250744": {
+    "name": "未来游泳馆",
+    "aliases": [
+      "江安游泳馆",
+      "江安校区游泳馆",
+      "江安校区未来游泳馆"
+    ],
+    "group": "未来游泳馆",
+    "refs": [
+      "M",
+      "S"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599562720": {
+    "name": "西区游泳池",
+    "aliases": [
+      "游泳场",
+      "游泳池"
+    ],
+    "group": "西区游泳池",
+    "refs": [
+      "M",
+      "L"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599562722": {
+    "name": "网球场",
+    "aliases": [],
+    "group": "网球场",
+    "refs": [
+      "M",
+      "L"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599640324": {
+    "name": "篮球场",
+    "aliases": [
+      "西区篮球场"
+    ],
+    "group": "西区体育运动场区",
+    "refs": [
+      "M"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599640325": {
+    "name": "西区体育运动场",
+    "aliases": [
+      "二号运动场",
+      "西区体育运动场区",
+      "西区运动场"
+    ],
+    "group": "西区体育运动场区",
+    "refs": [
+      "M",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599640330": {
+    "name": "西区球场",
+    "aliases": [
+      "排球场",
+      "篮球场",
+      "体操练习区"
+    ],
+    "group": "西区体育运动场区",
+    "refs": [
+      "M"
+    ],
+    "certainty": "group"
+  },
+  "w604464166": {
+    "name": "训练场",
+    "aliases": [
+      "足球训练场"
+    ],
+    "group": "训练场",
+    "refs": [
+      "M"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599640332": {
+    "name": "体育学院管理用房",
+    "aliases": [
+      "体育学院"
+    ],
+    "group": "体育学院管理用房",
+    "refs": [
+      "M"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599571305": {
+    "name": "西园一餐厅",
+    "aliases": [
+      "西园一食堂",
+      "学生一食堂",
+      "一食堂",
+      "小吃城",
+      "西园一餐厅、小吃城"
+    ],
+    "group": "西园一餐厅",
+    "refs": [
+      "M",
+      "EN",
+      "F"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579626": {
+    "name": "西园二餐厅",
+    "aliases": [
+      "西园二食堂",
+      "学生二食堂",
+      "二食堂"
+    ],
+    "group": "西园二餐厅",
+    "refs": [
+      "M",
+      "F"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w914373394": {
+    "name": "东园三食堂",
+    "aliases": [
+      "东园餐厅",
+      "东园三餐厅",
+      "第三学生食堂",
+      "三食堂"
+    ],
+    "group": "东园三食堂",
+    "refs": [
+      "M",
+      "F"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599573415": {
+    "name": "江安校医院",
+    "aliases": [
+      "四川大学江安医院",
+      "校医院"
+    ],
+    "group": "江安校医院",
+    "refs": [
+      "M",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599589114": {
+    "name": "商业街",
+    "aliases": [
+      "商业步行街",
+      "步行街"
+    ],
+    "group": "商业街",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "group"
+  },
+  "w599589115": {
+    "name": "商业街",
+    "aliases": [
+      "商业步行街",
+      "步行街"
+    ],
+    "group": "商业街",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "group"
+  },
+  "w599589116": {
+    "name": "商业街",
+    "aliases": [
+      "商业步行街",
+      "步行街"
+    ],
+    "group": "商业街",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "group"
+  },
+  "w599589117": {
+    "name": "商业街",
+    "aliases": [
+      "商业步行街",
+      "步行街"
+    ],
+    "group": "商业街",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "group"
+  },
+  "w599534386": {
+    "name": "新能源与低碳技术研究院",
+    "aliases": [],
+    "group": "新能源与低碳技术研究院",
+    "refs": [
+      "M",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w337931367": {
+    "name": "基础力学实验室",
+    "aliases": [],
+    "group": "基础力学实验室",
+    "refs": [
+      "M"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599652567": {
+    "name": "土木结构实验室",
+    "aliases": [
+      "结构实验室"
+    ],
+    "group": "土木结构实验室",
+    "refs": [
+      "M"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w923747041": {
+    "name": "喜马拉雅文化及宗教研究中心",
+    "aliases": [
+      "喜马拉雅宗教研究中心"
+    ],
+    "group": "喜马拉雅文化及宗教研究中心",
+    "refs": [
+      "M"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w1157443194": {
+    "name": "灾后重建与管理学院",
+    "aliases": [
+      "灾后重建与管理学院一期"
+    ],
+    "group": "灾后重建与管理学院",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w1157443195": {
+    "name": "灾后重建与管理学院",
+    "aliases": [
+      "灾后重建与管理学院一期"
+    ],
+    "group": "灾后重建与管理学院",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w1157443196": {
+    "name": "灾后重建与管理学院",
+    "aliases": [
+      "灾后重建与管理学院一期"
+    ],
+    "group": "灾后重建与管理学院",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "group"
+  },
+  "w1007530147": {
+    "name": "四川大学匹兹堡学院",
+    "aliases": [
+      "匹兹堡学院",
+      "SCUPI"
+    ],
+    "group": "四川大学匹兹堡学院",
+    "refs": [
+      "M",
+      "P"
+    ],
+    "certainty": "group"
+  },
+  "w1238079275": {
+    "name": "江安校区幼儿园",
+    "aliases": [
+      "幼儿园"
+    ],
+    "group": "江安校区幼儿园",
+    "refs": [
+      "S"
+    ],
+    "certainty": "group"
+  },
+  "n8825322618": {
+    "name": "东南门",
+    "aliases": [
+      "东南校门"
+    ],
+    "group": "东南门",
+    "refs": [
+      "M",
+      "EN",
+      "T"
+    ],
+    "certainty": "crosscheck"
+  },
+  "n8825322620": {
+    "name": "南大门",
+    "aliases": [
+      "南校门",
+      "南门"
+    ],
+    "group": "南大门",
+    "refs": [
+      "M",
+      "EN",
+      "T"
+    ],
+    "certainty": "crosscheck"
+  },
+  "r12871433": {
+    "name": "西园22舍",
+    "aliases": [
+      "西园二十二舍",
+      "西园学生宿舍22舍",
+      "学生宿舍22舍",
+      "22围合",
+      "学生西园"
+    ],
+    "group": "西园22舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599537888": {
+    "name": "西园21舍",
+    "aliases": [
+      "西园二十一舍",
+      "西园学生宿舍21舍",
+      "学生宿舍21舍",
+      "21围合",
+      "学生西园"
+    ],
+    "group": "西园21舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599537889": {
+    "name": "西园21舍",
+    "aliases": [
+      "西园二十一舍",
+      "西园学生宿舍21舍",
+      "学生宿舍21舍",
+      "21围合",
+      "学生西园"
+    ],
+    "group": "西园21舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599537890": {
+    "name": "西园20舍",
+    "aliases": [
+      "西园二十舍",
+      "西园学生宿舍20舍",
+      "学生宿舍20舍",
+      "20围合",
+      "学生西园"
+    ],
+    "group": "西园20舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599537891": {
+    "name": "西园20舍",
+    "aliases": [
+      "西园二十舍",
+      "西园学生宿舍20舍",
+      "学生宿舍20舍",
+      "20围合",
+      "学生西园"
+    ],
+    "group": "西园20舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599538916": {
+    "name": "西园17舍",
+    "aliases": [
+      "西园十七舍",
+      "西园学生宿舍17舍",
+      "学生宿舍17舍",
+      "17围合",
+      "学生西园"
+    ],
+    "group": "西园17舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599538917": {
+    "name": "西园17舍",
+    "aliases": [
+      "西园十七舍",
+      "西园学生宿舍17舍",
+      "学生宿舍17舍",
+      "17围合",
+      "学生西园"
+    ],
+    "group": "西园17舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599538918": {
+    "name": "西园16舍",
+    "aliases": [
+      "西园十六舍",
+      "西园学生宿舍16舍",
+      "学生宿舍16舍",
+      "16围合",
+      "学生西园"
+    ],
+    "group": "西园16舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599538919": {
+    "name": "西园16舍",
+    "aliases": [
+      "西园十六舍",
+      "西园学生宿舍16舍",
+      "学生宿舍16舍",
+      "16围合",
+      "学生西园"
+    ],
+    "group": "西园16舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567592": {
+    "name": "西园18舍",
+    "aliases": [
+      "西园十八舍",
+      "西园学生宿舍18舍",
+      "学生宿舍18舍",
+      "18围合",
+      "学生西园"
+    ],
+    "group": "西园18舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567593": {
+    "name": "西园18舍",
+    "aliases": [
+      "西园十八舍",
+      "西园学生宿舍18舍",
+      "学生宿舍18舍",
+      "18围合",
+      "学生西园"
+    ],
+    "group": "西园18舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567594": {
+    "name": "西园19舍",
+    "aliases": [
+      "西园十九舍",
+      "西园学生宿舍19舍",
+      "学生宿舍19舍",
+      "19围合",
+      "学生西园"
+    ],
+    "group": "西园19舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567595": {
+    "name": "西园19舍",
+    "aliases": [
+      "西园十九舍",
+      "西园学生宿舍19舍",
+      "学生宿舍19舍",
+      "19围合",
+      "学生西园"
+    ],
+    "group": "西园19舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567596": {
+    "name": "西园15舍",
+    "aliases": [
+      "西园十五舍",
+      "西园学生宿舍15舍",
+      "学生宿舍15舍",
+      "15围合",
+      "学生西园"
+    ],
+    "group": "西园15舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567597": {
+    "name": "西园15舍",
+    "aliases": [
+      "西园十五舍",
+      "西园学生宿舍15舍",
+      "学生宿舍15舍",
+      "15围合",
+      "学生西园"
+    ],
+    "group": "西园15舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567598": {
+    "name": "西园14舍",
+    "aliases": [
+      "西园十四舍",
+      "西园学生宿舍14舍",
+      "学生宿舍14舍",
+      "14围合",
+      "学生西园"
+    ],
+    "group": "西园14舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599567599": {
+    "name": "西园14舍",
+    "aliases": [
+      "西园十四舍",
+      "西园学生宿舍14舍",
+      "学生宿舍14舍",
+      "14围合",
+      "学生西园"
+    ],
+    "group": "西园14舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599571303": {
+    "name": "西园13舍",
+    "aliases": [
+      "西园十三舍",
+      "西园学生宿舍13舍",
+      "学生宿舍13舍",
+      "13围合",
+      "学生西园"
+    ],
+    "group": "西园13舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599571304": {
+    "name": "西园13舍",
+    "aliases": [
+      "西园十三舍",
+      "西园学生宿舍13舍",
+      "学生宿舍13舍",
+      "13围合",
+      "学生西园"
+    ],
+    "group": "西园13舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599573411": {
+    "name": "西园10舍",
+    "aliases": [
+      "西园十舍",
+      "西园学生宿舍10舍",
+      "学生宿舍10舍",
+      "10围合",
+      "学生西园"
+    ],
+    "group": "西园10舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599573412": {
+    "name": "西园10舍",
+    "aliases": [
+      "西园十舍",
+      "西园学生宿舍10舍",
+      "学生宿舍10舍",
+      "10围合",
+      "学生西园"
+    ],
+    "group": "西园10舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579627": {
+    "name": "西园6舍",
+    "aliases": [
+      "西园六舍",
+      "西园学生宿舍6舍",
+      "学生宿舍6舍",
+      "6围合",
+      "学生西园"
+    ],
+    "group": "西园6舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579628": {
+    "name": "西园6舍",
+    "aliases": [
+      "西园六舍",
+      "西园学生宿舍6舍",
+      "学生宿舍6舍",
+      "6围合",
+      "学生西园"
+    ],
+    "group": "西园6舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579629": {
+    "name": "西园7舍",
+    "aliases": [
+      "西园七舍",
+      "西园学生宿舍7舍",
+      "学生宿舍7舍",
+      "7围合",
+      "学生西园"
+    ],
+    "group": "西园7舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579630": {
+    "name": "西园7舍",
+    "aliases": [
+      "西园七舍",
+      "西园学生宿舍7舍",
+      "学生宿舍7舍",
+      "7围合",
+      "学生西园"
+    ],
+    "group": "西园7舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579631": {
+    "name": "西园8舍",
+    "aliases": [
+      "西园八舍",
+      "西园学生宿舍8舍",
+      "学生宿舍8舍",
+      "8围合",
+      "学生西园"
+    ],
+    "group": "西园8舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579632": {
+    "name": "西园8舍",
+    "aliases": [
+      "西园八舍",
+      "西园学生宿舍8舍",
+      "学生宿舍8舍",
+      "8围合",
+      "学生西园"
+    ],
+    "group": "西园8舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579633": {
+    "name": "西园9舍",
+    "aliases": [
+      "西园九舍",
+      "西园学生宿舍9舍",
+      "学生宿舍9舍",
+      "9围合",
+      "学生西园"
+    ],
+    "group": "西园9舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579634": {
+    "name": "西园9舍",
+    "aliases": [
+      "西园九舍",
+      "西园学生宿舍9舍",
+      "学生宿舍9舍",
+      "9围合",
+      "学生西园"
+    ],
+    "group": "西园9舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579635": {
+    "name": "西园12舍",
+    "aliases": [
+      "西园十二舍",
+      "西园学生宿舍12舍",
+      "学生宿舍12舍",
+      "12围合",
+      "学生西园"
+    ],
+    "group": "西园12舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599579636": {
+    "name": "西园12舍",
+    "aliases": [
+      "西园十二舍",
+      "西园学生宿舍12舍",
+      "学生宿舍12舍",
+      "12围合",
+      "学生西园"
+    ],
+    "group": "西园12舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599580372": {
+    "name": "西园11舍",
+    "aliases": [
+      "西园十一舍",
+      "西园学生宿舍11舍",
+      "学生宿舍11舍",
+      "11围合",
+      "学生西园"
+    ],
+    "group": "西园11舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599580375": {
+    "name": "西园11舍",
+    "aliases": [
+      "西园十一舍",
+      "西园学生宿舍11舍",
+      "学生宿舍11舍",
+      "11围合",
+      "学生西园"
+    ],
+    "group": "西园11舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599592152": {
+    "name": "西园5舍",
+    "aliases": [
+      "西园五舍",
+      "西园学生宿舍5舍",
+      "学生宿舍5舍",
+      "5围合",
+      "学生西园"
+    ],
+    "group": "西园5舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599592154": {
+    "name": "西园5舍",
+    "aliases": [
+      "西园五舍",
+      "西园学生宿舍5舍",
+      "学生宿舍5舍",
+      "5围合",
+      "学生西园"
+    ],
+    "group": "西园5舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599597909": {
+    "name": "西园4舍",
+    "aliases": [
+      "西园四舍",
+      "西园学生宿舍4舍",
+      "学生宿舍4舍",
+      "4围合",
+      "学生西园"
+    ],
+    "group": "西园4舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599597910": {
+    "name": "西园4舍",
+    "aliases": [
+      "西园四舍",
+      "西园学生宿舍4舍",
+      "学生宿舍4舍",
+      "4围合",
+      "学生西园"
+    ],
+    "group": "西园4舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599628788": {
+    "name": "西园3舍",
+    "aliases": [
+      "西园三舍",
+      "西园学生宿舍3舍",
+      "学生宿舍3舍",
+      "3围合",
+      "学生西园"
+    ],
+    "group": "西园3舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599628789": {
+    "name": "西园2舍",
+    "aliases": [
+      "西园二舍",
+      "西园学生宿舍2舍",
+      "学生宿舍2舍",
+      "2围合",
+      "学生西园"
+    ],
+    "group": "西园2舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599628790": {
+    "name": "西园3舍",
+    "aliases": [
+      "西园三舍",
+      "西园学生宿舍3舍",
+      "学生宿舍3舍",
+      "3围合",
+      "学生西园"
+    ],
+    "group": "西园3舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599628791": {
+    "name": "西园2舍",
+    "aliases": [
+      "西园二舍",
+      "西园学生宿舍2舍",
+      "学生宿舍2舍",
+      "2围合",
+      "学生西园"
+    ],
+    "group": "西园2舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599628792": {
+    "name": "西园1舍",
+    "aliases": [
+      "西园一舍",
+      "西园学生宿舍1舍",
+      "学生宿舍1舍",
+      "1围合",
+      "学生西园"
+    ],
+    "group": "西园1舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w599628793": {
+    "name": "西园1舍",
+    "aliases": [
+      "西园一舍",
+      "西园学生宿舍1舍",
+      "学生宿舍1舍",
+      "1围合",
+      "学生西园"
+    ],
+    "group": "西园1舍",
+    "refs": [
+      "M",
+      "EN",
+      "O"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w573626727": {
+    "name": "东园1舍",
+    "aliases": [
+      "东园一舍",
+      "东园学生宿舍1舍",
+      "东园学生宿舍一号楼",
+      "学生东园"
+    ],
+    "group": "东园1舍",
+    "refs": [
+      "M",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w573626705": {
+    "name": "东园2舍",
+    "aliases": [
+      "东园二舍",
+      "东园学生宿舍2舍",
+      "东园学生宿舍二号楼",
+      "学生东园"
+    ],
+    "group": "东园2舍",
+    "refs": [
+      "M",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604433995": {
+    "name": "东园3舍",
+    "aliases": [
+      "东园三舍",
+      "东园学生宿舍3舍",
+      "东园学生宿舍三号楼",
+      "学生东园"
+    ],
+    "group": "东园3舍",
+    "refs": [
+      "M",
+      "EN",
+      "E"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w923118807": {
+    "name": "东园4舍",
+    "aliases": [
+      "东园四舍",
+      "东园学生宿舍4舍",
+      "东园学生宿舍四号楼",
+      "学生东园"
+    ],
+    "group": "东园4舍",
+    "refs": [
+      "M",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w923118700": {
+    "name": "东园5舍",
+    "aliases": [
+      "东园五舍",
+      "东园学生宿舍5舍",
+      "东园学生宿舍五号楼",
+      "学生东园"
+    ],
+    "group": "东园5舍",
+    "refs": [
+      "M",
+      "EN",
+      "H"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w956998276": {
+    "name": "东园6舍",
+    "aliases": [
+      "东园六舍",
+      "东园学生宿舍6舍",
+      "东园学生宿舍六号楼",
+      "学生东园"
+    ],
+    "group": "东园6舍",
+    "refs": [
+      "M",
+      "EN"
+    ],
+    "certainty": "inferred"
+  },
+  "w956998275": {
+    "name": "东园7舍",
+    "aliases": [
+      "东园七舍",
+      "东园学生宿舍7舍",
+      "东园学生宿舍七号楼",
+      "学生东园"
+    ],
+    "group": "东园7舍",
+    "refs": [
+      "M",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w956998274": {
+    "name": "东园8舍",
+    "aliases": [
+      "东园八舍",
+      "东园学生宿舍8舍",
+      "东园学生宿舍八号楼",
+      "学生东园"
+    ],
+    "group": "东园8舍",
+    "refs": [
+      "M",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w337931382": {
+    "name": "明远大道",
+    "aliases": [
+      "环形大道"
+    ],
+    "group": "明远大道",
+    "refs": [
+      "M",
+      "N",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w487495695": {
+    "name": "明远大道",
+    "aliases": [
+      "环形大道"
+    ],
+    "group": "明远大道",
+    "refs": [
+      "M",
+      "N",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w487495696": {
+    "name": "明远大道",
+    "aliases": [
+      "环形大道"
+    ],
+    "group": "明远大道",
+    "refs": [
+      "M",
+      "N",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w487495731": {
+    "name": "明远大道",
+    "aliases": [
+      "环形大道"
+    ],
+    "group": "明远大道",
+    "refs": [
+      "M",
+      "N",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w487495732": {
+    "name": "明远大道",
+    "aliases": [
+      "环形大道"
+    ],
+    "group": "明远大道",
+    "refs": [
+      "M",
+      "N",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604437738": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604437739": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w681334497": {
+    "name": "明远大道",
+    "aliases": [
+      "环形大道"
+    ],
+    "group": "明远大道",
+    "refs": [
+      "M",
+      "N",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w681334498": {
+    "name": "明远大道",
+    "aliases": [
+      "环形大道"
+    ],
+    "group": "明远大道",
+    "refs": [
+      "M",
+      "N",
+      "R"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w681334499": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w681334500": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w925892660": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w925892661": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w925892662": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w925892663": {
+    "name": "长桥",
+    "aliases": [
+      "江安长桥"
+    ],
+    "group": "长桥",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w484339152": {
+    "name": "明远路",
+    "aliases": [],
+    "group": "明远路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604442361": {
+    "name": "筑景路",
+    "aliases": [],
+    "group": "筑景路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "inferred"
+  },
+  "w484339163": {
+    "name": "启明路",
+    "aliases": [],
+    "group": "启明路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "inferred"
+  },
+  "w484339159": {
+    "name": "启智路",
+    "aliases": [],
+    "group": "启智路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "inferred"
+  },
+  "w484339155": {
+    "name": "景行路",
+    "aliases": [],
+    "group": "景行路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w484351220": {
+    "name": "步行街",
+    "aliases": [
+      "商业步行街",
+      "商业街"
+    ],
+    "group": "步行街",
+    "refs": [
+      "M",
+      "N",
+      "EN"
+    ],
+    "certainty": "crosscheck"
+  },
+  "w604464920": {
+    "name": "子衿路",
+    "aliases": [],
+    "group": "子衿路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "inferred"
+  },
+  "w859542690": {
+    "name": "子衿路",
+    "aliases": [],
+    "group": "子衿路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "inferred"
+  },
+  "w859542691": {
+    "name": "子衿路",
+    "aliases": [],
+    "group": "子衿路",
+    "refs": [
+      "M",
+      "N"
+    ],
+    "certainty": "inferred"
+  }
+}

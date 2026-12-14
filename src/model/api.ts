@@ -1,0 +1,27 @@
+import type { Polygon, Vec, Point } from '../core/types'
+export type Surface = 'stone'|'glass'|'metal'|'lit'|'plaster'|'roof'|'paving'|'brick'|'wood'|'darkGlass'
+/**
+ * All inputs use absolute metres X east, Y up, Z south.
+ * Colors are sRGB hex numbers. yaw is Three.js rotation about Y in radians.
+ * A box's width follows (cos(yaw),0,-sin(yaw)), depth follows (sin(yaw),0,cos(yaw)).
+ * prism() extrudes a horizontal footprint with holes. Winding is normalized internally.
+ * A quad is drawn double-sided. Its normal follows (b-a) cross (c-a). Prefer outward order.
+ * sign() uses a transparent-background text panel whose normal is (sin(yaw),0,cos(yaw)).
+ * Width, height and depth are full sizes. Cylinder axis is Y. 'lit' gains a warm glow at night.
+ */
+export interface Model {
+  box(pos:Vec, size:Vec, color:number, yaw?:number, surface?:Surface):void
+  prism(plan:Polygon, base:number, height:number, color:number, surface?:Surface):void
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface):void
+  cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
+  beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface):void
+  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string):void
+}
+/** Right-handed local frame with +X across, +Z facing the viewer. */
+export function frame([x,z]:Point, yaw:number) {
+  const c=Math.cos(yaw), s=Math.sin(yaw)
+  const p=(u:number,y:number,v:number):Vec=>[x+u*c+v*s,y,z+v*c-u*s]
+  const q=(u:number,v:number):Point=>[x+u*c+v*s,z+v*c-u*s]
+  const local=([e,n]:Point):Point=>[(e-x)*c-(n-z)*s,(n-z)*c+(e-x)*s]
+  return {p,q,local}
+}

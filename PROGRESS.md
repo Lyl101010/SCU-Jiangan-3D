@@ -9,3 +9,11 @@
 - GitHub 当前账号未列出本项目。创建专用仓库时 GraphQL 返回 Resource not accessible by integration，REST 返回 403。目标远端尚未可用，未修改其他仓库。暂未同步到 GitHub，另已登记独立托管项目。
 - 下一步以校界和 OSM 经纬度搭全域白模，检查长桥两条桥面和水中小岛。后续按 PROJECT_PLAN.md 推进。
 - 云端恢复先运行 git log -5 和 git status，核对 git ls-remote origin，再运行 npm ci、npm run build。地理摘录正常时无需重新联网。若需重建 GeoJSON，运行 python3 scripts/geo/extract.py，使用 Shapely 2。
+
+## 2026-12-14 · 全域白模
+
+- 调查提交 b75f20e 已核对备用私有源码库的对应提交 b3741c6，GitHub 推送返回 Repository not found。独立源码库和 GitHub 为不同远端。
+- 已按米制投影生成建筑、道路、水面、长桥、广场和运动场。121 片公开建筑面外，游泳馆按公开运动区内缩 3 米估计。生成阶段裁去与西园两个商业体相交的车道路面。根据校方水上报告厅照片，校正了其悬挑部分下方的湖岸。
+- 在生产包上用 Playwright 运行 Chromium，测试拦截静态文件按项目子路径返回。1380 × 850 截图已复核，初次阴影条纹经分离地表接收与建筑投射修正。内置 Sites 预览转发器两次等待超时，此次测试只验证构建产物，不代表线上发布。
+- 运行 npm run build、node tests/inspect.mjs '?white=1' white 1380 850 可复核。scripts/prepare.py 使用 Shapely 生成 public/data/layout.json。
+- 即将进入耗时的环境与建筑精细化阶段。保留可调试的白模，继续补全东南区、湖面、植被和道路环境。

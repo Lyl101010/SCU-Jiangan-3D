@@ -1,0 +1,82 @@
+import * as T from 'three'
+import type { Point, Polygon, Ring, Vec } from './types'
+
+/** Shared packed triangle buffer. Separate walls, reveal edges and roofs
+ * can share a draw while preserving per-vertex sRGB input colours. */
+export class Triangles {
+  positions:number[]=[]
+  colors:number[]=[]
+  uvs:number[]=[]
+  indices:number[]=[]
+  private color=new T.Color()
+  vertex(x:number,y:number,z:number,u:number,v:number,c:number,k=1) {
+    const tint=this.color.setHex(c)
+    this.positions.push(x,y,z)
+    this.colors.push(tint.r*k,tint.g*k,tint.b*k)
+    this.uvs.push(u,v)
+  }
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,shade=1,uv?:[number,number,number,number]) {
+    const i=this.positions.length/3
+    const [u,v,s,t]=uv ?? [0,0,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2])]
+    this.vertex(...a,u,v,color,shade)
+    this.vertex(...b,s,v,color,shade)
+    this.vertex(...c,s,t,color)
+    this.vertex(...d,u,t,color)
+    this.indices.push(i,i+1,i+2,i,i+2,i+3)
+  }
+  face(plan:Polygon,y:number,c:number,invert=false) {
+    const points=plan.map(r=>r.map(([x,z])=>new T.Vector2(x,z)))
+    const triangles=T.ShapeUtils.triangulateShape(points[0],points.slice(1))
+    const i=this.positions.length/3
+    for(const ring of points)for(const {x,y:z} of ring)this.vertex(x,y,z,x,z,c)
+    // Earcut returns counterclockwise triangles in XZ, whose normal points down.
+    for(const [a,b,c] of triangles)this.indices.push(i+a,i+(invert?b:c),i+(invert?c:b))
+  }
+  sides(plan:Polygon,base:number,top:number,c:number,ao=.82) {
+    plan.forEach((ring,r)=>{
+      const rev=(signedArea(ring)>0)!==(r>0)
+      for(let i=0; i<ring.length; i++) {
+        const j=(i+1)%ring.length
+        const [x,z]=ring[rev?j:i], [x2,z2]=ring[rev?i:j]
+        this.quad([x,base,z],[x2,base,z2],[x2,top,z2],[x,top,z],c,ao)
+      }
+    })
+  }
+  solid(plan:Polygon,base:number,top:number,wall:number,roof=wall) {
+    this.face(plan,top,roof)
+    if(base>.25)this.face(plan,base,wall,true)
+    this.sides(plan,base,top,wall)
+  }
+  bake(){
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(this.positions,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(this.uvs,2))
+    g.setIndex(this.indices)
+    g.computeVertexNormals()
+    g.computeBoundingSphere()
+    return g
+  }
+}
+export function signedArea(ring:Ring){
+  let sum=0
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++)sum+=(ring[j][0]*ring[i][1]-ring[i][0]*ring[j][1])
+  return sum/2
+}
+export function insideRing([x,z]:Point,ring:Ring) {
+  let inside=false
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++) {
+    const [a,b]=ring[i],[d,e]=ring[j]
+    if((b>z)!==(e>z)&&x<((d-a)*(z-b)/(e-b)+a))inside=!inside
+  }
+  return inside
+}
+export function inside(p:Point,plan:Polygon) {
+  return insideRing(p,plan[0])&&!plan.some((ring,i)=>i>0&&insideRing(p,ring))
+}
+export function seeded(n:number) {
+  return function(){
+    n=(Math.imul(1664525,n)+1013904223)>>>0
+    return n/4294967296
+  }
+}

@@ -1,0 +1,147 @@
+"""Turn the archived WGS84 base map into metre-scale render and walk surfaces.
+All operations are offline. See DATA_SOURCES.md for confidence and licensing.
+"""
+from __future__ import annotations
+import json, math
+from pathlib import Path
+import shapely as sh
+from shapely import affinity as af
+from shapely.geometry import shape, Polygon, Point, LineString, box
+from shapely.ops import unary_union
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/'public'/'data'
+OUT.mkdir(parents=True,exist_ok=True)
+raw=json.loads((ROOT/'data/geo/campus.geojson').read_text())
+official=json.loads((ROOT/'data/official.json').read_text())
+P=raw['local']
+def encode(o):
+    return json.dumps(o,ensure_ascii=False,separators=(',',':'))+'\n'
+def project(g):
+    return af.affine_transform(g,[P['xk'],0,0,-P['zk'],-P['lon0']*P['xk'],P['lat0']*P['zk']])
+def parts(g,dim=2):
+    if g.is_empty:return
+    if hasattr(g,'geoms'):
+        for e in g.geoms: yield from parts(e,dim)
+    elif sh.get_dimensions(g)==dim: yield g
+def xy(p):return [round(p[0],2),round(p[1],2)]
+def plan(g):
+    return [[xy(p) for p in r.coords[:-1]] for r in (g.exterior,*g.interiors)]
+def strip(path,width):
+    return LineString(path).buffer(width/2,quad_segs=3,join_style='round')
+def rect(cx,cz,w,d,yaw=0):
+    return af.rotate(box(cx-w/2,cz-d/2,cx+w/2,cz+d/2),-yaw)
+def disk(x,z,r):return Point(x,z).buffer(r,quad_segs=14)
+
+geoms={f['id']:project(shape(f['geometry'])) for f in raw['features']}
+tags={f['id']:f['properties'] for f in raw['features']}
+def ids(layer):return [i for i,t in tags.items() if t['layerName']==layer]
+campus=geoms['w342761481']
+# The confidence of the plan and the height are deliberately independent.
+# Floor estimates describe the rendering, not surveyed storey counts.
+special={
+    'w599647565':('library',5,31.0),'w604436540':('qiming',6,26.0),
+    'w604436541':('wing',4,17.4),'w604436542':('wing',4,17.4),'w604436543':('wing',4,17.4),
+    'w604461376':('tower',11,43.6),'w604461377':('college',6,25.2),
+    'w604461378':('qizhi',6,25.2),'r9454823':('shuiming',6,25.5),
+    'r12537516':('design',5,21.8),'w604434193':('art',5,23.0),
+    'w573621755':('arena',3,19.5),'w599562724':('tennis',2,13.2),
+    'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
+    'w599579626':('canteen',3,13.0),'w599573415':('clinic',3,12.5),
+    'w1174250744':('aquatic',2,16.0),
+}
+def building(i,g,t):
+    meta=official.get(i,{})
+    raw_name=t.get('name','')
+    name=meta.get('name',raw_name)
+    if t.get('building')=='dormitory' or ('东园' in name and '舍' in name):
+        east=g.centroid.x>0
+        kind='east' if east else 'west'
+        floors=int(t.get('building:levels',16 if east else 6))
+        height=round(floors*(3.08 if east else 3.2)+0.9,2)
+    elif i in special: kind,floors,height=special[i]
+    else:
+        kind='arts' if '文襄' in name else 'shop' if '商业街' in name else 'lab'
+        floors=int(t.get('building:levels',6 if kind=='arts' else 2 if kind=='shop' else 5 if g.area>1700 else 4 if g.area>900 else 3 if g.area>400 else 2))
+        height=round(floors*(4.0 if kind!='shop' else 3.6)+.85,2)
+    category= ('生活服务' if kind in ['west','east','canteen','clinic','shop','dorm'] or name in ['收发室','菜鸟驿站'] else
+               '图书文博' if kind in ['library','art'] else '行政办公' if kind=='tower' else
+               '体育运动' if kind in ['arena','tennis','aquatic'] else '教学科研')
+    evidence='公开层数·估高' if 'building:levels' in t else '照片推断·估高' if kind in ['qiming','east','library','arena','aquatic','tower'] else '层高估算'
+    if i.startswith('e-') or i=='w1174250744':evidence='轮廓与高度估算'
+    aliases=list(dict.fromkeys(a for a in meta.get('aliases',[])+[raw_name,meta.get('group','')] if a and a!=name and a!='体院馆'))
+    return dict(id=i,name=name,aliases=aliases,kind=kind,category=category,
+                center=xy(g.centroid.coords[0]),plan=plan(g),height=height,floors=floors,evidence=evidence)
+buildings=[]
+areas=[]
+ways=[]
+def emit(i,layer,geom):
+    # Remove slivers from clipping and snap the result to a centimetre grid.
+    for g in parts(sh.set_precision(geom,0.01)):
+        if g.area>.15:areas.append(dict(id=i,layer=layer,plan=plan(g)))
+
+structure_ids=ids('building')
+# The swimming centre is a sports site on OSM. Its current existence is
+# corroborated by the school. Inset its parcel for a coarse approximate shell.
+geoms['w1174250744']=geoms['w1174250744'].buffer(-3,join_style='mitre')
+structure_ids.append('w1174250744')
+for i in structure_ids:
+    for j,g in enumerate(parts(geoms[i])):
+        r=building(i,g,tags[i])
+        if j:r['id']+='.'+str(j)
+        buildings.append(r)
+shells=unary_union([geoms[i] for i in structure_ids])
+emit('w342761481','campus',campus)
+for i in ids('green'):
+    emit(i,'wood' if tags[i].get('natural')=='wood' or tags[i].get('landuse')=='forest' else 'grass',geoms[i])
+for i in ids('sport'):
+    if i!='w1174250744': emit(i,'sport',geoms[i])
+# The OSM lake edge detours around the elevated lecture hall roof.
+# The school's lake view shows water beneath it. Extend only the rendered
+# shore under the cantilever. The archived geometry stays untouched.
+geoms['r9454822']=geoms['r9454822'].union(Polygon([(-173,253),(-174.9,274.5),(-195.9,289.9),(-215,285),(-213,261)]))
+water_ids=ids('water')+ids('fountain')
+for i in water_ids:emit(i,'water',geoms[i])
+water=unary_union([geoms[i] for i in water_ids])
+bridge_ids={'w681334499','w681334500'} | {f'w{n}' for n in range(925892658,925892669)}
+def bridgePoint(u,v):
+    c=1/math.sqrt(1.0625)
+    return (-121.7+u*c+v*c*.25,184.3+v*c-u*c*.25)
+def bridgeRect(a,b,c,d):
+    return Polygon([bridgePoint(u,v) for u,v in ((a,c),(b,c),(b,d),(a,d))])
+bridges=[bridgeRect(-379,0,v-5.3,v+5.3) for v in [-8.5,8.5]]
+bridges+=[bridgeRect(u-2.15,u+2.15,-3.2,3.2) for u in (-379,-288.35,-201.9,-148.65,-118.45,-78.05,-39.2)]
+emit('long','bridge',unary_union(bridges))
+plazas=[bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
+        Polygon([(-145,115),(-79,43),(-23,86),(-37,159),(-97,194),(-125,199),(-122,171)]),
+        rect(-24,238,42,210,14), rect(24,394,97,99,14),
+        rect(538,-328,60,76,37), disk(-24,97,47), disk(-589,305,39)]
+plazas += [geoms[i] for i in ids('plaza')+ids('parking') if i!='w920925179']
+road_decks=[geoms[i] for i in ids('bridge')+ids('dam')]
+drives=[];footways=[]
+for i in ids('road'):
+    if i in bridge_ids:continue
+    t=tags[i];role=t['highway']
+    side=role in ('footway','path','steps','pedestrian','cycleway')
+    width={'primary':13,'secondary':11,'tertiary':12.4,'unclassified':7,'service':5,
+           'footway':3.2,'pedestrian':5.2,'path':3,'living_street':6.4}.get(role,8.8)
+    if i in ('w484339152','w484339161','w484339153','w604437738','w604437739'):width=11
+    for g in parts(geoms[i],1):
+        isbridge=t.get('bridge')=='yes'
+        ways.append(dict(id=i,path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
+        surface=g.buffer(width/2,quad_segs=3)
+        if isbridge:road_decks.append(surface.buffer(1.2,quad_segs=2))
+        (footways if side else drives).append(surface)
+deck=unary_union(road_decks).difference(shells)
+emit('roaddeck','bridge',deck)
+clear=shells.buffer(.12,quad_segs=1)
+asphalt=unary_union(drives).difference(clear).difference(water.difference(deck))
+path=unary_union(footways).difference(water.union(clear)).difference(asphalt)
+plaza=unary_union(plazas).difference(water.union(clear)).difference(asphalt)
+emit('drive','road',asphalt)
+emit('path','path',path)
+emit('square','plaza',plaza)
+emit('grass-circle','grass',geoms['w920925179'])
+export=dict(buildings=buildings,areas=areas,ways=ways)
+(OUT/'layout.json').write_text(encode(export))
+print(f"{len(buildings)} building parts, {len(areas)} surfaces, {len(ways)} road paths. Plan area {shells.area:.0f} m²")
