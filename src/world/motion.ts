@@ -99,7 +99,9 @@ void main(){
   if(surface<.5){
     vec3 sh=texture2D(ground,coord).rgb;
     float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
-    #ifdef KNOWLEDGE_PAVING
+    #ifdef ARENA_PAVING
+      rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.291,.409,.585),direct);
+    #elif defined(KNOWLEDGE_PAVING)
       rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.53,.59,.661),direct);
     #else
       rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
@@ -210,7 +212,7 @@ export class Motion {
       const entry=(name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,

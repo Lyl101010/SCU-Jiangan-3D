@@ -84,5 +84,16 @@ export function arenaBarriers(){
  * Only the closed drum, service block, stairs, and piers are solid. */
 export function arenaApron(b:Building):Ring{
   const [u,v]=b.center
-  return b.plan[0].map(([x,z])=>[x+.008*(x-u),z+.008*(z-v)])
+  // The left recess between the round wall and the stair is paved
+  // continuously in the reference. Extend only the slab to the square.
+  const edge:Ring=[]
+  for(const [i,pt] of b.plan[0].entries()){
+    const [a,c]=stadium.local(pt)
+    if(Math.abs(a+29.75)<.14&&Math.abs(c-30.03)<.14){
+      const join=[q(-43.97,41.97),q(-23.34,38.95)]
+      if(stadium.local(b.plan[0][(i+1)%b.plan[0].length])[0]<a)join.reverse()
+      edge.push(...join)
+    }else edge.push(pt)
+  }
+  return edge.map(([x,z])=>[x+.008*(x-u),z+.008*(z-v)])
 }

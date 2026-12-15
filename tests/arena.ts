@@ -61,6 +61,7 @@ export function checkArena(data:Campus,ground:Ground){
   pass(q(-4.1,64.9),q(-4.1,47.54))
   pass(q(-56,29.36),q(-32.98,29.36))
   pass(q(-38.5,23.2),q(-38.5,46))
+  pass(q(-30.3,32.4),q(-30.3,44))
   for(const [x,z] of [[-50,41.5],[-38,21.3],[-38,12.7],[-.67,49],[.36,46.1],[1.54,50.25],[7.26,50.39]]){
     assert.equal(ground.at(...q(x,z)),null,'arena obstruction '+x+','+z)
   }
@@ -107,14 +108,15 @@ export function checkArena(data:Campus,ground:Ground){
     const targets=group.children.filter(o=>o.name==='paving')
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
     let n=0
-    for(let i=0;i<=34;i++)for(let j=0;j<=12;j++){
-      const u=-51+i*.5,v=26+j*.5
+    function checkLevel(u:number,v:number){
       const level=ground.at(...q(u,v))
       ray.set(new T.Vector3(...p(u,2,v)),down)
       const hit=ray.intersectObjects(targets,false)[0]
       assert.ok(hit&&level!==null&&Math.abs(hit.point.y-level)<.002,'arena floor '+u+'/'+v)
       n++
     }
+    for(let i=0;i<=34;i++)for(let j=0;j<=12;j++)checkLevel(-51+i*.5,26+j*.5)
+    for(let i=0;i<=19;i++)for(let j=0;j<=4;j++)checkLevel(-30.6+i*.2,37.21+.279*j)
     console.log('Arena',detail?'near':'far',n,'floor samples',report(posts,levels,wing,landings))
     release(group)
     mat.dispose()

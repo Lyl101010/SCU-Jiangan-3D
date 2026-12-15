@@ -85,17 +85,22 @@ vec3 arenaPanel(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
   float glint=.5+.5*sin(.53*p.x+.005*p.z);
   float joint=.5+.5*cos(floor(atan(p.x,p.z)*41.3)*78.2+floor(p.y*.83)*6.91);
   float edge=smoothstep(18.2,19.94,p.y);
-  float soft=.69+.22*across+.104*glint+.05*joint-.38*edge;
-  vec3 blue=mix(vec3(.279,.315,.346),vec3(.12,.299,.449),above*(1.-cloud));
+  float soft=.594+.148*across+.098*glint+.1*joint-.324*edge;
+  vec3 blue=mix(vec3(.202,.221,.31),vec3(.082,.242,.504),above*(1.-cloud));
   blue+=vec3(.06,.084,.139)*glint*above;
   vec3 sheen=paint*soft*blue*sunlit;
   vec3 face=rgb*mix(vec3(.948,.971,1.),vec3(.655,.96,1.174),above*(1.-cloud));
   face+=sheen*(1.-ridge*.78);
-  face*=1.-.54*covered;
+  face*=1.-.57*covered;
+  float sheltered=1.-smoothstep(.004,.022,abs(p.y-18.27));
+  face=mix(face,vec3(.858,.737,.58)*rgb,sheltered*.84);
+  face*=mix(vec3(1.),vec3(.86,.94,1.),sunlit*(1.-cloud));
   face*=1.-.31*(1.-smoothstep(.01,.412,abs(p.y-18.29)));
   float band=smoothstep(3.25,3.48,p.y)*(1.-smoothstep(4.01,4.68,p.y));
   face+=nights*vec3(.073,.068,.09)*paint*(1.+band+.31*glint);
   vec3 outColor=mix(rgb,face,side);
+  float frame=step(.15,paint.r-paint.g)*step(p.y,1.34);
+  outColor+=frame*paint*sunlit*.156;
   return outColor+(.025+paint)*nights*gymSpill(p)*.72;
 }
 `
@@ -128,9 +133,9 @@ vec3 arenaPane(vec3 rgb,vec3 pos,vec3 gaze,vec3 reflectRay,float nights,float cl
     float beam=smoothstep(.38,.71,r.y);
     float cavity=smoothstep(5.99,6.97,p.y);
     float sky=(1.-beam)*(1.-cavity);
-    vec3 blue=mix(vec3(.004,.083,.252),vec3(.129,.219,.288),cloud);
+    vec3 blue=mix(vec3(.004,.052,.146),vec3(.129,.219,.288),cloud);
     vec3 band=mix(vec3(.005,.012,.024),blue,sky);
-    return rgb*(.219+.106*sky)+band*day+vec3(.088,.079,.052)*nights;
+    return rgb*(.116+.103*sky)+band*day+vec3(.088,.079,.052)*nights;
   }
   float sill=smoothstep(2.447,2.552,p.y);
   float panel=floor(p.x*1.16+sill*.23);
@@ -138,7 +143,7 @@ vec3 arenaPane(vec3 rgb,vec3 pos,vec3 gaze,vec3 reflectRay,float nights,float cl
   r.x+=.017*warp;
   r.y+=.006*warp;
   float horizon=smoothstep(-.024,.043,r.y);
-  vec3 sky=mix(vec3(.086,.165,.216),vec3(.244,.358,.473),horizon);
+  vec3 sky=mix(vec3(.037,.051,.052),vec3(.188,.316,.414),horizon);
   sky=mix(sky,vec3(.258,.306,.352),cloud*.67);
   // A low silhouette behind the planting at the depth and elevation
   // of the law building on the other side of the sports fields.
@@ -149,10 +154,13 @@ vec3 arenaPane(vec3 rgb,vec3 pos,vec3 gaze,vec3 reflectRay,float nights,float cl
   sky=mix(sky,vec3(.066,.094,.12)+vec3(.102,.089,.076)*max(posts,floors),mass);
   vec3 garden=arenaTreesAt(sky,p,r,108.,0.,cloud);
   garden=arenaTreesAt(garden,p,r,39.,.5,cloud);
-  float ground=smoothstep(.034,.131,-r.y);
+  float ground=smoothstep(.004,.042,-r.y);
   vec2 paved=p.xz-r.xz*(p.y/min(-.003,r.y));
   float edge=min(abs(fract(paved.x/.566)-.5),abs(fract(paved.y/.608)-.5));
-  garden=mix(garden,vec3(.11,.124,.134)*(.81+.19*smoothstep(.01,.065,edge)),ground);
+  float stepTile=mod(floor(abs(paved.x+.14)/.566)+floor((paved.y-59.69)/.608)+1.,12.);
+  float dark=(1.-step(.5,stepTile))*(1.-smoothstep(68.,91.,paved.y));
+  vec3 paving=vec3(.073,.088,.097)*(.74+.26*smoothstep(.01,.065,edge)-.34*dark);
+  garden=mix(garden,paving,ground);
   float angle=1.-smoothstep(1.31,1.878,abs(atan(r.x,r.z)));
   garden=mix(rgb*.53,garden,angle);
   float clear=1.-smoothstep(2.24,3.35,p.y);
@@ -173,9 +181,11 @@ vec3 arenaPane(vec3 rgb,vec3 pos,vec3 gaze,vec3 reflectRay,float nights,float cl
   if(foot<5.)wall=vec3(.224,.194,.182)*(.83-.37*threshold-.21*track);
   vec3 rooms=wall*mix(vec3(.114,.173,.211),vec3(1.247,1.482,1.661),nights);
   float glow=(1.-smoothstep(.12,.95,abs(p.y-2.935)))*.089;
-  float gain=(.308+.128*warp)*(1.-.358*door);
+  float gain=(.178+.088*warp)*(1.-.34*door)+nights*.094;
   vec3 reflectColor=garden*vec3(.769,1.,1.12)*(.871+warp*.107)*day;
-  return rgb*gain+reflectColor*(1.-door*.43)+door*rooms*(.84+.17*warp)+
+  float centre=1.-smoothstep(1.8,4.98,abs(p.x+.55));
+  float shine=mix(.48,.89,centre)*(1.-door*.493);
+  return rgb*gain+reflectColor*shine+door*rooms*(.41+.174*warp+nights*.46)+
     nights*door*vec3(1.,.725,.383)*glow;
 }
 `
