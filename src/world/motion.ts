@@ -13,10 +13,18 @@ varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
 uniform vec3 sunDirection;
+#ifdef DISTANT_BUILDINGS
+  attribute float kind;
+  varying float surface;
+#endif
 void main(){
   vec4 p=vec4(position,1.);
   vec3 n=normal;
   tint=color.rgb;
+  #ifdef DISTANT_BUILDINGS
+    tint*=tint;
+    surface=kind>3.5?-1.:kind;
+  #endif
   #ifdef USE_INSTANCING
     p=instanceMatrix*p;
     n=normalize(mat3(instanceMatrix)*n);
@@ -38,7 +46,12 @@ varying vec3 tint;
 varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
-uniform float night,clouds,rain,surface,twilight;
+uniform float night,clouds,rain,twilight;
+#ifdef DISTANT_BUILDINGS
+  varying float surface;
+#else
+  uniform float surface;
+#endif
 uniform sampler2D ground;
 void main(){
   float sun=max(gl_FrontFacing?facing:-facing,0.);
@@ -75,6 +88,14 @@ export class Motion {
   private readonly regular=new WeakMap<T.Mesh,T.Material>()
   private readonly materials=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
   constructor(private m:Materials,private sun:T.Vector3){}
+  distant(){
+    return new T.ShaderMaterial({
+      vertexShader:vertex,fragmentShader:fragment,vertexColors:true,side:T.DoubleSide,fog:true,
+      defines:{DISTANT_BUILDINGS:1},
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,
+        ground:{value:this.m.groundMap},sunDirection:{value:this.sun}}
+    })
+  }
   private material(original:T.MeshStandardMaterial){
     let item=this.materials.get(original)
     if(!item){

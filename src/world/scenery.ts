@@ -50,6 +50,8 @@ import { Grove } from './grove'
 import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
 import { Motion, MotionTarget } from './motion'
+import { DistantBuildings } from './distance'
+import type { Model } from '../model/api'
 import { Refinement } from './refinement'
 
 interface Landmark {
@@ -103,6 +105,7 @@ export class Scenery {
   private warm=false
   private outside=true
   private motion!:Motion
+  private distant?:DistantBuildings
   private target?:MotionTarget
   private refinement?:Refinement
   private fast=false
@@ -151,9 +154,11 @@ export class Scenery {
       if(!this.trees.has(k))this.trees.set(k,[])
       this.trees.get(k)!.push(p)
     }
-    const special=(id:string,center:Point,radius:number,build:(obj:Batch,d:boolean)=>void)=>{
+    let distant=this.software?new DistantBuildings(this.motion.distant()):undefined
+    const special=(id:string,center:Point,radius:number,build:(obj:Model,d:boolean)=>void)=>{
       const make=(d:boolean)=>{const b=new Batch(m);build(b,d);return b.build(id)}
       const coarse=make(false)
+      distant?.add(coarse,build)
       const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
       this.landmarks.push(item)
       stage.add(item.current)
@@ -215,6 +220,12 @@ export class Scenery {
         const [radius,build]=singles[kind as keyof typeof singles]
         special(block.id,block.center,radius,(g,d)=>build(g,block,d))
       }
+    }
+    if(distant){
+      distant.finish()
+      stage.add(distant.mesh)
+      this.distant=distant
+      distant=undefined
     }
     stage.add(campusBlocks(this.blocks,m))
     special('shore-library',[-177,55],112,(g,d)=>shoreline(g,this.data,d,'library'))
@@ -351,6 +362,7 @@ export class Scenery {
     for(const o of this.landmarks)if(o.detail)o.current.visible=!fast
     for(const tile of this.tiles.values())if(tile.root)tile.root.visible=!fast
     if(!fast){
+      this.distant?.restore()
       this.lastTileCheck=-5
       this.changed()
     }
@@ -449,6 +461,7 @@ export class Scenery {
     if(!this.fast)this.detail(t)
     const ratio=this.restRatio
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
+    if(this.fast)this.distant?.select(camera,this.cameraFrustum,h)
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     this.env.clock.value=this.clock

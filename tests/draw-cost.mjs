@@ -39,6 +39,7 @@ try{
       sync()
       const geo=renderer.info.render
       const breaks=new Map(w.landmarks.map(s=>[s.coarse,s.id]))
+      if(w.distant)breaks.set(w.distant.mesh,'远景合并')
       const drawByOwner={},drawByKind={}
       const add=(rows,key,landmark,triangles)=>{
         const row=rows[key]??={draws:0,triangles:0,landmark:!!landmark}
@@ -82,6 +83,7 @@ try{
       bench('noPeople')
       for(const child of scene.children)if(child.children.some(m=>m.name==='林冠'))child.visible=false
       bench('noTrees')
+      if(w.distant){w.distant.mesh.visible=false;w.distant=undefined}
       for(const item of w.landmarks)item.coarse.visible=false
       bench('noLandmarks')
       for(const obj of scene.children)if(obj.name==='草地、道路与岸线')obj.visible=false

@@ -10,6 +10,7 @@ import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
 import {checkLibrary,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
+import {checkDistance} from './distance'
 import { batchId } from '../src/model/registry'
 import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } from '../src/model/westCourts'
 import { northHallBarriers } from '../src/model/northHalls'
@@ -33,6 +34,7 @@ import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
 import { frame } from '../src/model/api'
 const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
+checkDistance(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const ground=new Ground(data,[trees])
 let checked=0
