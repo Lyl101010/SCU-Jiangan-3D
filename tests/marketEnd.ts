@@ -5,7 +5,7 @@ import {views} from '../src/core/views'
 import type {Campus,Vec} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
-import {parking,portal,postFaces,studioAxis} from '../src/model/marketStudio'
+import {parking,portal,postFaces,studioAxis,threshold} from '../src/model/marketStudio'
 import {market,marketBarriers,marketHeight,treeWells} from '../src/model/market'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -95,6 +95,10 @@ export function checkMarketEnd(data:Campus,ground:Ground){
     const tx=edge[21][0]-edge[20][0],tz=edge[21][1]-edge[20][1]
     const angle=Math.atan2(-tz,tx)
     const axis=studioAxis({...frame(edge[20],angle),w:Math.hypot(tx,tz),yaw:angle})
+    // Both the comparison and everyday camera positions must be walkable.
+    for(const {eye} of [views.marketStudioPhoto,views.marketStudio]){
+      assert.notEqual(ground.at(eye[0],eye[2]),null,'entry eye')
+    }
     const photo=views.marketStudioPhoto
     const camera=new T.PerspectiveCamera(photo.fov,1288/864,.05,200)
     camera.position.fromArray(photo.eye);camera.lookAt(...photo.aim);camera.updateMatrixWorld()
@@ -138,6 +142,30 @@ export function checkMarketEnd(data:Campus,ground:Ground){
         assert.ok(Math.hypot(p[0]-end[0],p[1]-end[1])<.01,'studio lane '+x)
       }
     }
+    // Neither louvres nor roof trim should span the two upper columns.
+    for(const offset of [-1,0,1]){
+      const localX=portal.x+offset
+      const {hit}=cast(axis.p(localX,8.41,3.64),axis.p(localX,8.41,2.38))
+      assert.ok(!hit,'trim across the opening')
+    }
+    let apron=0
+    const tiles=group.children.find(o=>o.name==='tile')!
+    for(let i=-90;i<=90;i+=2)for(let j=3;j<=24;j+=3){
+      const [x,z]=axis.q(i/10,j/10)
+      const h=marketHeight(x,z)
+      ray.set(new T.Vector3(x,.34,z),new T.Vector3(0,-1,0))
+      ray.far=.35
+      const hit=ray.intersectObject(tiles,false)[0]
+      assert.equal(!!hit,h===threshold)
+      if(!hit)continue
+      assert.ok(Math.abs(hit.point.y-threshold)<.001)
+      const y=ground.at(x,z)
+      if(y===null)continue
+      assert.equal(y,threshold)
+      apron++
+    }
+    assert.ok(apron>315)
+    console.log('Covered walkway',apron,'footfalls')
     console.log('Studio',errors.length,'marks, max',worst.toFixed(2),'px, four tyres, entrance and stair')
     const path=group.children.find(o=>o.name==='marketPaving')!
     assert.ok(path instanceof T.Mesh)

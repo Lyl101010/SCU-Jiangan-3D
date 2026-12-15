@@ -7,6 +7,38 @@ export const portal={x:.276,half:1.848,roof:10.609,lip:3.078,face:2.19}
 export const postFaces=[[-9.178,2.595],[9.410,1.911]]
 export const parking=[[5.306,1.976,.092,0xb54a62],[6.503,1.898,.23,0xd7d1ba]]
 
+// Exact midpoint and vector of edge 20. Keep the walk query independent
+// of whether this district has been streamed in.
+const base=frame([-754.72,445.48],Math.atan2(-3.82,-8.58))
+export const threshold=.161
+const panels=[[-9.31,3.43,2.267],[3.43,9.24,1.014]]
+export function thresholdHeight(x:number,z:number){
+  if(x< -766||x> -744||z<437||z>451)return 0
+  const [u,v]=base.local([x,z])
+  if(v>=.022)for(const [a,b,d] of panels)if(u>=a&&u<=b&&v<=d)return threshold
+  return 0
+}
+
+function paving(m:Model,f:Basis){
+  // Cream borders between muted terracotta squares below the gallery.
+  for(const [a,b,d] of panels){
+    const n=Math.ceil((b-a)/1.82)
+    const step=(b-a)/n
+    const slab=(x:number,x1:number,z:number,z1:number,tint:number)=>{
+      if(x1<=x||z1<=z)return
+      m.box(f.p((x+x1)/2,(.094+threshold)/2,(z+z1)/2),
+        [x1-x,threshold-.094,z1-z],tint,f.yaw,'tile')
+    }
+    slab(a,b,.022,.27,0xe9d9c0)
+    slab(a,b,d-.208,d,0xdccfbf)
+    for(let j=0;j<n;j++){
+      const lo=a+step*j
+      slab(lo,lo+.167,.27,d-.208,0xe4d8c6)
+      slab(lo+.167,lo+step,.27,d-.208,j%2?0xddac90:0xe1b092)
+    }
+  }
+}
+
 export function studioAxis(e:Edge):Basis {
   return {...frame(e.q(e.w/2,0),e.yaw),yaw:e.yaw}
 }
@@ -27,6 +59,7 @@ const white=0xece7dd,ivory=0xe2d8bf,blue=0x124468,black=0x282d31,
 /** Three-level portal with a sheltered stair, side seat, striped light
  * screen and parapet. The dark opening is visible from the public walk. */
 export function studio(m:Model,e:Edge,detail:boolean){
+  paving(m,studioAxis(e))
   const {p,yaw}=studioAxis(e)
   const {x,half,roof,lip,face}=portal
   const box=(u:number,h:number,z:number,w:number,b:number,d:number,c:number,s:Surface='metal')=>
@@ -83,7 +116,8 @@ export function studio(m:Model,e:Edge,detail:boolean){
   box(x,3.636,face-.018,3.517,1.003,.227,white,'plaster')
   box(x,5.348,2.129,e.w,.058,.083,steel)
   box(x,5.946,.092,3.208,3.26,.149,0x3d4a51,'glass')
-  box(x,7.587,1.21,3.277,.61,2.129,white,'plaster')
+  box(x,7.925,1.21,3.277,.657,2.129,white,'plaster')
+  box(x,8.307,1.251,3.375,.432,2.026,ivory,'plaster')
   box(x,9.345,.055,3.327,2.43,.169,0x827767,'plaster')
   for(const dx of [-.618,.618])box(x+dx,9.127,.742,.224,2.199,.289,ivory,'plaster')
   box(x,roof-.13,.654,4.188,.26,2*(lip-.654),0x98968f,'roof')
@@ -145,9 +179,20 @@ export function scooter(m:Model,f:Basis,level:number,c:number,detail:boolean){
   }
   box(0,.249,-.016,.299,.083,1.002,black)
   box(0,.344,-.434,.369,.201,.526,c)
-  box(0,.532,-.373,.436,.283,.846,c)
-  box(0,.71,-.372,.449,.117,.779,black)
+  const cushion=(z:number,w:number,d:number,low:number,h:number,paint:number)=>{
+    const n=detail?5:3
+    const outline=[]
+    for(const s of [-1,1])for(let i=0;i<=n;i++){
+      const t=Math.PI*i/n
+      outline.push(f.q(s*w*.5*Math.cos(t),z+s*((d-w)+w*Math.sin(t))*.5))
+    }
+    m.prism([outline],level+low,h,paint,'metal')
+  }
+  cushion(-.373,.454,.831,.391,.267,c)
+  cushion(-.372,.443,.796,.658,.123,black)
+  cushion(-.599,.32,.387,.781,.098,0x393836)
   tube([0,.294,.294],[0,.882,.396],.414,.113,c)
+  cushion(.536,.18,.393,.413,.088,c)
   tube([0,.258,.539],[0,.956,.361],.118,.071,gray)
   box(0,.932,.383,.369,.178,.268,c)
   box(0,.935,.517,.226,.122,.075,0xffefce)

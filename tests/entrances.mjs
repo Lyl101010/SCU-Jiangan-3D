@@ -22,6 +22,7 @@ const cases=[
   ['researchEntry',507,375,'e-nw-research'],
   ['artsDoor',506,393,'e-art-center'],
   ['marketEnd',418,282,'w599589116'],
+  ['marketStudio',504,385,'w599589114'],
   ['westCafe',512,375,'w599571305'],
   ['westCafePhoto',512,366,'w599571305'],
   ['eastPorch',530,363,'w573626727'],

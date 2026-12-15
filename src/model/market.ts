@@ -1,6 +1,6 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import { parking,portal,postFaces,scooter,studio,studioAxis,studioBody } from './marketStudio'
+import { parking,portal,postFaces,scooter,studio,studioAxis,studioBody,thresholdHeight } from './marketStudio'
 
 // u follows the eastern leg of the pedestrian street towards Youth Plaza.
 // v crosses it, positive on the south side. The road junction is u = v = 0.
@@ -119,6 +119,8 @@ export function marketHeight(x:number,z:number){
   if(x< -902||x> -601||z<321||z>525)return 0
   for(const [a,b] of treeWells)
     if(Math.max(Math.abs(x-a),Math.abs(z-b))<=.63)return .152
+  const threshold=thresholdHeight(x,z)
+  if(threshold)return threshold
   const [u,v]=axis.local([x,z])
   if(u<lines[0][0])return 0
   for(let i=1;i<lines.length;i++){
@@ -160,6 +162,11 @@ function light(m:Model,a:Obstacle,detail:boolean) {
   cyl(4.74,.505,.135,smoke,.162)
   if(detail){
     cyl(.35,.132,.53,smoke,.111)
+    // Twin uprights, angled stays and a broad cap under the disc.
+    for(const side of [-1,1]){
+      m.beam(f.p(x+side*.064,.46,v),f.p(x+side*.055,4.345,v),.048,.059,steel)
+      m.beam(f.p(x+side*.063,4.176,v),f.p(x+side*.418,4.641,v),.041,.043,smoke)
+    }
     cyl(4.81,.125,.21,ink,.045)
   }
 }
@@ -321,22 +328,36 @@ function arcadeSlab(m:Model,edges:Edge[],detail:boolean){
   const back=body.map(e=>e.q(0,0))
   back.push(body[body.length-1].q(body[body.length-1].w,0))
   back.reverse()
-  const deck=contour(.088),roof=contour(.67)
+  const deck=contour(.088),roof=contour(.67),trim=contour(.96)
+  const split=body.findIndex(e=>e.section===3&&e.index===20)
+  const lip=portal.half+.19
+  const outline=roof.slice()
+  if(split>=0){
+    const e=body[split],x=e.w/2+portal.x
+    outline.splice(split+1,0,e.q(x-lip,2.80),e.q(x-lip,.24),e.q(x+lip,.24),e.q(x+lip,2.80))
+  }
   m.prism([[...deck,...back]],3.867,.333,white,'plaster')
-  m.prism([[...roof,...back]],7.84,.283,white,'plaster')
+  m.prism([[...outline,...back]],7.84,.283,white,'plaster')
   for(let i=0;i<body.length;i++){
-    const [a,b]=[roof[i],roof[i+1]]
-    m.beam([a[0],8.124,a[1]],[b[0],8.124,b[1]],.154,.117,smoke)
+    const e=body[i], {box}=tools(m,e),center=e.w/2+portal.x
+    // Mitre both strips at the bends, leaving a gap around the landing.
+    const strip=(path:Ring,y:number,d:number,w:number,h:number,c:number)=>{
+      const edge=(a:Point,b:Point)=>m.beam([a[0],y,a[1]],[b[0],y,b[1]],w,h,c)
+      if(i===split){
+        edge(path[i],e.q(center-lip,e.outer+d))
+        edge(e.q(center+lip,e.outer+d),path[i+1])
+      }else edge(path[i],path[i+1])
+    }
+    strip(roof,8.124,.67,.154,.117,smoke)
     if(!detail)continue
-    const e=body[i], {box}=tools(m,e)
-    const count=Math.max(2,Math.round(e.w/.824))
+    const grid=e.section===3||e.section===2&&e.index>9
+    if(grid)strip(trim,8.411,.96,.089,.062,steel)
+    const count=Math.max(2,Math.round(e.w/(e.section===3?.52:.824)))
     for(let j=0;j<count;j++){
       const x=(j+.5)*e.w/count
+      if(i===split&&Math.abs(x-center)<lip)continue
       box(x,7.811,e.outer+.23,.092,.121,1.04,smoke)
-    }
-    if(e.section===3||e.section===2&&e.index>9){
-      box(e.w*.5,8.411,e.outer+.96,e.w,.062,.089,steel)
-      for(let j=0;j<count;j++)box((j+.5)*e.w/count,8.411,e.outer+.512,.072,.085,.96,steel)
+      if(grid)box(x,8.411,e.outer+.512,.072,.085,.96,steel)
     }
     for(let j=0;j<e.n;j++)box(.38+e.w*j/e.n,7.55,1.04,.29,.49,2.18,white,'plaster')
   }

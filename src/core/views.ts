@@ -129,7 +129,7 @@ export const views:Record<string,View>={
   southGateCourt:{eye:[25,42,421],aim:[37.42,1,458.06],fov:52},
   // Same view as SCU's 美食广场 panorama. Use a narrower lens in search.
   marketStudioPhoto:{eye:[-758.16,2.141,437.489],aim:[-745.635,7.64,464.749],fov:110.316},
-  marketStudio:{eye:[-759.02,2.02,435.82],aim:[-754.92,4.61,445.66],fov:69},
+  marketStudio:{eye:[-760.77,2.06,432.58],aim:[-754.92,4.98,445.66],fov:68},
   marketSign:{eye:[-748.8,1.77,429.4],aim:[-746.27,2.48,433.69],fov:50},
   roadSign:{eye:[-449.3,1.68,439.0],aim:[-454.63,2.48,440.4],fov:50},
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
@@ -317,7 +317,7 @@ export const portraits:Record<string,View>={
   street:{eye:[-757.34,1.82,436.67],aim:[-724.72,4.35,413.51],fov:68},
   westCafe:{eye:[-595.47,1.92,298.73],aim:[-633.2,5.99,308.34],fov:73},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-610.5,5.68,303.12],fov:60},
-  marketStudio:{eye:[-759.24,2.02,435.32],aim:[-754.93,4.75,445.58],fov:73},
+  marketStudio:{eye:[-761.09,2.06,431.84],aim:[-754.93,4.57,445.58],fov:75},
   marketEnd:{eye:[-614.30,2.05,345.83],aim:[-627.19,8.47,369.96],fov:72},
   youth:{eye:[-512,56,363],aim:[-625,4,305],fov:62},
   art:{eye:[-600,85,261],aim:[-551,6,139],fov:62},

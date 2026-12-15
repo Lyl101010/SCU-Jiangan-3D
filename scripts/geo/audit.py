@@ -423,7 +423,7 @@ if __name__ == '__main__':
         files += [ROOT / 'src' / f'{k}.ts' for k in (
             'navigation/ground', 'core/geometry', 'world/terrain', 'world/planting',
             'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
-            'model/market', 'model/api', 'model/library', 'model/wings',
+            'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings',
             'model/hydraulics', 'model/westHalls', 'model/westCourts')]
         files += [ROOT / 'data' / 'street-furniture.json',
                   ROOT / 'scripts' / 'west_gardens.py', ROOT / 'scripts' / 'geo' / 'streets.py',

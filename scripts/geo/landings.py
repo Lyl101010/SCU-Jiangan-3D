@@ -255,7 +255,8 @@ def main():
                all(len(q) == 2 and all(map(math.isfinite, q)) for q in d.values()) for d in overrides.values()):
         raise SystemExit('Use a mapping of id to {walk?: [x,z], look?: [x,z]}')
     files = [DATA/'layout.json', DATA/'canopy.json', ROOT/'data/street-furniture.json',
-             ROOT/'src/model/streetFurniture.ts'] + [
+             ROOT/'src/model/streetFurniture.ts', ROOT/'src/model/marketStudio.ts',
+             ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts'] + [
         ROOT/'src/navigation'/name for name in ('places.ts', 'landings.ts', 'ground.ts', 'controller.ts')]
     inputs = [p.read_bytes() for p in files]
     fingerprints = {p.name: hashlib.sha256(raw).hexdigest()[:12] for p, raw in zip(files, inputs)}
