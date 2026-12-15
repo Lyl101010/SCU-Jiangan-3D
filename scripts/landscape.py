@@ -373,6 +373,28 @@ for i in range(26):
     x,z=library_point(lo+.29+(hi-lo-.58)*i/25,(side+wall)*.5+e_rng.uniform(-.045,.045))
     hedges.append([round(x,2),round(z,2),round(e_rng.uniform(.68,.94),2),e_rng.randrange(2)])
 print('East garden',len(trees),len(hedges)-east_start,round(east_garden.area,2),'m²')
+# Two clusters of tall, narrow trees between the library walk and the
+# water. Replace only identified synthetic positions after the seeded pass
+# so that updating an estimate here cannot rearrange the rest of campus.
+grove=json.loads((ROOT/'data/library-grove.json').read_text())
+edge_trees=json.loads((ROOT/'data/library-grove-edges.json').read_text())
+old_grove={tuple(x) for x in edge_trees['replace']}
+before=len(canopy)
+canopy[:]=[tree for tree in canopy if tuple(tree[:2]) not in old_grove]
+assert len(canopy)==before-len(old_grove)
+neighbours=[Point(x,z) for x,z,h,k in canopy if -240<x<-155 and -31<z<80]
+neighbours.extend(Point(a[:2]) for a in lights+benches if -240<a[0]<-155 and -31<a[1]<80)
+spread={}
+for row in grove['east']+grove['west']+edge_trees['broadleaf']:
+    x,z,h,k=row[:4]
+    plant=Point(x,z)
+    assert min(plant.distance(geom) for geom in [paths,paved,shells,water,library_garden])>2.58,row
+    assert min(plant.distance(other) for other in neighbours)>2.51,row
+    if k==2:spread[x,z]=row[4]
+    neighbours.append(plant)
+    canopy.append(row[:4])
+print('Lakeside grove',len(old_grove),'removed,',len(spread),'tapered,',len(edge_trees['broadleaf']),'broadleaf')
+
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
 for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:
@@ -404,10 +426,11 @@ for x,z,h,k in canopy:
     u=-(x-521.02)*.60885-(z+315.38)*.79329
     v=(x-521.02)*.79329-(z+315.38)*.60885
     prune=.55 if -8.5<v<19 and (abs(u-11.3)<.18 or abs(u+10.4)<.18) else 1
+    prune=spread.get((x,z),prune)
     radius=h*(.215 if k==2 else .41)*prune
     shade_tree(a,x,z,radius*.84,radius*.84,146)
     w=max(3,round(h*(1.01 if k==2 else .29+.89*prune)))
-    d=max(3,round(h*(.455 if k==2 else .95*prune)))
+    d=max(3,round(h*(.455*spread.get((x,z),1.) if k==2 else .95*prune)))
     key=(k,w,d)
     if key not in shadow_cache:
         alpha=masks[k].resize((w,d),Image.Resampling.LANCZOS)
