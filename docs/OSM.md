@@ -106,3 +106,7 @@ python3 scripts/geo/check.py
 另有可选[上游审计脚本](../scripts/geo/verify_overture.py)，在安装 `pyarrow==26.0.1` 后执行 `python3 scripts/geo/verify_overture.py`。本次在线读取约 8.92 MB 的三个 HTTPS 区段，与 GeoParquet 逐条核对了 13 个要素的几何及来源字段。Overture 按月轮换，旧分片到期后此在线审计可能失效，离线构建和测试仍使用本仓库的小摘录。不得使用最新分片替换旧分片后直接沿用其字节偏移。
 
 更新源数据时优先使用已有的同范围 OSM XML 摘录，传给 `--import-xml 路径`。脚本还提供单次小范围 `--refresh`，应遵守 [OSMF API 使用政策](https://operations.osmfoundation.org/policies/api/)，当前网站和自动构建均不会触发该请求。更新后检查所有差异，尤其是新关系、多部件外环、变更的名称与被替换的 id。检查脚本针对当前快照设置了明确的比较基准。
+
+## 河岸屋顶与道路之间的净距
+
+[场景道路规则](../scripts/geo/streets.py)只在本地米制坐标中调整。原始 GeoJSON 和 OSM XML 保持原几何、名称和标签。河东 `w599652562` 在模型中估宽 5.6 米，河西 `w484339172` 估宽 5.4 米。河西道路第一段原先直穿拱棚外廓，场景中在 (−455.58, −578.11)、(−435.60, −505.82) 增加两个缓弯。生成脚本和离线净距核查共用同一条线。原面与屋顶尺寸见[六座西岸建筑](WEST_HALLS.md)。尺寸和转角只服务三维表现，现场道路仍待核实。

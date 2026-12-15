@@ -8,7 +8,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
-from prepare import (ROOT,sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
+from west_gardens import garden_planting
+from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
                      buildings,asphalt,plaza,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -162,6 +163,10 @@ for _ in range(7600):
     if math.sin(x*.021)*math.cos(z*.04)+1.6*(green(x,z)-.46)<.15:continue
     if check(banned,x,z):continue
     place(x,z,uni(8,15),pick([0,0,1,2,4,5]),6,True)
+# Keep the dormitory and the transverse axis visible from the No. 10 gate.
+for item in canopy:
+    if item[:2]==[-930.9,402.2] and check(lawn,-930.9,407.4):
+        item[1]=407.4
 # Local paths must not change the seeded sequence in other districts.
 # First generate the same candidates, then clear these courtyard approaches.
 approach_clearance=court_walks.buffer(1.2)
@@ -180,10 +185,6 @@ for u,v,h,t in [(-1.9,9.8,6.1,0),(3.1,12.7,6.4,4),(8.5,14.2,5.3,1),
                  (33.6,13.5,6.3,0),(39.2,12.2,6.6,3),(45.3,10.2,5.1,1),
                  (49.4,15.2,7.6,3),(53.7,10.1,5.5,0)]:
     place(-773.98+ec*u+es*v,-386.22-es*u+ec*v,h,t,3.8)
-# Keep the dormitory and the transverse axis visible from the No. 10 gate.
-for item in canopy:
-    if item[:2]==[-930.9,402.2] and check(lawn,-930.9,407.4):
-        item[1]=407.4
 # The West No. 2 courtyard photograph shows smaller trees among the blocks.
 for p in canopy:
     dx,dz=p[0]+810,p[1]-575
@@ -218,6 +219,7 @@ place(-124.09,115.88,6.3,0,3,True)
 for x,z,h,k in [(897.8,272.7,6.6,0),(903.9,282.5,6.2,0),(906.4,262.0,5.9,4),
                 (922.5,251.9,6.2,4),(935.9,248.9,6.7,0),(942.1,258.7,6.4,0)]:
     place(x,z,h,k,3,True)
+garden_planting(west_courts,canopy,hedges,benches)
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
 for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:

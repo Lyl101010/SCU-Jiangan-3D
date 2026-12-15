@@ -41,6 +41,8 @@ import { westCourt } from '../src/model/westCourts'
 import { northHall } from '../src/model/northHalls'
 import { recreation } from '../src/model/recreation'
 import { eastSite } from '../src/model/eastSites'
+import { hydraulics } from '../src/model/hydraulics'
+import { westHall } from '../src/model/westHalls'
 import {eastResidence} from '../src/model/eastResidences'
 import {southLiving} from '../src/model/southLiving'
 import {wenxiang} from '../src/model/wenxiang'
@@ -173,6 +175,8 @@ function visibility(rows:Landing[]){
     'north-halls':northHall,
     'recreation':recreation,
     'east-sites':eastSite,
+    'hydraulics':hydraulics,
+    'west-halls':westHall,
     'east-residences':eastResidence,wenxiang,'south-living':southLiving,scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}
   for(const b of data.buildings){
     const kind=family(b)

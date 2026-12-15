@@ -13,6 +13,8 @@ import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } fro
 import { northHallBarriers } from '../src/model/northHalls'
 import { recreationBarriers } from '../src/model/recreation'
 import { eastSiteBarriers } from '../src/model/eastSites'
+import { hydraulicsBarriers } from '../src/model/hydraulics'
+import { westHallBarriers } from '../src/model/westHalls'
 import { eastResidenceBarriers } from '../src/model/eastResidences'
 import { southLivingBarriers } from '../src/model/southLiving'
 import { wenxiangBarriers } from '../src/model/wenxiang'
@@ -71,7 +73,16 @@ for(const alias of ['纳米医学技术实验楼','纳米楼','纳米医学实�
   assert.equal(search(places,alias)[0]?.id,'e-nw-annex')
 assert.equal(search(places,'二号运动场办公楼','体育运动')[0]?.id,'w599640332')
 assert.equal(search(places,'喜马拉雅研究中心')[0]?.id,'w923747041')
-for(const [id,width,side] of [['w1490039901',5,true],['w604464169',6,false]] as const){
+for(const label of ['二号综合楼','水电实验基地','水利水电本科实验基地二号综合楼']){
+  const p=search(places,label)[0]
+  assert.equal(p.id,'w599652564')
+  assert.equal(p.block?.certainty,'group')
+}
+assert.equal(search(places,'水利水电学院实验办公基地')[0].id,'w599652565')
+assert.equal(hydraulicsBarriers(data.buildings).length,3)
+assert.equal(westHallBarriers(data.buildings).length,4)
+for(const [id,width,side] of [['w1490039901',5,true],['w604464169',6,false],
+  ['w484339172',5.4,false],['w599652562',5.6,false]] as const){
   const street=data.ways.find(w=>w.id===id)!
   assert.equal(street.width,width)
   assert.equal(street.side,side)
@@ -82,6 +93,21 @@ const pass=(p:Point,q:Point,name:string)=>{
   const end=ground.move(p,q[0]-p[0],q[1]-p[1])
   assert.ok(Math.hypot(end[0]-q[0],end[1]-q[1])<.02,name+' '+end)
 }
+const westShore=data.ways.find(w=>w.id==='w484339172')!.path.slice(1)
+const eastShore=data.ways.find(w=>w.id==='w599652562')!.path
+const halls:Point[]=[[-495.1,-479.5],[-498.6,-520.38],[-506.3,-556],[-511.4,-589.25]]
+for(const line of [[[-467.146,-615.46] as Point,...westShore],eastShore,halls]){
+  for(let i=1;i<line.length;i++){
+    pass(line[i-1],line[i],'river approach')
+    pass(line[i],line[i-1],'river approach reverse')
+  }
+}
+// The north-east corner of the upper wing was removed from the
+// rectangular OSM envelope. A pedestrian fits in the little notch.
+const upper=data.buildings.find(b=>b.id==='w599652565')!
+const notch=upper.plan[0].reduce((a,b)=>a[0]>b[0]?a:b)
+const within:Point=[.93*notch[0]+.07*upper.center[0],.93*notch[1]+.07*upper.center[1]]
+sample(within,true,'chamfered wall leaves free ground')
 for(const [j,x] of piers.entries()){
   sample(track.q(x,-.27),false,'sports pier')
   if(j>0){
@@ -225,6 +251,8 @@ for(const poly of westCourtBarriers(data.buildings))sample(poly[0][0],false,'wes
 for(const poly of northHallBarriers(data.buildings))sample(poly[0][0],false,'north-halls entrance')
 for(const poly of recreationBarriers(data.buildings))sample(poly[0][0],false,'recreation entrance')
 for(const poly of eastSiteBarriers(data.buildings))sample(poly[0][0],false,'east-sites entrance')
+for(const poly of hydraulicsBarriers(data.buildings))sample(poly[0][0],false,'hydraulics entrance')
+for(const poly of westHallBarriers(data.buildings))sample(poly[0][0],false,'west-halls entrance')
 for(const poly of eastResidenceBarriers(data.buildings))sample(poly[0][0],false,'east residence entrance')
 for(const poly of southLivingBarriers(data.buildings))sample(poly[0][0],false,'sunken terrace guard')
 for(const poly of wenxiangBarriers(data.buildings))sample(poly[0][0],false,'courtyard pillar')

@@ -11,7 +11,7 @@ import shapely as sh
 from pyproj import Geod
 from shapely import affinity
 
-from streets import surface_spec
+from streets import surface_spec, surface_line
 import extract
 
 
@@ -76,6 +76,12 @@ def check_additions():
     all_obstacles = sh.union_all([added, originals, sports, water])
     for key, road in (original_roads | roads).items():
         width, _ = surface_spec(key, tags[key])
+        road = surface_line(key, road)
+        if key == 'w484339172':
+            for g in [buildings['e-north-workshop'], original_buildings['w599537883']]:
+                assert road.distance(g) > width / 2 + 1
+        if key == 'w599652562':
+            assert road.distance(original_buildings['w599652564']) > width / 2
         obstacles = all_obstacles if key in roads else added
         assert road.distance(obstacles) >= width / 2, key
     # The disaster institute approach crosses the public street at East Gate.

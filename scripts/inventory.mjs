@@ -33,6 +33,8 @@ const custom={
   scupi:['匹兹堡学院','south','SOUTH','楼体位置、南楼立面'],
   idmr:['灾后重建与管理学院','south','SOUTH','分栋名、角塔及拱廊尺寸'],
   'arts-center':['艺术教育中心','artsCenter','ARTS_CENTER','楼体边缘、主体层数和入口'],
+  hydraulics:['水电实验基地两翼','hydraulics','HYDRAULICS','分栋楼号、折角与窗格'],
+  'west-halls':['西岸拱棚与低楼','westHalls','WEST_HALLS','棚顶跨度、檐高、墙体通透程度'],
   'north-halls':['西北低厅与纳米楼组团','northHalls','NORTH_HALLS','体量高度、门位与分栋归属'],
   'recreation':['艺术与媒介及体育管理用房','recreation','RECREATION','内部分层、背面及柱距'],
   'east-sites':['喜马拉雅文化及宗教研究中心','eastSites','EAST_SITES','屋脊、门位和庭院细部'],

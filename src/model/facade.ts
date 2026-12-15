@@ -254,7 +254,7 @@ export function facadeDetail(blocks:Building[],m:Materials){
       const width=Math.min(face.w*.57,dorm?5.5:9.8)
       for(let i=0;i<5;i++)b.box(p((i-2)*width*.22,1.59,.36),[.094,3.17,.18],0x94928f,face.yaw,'metal')
       for(let j=0;j<3;j++)b.box(p(0,.135+j*.095,1.3-j*.33),[width+.36,.125,2.74-.66*j],0xaca89e,face.yaw,'stone')
-      if(block.name)b.sign(block.name,p(0,3.31,2.796),Math.min(width,block.name.length*.41),.31,face.yaw,0x6c3627)
+      if(block.name&&block.certainty==='crosscheck')b.sign(block.name,p(0,3.31,2.796),Math.min(width,block.name.length*.41),.31,face.yaw,0x6c3627)
     }
   }
   return b.build('阳台、门窗和檐口')

@@ -17,6 +17,8 @@ import { westCourtBarriers } from '../model/westCourts'
 import { northHallBarriers } from '../model/northHalls'
 import { recreationBarriers } from '../model/recreation'
 import { eastSiteBarriers } from '../model/eastSites'
+import { hydraulicsBarriers } from '../model/hydraulics'
+import { westHallBarriers } from '../model/westHalls'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
@@ -96,6 +98,7 @@ export class Ground {
         }
     }
     for(const b of data.buildings){
+      if(b.id==='w599652565')continue // Chamfered corner and walls in hydraulicsBarriers.
       if(b.id==='w604433537')continue // Keep the passage beneath the connecting gallery open.
       if(b.id==='w599640332')continue // recessed wall and individual piers below
       if(b.id==='w599562724'){insert(b.plan,'sport');continue}
@@ -124,6 +127,8 @@ export class Ground {
     for(const shape of northHallBarriers(data.buildings))insert(shape,'building')
     for(const shape of recreationBarriers(data.buildings))insert(shape,'building')
     for(const shape of eastSiteBarriers(data.buildings))insert(shape,'building')
+    for(const shape of hydraulicsBarriers(data.buildings))insert(shape,'building')
+    for(const shape of westHallBarriers(data.buildings))insert(shape,'building')
     for(const shape of eastResidenceBarriers(data.buildings))insert(shape,'building')
     for(const shape of southLivingBarriers(data.buildings))insert(shape,'building')
     for(const shape of wenxiangBarriers(data.buildings))insert(shape,'building')

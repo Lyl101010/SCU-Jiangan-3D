@@ -76,7 +76,7 @@ def plaza(key, geom):
 # independently supported by an institutional plan or a 2026 image signature.
 # Values are candidate key, visual floor count and an optional verified name.
 review = {
-    '346c64d9': ('north-workshop', 2, ''),
+    '346c64d9': ('north-workshop', 1, ''),
     '3591c8bb': ('nw-a', 1, ''),
     'de4d839b': ('nw-b', 1, ''),
     'f65a92ec': ('nw-c', 5, ''),
@@ -102,6 +102,8 @@ for f in ov['features']:
         # Simplify a narrow notch and a small sliver in the northern parapet.
         footprint = af.translate(footprint.simplify(2.4, preserve_topology=True), yoff=-2.5)
     label = {'name': name} if name else {}
+    if key == 'north-workshop':
+        label.update(roofEstimate=11.2)
     if key == 'nw-research':
         label.update(minFloors=10, roofEstimate=46.2)
     if key == 'nw-annex':

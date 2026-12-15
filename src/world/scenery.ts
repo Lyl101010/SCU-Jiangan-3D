@@ -35,6 +35,8 @@ import { westCourt } from '../model/westCourts'
 import { northHall } from '../model/northHalls'
 import { recreation } from '../model/recreation'
 import { eastSite } from '../model/eastSites'
+import { hydraulics } from '../model/hydraulics'
+import { westHall } from '../model/westHalls'
 import { eastResidence } from '../model/eastResidences'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
@@ -192,6 +194,8 @@ export class Scenery {
       'north-halls':[55,northHall],
       'recreation':[52,recreation],
       'east-sites':[68,eastSite],
+      'hydraulics':[58,hydraulics],
+      'west-halls':[62,westHall],
       'east-residences':[73,eastResidence],
       'south-living':[63,southLiving],wenxiang:[64,wenxiang],tennis:[62,serviceBlock],clinic:[64,serviceBlock],
       hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],

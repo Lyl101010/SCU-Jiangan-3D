@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 import numpy as np
 import shapely as sh
@@ -148,6 +149,27 @@ const data=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const model=new Ground(data,[trees])
 const site=data.areas.find(a=>a.layer==='campus').plan
+const gardens={legs:0,extra:0,centre:0,edges:0,blocked:0,incomplete:0,worst:0}
+for(const [court,main,line] of __GARDEN_LINES__)for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i],dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)
+  if(d<.01)continue
+  gardens.legs++
+  if(!main)gardens.extra++
+  const steps=Math.ceil(d/.1)
+  for(const offset of main?[0]:[0,-.78,.78]){
+    const [u,v]=[a,b].map(([x,z])=>[x+offset*dz/d,z-offset*dx/d])
+    for(const [p,q] of [[u,v],[v,u]]){
+      const end=model.move(p,q[0]-p[0],q[1]-p[1])
+      const error=Math.hypot(end[0]-q[0],end[1]-q[1])
+      if(error>.01)gardens.incomplete++
+      gardens.worst=Math.max(error,gardens.worst)
+    }
+    for(let j=0;j<=steps;j++){
+      gardens[offset===0?'centre':'edges']++
+      if(model.at(u[0]+dx*j/steps,u[1]+dz*j/steps)===null)gardens.blocked++
+    }
+  }
+}
 const hits=[], equipment=[], steps=[]
 let samples=0
 for(const w of data.ways){
@@ -246,7 +268,7 @@ if(node){
     markings.push(triangle)
   }
 }
-process.stdout.write(JSON.stringify({hits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
+process.stdout.write(JSON.stringify({gardens,hits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
 """
 
 
@@ -255,11 +277,18 @@ def navigation(objects, layers):
                '--platform=node', '--format=esm', '--log-level=error']
     if not command[0].is_file():
         raise SystemExit('The optional --navigation check uses the npm ci dependencies.')
-    bundle = subprocess.run(command, input=PROBE, cwd=ROOT, text=True,
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from west_gardens import garden_lines
+    code = PROBE.replace('__GARDEN_LINES__', json.dumps(list(garden_lines())))
+    bundle = subprocess.run(command, input=code, cwd=ROOT, text=True,
                             stdout=subprocess.PIPE, check=True)
     process = subprocess.run(['node', '--input-type=module'], input=bundle.stdout,
                              cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
     result = json.loads(process.stdout)
+    g = result['gardens']
+    print(f"西园院门与院内 {g['legs']} 段，含新增 {g['extra']} 段。中心 {g['centre']} 点，"
+          f"两侧 {g['edges']} 点，拦截 {g['blocked']} 点。往返终点偏差最大 {g['worst']:.5f} 米。")
+    assert g['legs'] == 182 and g['extra'] == 125 and not g['blocked'] and not g['incomplete']
     print(f"实际 Ground 校内中心线采样 {result['samples']} 次，连续拦截区间 {len(result['hits'])} 段。")
     for fid, p, distance in sorted(result['hits'], key=lambda h: -h[2]):
         print(f"  {fid} 从 ({p[0]:.2f}, {p[1]:.2f}) 起连续拦截约 {distance:.2f} 米。")
@@ -323,7 +352,9 @@ if __name__ == '__main__':
         files += [ROOT / 'src' / f'{k}.ts' for k in (
             'navigation/ground', 'core/geometry', 'world/terrain', 'world/planting',
             'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
-            'model/market', 'model/api', 'model/library', 'model/wings')]
+            'model/market', 'model/api', 'model/library', 'model/wings',
+            'model/hydraulics', 'model/westHalls', 'model/westCourts')]
+        files.append(ROOT / 'scripts' / 'west_gardens.py')
     digests = [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
     print('检查版本', ' '.join(f'{f.name} {h[:12]}' for f, h in zip(files[:2], digests)))
     if args.navigation:

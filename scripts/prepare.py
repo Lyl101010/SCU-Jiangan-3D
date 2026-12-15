@@ -8,7 +8,8 @@ import shapely as sh
 from shapely import affinity as af
 from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
-from geo.streets import surface_spec
+from geo.streets import surface_spec, surface_line
+from west_gardens import west_courts, garden_paths
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'public'/'data'
@@ -43,6 +44,9 @@ campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
 special={
+    'w599652564':('lab',2,9.6),'w599652565':('lab',3,12.85),'w599652563':('lab',1,5.5),
+    'w599535948':('lab',1,7.2),'w599535949':('lab',1,7.0),'w599535950':('lab',1,7.8),
+    'w599535951':('lab',2,8.2),'w599537883':('lab',1,13.6),'w599537884':('lab',1,4.8),
     'w599652567':('lab',2,12.4),'w337931367':('lab',2,9.4),'w599652561':('lab',2,8.85),
     'w950228545':('shop',1,4.85),'w950230939':('shop',1,4.6),'w599652893':('shop',2,10.8),
     'w599534382':('lab',1,9.0),'w599534383':('lab',1,6.3),
@@ -100,6 +104,10 @@ def building(i,g,t):
     if i in ('w599652561','w950230939','w599652893'):evidence='图示推断·估高'
     if i=='w599534386':evidence='照片推断·估高'
     if i in ('w599534382','w599534383','w599537885','w599537886','w599537887'):evidence='图示与楼影推断·估高'
+    if i in ('w599652564','w599652565'):evidence='校方组团与图示·估高'
+    if i in ('w599535948','w599535949','w599535950','w599535951','w599537883'):evidence='图示与楼影推断·估高'
+    if i=='e-north-workshop':evidence='图示与楼影·轮廓与高度估算'
+    if i in ('w599652563','w599537884'):evidence='低矮体量假设·现状待核'
     if i=='e-nw-annex':evidence='楼群候选·轮廓与高度估算'
     if i in ('w599562714','w599640332','w923747041'):evidence='照片与图示推断·估高'
     if i=='w599640332':category='体育运动'
@@ -239,6 +247,7 @@ for i in ids('road'):
     t=tags[i]
     width,side=surface_spec(i,t)
     for g in parts(geoms[i],1):
+        g=surface_line(i,g)
         isbridge=t.get('bridge')=='yes'
         ways.append(dict(id=i,name=official.get(i,{}).get('name',''),path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
         surface=g.buffer(width/2,quad_segs=3)
@@ -276,33 +285,24 @@ for width, coords in [
     link=strip(coords,width)
     assert campus.covers(link) and link.disjoint(water) and link.disjoint(shells)
     footways.append(link)
-# Estimated approach lines for visualization only. © OpenStreetMap contributors, ODbL.
-west_courts={
- 1:[[-848.65, 653.42], [-858.85, 658.02], [-873.55, 663.21], [-886.37, 672.83]],
- 3:[[-672.98, 620.92], [-689.12, 620.82], [-699.08, 623.03], [-716.96, 630.9]],
- 4:[[-675.41, 612.97], [-656.01, 610.19], [-645.1, 608.09], [-626.35, 610.79]],
- 5:[[-696.75, 542.9], [-675.79, 539.09], [-663.54, 537.43], [-643.29, 538.97]],
- 8:[[-772.22, 534.76], [-758.43, 531.33], [-747.15, 528.21], [-733.44, 504.25]],
- 9:[[-701.08, 471.58], [-690.7, 468.99], [-677.82, 465.27], [-658.22, 448.88]],
- 10:[[-873.75, 386.42], [-892.05, 390.98], [-906.11, 394.7], [-917.1, 410.01]],
- 11:[[-869.08, 403.15], [-860.27, 400.95], [-849.66, 398.14], [-824.29, 385.17]],
- 12:[[-799.55, 335.86], [-779.94, 330.97], [-764.59, 327.25], [-747.15, 325.35]],
- 13:[[-732.36, 235.33], [-722.28, 232.81], [-709.68, 229.18], [-690.16, 217.81]],
- 14:[[-736.82, 220.16], [-749.29, 223.26], [-760.92, 226.23], [-778.98, 240.09]],
- 15:[[-816.26, 277.27], [-827.28, 280.02], [-842.51, 282.58], [-863.91, 274.58]],
- 16:[[-874.52, 148.23], [-891.38, 159.14], [-905.5, 162.2], [-926.22, 152.74]],
- 17:[[-973.06, 174.92], [-986.98, 177.88], [-1002.45, 181.36], [-1019.87, 172.58]],
- 18:[[-916.14, 255.82], [-930.24, 259.33], [-947.45, 263.46], [-983.75, 262.55]],
- 19:[[-892.51, 326.27], [-915.13, 331.91], [-931.48, 335.78], [-968.08, 335.66]],
- 20:[[-995.24, 68.02], [-1005.95, 78.42], [-1020.59, 81.7], [-1040.42, 73.63]],
- 21:[[-1013.7, -20.92], [-1027.2, -17.56], [-1040.57, -14.94], [-1062.04, -17.45]],
- 22:[[-994.0, 74.03], [-950.82, 65.33], [-938.83, 62.44], [-936.42, 45.3]],
-}
 court_walks=unary_union([strip(coords,2.8) for coords in west_courts.values()])
+court_walks=court_walks.union(garden_paths(west_courts))
 assert campus.covers(court_walks) and court_walks.disjoint(water) and court_walks.disjoint(shells)
 # Additional proposed garden paths connect the four low halls and the
 # centre's open-sided courtyard to the existing network.
+# Estimated transverse approaches end at the original rendered door axes.
+plazas += [
+    strip([(-321.44,-488.26),(-323.61,-482.66)],4.6),
+    strip([(-271.85,-464.14),(-272.57,-462.38)],3.6),
+    strip([(-446.98,-531.775),(-445.29,-532.22)],5.6),
+    strip([(-445.095,-558.70),(-447.67,-558.085)],5.6)
+]
 site_walks=unary_union([
+    strip([(-495.1,-479.5),(-498.6,-520.38),(-506.3,-556),(-511.4,-589.25)],3.2),
+    strip([(-519.855,-586.645),(-511.4,-589.25)],4),
+    strip([(-513.26,-554.5),(-506.3,-556)],4),
+    strip([(-507.02,-518.73),(-498.6,-520.38)],4),
+    strip([(-499.35,-561.41),(-506.78,-559.38)],4),
     strip([(-954.69,-228.90),(-954.84,-185.21)],3.4),
     strip([(-1046.19,-138.36),(-1030.8,-136.5),(-1023.19,-135.67),
            (-999.57,-130.42),(-983,-127.9),(-977,-126),(-965.96,-145.63)],3.2),
