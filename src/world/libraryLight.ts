@@ -31,7 +31,22 @@ vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk){
   inside+=opening*(vec3(.026,.035,.027)+vec3(.036,.027,.025)*racks);
   inside=mix(inside,vec3(.184,.191,.154)+strip*vec3(.52,.498,.39),ceiling);
   inside+=vec3(.79,.669,.325)*globes;
-  inside*=1.-.58*clamp(frame,0.,1.);
+  // Behind the nearer pair of doors is a darker central passage. Edge
+  // posts carry a horizontal rail. The brighter bays sit farther back,
+  // so none of those details are painted onto a moving reflection.
+  vec2 deep=p.xy+8.7*slope;
+  float passage=1.-smoothstep(2.16,2.38,abs(back.x+.26));
+  float bay=1.-smoothstep(.29,.41,abs(fract(deep.x*.285)-.5));
+  float rail=1.-smoothstep(.032,.076,abs(screen.y-2.57));
+  float jamb=1.-smoothstep(.124,.174,abs(abs(back.x+.26)-2.28));
+  float nearFrame=clamp(frame+.93*rail+.91*jamb*(1.-ceiling),0.,1.);
+  float doorTop=smoothstep(3.69,3.79,back.y)*(1.-smoothstep(4.26,4.31,back.y));
+  float wall=1.-smoothstep(4.97,6.24,abs(back.x));
+  float glow=smoothstep(2.35,2.57,deep.y)*(1.-smoothstep(4.72,4.86,deep.y));
+  glow*=bay*(.21+.79*passage)*wall;
+  inside+=vec3(.082,.094,.077)*glow;
+  inside*=1.-.42*doorTop;
+  inside*=.36+.64*wall;
   // The stone lintel shields the glazed transom. A tree line remains
   // visible below this cutoff and darkens under the soffit towards the top.
   vec3 r=toHall(reflected);
@@ -40,12 +55,16 @@ vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk){
   float paving=1.-smoothstep(-.16,-.017,r.y);
   float openingHeight=p.y+r.y*3.52/max(.26,r.z);
   float shade=1.-smoothstep(6.23,6.72,openingHeight);
-  vec3 outside=mix(vec3(.223,.313,.361),vec3(.014,.043,.028)*(.35+canopy),grass);
+  vec3 outside=mix(vec3(.223,.313,.361),vec3(.019,.031,.027)*(.22+canopy),grass);
   outside=mix(outside,vec3(.129,.097,.086),paving);
-  vec3 day=inside*.59+outside*shade*.54+rgb*.16;
-  vec3 afterHours=inside*vec3(3.49,2.62,1.79)+vec3(.151,.099,.041)*(1.-ceiling)+rgb*.18;
-  afterHours+=vec3(.31,.224,.124)*opening*(1.-racks)*(.57+.43*slats);
-  return mix(day,afterHours,dusk);
+  vec3 day=inside*.33+outside*shade*.31+rgb*.118;
+  vec3 afterHours=inside*vec3(3.08,2.21,1.42);
+  afterHours+=vec3(.295,.165,.066)*opening*(1.-racks)*(.77+.23*slats)*(1.-.85*passage);
+  afterHours+=vec3(.33,.26,.094)*glow;
+  afterHours*=.28+.72*wall;
+  afterHours+=rgb*.037;
+  vec3 film=mix(day,afterHours,dusk);
+  return mix(film,vec3(.036,.033,.027)*(1.+1.22*dusk),nearFrame*.86);
 }
 `
 
@@ -101,6 +120,7 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   vec3 silk=cool*(.5+.34*state.y+.24*cloud);
   silk+=vec3(.96,.883,.745)*(shine*day*sky+.045*inside);
   silk*=lightSpread*(1.-edge*.66);
+  silk+=sky*day*vec3(.074,.047,.016)*(.16+.84*state.z);
   vec3 daylight=mix(rgb,silk,.49+.18*day);
   daylight*=.93+.14*recess-.21*edge-.091*cornice;
   // A continuous dark slab and upright piers break the glowing bands.
