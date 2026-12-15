@@ -419,7 +419,6 @@ relocations={
     (-839.2,30.39):(2,0), # Leave the media centre entrance clear.
     (-117.87,201.9):(-12,0.64),
     (-443.81,-551.3):(0,0.64),
-    (-582.19,294.31):(0.75,0),
     (-663.67,-266.98):(0.75,0),
     (-927.38,-30.64):(0,0.75),
     (-824.07,450.35):(0.85,0.12),
@@ -431,14 +430,24 @@ relocations={
     (527.71,-45.18):(-1.5,0),
     (457.77,-350.71):(0,0.64),
 }
+# The central paving and flag platform are clear in the SCU panorama.
+# Use the bridge-facing ends of the two tree beds for these estimated
+# seats. Align both backs with the short curbs, 0.94 m beyond the beds.
+plaza_seats={(-608.70,308.31):-16.1,(-582.19,294.31):16.1}
 for seat in benches:
     x,z,yaw=seat
     key=(x,z)
+    if key in plaza_seats:
+        u=plaza_seats.pop(key)
+        c,s=math.cos(1.820265),math.sin(1.820265)
+        seat[:]=[*xy((-658.10+u*c+67.65*s,314.68+67.65*c-u*s)),1.820]
+        continue
     if key not in relocations:continue
     along,toward=relocations.pop(key)
     c,s=math.cos(yaw),math.sin(yaw)
     seat[:2]=xy((x+along*c+toward*s,z-along*s+toward*c))
 assert not relocations,relocations
+assert not plaza_seats,plaza_seats
 
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
