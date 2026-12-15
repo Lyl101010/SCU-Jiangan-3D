@@ -130,8 +130,10 @@ def trees(k):
     front=np.interp(cols,marks[:,0],h)
     canopy=front-rng.uniform(2.9,6.1,size=len(p))
     canopy[visible]=h
-    widths=rng.uniform(.515,.677,len(p))
-    widths[visible]*=.951
+    # The lake-specific branches taper more sharply than the old conifer.
+    # Match the width of both groups without moving trunk or tip centres.
+    widths=rng.uniform(.592,.767,len(p))
+    widths[visible]*=.974
     plants=[[float(x),float(z),round(float(height),1),2,round(float(width),3)]
             for (x,z),height,width in zip(positions,canopy,widths)]
     xerr=np.abs(cols[visible]-marks[:,0])

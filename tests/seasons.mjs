@@ -49,6 +49,11 @@ try{
   assert.equal(first.lakeTrees,'ready')
   const autumn=await sample('autumn')
   await press('#weather')
+  const clipped=await page.evaluate(()=>{
+    const a=document.querySelector('#weatherPanel')
+    return a.scrollHeight-a.clientHeight
+  })
+  assert.equal(clipped,0,'weather controls must fit the viewport')
   await shot('menu')
   await press('[data-season=summer]')
   await ready('summer','sunny',first.frames)

@@ -390,10 +390,10 @@ for row in grove['east']+grove['west']+edge_trees['broadleaf']:
     plant=Point(x,z)
     assert min(plant.distance(geom) for geom in [paths,paved,shells,water,library_garden])>2.58,row
     assert min(plant.distance(other) for other in neighbours)>2.51,row
-    if k==2:spread[x,z]=row[4]
+    if len(row)>4:spread[x,z]=row[4]
     neighbours.append(plant)
     canopy.append(row[:4])
-print('Lakeside grove',len(old_grove),'removed,',len(spread),'tapered,',len(edge_trees['broadleaf']),'broadleaf')
+print('Lakeside grove',len(old_grove),'removed,',len(spread),'custom widths,',len(edge_trees['broadleaf']),'broadleaf')
 
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})

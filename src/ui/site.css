@@ -301,6 +301,13 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
   .weatherKey{width:42px}
   #tourPanel{width:279px}
 }
+@media(max-height:455px){
+  #weatherPanel{width:min(242px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  #weatherPanel .listTitle,#weatherPanel .levels{grid-column:1/-1}
+  #weatherPanel [data-sky]{padding:9px 10px;gap:7px}
+  #weatherPanel [data-sky][aria-pressed=true]:after{right:13px}
+  #weatherPanel #seasonLabel{margin-top:2px;padding-top:5px}
+}
 @media(max-height:560px){
   :root{--air:10px;--bottom:max(12px,env(safe-area-inset-bottom))}
   footer{display:flex;left:var(--left);transform:none;max-width:140px;font-size:8px}
