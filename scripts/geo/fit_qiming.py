@@ -6,12 +6,13 @@ The map corners, water level and the six storeys stay fixed. A short bay is
 visible next to the yellow return, followed by 37 full-width windows.
 """
 from pathlib import Path
-from math import atan, cos, sin, degrees
+from math import atan, degrees
 import argparse
 import json
 
 import numpy as np
 from scipy.optimize import least_squares
+from pinhole import orientation
 
 root = Path(__file__).resolve().parents[2]
 references = json.loads((root / 'data/qiming.json').read_text())
@@ -57,13 +58,6 @@ def features(params, level=water_level):
 def world(p):
     x, z = origin + axis*p[0] + side*p[2]
     return np.array([x,p[1],z])
-
-
-def orientation(x):
-    yaw, pitch = x[4:6]
-    horizontal = np.array([cos(yaw), 0, sin(yaw)])
-    vertical = np.array([-sin(yaw)*sin(pitch), cos(pitch), cos(yaw)*sin(pitch)])
-    return np.stack([horizontal,-vertical,np.cross(vertical,horizontal)], axis=1)
 
 
 def residuals(cam, ref, shape):
