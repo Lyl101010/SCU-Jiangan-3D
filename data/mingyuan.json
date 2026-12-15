@@ -1,0 +1,31 @@
+{
+  "source": "https://gis.scu.edu.cn/",
+  "scene": "江安校区 · 教学之旅 · 明远楼（行政楼）",
+  "viewport": [970,650],
+  "views": ["mingyuanPhoto","mingyuanUpper","mingyuanPlaza"],
+  "marks": {
+    "topRight": [[715,9],[638,287],null],
+    "topLeft": [null,[417,271],null],
+    "cutTopOuter": [[731,75],[661,321],null],
+    "cutTopInner": [[647,72],[600,318],null],
+    "cutBaseInner": [[660,132],[610,358],null],
+    "cutBaseOuter": [[748,135],[688,361],null],
+    "levelSix": [[368,119],[394,342],null],
+    "lobbyTopLeft": [[346,278],null,null],
+    "lobbyTopRight": [[568,279],null,null],
+    "lobbyLeft": [[342,384],null,[504,180]],
+    "lobbyRight": [[578,384],null,null],
+    "baseRight": [[803,388],null,null],
+    "groundRight": [[814,413],null,null],
+    "canopyLeft": [[331,277],null,[478,37]],
+    "canopyRight": [[595,284],null,null],
+    "stairFootLeft": [[211,437],null,[414,225]],
+    "stairFootRight": [[603,438],null,[831,258]],
+    "stairHeadLeft": [[294,384],null,[458,181]],
+    "stairHeadRight": [[573,385],null,[792,181]],
+    "doorOneLeft": [[397,350],null,[553,139]],
+    "doorOneRight": [[454,350],null,[623,131]],
+    "doorTwoLeft": [[480,350],null,[670,130]],
+    "doorTwoRight": [[537,350],null,[761,119]]
+  }
+}

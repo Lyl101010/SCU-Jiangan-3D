@@ -1,6 +1,10 @@
 import type { Vec } from './types'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
+  // Three rotations about one SCU panorama station. See data/mingyuan.json.
+  mingyuanPhoto:{eye:[103.3932,1.7192,361.6022],aim:[113.0381,4.3515,354.9654],fov:97.125},
+  mingyuanUpper:{eye:[103.3932,1.7192,361.6022],aim:[109.5115,11.2516,357.64],fov:97.125},
+  mingyuanPlaza:{eye:[103.3932,1.7192,361.6022],aim:[108.3046,-3.5092,351.9823],fov:97.125},
   westEightSide:{eye:[-754.447,1.68,530.028],aim:[-758.092,3.21,526.855],fov:64},
   westTenSide:{eye:[-907.137,1.68,392.474],aim:[-911.836,4,390.162],fov:61},
   westEightPhoto:{eye:[-763.925,1.5,531.5148],aim:[-754.0885,1.1364,529.7507],fov:51.898},
