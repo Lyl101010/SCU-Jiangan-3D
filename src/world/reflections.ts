@@ -19,7 +19,7 @@ export function mirrorCamera(cam:T.PerspectiveCamera,eye:T.PerspectiveCamera,pla
 // Replace the near plane with the ground plane in eye space (oblique
 // near-plane clipping). Otherwise a reflected observer would see the
 // underside of the bridge instead of the railings and sky above it.
-function clipBelow(cam:T.PerspectiveCamera,y:number) {
+export function clipBelow(cam:T.PerspectiveCamera,y:number) {
   const plane=new T.Plane(new T.Vector3(0,1,0),-y).applyMatrix4(cam.matrixWorldInverse)
   const n=plane.normal
   const c=new T.Vector4(n.x,n.y,n.z,plane.constant)

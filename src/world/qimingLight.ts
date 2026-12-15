@@ -20,7 +20,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
   vec3 p=teachingPoint(point);
   vec3 d=teachingAxis(gaze);
   vec2 tilt=d.xy/max(.18,-d.z);
-  if(p.x>136.84&&p.x<161.58&&p.z>21.86&&p.y>8.18&&p.y<15.51){
+  if(p.x>136.84&&p.x<161.58&&p.z>21.84&&p.y>7.46&&p.y<15.16){
     // Above the stage, rows of lights are successively further away in
     // the glass. Two framing layers move relative to the outer curtain.
     vec2 bay=p.xy+tilt*2.48;
@@ -28,13 +28,13 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     float glow=texture2D(skyNoise,(vec2(floor((p.x-137.)*.5),39.)+.5)/256.).g;
     float col=qimingBar((bay.x-136.86)*.166+.5,.025);
     float second=qimingBar((rear.x-136.94)/2.02+.5,.021);
-    float cap=smoothstep(14.08,14.28,bay.y);
+    float cap=smoothstep(13.73,13.93,bay.y);
     float glassTrim=qimingBar((bay.y-1.21)*.585,.024);
-    float lamp=qimingBar((rear.x+.31)*.314,.104)*smoothstep(14.23,14.45,rear.y);
-    float rail=smoothstep(.917,.991,cos((bay.y-9.52)*6.24));
-    float chair=1.-smoothstep(9.12,9.23,rear.y+.116*cos(9.5*rear.x));
+    float lamp=qimingBar((rear.x+.31)*.314,.104)*smoothstep(13.88,14.1,rear.y);
+    float rail=smoothstep(.917,.991,cos((bay.y-8.98)*6.24));
+    float chair=1.-smoothstep(8.52,8.63,rear.y+.116*cos(9.5*rear.x));
     float bright=.53+.47*glow;
-    vec3 steel=mix(vec3(.039,.057,.052),vec3(.174,.23,.214),smoothstep(9.1,13.78,bay.y));
+    vec3 steel=mix(vec3(.039,.057,.052),vec3(.174,.23,.214),smoothstep(8.55,13.42,bay.y));
     vec3 space=mix(steel,vec3(.385,.351,.277),cap);
     space+=vec3(.107,.079,.052)*rail;
     space=mix(space,vec3(.082,.045,.028),chair);

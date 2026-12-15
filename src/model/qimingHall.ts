@@ -1,24 +1,27 @@
+import { lakeLevel } from '../core/elevation'
 import type { Vec } from '../core/types'
 import type { Site } from './teaching'
 
 /** Position in the A block frame, from the lake and bridge views.
  * Keep the corners of the room on the mapped cantilever. */
 const a=136.94,b=161.47,root=-1.65
-const top=15.43,deck=8.25,bend=16.9,low=5.36,nose=22.06,lip=23.08
+const top=15.075,deck=7.517,bend=17.165,low=4.653,nose=22.06,lip=23.08
 const glassZ=(y:number)=>nose+(y-deck)*(lip-nose)/(top-deck)
 const bottom=(v:number)=>low+Math.min(1,(v-root)/(bend-root))*(deck-low)
-const cols=[142.66,155.72],rows=[11.49,14.77]
+const cols=[142.284,155.485],rows=[10.806,14.343]
 const trim=0x37444a, paper=0xf5eee1, edge=0xd3ccc0
 
 // Depth, elevation and two opening dimensions in metres. The last three
 // are only clear on the far side. The narrow vertical lights are separate
 // from the pairs of horizontal sashes above and below them.
 const holes=[
-  [20.4,12.775,.965,.921],[19.3,10.31,1.84,.541],[15.86,12.75,1.61,.526],
-  [15.36,9.73,.85,.692],[12.54,9.69,.293,1.64],[9.29,13.58,.733,.743],
-  [8.92,10.18,1.61,.541],[6.54,8.93,1.91,.506],[5.82,12.71,.257,1.725],
-  [2.85,9.24,.72,.776],[1.98,12.636,1.76,.544],[.26,9.76,1.57,.521],
-  [-1.12,12.77,.716,.792],[-.99,7.95,.186,1.6]
+  [20.23,12.27,1.044,.983],[19.04,9.69,1.99,.555],[15.32,12.28,1.71,.54],
+  [14.805,9.06,.91,.72],[11.725,9.045,.395,1.68],[8.19,13.185,.795,.79],
+  [7.82,9.575,1.725,.58],[5.245,8.24,2.07,.52],[4.43,12.265,.315,1.81],
+  // At the junction the unconstrained last openings would run outside
+  // the wall. Preserve a narrow reveal and keep the two end lights apart.
+  [2.13,8.58,.8,.825],[1.44,12.205,1.857,.585],[-.038,9.06,1.64,.57],
+  [-1.12,12.24,.75,.83],[-1.16,7.15,.147,1.69]
 ].map(([v,y,w,h])=>({v,y,w,h,l:v-w/2,r:v+w/2,lo:y-h/2,hi:y+h/2}))
 
 /** Strip decomposition rather than a dark rectangle pasted on a wall.
@@ -70,15 +73,15 @@ function sideWall(s:Site,x:number,detail:boolean){
 }
 
 /** The roof overhang and the folded lower edge wrap around both cheeks
- * of the hall. Cylinders continue below the water plane at -0.6 m. */
+ * of the hall. Cylinders continue below the water plane. */
 export function qimingHall(s:Site,detail:boolean){
   const {m,box,p,quad,beam}=s
   for(const u of cols)for(const v of rows){
-    const h=bottom(v)
-    m.cylinder(p(u,(h-1.27)*.5,v),.68,h+1.27,0xd1cdbf,'stone',.66,detail?28:12)
+    const h=bottom(v), base=lakeLevel-.443
+    m.cylinder(p(u,(h+base)*.5,v),.68,h-base,0xd1cdbf,'stone',.66,detail?28:12)
     if(detail){
-      m.cylinder(p(u,-.453,v),.693,.113,0x7d796d,'metal',.69,24)
-      m.cylinder(p(u,-.185,v),.682,.036,0x999486,'metal',.683,24)
+      m.cylinder(p(u,lakeLevel+.147,v),.693,.113,0x7d796d,'metal',.69,24)
+      m.cylinder(p(u,lakeLevel+.415,v),.682,.036,0x999486,'metal',.683,24)
       m.cylinder(p(u,h-.338,v),.742,.174,0xaba79d,'stone',.74,28)
     }
   }

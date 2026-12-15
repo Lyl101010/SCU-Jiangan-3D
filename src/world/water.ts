@@ -1,18 +1,20 @@
 import * as T from 'three'
 import type { Materials } from './materials'
 import type { Area, Quality } from '../core/types'
-import { mirrorCamera } from './reflections'
+import { WaterPlanes,waterHeight,lakeLevel } from '../core/elevation'
+import { mirrorCamera,clipBelow } from './reflections'
 import { Triangles } from '../core/geometry'
-export const waterLevel=-.6
-const wl=waterLevel
 const vertex=`
 uniform mat4 mirror;
+uniform float mirrorY;
 varying vec4 screen;
 varying vec3 world;
 #include <fog_pars_vertex>
 void main(){
   world=position;
-  screen=mirror*vec4(position,1.);
+  // A different-height distant pool shares the same sky direction.
+  // This is exact on the primary plane and at infinity on both planes.
+  screen=mirror*vec4(position.x,2.*mirrorY-position.y,position.z,1.);
   vec4 mvPosition=modelViewMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
@@ -116,6 +118,8 @@ void main(){
 export class Lake {
   private rt:T.WebGLRenderTarget
   private readonly boundaries:T.Box3[]=[]
+  private planes:WaterPlanes
+  private mirrorY={value:lakeLevel}
   private cam=new T.PerspectiveCamera()
   private transform=new T.Matrix4()
   private reflectAmt={value:0}
@@ -127,8 +131,10 @@ export class Lake {
   constructor(data:Area[],m:Materials,floatColor:boolean) {
     this.rt=new T.WebGLRenderTarget(512,320,{type:floatColor?T.HalfFloatType:T.UnsignedByteType})
     this.cam.layers.enable(2)
+    this.planes=new WaterPlanes(data)
     const g=new Triangles()
     data.filter(a=>a.layer==='water').forEach(a=>{
+      const wl=waterHeight(a)
       g.face(a.plan,wl,0xffffff)
       // Bounds of small pools are kept separate. A road without a body
       // of water in its view does not need to draw another campus.
@@ -136,7 +142,7 @@ export class Lake {
     })
     const shader=new T.ShaderMaterial({uniforms:{
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
-      ...m.env,mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
+      ...m.env,mirrorY:this.mirrorY,mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
       shadowMap2D:{value:m.groundMap},reflectAmt:this.reflectAmt
     },vertexShader:vertex,fragmentShader:fragment,fog:true,side:T.FrontSide})
     this.standard=shader
@@ -150,7 +156,7 @@ export class Lake {
   update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false) {
     this.mesh.material=fast?this.light:this.standard
     const h=camera.position.y
-    if(quality==='low'||h>560||h<=wl||
+    if(quality==='low'||h>560||h<=lakeLevel||
         !this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)){
       this.reflectAmt.value=0
       this.needs=true
@@ -160,7 +166,14 @@ export class Lake {
     if(!this.needs||t-this.last<(quality==='high'?.061:.14))return
     const size=quality==='high'?768:448
     this.rt.setSize(size,Math.max(200,Math.min(820,Math.round(size/camera.aspect))))
+    const wl=this.planes.nearest(camera.position.x,camera.position.z)
+    if(h<=wl){
+      this.reflectAmt.value=0
+      return
+    }
+    this.mirrorY.value=wl
     mirrorCamera(this.cam,camera,wl)
+    clipBelow(this.cam,wl-.012)
     this.transform.multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse)
     const saved=renderer.getRenderTarget(),shadows=renderer.shadowMap.needsUpdate
     renderer.shadowMap.needsUpdate=false

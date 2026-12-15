@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Campus } from '../core/types'
 import { reeds } from '../model/reeds'
-import { waterLevel } from './water'
+import { lakeLevel } from '../core/elevation'
 import type { Conditions } from './materials'
 
 /** The last two cells of the existing leaf atlas. Each spot uses two
@@ -10,7 +10,7 @@ export function marsh(data:Campus,atlas:T.Texture,env:Conditions) {
   const positions:number[]=[],uv:number[]=[],indices:number[]=[],flex:number[]=[]
   for(const {x,z,h,k,spin} of reeds(data))for(const turn of [spin,spin+1.55]){
     const dx=h*.49*Math.cos(turn),dz=h*.49*Math.sin(turn)
-    const i=positions.length/3,y=waterLevel-.096
+    const i=positions.length/3,y=lakeLevel-.096
     for(const [side,j] of [[-1,0],[1,0],[1,1],[-1,1]]){
       positions.push(x+side*dx,y+j*h,z+side*dz)
       uv.push(((k%4)+(side===1?.978:.022))/4,(j*.97+.015)/2)

@@ -1,3 +1,4 @@
+import { lakeLevel } from '../core/elevation'
 import type { Point, Polygon, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 
@@ -489,10 +490,22 @@ export function longBridge(m: Model, detail: boolean) {
             0.083, 0.018, outer - inner - 0.48, 0x8e9291, 'metal')
         }
       }
-      for (let u = -8; u > start; u -= 13) {
-        for (const z of [v - 3.22, v + 3.22]) m.cylinder(p(u, -0.728, z), 0.437, 1.016, 0x788482, 'stone', 0.46, 8)
+    }
+    // Slab edges, cap beams and pairs of piers are visible in SCU 35706.
+    // The cap and the embedded feet overlap the slab and water at both LODs.
+    const cap=deckY-.684, base=lakeLevel-.375
+    for(let u=-8;u>start;u-=13){
+      box(u,deckY-.602,v,1.32,.386,outer-inner-1.136,0x8c9691,'stone')
+      for(const z of [v-3.22,v+3.22]){
+        m.cylinder(p(u,(cap+base)*.5,z),.456,cap-base,0x79807a,'stone',.474,detail?12:6)
+        if(detail){
+          m.cylinder(p(u,lakeLevel+.083,z),.472,.203,0x575e54,'stone',.473,10)
+          box(u,deckY-.798,z,1.056,.19,1.081,0x6c726e,'stone')
+        }
       }
     }
+    for(const sign of [-1,1])
+      box(start*.5,deckY-.497,v+sign*4.556,-start,.242,.429,0x89908d,'stone')
   }
 
   for (let i = 0; i < links.length; ++i) {

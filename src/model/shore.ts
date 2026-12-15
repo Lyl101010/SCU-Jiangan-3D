@@ -1,3 +1,4 @@
+import { lakeLevel } from '../core/elevation'
 import type { Campus, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { bridgeFrame } from './axial'
@@ -72,7 +73,7 @@ function sample(ring: Ring, i: number) {
 }
 
 /** A narrow strip of exposed earth follows the real OSM shoreline. No patch
- * goes below the normal water level (-0.6 m). The top contour runs inland to
+ * goes below the normal water level. The top contour runs inland to
  * the edge of the existing paths. Fractional indices stop short of the bridge. */
 function bank(site: View, ring: Ring, controls: Section[], seed: number) {
   const slices: { edge: Point, end: Point, high: number, along: number }[] = []
@@ -98,7 +99,7 @@ function bank(site: View, ring: Ring, controls: Section[], seed: number) {
     if (i === controls.length - 1) slices.push({edge: route[route.length - 1],end: [x1,z1],high:h1,along})
   }
 
-  const colors = [0x766e50,0x858e46,0x88a957,0x8db160,0x89ad64,0x85aa6a,0x84ab6c]
+  const colors = [0x615b47,0x857653,0x7c8547,0x858e46,0x88a957,0x8db160,0x89ad64,0x85aa6a,0x84ab6c]
   let previous: Vec[] | undefined
   for (const {edge,end,high,along: s} of slices) {
     const span = length(edge,end)
@@ -108,7 +109,9 @@ function bank(site: View, ring: Ring, controls: Section[], seed: number) {
     const point = (t: number,h: number) => vertex(between(edge,end,t),h)
     const crest = 0.525 + wave * 0.055
     const row = [
-      point(-(0.233 + 0.066*j) / span, -0.584),
+      point(-(.357+.059*j)/span,lakeLevel+.016),
+      point(-(.259+.051*j)/span,lakeLevel+.43+wave*.086),
+      point(-(.121+.037*j)/span,-.32+wave*.119),
       point(0,0.021), point(0.086,0.022+height*0.073),
       point(0.245,0.022+height*0.497), point(crest,0.023+height),
       point(0.742,0.022+height*0.729), point(0.877,0.019+height*0.232),
@@ -116,7 +119,7 @@ function bank(site: View, ring: Ring, controls: Section[], seed: number) {
     ]
     if (previous) for (let k = 0; k < row.length-1; k++) {
       const corners: Quad = [previous[k],row[k],row[k+1],previous[k+1]]
-      patch(site,corners,colors[k],k ? 'grass' : 'plaster',k > 0)
+      patch(site,corners,colors[k],k>=2 ? 'grass' : 'plaster',k>=3)
     }
     previous = row
   }
@@ -357,13 +360,19 @@ function lookout(site: View, wood: boolean) {
   const depth = back - front
   m.box(p(0,-0.221,(back+front)/2),[half*2,0.686,depth],wood ? grain : tanStone,yaw,wood ? 'wood' : 'paving')
   if (!wood) {
+    m.box(p(0,(lakeLevel-.74)/2,(front+back)/2),[half*2-.02,-lakeLevel-.34,depth-.01],darkStone,yaw,'stone')
     // Follow the slight point of the peninsula with two low masonry faces.
     for (const s of [-1,1]) {
       const a = p(s*half,.083,s<0 ? .093 : .012), b = p(0,.083,-.623)
       m.quad(a,b,p(0,.083,front),p(s*half,.083,front),tanStone,'stone')
-      m.quad([a[0],-.557,a[2]],[b[0],-.557,b[2]],b,a,darkStone,'stone')
+      m.quad([a[0],lakeLevel-.24,a[2]],[b[0],lakeLevel-.24,b[2]],b,a,darkStone,'stone')
     }
   } else {
+    for(const u of [-half+.22,0,half-.22]){
+      const base=lakeLevel-.28,cap=-.397
+      m.box(p(u,(base+cap)/2,front+.025),[.211,cap-base,.205],brown,yaw,'wood')
+      if(detail)m.box(p(u,lakeLevel+.23,front+.025),[.216,.122,.21],iron,yaw,'metal')
+    }
     m.box(p(0,-0.241,front-0.044),[half*2,0.538,0.103],brown,yaw,'wood')
   }
   if (detail && wood) {

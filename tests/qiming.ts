@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { lakeLevel } from '../src/core/elevation'
 import study from '../data/qiming.json'
 import {views} from '../src/core/views'
 import {inside} from '../src/core/geometry'
@@ -29,6 +30,17 @@ function reprojection(parts:Record<string,Vec>){
       assert.ok(dist<21,key+' '+k+' '+dist.toFixed(2)+' px')
       return dist
     })
+    if('reflections' in ref){
+      const reflected=Object.entries(ref.reflections).map(([k,[x,y]])=>{
+        const [px,py,pz]=parts[k]
+        const v=new T.Vector3(px,2*lakeLevel-py,pz).project(camera)
+        return Math.hypot(w*(v.x+1)*.5-x,h*(1-v.y)*.5-y)
+      })
+      const mean=reflected.reduce((a,b)=>a+b,0)/reflected.length
+      assert.equal(reflected.length,17)
+      assert.ok(Math.max(...reflected)<26&&mean<15,'lake projection '+mean)
+      console.log('Hall reflection marks',reflected.length,mean.toFixed(2),Math.max(...reflected).toFixed(2))
+    }
     count+=errors.length
     const mean=errors.reduce((a,b)=>a+b,0)/errors.length
     assert.ok(mean<6.7,key+' mean reprojection '+mean)
@@ -59,7 +71,7 @@ export function checkQiming(data:Campus,ground:Ground){
       quad(a,b,c,d,tint,key)
     }
     model.cylinder=(xyz,r,h,...rest)=>{
-      if(h>7&&xyz[1]-h/2<-.6)supports.push([xyz[0],xyz[1]+h*.5,xyz[2]])
+      if(h>7&&xyz[1]-h/2<lakeLevel)supports.push([xyz[0],xyz[1]+h*.5,xyz[2]])
       cylinder(xyz,r,h,...rest)
     }
     model.sign=()=>{}
@@ -109,12 +121,12 @@ export function checkQiming(data:Campus,ground:Ground){
       assert.ok(inside([x,z],lake))
       assert.equal(ground.at(x,z),null)
       const n=[2,1,4,3][i]
-      marks['column'+n]=[x,-.6,z]
+      marks['column'+n]=[x,lakeLevel,z]
       marks['cap'+n]=[x,y-.33,z]
     }
     for(const pt of skin){
       const [u,v]=local([pt[0],pt[2]])
-      const left=u<148,top=pt[1]>15
+      const left=u<148,top=pt[1]>14.8
       if(v>22)marks[left?top?'hall':'bottom':top?'far':'farBase']=pt
       if(v< -1.649)marks[left?top?'upstream':'downstream':top?'farRear':'farFoot']=pt
     }

@@ -1,18 +1,38 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { lakeLevel,poolLevel,waterHeight,WaterPlanes } from '../src/core/elevation'
+import type { Campus } from '../src/core/types'
 import { bridgeFrame,longBridge } from '../src/model/axial'
 import { Batch,release } from '../src/model/batch'
 import type { Materials } from '../src/world/materials'
 
 /** A horizontal ray checks the actual side rails, independently of the
  * navigation index. The central links are unobstructed at all five heights. */
-export function checkBridge(){
+export function checkBridge(data:Campus){
+  const planes=new WaterPlanes(data.areas)
+  const levels=data.areas.filter(a=>a.layer==='water').map(waterHeight)
+  assert.equal(levels.filter(h=>h===lakeLevel).length,3)
+  assert.equal(levels.filter(h=>h===poolLevel).length,12)
+  for(const [x,z] of [[-217,131],[-480,-130],[-334,279],[-165,208],[-187,273],[-122,185]]){
+    assert.equal(planes.nearest(x,z),lakeLevel)
+  }
+  for(const [x,z] of [[34,433],[23,397],[157,-71]])assert.equal(planes.nearest(x,z),poolLevel)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   let rays=0
   for(const detail of [false,true]){
     const b=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+    const drawPier=b.cylinder.bind(b)
+    let count=0
+    b.cylinder=(point,r,h,...args)=>{
+      if(r>.45&&r<.46&&h>1){
+        assert.ok(point[1]-h/2<lakeLevel&&point[1]+h/2>-.59)
+        count++
+      }
+      drawPier(point,r,h,...args)
+    }
     b.sign=()=>{}
     longBridge(b,detail)
+    assert.equal(count,116,'bridge columns crossing the water plane')
     const root=b.build('long')
     root.updateMatrixWorld()
     const blocked=(u:number,h:number,v1:number,v2:number)=>{

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
+import { lakeLevel,poolLevel } from '../core/elevation'
 import { inside, Triangles } from '../core/geometry'
 import { bridgeHeight, gateFrame } from '../model/axial'
 import { southLivingHeight } from '../model/southLiving'
@@ -101,7 +102,10 @@ export class Labels {
     // legitimately hit geometry more than three metres below the campus.
     const ground=down?r.at(Math.max(0,-r.origin.y/r.direction.y),new T.Vector3()):null
     const lower=ground&&(r.origin.y<0||southLivingHeight(ground.x,ground.z)!==undefined)
-    this.ray.far=down?Math.min(5000,((lower?-3.75:-.6)-r.origin.y)/r.direction.y):5000
+    const shore=this.nav.index.get('r9454822')?.shape
+    const lake=ground&&shore&&inside([ground.x,ground.z],shore)
+    const floor=lower?-3.75:lake?lakeLevel:poolLevel
+    this.ray.far=down?Math.min(5000,(floor-r.origin.y)/r.direction.y):5000
     let nearest:Place|undefined
     for(const hit of this.ray.intersectObject(this.proxy,false)){
       if(hit.faceIndex==null)continue

@@ -3,7 +3,7 @@ import { seeded } from '../core/geometry'
 import type { Campus, Quality, Vec } from '../core/types'
 import { frame } from '../model/api'
 import type { Conditions } from './materials'
-import { waterLevel } from './water'
+import { poolLevel } from '../core/elevation'
 
 /** The four corners of the mapped basin set the frame. The nozzles and
  * discharge rates are an artistic interpretation, not a surveyed fixture. */
@@ -16,8 +16,8 @@ function sprinklers(data:Campus) {
   function ringOfJets(count:number,offset:number,radius:number,reach:number,rise:number,width:number,phase=0) {
     for(let i=0;i<count;i++){
       const q=i*2*Math.PI/count+phase,dx=Math.cos(q),dz=Math.sin(q)
-      sources.push({base:p(dx*radius,waterLevel+.025,offset+dz*radius),
-        end:p(dx*reach,waterLevel+.025,offset+dz*reach),rise,radius:width})
+      sources.push({base:p(dx*radius,poolLevel+.025,offset+dz*radius),
+        end:p(dx*reach,poolLevel+.025,offset+dz*reach),rise,radius:width})
     }
   }
   ringOfJets(5,0,.08,.86,5.32,.148)

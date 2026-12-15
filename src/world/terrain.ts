@@ -1,3 +1,4 @@
+import { lakeLevel } from '../core/elevation'
 import * as T from 'three'
 import type { Campus, Polygon, Layer, Point } from '../core/types'
 import { Triangles } from '../core/geometry'
@@ -27,7 +28,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   group.name='草地、道路与岸线'
   for(const g of earth) {
     land.face(g,0,0x84ab6c)
-    bank.sides(g,-1.5,0,0x8b805e,.63)
+    bank.sides(g,lakeLevel-.42,0,0x8b805e,.54)
   }
   addMesh(group,land,m.floor('grass'),'草坪',true)
   addMesh(group,bank,m.use('stone'),'湖岸')
@@ -61,7 +62,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       w599640330:0x64968b,w604464166:0xa75e4c,knowledge:0x7e6256,zigzag:0xadaaa4,'grass-circle':0x88a451}
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
     g.face(a.plan,y,tint)
-    if(a.layer==='bridge')g.sides(a.plan,-.42,y,0x9a9a98)
+    if(a.layer==='bridge'){
+      g.sides(a.plan,-.42,y,0x9a9a98)
+      g.face(a.plan,-.42,0x65696a,true)
+    }
   }
   addMesh(group,square,m.floor('officePaving',-2),'明远楼 · 广场石板',true)
   for(const [k,g] of mats) {
