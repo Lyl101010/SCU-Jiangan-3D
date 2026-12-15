@@ -6,6 +6,10 @@ export type BankStrip={profile:BankProfile,sections:Vec[][]}
 const colors=[0x514838,0x6d603e,0x899037,0x789238,0x7a9f39,0x8eaa49,
   0x8ba44b,0x8ba553,0x92ae58,0x90b355,0x86aa5b,0x86ad64,0x84ab6c]
 
+// Exposed soil between the two decks is shaded most of the day.
+const earth=[0x433823,0x534128,0x6a5230,0x816435,0x978046,0x928752,0x87844a,
+  0x879244,0x7b933d,0x819b42,0x83a450,0x8eac5b,0x84ab6c]
+
 // Every strip runs from a narrow submerged toe to the old path level.
 // The upper ground stops behind the first vertex above zero, hiding
 // centimetre rounding at the joint without covering the shore slope.
@@ -41,7 +45,8 @@ export function bankStrip(profile:BankProfile):BankStrip{
  * Reuse vertices along and across the bank to interpolate colour and normals.
  * The vertical texture coordinate follows arc length down the whole slope. */
 export function bankMesh({profile,sections}:BankStrip){
-  const g=new Triangles(),n=colors.length
+  const palette=profile.slot?earth:colors
+  const g=new Triangles(),n=palette.length
   const tri=(a:number,b:number,c:number)=>{
     const p=g.positions
     const i=a*3,j=b*3,k=c*3
@@ -60,7 +65,7 @@ export function bankMesh({profile,sections}:BankStrip){
       }
       const grass=.96+.14*Math.sin(t*.251+arc*.328)+.097*Math.cos(arc*2.22+t*.404)
       const shade=j<3?.75+.22*Math.cos(t*.463+j):grass
-      g.vertex(x,y,z,t,arc,colors[j],shade)
+      g.vertex(x,y,z,t,arc,palette[j],shade)
       if(i&&j){
         const c=i*n+j,a=c-n-1
         tri(a,c-1,c)

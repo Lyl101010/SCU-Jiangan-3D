@@ -116,7 +116,7 @@ export class BankLeaves {
   private material:T.ShaderMaterial
   readonly root=new T.Group()
   constructor(data:Campus,atlas:T.Texture,m:Materials){
-    this.reaches=shoreSlopes(data).map(strip=>{
+    this.reaches=shoreSlopes(data).filter(strip=>!strip.profile.slot).map(strip=>{
       const bounds=new T.Box3(),p=new T.Vector3()
       for(const row of strip.sections)for(const pt of [row[0],row[6],row[10]])
         bounds.expandByPoint(p.fromArray(pt))

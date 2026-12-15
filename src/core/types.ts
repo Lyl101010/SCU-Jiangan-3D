@@ -21,6 +21,7 @@ export interface Building {
 export interface Area { id:string; plan:Polygon; layer:Layer }
 export interface Way { id:string; name:string; path:Ring; width:number; bridge:boolean; side:boolean }
 export interface BankProfile {
+  slot?:boolean
   zone:'library'|'island'|'canal'
   seed:number
   rows:[x:number,z:number,inlandX:number,inlandZ:number,rise:number,along:number,width:number][]

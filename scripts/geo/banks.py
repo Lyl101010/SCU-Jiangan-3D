@@ -55,6 +55,9 @@ def section(ring,spec):
         wave = .6*math.sin(.193*along+seed)+.4*math.sin(.398*along+.7*seed)
         taper = min(1.,along/11,(total-along)/11)
         width = min(run*(.428+.044*wave),4.32+.56*wave)*taper
+        if spec.get('slot'):
+            # The ends run under the inner edge of both decks. No taper.
+            width = run*(.854+.034*wave)
         assert 0 <= width < run-.18
         rows.append([round(a,3) for a in (x,z,u,v,h,along,width)])
         # Extend into water to cut through centimetre rounding discrepancies,
@@ -63,7 +66,10 @@ def section(ring,spec):
         right.append((x+(width+.028)*dx,z+(width+.028)*dz))
     cut = Polygon(left+right[::-1])
     assert cut.is_valid, (seed,sh.is_valid_reason(cut))
-    return dict(zone=spec['zone'],seed=seed,rows=rows),cut
+    profile = dict(zone=spec['zone'],seed=seed,rows=rows)
+    if spec.get('slot'):
+        profile['slot'] = True
+    return profile,cut
 
 
 def polygon(a):
@@ -77,8 +83,17 @@ def banks(areas):
     rows,cuts = zip(*(section(rings[s['ring']],s) for s in controls))
     cut = sh.union_all(cuts)
     assert abs(cut.area-sum(p.area for p in cuts)) < .001
-    assert 5100 < cut.difference(polygon(lake)).area < 5150
-    assert min(cut.distance(polygon(a)) for a in areas if a['layer'] in hard_layers)>1.6
+    natural = sh.union_all([p for row,p in zip(rows,cuts) if not row.get('slot')])
+    slots = [p for row,p in zip(rows,cuts) if row.get('slot')]
+    paving = [a for a in areas if a['layer'] in hard_layers]
+    assert 5100 < natural.difference(polygon(lake)).area < 5150
+    assert min(natural.distance(polygon(a)) for a in paving)>1.6
+    # Two ramps inside the closed gap overlap only the two deck lips.
+    assert len(slots) == 2
+    deck = sh.union_all([polygon(a) for a in paving if a['id']=='long'])
+    for p in slots:
+        assert 5.1 < p.intersection(deck).area < 5.5
+        assert min(p.distance(polygon(a)) for a in paving if a['id']!='long')>1.6
     print('Lake slopes:',len(rows),'reaches,',sum(len(s['rows']) for s in rows),'profiles,',
           round(sum(s['rows'][-1][-2] for s in rows),1),'m')
     return rows,cut

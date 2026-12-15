@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
+import {bridgeBlocked} from '../src/model/axial'
 import {inside} from '../src/core/geometry'
 import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
@@ -17,7 +18,13 @@ import {plantBase,type Plant} from '../src/world/planting'
  * surface, the separate clipped base plane, and the plant root heights. */
 export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   const strips=shoreSlopes(data)
-  assert.equal(strips.length,12)
+  assert.equal(strips.filter(s=>!s.profile.slot).length,12)
+  assert.equal(strips.filter(s=>s.profile.slot).length,2)
+  for(const strip of strips.filter(s=>s.profile.slot)){
+    assert.equal(bankPlants(strip).length,0)
+    for(const row of strip.sections)for(const [x,,z] of row)
+      assert.ok(bridgeBlocked(x,z)&&ground.at(x,z)===null,'closed under both inner rails')
+  }
   const water=data.areas.find(a=>a.id==='r9454822')!.plan
   const flat:Polygon[]=JSON.parse(readFileSync('public/data/earth.json','utf8'))
   const cover=data.areas.filter(a=>a.layer==='wood'||a.layer==='grass').map(a=>a.plan)
@@ -80,9 +87,9 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   }
   console.log('Bank triangles',cells,'walk',walk,'steep',steep,'clip',cut,turf,'overlap',higher,
     'water and land joints',wet,cap,'trees',landed,belowGrade,'delta',max.toFixed(5))
-  assert.equal(cells,8688)
+  assert.equal(cells,8880)
   assert.equal(higher,0)
-  assert.ok(wet===350&&cap===350&&steep>3200&&walk>4700&&cut>2800)
+  assert.ok(wet===356&&cap===356&&steep>3200&&walk>4700&&cut>2800)
   // Nine of the twelve island-side trees stand on a bank triangle.
   // Two of the nine are on its lower (negative) side.
   assert.ok(max<.001&&landed===215&&belowGrade===70)

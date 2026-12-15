@@ -7,6 +7,7 @@ import type {BankStrip} from './bankSurface'
 export type BankPlant=[number,number,number,number,number,number,number,number,number]
 export function bankPlants({profile,sections}:BankStrip){
   const spots:BankPlant[]=[]
+  if(profile.slot)return spots
   const rand=seeded(911+profile.seed*9349)
   const field=profile.seed===1
   function fill(a:Vec,b:Vec,c:Vec,row:number,open:boolean){
