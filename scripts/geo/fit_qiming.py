@@ -7,6 +7,7 @@ visible next to the yellow return, followed by 37 full-width windows.
 """
 from pathlib import Path
 from math import atan, cos, sin, degrees
+import argparse
 import json
 
 import numpy as np
@@ -21,7 +22,10 @@ side = np.array([-axis[1], axis[0]])
 initial = [5.7, .41, 15.88, -1.12, 15.1, 7.38, 15.56, 4.09, 142.8, 155.2, 12., 15.25]
 
 
-def features(params):
+water_level = -2.1
+
+
+def features(params, level=water_level):
     start, width, head, recess, top, deck, bend, low, left, right, back, front = params
     end, height = 136.48, 26.08
     wall = .02
@@ -45,7 +49,7 @@ def features(params):
         far=[b,top,d], farBase=[b,deck,k], farRear=[b,top,-1.65], farFoot=[b,low,-1.65])
     for i, (x, v) in enumerate([(left,front),(left,back),(right,front),(right,back)], 1):
         y = low + min(1, (v+1.65)/(bend+1.65))*(deck-low)
-        marks['column'+str(i)] = [x,-.6,v]
+        marks['column'+str(i)] = [x,level,v]
         marks['cap'+str(i)] = [x,y-.33,v]
     return marks
 
@@ -85,9 +89,9 @@ def openings(c, ref, wall):
         yield [m[2],m[1],size[2],size[1]]
 
 
-def loss(p):
+def loss(p, level=water_level):
     cameras = p[:18].reshape(3,6)
-    marks = features(p[18:])
+    marks = features(p[18:], level)
     diff = [residuals(c, r, marks).ravel() for c, r in zip(cameras, references.values())]
     # Weak regularisation only. The bridge photo should be on the southern
     # deck, not out on the water, and the plaza camera about head height.
@@ -99,19 +103,40 @@ def loss(p):
     return np.concatenate(diff + [(np.array(initial)-p[18:])*weights, priors])
 
 
+def mirror_residuals(fit, level):
+    """Reflection marks are intentionally left out of the least-squares fit."""
+    image = references['hall']
+    points = features(fit.x[18:], level)
+    virtual = {k:[x, 2*level-y, z] for k,(x,y,z) in points.items()}
+    ref = dict(marks=image['reflections'], viewport=image['viewport'])
+    return np.linalg.norm(residuals(fit.x[6:12], ref, virtual), axis=1)
+
+
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--levels', action='store_true', help='Repeat with alternative lake levels.')
+    options = parser.parse_args()
     guess = [-50,1.6,33,840,1.1,.206, 253,4.72,85,1028,-1.14,.077,
              88,1.86,53,1030,1.16,.12, *initial]
+    if options.levels:
+        print('Level, robust cost, mean reflection error in px')
+        for level in [-.6,-1.2,-1.5,-1.8,-2.1,-2.4,-2.7,-3.0]:
+            f = least_squares(loss, guess, args=(level,), loss='soft_l1', f_scale=5.)
+            assert f.success
+            print(level, round(f.cost,2), round(mirror_residuals(f, level).mean(),2))
     fit = least_squares(loss, guess, loss='soft_l1', f_scale=5.)
     assert fit.success
     print('Entrance start, notch fraction, head and corner depth', fit.x[18:22].round(4))
     print('Roof, deck, bend, shallow end', fit.x[22:26].round(4))
     print('Column axes (u, u, v, v)', fit.x[26:].round(4))
+    print('Level, reflection mean and max px', water_level,
+          round(mirror_residuals(fit, water_level).mean(),2),
+          round(mirror_residuals(fit, water_level).max(),2))
     for (key, ref), cam in zip(references.items(), fit.x[:18].reshape(3,6)):
         fov = degrees(2*atan(ref['viewport'][1]/(2*cam[3])))
         error = np.linalg.norm(residuals(cam, ref, features(fit.x[18:])), axis=1)
         print(key, 'eye', world(cam[:3]).round(4),
-              'aim', world(cam[:3]+18*orientation(cam)[:,2]).round(4),
+              'aim', world(cam[:3]+dict(qiming=108,hall=180,hallGlass=90)[key]*orientation(cam)[:,2]).round(4),
               'fov', round(fov,4), 'marks, mean and max px', len(error),
               round(error.mean(),2), round(error.max(),2))
         if 'slots' in ref:
