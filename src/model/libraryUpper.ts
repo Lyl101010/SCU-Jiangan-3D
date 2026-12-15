@@ -4,6 +4,7 @@
 import layout from '../../data/library-terrace.json'
 import type {Polygon,Vec} from '../core/types'
 import type {Model,Surface} from './api'
+import {fanPalm} from './fanPalm'
 import {terraceFrame,terraceYaw} from './libraryTerrace'
 
 const {p,q,local}=terraceFrame
@@ -17,7 +18,8 @@ type Flight={a:number,b:number,at:number,n:number,depth:number,top:number}
 export const sideFlights:Flight[]=[west,east-sideWidth].map(a=>
   ({a,b:a+sideWidth,at:start,n:sideCount,depth:sideRun,top:deck}))
 export const centreFlight:Flight={a:mid-half,b:mid+half,at:second,n:count,depth:run,top:lawn}
-const boxes=[[west,mid-half],[mid+half,east]]
+export const tallPalm=p(-12.06,.629,-122.44)
+export const upperBeds=[[west,mid-half],[mid+half,east]]
 const grassEnd=.007
 export const upperSection={start,mid,landing,lawn,grassEnd,...upper}
 
@@ -41,8 +43,9 @@ export function upperWalk(register:(points:Quad)=>void,obstacle:(poly:Polygon)=>
     floor(a,b,at,high-depth*.5,top-(n-.5)*rise,top)
     floor(a,b,high-depth*.5,high,top)
   }
-  for(const [a,b] of boxes)border(a,b,second,landing)
+  for(const [a,b] of upperBeds)border(a,b,second,landing)
   border(west+sideWidth,east-sideWidth,wall-.016,wall+.034)
+  border(-12.21,-11.91,-122.59,-122.29)
   for(const x of [west,east])border(x-.019,x+.019,wall,toe-1.52)
 }
 
@@ -84,7 +87,7 @@ export function libraryUpper(m:Model,detail:boolean){
       }
     }
   }
-  for(const [a,b] of boxes){
+  for(const [a,b] of upperBeds){
     slab(a,b,second,landing,.036,lawn-.08,0x736254)
     slab(a,b,second,landing,lawn-.08,lawn+.018,0xafa088)
     slab(a+.089,b-.089,second+.093,landing-.092,lawn+.018,lawn+.042,0x483b28)
@@ -95,6 +98,14 @@ export function libraryUpper(m:Model,detail:boolean){
         slab(x,x+.015,second-.009,second+.012,deck,lawn-.077,0x514335)
     }
   }
+  fanPalm(m,tallPalm,8.29,4116,detail)
+  fanPalm(m,p(-14.61,lawn+.042,-118.53),3.55,8426,detail)
+  // The thin pole in the same gap carries a pale overhanging head.
+  const pole=-15.67,z=-118.63
+  m.cylinder(p(pole,lawn+2.43,z),.068,4.86,0xbbbbb4,'metal',.046,8)
+  m.beam(p(pole,7.19,z),p(pole+.314,7.21,z-.252),.056,.059,0xd4cec1,'metal')
+  m.box(p(pole+.36,7.197,z-.289),[.397,.118,.183],0xdee0d7,terraceYaw+.69,'metal')
+  m.box(p(pole+.36,7.128,z-.289),[.359,.031,.156],0xffedd0,terraceYaw+.69,'lit')
   // Close the sides of the lawn down into the bank. The existing
   // walking path and its paving begin beyond this slope.
   m.quad(p(west,lawn,slope),p(west,grassEnd,toe),p(east,grassEnd,toe),p(east,lawn,slope),0x8ba455,'grass')

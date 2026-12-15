@@ -6,7 +6,7 @@ import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {benches,front,hedge,inStair,last,left,libraryStair,right,stairs,terraceFrame} from '../src/model/libraryTerrace'
 import {views} from '../src/core/views'
-import {sideFlights,centreFlight,upperSection as upper,libraryUpper} from '../src/model/libraryUpper'
+import {sideFlights,centreFlight,upperSection as upper,libraryUpper,tallPalm} from '../src/model/libraryUpper'
 import {vergeRoot,vergeSprays} from '../src/model/terraceTree'
 import {shoreHeight} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
@@ -78,6 +78,8 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
   assert.equal(ground.at(...q((hedge[0]+hedge[1])/2,hedge[2])),null)
   for(const u of [left+.16,right-.16])
     for(const step of stairs.slice(0,5))assert.equal(ground.at(...q(u,step.v+.15)),null)
+  assert.ok(Math.abs(shoreHeight(tallPalm[0],tallPalm[2])!-tallPalm[1])<.001)
+  assert.equal(ground.at(tallPalm[0],tallPalm[2]),null,'palm stem')
   const {start,wall,mid,slope,landing,lawn,toe,west,east,second,grassEnd}=upper
   for(const detail of [false,true]){
     const m=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
@@ -87,7 +89,7 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
     let delta=0,count=0
     const sample=(u:number,v:number,y:number)=>{
       ray.set(new T.Vector3(...p(u,4.8,v)),down)
-      const hit=ray.intersectObjects(parts.children,false)[0]
+      const hit=ray.intersectObjects(parts.children.filter(o=>o.name==='stone'||o.name==='grass'),false)[0]
       const collision=ground.at(...q(u,v))
       assert.ok(hit&&collision!==null,'missing upper surface '+[u,v,y])
       const soilY=ray.intersectObject(soil,false)[0]?.point.y??0

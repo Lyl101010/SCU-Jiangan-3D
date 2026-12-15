@@ -4,6 +4,7 @@ import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
+import { terraceLight } from './terraceLight'
 import { gateLight } from './westLight'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays } from './libraryLight'
@@ -225,7 +226,9 @@ export class Motion {
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
       `+(arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
-      const shader=local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
+      const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
+        'rgb=terraceFinish(rgb,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
+        local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='arena-shell'?arenaFrame+arenaMetal+fragment.replace('// LANDMARK_SPILL',
         'rgb=arenaPanel(rgb,surfacePos,tint,night,clouds,twilight);'):

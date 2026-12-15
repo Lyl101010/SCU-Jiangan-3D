@@ -1,5 +1,6 @@
 import type * as T from 'three'
 import {seeded} from '../core/geometry'
+import {upperBeds,upperSection} from '../model/libraryUpper'
 import {hedge,terraceFrame} from '../model/libraryTerrace'
 import type {Materials} from './materials'
 import {hedgeMesh} from './quayLeaves'
@@ -44,5 +45,18 @@ export function terraceLeaves(atlas:T.Texture,m:Materials){
   }
   for(const u of [a,b])for(let j=0;j<62;j++)
     spray(u,.09+.652*random(),v+w*(random()-.5),1+random(),.65*(random()-.5),.84)
+  const {second,landing,lawn}=upperSection
+  for(const [l,r] of upperBeds){
+    for(let i=0;i<45;i++){
+      const u=l+.126+(r-l-.252)*i/44
+      const depth=landing-second
+      for(const side of [-1,1]){
+        const edge=(landing+second)*.5+side*(depth*.5-.173)
+        spray(u,lawn+.236,edge,random()-.5,side*.47,.954)
+        spray(u,lawn+.364,edge-side*random()*.425,random()*1.96-.98,side*1.33,1.21)
+        spray(u,lawn+.37+random()*.03,edge-side*random()*.5,random()-.5,side*.94,1.306)
+      }
+    }
+  }
   return hedgeMesh({position,uv,color,indices},atlas,m,'图书馆 · 亲水台阶矮篱')
 }

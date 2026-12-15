@@ -6,6 +6,7 @@ import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
+import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
 import { daylight,deckIllumination,entranceLight,libraryFrame } from './twilight'
@@ -491,6 +492,7 @@ export class Materials {
       this.items.set(key,pane)
       return pane
     }
+    const terrace=owner==='shore-library'&&(key==='stone'||key==='grass')
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
     const deck=owner==='long'&&['mosaic','paving','metal','stone','foliage'].includes(key)
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
@@ -512,7 +514,7 @@ export class Materials {
     const market=key==='marketPaving'
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
-    const variant=arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const variant=terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -523,10 +525,19 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key==='foliage'?'grass':key as Fabric):null
     })
-    if(arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl||deck&&key==='foliage'?key:'solid')+variant
+    if(terrace)m.onBeforeCompile=shader=>{
+      campusShader(shader,this.env)
+      shader.uniforms.libraryShade={value:this.groundMap}
+      shader.fragmentShader='uniform sampler2D libraryShade;\n'+terraceLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 shade=texture2D(libraryShade,terraceUV(vCampusPos)).rg;
+        outgoingLight=terraceFinish(outgoingLight,vCampusPos,shade,night,clouds,twilight);
+        #include <opaque_fragment>`)
+      if(key==='stone')this.wet.attach(shader)
+    }
     if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
     if(arenaSkin)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
