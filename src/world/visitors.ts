@@ -447,16 +447,23 @@ function bicycle(f:Tailor) {
   f.oval(j,Dye.Sole,.467,.778,0,.041,.039,.034)
 }
 
-function umbrella(f:Tailor) {
+function umbrella(f:Tailor,shared:boolean) {
   const j=Joint.Sunshade,c=Dye.Parasol
-  f.rod(j,metal,[0,-.11,0],[0,1.012,0],.0085)
-  f.loft(j,c,[[.762,0,.492,.492],[.812,0,.477,.477],[.935,0,.284,.284],[.988,0,.031,.031]],10)
+  const radius=shared?.823:.503,lip=shared?.926:.762,rise=shared?.255:.226
+  const y=lip+rise,mid=lip+.75*rise,w=radius*.574
+  f.rod(j,metal,[0,-.11,0],[0,y+.024,0],.0085)
+  // Start underneath the crown, follow its concave underside to the tips
+  // and fold back to the top. A closed, flat bottom would cover the ribs.
+  f.loft(j,c,[[y-.016,0,.031,.031],[mid-.012,0,w,w],[lip-.005,0,radius-.007,radius-.007],
+    [lip,0,radius,radius],[lip+.049,0,.97*radius,.97*radius],[mid,0,w,w],[y,0,.031,.031]],10)
   if(!f.near)return
-  f.rod(j,ink,[0,.975,0],[0,1.029,0],.013)
+  f.rod(j,ink,[0,y-.012,0],[0,y+.041,0],.013)
+  f.rod(j,ink,[0,-.108,0],[0,.014,0],.018)
   for(let i=0;i<10;i++){
-    const x=.49*cos(i*tau/10),z=.49*sin(i*tau/10)
-    f.rod(j,c,[x,.765,z],[x*.58,.939,z*.58],.004,.75)
-    f.rod(j,c,[x*.58,.939,z*.58],[0,.993,0],.004,.75)
+    const x=radius*cos(i*tau/10),z=radius*sin(i*tau/10)
+    f.rod(j,c,[x,lip,z],[x*.574,mid+.003,z*.574],.004,.75)
+    f.rod(j,c,[x*.574,mid+.003,z*.574],[0,y+.005,0],.004,.75)
+    if(shared)f.rod(j,metal,[0,lip-.074,0],[x*.57,mid-.022,z*.57],.004,.64,3)
   }
 }
 
@@ -472,9 +479,9 @@ function pattern(style:Outfit,ride:boolean):Patterns {
   }
   return [cut(0),cut(1),cut(2)]
 }
-function shadePattern(lod:number){
+function shadePattern(lod:number,shared=false){
   const f=new Tailor(lod)
-  umbrella(f)
+  umbrella(f,shared)
   return f.finish()
 }
 
@@ -757,6 +764,12 @@ export class Visitors {
   private readonly tyres:ReturnType<typeof wheels>
   private readonly contacts=shadowPatches(this.people.length)
   private readonly covers=[shadePattern(0),shadePattern(1),shadePattern(2)]
+  private readonly twinCovers=[shadePattern(0,true),shadePattern(1,true),shadePattern(2,true)]
+  private nearest=Infinity
+  private readonly mirrorFoot={scene:new T.Scene(),height:.079}
+  private readonly movingMaterial=new T.MeshBasicMaterial({vertexColors:true,color:0xa4acb4})
+  private readonly reflectedWheels:T.InstancedMesh
+  get reflection(){return this.nearest<64*64?this.mirrorFoot:undefined}
   private readonly pose=new Pose()
   private readonly at=location()
   private readonly step=location()
@@ -778,6 +791,13 @@ export class Visitors {
     // The camera enables layer 1. Exclude the moving extras from the cached
     // lake reflection and the static campus shadow map.
     this.root.traverse(o=>o.layers.set(1))
+    // Share the dynamic geometry and wheel transforms. No second pose,
+    // upload or pedestrian simulation for the rain-only reflection.
+    const bodies=new T.Mesh(this.figures.mesh.geometry,this.movingMaterial)
+    this.reflectedWheels=new T.InstancedMesh(this.tyres.geometry,this.movingMaterial,20)
+    bodies.frustumCulled=this.reflectedWheels.frustumCulled=false
+    this.reflectedWheels.instanceMatrix=this.tyres.instanceMatrix
+    this.mirrorFoot.scene.add(bodies,this.reflectedWheels)
   }
 
   private shadow(x:number,z:number,y:number,c:number,s:number,length:number,width:number) {
@@ -861,7 +881,13 @@ export class Visitors {
     pose.place(Joint.Pelvis,0,pelvis,sway,0,-.065*swing)
     const look=a.glance*(.126+.136*cos(.97*t+a.tempo))+.064*sin(.84*t+a.phase*11)
     pose.place(Joint.Head,.041,pelvis+.556,sway,.015*cos(2*cycle),look)
-    if(shade)pose.place(Joint.Sunshade,.29,pelvis+.227,.19,.034)
+    // In a pair, the left-hand student holds one wider umbrella on the
+    // inside. Allow for the other student's height even if the holder is
+    // shorter and stepping down from the bridge abutment.
+    const shared=shade&&a.glance===1
+    const gripZ=shared?.362:.19
+    const gripY=shared?max(pelvis+.285,2.044/s-.897):pelvis+.227
+    if(shade)pose.place(Joint.Sunshade,.29,gripY,gripZ,shared?.151:.172,0,shared?.082:-.122)
     for(let i=0;i<2;i++) {
       const k=i===0?-1:1,f=this.feet[i]
       const leg=Joint.LeftThigh+i*3
@@ -872,8 +898,8 @@ export class Visitors {
       const arm=Joint.LeftUpper+i*3
       const x=-.451*sin(tilt)-.184*yaw*k,y=pelvis+.446+.005*k*swing,z=sway+k*.187
       if(shade&&i===1) {
-        pose.reach(arm,x,y,z,.29,pelvis+.272,.19,false)
-        pose.place(arm+2,.29,pelvis+.268,.19)
+        pose.reach(arm,x,y,z,.29,gripY+.009,gripZ,false)
+        pose.place(arm+2,.29,gripY+.005,gripZ)
         continue
       }
       const upper=-.162+.314*k*cos(cycle-.11)
@@ -957,6 +983,7 @@ export class Visitors {
     const middle=fast?17:low?34:quality==='high'?78:53
     this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const weather=this.m.env
+    this.nearest=Infinity
     contacts.material.opacity=.41-.08*weather.clouds.value-.12*weather.night.value
     for(let i=0;i<people.length;i++) {
       const a=people[i]
@@ -969,19 +996,23 @@ export class Visitors {
       this.centre.center.set(at.x,1,at.z)
       if(!this.view.intersectsSphere(this.centre))continue
       let lod=d2<detail*detail?2:d2<middle*middle?1:0
-      const shade=a.shade>0&&a.shade<.214+.56*weather.rain.value
+      const pair=a.glance===1&&weather.rain.value>.5
+      const shade=pair||(a.shade>0&&a.shade<.214+.695*weather.rain.value)
+      const canopy=pair?this.twinCovers:this.covers
       while(lod>0&&!figures.fits(a.patterns[lod],(people.length-i)*290))lod--
-      if(!figures.fits(a.patterns[lod],shade?this.covers[lod].joint.length:0))continue
+      if(!figures.fits(a.patterns[lod],shade?canopy[lod].joint.length:0))continue
       if(a.ride)this.ride(a,t,lod)
       else this.walk(a,t,shade,lod)
       figures.append(a.patterns[lod],a.color,pose)
-      if(shade)figures.append(this.covers[lod],a.color,pose)
+      if(shade)figures.append(canopy[lod],a.color,pose)
       const h=this.paving.height(at.x,at.z,p.bridge)
+      if(d2<this.nearest){this.nearest=d2;this.mirrorFoot.height=h}
       const shadowLength=1.85-.85*weather.clouds.value-.34*weather.night.value
       this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength,.708)
     }
     figures.finish()
-    tyres.visible=tyres.count>0
+    this.reflectedWheels.count=tyres.count
+    this.reflectedWheels.visible=tyres.visible=tyres.count>0
     contacts.visible=contacts.count>0
     if(tyres.count)update(tyres.instanceMatrix,16*tyres.count)
     if(contacts.count)update(contacts.instanceMatrix,16*contacts.count)

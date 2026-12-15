@@ -37,8 +37,9 @@ function clipBelow(cam:T.PerspectiveCamera,y:number) {
 // stay fixed as the camera moves. Only their small ripples travel. The
 // noise texture contains four independent, repeatable channels.
 const wetShader=/* glsl */`
-uniform sampler2D wetScene,wetNoise;
-uniform mat4 wetProjection;
+uniform sampler2D wetScene,wetNoise,wetPeople;
+uniform float hasPeople;
+uniform mat4 wetProjection,peopleProjection;
 uniform float wetStrength;
 vec3 rainFilm(vec3 base,vec3 point,vec3 normalWorld,float clockTime){
   if(wetStrength<.001||cameraPosition.y<.3||point.y<.025||point.y>.33||normalWorld.y<.78)
@@ -63,6 +64,14 @@ vec3 rainFilm(vec3 base,vec3 point,vec3 normalWorld,float clockTime){
   float fresnel=.068+.58*pow(1.-angle,3.);
   float rough=2.44-1.97*pool+min(.94,d*.009);
   vec3 reflected=textureLod(wetScene,coord,rough).rgb;
+  // The clear texels are transparent black. Filtering the resulting
+  // coverage produces premultiplied colours at the umbrella rims.
+  if(hasPeople>.5&&d<59.){
+    vec4 local=peopleProjection*vec4(point,1.);
+    vec2 actorUV=.5+.5*local.xy/max(.001,local.w)+(coord-uv);
+    vec4 actor=textureLod(wetPeople,clamp(actorUV,.001,.999),max(0.,rough-.93));
+    reflected+=(actor.rgb-reflected*actor.a)*(1.-smoothstep(32.,59.,d));
+  }
   float strength=wetStrength*smoothstep(.003,.057,edge)*
     (1.-smoothstep(48.,102.,d))*smoothstep(.78,.97,normalWorld.y);
   float weight=strength*fresnel*mix(.29,1.,pool);
@@ -70,20 +79,28 @@ vec3 rainFilm(vec3 base,vec3 point,vec3 normalWorld,float clockTime){
 }
 `
 
-/** One bounded, lazy texture for wet ground only. Keep the lake's lower
- * optical plane and existing quality budget independent of this pass. */
+/** Bounded, lazy textures only for wet ground. Keep the lake's lower
+ * optical plane and existing quality budget independent of these passes. */
 export class WetPaving {
   private readonly cam=new T.PerspectiveCamera()
   private readonly matrix=new T.Matrix4()
   private readonly strength={value:0}
   private readonly sceneTexture={value:null as T.Texture|null}
   private target?:T.WebGLRenderTarget
+  private readonly movingCam=new T.PerspectiveCamera()
+  private readonly movingMatrix=new T.Matrix4()
+  private readonly moving={value:null as T.Texture|null}
+  private readonly hasMoving={value:0}
+  private readonly clear=new T.Color()
+  private movers?:T.WebGLRenderTarget
+  movingPasses=0
   private last=-1
   private dirty=true
   passes=0
   constructor(private readonly noise:T.Texture){this.cam.layers.enable(2)}
   attach(shader:T.WebGLProgramParametersWithUniforms) {
     Object.assign(shader.uniforms,{
+      wetPeople:this.moving,hasPeople:this.hasMoving,peopleProjection:{value:this.movingMatrix},
       wetScene:this.sceneTexture,wetNoise:{value:this.noise},
       wetProjection:{value:this.matrix},wetStrength:this.strength
     })
@@ -95,6 +112,50 @@ export class WetPaving {
   }
   changed(){this.dirty=true}
   get allocated(){return !!this.target}
+  get movingSize(){return this.hasMoving.value&&this.movers?[this.movers.width,this.movers.height]:null}
+  // A narrow overlay keeps students, umbrellas and wheels in step with
+  // their reflections without invalidating the whole campus on each frame.
+  drawPeople(renderer:T.WebGLRenderer,eye:T.PerspectiveCamera,actors?:{scene:T.Scene;height:number}){
+    const base=this.target
+    this.moving.value=null
+    this.hasMoving.value=0
+    if(!actors||!base||!this.strength.value){
+      if(this.movers&&(!base||!actors)){
+        this.movers.dispose()
+        this.movers=undefined
+      }
+      return
+    }
+    const w=Math.round(base.width*.68),h=Math.round(base.height*.68)
+    this.movers??=new T.WebGLRenderTarget(w,h,{
+      generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:true
+    })
+    this.movers.setSize(w,h)
+    // The nearest shoes or tyres supply the local plane. There are no
+    // submerged objects in this layer, so keep feet below the static clip.
+    mirrorCamera(this.movingCam,eye,actors.height)
+    // Screen coordinates mirrored left-to-right, with the same overscan.
+    // Use this frame's camera even while the broad background is cached.
+    this.movingMatrix.copy(this.movingCam.projectionMatrix)
+    this.movingMatrix.elements[0]*=-1
+    this.movingMatrix.multiply(eye.matrixWorldInverse)
+    const saved=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate
+    renderer.getClearColor(this.clear)
+    const alpha=renderer.getClearAlpha()
+    renderer.shadowMap.needsUpdate=false
+    try{
+      renderer.setRenderTarget(this.movers)
+      renderer.setClearColor(0x000000,0)
+      renderer.render(actors.scene,this.movingCam)
+    }finally{
+      renderer.setRenderTarget(saved)
+      renderer.setClearColor(this.clear,alpha)
+      renderer.shadowMap.needsUpdate=shadow
+    }
+    this.moving.value=this.movers.texture
+    this.hasMoving.value=1
+    this.movingPasses++
+  }
   get size(){return this.strength.value&&this.target?[this.target.width,this.target.height]:null}
   update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,
          quality:Quality,rain:boolean,moved:boolean,fast:boolean){

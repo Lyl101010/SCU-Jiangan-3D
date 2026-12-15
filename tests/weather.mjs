@@ -38,8 +38,33 @@ try{
       assert.ok(after.wetPasses>before.wetPasses&&after.wetReflection,shot+' wet surface')
       const max=after.quality==='high'?544:352
       assert.equal(Math.max(...after.wetReflection),max)
+      if(['bridgeWalk','bridgeCycle','plazaWalk'].includes(shot)){
+        assert.equal(Math.max(...after.wetMotion),Math.round(max*.68))
+        await ready(after.frames,weather)
+        const next=await read()
+        assert.ok(next.wetMovingPasses>after.wetMovingPasses)
+        assert.equal(next.wetPasses,after.wetPasses,'static scenery should remain cached')
+        await page.click('#settings')
+        await page.click('#visitors')
+        const hidden=await read()
+        await ready(hidden.frames,weather)
+        const empty=await read()
+        assert.equal(empty.visitors,false)
+        assert.equal(empty.wetMotion,null)
+        assert.equal(empty.wetMovingPasses,hidden.wetMovingPasses)
+        assert.ok(empty.wetReflection)
+        await page.click('#visitors')
+        await page.click('#settings')
+        await ready((await read()).frames,weather)
+        const shown=await read()
+        assert.deepEqual(shown.wetMotion,after.wetMotion)
+        assert.ok(shown.wetMovingPasses>empty.wetMovingPasses)
+        console.log('PASS rain actors',next.wetMovingPasses,empty.wetMovingPasses,shown.wetMovingPasses,
+          'textures',next.textures,empty.textures,shown.textures)
+      }
     }else{
       assert.equal(after.wetReflection,null)
+      assert.equal(after.wetMotion,null)
       if(weather!=='rain'||after.quality==='low')assert.equal(after.wetAllocated,false)
     }
     assert.ok(after.draws>0&&after.triangles>1000)
@@ -53,6 +78,6 @@ try{
     assert.notEqual(digest,prior,'no change to the scene at '+weather)
     prior=digest
     assert.deepEqual(errors,[])
-    console.log('PASS',shot,weather,png.length,after.frames,after.triangles,after.textures,after.wetReflection,after.wetPasses)
+    console.log('PASS',shot,weather,png.length,after.frames,after.triangles,after.textures,after.wetReflection,after.wetPasses,after.wetMotion)
   }
 }finally{await browser.close()}
