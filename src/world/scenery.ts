@@ -6,7 +6,7 @@ import { lakeTrees } from './libraryLandscape'
 import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { terrain } from './terrain'
-import { neighborhood, type Adjacent } from './neighbor'
+import { neighborhood, Skyline, type Adjacent } from './neighbor'
 import { plantBase,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
@@ -116,6 +116,7 @@ export class Scenery {
   private outside=true
   private motion!:Motion
   private distant?:DistantBuildings
+  private skyline?:Skyline
   private target?:MotionTarget
   private refinement?:Refinement
   private startup?:Startup
@@ -150,6 +151,8 @@ export class Scenery {
     const [earth,ground,canopy,plants,cells,crowns]=await Promise.all([
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
+    const surroundings=loadData<Adjacent>('context.json')
+    void surroundings.catch(()=>{}) // handled after the foreground is ready
     const quayside=quayLamps(this.data)
     const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),quayside)
     this.motion=new Motion(m,this.env.sun.value)
@@ -279,8 +282,10 @@ export class Scenery {
     this.setQuality(this.quality)
     this.setWeather(this.weather)
     // Context is independent of the foreground and never blocks first paint.
-    void loadData<Adjacent>('context.json').then(json=>{
-      const neighbors=neighborhood(json,m)
+    void surroundings.then(json=>{
+      const skyline=this.software?new Skyline():undefined
+      const neighbors=neighborhood(json,m,skyline)
+      if(skyline){stage.add(skyline.mesh);this.skyline=skyline}
       neighbors.userData.stationary=true
       if(this.fast)neighbors.visible=false
       stage.add(neighbors)
@@ -433,7 +438,11 @@ export class Scenery {
     this.detail(t)
     this.grove.tick(cam,this.quality,false,()=>this.changed())
   }
-  private get stagedStart(){return this.software&&this.quality!=='high'}
+  // Near the shore a mirror or close planting can cover half the frame.
+  // Those views should have their correct foliage and reflection at entry.
+  private get stagedStart(){
+    return this.software&&this.quality!=='high'&&this.camera.position.y>=48&&this.camera.fov>=32
+  }
   /** On a software driver, rendering while each of the neighbouring tiles
    * arrives can block input for multiple seconds. Batch the initial wave,
    * with a short ceiling so a slow connection never blocks the first view. */
@@ -527,6 +536,7 @@ export class Scenery {
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
     if(this.fast)this.distant?.select(camera,this.cameraFrustum,h)
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
+    this.skyline?.tick(this.cameraFrustum,this.fast,this.mat)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     this.env.clock.value=this.clock
     this.lastPose.copy(camera.matrixWorld)
