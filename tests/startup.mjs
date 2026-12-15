@@ -5,11 +5,45 @@ import {open,entry} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 const [tag='boot',mode='desktop',quality='medium',trial='timing',root='dist',extra='']=process.argv.slice(2)
+if(trial==='probe')assert.ok(!process.env.CAMPUS_URL,'Only measure individual GL calls in an offline bundle')
 const mobile=mode==='mobile'
 const viewport=mobile?{width:390,height:844,mobile}:{width:1280,height:800}
 const {page,browser,errors}=await open({...viewport,root})
 page.setDefaultTimeout(100000)
 try{
+  if(trial==='probe')await page.addInitScript(()=>{
+    // Separate diagnostics from timing. GPU work from earlier commands may
+    // turn up at a later synchronous query or an implicit driver flush.
+    const probe=window.glCost={totals:{},long:[]}
+    const api=WebGL2RenderingContext.prototype
+    let start=0,last=0,n=0
+    const next=()=>{
+      n++
+      start=performance.now()
+      requestAnimationFrame(next)
+    }
+    requestAnimationFrame(next)
+    for(const key of ['getProgramInfoLog','getShaderInfoLog','getProgramParameter','getParameter','getActiveUniform',
+      'getUniformLocation','getAttribLocation','getExtension','createProgram','compileShader','linkProgram',
+      'useProgram','bufferData','texImage2D','texStorage2D','texSubImage2D','generateMipmap','drawArrays',
+      'drawElements','drawElementsInstanced','drawArraysInstanced','bindFramebuffer','fenceSync',
+      'flush','clientWaitSync','blitFramebuffer','renderbufferStorageMultisample']){
+      const original=api[key]
+      api[key]=function(...args){
+        const t=performance.now()
+        const value=original.apply(this,args)
+        const cost=performance.now()-t
+        const row=probe.totals[key]??=[0,0,0]
+        row[0]++
+        row[1]+=cost
+        row[2]=Math.max(row[2],cost)
+        if(cost>=10)probe.long.push([n,Math.round(start),Math.round(t),key,Math.round(cost),last])
+        if(key==='linkProgram')last++
+        if(key==='getExtension'&&args[0]==='KHR_parallel_shader_compile')probe.parallel=!!value
+        return value
+      }
+    }
+  })
   await page.addInitScript(()=>{
     const stamp=()=>Math.round(performance.now())
     const marks=window.boot={stages:[],frames:[],gaps:[],hidden:0,firstDone:0,settled:0}
@@ -74,7 +108,7 @@ try{
   const info=await page.evaluate(()=>{
     const mark=k=>Math.round(performance.getEntriesByName('campus-'+k)[0].startTime)
     const m=window.__metrics()
-    return {...window.boot,submitted:mark('submitted'),ready:mark('ready'),early:window.early?.ms,
+    return {...window.boot,probe:window.glCost,submitted:mark('submitted'),ready:mark('ready'),early:window.early?.ms,
       threads:navigator.hardwareConcurrency,software:m.software,stable:[m.draws,m.triangles,m.width,m.height]}
   })
   assert.deepEqual(errors,[])
