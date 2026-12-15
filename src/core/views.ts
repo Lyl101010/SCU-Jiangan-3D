@@ -274,6 +274,7 @@ export const portraits:Record<string,View>={
   gym:{eye:[324,55,-220],aim:[414,11,-97],fov:67},
   east:{eye:[138,47,-421],aim:[196,26,-515],fov:55},
   shuiming:{eye:[-52.2,4.45,12.78],aim:[-22.45,10.3,-9.54],fov:64},
+  libraryNorth:{eye:views.libraryNorth.eye,aim:[-173.62,1.176,28.29],fov:21.2},
   library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},

@@ -8,6 +8,7 @@ import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
+import { autumnColour } from './foliage'
 import { lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
 import { crownScale, specimenSeed, type Plant } from './planting'
 
@@ -100,6 +101,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
 }
 
 const vs=`
+${autumnColour}
 #include <fog_pars_vertex>
 varying vec2 vImage;
 varying vec3 vLight;
@@ -124,11 +126,13 @@ void main(){
     float direct=smoothstep(-.59,.87,dot(norm,toSun));
     float cap=clamp(position.y,0.,1.);
     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
+    vec4 autumnLeaf=fallPalette(origin.xz,treeKind);
+    vec3 leaf=mix(color,autumnLeaf.rgb*color.g,autumnLeaf.a);
     if(treeKind==6.){
       // Skylight also reaches the open lower tiers.
       fill=mix(vec3(.62,.72,.82),vec3(1.61,1.34,1.11),direct);
-      vLight=color*mix(fill,vec3(.807),clouds)*(.61+cap*cap*.84);
-    }else vLight=color*mix(fill,vec3(.744),clouds)*(.36+cap*cap*.92);
+      vLight=leaf*mix(fill,vec3(.807),clouds)*(.61+cap*cap*.84);
+    }else vLight=leaf*mix(fill,vec3(.744),clouds)*(.36+cap*cap*.92);
   #else
     float direct=max(0.,dot(normalize(mat3(instanceMatrix)*normal),toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);

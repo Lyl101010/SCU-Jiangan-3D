@@ -12,6 +12,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   const small=innerWidth<=640&&navigator.hardwareConcurrency<=4
   world.setQuality(['low','medium','high'].includes(quality)?quality:small?'low':'medium')
   world.setWeather(['sunny','overcast','rain','dusk','night'].includes(weather)?weather:'sunny')
+  world.setSeason(q.get('season')==='autumn'?'autumn':'summer')
   await world.init(progress)
   const nav=new Navigator(world)
   const shot=q.get('shot')||''

@@ -63,6 +63,10 @@ export class Interface {
       if(weather.includes(selected))scene.setWeather(selected)
       this.panels();this.draw()
     })
+    all('[data-season]').forEach(b=>b.onclick=()=>{
+      scene.setSeason(b.dataset.season==='autumn'?'autumn':'summer')
+      this.panels();this.draw()
+    })
     all('[data-quality]').forEach(b=>b.onclick=()=>{
       scene.setQuality(b.dataset.quality as Quality)
       this.draw()
@@ -205,9 +209,12 @@ export class Interface {
       setLabel('pause',nav.paused?'继续巡游':'暂停巡游')
     }
     const [text,glyph,color]=weatherText[scene.weather]
+    const autumn=scene.season==='autumn'
     get('skyName').textContent=text
+    get('seasonLeaf').hidden=!autumn
     get('skyIcon').replaceChildren(icon(glyph));get('skyIcon').style.color=color
-    get('weather').setAttribute('aria-label','切换天气，当前'+text)
+    setLabel('weather','切换天气与季节，当前'+(autumn?'秋色':'夏绿')+'，'+text)
+    all('[data-season]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.season===scene.season)))
     all('[data-sky]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sky===scene.weather)))
     all('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===scene.quality)))
     get('qualityNote').textContent=levels[scene.quality]

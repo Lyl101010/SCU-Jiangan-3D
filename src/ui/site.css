@@ -94,11 +94,18 @@ p{line-height:1.73}
 .utilities button+button:before,.vButtons button+button:before{position:absolute;background:var(--line);content:"";width:1px;height:20px;left:0}
 #settings[aria-expanded=true]{background:#f5e6e6;color:var(--scarlet)}
 #weatherPanel,#settingsPanel{top:calc(100% + 11px);right:0}
-#weatherPanel{padding:13px 8px 8px;width:178px;max-height:calc(100dvh - var(--top) - 73px);overflow:auto}
+#weatherPanel{padding:13px 8px 8px;width:192px;touch-action:pan-y;max-height:calc(100dvh - var(--top) - 73px);overflow:auto}
 #weatherPanel .listTitle{padding:0 8px 6px}
-#weatherPanel button,.menuAction,.toggle{display:flex;gap:11px;padding:10px 11px;justify-content:flex-start;width:100%;border-radius:10px;position:relative}
-#weatherPanel button[aria-pressed=true]{color:var(--scarlet);background:#f9eef0}
-#weatherPanel button[aria-pressed=true]:after{content:"";border:solid currentColor;border-width:0 1.8px 1.8px 0;width:5px;height:10px;transform:rotate(45deg);position:absolute;right:17px;top:12px}
+#weatherPanel [data-sky],.menuAction,.toggle{display:flex;gap:11px;padding:10px 11px;justify-content:flex-start;width:100%;border-radius:10px;position:relative}
+#weatherPanel [data-sky][aria-pressed=true]{color:var(--scarlet);background:#f9eef0}
+#weatherPanel [data-sky][aria-pressed=true]:after{content:"";border:solid currentColor;border-width:0 1.8px 1.8px 0;width:5px;height:10px;transform:rotate(45deg);position:absolute;right:17px;top:12px}
+#weatherPanel #seasonLabel{display:block;border-top:1px solid var(--line);margin-top:7px;padding-top:11px}
+#weatherPanel .levels button{height:37px;gap:5px}
+#weatherPanel .levels svg{width:16px;height:16px}
+[data-season=summer] svg{color:#487e4a}
+[data-season=autumn] svg,#seasonLeaf{color:#bd5928}
+#seasonLeaf{display:grid;place-items:center;margin-left:-4px}
+#seasonLeaf svg{width:15px;height:15px}
 #weatherPanel [data-sky=sunny] svg{color:#e39710}
 [data-sky=dusk] svg{color:#bc572f}
 [data-sky=night] svg{color:#575099}
@@ -290,7 +297,7 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
   :root{--air:9px}
   #brand{gap:8px}
   #modes button{padding:0 14px}
-  #skyName{display:none}
+  #skyName,#seasonLeaf{display:none}
   .weatherKey{width:42px}
   #tourPanel{width:279px}
 }

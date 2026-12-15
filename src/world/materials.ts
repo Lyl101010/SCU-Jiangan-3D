@@ -15,6 +15,7 @@ import type { Surface } from '../model/api'
 
 export interface Conditions {
   sun:{value:T.Vector3}
+  autumn:{value:number}
   twilight:{value:number}
   night: {value:number}
   clouds: {value:number}
@@ -22,7 +23,7 @@ export interface Conditions {
   clock: {value:number}
 }
 export function conditions():Conditions {
-  return {sun:{value:daylight.clone()},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
+  return {sun:{value:daylight.clone()},autumn:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {
   const c=document.createElement('canvas')

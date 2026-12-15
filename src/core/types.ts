@@ -34,4 +34,5 @@ export interface Campus {
   paint:[number,number,number,number,number][]
 }
 export type Quality = 'low'|'medium'|'high'
+export type Season = 'summer'|'autumn'
 export type Weather = 'sunny'|'overcast'|'rain'|'dusk'|'night'

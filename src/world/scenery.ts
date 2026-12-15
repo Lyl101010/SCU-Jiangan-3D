@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Building, Campus, Polygon, Quality, Weather, Vec, Point } from '../core/types'
+import type { Building, Campus, Polygon, Quality, Season, Weather, Vec, Point } from '../core/types'
 import { loadMap, loadData } from '../core/assets'
 import { arenaTrees } from './arenaLight'
 import { officeTrees } from './mingyuanLight'
@@ -117,11 +117,13 @@ export class Scenery {
   private populated=!matchMedia('(prefers-reduced-motion: reduce)').matches
   quality:Quality='medium'
   weather:Weather='sunny'
+  season:Season='summer'
   resolution=1
   private restRatio=1
   private resizePending=false
   frames=0
   private presentedWeather:Weather|null=null
+  private presentedSeason:Season|null=null
   private lastDraws=0
   private lastTriangles=0
   constructor(readonly canvas:HTMLCanvasElement, readonly data:Campus) {
@@ -306,6 +308,13 @@ export class Scenery {
   set showVisitors(value:boolean) {
     this.populated=value
     this.visitors.root.visible=value
+    this.changed()
+  }
+  setSeason(season:Season){
+    if(this.season===season)return
+    this.season=season
+    this.env.autumn.value=Number(season==='autumn')
+    this.water?.discard()
     this.changed()
   }
   setWeather(weather:Weather){
@@ -521,6 +530,7 @@ export class Scenery {
   // Read counters at presentation. A new, unfinished pass may already
   // have reset renderer.info by the time a browser probe reads stats().
   private completeFrame(){
+    this.presentedSeason=this.season
     this.presentedWeather=this.weather
     this.lastDraws=this.renderer.info.render.calls
     this.lastTriangles=this.renderer.info.render.triangles
@@ -530,7 +540,7 @@ export class Scenery {
   stats(){
     const info=this.renderer.info
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
-      presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
+      season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
       nearTrees:this.grove.count,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,

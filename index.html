@@ -50,20 +50,25 @@
       </article>
     </div>
     <div id="topRight">
-      <button class="floating weatherKey" id="weather" title="切换天气与昼夜" aria-haspopup="true" aria-expanded="false">
-        <span id="skyIcon"><i data-icon="Sun"></i></span><span id="skyName">晴天</span><i data-icon="ChevronDown"></i>
+      <button class="floating weatherKey" id="weather" title="切换天气与季节" aria-haspopup="true" aria-expanded="false">
+        <span id="skyIcon"><i data-icon="Sun"></i></span><span id="skyName">晴天</span><span id="seasonLeaf" hidden><i data-icon="Leaf"></i></span><i data-icon="ChevronDown"></i>
       </button>
       <div class="floating utilities">
         <button id="settings" title="显示设置" aria-label="显示设置" aria-haspopup="true" aria-expanded="false"><i data-icon="SlidersHorizontal"></i></button>
         <button id="fullscreen" title="进入全屏" aria-label="进入全屏"><i data-icon="Maximize"></i></button>
       </div>
-      <section class="floating panel" id="weatherPanel" aria-label="选择天气" hidden>
+      <section class="floating panel" id="weatherPanel" aria-label="选择天气与季节" hidden>
         <span class="listTitle">天气与昼夜</span>
         <button data-sky="sunny"><i data-icon="Sun"></i>晴天</button>
         <button data-sky="overcast"><i data-icon="Cloud"></i>阴天</button>
         <button data-sky="rain"><i data-icon="CloudRain"></i>雨天</button>
         <button data-sky="dusk"><i data-icon="Sunset"></i>黄昏</button>
         <button data-sky="night"><i data-icon="MoonStar"></i>夜间</button>
+        <span id="seasonLabel" class="listTitle">季节</span>
+        <div class="levels" role="group" aria-labelledby="seasonLabel">
+          <button data-season="summer"><i data-icon="Leaf"></i>夏绿</button>
+          <button data-season="autumn"><i data-icon="Leaf"></i>秋色</button>
+        </div>
       </section>
       <section class="floating panel" id="settingsPanel" aria-label="显示设置" hidden>
         <h2>显示设置</h2>
@@ -141,6 +146,7 @@
       <section><i data-icon="Layers"></i><div><h3>鸟瞰</h3><p>拖动画面旋转，右键拖动平移，滚轮缩放。触屏用单指旋转、双指平移或捏合。点击右下方的取景框查看全校。</p></div></section>
       <section><i data-icon="Search"></i><div><h3>找地点</h3><p>点击楼体或标签查看详情。按 / 搜索楼名、别名或道路，再按回车前往。也可以展开左下角的地图选点。</p></div></section>
       <section><i data-icon="Footprints"></i><div><h3>步行</h3><p>用 W A S D 或方向键行走，按住 Shift 快走。拖动转向，单击画面锁定鼠标，按 Esc 释放，按 E 查询正前方。手机用左下角摇杆移动，右手拖动画面转向。</p></div></section>
+      <section><i data-icon="Leaf"></i><div><h3>天气与季节</h3><p>点右上角的天气图标切换昼夜、雨晴和树木的夏绿或秋色。地点链接会带上所选天气和季节。树色按照片估算。</p></div></section>
       <section><i data-icon="Route"></i><div><h3>巡游</h3><p>自动经过 <span id="stationCount"></span> 个站点。按空格暂停或继续，也可以切换站点，或拖动画面自行浏览。</p></div></section>
     </div>
   </dialog>

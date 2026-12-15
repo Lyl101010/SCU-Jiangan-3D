@@ -8,6 +8,7 @@ import { Batch } from '../model/batch'
 import { frame } from '../model/api'
 import { gateFrame } from '../model/axial'
 import { loadMap } from '../core/assets'
+import { autumnColour } from './foliage'
 import { clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { shoreHeight } from '../model/shore'
 
@@ -32,6 +33,7 @@ export function specimenSeed(x:number,z:number){
 }
 export function plantBase(x:number,z:number){return shoreHeight(x,z)??hill(x,z)}
 const plantVs=`
+${autumnColour}
 attribute vec4 stem;
 attribute vec2 profile;
 attribute vec3 pigment;
@@ -39,6 +41,7 @@ varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
 varying vec2 raised;
+varying vec4 autumnLeaf;
 uniform float clock, night, rain, clouds, twilight;
 uniform vec3 sun;
 uniform vec4 region;
@@ -64,6 +67,7 @@ void main(){
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
   raised=stem.w>=8.?vec2(h,stem.w-8.):vec2(0.);
+  autumnLeaf=fallPalette(stem.xy,stem.w>=8.?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   float span=mix(h,w,high);
@@ -85,6 +89,7 @@ varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
 varying vec2 raised;
+varying vec4 autumnLeaf;
 uniform sampler2D leafMap, crownMap, lakeMap;
 uniform float lakeReady;
 #include <fog_pars_fragment>
@@ -115,6 +120,10 @@ void main(){
    c=vec4(bark*light,1.);
  }
  if(c.a<.32) discard;
+ if(autumnLeaf.a>0.&&!trunk){
+   float leaf=smoothstep(.0,.017,c.g-c.r);
+   c.rgb=mix(c.rgb,autumnLeaf.rgb*c.g,autumnLeaf.a*leaf);
+ }
  gl_FragColor=vec4(c.rgb*shade,1.);
  #ifdef MOVING
    vec3 a=gl_FragColor.rgb*.61;
