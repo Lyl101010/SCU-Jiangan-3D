@@ -1,5 +1,5 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
-import { shopWindow,shopSpill } from './marketLight'
+import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
@@ -133,7 +133,11 @@ void main(){
     #ifdef OFFICE_PAVING
       rgb*=1.+.29*direct;
     #endif
-    rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
+    #ifdef SHOP_PAVING
+      rgb+=night*sh.b*vec3(.75,.422,.195)*(.191+tint);
+    #else
+      rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
+    #endif
   }
   #ifdef ENTRY_PAVING
     rgb*=texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb;
@@ -269,8 +273,8 @@ export class Motion {
       const entry=(name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
-        vertexShader:vertex,vertexColors:true,side:original.side,
+        defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?contactLight+shader.replace('// GROUND_CONTACT','rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,

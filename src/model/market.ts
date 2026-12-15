@@ -234,8 +234,12 @@ function shops(m:Model,e:Edge,detail:boolean){
   const mid=w/2,unit=w/n, north=section===4, code=section*100+index
   const tone=north?(index<17?ink:green):section===3?marine:section===2?tea:0x7e4534
   // Shop glazing is set back from the edge of the second-storey gallery.
-  box(mid,1.65,.046,w-.21,3.08,.13,north?0x344b4e:0x3d5962,'darkGlass')
-  box(mid,5.92,.037,w-.19,2.95,.11,0x4d6a78,'darkGlass')
+  for(let j=0;j<n;j++){
+    const x=(j+.5)*unit
+    // Align the glazing, upper windows and doors about the same bay.
+    box(x,1.65,.046,unit-.16,3.08,.13,north?0x344b4e:0x3d5962,'darkGlass')
+    box(x,5.92,.037,unit-.16,2.95,.11,0x4d6a78,'darkGlass')
+  }
   box(mid,3.48,.151,w-.17,.71,.291,tone)
   box(mid,7.27,.127,w-.24,.58,.244,north?ink:marine)
   const studio=section===3||section===2&&index>=11
@@ -244,6 +248,14 @@ function shops(m:Model,e:Edge,detail:boolean){
       (j+index)%2?0xe4ac49:0x58aeaf)
   }else if(code!==210){
     box(mid,4.50,z-.062,w+.007,.753,.128,north?0xe7d8c8:tile,'plaster')
+  }
+  // The four narrow stripes wrap around the two street-facing bays.
+  // No store logo or original sign panel is reproduced.
+  if(north&&index>=19&&index<=22){
+    box(mid,4.457,z+.023,w+.012,.779,.105,white,'plaster')
+    box(mid,4.74,z+.081,w+.012,.096,.046,0xcb6c40)
+    box(mid,4.456,z+.082,w+.012,.376,.046,0x13675d)
+    box(mid,4.176,z+.081,w+.012,.103,.046,0xbb3b39)
   }
   if(!detail)return
   const name=grid[code]

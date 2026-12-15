@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { shopWindow,shopSpill } from './marketLight'
+import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
@@ -339,10 +339,21 @@ function surfaceMap(fabric:Fabric):T.Texture {
       const w=n/12,h=n/24
       for(let i=0;i<24;i++)for(let j=0;j<=12;j++){
         const v=Math.floor(rng()*18)-9
-        const [r,g,b]=rng()<.74?[187,104,84]:[229,195,149]
+        const [r,g,b]=rng()<.74?[177,111,96]:[223,193,154]
         ctx.fillStyle='rgb('+(r+v)+','+(g+v)+','+(b+v)+')'
-        ctx.fillRect((j-(i%2)*.5)*w,i*h,w-1,h-1)
+        const x=(j-(i%2)*.5)*w,y=i*h
+        ctx.fillRect(x,y,w-1.02,h-1.03)
+        ctx.fillStyle='rgba(250,231,224,.16)'
+        ctx.fillRect(x+.1,y+.2,w-1.4,.81)
+        ctx.fillStyle='rgba(40,28,14,.19)'
+        ctx.fillRect(x+.3,y+h-1.85,w-1.4,.95)
       }
+      const image=ctx.getImageData(0,0,n,n)
+      for(let i=0;i<image.data.length;i+=4){
+        const grain=(rng()+rng()-1)*28
+        for(let j=0;j<3;j++)image.data[i+j]+=grain
+      }
+      ctx.putImageData(image,0,0)
     })
     tex.rotation=-.605
     return tex
@@ -641,6 +652,7 @@ export class Materials {
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
+      if(shop)shader.vertexShader=shopVertex(shader.vertexShader)
       if(readingGlass){
         shader.uniforms.libraryPlanting={value:this.libraryPlanting}
         shader.vertexShader='varying vec2 lakePane;\n'+shader.vertexShader.replace(
@@ -720,7 +732,7 @@ export class Materials {
     const cache='floor-'+kind+offset
     const existing=this.items.get(cache)
     if(existing)return existing
-    const youth=kind==='youthPaving'
+    const youth=kind==='youthPaving',market=kind==='marketPaving'
     const arena=kind==='arenaPaving',knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
     const grass=kind==='grass',court=kind==='residencePaving',square=kind==='officePaving'
     const m=new T.MeshStandardMaterial({
@@ -735,7 +747,7 @@ export class Materials {
     if(knowledge)m.userData.physicalArea='knowledge-entry'
     if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
-    m.customProgramCacheKey=()=>youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    m.customProgramCacheKey=()=>market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       s.uniforms.groundMap={value:this.groundMap}
@@ -776,7 +788,7 @@ export class Materials {
         ${square?'if(night>.001)outgoingLight+=night*officeLights(vCampusPos)*(.035+diffuseColor.rgb);':''}
         ${court?'if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);':''}
         // Light falls on the walk. Lawns along the abutments catch only a muted spill.
-        outgoingLight+=night*sh.b*vec3(1.49,.745,.274)*${grass?'(.019+diffuseColor.rgb*.18)':'(.143+diffuseColor.rgb)'};
+        outgoingLight+=night*sh.b*vec3(1.49,.745,.274)*${grass?'(.019+diffuseColor.rgb*.18)':market?'(.089+diffuseColor.rgb*.496)':'(.143+diffuseColor.rgb)'};
         ${grass?'':`
           float ripple=texture2D(noiseMap,uvWorld*.08+clock*.017).r;
           float glint=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);

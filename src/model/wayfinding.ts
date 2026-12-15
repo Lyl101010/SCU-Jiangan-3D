@@ -120,7 +120,7 @@ function build(m: Model, { at, yaw, names, compass }: Pole) {
     const l = side > 0 ? 0 : 1, r = 1 - l
     const row = (compass?.[l] ?? '←') + names[l] + gap + names[r] + (compass?.[r] ?? '→')
     m.sign(row, p(span, y, side * .046), row.length * step, .208,
-      yaw + (side < 0 ? Math.PI : 0), ivory, font)
+      yaw + (side < 0 ? Math.PI : 0), ivory, font, 0, .356)
   }
 }
 
