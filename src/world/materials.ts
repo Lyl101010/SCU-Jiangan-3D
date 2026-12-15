@@ -431,6 +431,7 @@ export class Materials {
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
     const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
+    const classroom=owner==='w604436540'&&(key==='paving'||key==='stone')
     const teaching=owner==='w604436540'&&['glass','lit','darkGlass'].includes(key)
     const office=owner==='w604461376'
     const forecourt=office&&['paving','stone','metal'].includes(key)
@@ -443,7 +444,7 @@ export class Materials {
     const market=key==='marketPaving'
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
-    const variant=quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const variant=classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -454,7 +455,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key as Fabric):null
     })
-    if(quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
@@ -471,13 +472,13 @@ export class Materials {
         `}
         #include <opaque_fragment>`)
     }
-    if(quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
+    if(classroom||quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
-      shader.fragmentShader=(quay?this.quayLight:deck?deckIllumination:forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination:forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain);':''}
         if(night>.001){
-          vec3 spill=${quay?'quayLights':deck?'bridgeLights':forecourt?'officeLights':'doorSpill'}(vCampusPos);
+          vec3 spill=${classroom?'teachingLights':quay?'quayLights':deck?'bridgeLights':forecourt?'officeLights':'doorSpill'}(vCampusPos);
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);
         }
         #include <opaque_fragment>`)

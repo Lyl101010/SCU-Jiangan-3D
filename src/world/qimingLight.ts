@@ -13,6 +13,7 @@ vec3 teachingPoint(vec3 pos){
 export const teachingSpill=/* glsl */`
 vec3 teachingLights(vec3 world){
   vec3 a=teachingPoint(world);
+  if(a.z< -3.66||a.z>15.||a.x< -.5||a.x>34.||a.y>5.)return vec3(0.);
   vec2 p=a.xz;
   float bay=clamp(floor((p.x-7.394)/3.4888),0.,5.);
   float u=p.x-9.139-bay*3.4888;
@@ -21,7 +22,8 @@ vec3 teachingLights(vec3 world){
   float span=1.-smoothstep(10.4,14.81,abs(p.x-17.86));
   float front=1.-smoothstep(2.,9.,p.y);
   float approach=1.-smoothstep(3.,14.,distance(p,vec2(16.11,-2.3)));
-  return vec3(1.02,.714,.346)*(span*front*(.157+light)+.182*approach);
+  float spill=span*front*(.136+light)+.153*approach;
+  return vec3(.442,.327,.183)*spill*(1.-smoothstep(3.7,4.64,a.y));
 }
 `
 export const teachingGlass=/* glsl */`

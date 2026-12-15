@@ -164,6 +164,10 @@ export function checkQiming(data:Campus,ground:Ground){
       pass(u,2,u,-2.19)
       pass(u,-2.19,u,2)
       assert.equal(ground.at(...q(u,-2.91)),null)
+      for(const v of [.121,.043,-.041,-.159]){
+        const sill=physical(u,v)
+        assert.ok(sill!==undefined&&sill>.05,'gap between plaza and stair')
+      }
       for(let j=0;j<=70;j++){
         const v=-.159-j*.032
         const height=ground.at(...q(u,v))

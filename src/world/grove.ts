@@ -173,7 +173,7 @@ export class Grove {
       const [forms,texture]=await Promise.all([loadData<TreeShape[]>('boughs.json'),loadMap('sprays.webp',true)])
       texture.anisotropy=2
       if(this.data){
-        this.shrubs=quayLeaves(this.data,texture,this.mat.env)
+        this.shrubs=quayLeaves(this.data,texture,this.mat)
         this.root.add(this.shrubs,marsh(this.data,texture,this.mat.env))
       }
       const material=(leaf:boolean)=>new T.ShaderMaterial({

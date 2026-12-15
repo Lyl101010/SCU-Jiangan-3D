@@ -51,6 +51,9 @@ export function qimingArcade(s:Site,detail:boolean){
   box(start,slotL,3.87,4.12,.315,.381,0x919390,'metal')
   box(start,slotL,.04,3.96,wall-.21,wall,0x3c5660,'glass')
   box(left,right,.01,landing,wall-.24,rear,0xbcb7aa,'paving')
+  // The polygon of the plaza starts at v=0.12. Cover the intervening
+  // strip with a narrow stone sill up to the first tread.
+  box(left,right,-.012,.069,front-.028,.166,0xb2a594,'paving')
   for(let i=0;i<3;i++){
     const v=front-i*width, y=.2+i*.12
     box(left,right,.01,y,v-width,v,0xb2aeaa,'paving')
