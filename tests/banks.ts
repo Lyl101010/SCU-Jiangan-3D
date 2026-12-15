@@ -7,6 +7,7 @@ import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
 import {checkTerrace} from './terrace'
 import {views} from '../src/core/views'
+import {inUpper} from '../src/model/libraryUpper'
 import {inStair} from '../src/model/libraryTerrace'
 import {bankPlants} from '../src/model/bankPlants'
 import {BankLeaves} from '../src/world/bankLeaves'
@@ -40,7 +41,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
   const slopes=strips.map(strip=>new T.Mesh(bankMesh(strip).bake(),mat))
   let cells=0,walk=0,steep=0,wet=0,landed=0,cut=0,turf=0,cap=0,max=0,belowGrade=0
-  let higher=0
+  let higher=0,upper=0
   for(const [i,mesh] of slopes.entries()){
     const {position,normal}=mesh.geometry.attributes
     const indices=mesh.geometry.index!.array
@@ -60,6 +61,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
       assert.ok(level!==undefined&&level+.011>=y,'missing bank triangle '+i+'/'+j)
       cells++
       if(level-y>.011){
+        if(inUpper(x,z)){upper++;continue}
         assert.ok(inStair(x,z),'unexpected bank overlap at '+[x,z])
         higher++;continue
       }
@@ -104,11 +106,12 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
       registered.add(ix)
     }
   }
-  console.log('Bank triangles',cells,'walk',walk,'steep',steep,'clip',cut,turf,'overlap',higher,
+  console.log('Bank triangles',cells,'walk',walk,'steep',steep,'clip',cut,turf,'overlap',higher,upper,
     'water and land joints',wet,cap,'trees',landed,belowGrade,'delta',max.toFixed(5))
   checkTerrace(data,ground,slopes.find((_,i)=>strips[i].profile.seed===1)!)
   assert.equal(cells,8880)
   assert.equal(higher,39) // only soil under the library steps
+  assert.equal(upper,26) // raised terrace under the lakeside trees
   assert.ok(wet===356&&cap===356&&steep>3200&&walk>4700&&cut>2800)
   // Nine of the twelve island-side trees stand on a bank triangle.
   // Two of the nine are on its lower (negative) side.

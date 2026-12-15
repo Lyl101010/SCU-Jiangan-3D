@@ -10,5 +10,12 @@
   "hedge": [-25.12,-16.18,-127.54,0.76],
   "benches": [-11.72,-29.18],
   "rows": [52,59],
+  "upper": {
+    "west": -25.57, "east": -13.89,
+    "wall": -122.39, "deck": 1.67,
+    "sideWidth": 1.917, "sideRun": 0.32, "sideCount": 7,
+    "second": -119.23, "centralWidth": 5.12, "run": 0.345, "count": 4,
+    "slope": -115.79, "toe": -109.4
+  },
   "note": "Design estimates in the library frame, in metres. The two sides are named from the opposite bank looking at the library. Not an as-built or measured stair."
 }

@@ -5,6 +5,8 @@ import type {Campus,Point} from '../src/core/types'
 import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {benches,front,hedge,inStair,last,left,libraryStair,right,stairs,terraceFrame} from '../src/model/libraryTerrace'
+import {views} from '../src/core/views'
+import {sideFlights,centreFlight,upperSection as upper,libraryUpper} from '../src/model/libraryUpper'
 import {vergeRoot,vergeSprays} from '../src/model/terraceTree'
 import {shoreHeight} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
@@ -76,5 +78,54 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
   assert.equal(ground.at(...q((hedge[0]+hedge[1])/2,hedge[2])),null)
   for(const u of [left+.16,right-.16])
     for(const step of stairs.slice(0,5))assert.equal(ground.at(...q(u,step.v+.15)),null)
+  const {start,wall,mid,slope,landing,lawn,toe,west,east,second,grassEnd}=upper
+  for(const detail of [false,true]){
+    const m=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+    libraryUpper(m,detail)
+    const parts=m.build('shore-library')
+    parts.updateMatrixWorld(true)
+    let delta=0,count=0
+    const sample=(u:number,v:number,y:number)=>{
+      ray.set(new T.Vector3(...p(u,4.8,v)),down)
+      const hit=ray.intersectObjects(parts.children,false)[0]
+      const collision=ground.at(...q(u,v))
+      assert.ok(hit&&collision!==null,'missing upper surface '+[u,v,y])
+      const soilY=ray.intersectObject(soil,false)[0]?.point.y??0
+      assert.ok(Math.abs(hit.point.y-y)<.0161,'upper stone or grass '+[u,v,y,hit.point.y])
+      delta=Math.max(delta,Math.abs(Math.max(hit.point.y,soilY)-collision))
+      count++
+    }
+    for(const {a,b,at,n,depth,top} of [...sideFlights,centreFlight]){
+      for(let i=0;i<n;i++)for(let k=0;k<9;k++)for(const t of [.072,.5,.924])
+        sample(a+.41+(b-a-.82)*k/8,at+depth*(i+t),top-(n-i-1)*.18)
+    }
+    for(let i=0;i<=24;i++){
+      const u=west+.45+i*(east-west-.9)/24
+      sample(u,wall+1,upper.deck)
+      sample(u,(landing+slope)/2,lawn)
+      for(let j=0;j<20;j++){
+        const t=(j+.25)/20
+        sample(u,slope+t*(toe-slope),lawn+t*(grassEnd-lawn))
+      }
+    }
+    console.log('Upper terrace',detail?'near':'far',count,'rays, foot delta',delta.toFixed(3))
+    assert.ok(delta<.094)
+    release(parts)
+  }
+  const centre=q(mid,wall+1.7),path=q(mid,-105)
+  for(const {a,b} of sideFlights){
+    const u=(a+b)*.5
+    const low=q(u,start-.74),turn=q(u,wall+1.7)
+    move(low,turn);move(turn,centre);move(centre,turn);move(turn,low)
+    assert.equal(ground.at(...q(u,second+.35)),null,'planter')
+  }
+  move(centre,path);move(path,centre)
+  assert.equal(ground.at(...q(mid,wall)),null,'retaining wall')
+  assert.equal(ground.at(...q(east,slope)),null,'side edge')
+  for(const k of ['libraryStepBank','libraryStepView','libraryStepUp','libraryHalfway',
+    'libraryRetaining','libraryLookout','libraryRearSlope','libraryDeck']){
+    const [x,y,z]=views[k].eye,foot=ground.at(x,z)
+    assert.ok(foot!==null&&Math.abs(y-foot-1.64)<.003,'camera landing '+k)
+  }
   mat.dispose()
 }

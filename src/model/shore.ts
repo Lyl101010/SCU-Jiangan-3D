@@ -1,3 +1,4 @@
+import {libraryUpper,upperWalk} from './libraryUpper'
 import {terraceTree} from './terraceTree'
 import {libraryStair,stairWalk} from './libraryTerrace'
 import { bankStrip, type BankStrip } from './bankSurface'
@@ -296,8 +297,13 @@ function fittings(site: View) {
     if(site.m){
       libraryStair(site.m,site.detail)
       terraceTree(site.m,site.detail)
+      libraryUpper(site.m,site.detail)
+    }else{
+      const add=(q:Quad)=>index(site.sites,q)
+      const block=(o:Polygon)=>site.sites.obstacles.push(o)
+      stairWalk(add,block)
+      upperWalk(add,block)
     }
-    else stairWalk(q=>index(site.sites,q),o=>site.sites.obstacles.push(o))
   }
   if (site.zone === 'quay') {
     const ring=site.sites.data.areas.find(a=>a.id==='r9454822')!.plan[0]
