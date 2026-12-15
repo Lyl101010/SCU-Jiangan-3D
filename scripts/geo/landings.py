@@ -268,7 +268,7 @@ def main():
     if any(p.read_bytes() != raw for p, raw in zip(files, inputs)):
         raise SystemExit('Inputs changed during review. Please run the checks again.')
     if args.json:
-        print(json.dumps(dict(sources=fingerprints, rows=rows, lake=inspection['lake']),
+        print(json.dumps(dict(sources=fingerprints, rows=rows, lake=inspection['lake'], north=inspection['north']),
                          ensure_ascii=False, allow_nan=False))
     else:
         print('检查指纹', fingerprints)
@@ -276,6 +276,11 @@ def main():
         for sample in inspection['lake']:
             print('明远湖', pair(sample['start']), f"12 米内枝叶遮挡 {sample['blocked']}/63，"
                   f"中心 {sample['central']}/9。")
+        if north:=inspection['north']:
+            print(f"图书馆对岸机位高 {north['height']:.2f} 米，70 米内枝叶遮挡 {north['blocked']}/{north['total']}。")
+    north=inspection['north']
+    if args.strict and north and (north['blocked'] or not 1.5<north['height']<1.85):
+        raise SystemExit('Recheck telephoto camera height and willow sightline.')
     if args.strict and any(r['shift'] > .001 or r['len'] <= .5 or r['access'] is None
                            or r['forward'] < 3.95 or r['walked'] < 3.95 or r['side'] > .10 for r in rows):
         raise SystemExit('Landing, initial direction or walkability needs review.')

@@ -53,17 +53,31 @@ def controls(c):
     return np.array([project(c,p)-mark for p,mark in study['controls'].values()])
 
 
-def pose():
+def first_estimate():
     def loss(c):
         d,y=shore(c)
         return np.r_[controls(c).ravel(),(d-study['shore'][0])*4,
                      (y-study['shore'][1])*1.8,(c[1]-2.3)*4]
-    # Of several similar fits, keep the position over the dry shelf
-    # about 1.62 m above the modelled grass. The water surface is lower.
+    # First fit. A willow in the foreground obstructs the view.
     start=[-148,2.,-375,11.94,1.16,0.]
     bounds=([-275,.01,-517,6,.61,-.12],[-80,14,-262,18,1.49,.14])
     return least_squares(loss,start,x_scale=[25,1,35,1,.013,.004],bounds=bounds,
                          loss='soft_l1',f_scale=6).x
+
+
+def pose():
+    c=first_estimate()
+    limits=study['clearance']
+    # Keep the line of sight clear of the two willow crowns. Constrain
+    # distance along the beam and displacement in the cross direction.
+    def adjusted(t):
+        d,y=shore(t)
+        across=(t[[0,2]]-c[[0,2]])@np.array([-.923,.384])
+        return np.r_[controls(t).ravel(),(d-limits['toWater'])*62,
+                     (across-limits['lateral'])*62,(y-study['shore'][1])*1.8,
+                     (t[1]-limits['elevation'])*74]
+    return least_squares(adjusted,c,x_scale=[25,1,35,1,.013,.004],
+                         loss='soft_l1',f_scale=6,max_nfev=55).x
 
 
 if __name__=='__main__':

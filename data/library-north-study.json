@@ -3,6 +3,7 @@
   "size": [1653,1102],
   "view": "libraryNorth",
   "shore": [10.6,621],
+  "clearance": {"toWater":6.6,"lateral":-4.6,"elevation":1.88},
   "note": "Screen estimates on a reduced 8267 x 5511 photograph. Each control has local u,y,v in estimated metres, then x,y in pixels. The slit, sill and distant corner are uncertain. The shore distances constrain a feasible viewpoint, not an observed camera position.",
   "controls": {
     "fin": [[-5.04,37,-29.22],[1001,29]],

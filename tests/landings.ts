@@ -306,6 +306,24 @@ async function lakeStudy(rows:Landing[]){
   })
 }
 
+// The telephoto camera on the opposite bank can be above dry
+// ground yet look through willow branches. Sample the rays separately
+// from the wider view of the lake and count only foreground obstacles.
+async function northStudy(row:Landing){
+  const {eye,aim}=views.libraryNorth
+  const start:Point=[eye[0],eye[2]],look:Point=[aim[0],aim[2]]
+  const foot=ground.at(...start)
+  if(foot===null)throw Error('Unsafe bank at libraryNorth')
+  const len=dist(start,look),dx=(look[0]-start[0])/len,dz=(look[1]-start[1])/len
+  const angles=[-.12,-.078,-.039,0,.039,.078,.12]
+  const rows=[-.052,-.003,.031,.067,.089].map((s,i)=>({
+    ...row,id:'north'+i,start,look,len,dx,dz,pitch:Math.atan(s),y:eye[1]-eyeLevel
+  }))
+  const limits=Object.fromEntries(rows.map(r=>[r.id,angles.map(()=>['',70])]))
+  const samples=Object.values(await treesInView(rows,limits,angles)).flat()
+  return {height:eye[1]-foot,total:samples.length,blocked:samples.filter(Boolean).length}
+}
+
 async function inspect(){
   const rows=places.map(measure)
   // Use the actual indexed ground shapes, including the gallery stair walls,
@@ -331,6 +349,7 @@ async function inspect(){
   const rays=options.rays?visibility(rows):{}
   const foliage=options.foliage?await treesInView(rows,rays):{}
   const lake=options.foliage?await lakeStudy(rows):[]
-  return {rows,walls:[...walls],bridgeExits,rays,foliage,lake}
+  const north=options.foliage?await northStudy(rows[0]):null
+  return {rows,walls:[...walls],bridgeExits,rays,foliage,lake,north}
 }
 process.stdout.write(JSON.stringify(options.routes?replay(options.routes):await inspect()))
