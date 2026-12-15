@@ -112,12 +112,13 @@ export function checkGarden(ground:Ground){
   const group=new T.Group()
   const foliage=new BridgeShrubs(group,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
   const close=new T.Vector3(...views.bridgePhoto.eye)
-  const far=new T.Vector3(...views.shore.eye)
+  const far=new T.Vector3(...views.gate.eye)
   foliage.update(far,true)
   assert.equal(group.children.length,0)
   foliage.update(close,true)
   const hedge=group.children[0] as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
   assert.equal(hedge.geometry.instanceCount,total)
+  assert.equal(group.children.length,2,'the high island shrubs remain visible from the east abutment')
   let freed=0
   hedge.geometry.addEventListener('dispose',()=>freed++)
   hedge.material.addEventListener('dispose',()=>freed++)
@@ -132,7 +133,7 @@ export function checkGarden(ground:Ground){
   const midView=new T.Vector3(...views.bridgeMedian.eye)
   foliage.update(midView,true)
   const meshes=group.children as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>[]
-  assert.equal(meshes.reduce((n,m)=>n+m.geometry.instanceCount,0),10716)
+  assert.equal(meshes.reduce((n,m)=>n+m.geometry.instanceCount,0),12138)
   for(const mesh of meshes)mesh.geometry.addEventListener('dispose',()=>freed++)
   foliage.update(new T.Vector3(521,1.7,-315),false)
   assert.equal(group.children.length,0)

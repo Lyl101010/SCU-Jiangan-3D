@@ -35,7 +35,7 @@ export function checkBridge(data:Campus){
       sprouts++
     })
   }
-  assert.ok(edge<3.11&&reach<.75&&sprouts===10716)
+  assert.ok(edge<3.11&&reach<.75&&sprouts===12138)
   console.log('Long bridge planting',sprouts,'edge',edge.toFixed(2),'end',reach.toFixed(2))
   let rays=0
   for(const detail of [false,true]){

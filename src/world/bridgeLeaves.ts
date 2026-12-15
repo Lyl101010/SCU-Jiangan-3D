@@ -26,8 +26,9 @@ void main(){
   float sway=sin(dot(base.xz,vec2(.827,.352))+clock*1.63);
   p.xz+=vec2(1.,.23)*sway*uv.y*(.006+.022*rain);
   uvLeaf=(vec2(pose.w,1.)+.017+.966*uv)/vec2(4.,2.);
-  float d=distance(base,cameraPosition)*clamp(1.37-centre.w*1.13,.68,1.);
-  remain=(1.-smoothstep(58.,104.,d))*smoothstep(.22,.51,d);
+  float d=distance(base,cameraPosition)*clamp(1.41-centre.w*1.38,.485,1.);
+  if(centre.w>.575)d*=.85;
+  remain=(1.-smoothstep(78.,104.,d))*smoothstep(.22,.51,d);
   float sun=texture2D(shadeMap,base.xz/vec2(3072.,-2048.)+.5).g;
   // Baked shade includes the hedge itself. Retain light on its top.
   float diffuse=.355+.261*sun-.126*rain;
@@ -113,8 +114,8 @@ export class BridgeShrubs{
   private local=new T.Vector3()
   private zones=[
     area('知识广场 · 桥头花池',105,[]),
-    area('长桥 · 岛上高篱',154,[2]),
-    area('长桥 · 西段低篱',154,[0,1])
+    area('长桥 · 岛上高篱',252,[2]),
+    area('长桥 · 西段低篱',206,[0,1])
   ]
   constructor(private root:T.Group,private atlas:T.Texture,private mat:Materials){}
   update(eye:T.Vector3,enabled:boolean){

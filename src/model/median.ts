@@ -24,7 +24,7 @@ function planting({mid,span,tall}:typeof medians[number]){
     const z=side*(.98+.205*rand())
     const rx=(tall?1.45:1.127)+rand()*.253
     const rz=1.236+rand()*.203
-    const h=tall?3.49+rand()*.93+.24*Math.cos(x*1.38):.862+rand()*.508
+    const h=tall?3.57+rand()*.99+.28*Math.cos(x*.52):.862+rand()*.508
     list.push({x,z,rx,rz,top:h,seed:rand()*6.28,tone:Math.floor(rand()*swatches.length)})
   }
   return list
@@ -50,17 +50,23 @@ export function medianCore(m:Model,basis:ReturnType<typeof frame>,detail:boolean
     const levels=detail&&tall?[0,.16,.45,.714,.914,1]:[0,.43,.845,1]
     for(const crown of patch){
       const tone=swatches[crown.tone]
-      const point=(t:number,k:number)=>basis.p(...surface(crown,t,k/n*Math.PI*2+crown.seed))
+      const point=(t:number,k:number)=>{
+        const [x,y,z]=surface(crown,t,k/n*Math.PI*2+crown.seed)
+        // Keep the opaque core behind the moving leaf tips. The tapered
+        // shoulder retains its silhouette beyond the detail range.
+        const fraction=tall?.872:.91
+        return basis.p(crown.x+(x-crown.x)*fraction,y-.04*t,crown.z+(z-crown.z)*fraction)
+      }
       for(let j=1;j<levels.length;j++){
         const low=levels[j-1],high=levels[j]
         for(let k=0;k<n;k++){
           const a=point(low,k),b=point(high,k),c=point(high,k+1),d=point(low,k+1)
-          m.quad(a,b,c,d,j===1?0x385021:tone,'foliage')
+          m.quad(a,b,c,d,j===1?0x30451e:tall&&high<1?0x4c6c33:tone,'foliage')
         }
       }
       const cap=Array.from({length:n},(_,k)=>point(1,k))
       const polygon=cap.map(([x,,z]):[number,number]=>[x,z])
-      m.prism([polygon],crown.top-.04,.04,tone,'foliage')
+      m.prism([polygon],crown.top-.08,.04,tone,'foliage')
     }
   }
 }
@@ -69,15 +75,15 @@ export function medianShoots(i:number,emit:Shoot){
   const tall=medians[i].tall
   const rand=seeded(3570519+i)
   for(const c of medianCrowns[i]){
-    const n=tall?342:114
+    const n=tall?421:114
     for(let j=0;j<n;j++){
       const cap=rand()<.187
       const t=cap?.793+rand()*.207:.058+.895*rand()
       const angle=j*2.399963+rand()*.46
       const [x,y,z]=surface(c,t,angle)
       const bright=t*.51+.79
-      const pow=bright*(.71+rand()*.655)
-      const width=tall?.579+.242*rand():.388+.26*rand()
+      const pow=bright*(.56+rand()*.813)
+      const width=tall?.603+.234*rand():.388+.26*rand()
       const tilt=cap?.79+rand()*.74:.032+rand()*.62
       emit(x,y,z,width,angle-Math.PI/2+(rand()-.5)*1.56,tilt,swatches[c.tone],pow,Math.floor(rand()*3))
     }
