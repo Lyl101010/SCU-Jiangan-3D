@@ -33,15 +33,15 @@ export function fanPalm(m:Model,base:Vec,h:number,seed:number,detail:boolean){
     const color=i<2?0x84703b:tint[Math.min(5,Math.floor(4*t+2*rand()))]
     if(!detail&&i%3===0)continue
     const root:Vec=[x,high-.62+t*.615,z]
-    const base:Vec=[x+len*co*s,root[1]+len*si,z+len*co*c]
-    m.beam(root,base,.046,.042,i<5?0x5b5030:0x6d812f,'foliage')
+    const hinge:Vec=[x+len*co*s,root[1]+len*si,z+len*co*c]
+    m.beam(root,hinge,.046,.042,i<5?0x5b5030:0x6d812f,'foliage')
     const blade=(u:number,f:number):Vec=>{
       const a=1.143*u
       const side=radius*f*Math.sin(a),out=radius*f*Math.cos(a)
       const spread=co*out+.263*f*f
       const curl=(.67+.48*(1-t))*f**3
       const lift=si*out+side*turn-curl
-      return [base[0]+s*spread+c*side,base[1]+lift,base[2]+c*spread-s*side]
+      return [hinge[0]+s*spread+c*side,hinge[1]+lift,hinge[2]+c*spread-s*side]
     }
     for(let j=0;j<segments;j++){
       const a=2*j/segments-1,b=2*(j+1)/segments-1

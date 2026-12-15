@@ -21,6 +21,32 @@ export const centreFlight:Flight={a:mid-half,b:mid+half,at:second,n:count,depth:
 export const tallPalm=p(-12.06,.629,-122.44)
 export const upperBeds=[[west,mid-half],[mid+half,east]]
 const grassEnd=.007
+const pathA=mid-upper.pathWidth/2,pathB=mid+upper.pathWidth/2
+const going=(toe-slope)/upper.pathCount,drop=(lawn-grassEnd)/upper.pathCount
+
+// Curve both shoulders down into the retained grassy bank. Use the same
+// diagonal for the rendered patches and for the collision surface.
+export function shoulder(side:number,t:number,w:number){
+  const u=mid+side*(upper.pathWidth/2+w*(east-west-upper.pathWidth)/2)
+  const bend=1-.92*w**1.66*(1-Math.exp(-7*t))
+  return p(u,grassEnd+(lawn-grassEnd)*(1-t)*bend,slope+t*(toe-slope))
+}
+function shoulders(patch:(a:Quad)=>void,close?:(a:Quad)=>void){
+  for(const side of [-1,1])for(let i=0;i<14;i++){
+    const a=i/14,b=(i+1)/14
+    const xy=(t:number,w:number)=>shoulder(side,t,w)
+    for(let j=0;j<6;j++){
+      const l=j/6,r=(j+1)/6
+      const q:Quad=[xy(a,l),xy(b,l),xy(b,r),xy(a,r)]
+      if(side<0)q.reverse()
+      patch(q)
+    }
+    if(close){
+      const f=xy(a,1),g=xy(b,1)
+      close([f,g,[g[0],-.08,g[2]],[f[0],-.08,f[2]]])
+    }
+  }
+}
 export const upperSection={start,mid,landing,lawn,grassEnd,...upper}
 
 export function inUpper(x:number,z:number){
@@ -36,7 +62,9 @@ export function upperWalk(register:(points:Quad)=>void,obstacle:(poly:Polygon)=>
     obstacle([[q(a,v),q(b,v),q(b,w),q(a,w)]])
   floor(west,east,wall,second,deck)
   floor(west,east,landing,slope,lawn)
-  floor(west,east,slope,toe,lawn,grassEnd)
+  shoulders(register)
+  floor(pathA,pathB,slope,slope+going*.5,lawn)
+  floor(pathA,pathB,slope+going*.5,toe,lawn,grassEnd+.5*drop)
   for(const {a,b,at,n,depth,top} of [...sideFlights,centreFlight]){
     const high=at+depth*n
     // Interpolate through the tread centres, tapering into the landing.
@@ -46,7 +74,7 @@ export function upperWalk(register:(points:Quad)=>void,obstacle:(poly:Polygon)=>
   for(const [a,b] of upperBeds)border(a,b,second,landing)
   border(west+sideWidth,east-sideWidth,wall-.016,wall+.034)
   border(-12.21,-11.91,-122.59,-122.29)
-  for(const x of [west,east])border(x-.019,x+.019,wall,toe-1.52)
+  for(const x of [west,east])border(x-.019,x+.019,wall,slope+1.89)
 }
 
 export function libraryUpper(m:Model,detail:boolean){
@@ -106,9 +134,23 @@ export function libraryUpper(m:Model,detail:boolean){
   m.beam(p(pole,7.19,z),p(pole+.314,7.21,z-.252),.056,.059,0xd4cec1,'metal')
   m.box(p(pole+.36,7.197,z-.289),[.397,.118,.183],0xdee0d7,terraceYaw+.69,'metal')
   m.box(p(pole+.36,7.128,z-.289),[.359,.031,.156],0xffedd0,terraceYaw+.69,'lit')
-  // Close the sides of the lawn down into the bank. The existing
-  // walking path and its paving begin beyond this slope.
-  m.quad(p(west,lawn,slope),p(west,grassEnd,toe),p(east,grassEnd,toe),p(east,lawn,slope),0x8ba455,'grass')
-  for(const u of [west,east])
-    m.quad(p(u,lawn,slope),p(u,grassEnd,toe),p(u,-.08,toe),p(u,-.08,slope),0x7b694f,'stone')
+  // Conjectural central connection to the loop. With equal horizontal
+  // runs and a common vertical drop, each side meets the grass at its
+  // uphill end and the front risers hide the soil beneath.
+  shoulders(q=>m.quad(...q,0x8fac5a,'grass'),q=>m.quad(...q,0x72614e))
+  for(let i=0;i<upper.pathCount;i++){
+    const low=slope+(i+1)*going,high=lawn-i*drop
+    slab(pathA,pathB,low-going,low,-.064,high,i%2?0x907b69:0x9b8872)
+    slab(pathA,pathB,low-.025,low+.012,high-.059,high-.001,0xbba990)
+    if(detail){
+      for(let u=pathA+(i%2?.596:1.171);u<pathB-.06;u+=1.171){
+        slab(u,u+.012,low-going,low-.03,high-.012,high+.003,0x635448)
+        slab(u,u+.012,low-.019,low+.008,high-drop,high-.044,0x67594d)
+      }
+      for(const edge of [pathA,pathB]){
+        const a=edge===pathA?edge:edge-.104
+        slab(a,a+.104,low-going,low,high-.037,high+.03,0x806e60)
+      }
+    }
+  }
 }

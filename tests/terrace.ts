@@ -6,7 +6,7 @@ import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {benches,front,hedge,inStair,last,left,libraryStair,right,stairs,terraceFrame} from '../src/model/libraryTerrace'
 import {views} from '../src/core/views'
-import {sideFlights,centreFlight,upperSection as upper,libraryUpper,tallPalm} from '../src/model/libraryUpper'
+import {sideFlights,centreFlight,upperSection as upper,shoulder,libraryUpper,tallPalm} from '../src/model/libraryUpper'
 import {vergeRoot,vergeSprays} from '../src/model/terraceTree'
 import {shoreHeight} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
@@ -105,10 +105,15 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
       const u=west+.45+i*(east-west-.9)/24
       sample(u,wall+1,upper.deck)
       sample(u,(landing+slope)/2,lawn)
-      for(let j=0;j<20;j++){
-        const t=(j+.25)/20
-        sample(u,slope+t*(toe-slope),lawn+t*(grassEnd-lawn))
+      for(let j=0;j<upper.pathCount;j++)for(const t of [.08,.5,.92]){
+        const u2=mid+(i/24-.5)*(upper.pathWidth-.3)
+        sample(u2,slope+(j+t)*(toe-slope)/upper.pathCount,lawn+j*(grassEnd-lawn)/upper.pathCount)
       }
+    }
+    for(const side of [-1,1])for(let i=1;i<14;i++)for(let j=1;j<=5;j++){
+      const [x,y,z]=shoulder(side,i/14,j/6)
+      const [u,v]=terraceFrame.local([x,z])
+      sample(u,v,y)
     }
     console.log('Upper terrace',detail?'near':'far',count,'rays, foot delta',delta.toFixed(3))
     assert.ok(delta<.094)
@@ -125,7 +130,7 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
   assert.equal(ground.at(...q(mid,wall)),null,'retaining wall')
   assert.equal(ground.at(...q(east,slope)),null,'side edge')
   for(const k of ['libraryStepBank','libraryStepView','libraryStepUp','libraryHalfway',
-    'libraryRetaining','libraryLookout','libraryRearSlope','libraryDeck']){
+    'libraryRetaining','libraryLookout','libraryRearSlope','libraryDeck','libraryShore','libraryBankRear']){
     const [x,y,z]=views[k].eye,foot=ground.at(x,z)
     assert.ok(foot!==null&&Math.abs(y-foot-1.64)<.003,'camera landing '+k)
   }

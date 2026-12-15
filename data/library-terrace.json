@@ -15,7 +15,9 @@
     "wall": -122.39, "deck": 1.67,
     "sideWidth": 1.917, "sideRun": 0.32, "sideCount": 7,
     "second": -119.23, "centralWidth": 5.12, "run": 0.345, "count": 4,
-    "slope": -115.79, "toe": -109.4
+    "slope": -115.79, "toe": -109.4,
+    "pathWidth": 3.48, "pathCount": 14,
+    "source": "SCU 40394 and 40421 for the front. The connecting flights, the footpath behind and the rear grade are conjectural links to the mapped loop."
   },
   "note": "Design estimates in the library frame, in metres. The two sides are named from the opposite bank looking at the library. Not an as-built or measured stair."
 }
