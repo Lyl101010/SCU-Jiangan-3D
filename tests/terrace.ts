@@ -5,6 +5,7 @@ import type {Campus,Point} from '../src/core/types'
 import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {benches,front,hedge,inStair,last,left,libraryStair,right,stairs,terraceFrame} from '../src/model/libraryTerrace'
+import {vergeRoot,vergeSprays} from '../src/model/terraceTree'
 import {shoreHeight} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -17,6 +18,11 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
   const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
   const {p,q}=terraceFrame
   assert.equal(stairs.length,9)
+  assert.ok(Math.abs(shoreHeight(vergeRoot[0],vergeRoot[2])!-vergeRoot[1])<.001)
+  assert.equal(ground.at(vergeRoot[0],vergeRoot[2]),null)
+  assert.equal(vergeSprays.length,164)
+  for(const [x,,z,h] of vergeSprays)
+    assert.ok(!inStair(x,z,.66*h),'branch across terrace')
   const {plants}=JSON.parse(readFileSync('public/data/tiles/-1_0.json','utf8'))
   for(const [x,z,h] of plants){
     const [u,v]=terraceFrame.local([x,z])

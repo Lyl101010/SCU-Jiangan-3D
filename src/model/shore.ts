@@ -1,3 +1,4 @@
+import {terraceTree} from './terraceTree'
 import {libraryStair,stairWalk} from './libraryTerrace'
 import { bankStrip, type BankStrip } from './bankSurface'
 import { lakeLevel } from '../core/elevation'
@@ -292,7 +293,10 @@ function curve(site: View) {
 function fittings(site: View) {
   if (site.zone === 'library') {
     steps(site)
-    if(site.m)libraryStair(site.m,site.detail)
+    if(site.m){
+      libraryStair(site.m,site.detail)
+      terraceTree(site.m,site.detail)
+    }
     else stairWalk(q=>index(site.sites,q),o=>site.sites.obstacles.push(o))
   }
   if (site.zone === 'quay') {

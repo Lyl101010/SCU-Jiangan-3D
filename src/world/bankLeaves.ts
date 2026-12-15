@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {shoreSlopes} from '../model/shore'
 import type {BankStrip} from '../model/bankSurface'
+import {vergeSprays} from '../model/terraceTree'
 import {bankPlants} from '../model/bankPlants'
 import type {Campus} from '../core/types'
 import type {Materials} from './materials'
@@ -30,9 +31,15 @@ void main(){
   // The horizontal baseline follows the actual inclined triangle.
   vec3 tangent=normalize(vec3(axis.x,bank,axis.y));
   float reed=step(1.5,shade.z)*(1.-step(2.5,shade.z));
+  float twig=step(3.5,shade.z);
+  float tuft=step(.5,shade.z)*(1.-step(1.5,shade.z));
   float side=position.x*h*(1.08+leaf*.21-.41*reed);
   vec3 p=base+side*tangent;
   p.y+=h*(bend-.086)-bend*.37*side*tangent.y;
+  // Some stems lean away from the dark centre of each clump. The
+  // two crossed planes share the same bend to avoid a detached tip.
+  vec2 lean=vec2(cos(inclination.z*2.),sin(inclination.z*2.));
+  p.xz+=lean*h*bend*(tuft*.325+reed*.094+twig*.17);
   float phase=dot(base.xz,vec2(.89,.323));
   float wave=sin(phase+clock*1.61)+.4*cos(phase*1.8+clock*2.41);
   p.xz+=vec2(1.,.37)*h*bend*wave*(.073+.076*rain)*(1.-leaf*.67);
@@ -54,10 +61,13 @@ void main(){
   grass=mix(grass,vec3(.538,.498,.175),plume);
   // Reeds and the strip at the waterline turn straw-coloured. Darker
   // clumps on both sides of the steps stay green in the autumn photo.
-  if(shade.z>.5){
-    vec3 straw=mix(vec3(.48,.286,.119),vec3(.894,.632,.328),shade.y);
+  if(shade.z>3.5){
+    vec3 green=mix(vec3(.116,.226,.062),vec3(.33,.46,.107),shade.y);
+    grass=mix(green,vec3(.636,.473,.119),autumn*shade.y*.67);
+  }else if(shade.z>.5){
+    vec3 straw=mix(vec3(.48,.286,.119),vec3(.823,.525,.229),shade.y);
     vec3 deep=mix(vec3(.054,.132,.061),vec3(.188,.291,.089),shade.y);
-    grass=shade.z<1.5?deep:mix(grass,straw*(.735+.265*reed),autumn);
+    grass=shade.z<1.5?deep*(.861+leaf*.49):mix(grass,straw*(.735+.265*reed),autumn);
   }else if(shade.x>2.5){
     grass=mix(grass,vec3(.547,.395,.18),autumn*.61);
   }
@@ -98,6 +108,7 @@ function patch(strip:BankStrip,material:T.ShaderMaterial){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   const spots=bankPlants(strip)
+  if(strip.profile.seed===1)spots.push(...vergeSprays)
   const n=g.instanceCount=spots.length
   const sizes=new Float32Array(4*n),axes=new Float32Array(3*n),color=new Float32Array(3*n)
   const box=new T.Box3(),p=new T.Vector3()

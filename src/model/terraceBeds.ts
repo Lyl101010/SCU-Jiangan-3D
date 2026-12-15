@@ -13,8 +13,8 @@ const clumps=[
   [229.16,1.28,1.29,8,1],
   [204.66,1.95,1.89,11,1],[201.11,2,2.44,12,1],
   [198.94,2.17,2.34,11,1],[196.33,2.97,2.15,12,1],
-  [188.05,6.71,1.9,9,2],[180.26,5.29,1.69,10,2],
-  [210.3,39.01,.46,6.2,3]
+  [188.18,6.71,1.79,9,2],[180.26,5.29,1.63,10,2],
+  [210.3,39.01,.389,6.2,3]
 ]
 
 /** Place each root in the same triangle as bankMesh and shoreHeight.
@@ -31,7 +31,7 @@ export function terraceBeds({profile,sections}:BankStrip,plants:BankPlant[]){
       const a=sections[i],b=sections[i+1]
       const u=(t-profile.rows[i][5])/(profile.rows[i+1][5]-profile.rows[i][5])
       const depth=rand()
-      const shore=kind===3?1.06+depth*1.46:1.28+depth*1.64
+      const shore=kind===3?1.06+depth*1.28:1.28+depth*1.64
       const j=Math.floor(shore),v=shore-j
       const l=a[j],r=b[j+1],m=u>v?b[j]:a[j+1]
       const interp=(axis:number)=>l[axis]*(1-Math.max(u,v))+r[axis]*Math.min(u,v)+m[axis]*Math.abs(u-v)
@@ -40,7 +40,7 @@ export function terraceBeds({profile,sections}:BankStrip,plants:BankPlant[]){
       const variation=.921+.082*Math.sin(t*1.97)+.066*Math.sin(t*3.7)
       const h=height*variation*taper*(.773+.427*rand())*(kind===3?1:.864+.187*depth)
       const hue=rand()
-      const cell=kind===2?(hue>.82?3:7):kind===3?(hue>.63?7:6):hue<.37?Math.floor(rand()*3):7
+      const cell=kind===2?(hue>.82?3:7):kind===3?(hue>.63?7:6):hue<.57?Math.floor(rand()*3):7
       if(!inStair(x,z,.13+h*.55))plants.push([x,y,z,h,rand()*Math.PI,0,0,cell,hue,kind])
     }
   }

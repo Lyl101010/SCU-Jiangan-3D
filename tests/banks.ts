@@ -164,7 +164,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     rootDelta=Math.max(rootDelta,Math.abs(level-y))
     tufts++
   }
-  assert.deepEqual(groups,[12338,329,227,483])
+  assert.deepEqual(groups,[12338,329,227,484])
   const grass=new BankLeaves(data,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
   const near=new T.Vector3(-182.6,1.79,136.5)
   const origin=new T.Vector3(521,1.75,-310)

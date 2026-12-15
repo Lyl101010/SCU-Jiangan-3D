@@ -160,7 +160,7 @@ export const views:Record<string,View>={
   libraryStepUp:{eye:[-213.271,.643,8.131],aim:[-180.602,9.2,36.775],fov:58},
   libraryStepView:{eye:[-216.501,1.689,15.537],aim:[-211.627,-.54,5.846],fov:65},
   libraryTerrace:{eye:[-229.138,.68,-9.981],aim:[-204.588,4.12,16.566],fov:58},
-  libraryHalfway:{eye:[-213.052,.643,8.142],aim:[-245.637,-2,-17.467],fov:64},
+  libraryHalfway:{eye:[-210.601,.643,5.771],aim:[-233.947,-3,-32.941],fov:64},
   libraryShore:{eye:[-191.869,1.715,23.451],aim:[-220.037,3.5,6.34],fov:62},
   libraryBack:{eye:[-262.696,47.35,6.812],aim:[-157.199,15.17,42.914],fov:47},
   libraryBackLeft:{eye:[-180.282,1.92,23.725],aim:[-150.862,21.45,25.815],fov:68},
