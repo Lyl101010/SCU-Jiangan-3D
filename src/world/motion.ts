@@ -8,7 +8,7 @@ import { turfColour } from './foliage'
 import { terraceLight } from './terraceLight'
 import { gateLight } from './westLight'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
-import { libraryGlazing,libraryBays } from './libraryLight'
+import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
 import * as T from 'three'
 import type { Materials } from './materials'
 
@@ -248,8 +248,8 @@ export class Motion {
         local==='yiming'?'uniform vec3 sunDirection;\n'+yimingLight+fragment.replace('// LANDMARK_SPILL',
         'rgb=yimingFinish(rgb,surfacePos,sunDirection,night,clouds,twilight);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
-        granite?spill+libraryCourseLines+fragment.replace('// LANDMARK_SPILL',
-          'rgb=entryStone(rgb,surfacePos,twilight,night);if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):
+        granite?spill+libraryCourseLines+rimLight+fragment.replace('// LANDMARK_SPILL',
+          'rgb=hallSun(entryStone(rgb,surfacePos,twilight,night),surfacePos,autumn,clouds,night);if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       // A separate value below 2.5 marks non-emissive spandrels.

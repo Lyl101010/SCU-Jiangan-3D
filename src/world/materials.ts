@@ -579,7 +579,7 @@ export class Materials {
       campusShader(shader,this.env)
       shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination:forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);':''}
+        ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,night);':''}
         if(night>.001){
           vec3 spill=${classroom?'teachingLights':quay?'quayLights':deck?'bridgeLights':forecourt?'officeLights':'doorSpill'}(vCampusPos);
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);

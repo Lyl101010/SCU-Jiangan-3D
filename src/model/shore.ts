@@ -1,3 +1,4 @@
+import {lakeHedges,hedgeWalk} from './libraryHedges'
 import {libraryUpper,upperWalk} from './libraryUpper'
 import {terraceTree} from './terraceTree'
 import {libraryStair,stairWalk} from './libraryTerrace'
@@ -298,11 +299,13 @@ function fittings(site: View) {
       libraryStair(site.m,site.detail)
       terraceTree(site.m,site.detail)
       libraryUpper(site.m,site.detail)
+      lakeHedges(site.m,site.detail,shoreHeight)
     }else{
       const add=(q:Quad)=>index(site.sites,q)
       const block=(o:Polygon)=>site.sites.obstacles.push(o)
       stairWalk(add,block)
       upperWalk(add,block)
+      hedgeWalk(block)
     }
   }
   if (site.zone === 'quay') {

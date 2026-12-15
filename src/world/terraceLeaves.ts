@@ -1,7 +1,9 @@
 import type * as T from 'three'
 import {seeded} from '../core/geometry'
 import {upperBeds,upperSection} from '../model/libraryUpper'
-import {hedge,terraceFrame} from '../model/libraryTerrace'
+import {shoreHeight} from '../model/shore'
+import {lowCrowns,lakeBeds,crownExtent,rootY} from '../model/libraryHedges'
+import {hedge,terraceFrame,terraceYaw} from '../model/libraryTerrace'
 import type {Materials} from './materials'
 import {hedgeMesh} from './quayLeaves'
 
@@ -56,6 +58,40 @@ export function terraceLeaves(atlas:T.Texture,m:Materials){
         spray(u,lawn+.364,edge-side*random()*.425,random()*1.96-.98,side*1.33,1.21)
         spray(u,lawn+.37+random()*.03,edge-side*random()*.5,random()-.5,side*.94,1.306)
       }
+    }
+  }
+  // Transform the two short rows and rounded shrubs back to the terrace
+  // frame, keeping the same material, atlas, draw call and disposal.
+  const branch=(x:number,y:number,z:number,yaw:number,tilt:number,light:number)=>{
+    const [u,v]=terraceFrame.local([x,z])
+    spray(u,y,v,yaw+terraceYaw,tilt,light)
+  }
+  for(const [x,z,r,h] of lowCrowns){
+    const y=rootY(shoreHeight,x,z)
+    for(let j=0;j<Math.ceil(188*r*h);j++){
+      const t=.055+.932*random(),a=j*2.39996+.22*random()
+      const d=r*crownExtent(t)+.083*(random()-.51)
+      const px=x+d*Math.cos(a),pz=z+d*Math.sin(a)
+      const edge=rootY(shoreHeight,px,pz)
+      const py=Math.max(edge+.08,y+t*h+(1-t)*Math.min(edge-y,0))
+      branch(px,py,pz,a-Math.PI/2+random()-.5,t*t*1.22+.37*random(),.18+.44*t)
+    }
+  }
+  for(const {x,from,to,width,top,lip} of lakeBeds){
+    const n=Math.ceil((to-from-.21)/.129)
+    for(let i=0;i<n;i++){
+      const z=from+.109+(i+.5)*(to-from-.218)/n
+      for(const sign of [-1,1]){
+        for(const h of [.21,.52,.837]){
+          const x0=x+sign*(width*.5-.09+.062*(random()-.5))
+          branch(x0,lip+h*(top-lip),z,1.59+random()-.5,-sign*.31,.39+.32*h)
+        }
+        for(const d of [.14,.351])
+          branch(x+sign*width*d,top+.048*(random()-.5),z,random()*3,1+random(),.81)
+      }
+    }
+    for(const z of [from+.092,to-.092])for(let j=0;j<45;j++){
+      branch(x+(random()-.5)*(width-.15),lip+.065+(top-lip-.119)*random(),z,random()-.5,.13,.47)
     }
   }
   return hedgeMesh({position,uv,color,indices},atlas,m,'图书馆 · 亲水台阶矮篱')

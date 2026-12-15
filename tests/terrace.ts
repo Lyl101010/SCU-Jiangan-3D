@@ -9,6 +9,7 @@ import {views} from '../src/core/views'
 import {sideFlights,centreFlight,upperSection as upper,shoulder,libraryUpper,tallPalm} from '../src/model/libraryUpper'
 import {shoulderBeds} from '../src/model/terraceBeds'
 import {vergeRoot,vergeSprays} from '../src/model/terraceTree'
+import {lowCrowns,lakeBeds,rootY,post} from '../src/model/libraryHedges'
 import {shoreHeight} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -142,6 +143,29 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
     'libraryGrove','libraryNeedles','libraryFans','libraryWalkTrees','libraryBank','libraryBroad','libraryBroadLow']){
     const [x,y,z]=views[k].eye,foot=ground.at(x,z)
     assert.ok(foot!==null&&Math.abs(y-foot-1.64)<.003,'camera landing '+k)
+  }
+  for(const [x,z,r] of lowCrowns){
+    const y=rootY(shoreHeight,x,z)
+    assert.equal(ground.at(x,z),null)
+    for(let j=0;j<16;j++){
+      const a=2*Math.PI*j/16
+      assert.ok(Math.abs(rootY(shoreHeight,x+r*Math.cos(a),z+r*Math.sin(a))-y)<.205)
+    }
+  }
+  for(const {x,from,to,width,lip} of lakeBeds){
+    for(let i=0;i<=20;i++){
+      const z=from+(to-from)*i/20
+      assert.equal(ground.at(x,z),null)
+      for(const sign of [-1,1]){
+        const height=rootY(shoreHeight,x+sign*width/2,z)
+        assert.ok(height>=0&&height<lip-.11)
+      }
+    }
+  }
+  assert.equal(ground.at(...post),null)
+  for(let j=0;j<=124;j++){
+    const z=33+j/4
+    assert.notEqual(ground.at(-207.73,z),null,'clear behind hedges')
   }
   mat.dispose()
 }

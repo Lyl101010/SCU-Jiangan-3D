@@ -141,6 +141,13 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   vec3 outside=mix(shade,air,sky)*(.77+.49*cloudlet.r);
   outside+=sunLobe*vec3(.234,.226,.202);
   outside=mix(outside,outside*vec3(.45,.78,1.08),blue*(1.-.52*cloud));
+  // A grazing view from the lake sees the pale autumn horizon in the
+  // west return. Face-on views from the arcade retain the blue tint.
+  float clearFall=autumn*(1.-smoothstep(.03,.62,cloud))*(1.-smoothstep(.05,.4,night));
+  float horizon=clearFall*smoothstep(.44,.91,view.z)*(1.-smoothstep(.19,.78,reflected.y));
+  float silver=horizon*(.11+.89*sky)*smoothstep(2.,12.,p.y);
+  vec3 skyTint=mix(vec3(1.69,1.36,1.18),vec3(1.24,.848,.68),blue);
+  outside=mix(outside,skyTint*(.773+.419*cloudlet.g),silver*.94);
   vec3 day=outside*(.69+.21*inward)+min(rgb,vec3(.68))*.193;
   day+=vec3(.052,.052,.045)*(.38+ceiling*.64+.97*tube+.31*fixture)*(1.-.47*beam-.25*fin);
   // Amber strips in the reading rooms leave the glazing above them cool.
@@ -283,7 +290,18 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
 /** Weathering and contact shade at the entrance. The granite joints
  * already exist in the model. Fade their contrast once they are much
  * smaller than a pixel so the tiny dark gaps do not flicker on approach. */
-export const libraryMasonry=/* glsl */`
+export const rimLight=/* glsl */`
+vec3 hallSun(vec3 rgb,vec3 p,float season,float cover,float dim){
+  vec2 q=entranceUV(p);
+  float light=season*(1.-smoothstep(.03,.62,cover))*(1.-smoothstep(.05,.4,dim));
+  float stone=smoothstep(.075,.336,rgb.r);
+  float low=1.-smoothstep(-61.,-25.,q.y);
+  float wing=1.-smoothstep(-38.,-26.,q.x);
+  float sky=smoothstep(4.,26.,p.y)*max(wing,low);
+  return rgb+stone*sky*light*(rgb*vec3(.71,.91,1.21)+vec3(.244,.222,.191));
+}
+`
+export const libraryMasonry='uniform float autumn;\n'+rimLight+/* glsl */`
 vec3 libraryStone(vec3 rgb,vec3 p,vec3 normalWorld,vec3 wallColor,float wetness,float twilight){
   vec2 q=entranceUV(p);
   float dist=length(p-cameraPosition);

@@ -169,9 +169,9 @@ void main(){
     // twice under a pale sky. Keep the brightest sky and glass highlights.
     float diffuse=dot(reflected,vec3(.235,.676,.089));
     float air=smoothstep(.067,.592,diffuse);
-    vec3 lakeLight=mix(vec3(.469,.448,.424),vec3(.728,.652,.60),air);
+    vec3 lakeLight=mix(vec3(.426,.43,.45),vec3(.498,.439,.396),air);
     float leaves=smoothstep(.051,.298,reflected.r-reflected.b);
-    lakeLight+=vec3(.185,.135,.046)*leaves;
+    lakeLight+=vec3(.212,.167,.052)*leaves*(1.-smoothstep(.47,.83,diffuse));
     reflected=mix(reflected,max(vec3(.006),reflected-vec3(.023,.020,.015))*lakeLight,calm);
     float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
     float fill=mix(.32,.115,openWater*(1.-night));

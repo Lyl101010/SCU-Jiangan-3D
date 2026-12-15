@@ -280,7 +280,7 @@ export class Grove {
     this.beds?.update(cam.position,true)
     if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
     if(this.leafAtlas){
-      const shore=Math.hypot(x+211,z-11)
+      const shore=Math.hypot(x+211,Math.max(11-z,0,z-55))
       if(shore<72&&!this.hedge){
         this.hedge=terraceLeaves(this.leafAtlas,this.mat)
         this.root.add(this.hedge)
