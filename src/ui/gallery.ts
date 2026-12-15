@@ -82,7 +82,8 @@ export class Gallery{
     this.field.hidden=true
     get('sceneStrip').hidden=!s
     document.body.toggleAttribute('data-scenic',!!s)
-    get('sceneTitle').textContent=s?.title||''
+    const original=s?.season===world.season&&s.weather===world.weather
+    get('sceneTitle').textContent=(original?s.title:s?.place||s?.title)||''
     get('walk').title=s?.landing?'从长桥桥面起步':s?'从取景处起步':'进入步行'
     for(const btn of all('#sceneGrid button'))btn.setAttribute('aria-current',String(btn.dataset.sceneId===s?.id))
   }

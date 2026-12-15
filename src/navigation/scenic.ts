@@ -6,6 +6,7 @@ import type { Ground } from './ground'
 export interface Scenic {
   id:string
   title:string
+  place?:string
   season:Season
   weather:Weather
   landing?:string

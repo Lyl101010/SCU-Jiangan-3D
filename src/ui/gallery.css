@@ -6,6 +6,7 @@
 #gallery .unfilled{width:36px;height:36px}
 #sceneGrid{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;
+  grid-auto-rows:max-content;align-content:start;min-height:0;
   overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
   padding:5px 21px 21px;
 }
@@ -13,7 +14,7 @@
   position:relative;display:block;width:100%;aspect-ratio:1.6;border-radius:12px;
   background:#374b4e;overflow:hidden;isolation:isolate;touch-action:pan-y;
 }
-#sceneGrid img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s}
+#sceneGrid img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s}
 #sceneGrid span{
   position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:center;
   color:white;text-shadow:0 1px 3px #071619d4;padding:27px 13px 11px;
@@ -48,6 +49,9 @@
 }
 @media(max-width:555px){
   #sceneGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:701px) and (max-width:760px){
+  #modes button{padding:0 11px}
 }
 @media(max-width:700px){
   #modes{width:min(365px,calc(100vw - var(--left) - var(--right)))}

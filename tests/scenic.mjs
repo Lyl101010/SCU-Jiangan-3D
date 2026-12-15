@@ -19,9 +19,11 @@ const goto=async url=>{
   await page.waitForSelector('#loader',{state:'hidden'})
 }
 const settled=async (scene='',mode='aerial')=>{
+  // Allow the renderer to consume any change of mode or field of view.
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
   await page.waitForFunction(([scene,mode])=>{
     const m=window.__metrics()
-    return (m.scene||'')===scene&&m.mode===mode&&!m.flight&&!m.loading&&!m.drawing&&!m.fast&&
+    return (m.scene||'')===scene&&m.mode===mode&&!m.flight&&!m.loading&&!m.drawing&&!m.fast&&m.scale===1&&
       m.presentedSeason===m.season&&m.presentedWeather===m.weather&&m.frames>0
   },[scene,mode])
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
@@ -64,6 +66,11 @@ try{
     return el.scrollWidth<=el.clientWidth+1
   }))
   assert.ok(fits)
+  assert.deepEqual(await page.evaluate(()=>{
+    const boxes=[...document.querySelectorAll('#sceneGrid button')].map(b=>b.getBoundingClientRect())
+    return boxes.flatMap((a,i)=>boxes.slice(i+1).filter(b=>
+      a.left<b.right+5&&b.left<a.right+5&&a.top<b.bottom+5&&b.top<a.bottom+5).map(()=>i))
+  }),[],'Preview cards must have a visible gap')
   console.log('PASS',device,'no early images,',imgs.size,'decoded cards')
   await press('[data-scene-id=libraryStepView]')
   const view=await settled('libraryStepView')
@@ -110,6 +117,7 @@ try{
   await goto(url)
   const shared=await settled('libraryNorth')
   assert.equal(shared.weather,'dusk');assert.equal(shared.season,'summer')
+  assert.equal(await page.textContent('#sceneTitle'),'明远湖畔')
   near(shared.fov,lake.fov)
   assert.equal(await page.locator('#sceneGrid img').count(),0)
   console.log('PASS',device,'shared',url)
