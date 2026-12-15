@@ -7,6 +7,8 @@ import type {Ground} from '../src/navigation/ground'
 import {rimSections} from '../src/model/libraryRim'
 import frontRim from '../data/library-rim-study.json'
 import northStudy from '../data/library-north-study.json'
+import backShape from '../data/library-back.json'
+import backPhoto from '../data/library-back-study.json'
 import {eastRows} from '../src/model/libraryEast'
 import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
@@ -91,6 +93,59 @@ function libraryPhotos(scene:T.Group,detail:boolean){
     assert.ok(mean<=limit&&peak<=ceiling,'roof '+scores.join(' '))
   }
   console.log('Rim at 70 points, mean/max px front east west north',scores.join(' '))
+  // Reproject the actual top vertices for all four curves in both LODs.
+  // Column readings informed the fit. Check the vertical readings apart.
+  const survey=(view:typeof views.libraryEast,size:number[])=>{
+    const [w,h]=size
+    const camera=new T.PerspectiveCamera(view.fov,w/h,.1,850)
+    camera.position.fromArray(view.eye)
+    camera.lookAt(...view.aim)
+    camera.updateMatrixWorld()
+    return (xyz:number[])=>{
+      const v=point(xyz[0],xyz[1],xyz[2]).project(camera)
+      return [(v.x+1)*w/2,(1-v.y)*h/2]
+    }
+  }
+  const north=survey(views.libraryNorth,northStudy.size)
+  const eastFace=survey(views.libraryEast,eastStudy.size)
+  const difference:number[]=[]
+  const profileValues:number[]=[]
+  const {upper,lower,middle,right}=backShape
+  for(const [strip,cam,px] of [[upper,eastFace,backPhoto.east.upperBars],
+      [lower,eastFace,backPhoto.east.lowerBars],[middle,north,northStudy.upperMiddleBars],
+      [right,north,northStudy.upperRightBars]] as const){
+    assert.equal(strip.length,px.length)
+    for(const [i,v] of strip.entries())difference.push(Math.abs(cam(v)[0]-px[i]))
+  }
+  const peakColumn=Math.max(...difference),column=difference.reduce((s,x)=>s+x,0)/difference.length
+  assert.ok(peakColumn<2.38&&column<.53)
+  const profile=northStudy.profile
+  const tips:Record<keyof typeof profile,number[]>={
+    eastPier:[24.81,26.06,-63.71],eastCurve:upper[0],eastBay:upper.at(-1)!,
+    eastFold:[middle[0][0],26.075,middle[0][2]],waist:middle[0],middle:middle[14],
+    inner:middle[25],backPeak:right[0],backEdge:right.at(-1)!,jamb:[-37.44,27.55,-68.21]
+  }
+  for(const [name,pixels] of Object.entries(profile)){
+    const [x,y]=north(tips[name as keyof typeof tips])
+    profileValues.push(Math.hypot(x-pixels[0],y-pixels[1]))
+  }
+  const corner=Math.max(...profileValues)
+  const ys:number[]=[]
+  for(const [line,marks] of [[upper,backPhoto.east.high],[lower,backPhoto.east.ledge]] as const){
+    const p=line.map(eastFace)
+    for(const [x,y] of marks){
+      const k=Math.max(1,p.findIndex(v=>v[0]>=x-.1))
+      const end=x>=p.at(-1)![0]?p.length-1:k
+      const [u,v]=p[end-1],[s,t]=p[end]
+      const dx=Math.max(0,Math.min(1,(x-u)/(s-u)))
+      ys.push(Math.abs(v+(t-v)*dx-y))
+    }
+  }
+  const [tipX,tipY]=eastFace([7.23,18.91,-81.04])
+  const tipError=Math.hypot(tipX-backPhoto.east.tip[0],tipY-backPhoto.east.tip[1])
+  console.log('Library back columns',difference.length,column.toFixed(2),peakColumn.toFixed(2),
+    'profile max',corner.toFixed(2),'east heights',Math.max(...ys).toFixed(2),'tip',tipError.toFixed(2))
+  assert.ok(corner<6.5&&Math.max(...ys)<5.4&&tipError<11)
   function centre(x:number,y:number,z:number,w:number){
     return point(x,y,z-w/2).lerp(point(x,y,z+w/2),.5)
   }
@@ -242,6 +297,22 @@ export function checkLibraryGarden(data:Campus,ground:Ground){
     for(const d of [-.74,.74])assert.notEqual(ground.at(...front.q(u+d,v)),null)
   }
   console.log('Library garden',tested,'walk,',lamps.length,'posts',area.toFixed(2),'m²')
+  const shore=tested
+  const walls=data.buildings.find(b=>b.id==='w599647565')!.plan[0]
+    .map(p=>front.local(p)).filter(([,v])=>v< -56.5).sort(([x],[u])=>u-x)
+  assert.equal(walls.length,9)
+  for(let i=1;i<walls.length;i++){
+    const [x,z]=walls[i-1],[u,v]=walls[i],w=Math.hypot(u-x,v-z)
+    for(let k=0;k<50;k++){
+      const d=1.95/w
+      const h=ground.at(...front.q(x+(u-x)*k/50-(v-z)*d,z+(v-z)*k/50+(u-x)*d))
+      assert.ok(h!==null&&h>.06&&h<.1)
+      tested++
+    }
+  }
+  for(const [u,v] of [[-37.86,-67],[-37.58,-67.48],[-37.34,-68.23]])assert.equal(ground.at(...front.q(u,v)),null)
+  for(const [u,v] of [[-38.84,-67.14],[-38.63,-68.29]])assert.notEqual(ground.at(...front.q(u,v)),null)
+  console.log('Library lake',tested-shore,'paving samples, tower inside/outside')
   const before=tested
   for(const d of [-.28,0,.28]){
     walk([[29.15+d,-23],[29.15+d,-58.6],[27.94+d,-63.25],[26.12+d,-68]],true)

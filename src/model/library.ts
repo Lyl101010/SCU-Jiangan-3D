@@ -1,5 +1,6 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import {wingBays,wingSashes,wingStation} from './librarySashes'
+import {lakeElevation,lakeLibraryBarriers} from './libraryBack'
 import {libraryRim,ringCentre} from './libraryRim'
 import {libraryLane,laneBarriers,laneLights} from './libraryLane'
 import {eastElevation,eastLibraryBarriers} from './libraryEast'
@@ -20,7 +21,7 @@ const planter: Ring=[[-42.6,6.09],[-26.4,6.09],[-26.4,9.01],[-42.6,9.01]]
 
 export const libraryLights=()=>[...gardenBeacons(entrance),...laneLights(entrance)]
 export function librarySide():Polygon[]{
-  return [...westLibraryBarriers(entrance),...eastLibraryBarriers(entrance),...laneBarriers(entrance)]
+  return [...westLibraryBarriers(entrance),...eastLibraryBarriers(entrance),...laneBarriers(entrance),...lakeLibraryBarriers(entrance)]
 }
 
 /** The planter stands in front of the steps, clear of the principal approach. */
@@ -169,8 +170,8 @@ export function library(m: Model, b: Building, detail: boolean) {
   }
 
   // The upper block recedes by about 19 m from the line of the low podium.
-  const core: Ring = [[-35.8,-20.9],[-34.48,-19.3],[26.15,-19.3],[26.15,-56.2],[23.2,-66],
-    [16.6,-72.1],[6.9,-78.8],[-10.2,-80.4],[-29.75,-73.8],[-35.8,-68.4]]
+  const core: Ring = [[-35.8,-20.9],[-34.48,-19.3],[26.15,-19.3],[26.15,-56.2],[24.81,-61.38],
+    [-35.8,-61.38]]
   slab(core,0,25.7,stone)
   // Seat the roof just inside the parapet rather than duplicating the
   // entire top face of the stone core.
@@ -178,6 +179,7 @@ export function library(m: Model, b: Building, detail: boolean) {
   if (detail) {
     for (let i = 0; i < core.length; i++) {
       const [x,z] = core[i], [u,v] = core[(i+1) % core.length]
+      if(z===-61.38&&v===-61.38)continue
       m.beam(p(x,25.87,z),p(u,25.87,v),.38,.36,pale,'stone')
     }
   }
@@ -225,20 +227,7 @@ export function library(m: Model, b: Building, detail: boolean) {
   eastElevation(m,entrance,detail)
   libraryLane(m,entrance,detail)
 
-  // The lakeside has a high, sinuous corner and a separate, sloping glazed bay.
-  curtain(sample(detail ? 7 : 3,t => {
-    const x=27-10.4*t+1.01*Math.sin(Math.PI*t)
-    const z=-59.93-13.4*t-1.35*Math.sin(Math.PI*t)
-    return [x,z,24.15,x-2.91,z+3.6]
-  }), 2.08,0x7fa8bc,false)
-  curtain(sample(detail ? 8 : 4,t => {
-    const x=16-34*t, z=-74.3-6.63*Math.sin(Math.PI*t)-5*t
-    return [x,z,25.75,x,z+5.75]
-  }),1.42,0x91b2bb,true,true)
-  const corner: Ring = [[-18.9,-80.3],[-21.5,-79.84],[-24.6,-78.5],[-28.6,-77.1],
-    [-31.6,-75.2],[-34.7,-71.9],[-36.4,-68.3],[-36.75,-64.9],[-36.6,-61.7]]
-  curtain(corner.map(([x,z],i):Station=>[x,z,28.13-2.3*i/8,x+4.1,z+4.5])
-    .filter((_,i) => detail || i%2===0),1.86,glass,true,true)
+  lakeElevation(m,entrance,detail,outline.map(point=>entrance.local(point)))
   westElevation(m,entrance,detail)
 
   // The rooftop ring seen in the university's aerial view sits on short posts.
