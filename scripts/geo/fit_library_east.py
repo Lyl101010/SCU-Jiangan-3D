@@ -37,6 +37,13 @@ def unproject(cam,px,u=26.15):
     ray=aim+right*dx+down*dy
     return cam[:3]+ray*(u-cam[0])/ray[0]
 
+def on_ground(cam,px,height=.074):
+    aim,right,down,f=basis(cam)
+    dx,dy=(np.array(px)-center)/f
+    ray=aim+right*dx+down*dy
+    return cam[:3]+ray*(height-cam[1])/ray[1]
+
+
 def controls(c):
     # Anchor to the already fitted rod, pointed rim, outer stone corner
     # and plaza atrium. Use weaker constraints on the slot height and
@@ -59,6 +66,8 @@ if __name__=='__main__':
     cam=pose()
     u,y,v,f,a,b=cam
     print(study['view'],world(u,y,v),world(u+100*cos(a),y+100*tan(b),v+100*sin(a)),round(f,4))
+    for p in study['garden']['drain']:
+        print('paving',p,on_ground(cam,p).round(2))
     for name,x in study['approximateU'].items():
         print(name,unproject(cam,anchors[name],x).round(3))
     for x in [26.27,27.72,28.28]:

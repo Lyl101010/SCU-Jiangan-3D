@@ -153,6 +153,10 @@ export const views:Record<string,View>={
   // 37484, then two lower oblique inspections of the same glass.
   libraryEast:{eye:[-49.97,21.313,-29.699],aim:[-119.751,15.082,41.929],fov:33.2655},
   libraryEastBay:{eye:[-95.153,1.8,18.986],aim:[-116.392,12.05,41.186],fov:55},
+  libraryLane:{eye:[-78.376,1.796,25.968],aim:[-98.89,3.29,48.788],fov:61},
+  libraryLaneBack:{eye:[-100.085,1.78,46.689],aim:[-83.186,2.06,33.524],fov:65},
+  libraryWing:{eye:[-74.153,1.77,39.271],aim:[-86.946,4.29,43.015],fov:58},
+  libraryEastPark:{eye:[-85.451,1.78,18.231],aim:[-107.98,11.1,33.055],fov:61},
   libraryEastLow:{eye:[-96.097,1.8,43.404],aim:[-124.051,11.45,33.292],fov:67},
   // Design office lake elevation and SCU 1703. Not walking spawns.
   libraryStep:{eye:[-208.744,2.43,200.113],aim:[-172.948,-1.304,106.739],fov:34.409},
