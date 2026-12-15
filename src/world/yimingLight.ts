@@ -26,7 +26,9 @@ vec3 yimingFinish(vec3 original,vec3 pos,vec3 sunDir,float nightAmount,float clo
   float filtered=smoothstep(.071,.316,width);
   if(filtered<.001)return original;
   float cap=(bladeArea(center+width*.5)-bladeArea(center-width*.5))/width;
-  cap=mix(cap,.27,smoothstep(.52,.965,width));
+  // Even an area-filtered line aliases when fewer than two pixels
+  // span one period. Fade the last harmonic out before that point.
+  cap=mix(cap,.27,smoothstep(.235,.49,width));
   // The sides darken below a floor slab. In a straight-on view the
   // glass behind them is visible, showing a few rooms lit at night.
   float floorAt=(pos.y-1.65)/3.626;

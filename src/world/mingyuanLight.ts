@@ -148,11 +148,13 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
       vec3 reflectedWall=vec3(.301,.357,.283)*(.82+.21*bars+.32*bands+.173*k);
       sky=mix(sky,reflectedWall*(1.-dusk*.62),onWall);
       // The second set of frames and the ceiling visible through both panes.
-      vec3 behind=p+officeAxes(gaze)*(3.44/max(.16,abs(officeAxes(gaze).z)));
+      vec3 viewLocal=officeAxes(gaze);
+      vec3 behind=p+viewLocal*(3.44/max(.16,abs(viewLocal.z)));
       float trimBack=smoothstep(.415,.49,abs(fract((behind.x+21.08)/1.42)-.5));
       float clear=step(4.94,behind.y)*step(behind.y,8.09);
-      sky=sky*vec3(.7,.827,.788)*(.719+.281*clear)*(1.-.32*clear*trimBack)
-        +(.012+.062*clear)*vec3(.27,.364,.293);
+      vec3 passage=mix(vec3(.074,.086,.096),vec3(.114,.202,.177),clear)*(1.-.38*trimBack);
+      sky=sky*vec3(.68,.729,.618)*(.61+.23*clear)*(1.-.32*clear*trimBack)
+        +passage*(.62+.27*k)*(1.-.67*dusk);
     }
     // The deep entrance on the right receives much less sky than the
     // upper transom. The visible stair hall stays dim under the glass roof.
