@@ -3,6 +3,9 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Point } from '../core/types'
 import type { Scenery } from '../world/scenery'
 import { frameView,views,type View } from '../core/views'
+import { inStair } from '../model/libraryTerrace'
+import { shoreHeight } from '../model/shore'
+import { sceneById,station,type Scenic,type Station } from './scenic'
 import { southLivingHeight } from '../model/southLiving'
 import { Ground, eyeLevel } from './ground'
 import { approachPitch } from './landings'
@@ -40,6 +43,7 @@ export class Navigator {
   private pointer?:{x:number;y:number;id:number;progress:number;startX:number;startY:number}
   private lockTime=-10
   private preset='home'
+  private showScenic=false
   private previous?:View
   private speed=0
   private floor=0
@@ -88,6 +92,14 @@ export class Navigator {
     this.change()
   }
   get route(){return stops}
+  get scenic(){
+    return this.showScenic&&this.mode==='aerial'&&!this.selected?sceneById(this.preset):undefined
+  }
+  closeScene(){
+    if(!this.showScenic)return
+    this.showScenic=false
+    this.change()
+  }
   get snapshot():View{
     return {eye:this.camera.position.toArray(),aim:this.focus.toArray(),fov:this.camera.fov}
   }
@@ -136,6 +148,7 @@ export class Navigator {
         }
         if(this.mode!=='aerial')this.aerial()
         else if(this.selected)this.clear()
+        else this.closeScene()
         return
       }
       if(this.mode==='tour'&&e.code==='Space'&&(!(e.target instanceof HTMLButtonElement)||!!e.target.closest('#tourPanel'))){
@@ -177,7 +190,16 @@ export class Navigator {
     this.flight=null
     this.paused=false
   }
+  private leaveView(){
+    this.preset='home'
+    this.showScenic=false
+  }
   interrupt(){
+    if(this.mode==='aerial'){
+      const update=this.showScenic
+      this.leaveView()
+      if(update)this.change()
+    }
     if(this.flight)this.flight=null
     if(this.mode==='tour'){
       this.mode='aerial';this.paused=false
@@ -202,17 +224,25 @@ export class Navigator {
   private view(name:string,ratio=this.camera.aspect){
     return frameView(name,ratio)??views[name]
   }
-  start(name:string){
+  start(name:string,show=false){
+    this.showScenic=show
     this.preset=Object.hasOwn(views,name)?name:'home'
     this.pose(this.view(this.preset));this.orbit.update();this.updateHeading()
   }
+  chooseScene(s:Scenic){
+    this.resetControls();this.mode='aerial';this.selected=null;this.previous=undefined
+    this.world.setSeason(s.season)
+    this.world.setWeather(s.weather)
+    this.start(s.id,true)
+    this.change()
+  }
   home(){
-    this.preset='home'
+    this.leaveView()
     this.resetControls();this.mode='aerial';this.selected=null
     this.fly(this.homeView);this.change()
   }
   campus(){
-    this.resetControls();this.mode='aerial';this.selected=null
+    this.leaveView();this.resetControls();this.mode='aerial';this.selected=null
     this.preset='overview'
     this.fly(this.view(this.preset))
     this.change()
@@ -220,26 +250,39 @@ export class Navigator {
   aerial(){
     if(this.mode==='walk'){
       this.resetControls();this.mode='aerial';this.selected=null
-      this.fly(this.previous||this.homeView);this.previous=undefined
+      // The phone may have rotated during the walk. Reframe a gallery
+      // selection instead of flying back through a building to its old eye.
+      if(this.showScenic)this.start(this.preset,true)
+      else this.fly(this.previous||this.homeView)
+      this.previous=undefined
     }else if(this.mode==='tour'){
       this.interrupt();this.resetControls()
     }else this.campus()
     this.change()
   }
   select(p:Place,move=true,immediate=false){
+    if(move||this.mode!=='walk')this.leaveView()
     if(move){
       this.resetControls();this.mode='aerial'
       this.fly(visit(p,this.camera.aspect),immediate)
     }else if(this.locked)document.exitPointerLock()
     this.selected=p;this.change()
   }
-  walk(p:Place|null=this.selected,point?:Point){
+  walkHere(link=false){
+    if(this.selected)return this.walk(this.selected)
+    const spot=this.mode==='aerial'&&!this.flight?station(this.ground,this.preset,this.snapshot):undefined
+    if(spot)return this.walk(null,spot.point,spot)
+    // The home view and the default walking link open on the long bridge.
+    if(link||Math.hypot(this.focus.x+224,this.focus.z-108)<20)return this.walk(this.index.get('long')!)
+    return this.walk()
+  }
+  walk(p:Place|null=this.selected,point?:Point,spot?:Station){
     const existing=this.mode==='walk'
     const aim=this.focus.clone()
     const here=point??(p?walkPoint(p):[aim.x,aim.z])
     const start=this.ground.nearest(here as Point)
     if(!start){this.message('这里超出了可步行范围，请在校园内重新选点');return false}
-    const look:Point=p?.look??p?.point??[start[0]+Math.sin(this.heading)*40,start[1]-Math.cos(this.heading)*40]
+    const look:Point=spot?.look??p?.look??p?.point??[start[0]+Math.sin(this.heading)*40,start[1]-Math.cos(this.heading)*40]
     if(!existing)this.previous=this.flight?.dest??this.snapshot
     this.resetControls()
     this.mode='walk';this.orbit.enabled=false
@@ -249,7 +292,7 @@ export class Navigator {
     this.camera.position.set(x,this.floor+eyeLevel,z)
     const distance=Math.hypot(look[0]-x,look[1]-z)
     if(distance>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
-    this.pitch=p?.block?approachPitch(p.block.height,this.camera.position.y,distance):p?.id==='east'?.12:0
+    this.pitch=spot?.pitch??(p?.block?approachPitch(p.block.height,this.camera.position.y,distance):p?.id==='east'?.12:0)
     this.sway=0;this.stride=0;this.camera.fov=69;this.walkTime=performance.now()
     this.updateWalk(0)
     this.change()
@@ -265,6 +308,7 @@ export class Navigator {
   }
   stick(x:number,y:number,time=performance.now()){this.advanceWalk(time);this.motion=[x,y]}
   tour(step=0){
+    this.leaveView()
     const hold=this.mode==='tour'&&this.paused
     this.resetControls()
     this.paused=hold
@@ -386,7 +430,9 @@ export class Navigator {
         this.focus.x+=x;this.focus.z+=z
       }
       const eye=this.camera.position
-      const minimum=(southLivingHeight(eye.x,eye.z)??0)+1.44
+      // The low lakeside landing is below the main paths.
+      const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
+      const minimum=(bank??southLivingHeight(eye.x,eye.z)??0)+1.44
       if(eye.y<minimum){eye.y=minimum;this.camera.lookAt(this.focus)}
     }
     this.updateHeading()

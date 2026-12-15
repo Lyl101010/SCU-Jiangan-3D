@@ -19,13 +19,14 @@ const check=async file=>{
   const expected=await readFile(join('dist',file))
   // Apply the same content-based key the application uses on Pages. A
   // bare URL remains useful for checking direct links to the source data.
-  if(!process.argv.includes('--bare')&&/^(?:data|materials)\//.test(file))
+  if(!process.argv.includes('--bare')&&/^(?:data|materials|scenery)\//.test(file))
     url.searchParams.set('v',digest(expected).slice(0,12))
   const response=await fetch(url,{signal:AbortSignal.timeout(30000),redirect:'error'})
   assert.equal(response.status,200,file+' HTTP '+response.status)
   const type=response.headers.get('Content-Type')||''
   if(file.endsWith('.js'))assert.match(type,/javascript/)
   if(file.endsWith('.css'))assert.match(type,/text\/css/)
+  if(file.endsWith('.webp'))assert.match(type,/image\/webp/)
   if(file.endsWith('.json'))assert.match(type,/application\/json/)
   if(file.endsWith('.html'))assert.match(type,/text\/html/)
   const actual=Buffer.from(await response.arrayBuffer())

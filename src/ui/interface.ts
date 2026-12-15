@@ -1,5 +1,6 @@
 import type { Weather,Quality } from '../core/types'
 import { Atlas, MapPanel, bindPlan } from './map'
+import { Gallery } from './gallery'
 import { Labels } from './labels'
 import { all,Finder,get,icon,info,initUI,modal,notify,onclick,weatherText } from './components'
 import type { Navigator } from '../navigation/controller'
@@ -21,6 +22,7 @@ function toggle(id:string){
 export class Interface {
   readonly finder:Finder
   readonly labels:Labels
+  readonly gallery:Gallery
   readonly atlas:Atlas
   readonly mini:MapPanel
   readonly plan:MapPanel
@@ -55,6 +57,10 @@ export class Interface {
       if(nav.locked)document.exitPointerLock()
       if(nav.mode==='tour')nav.interrupt()
       nav.stopInput();nav.clear();this.panels()
+    })
+    this.gallery=new Gallery(nav,()=>{
+      this.panels()
+      if(this.finder.open)this.finder.hide()
     })
     onclick('weather',()=>this.panels(this.open==='weather'?'':'weather'))
     onclick('settings',()=>this.panels(this.open==='settings'?'':'settings'))
@@ -108,10 +114,7 @@ export class Interface {
     onclick('aerial',()=>nav.aerial())
     onclick('walk',()=>{
       if(nav.mode==='walk'){this.hint();return}
-      // For the opening lake view the centre is over water. Start the visitor
-      // on the library end of the crossing, looking straight along the deck.
-      const overLake=!nav.selected&&Math.hypot(nav.focus.x+224,nav.focus.z-108)<20
-      nav.walk(overLake?nav.index.get('long')!:nav.selected)
+      nav.walkHere()
     })
     onclick('tour',()=>nav.tour())
     onclick('exitTour',()=>nav.aerial())
@@ -202,6 +205,7 @@ export class Interface {
     shown('stick',walk&&this.touch);shown('reticle',walk)
     shown('modes',!tour);shown('tourPanel',tour)
     info(tour?null:nav.selected)
+    this.gallery.draw()
     if(tour){
       get('counter').textContent=String(nav.step+1).padStart(2,'0')+' / '+nav.route.length
       get('tourTitle').textContent=nav.selected?.name||''

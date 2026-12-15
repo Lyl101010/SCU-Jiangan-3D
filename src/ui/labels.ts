@@ -59,7 +59,9 @@ export class Labels {
       pin.appendChild(label)
       pin.addEventListener('click',()=>inspect(p))
       host.appendChild(pin)
-      const pos=new T.Vector3(p.point[0],p.y+(lakeIds.includes(p.id)?1:3.2),p.point[1])
+      const water=lakeIds.includes(p.id)
+      const level=p.id==='r9454822'||p.id==='w291753949'?lakeLevel:poolLevel
+      const pos=new T.Vector3(p.point[0],water?level+.07:p.y+3.2,p.point[1])
       this.objects.push({place:p,pin,pos,last:false})
     }
     this.proxy=new T.Mesh(g.bake(),new T.MeshBasicMaterial({side:T.DoubleSide}))
@@ -165,10 +167,13 @@ export class Labels {
         const marginY=water?6:mini?38:48
         if(x<a+11||x>w-a-11||y<marginY+(mini?69:92)||y>h-(mini?101:106))return
         if(!mini&&x<227+a&&y>h-210||x>w-76-a&&y>h-300)return
+        if(nav.scenic&&Math.abs(x-w/2)<154+a&&y>h-149)return
         if(nav.selected&&!mini&&x<358+a&&y<447)return
         if(mini&&nav.selected&&y>h-324)return
         if(!focused&&walk&&dist<20&&p.block&&p.y>12)return
-        if(!focused&&water&&cam.position.y<4&&dist>85)return
+        // A low viewing angle projects the text onto the grass and the
+        // opposite bank. Reserve lake names for views that look down on water.
+        if(!focused&&water&&(cam.position.y-pos.y)/dist<.16)return
         const box=[x-a-8,y-marginY-9,x+a+8,y+7]
         if(boxes.some(l=>l[0]<box[2]&&box[0]<l[2]&&l[1]<box[3]&&box[1]<l[3]))return
         // An inexpensive proxy mesh ignores vegetation, but hides labels on

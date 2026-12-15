@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { views,frameView } from '../src/core/views'
+import { scenes,sceneSettings,station } from '../src/navigation/scenic'
+import type { Ground } from '../src/navigation/ground'
+
+export function checkScenic(ground:Ground){
+  assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
+  const from=(q:string)=>sceneSettings(new URLSearchParams(q))
+  let n=0
+  for(const s of scenes){
+    assert.match(s.id,/^[a-z][A-Za-z0-9]+$/)
+    assert.ok(s.title.length>0&&s.title.length<=7)
+    assert.ok(Object.hasOwn(views,s.id))
+    assert.ok(['sunny','overcast','rain','dusk','night'].includes(s.weather))
+    assert.ok(['summer','autumn'].includes(s.season))
+    const start=from('scene='+s.id)
+    assert.equal(start.scene,s)
+    assert.equal(start.season,s.season)
+    assert.equal(start.weather,s.weather)
+    const reset=from('scene='+s.id+'&weather=sunny&season=summer')
+    assert.equal(reset.weather,'sunny')
+    assert.equal(reset.season,'summer')
+    for(const ratio of [.38,.46,.94,1.1,1.6,2.16]){
+      const v=frameView(s.id,ratio)??views[s.id]
+      const stop=station(ground,s.id,v)
+      assert.ok(stop,'Cannot walk from '+s.id+' '+ratio)
+      const {point:[x,z],look:[u,w],pitch}=stop
+      assert.ok(Number.isFinite(pitch)&&Math.abs(pitch)<=.48)
+      const actual=s.landing?views[s.landing]:v
+      assert.deepEqual([x,z],[actual.eye[0],actual.eye[2]])
+      assert.deepEqual([u,w],[actual.aim[0],actual.aim[2]])
+      const f=ground.at(x,z)
+      assert.ok(f!==null)
+      const len=Math.hypot(u-x,w-z)
+      const [a,b]=ground.move([x,z],2*(u-x)/len,2*(w-z)/len,f)
+      assert.ok(Math.hypot(a-x,b-z)>1.95,'First two metres '+s.id+' '+ratio)
+      n++
+    }
+  }
+  for(const key of ['__proto__','toString','missing','libraryNorth&mode=tour','libraryNorth&place=long','libraryNorth&shot=overview']){
+    const invalid=from('scene='+key)
+    assert.equal(invalid.scene,undefined)
+    assert.equal(invalid.season,'summer')
+  }
+  assert.equal(station(ground,'home',views.home),undefined)
+  assert.equal(station(ground,'',views.libraryMirror),undefined,'Water is unavailable')
+  assert.ok(station(ground,'libraryStepUp',views.libraryStepUp))
+  console.log('Scenic',scenes.length,'views,',n,'walking starts and facing directions')
+}

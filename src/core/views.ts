@@ -278,6 +278,7 @@ export const portraits:Record<string,View>={
   eastGrove:{eye:[446,40,207],aim:[411.8,2.2,220.6],fov:50},
   gateDusk:{eye:[552.3,1.49,-339.38],aim:[521.02,9.8,-315.38],fov:68},
   studyLights:{eye:[-43.98,8.3,214.65],aim:[-126.3,18.42,81.37],fov:56},
+  bridgePhoto:{eye:[-124.39,51,229.44],aim:[-168.71,1,194.42],fov:54},
   bridgeLights:{eye:[-124.39,51,229.44],aim:[-168.71,1,194.42],fov:54},
   gate:{eye:[552.81,2.26,-337.63],aim:[521.07,6.73,-315.42],fov:70},
   canal:{eye:[497,15,-299],aim:[335,.7,-174],fov:54},

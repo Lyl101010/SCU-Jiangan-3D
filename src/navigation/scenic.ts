@@ -1,0 +1,38 @@
+import entries from '../../data/scenic.json'
+import { views,type View } from '../core/views'
+import type { Point,Season,Weather } from '../core/types'
+import type { Ground } from './ground'
+
+export interface Scenic {
+  id:string
+  title:string
+  season:Season
+  weather:Weather
+  landing?:string
+}
+export const scenes:readonly Scenic[]=entries as Scenic[]
+export const sceneById=(id:string|null)=>scenes.find(s=>s.id===id)
+export function sceneSettings(q:URLSearchParams){
+  const scene=q.has('place')||q.has('shot')||q.get('mode')==='tour'?undefined:sceneById(q.get('scene'))
+  const sky=q.get('weather') as Weather
+  const season=q.get('season')
+  return {
+    scene,
+    weather:['sunny','overcast','rain','dusk','night'].includes(sky)?sky:scene?.weather??'sunny',
+    season:season==='summer'||season==='autumn'?season as Season:scene?.season??'summer'
+  }
+}
+
+export type Station={point:Point,look:Point,pitch:number}
+/** Choose a standing point under a near-ground camera, even when a long lens
+ * focuses hundreds of metres away. Two off-ground presets use the deck. */
+export function station(ground:Ground,name:string,current:View):Station|undefined{
+  const landing=sceneById(name)?.landing
+  const {eye:[x,y,z],aim:[u,v,w]}=landing?views[landing]:current
+  if(y>6)return
+  const floor=ground.at(x,z)
+  const distance=Math.hypot(u-x,w-z)
+  if(floor===null||distance<.5||y-floor<.35||y-floor>4.25)return
+  const pitch=Math.max(-.27,Math.min(.48,Math.atan2(v-y,distance)))
+  return {point:[x,z],look:[u,w],pitch}
+}

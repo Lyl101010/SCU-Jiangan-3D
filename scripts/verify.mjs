@@ -20,6 +20,8 @@ for(const file of files){
   }
 }
 for(const cell of await json('data/cells.json'))required.add('data/tiles/'+cell+'.json')
+const scenes=JSON.parse(await readFile('data/scenic.json','utf8'))
+for(const scene of scenes)required.add('scenery/'+scene.id+'.webp')
 const cc0=JSON.parse(await readFile('data/cc0.json','utf8'))
 for(const key of Object.keys(cc0.files))required.add('materials/'+key.split('.')[0]+'.webp')
 for(const file of required){

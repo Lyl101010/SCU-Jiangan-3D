@@ -9,6 +9,7 @@
   <link rel="icon" href="./gate.svg" type="image/svg+xml"/>
   <link rel="preload" href="./title.woff" as="font" type="font/woff" crossorigin/>
   <link rel="stylesheet" href="./src/ui/site.css"/>
+  <link rel="stylesheet" href="./src/ui/gallery.css"/>
 </head>
 <body>
   <canvas id="map" tabindex="0" aria-label="四川大学江安校区三维场景"></canvas>
@@ -113,10 +114,21 @@
           <button id="next" aria-label="下一站" title="下一站"><i data-icon="SkipForward"></i></button>
         </div>
       </div>
+      <div id="sceneStrip" hidden>
+        <input id="sceneUrl" type="url" aria-label="风景链接" readonly hidden>
+        <div class="sceneBar" role="group" aria-label="风景切换">
+          <button id="sceneBack" title="上一景" aria-label="上一景"><i data-icon="ChevronLeft"></i></button>
+          <button id="sceneTitle" aria-live="polite" title="查看全部风景" aria-haspopup="dialog" aria-controls="gallery"></button>
+          <button id="sceneNext" title="下一景" aria-label="下一景"><i data-icon="ChevronRight"></i></button>
+          <button id="sceneLink" title="复制风景链接" aria-label="复制风景链接"><i data-icon="Link2"></i></button>
+          <button id="sceneClose" title="收起风景栏" aria-label="收起风景栏"><i data-icon="X"></i></button>
+        </div>
+      </div>
       <nav class="floating" id="modes" aria-label="浏览模式">
         <button id="aerial" aria-pressed="true"><i data-icon="Layers"></i>鸟瞰</button>
         <button id="walk" aria-pressed="false"><i data-icon="Footprints"></i>步行</button>
         <button id="tour" aria-pressed="false"><i data-icon="Route"></i>巡游</button>
+        <button id="scenic" aria-haspopup="dialog" aria-controls="gallery"><i data-icon="Images"></i>风景</button>
       </nav>
     </div>
     <div id="stick" aria-label="虚拟摇杆" hidden><span></span></div>
@@ -127,6 +139,10 @@
     </footer>
     <div id="fallbackNote" class="floating" hidden>当前使用二维地图</div>
   </div>
+  <dialog id="gallery" aria-labelledby="galleryTitle">
+    <div class="dialogHeader"><h2 id="galleryTitle">校园风景</h2><button class="unfilled" data-close aria-label="关闭校园风景"><i data-icon="X"></i></button></div>
+    <div id="sceneGrid"></div>
+  </dialog>
   <dialog id="atlas" aria-labelledby="atlasTitle">
     <div class="dialogHeader"><h2 id="atlasTitle">江安校区地图</h2><button class="unfilled" data-close aria-label="关闭地图"><i data-icon="X"></i></button></div>
     <div class="atlasArea">
@@ -146,6 +162,7 @@
       <section><i data-icon="Layers"></i><div><h3>鸟瞰</h3><p>拖动画面旋转，右键拖动平移，滚轮缩放。触屏用单指旋转、双指平移或捏合。点击右下方的取景框查看全校。</p></div></section>
       <section><i data-icon="Search"></i><div><h3>找地点</h3><p>点击楼体或标签查看详情。按 / 搜索楼名、别名或道路，再按回车前往。也可以展开左下角的地图选点。</p></div></section>
       <section><i data-icon="Footprints"></i><div><h3>步行</h3><p>用 W A S D 或方向键行走，按住 Shift 快走。拖动转向，单击画面锁定鼠标，按 Esc 释放，按 E 查询正前方。手机用左下角摇杆移动，右手拖动画面转向。</p></div></section>
+      <section><i data-icon="Images"></i><div><h3>风景</h3><p>选一张图直接到达取景处。按左右键换景，点链接图标分享当前的天气和季节。点步行可从附近出发，水面和空中的镜头从长桥起步。</p></div></section>
       <section><i data-icon="Leaf"></i><div><h3>天气与季节</h3><p>点右上角的天气图标切换昼夜、雨晴和树木的夏绿或秋色。地点链接会带上所选天气和季节。树色按照片估算。</p></div></section>
       <section><i data-icon="Route"></i><div><h3>巡游</h3><p>自动经过 <span id="stationCount"></span> 个站点。按空格暂停或继续，也可以切换站点，或拖动画面自行浏览。</p></div></section>
     </div>

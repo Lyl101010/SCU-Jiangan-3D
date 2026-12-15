@@ -1,0 +1,163 @@
+/** Real interactions on a built snapshot, or on Pages via CAMPUS_URL. */
+import assert from 'node:assert/strict'
+import {open,entry} from './browser.mjs'
+import {readFile} from 'node:fs/promises'
+
+const [tag='scenic',device='desktop',survey='']=process.argv.slice(2)
+const cards=JSON.parse(await readFile('data/scenic.json','utf8'))
+const mobile=device!=='desktop'
+const portrait={width:390,height:844},landscape={width:844,height:390}
+const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
+const {page,browser,errors}=await open({...size,mobile})
+page.setDefaultTimeout(85000)
+const press=id=>mobile?page.tap(id):page.click(id)
+const read=()=>page.evaluate(()=>window.__metrics())
+const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
+const goto=async url=>{
+  await page.goto(url,{waitUntil:'domcontentloaded'})
+  await page.waitForSelector('body[data-ready=campus]')
+  await page.waitForSelector('#loader',{state:'hidden'})
+}
+const settled=async (scene='',mode='aerial')=>{
+  await page.waitForFunction(([scene,mode])=>{
+    const m=window.__metrics()
+    return (m.scene||'')===scene&&m.mode===mode&&!m.flight&&!m.loading&&!m.drawing&&!m.fast&&
+      m.presentedSeason===m.season&&m.presentedWeather===m.weather&&m.frames>0
+  },[scene,mode])
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
+  return read()
+}
+const near=(expected,actual,tol=.015)=>assert.ok(Math.abs(expected-actual)<tol,expected+' != '+actual)
+const controls=async()=>{
+  const problems=await page.evaluate(()=>{
+    const results=[]
+    const ids=['scenic','aerial','walk','tour','sceneTitle','sceneClose','sceneLink','sceneBack','sceneNext','mini','smallMap','reset','weather']
+    for(const id of ids){
+      const b=document.getElementById(id)
+      const r=b.getBoundingClientRect()
+      if(!r.width)continue
+      const top=document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.5)
+      if(r.x<0||r.right>innerWidth+.5||r.y<0||r.bottom>innerHeight+.5||!b.contains(top))
+        results.push([id,r.toJSON(),top?.outerHTML.slice(0,64)])
+    }
+    return results
+  })
+  assert.deepEqual(problems,[])
+}
+const imgs=new Set()
+page.on('request',req=>{const url=new URL(req.url());if(url.pathname.includes('/scenery/'))imgs.add(url.pathname.split('/').at(-1))})
+try{
+  await goto(entry+'?quality=medium')
+  await settled()
+  await controls()
+  assert.equal(imgs.size,0,'Preview requests on startup')
+  await press('#scenic')
+  await page.waitForSelector('#gallery[open]')
+  assert.equal(await page.locator('#sceneGrid button').count(),cards.length)
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#sceneGrid img')).slice(0,4).every(i=>i.naturalWidth))
+  await snap('menu')
+  await page.locator('#sceneGrid button').last().scrollIntoViewIfNeeded()
+  await page.waitForFunction(()=>[...document.querySelectorAll('#sceneGrid img')].every(i=>i.naturalWidth===384&&i.naturalHeight===240))
+  assert.equal(imgs.size,cards.length)
+  const fits=await page.evaluate(()=>['gallery','sceneGrid'].every(id=>{
+    const el=document.getElementById(id)
+    return el.scrollWidth<=el.clientWidth+1
+  }))
+  assert.ok(fits)
+  console.log('PASS',device,'no early images,',imgs.size,'decoded cards')
+  await press('[data-scene-id=libraryStepView]')
+  const view=await settled('libraryStepView')
+  await snap('steps')
+  await controls()
+  await press('#walk')
+  const walk=await settled('','walk')
+  for(const k of [0,1,2])near(view.camera[k],walk.camera[k])
+  near(view.heading,walk.heading)
+  await snap('walk')
+  await press('#aerial')
+  const back=await settled('libraryStepView')
+  near(view.fov,back.fov)
+  await press('#sceneNext')
+  const bridge=await settled('bridgePhoto')
+  assert.equal(bridge.weather,'night')
+  await snap('night')
+  await press('#walk')
+  const deck=await settled('','walk')
+  near(deck.camera[0],-123.52);near(deck.camera[2],193.52)
+  await press('#aerial')
+  await settled('bridgePhoto')
+  console.log('PASS',device,'on foot at',walk.camera,'and on bridge',deck.camera)
+  await press('#sceneTitle')
+  assert.equal(await page.getAttribute('button[aria-current=true]','data-scene-id'),'bridgePhoto')
+  await press('[data-scene-id=libraryNorth]')
+  const lake=await settled('libraryNorth')
+  assert.equal(lake.season,'autumn')
+  assert.equal(lake.weather,'sunny')
+  await snap('autumn')
+  await press('#weather')
+  await press('[data-season=summer]')
+  await press('#weather')
+  await press('[data-sky=dusk]')
+  await settled('libraryNorth')
+  if(!mobile)await page.context().grantPermissions(['clipboard-write','clipboard-read'])
+  else await page.context().grantPermissions([])
+  await press('#sceneLink')
+  await page.waitForFunction(()=>!document.querySelector('#sceneUrl').hidden||
+    document.querySelector('#toast').textContent==='风景链接已复制')
+  const url=await page.evaluate(()=>document.querySelector('#sceneUrl').hidden?
+    navigator.clipboard.readText():document.querySelector('#sceneUrl').value)
+  assert.equal(url,entry+'?scene=libraryNorth&season=summer&weather=dusk')
+  await goto(url)
+  const shared=await settled('libraryNorth')
+  assert.equal(shared.weather,'dusk');assert.equal(shared.season,'summer')
+  near(shared.fov,lake.fov)
+  assert.equal(await page.locator('#sceneGrid img').count(),0)
+  console.log('PASS',device,'shared',url)
+  if(mobile){
+    await page.setViewportSize(device==='landscape'?portrait:landscape)
+    await page.waitForFunction(f=>Math.abs(window.__metrics().fov-f)>1,lake.fov)
+    await settled('libraryNorth')
+    await controls()
+    await snap('rotated')
+    await page.setViewportSize(size)
+    await page.waitForFunction(f=>Math.abs(window.__metrics().fov-f)<.05,lake.fov)
+    await settled('libraryNorth')
+  }
+  if(survey==='all'){
+    for(const [i,card] of cards.entries()){
+      if(i)await press('#sceneNext')
+      else {await press('#scenic');await press('[data-scene-id='+card.id+']')}
+      const m=await settled(card.id)
+      assert.equal(m.weather,card.weather);assert.equal(m.season,card.season)
+      await controls()
+      await snap(card.id)
+      console.log('view',card.id,m.camera,m.fov)
+    }
+    await press('#sceneNext')
+    await settled('libraryNorth')
+  }
+  if(mobile)await press('#sceneBack')
+  else await page.keyboard.press('ArrowLeft')
+  await settled(cards.at(-1).id)
+  if(mobile)await press('#sceneClose')
+  else await page.keyboard.press('Escape')
+  assert.equal((await read()).scene,undefined)
+  await press('#scenic')
+  await press('[data-scene-id=qiming]')
+  await settled('qiming')
+  await press('#plus')
+  await settled()
+  assert.ok(await page.isHidden('#sceneStrip'))
+  if(!mobile){
+    await goto(entry+'?shot=libraryStepBank&quality=low')
+    const low=await settled()
+    near(low.camera[1],.643)
+    await goto(entry+'?shot=libraryStepBank&mode=walk&quality=low')
+    const arrived=await settled('','walk')
+    for(const k of [0,1,2])near(low.camera[k],arrived.camera[k])
+    near(low.heading,arrived.heading)
+    console.log('PASS low viewpoint',low.camera,arrived.camera)
+  }
+  assert.deepEqual(errors,[])
+  console.log('PASS scenic',device,entry)
+}finally{await browser.close()}
