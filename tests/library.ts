@@ -12,6 +12,8 @@ import {knowledgePlaza} from '../src/model/plaza'
 import {Batch,release} from '../src/model/batch'
 import {library,librarySteps,libraryLights} from '../src/model/library'
 import type {Materials} from '../src/world/materials'
+import {makeLibraryLines} from '../src/world/libraryMotion'
+import {sashMasks} from '../src/model/librarySashes'
 
 // Reference marks read by eye on SCU's 1024 × 682 exterior photograph.
 // No source image is needed to run this test. See docs/LIBRARY.md.
@@ -122,6 +124,23 @@ export function checkLibraryGarden(data:Campus,ground:Ground){
 }
 
 export function checkLibrary(b:Building){
+  // Look at the actual bytes sent to the software motion sampler.
+  const tex=makeLibraryLines()
+  const {data,width,height}=tex.image
+  assert.equal(width,384)
+  assert.equal(height,256)
+  const channel=(x:number,y:number,n:number)=>data[4*(x+width*y)+n]
+  for(let side=0;side<2;side++)for(let row=0;row<4;row++){
+    let code=0
+    for(let i=0;i<24;i++){
+      if(channel(i*16+8,row*64+20,side+1)>48)code|=1<<i
+      assert.ok(channel(i*16,row*64+20,0)>126)
+      assert.equal(channel(i*16+8,row*64+20,0),0)
+    }
+    assert.equal(code,sashMasks[side][row]||0)
+  }
+  assert.ok(channel(0,12,3)<channel(16,12,3)&&channel(16,44,3)<channel(0,44,3))
+  tex.dispose()
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
   for(const detail of [false,true]){
     const batch=new Batch({use:()=>material} as unknown as Materials)

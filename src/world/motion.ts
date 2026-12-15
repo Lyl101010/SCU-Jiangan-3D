@@ -5,7 +5,7 @@ import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
-import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
+import {libraryCourseLines,libraryMotionBars,makeLibraryLines} from './libraryMotion'
 import { libraryGlazing,libraryBays } from './libraryLight'
 import * as T from 'three'
 import type { Materials } from './materials'
@@ -190,6 +190,7 @@ void main(){
 }`
 
 export class Motion {
+  private libraryLines?:T.DataTexture
   private readonly regular=new WeakMap<T.Mesh,T.Material>()
   private readonly materials=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
   constructor(private m:Materials,private sun:T.Vector3){}
@@ -247,6 +248,7 @@ export class Motion {
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
+          ...(granite||reading?{libraryLines:{value:this.libraryLines??=makeLibraryLines()}}:{}),
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
