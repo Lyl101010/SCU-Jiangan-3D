@@ -1,15 +1,42 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import study from '../data/qiming.json'
+import {views} from '../src/core/views'
+import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
 import {midDoor} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
 import type {Ground} from '../src/navigation/ground'
-import type {Campus, Point} from '../src/core/types'
+import type {Campus, Point, Vec} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
 
 const {p,q,local}=frame([-62.49,197.81],Math.atan2(-79.89,-110.65))
 const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+
+function reprojection(parts:Record<string,Vec>){
+  let count=0
+  const results=Object.entries(study).map(([key,ref])=>{
+    const aim=views[key],[w,h]=ref.viewport
+    const camera=new T.PerspectiveCamera(aim.fov,w/h,.1,700)
+    camera.position.set(...aim.eye)
+    camera.lookAt(...aim.aim)
+    camera.updateMatrixWorld()
+    const errors=Object.entries(ref.marks).map(([k,[x,y]])=>{
+      assert.ok(parts[k],key+' missing '+k)
+      const v=new T.Vector3(...parts[k]).project(camera)
+      const dist=Math.hypot(w*(v.x+1)*.5-x,h*(1-v.y)*.5-y)
+      assert.ok(dist<21,key+' '+k+' '+dist.toFixed(2)+' px')
+      return dist
+    })
+    count+=errors.length
+    const mean=errors.reduce((a,b)=>a+b,0)/errors.length
+    assert.ok(mean<6.7,key+' mean reprojection '+mean)
+    return mean.toFixed(2)+'/'+Math.max(...errors).toFixed(2)
+  })
+  assert.equal(count,63)
+  return results.join(' ')
+}
 
 export function checkQiming(data:Campus,ground:Ground){
   const building=data.buildings.find(b=>b.kind==='qiming')!
@@ -18,10 +45,57 @@ export function checkQiming(data:Campus,ground:Ground){
     const model=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     const piers:number[]=[]
     const box=model.box.bind(model)
+    const marks:Record<string,Vec>={}
+    const skin:Vec[]=[],supports:Vec[]=[],openings:Vec[]=[]
+    const quad=model.quad.bind(model),cylinder=model.cylinder.bind(model)
+    model.quad=(a,b,c,d,tint,key)=>{
+      if(key==='facingPanel')skin.push(a,b,c,d)
+      // Locate the recessed pane behind each aperture without the outer sash.
+      const [x,v]=local([a[0],a[2]])
+      if((key==='lit'||key==='darkGlass')&&v>=-1.65&&x>136.96&&x<161.39){
+        const z=local([c[0],c[2]])[1]
+        openings.push([x,(a[1]+c[1])*.5,v*.67+z*.33])
+      }
+      quad(a,b,c,d,tint,key)
+    }
+    model.cylinder=(xyz,r,h,...rest)=>{
+      if(h>7&&xyz[1]-h/2<-.6)supports.push([xyz[0],xyz[1]+h*.5,xyz[2]])
+      cylinder(xyz,r,h,...rest)
+    }
     model.sign=()=>{}
     model.box=(pos,size,c,...args)=>{
       const [u,v]=local([pos[0],pos[2]])
       if(v> -1.18&&v<-.51&&size[1]>3.9&&size[1]<4&&u<29&&size[0]<.55)piers.push(u)
+      const [dx,dy,dz]=size.map(v=>v/2)
+      const point=frame([pos[0],pos[2]],args[0]||0).p
+      const edge=(x:number,y:number,z=dz)=>point(x,pos[1]+y,z)
+      // Read positions from actual box corners, not from the fitting script.
+      if(c===0xffde81&&dy>11){
+        marks.corner=edge(dx,dy)
+        marks.low=edge(dx,-dy)
+        marks.lowInset=edge(-dx,-dy)
+      }else if(c===0xffde81){
+        marks.rear=edge(-dx,dy)
+        marks.rearDrop=edge(-dx,-dy)
+        marks.inset=edge(dx,-dy)
+      }else if(c===0xf4d373){
+        marks.edge=edge(dx,dy)
+        marks.crown=edge(dx,dy,-dz)
+      }else if(c===0xaeada4)marks.foot=edge(-dx,dy)
+      else if(c===0xbabbb6){
+        marks.ledgeLeft=edge(-dx,-dy)
+        marks.ledgeRight=edge(dx,-dy)
+      }else if(c===0xce6849&&dx>5){
+        marks.holeFoot=edge(-dx,dy)
+        marks.holeEnd=edge(dx,dy)
+      }else if(c===0xb75b40){
+        marks.tiles=edge(-dx,dy)
+        marks.redEnd=edge(dx,dy)
+      }else if(c===0xe7e5da&&Math.abs(v)<.5&&dx>60)marks.tail=edge(dx,dy)
+      else if(c===0xe7e5da&&Math.abs(v)<.5&&dx>32){
+        marks.split=edge(-dx,0)
+        marks.last=edge(dx,0)
+      }else if(c===0x777874)marks.endFoot=edge(dx,0)
       box(pos,size,c,...args)
     }
     qiming(model,building,detail)
@@ -29,6 +103,35 @@ export function checkQiming(data:Campus,ground:Ground){
     const root=model.build(building.id)
     root.updateMatrixWorld(true)
     const ray=new T.Raycaster()
+    const lake=data.areas.find(a=>a.id==='r9454822')!.plan
+    assert.equal(supports.length,4)
+    for(const [i,[x,y,z]] of supports.entries()){
+      assert.ok(inside([x,z],lake))
+      assert.equal(ground.at(x,z),null)
+      const n=[2,1,4,3][i]
+      marks['column'+n]=[x,-.6,z]
+      marks['cap'+n]=[x,y-.33,z]
+    }
+    for(const pt of skin){
+      const [u,v]=local([pt[0],pt[2]])
+      const left=u<148,top=pt[1]>15
+      if(v>22)marks[left?top?'hall':'bottom':top?'far':'farBase']=pt
+      if(v< -1.649)marks[left?top?'upstream':'downstream':top?'farRear':'farFoot']=pt
+    }
+    const errors=reprojection(marks)
+    assert.equal(openings.length,28)
+    let deep=0
+    for(const [x,y,v] of openings){
+      const side=x<148?1:-1
+      // The narrowest joint with the taller block is only about 36 cm
+      // wide. Start just outside this wall, clear of the opposite facade.
+      const eye=new T.Vector3(...p(x-.45*side,y,v)),center=new T.Vector3(...p(x,y,v))
+      ray.set(eye,center.sub(eye).normalize())
+      const hit=ray.intersectObjects(root.children,false)[0]
+      assert.ok(hit&&hit.distance>.07&&hit.distance<.46,'wall covering small window '+[x,y,v,hit?.distance,hit?.object.name])
+      if(hit.distance>.401)deep++
+    }
+    assert.ok(deep>=24,'too many windows are blocked')
     const down=new T.Vector3(0,-1,0)
     const target=root.children.filter(o=>o.name==='paving')
     const physical=(u:number,v:number)=>{
@@ -66,7 +169,7 @@ export function checkQiming(data:Campus,ground:Ground){
       const g=(o as T.Mesh).geometry
       return n+(g.index!.count/3)*(o instanceof T.InstancedMesh?o.count:1)
     },0)
-    console.log('Qiming',detail?'near':'far',triangles,'triangles, 6 clear bays, tread error',maxError.toFixed(3),'m')
+    console.log('Qiming',detail?'near':'far',triangles,'triangles, 6 clear bays, tread error',maxError.toFixed(3),'m, 63 points',errors,'px, recessed',deep)
     release(root)
     mat.dispose()
   }

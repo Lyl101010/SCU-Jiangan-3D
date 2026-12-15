@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { qimingHall } from './qimingHall'
 import { bay,cornerDepth,end,grid,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
@@ -270,8 +271,8 @@ function qimingFacade(s:Site,detail:boolean){
       box(x-.079,x+.079,12.795,16.674,-.326,.074,sill,'metal')
     }
     for(const y of [13.62,16.01])box(terra,away,y,y+.071,-.254,-.143,0x9d9d94,'metal')
-    box(slotL,end,.02,.379,-.464,.158,0x777874)
   }
+  box(slotL,end,.02,.379,-.464,.158,0x777874)
 }
 
 function courtyard(s: Site, detail: boolean) {
@@ -326,25 +327,15 @@ function courtyard(s: Site, detail: boolean) {
 
 /** Lake auditorium. Its vertical sides meet a rising soffit and an outward-raked window. */
 function auditorium(s: Site, detail: boolean) {
-  const { m, p, box, prism, quad, beam } = s
-  const a = 136.94, b = 161.47
-  const top = 15.1
-  const deck = 7.38
-  const nose = 22.06
-  const lip = 23.08
-  const elbow = 15.56
-  const bottom = (z:number) => 4.09+Math.min(1,(z+1.6)/(elbow+1.6))*(deck-4.09)
-  const glassZ = (y:number) => nose+(y-deck)*(lip-nose)/(top-deck)
-  const panel = 0xeee9dc
-
+  const { m, box, prism, beam } = s
   // Shorter transverse wing leading into the lecture room.
   const plan: Point[] = [[end,-1.68],[161.93,-1.84],[170.65,-2.5],[178.36,-27.24],[end,back(end)]]
   prism(plan,0,16.74,0x9f9d92)
   prism(plan,16.74,17.06,0xc4bfae,'roof')
   glazing(s,detail,end,163.8,.06,15.58,-1.43,15,4,0x456069)
-  box(end,169.52,15.49,17.07,-2.48,-1.08,yellow,'plaster')
-  box(161.76,167.82,0,17.85,-9.47,-1.09,yellow,'plaster')
-  beam([end,16.84,-1.23],[162.4,17.62,-1.23],.72,.47,yellow,'plaster')
+  box(end,169.52,15.49,17.07,-2.48,-1.08,yellow,'facingPanel')
+  box(161.76,167.82,0,17.85,-9.47,-1.09,yellow,'facingPanel')
+  beam([end,16.84,-1.23],[162.4,17.62,-1.23],.72,.47,yellow,'facingPanel')
   box(168,170.62,.02,20.32,-8.95,-2.63,wall)
   box(167.88,170.76,20.32,20.57,-9.1,-2.48,edge,'roof')
   glazing(s,detail,167.86,170.45,.16,16.05,-2.36,2,1,0x384b52)
@@ -376,82 +367,14 @@ function auditorium(s: Site, detail: boolean) {
     }
     for (let j=0; j<4; j++)
       box(166.22,167.09,1.22+j*4.1,3.16+j*4.1,-1.17,-1.03,blueGlass,'darkGlass')
-    for (let j=1; j<18; j++)
-      box(161.77,167.81,j*.94,j*.94+.028,-1.1,-1.06,0xcaa450,'metal')
-    for (let i=1; i<5; i++)
-      box(161.76+1.22*i,161.79+1.22*i,0,17.1,-1.12,-1.06,0xc59e4f,'metal')
+    for (let j=0; j<4; j++){
+      const y=1.22+j*4.1
+      box(166.624,166.689,y,y+1.94,-1.062,-.986,0xb6aea0,'metal')
+      box(166.204,167.108,y-.088,y,-1.081,-.905,0xcdba87)
+    }
   }
 
-  // The four columns descend through the water plane. Their heads follow the slab slope.
-  for (const x of [140,157]) for (const z of [12,17]) {
-    const h = bottom(z)
-    m.cylinder(p(x,(h-1.28)/2,z),.79,h+1.28,0xd4cdbd,'stone',.76,detail?18:10)
-    if (detail) {
-      m.cylinder(p(x,-.43,z),.81,.12,0x7c8176,'metal',.81,18)
-      m.cylinder(p(x,h-.41,z),.87,.16,concrete,'stone',.87,18)
-    }
-  }
-  // Underslab, slab edge and the two side walls. The leading glass has a genuine tilt.
-  for (const [z0,z1] of [[-1.65,elbow],[elbow,nose]]) {
-    const y0 = bottom(z0), y1 = bottom(z1)
-    quad([a,y0,z0],[b,y0,z0],[b,y1,z1],[a,y1,z1],0x817f74)
-    for (const x of [a+.18,b-.18]) {
-      beam([x,y0-.036,z0],[x,y1-.036,z1],.36,.36,0xc3bcae,'stone')
-      if (detail) {
-        const v = x<a+1 ? -.186 : .186
-        beam([x+v,y0-.06,z0],[x+v,y1-.06,z1],.039,.075,0x6d6860)
-      }
-    }
-    if (detail) for (const x of [140,148.5,157])
-      beam([x,y0-.17,z0],[x,y1-.17,z1],.56,.35,0xada799,'stone')
-  }
-  for (const x of [a,b]) {
-    const right = x===b
-    const surface = (va:Vec,vb:Vec,vc:Vec,vd:Vec) => {
-      if (right) quad(va,vb,vc,vd,panel,'plaster')
-      else quad(vd,vc,vb,va,panel,'plaster')
-    }
-    surface([x,bottom(-1.65),-1.65],[x,top,-1.65],[x,top,elbow],[x,deck,elbow])
-    surface([x,deck,elbow],[x,top,elbow],[x,top,lip],[x,deck,nose])
-    const slots = [
-      [1.12,12.8,1.38,.59],[3.5,7.41,.33,1.55],[3.76,9.36,1.97,.46],
-      [6.26,12.41,1.87,.5],[7.21,8.31,.67,.69],[9.84,12.61,.19,1.71],
-      [10.37,8.95,1.67,.53],[12.64,10.06,1.66,.49],[13.5,13.02,.85,.74],
-      [15.62,9.19,.19,1.82],[17.79,12.33,1.83,.54],[17.61,9.94,.75,.72],
-      [20.89,10.54,1.63,.46],[20.62,12.96,.95,.9]
-    ]
-    for (const [i,[u,y,w,h]] of slots.entries()) {
-      if (!detail && i%3!==0) continue
-      const lo = right ? x-.01 : x-.036
-      box(lo,lo+.052,y-h/2,y+h/2,u-w/2,u+w/2,0x2d4149,i%4===2?'lit':'darkGlass')
-      if (detail && w>1.2) box(lo-.025,lo+.067,y-h/2,y+h/2,u-.038,u+.038,0x9c9a8e,'metal')
-    }
-  }
-  // A broad glazed elevation within the off-white edge of the window box.
-  box(a,b,top-.09,top+.076,-1.71,lip,0xd4cfc3,'roof')
-  quad([a,deck,nose],[b,deck,nose],[b,top,lip],[a,top,lip],0x40626a,'glass')
-  for (const h of [deck+.24,top-.29]) {
-    const z = glassZ(h)
-    box(a,b,h-.285,h+.285,z-.28,z+.16,edge)
-  }
-  for (let i=0; i<=12; i++) {
-    if (!detail && i%3) continue
-    const x = a+.17+(b-a-.34)*i/12
-    const jamb = i===0 || i===12
-    beam([x,deck,nose+.05],[x,top,lip+.05],jamb ? .34 : .085,jamb ? .28 : .085,jamb?edge:graphite,jamb?'stone':'metal')
-  }
-  if (detail) {
-    for (const y of [deck+1.36,top-2.44,top-1.45])
-      beam([a,y,glassZ(y)+.07],[b,y,glassZ(y)+.07],.1,.1,0x38494b)
-    for (const i of [2,3,6,7,10]) {
-      const x = a+.17+(b-a-.34)*i/12
-      const w = (b-a-.34)/12
-      const y0 = deck+1.41, y1 = top-2.49
-      quad([x,y0,glassZ(y0)+.016],[x+w,y0,glassZ(y0)+.016],
-        [x+w,y1,glassZ(y1)+.016],[x,y1,glassZ(y1)+.016],0x526c70,'lit')
-    }
-    box(a+.21,b-.21,top+.02,top+.16,-1.5,lip-.28,0xadaeaa,'roof')
-  }
+  qimingHall(s,detail)
 }
 
 /** The covered open-sided passage seen between A and B from the southwest. */

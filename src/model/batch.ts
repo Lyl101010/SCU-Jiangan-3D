@@ -87,7 +87,19 @@ export class Batch implements Model {
     this.bucket(surface).solid(plan,base,base+height,color)
   }
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone'){
-    this.bucket(surface).quad(a,b,c,d,color,.95)
+    const g=this.bucket(surface)
+    g.quad(a,b,c,d,color,.95)
+    if(surface==='facingPanel'){
+      // Use a common wall axis for all the strips framing recessed
+      // windows, including the slanted first and last panels.
+      const dx=c[0]-a[0],dz=c[2]-a[2],width=Math.hypot(dx,dz)
+      if(width<1e-5)return
+      let at=g.uvs.length-8
+      for(const v of [a,b,c,d]){
+        g.uvs[at++]=(v[0]*dx+v[2]*dz)/width
+        g.uvs[at++]=v[1]
+      }
+    }
   }
   cylinder([x,y,z]:Vec,radius:number,height:number,color:number,surface:Surface='metal',topRadius=radius,segments=12){
     const points:Vec[]=[],tops:Vec[]=[]
