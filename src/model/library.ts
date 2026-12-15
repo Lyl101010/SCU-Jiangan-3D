@@ -1,5 +1,6 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import {wingBays,wingSashes,wingStation} from './librarySashes'
+import {eastElevation,eastLibraryBarriers} from './libraryEast'
 import {gardenBeacons,westElevation,westLibraryBarriers} from './libraryWest'
 import { frame, type Model, type Surface } from './api'
 
@@ -17,7 +18,7 @@ const planter: Ring=[[-42.6,6.09],[-26.4,6.09],[-26.4,9.01],[-42.6,9.01]]
 
 export const libraryLights=()=>gardenBeacons(entrance)
 export function librarySide():Polygon[]{
-  return westLibraryBarriers(entrance)
+  return [...westLibraryBarriers(entrance),...eastLibraryBarriers(entrance)]
 }
 
 /** The planter stands in front of the steps, clear of the principal approach. */
@@ -219,18 +220,7 @@ export function library(m: Model, b: Building, detail: boolean) {
     for(let i=0;i<14;i++)box((x0+x1)*.5,7.06+i*1.424,-19.05,x1-x0,.026,.025,0x977b64,'metal')
   }
 
-  // Northeast return. The lower projecting box sits in front of a grid of flat windows.
-  curtain([[26.56,-29,23.7,26,-29],[26.56,-53.75,23.7,26,-53.75]],1.9,0x809fab,false)
-  if (detail) {
-    for (let i=0;i<6;i++) box(26.59,12.97,-29.2-4.82*i,.28,22.26,.89,stone)
-    for (let i=1;i<5;i++) box(26.59,1.5 + 4.75*i,-41.2,.26,.78,24.55,stone)
-    box(26.18,12.9,-20.25,.23,21.4,1.24,0x6a879b,'darkGlass')
-    box(25.1,14.13,-59,4.6,23.9,4.15,stone)
-    box(27.36,13.4,-59,.27,23.3,2.95,glass,'glass')
-    for(let i=1;i<6;i++) box(27.51,1.5+i*4.75,-59,.07,.22,3.0,mullion,'metal')
-  }
-  curtain([[27.72,-26.2,20.45,25.98,-26.2],[27.72,-41.38,20.45,25.98,-41.38]],1.38,0x87adbf,true)
-  curtain([[28.13,-48.3,27.65,25.8,-48.3],[28.13,-57,25.96,25.8,-57]],1.6,glass,true)
+  eastElevation(m,entrance,detail)
 
   // The lakeside has a high, sinuous corner and a separate, sloping glazed bay.
   curtain(sample(detail ? 7 : 3,t => {

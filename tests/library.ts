@@ -4,6 +4,7 @@ import type {Building, Campus, Vec} from '../src/core/types'
 import frontBars from '../data/library-front-bars.json'
 import westGarden from '../data/library-arc.json'
 import type {Ground} from '../src/navigation/ground'
+import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
@@ -25,7 +26,7 @@ const V=(x:Vec)=>new T.Vector3(...x)
 
 // Read the baked surface vertices, including shared glass edges. Compare
 // the same anchors in the two photographs, using independent camera data.
-function westPhotos(scene:T.Group){
+function libraryPhotos(scene:T.Group,detail:boolean){
   const vertices:T.Vector3[]=[]
   for(const child of scene.children){
     if(!(child instanceof T.Mesh)||child instanceof T.InstancedMesh)continue
@@ -78,6 +79,55 @@ function westPhotos(scene:T.Group){
     assert.equal(dist.length,i?13:21)
     assert.ok(mean<(i?3:4.8)&&max<(i?6.5:15))
   }
+  // Freeze the camera before changing the walls. Measure baked vertices,
+  // including both sides of the staircase slit and the end of the atrium.
+  const vp=views.libraryEast,[w,h]=eastStudy.size
+  const east=new T.PerspectiveCamera(vp.fov,w/h,.1,600)
+  east.position.fromArray(vp.eye)
+  east.lookAt(...vp.aim)
+  east.updateMatrixWorld()
+  const check:Partial<Record<keyof typeof eastStudy.anchors,T.Vector3>>={
+    rod:marks.rod,fin:marks.post,frontWall:point(26.15,25.7,-19.3),
+    sideSlot:centre(26.26,23.50,-20.54,1.12),slotBase:centre(26.26,2.06,-20.54,1.12),
+    monitor1:point(3.26,29.69,-18.97),monitor2:point(3.32,29.30,-30.49),
+    body1:point(26.27,23.36,-31.59),body2:point(26.27,23.36,-35.47),
+    body3:point(26.27,23.36,-36.29),body4:point(26.27,23.36,-40.15),
+    body5:point(26.27,23.36,-40.78),body6:point(26.27,23.36,-44.70),
+    body7:point(26.27,23.36,-45.45),
+    lowL:point(27.72,20.47,-26.11),lowR:point(27.72,20.47,-41.09),
+    rim:point(26.22,27.87,-47.39),highL:point(28.28,29.37,-49.35),
+    highR:point(28.28,27.59,-58.48),highSide:point(26.85,27.65,-63.2),
+    slotL:point(26.92,26.75,-59.63),slotR:point(26.92,26.75,-62.6)
+  }
+  const dist=Object.entries(check).map(([key,corner])=>{
+    const [x,y]=eastStudy.anchors[key as keyof typeof eastStudy.anchors]
+    const q=corner.clone().project(east)
+    return Math.hypot((1+q.x)*w/2-x,(1-q.y)*h/2-y)
+  })
+  const mean=dist.reduce((a,b)=>a+b,0)/dist.length,worst=Math.max(...dist)
+  console.log('Library east',dist.length,mean.toFixed(2),worst.toFixed(2),'px')
+  assert.ok(dist.length===22&&mean<2.4&&worst<7.5)
+  if(!detail)return
+  const errors:number[]=[]
+  for(const upper of [false,true]){
+    const x=upper?28.332:27.772
+    const expected=upper?eastStudy.highBars:eastStudy.lowBars
+    const row=upper?354:432.5
+    const lines=vertices.filter(v=>Math.abs(v.y-1.98)<.002)
+      .map(v=>front.local([v.x,v.z])).filter(([u])=>Math.abs(u-x)<.003)
+      .map(q=>q[1]).sort((a,b)=>b-a)
+    const unique=lines.filter((v,i)=>!i||lines[i-1]-v>.001)
+    assert.equal(unique.length,expected.length*2)
+    for(let j=0;j<expected.length;j++){
+      const z=(unique[j*2]+unique[j*2+1])/2
+      const a=V(front.p(x,1.98,z)).project(east),b=V(front.p(x,29,z)).project(east)
+      const u=a.x+(b.x-a.x)*(1-2*row/h-a.y)/(b.y-a.y)
+      errors.push(Math.abs((1+u)*w/2-expected[j]))
+    }
+  }
+  const drift=errors.reduce((a,b)=>a+b,0)/errors.length
+  console.log('East bay mullions',errors.length,drift.toFixed(2),Math.max(...errors).toFixed(2),'px')
+  assert.ok(drift<1.1&&Math.max(...errors)<2.4)
 }
 
 export function checkLibraryGarden(data:Campus,ground:Ground){
@@ -95,7 +145,7 @@ export function checkLibraryGarden(data:Campus,ground:Ground){
         const u=a+(c-a)*j/n,v=b+(d-b)*j/n
         const [x,z]=local?front.q(u,v):[u,v]
         const y=ground.at(x,z)
-        assert.ok(y!==null&&y>=.06&&y<=.1,'west library paving '+[x,z,y])
+        assert.ok(y!==null&&y>=.06&&y<=.1,'library paving '+[x,z,y])
         tested++
       }
     }
@@ -119,6 +169,13 @@ export function checkLibraryGarden(data:Campus,ground:Ground){
     for(const d of [-.74,.74])assert.notEqual(ground.at(...front.q(u+d,v)),null)
   }
   console.log('Library garden',tested,'walk,',lamps.length,'posts',area.toFixed(2),'m²')
+  const before=tested
+  for(const d of [-.28,0,.28]){
+    walk([[29.15+d,-23],[29.15+d,-58.6],[27.94+d,-63.25],[26.12+d,-68]],true)
+  }
+  for(const [u,v] of [[27.60,-38],[28.21,-54],[26.75,-62]])assert.equal(ground.at(...front.q(u,v)),null)
+  console.log('East walkway',tested-before,'samples, all three bases block passage')
+
 }
 
 export function checkLibrary(b:Building){
@@ -184,7 +241,7 @@ export function checkLibrary(b:Building){
     }else assert.deepEqual(open,[0,0,0])
     const scene=batch.build(b.id)
     scene.updateMatrixWorld(true)
-    westPhotos(scene)
+    libraryPhotos(scene,detail)
     let triangles=titles.length*2
     const a=new T.Vector3(),c=a.clone(),d=a.clone()
     for(const child of scene.children){
