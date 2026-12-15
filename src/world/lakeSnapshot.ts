@@ -9,6 +9,7 @@ export class LakeSnapshot {
   private readonly from=new T.Vector3()
   private surface=0
   private at=-Infinity
+  private movingSince=Infinity
   private strength=0
   private readonly horizon=11
   invalidate(){
@@ -19,12 +20,17 @@ export class LakeSnapshot {
     this.from.copy(eye)
     this.surface=water
     this.at=now
+    this.movingSince=Infinity
     this.strength=strength
     this.sample.set(1,0,0)
   }
   reuse(eye:T.Vector3,now:number){
     const a=this.from.y-this.surface,b=eye.y-this.surface
-    if(this.at===-Infinity||a<=0||b<=0||now<this.at||now-this.at>=18){
+    // The regularly presented stationary image can be as old as a tab
+    // left open overnight. Start the fade clock on the first moving draw.
+    if(this.movingSince===Infinity)this.movingSince=now
+    const elapsed=now-this.movingSince
+    if(this.at===-Infinity||a<=0||b<=0||now<this.at||elapsed<0||elapsed>=18){
       this.invalidate()
       return 0
     }
@@ -43,6 +49,6 @@ export class LakeSnapshot {
     const scale=(b+this.horizon)*a/(b*(a+this.horizon))
     this.sample.set(scale,dx*k+(1-scale)*eye.x,dz*k+(1-scale)*eye.z)
     return this.strength*(1-T.MathUtils.smoothstep(travel,.18,1))*
-      (1-T.MathUtils.smoothstep(now-this.at,9,18))
+      (1-T.MathUtils.smoothstep(elapsed,9,18))
   }
 }

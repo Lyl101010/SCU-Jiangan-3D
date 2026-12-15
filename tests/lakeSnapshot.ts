@@ -37,9 +37,19 @@ export function checkLakeSnapshot(data:Campus){
       }
     }
     assert.ok(cache.reuse(original,14)<.9)
-    assert.equal(cache.reuse(original,19),0)
+    assert.ok(cache.reuse(original,19)>0)
+    assert.equal(cache.reuse(original,20),0)
   }
   assert.ok(worst<1e-8)
+  // Waiting at the lake must not cause an abrupt loss on the first step.
+  cache.capture(m,lakeLevel,1,1)
+  assert.equal(cache.reuse(m,3601),1)
+  assert.equal(cache.reuse(m,3610),1)
+  assert.equal(cache.reuse(m,3614.5),.5)
+  assert.equal(cache.reuse(m,3619),0)
+  assert.equal(cache.reuse(m,3621),0)
+  cache.capture(m,lakeLevel,4,1)
+  assert.equal(cache.reuse(m,3),0)
   // A teleport across the lake invalidates the old frame permanently.
   cache.capture(m,lakeLevel,21,1)
   assert.equal(cache.reuse(new T.Vector3(-103,1.7,208),22),0)

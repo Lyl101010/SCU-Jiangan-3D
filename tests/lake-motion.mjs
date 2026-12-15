@@ -23,7 +23,7 @@ try{
       const w=window.profileScene,nav=window.profileNav
       if(!w?.software)throw Error('Requires the software profiling build')
       document.body.dataset.ready='probe'
-      const t=performance.now()*.001
+      const t=performance.now()*.001+120 // Begin after a long wait at the same view.
       const {renderer,camera,water}=w
       const start=camera.position.clone()
       const samples=[],shots={}
@@ -80,6 +80,7 @@ try{
     }
     assert.ok(samples.slice(3).every(v=>v.power===0))
     if(quality!=='low')assert.ok(changed>100,spot+' expected visible reflection')
+    else assert.equal(changed,0,spot+' low mode must stay unchanged')
     assert.deepEqual(errors,[])
   }
 }finally{await browser.close()}

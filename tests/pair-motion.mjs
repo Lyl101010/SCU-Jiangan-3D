@@ -37,10 +37,12 @@ try{
       const buffer=new Uint8Array(4)
       const fence=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
       const base=w.camera.position.x
-      let direction=1
+      // Hold simulation time independent of wall time. The reference page
+      // may be waiting on an entire second page load between samples.
+      let direction=1, t=performance.now()*.001
       window.probeBlock=n=>{
-        const t=performance.now()*.001
         const submit=()=>{
+          t+=.025
           w.camera.position.x=base+direction*.014
           direction=-direction
           if(!w.render(t,window.profileNav.focus,true))throw Error('Missed frame')
@@ -52,7 +54,7 @@ try{
         fence()
         const ms=(performance.now()-start)/n
         const {calls,triangles}=w.renderer.info.render
-        return {ms,calls,triangles,size:[w.canvas.width,w.canvas.height]}
+        return {ms,calls,triangles,mirror:w.water.mesh.material.uniforms.reflectAmt.value,size:[w.canvas.width,w.canvas.height]}
       }
       window.probeBlock(3)
     })

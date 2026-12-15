@@ -37,9 +37,7 @@ vec3 lakeBase(float openWater,float wave,float gloss,float shade){
   return mix(water,sky,gloss*(.43+.57*openWater))*(1.-night*.93)*(.32+.68*shade);
 }`
 const simpleWater=`
-uniform sampler2D noiseMap,shadowMap2D,reflection;
-uniform float reflectAmt,mirrorY;
-varying vec4 screen;
+uniform sampler2D noiseMap,shadowMap2D;
 uniform float night,clock,clouds,rain,twilight;
 uniform vec3 sun;
 varying vec3 world;
@@ -47,31 +45,11 @@ varying vec3 world;
 ${waterColour}
 void main(){
   vec2 pos=world.xz;
-  vec3 eye=cameraPosition-world;
-  float horizon=1.-clamp(normalize(eye).y,0.,1.);
+  float horizon=1.-clamp(normalize(cameraPosition-world).y,0.,1.);
   float gloss=.099+.139*horizon*horizon*horizon;
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  float openWater=openness(basin.r);
-  vec3 rgb=lakeBase(openWater,waves.r,gloss,basin.g);
-  // A rotation changes which part of the last reflection lies under
-  // the current view. Fade at the old frustum rather than stretching
-  // its boundary across newly visible parts of the lake.
-  if(reflectAmt>0.&&screen.w>.01&&abs(world.y-mirrorY)<.01){
-    vec2 uv=screen.xy*(.5/screen.w)+.5;
-    vec2 edge=min(uv,1.-uv);
-    float visible=smoothstep(.0,.066,min(edge.x,edge.y));
-    vec2 slope=texture2D(noiseMap,pos*vec2(.009,.016)+clock*vec2(.003,-.004)).rg-.5;
-    slope+=.58*(texture2D(noiseMap,pos*vec2(.021,.043)+clock*vec2(-.008,.006)).gb-.5);
-    slope*=(.39+.61*openWater)*(1.-.42*night);
-    vec2 ripple=slope*vec2(.007,.015)*(1.+rain*1.36);
-    vec3 land=min(texture2D(reflection,clamp(uv+ripple,.001,.999)).rgb,vec3(1.28));
-    float fresnel=.113+.63*pow(horizon,3.54);
-    float sky=smoothstep(.22,.81,land.b+land.r*.3);
-    float fill=mix(.32,.115,openWater*(1.-night));
-    float amt=mix(min(.935,fresnel+fill),fresnel*.43,sky);
-    rgb=mix(rgb,land,reflectAmt*visible*amt*(.41+.59*basin.g));
-  }
+  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,basin.g);
   if(twilight>.5){
     vec3 gaze=normalize(world-cameraPosition);
     float hot=pow(clamp(dot(gaze.xz,normalize(sun.xz)),0.,1.),9.);
@@ -85,7 +63,11 @@ void main(){
 
 const fragment=`
 uniform sampler2D reflection, noiseMap, shadowMap2D;
-uniform float clock, night, rain, clouds, reflectAmt, twilight;
+uniform float clock, night, rain, clouds, reflectAmt, twilight, mirrorY;
+#if defined(MOVING_LAKE) && !defined(TONE_MAPPING)
+  // The offscreen motion target has no implicit tone mapping.
+  #include <tonemapping_pars_fragment>
+#endif
 uniform vec3 sun;
 varying vec4 screen;
 varying vec3 world;
@@ -114,7 +96,9 @@ void main(){
   float wind=(.39+.61*openWater)*(1.-.42*night);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
-  n+=.52*(texture2D(noiseMap,pos*.0035+vec2(.01,t*.002)).rg-.5);
+  #ifndef MOVING_LAKE
+    n+=.52*(texture2D(noiseMap,pos*.0035+vec2(.01,t*.002)).rg-.5);
+  #endif
   n+=(.32+rain*.98)*(texture2D(noiseMap,pos*.113-t*.028).ba-.5);
   // A shorter wind ripple rides on the longer waves. Its texture mips
   // fade before it shimmers in the distance. Sheltered inlets stay calmer.
@@ -122,10 +106,12 @@ void main(){
   vec2 capillary=texture2D(noiseMap,windUV*vec2(.018,.073)+t*vec2(.001,-.023)).gb-.5;
   n=(n+capillary*vec2(.58,.91))*mix(wind,1.,rain*.65);
   float fade=1.-smoothstep(60.,1300.,d);
+  #ifndef MOVING_LAKE
   if(rain>.1&&d<65.){
     n+=rain*(1.-smoothstep(25.,65.,d))*
       (rainRing(pos*1.54,t*1.38)+rainRing(pos.yx*1.31+3.2,t*1.72).yx)*1.66;
   }
+  #endif
   vec3 normal=normalize(vec3(n.x*.10,1.,n.y*.137));
   vec2 refuv=(screen.xy/max(.01,screen.w))*.5+.5;
   float edged=smoothstep(.0,.045,min(min(refuv.x,refuv.y),min(1.-refuv.x,1.-refuv.y)));
@@ -135,13 +121,22 @@ void main(){
   float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec3 base=lakeBase(openWater,waves.r,.068+fresnel*.153,shade);
-  if(reflectAmt>0.){
+  #ifdef MOVING_LAKE
+    bool canReflect=screen.w>.01&&abs(world.y-mirrorY)<.01&&edged>0.;
+  #else
+    bool canReflect=true;
+  #endif
+  if(reflectAmt>0.&&canReflect){
     // Spread the reflection predominantly along the screen-space vertical
     // at grazing angles. Keep a crisp core to retain lamps and window lights.
     vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade),.001,.999);
+    #ifdef MOVING_LAKE
+    vec3 reflected=texture2D(reflection,duv).rgb;
+    #else
     vec2 spread=vec2(.0018,.0073)*wind*(.57+fresnel+rain*.53);
     vec3 reflected=texture2D(reflection,duv).rgb*.52+
       (texture2D(reflection,duv+spread).rgb+texture2D(reflection,duv-spread).rgb)*.24;
+    #endif
     reflected=min(reflected,vec3(1.28));
     float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
     float fill=mix(.32,.115,openWater*(1.-night));
@@ -159,7 +154,11 @@ void main(){
     base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24+.76*shade);
   }
   gl_FragColor=vec4(max(vec3(0.),base),1.);
-  #include <tonemapping_fragment>
+  #if defined(MOVING_LAKE) && !defined(TONE_MAPPING)
+    gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
+  #else
+    #include <tonemapping_fragment>
+  #endif
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`
@@ -178,6 +177,7 @@ export class Lake {
   readonly mesh:T.Mesh
   private standard:T.ShaderMaterial
   private light:T.ShaderMaterial
+  private moving:T.ShaderMaterial
   constructor(data:Area[],m:Materials,floatColor:boolean) {
     this.rt=new T.WebGLRenderTarget(512,320,{type:floatColor?T.HalfFloatType:T.UnsignedByteType})
     this.cam.layers.enable(2)
@@ -197,6 +197,8 @@ export class Lake {
     },vertexShader:vertex,fragmentShader:fragment,fog:true,side:T.FrontSide})
     this.standard=shader
     this.light=new T.ShaderMaterial({uniforms:shader.uniforms,vertexShader:vertex,fragmentShader:simpleWater,fog:true,side:T.FrontSide})
+    this.moving=new T.ShaderMaterial({uniforms:shader.uniforms,vertexShader:vertex,fragmentShader:fragment,
+      defines:{MOVING_LAKE:1},fog:true,side:T.FrontSide})
     this.mesh=new T.Mesh(g.bake(),shader)
     this.mesh.name='明远湖和校园水体'
   }
@@ -210,7 +212,7 @@ export class Lake {
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
   update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false) {
-    this.mesh.material=fast?this.light:this.standard
+    this.mesh.material=!fast?this.standard:quality==='low'?this.light:this.moving
     const h=camera.position.y
     if(quality==='low'||h>560||h<=lakeLevel||
         !this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)){
