@@ -663,3 +663,70 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
     }
   }
 }
+
+/** The east court at Shuiming. Only the ten free edges receive a facade.
+ * Preserve the seven mapped arc vertices and the three shared edges.
+ * Approximate finishes and number of floors are documented in LABS.md. */
+export function shuimingArc(m:Model,b:Building,detail:boolean) {
+  const r=orient(b.plan[0],[85.2,-122.95],[91.68,-114.62])
+  const h=b.height,deck=h-.43
+  const front=r.slice(0,11)
+  const faces=front.slice(1).map((q,i)=>edge(m,detail,front[i],q))
+  m.prism([r],0,deck-.17,0xc5bfb2,'plaster')
+  m.prism([r],deck-.17,.17,0xaba9a1,'roof')
+
+  // Intersect the offsets of adjacent facets. The end offsets stop just
+  // short of the taller walls, so no cornice extends over a shared edge.
+  const normals:Point[]=faces.map(f=>[Math.sin(f.yaw),Math.cos(f.yaw)])
+  const offsets=front.map(([x,z],i)=>{
+    const [nx,nz]=normals[Math.max(i-1,0)]
+    const [mx,mz]=normals[Math.min(i,normals.length-1)]
+    const k=1/(1+nx*mx+nz*mz)
+    const retreat=i===0?.41:i===front.length-1?-.41:0
+    return (y:number,d:number):Vec=>[
+      x+retreat*nz+(nx+mx)*k*d,y,z-retreat*nx+(nz+mz)*k*d
+    ]
+  })
+  const ribbon=(low:number,top:number,inset:number,out:number,c:number,cover=false)=>{
+    for(let i=0;i<faces.length;i++){
+      const a=offsets[i],b=offsets[i+1]
+      m.quad(a(low,out),b(low,out),b(top,out),a(top,out),c,'stone')
+      m.quad(a(top,out),b(top,out),b(top,inset),a(top,inset),c,'stone')
+      if(cover)m.quad(b(low,inset),a(low,inset),a(top,inset),b(top,inset),0x9e9990,'stone')
+      if(detail)m.quad(a(low,inset),b(low,inset),b(low,out),a(low,out),0xa8a69e,'plaster')
+      if(cover&&i===0)m.quad(a(low,inset),a(low,out),a(top,out),a(top,inset),c)
+      if(cover&&i===faces.length-1)m.quad(b(low,out),b(low,inset),b(top,inset),b(top,out),c)
+    }
+  }
+  ribbon(.04,.57,-.02,.115,0x807d77)
+  ribbon(deck-.38,deck+.315,-.198,.079,0xc9c6bc,true)
+  ribbon(deck+.315,h,-.24,.136,0xedeae2,true)
+  if(detail)ribbon(deck-.44,deck-.38,-.023,.126,0x908b82)
+  // Recessed sash groups turn with the individual mapped facets.
+  const step=(deck-.16)/3
+  for(let floor=0;floor<3;floor++){
+    const y=floor*step
+    if(floor>0)ribbon(y-.16,y+.065,-.03,.178,0xdad6cd)
+    for(const [i,{box,w}] of faces.entries()){
+      const count=Math.max(1,Math.round(w/3.42))
+      const margin=i===0||i===9?.69:.22
+      const width=(w-2*margin)/count
+      for(let j=0;j<count;j++){
+        const x=margin+width*(j+.5),r=(width-.45)*.5
+        const bottom=y+1.03,top=y+step-.625
+        const key=(i*19+j*3+floor*17)%9
+        box(x-r,x+r,bottom,top,-.02,.038,key<2?0x697c80:0x415a66,key===1?'lit':'glass')
+        if(!detail)continue
+        for(const dx of [-r,r])box(x+dx-.061,x+dx+.061,bottom-.02,top+.081,-.015,.17,0xdcd9ce,'plaster')
+        box(x-r-.102,x+r+.102,bottom-.094,bottom,-.01,.217,0xa7a69d)
+        box(x-r,x+r,top-.037,top+.081,-.016,.142,0xc3c0b8)
+        box(x-r,x+r,top-.54,top-.477,.037,.103,metal,'metal')
+        const panes=r>1.47?3:2
+        for(let k=1;k<panes;k++){
+          const u=x-r+2*r*k/panes
+          box(u-.036,u+.036,bottom+.006,top-.034,.031,.092,dark,'metal')
+        }
+      }
+    }
+  }
+}

@@ -49,6 +49,15 @@ for(const a of data.areas)for(const r of a.plan)assert.ok(r.length>=3&&r.every(p
 for(const b of data.buildings){
   if(inside(b.center,b.plan)&&!['qiming','art'].includes(b.kind))sample(b.center,false,b.id+' building centre')
 }
+const mainLab=data.buildings.find(b=>b.id==='r9454823')!
+const curved=data.buildings.find(b=>b.id==='w681334496')!
+const shared=(p:Point)=>mainLab.plan.slice(1).some(r=>r.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<.02))
+assert.equal(mainLab.plan.length,3)
+assert.equal(curved.plan[0].filter(shared).length,4)
+assert.equal(curved.name,'')
+assert.ok(curved.height<13.25)
+sample([76.1,-89.12],true,'paving inside the east court',.056)
+sample(curved.center,false,'low wing wall')
 const lakeside=reeds(data),lakeArea=data.areas.find(a=>a.id==='r9454822')!
 assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')

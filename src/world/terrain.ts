@@ -37,6 +37,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const style=roadStyle[a.layer]
     if(!style||a.id==='long'||a.id==='e-south-bridge')continue
     const [y,c]=style
+    if(a.id==='east-lab-court'){
+      const court=new Triangles()
+      court.face(a.plan,y,0xffffff)
+      addMesh(group,court,m.floor('courtPaving',-2),'水明楼 · 院内分格铺地',true)
+      continue
+    }
     if(!mats.has(a.layer))mats.set(a.layer,new Triangles())
     const g=mats.get(a.layer)!
     const tints:Record<string,number>={

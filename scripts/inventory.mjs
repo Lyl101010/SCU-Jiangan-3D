@@ -23,6 +23,7 @@ const custom={
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],
   hanya:['艺术学院','hanya','HANYA','坡道、屋面边界'],
   qizhi:['启智楼','labs','LABS','院内廊道与端塔'],
+  'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
   shuiming:['水明楼','labs','LABS','内院与端窗'],
   arena:['体育馆','arena','ARENA','檐口跨度、高度'],
   aquatic:['游泳馆','arena','ARENA','楼体外边界、采光窗'],

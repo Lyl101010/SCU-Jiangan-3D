@@ -20,7 +20,7 @@ import {publicPlaces} from '../src/model/landscape'
 import {library} from '../src/model/library'
 import {qiming, mingyuan} from '../src/model/teaching'
 import {teachingWing} from '../src/model/wings'
-import {qizhi, shuiming} from '../src/model/labs'
+import {qizhi, shuiming, shuimingArc} from '../src/model/labs'
 import {hanya} from '../src/model/hanya'
 import {arena, aquatic} from '../src/model/arena'
 import {canteen} from '../src/model/commons'
@@ -163,7 +163,7 @@ function visibility(rows:Landing[]){
     cast(id,m.build(id))
   }
   const shops=data.buildings.filter(b=>family(b)==='market')
-  const special={library,wings:teachingWing,qiming,mingyuan,arena,aquatic,qizhi,shuiming,
+  const special={library,wings:teachingWing,qiming,mingyuan,arena,aquatic,qizhi,shuiming,'shuiming-arc':shuimingArc,
     hanya,colleges,commons:canteen,'homes-east':residence,'homes-west':residence,
     'research':research,
     'workshops':workshop,

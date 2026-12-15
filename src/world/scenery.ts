@@ -12,7 +12,7 @@ import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
 import { market } from '../model/market'
 import { canteen } from '../model/commons'
-import { qizhi, shuiming } from '../model/labs'
+import { qizhi, shuiming, shuimingArc } from '../model/labs'
 import { arena, aquatic } from '../model/arena'
 import { qiming, mingyuan } from '../model/teaching'
 import { teachingWing } from '../model/wings'
@@ -200,7 +200,7 @@ export class Scenery {
       'south-living':[63,southLiving],wenxiang:[64,wenxiang],tennis:[62,serviceBlock],clinic:[64,serviceBlock],
       hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],
       qiming:[100,qiming],mingyuan:[27,mingyuan],arena:[72,arena],aquatic:[62,aquatic],
-      qizhi:[112,qizhi],shuiming:[103,shuiming],commons:[58,canteen]
+      qizhi:[112,qizhi],shuiming:[103,shuiming],'shuiming-arc':[46,shuimingArc],commons:[58,canteen]
     } as const
     for(const block of this.data.buildings) {
       const kind=family(block)

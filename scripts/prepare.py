@@ -44,6 +44,7 @@ campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
 special={
+    'w681334496':('lab',3,12.85),
     'w599652564':('lab',2,9.6),'w599652565':('lab',3,12.85),'w599652563':('lab',1,5.5),
     'w599535948':('lab',1,7.2),'w599535949':('lab',1,7.0),'w599535950':('lab',1,7.8),
     'w599535951':('lab',2,8.2),'w599537883':('lab',1,13.6),'w599537884':('lab',1,4.8),
@@ -104,6 +105,7 @@ def building(i,g,t):
     if i in ('w599652561','w950230939','w599652893'):evidence='图示推断·估高'
     if i=='w599534386':evidence='照片推断·估高'
     if i in ('w599534382','w599534383','w599537885','w599537886','w599537887'):evidence='图示与楼影推断·估高'
+    if i=='w681334496':evidence='院内低翼·层数与高度估算'
     if i in ('w599652564','w599652565'):evidence='校方组团与图示·估高'
     if i in ('w599535948','w599535949','w599535950','w599535951','w599537883'):evidence='图示与楼影推断·估高'
     if i=='e-north-workshop':evidence='图示与楼影·轮廓与高度估算'
@@ -344,7 +346,17 @@ paved=paved.union(asphalt.buffer(2.1,quad_segs=2)).difference(water).difference(
 # into corners. Leave a narrow tolerance for centimetre-grid quantisation.
 protected=unary_union([water,shells,asphalt,plaza,fields,path]).buffer(.022,quad_segs=1)
 paved=paved.simplify(.16,preserve_topology=True).difference(protected)
-emit('curb','curb',paved)
+# Visible northeast half of the east court on the university axonometric.
+# End at a transverse joint, well before the two trees in the other half.
+annex=geoms['w681334496']
+lab=geoms['r9454823']
+court=next(Polygon(r) for r in lab.interiors if Polygon(r).covers(annex.centroid))
+assert abs(lab.intersection(annex).area)<.001 and 50<lab.intersection(annex).length<51
+apron=rect(88.89+20*.6245-16.9*.781,-125.99+20*.781+16.9*.6245,53,33.8,-51.35)
+terracotta=court.intersection(apron).difference(shells.buffer(.03,quad_segs=1))
+assert terracotta.disjoint(path.union(asphalt).union(water)) and 765<terracotta.area<935
+emit('east-lab-court','plaza',terracotta)
+emit('curb','curb',paved.difference(terracotta.buffer(.022,quad_segs=1)))
 emit('drive','road',asphalt)
 # w484339154 is a walkable line on Knowledge Square, not a light stripe
 # across the actual stone pattern. Keep the full way in the navigation data.

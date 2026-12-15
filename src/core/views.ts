@@ -67,6 +67,8 @@ export const views:Record<string,View>={
   southFood:{eye:[907,11,245],aim:[933,4,288],fov:51},
   southSteps:{eye:[917.4,1.71,261.62],aim:[925.6,-1.44,274.82],fov:66},
   southBack:{eye:[924.96,-1.53,273.7],aim:[917.85,1,261.71],fov:69},
+  arcFront:{eye:[72.98,3.30,-86.63],aim:[89.75,5.75,-100.62],fov:62},
+  arcCourt:{eye:[54.19,27.4,-71.79],aim:[93.47,7.1,-103.68],fov:43},
   innerAnnex:{eye:[69.07,39.5,-85.26],aim:[96,9,-104.45],fov:49},
   wen:{eye:[499.29,95,-185.25],aim:[382.32,7,-326.16],fov:48},
   wenWing:{eye:[375.25,17.93,-293],aim:[370.75,19,-341.23],fov:46},
@@ -169,7 +171,7 @@ export const views:Record<string,View>={
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
   hydroLabs:{eye:[-217,85,-443],aim:[-301,5,-487],fov:58},
-  hydroCorner:{eye:[-237,34,-470],aim:[-273,6.5,-477],fov:67},
+  hydroCorner:{eye:[-225,39,-465],aim:[-273,6.5,-477],fov:68},
   gateDusk:{eye:[552.3,1.49,-339.38],aim:[521.02,9.8,-315.38],fov:68},
   studyLights:{eye:[-43.98,8.3,214.65],aim:[-126.3,18.42,81.37],fov:56},
   bridgeLights:{eye:[-124.39,51,229.44],aim:[-168.71,1,194.42],fov:54},

@@ -21,6 +21,7 @@ import { isSouthBlock } from './south'
  * inventory. A building footprint must belong to exactly one family. */
 export function family(b:Building){
   if(/^w59958911[4567]$/.test(b.id))return 'market'
+  if(b.id==='w681334496')return 'shuiming-arc'
   if(isResearch(b))return 'research'
   if(isWorkshop(b))return 'workshops'
   if(b.id==='e-art-center')return 'arts-center'

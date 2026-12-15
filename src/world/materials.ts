@@ -39,11 +39,27 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  if(fabric==='courtPaving'){
+    // Stone divider strips and fired clay bricks, aligned to the eastern
+    // inner wall at Shuiming. The two course sizes share a single texture.
+    const tex=repeatTexture(256,1/sizes.courtPaving,(ctx,n)=>{
+      ctx.fillStyle='#87776e'
+      ctx.fillRect(0,0,n,n)
+      for(let j=0;j<12;j++)for(let i=0;i<12;i++){
+        const v=Math.floor(rng()*22)-11
+        const [r,g,b]=(i===0||j===0)?[194,187,170]:[154,96,82]
+        ctx.fillStyle='rgb('+(r+v)+','+(g+v)+','+(b+v)+')'
+        ctx.fillRect(i*n/12,j*n/12,n/12-.65,n/12-.65)
+      }
+    })
+    tex.rotation=Math.atan2(31.29,25.02)
+    return tex
+  }
   if(fabric==='marketPaving'){
     return repeatTexture(512,.25,(ctx,n)=>{
       ctx.fillStyle='#9e9284'
