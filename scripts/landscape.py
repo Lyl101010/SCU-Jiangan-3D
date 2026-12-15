@@ -573,6 +573,29 @@ for i,v in enumerate(forecourt['stations']):
         s.polygon(pixels(footprint,-.95,-.2),fill=73)
 for b in buildings:
     for ring in b['plan']:n.line(pixels(ring+[ring[0]]),fill=100,width=4,joint='curve')
+# Ground beyond the reddish inlays receives light from the same four
+# freestanding lamps and five canopies as the detailed plaza materials.
+def youth_point(u,v):
+    c,s=math.cos(1.820265),math.sin(1.820265)
+    return (-658.10+u*c+v*s,314.68+v*c-u*s)
+for side in (-1,1):
+    for along in (39.24,59):
+        x,z=youth_point(side*17.45,along)
+        shade_tree(n,x,z,4.25,4.25,229)
+        shade_tree(a,x,z,.49,.49,89)
+        s.line(pixels([(x,z),(x-4.76,z-.97)]),fill=128)
+    for j in range(4):
+        x,z=youth_point(side*(10.84+j*.34),35.3+j*9.88)
+        shade_tree(a,x,z,.97,2.55,101)
+        shade_tree(s,x-.63,z-.12,.96,2.69,108)
+for door in range(-2,3):
+    yaw=door*12*math.acos(8.73/25.7)/37
+    x,z=youth_point(27.48*math.sin(yaw),27.48*math.cos(yaw))
+    shade_tree(n,x,z,3.34,3.34,201)
+x,z=youth_point(.68,69.15)
+shade_tree(a,x,z,1.78,2.15,86)
+shade_tree(s,x-.54,z-.12,1.91,2.21,102)
+s.line(pixels([(x,z),(x-15.41,z-3.14)]),fill=169,width=1)
 # Cast the two long deck ribbons on the river and shoreline.
 for v in [-8.5,8.5]:
     s.polygon(pixels(list(bridgeRect(-379,0,v-5.3,v+5.3).exterior.coords),-1.5,-1.2),fill=90)

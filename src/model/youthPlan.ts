@@ -56,7 +56,7 @@ export function youthHeight(x:number,z:number) {
   const i=Math.round((v-paving.first)/paving.pitch)
   if(s<=11.19&&i>=0&&i<paving.bands&&Math.abs(v-(paving.first+i*paving.pitch))<=.137)return .131
   if(Math.abs(v-paving.center)>paving.depth/2)return 0
-  if(s<=.106||Math.abs(s-11.08)<=.106)return .1235
+  if(s<=.151||Math.abs(s-11.08)<=.106)return .1235
   return s<=paving.width/2?.1125:0
 }
 

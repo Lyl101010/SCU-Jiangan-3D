@@ -1,4 +1,5 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
+import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
@@ -239,6 +240,8 @@ export class Motion {
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='cafe-entry'?diningAxes+diningSpill+fragment.replace('// LANDMARK_SPILL',
+        'if(night>.001)rgb+=night*cafeLight(surfacePos)*(.069+tint);'):
         local==='arena-shell'?arenaFrame+arenaMetal+fragment.replace('// LANDMARK_SPILL',
         'rgb=arenaPanel(rgb,surfacePos,tint,night,clouds,twilight);'):
         local==='arena-entry'?arenaFrame+arenaGround+fragment.replace('// LANDMARK_SPILL',
@@ -257,8 +260,8 @@ export class Motion {
       // A separate value below 2.5 marks non-emissive spandrels.
       const surface=reading&&name==='darkGlass'?2.25:name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
-      const entry=(name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
-      if(entry)entry.updateMatrix()
+      const entry=(name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
+      if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       item=new T.ShaderMaterial({
         defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:vertex,vertexColors:true,side:original.side,

@@ -1,4 +1,4 @@
-import {diningCenter,diningYaw} from '../model/youthPlan'
+import {bayAngle,diningCenter,diningYaw} from '../model/youthPlan'
 
 /** The reflected ray meets either of the two planted strips flanking the
  * plaza. Read the same species and atlas as the eight trees outside. */
@@ -65,6 +65,41 @@ export const diningRoom=/* glsl */`
   drop*=1.-.42*smoothstep(9.67,10.64,pos.y)*(1.-step(10.67,pos.y))*smoothstep(20.,23.,r);
   vec3 shade=mix(vec3(.70,.77,.78),vec3(.99,1.15,1.14),exterior);
   float lamps=.34+.26*exterior+.19*smoothstep(7.1,8.2,pos.y);
+  float sector=atan(pos.x,max(pos.z,.01));
+  float lens=smoothstep(.08,.93,.5+.5*cos(22.53*sector));
+  float ring=exp(-abs(r-18.3)*.423);
+  float ceiling=exp(-abs(pos.y-5.73)*.52)+exp(-abs(pos.y-11.54)*.42);
+  lamps*=.67+.33*lens;
+  lamps+=ring*ceiling*(.21+1.47*lens);
+  float radial=dot(normalize(pos.xz),cafeAxes(inverseTransformDirection(normal,viewMatrix)).xz);
+  lamps*=.913+.23*radial;
   vec3 glow=night*vec3(1.16,.717,.357)*lamps;
   outgoingLight=(outgoingLight*shade+diffuseColor.rgb*(glow+.09*(1.-night)))*drop*(.71+.29*ankle);
+`
+
+/** Five door lights on the tangent canopies, a soft wash on the
+ * vertical sign and four lower fixtures along the facing tree beds. */
+export const diningSpill=/* glsl */`
+vec3 cafeLight(vec3 position){
+  vec3 p=cafePoint(position);
+  float d=length(p.xz);
+  float yaw=atan(p.x,max(p.z,.01));
+  const float gap=${(6*bayAngle).toFixed(8)};
+  float door=clamp(floor(yaw/gap+.5),-2.,2.)*gap;
+  vec2 n=vec2(sin(door),cos(door));
+  vec2 offset=vec2(dot(p.xz,n)-26.49,dot(p.xz,vec2(n.y,-n.x)));
+  float below=1.-smoothstep(3.26,4.37,p.y);
+  float pool=dot(offset*vec2(.44,.51),offset*vec2(.44,.51));
+  float poolLight=below*(.502/(1.+pool)+.055/(1.+.021*pool));
+  float lower=exp(-.081*abs(d-25.7))*step(8.7,p.z);
+  float diffuse=.066*lower*(1.-smoothstep(1.35,7.85,p.y));
+  float narrow=abs(abs(offset.y)-1.01);
+  vec3 direct=vec3(narrow*.74,(p.y-3.26)*1.53,offset.x);
+  float focus=.414/(1.+dot(direct,direct))*below;
+  vec3 letter=vec3((p.x+31.93)*.72,(p.y-10.21)*.215,(p.z-8.45)*.42);
+  float signWash=.265/(1.+dot(letter,letter));
+  vec2 row=vec2(abs(p.x)-17.45,min(abs(p.z-39.24),abs(p.z-59.)));
+  float garden=(.792/(1.+.078*dot(row,row)))*(1.-smoothstep(4.56,8.7,p.y));
+  return vec3(1.24,.765,.351)*(poolLight+signWash+garden)+vec3(.97,.796,.545)*(diffuse+focus);
+}
 `

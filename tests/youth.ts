@@ -8,6 +8,7 @@ import {Batch,release} from '../src/model/batch'
 import {canteen} from '../src/model/commons'
 import {publicPlaces} from '../src/model/landscape'
 import {dining,portals,radius} from '../src/model/youthPlan'
+import {plazaUV} from '../src/world/youthPaving'
 import {Grove} from '../src/world/grove'
 import {signBed,youthBeds} from '../src/model/youthPlan'
 import type {Ground} from '../src/navigation/ground'
@@ -139,7 +140,18 @@ export function checkYouth(data:Campus,ground:Ground){
     const group=batch.build(cafe.id)
     group.updateMatrixWorld(true)
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
-    const walkable=group.children.filter(o=>['stone','paving','plaster-instances'].includes(o.name))
+    const walkable=group.children.filter(o=>['stone','paving','youthPaving','plaster-instances'].includes(o.name))
+    const tiles=group.children.find(o=>o.name==='youthPaving') as T.Mesh
+    const {position,uv:coords}=tiles.geometry.attributes
+    for(let i=0;i<position.count;i++){
+      assert.equal(position.getX(i),coords.getX(i))
+      assert.equal(position.getZ(i),coords.getY(i))
+    }
+    const atlasUV=plazaUV()
+    for(const u of [-11.08,0,11.08])for(let i=0;i<16;i++){
+      const uv=new T.Vector2(...q(u,28.24+i*4.81)).applyMatrix3(atlasUV)
+      assert.ok(Math.abs(uv.x-u/11.08)<.00001&&Math.abs(uv.y-i*.5)<.00001,'drift in paving UV')
+    }
     let n=0,stairs=0
     function sample(u:number,v:number){
       const expected=ground.at(...q(u,v))
