@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {homeView} from '../src/core/views'
 import { neighborhood, Skyline, type Adjacent } from '../src/world/neighbor'
 import { conditions,type Materials } from '../src/world/materials'
+import { MovingSurfaces,FrustumRuns } from '../src/world/frustumRuns'
 import { DistantBuildings } from '../src/world/distance'
 import { westCourt } from '../src/model/westCourts'
 import { library } from '../src/model/library'
@@ -11,6 +12,7 @@ import type { Campus } from '../src/core/types'
 
 export function checkDistance(data:Campus){
   skylineCheck()
+  frustumCheck()
   const distant=new DistantBuildings(new T.ShaderMaterial())
   const main=new T.Group(),court=new T.Group(),small=new T.Group()
   const lib=data.buildings.find(b=>b.id==='w599647565')!
@@ -84,4 +86,46 @@ function skylineCheck(){
   const a=check(1.6),b=check(390/844)
   assert.notEqual(a,b)
   console.log('Skyline',data.buildings.filter(([h])=>h>=14).length,'blocks, desktop/mobile triangles',a,b)
+}
+
+/** Several triangles straddle the border and the final run is short. The
+ * visible part must be a subsequence of the source, in the same order. */
+function frustumCheck(){
+  const p:number[]=[]
+  for(let i=0;i<253;i++){
+    const x=i-126
+    p.push(x,0,-50,x+.5,1,-50,x+2,0,-50)
+  }
+  const geo=new T.BufferGeometry()
+  const points=new Float32Array(p)
+  geo.setAttribute('position',new T.BufferAttribute(points,3))
+  geo.setIndex(Array.from({length:p.length/3},(_,i)=>i))
+  const group=new T.Group(),mesh=new T.Mesh(geo,new T.MeshBasicMaterial())
+  group.add(mesh)
+  const full=geo.index!.array.slice() as Uint16Array
+  const fast=new MovingSurfaces(group)
+  const big=new Uint32Array(full)
+  const partial=new FrustumRuns(big,points,3,big.length-3)
+  const camera=new T.PerspectiveCamera(43,1.5,.15,350)
+  const view=new T.Frustum(),point=new T.Vector3()
+  for(const x of [300,-130,-1,0,78,500,-500,0]){
+    camera.position.x=x;camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    fast.select(view)
+    const count=geo.drawRange.count
+    assert(Number.isFinite(count)&&count<full.length&&count%3===0)
+    assert.equal(count===0,Math.abs(x)>=300)
+    const data=Array.from(geo.index!.array.slice(0,count))
+    assert(data.every((k,i)=>i===0||k>data[i-1]))
+    for(let i=0;i<full.length;i++){
+      if(view.containsPoint(point.fromArray(p,3*i)))assert(data.includes(i),'lost visible vertex '+i)
+    }
+    const out=new Uint32Array(big.length+4).fill(9999)
+    const end=partial.write(view,out,4)
+    assert(out[3]===9999&&out[end]===9999&&out.slice(4,end).every(k=>k>=3&&k<big.length-3))
+  }
+  fast.restore()
+  assert.equal(geo.drawRange.count,Infinity)
+  assert.deepEqual(geo.index!.array,full)
+  console.log('Ground clipping: edge, empty, order, partial range and full restoration')
 }

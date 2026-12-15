@@ -5,6 +5,7 @@ import { arenaTrees } from './arenaLight'
 import { lakeTrees } from './libraryLandscape'
 import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
+import { MovingSurfaces } from './frustumRuns'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
 import { plantBase,Planting, plantCell, type Plant, type Props } from './planting'
@@ -117,6 +118,7 @@ export class Scenery {
   private outside=true
   private motion!:Motion
   private distant?:DistantBuildings
+  private surfaces?:MovingSurfaces
   private skyline?:Skyline
   private target?:MotionTarget
   private refinement?:Refinement
@@ -173,7 +175,9 @@ export class Scenery {
     stage.add(this.fountain.root)
     progress(49,'绘制明远湖与校园道路')
     await new Promise(requestAnimationFrame)
-    stage.add(this.water.mesh,terrain(this.data,earth,m))
+    const land=terrain(this.data,earth,m)
+    stage.add(this.water.mesh,land)
+    if(this.software)this.surfaces=new MovingSurfaces(land)
     for(const p of plants){
       const k=plantCell(p)
       if(!this.trees.has(k))this.trees.set(k,[])
@@ -421,6 +425,7 @@ export class Scenery {
     for(const o of this.landmarks)if(o.detail)o.current.visible=!fast
     for(const tile of this.tiles.values())if(tile.root)tile.root.visible=!fast
     if(!fast){
+      this.surfaces?.restore()
       this.distant?.restore()
       this.lastTileCheck=-5
       this.changed()
@@ -545,7 +550,10 @@ export class Scenery {
     if(!this.fast)this.detail(t)
     const ratio=this.restRatio
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
-    if(this.fast)this.distant?.select(camera,this.cameraFrustum,h)
+    if(this.fast){
+      this.distant?.select(camera,this.cameraFrustum,h)
+      this.surfaces?.select(this.cameraFrustum)
+    }
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
     this.skyline?.tick(this.cameraFrustum,this.fast,this.mat)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))

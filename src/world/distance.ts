@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { FrustumRuns } from './frustumRuns'
 import { Triangles } from '../core/geometry'
 import type { Polygon, Vec } from '../core/types'
 import type { Model, Surface } from '../model/api'
@@ -9,6 +10,7 @@ interface Range {
   first:number
   end:number
   far:boolean
+  runs?:FrustumRuns
 }
 
 function sq(a:Vec,b:Vec){
@@ -126,6 +128,7 @@ export class DistantBuildings implements Model {
       for(const i of chunk.index!.array)this.indices[j++]=i+offset
       offset+=a.position.count
     }
+    for(const r of this.ranges)r.runs=new FrustumRuns(this.indices,pos,r.first,r.end)
     this.chunks=[]
     const g=this.mesh.geometry
     g.setAttribute('position',new T.BufferAttribute(pos,3))
@@ -147,8 +150,7 @@ export class DistantBuildings implements Model {
       r.far=d>limit*(r.far ? .9:1)
       r.coarse.visible=!r.far
       if(!r.far||!frustum.intersectsSphere(r.bounds))continue
-      a.set(this.indices.subarray(r.first,r.end),n)
-      n+=r.end-r.first
+      n=r.runs!.write(frustum,a,n)
     }
     this.mesh.visible=n>0
     if(!n)return
