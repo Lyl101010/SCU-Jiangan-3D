@@ -15,7 +15,8 @@ export interface Model {
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface):void
-  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number):void
+  /** lamp controls extra nighttime illumination for signs beside a fixture. */
+  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number):void
 }
 /** Right-handed local frame with +X across, +Z facing the viewer. */
 export function frame([x,z]:Point, yaw:number) {

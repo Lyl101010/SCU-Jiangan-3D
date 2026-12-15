@@ -121,7 +121,7 @@ export class Batch implements Model {
     }
     this.instance(surface,color)
   }
-  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0) {
+  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0) {
     const canvas=document.createElement('canvas')
     // One texture per sign, including vertical inscriptions and bilingual labels.
     const lines=text.split('\n')
@@ -146,8 +146,10 @@ export class Batch implements Model {
     mat.onBeforeCompile=s=>{
       s.uniforms.night=this.finish.env.night
       s.uniforms.twilight=this.finish.env.twilight
-      s.fragmentShader='uniform float night,twilight;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-        outgoingLight*=twilight>.5?vec3(.184,.13,.116):mix(vec3(1.),vec3(.058,.059,.088),night);
+      s.uniforms.labelLight={value:lamp}
+      s.fragmentShader='uniform float night,twilight,labelLight;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 labelAmbient=twilight>.5?vec3(.184,.13,.116):mix(vec3(1.),vec3(.058,.059,.088),night);
+        outgoingLight*=labelAmbient+labelLight*night*vec3(1.,.83,.62);
         #include <opaque_fragment>`)
     }
     mat.userData.local=true

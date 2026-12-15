@@ -823,13 +823,13 @@ function gatehouse(m:Model,id:string,detail:boolean){
   if(detail||booth){
     block(-2.49,1.997,.423,.763,.5,.074,0xf3efeb)
     block(-2.49,1.809,.47,.763,.117,.026,0x792f30)
-    m.sign('西园'+numerals[n]+'舍',p(-2.49,2.065,.471),.702,.197,yaw,0x762e32)
+    m.sign('西园'+numerals[n]+'舍',p(-2.49,2.065,.471),.702,.197,yaw,0x762e32,'serif',0,booth?.39:0)
     if(booth&&detail){
       // The numbered gates in the photo set both carry a small blue
       // exit plaque. Avoid inventing postal or unit numbers elsewhere.
       block(-2.49,1.127,.412,.451,.335,.041,steel,'metal')
       block(-2.49,1.127,.442,.423,.308,.021,0x146a95,'metal')
-      m.sign('出口',p(-2.49,1.127,.466),.355,.199,yaw,ivory,'sans-serif')
+      m.sign('出口',p(-2.49,1.127,.466),.355,.199,yaw,ivory,'sans-serif',0,.64)
       for(const i of sides)for(const j of sides)
         block(-2.49+.188*i,1.127+.125*j,.461,.018,.018,.008,steel,'metal')
       block(-2.893,1.21,.379,.041,2.42,.05,steel,'metal')
