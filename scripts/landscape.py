@@ -300,5 +300,27 @@ for b in buildings:
 # Cast the two long deck ribbons on the river and shoreline.
 for v in [-8.5,8.5]:
     s.polygon(pixels(list(bridgeRect(-379,0,v-5.3,v+5.3).exterior.coords),-1.5,-1.2),fill=90)
-texture=Image.merge('RGB',(ao.filter(ImageFilter.GaussianBlur(1.91)),sun.filter(ImageFilter.GaussianBlur(.62)),lam.filter(ImageFilter.GaussianBlur(5.0))))
+# On land red stores contact occlusion. On water use that same component
+# for an estimate of openness: dark near a bank or in a narrow inlet, bright
+# in the middle of open water. Blur a coverage mask at two scales so both
+# the wet edge and shelter from distant banks contribute. Cut out islands.
+wet=Image.new('L',(W,H),0)
+banks=ImageDraw.Draw(wet)
+for poly in sh.get_parts(water.buffer(.06).buffer(-.06)):
+    banks.polygon(pixels(poly.exterior.coords),fill=255)
+    for ring in poly.interiors:banks.polygon(pixels(ring.coords),fill=0)
+fetch=Image.blend(wet.filter(ImageFilter.GaussianBlur(1.65)),wet.filter(ImageFilter.GaussianBlur(9.4)),.69)
+fetch=fetch.point(lambda x:max(40,min(255,(x-120)*1.89)))
+ao=Image.composite(fetch,ao.filter(ImageFilter.GaussianBlur(1.91)),wet)
+def openness(x,z):
+    p=pixels([(x,z)])[0]
+    assert wet.getpixel(p)==255
+    return ao.getpixel(p)
+assert all(wet.getpixel(p)==0 for p in pixels([(-367,130),(-271,185),(-136,65)]))
+for row in [[(-355,130),(-351,130),(-336,130)],[(-229,185),(-225,185),(-210,185)],
+            [(-174,149),(-174,155),(-174,175)]]:
+    edge,mid,lake=[openness(*pt) for pt in row]
+    assert edge<mid<lake and lake>232,(row,edge,mid,lake)
+    print('Bank / inlet / open water',edge,mid,lake)
+texture=Image.merge('RGB',(ao,sun.filter(ImageFilter.GaussianBlur(.62)),lam.filter(ImageFilter.GaussianBlur(5.0))))
 texture.save(OUT/'ground.webp',quality=83,method=6)

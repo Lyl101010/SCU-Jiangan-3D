@@ -19,22 +19,34 @@ void main(){
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
 }`
+// The red channel stores bank shelter inside water polygons and ground
+// occlusion elsewhere. Shallow pool edges have a weaker colour change.
+const waterColour=/* glsl */`
+float openness(float r){
+  return mix(.55+.45*r,r,step(world.y,-1.));
+}
+vec3 lakeBase(float openWater,float wave,float gloss,float shade){
+  vec3 clear=mix(vec3(.012,.069,.128),vec3(.036,.149,.198),wave);
+  vec3 reed=mix(vec3(.021,.046,.022),vec3(.062,.122,.070),wave);
+  vec3 water=mix(reed,clear,smoothstep(.07,.96,openWater));
+  water=mix(water,vec3(.10,.196,.213),clouds*(.45+.33*openWater));
+  vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
+  return mix(water,sky,gloss*(.43+.57*openWater))*(1.-night*.93)*(.32+.68*shade);
+}`
 const simpleWater=`
 uniform sampler2D noiseMap,shadowMap2D;
 uniform float night,clock,clouds,rain,twilight;
 uniform vec3 sun;
 varying vec3 world;
 #include <fog_pars_fragment>
+${waterColour}
 void main(){
   vec2 pos=world.xz;
   float horizon=1.-clamp(normalize(cameraPosition-world).y,0.,1.);
   float gloss=.099+.139*horizon*horizon*horizon;
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
-  float shade=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).g;
-  vec3 body=mix(vec3(.014,.064,.106),vec3(.045,.151,.166),waves.r);
-  body=mix(body,vec3(.102,.213,.242),clouds*.78);
-  vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
-  vec3 rgb=mix(body,sky,gloss)*(1.-night*.93)*(.44+.56*shade);
+  vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
+  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,basin.g);
   if(twilight>.5){
     vec3 gaze=normalize(world-cameraPosition);
     float hot=pow(clamp(dot(gaze.xz,normalize(sun.xz)),0.,1.),9.);
@@ -53,6 +65,7 @@ uniform vec3 sun;
 varying vec4 screen;
 varying vec3 world;
 #include <fog_pars_fragment>
+${waterColour}
 // A small expanding ring in each active cell. The phase, offset and
 // lifetime are decorrelated so showers do not form a regular lattice.
 vec2 rainRing(vec2 position,float tick){
@@ -71,10 +84,18 @@ void main(){
   float d=length(eye);
   vec3 v=eye/d;
   float t=clock;
+  vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
+  float openWater=openness(basin.r),shade=basin.g;
+  float wind=(.39+.61*openWater)*(1.-.42*night);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
   n+=.52*(texture2D(noiseMap,pos*.0035+vec2(.01,t*.002)).rg-.5);
   n+=(.32+rain*.98)*(texture2D(noiseMap,pos*.113-t*.028).ba-.5);
+  // A shorter wind ripple rides on the longer waves. Its texture mips
+  // fade before it shimmers in the distance. Sheltered inlets stay calmer.
+  vec2 windUV=vec2(.85*pos.x-.53*pos.y,.53*pos.x+.85*pos.y);
+  vec2 capillary=texture2D(noiseMap,windUV*vec2(.018,.073)+t*vec2(.001,-.023)).gb-.5;
+  n=(n+capillary*vec2(.58,.91))*mix(wind,1.,rain*.65);
   float fade=1.-smoothstep(60.,1300.,d);
   if(rain>.1&&d<65.){
     n+=rain*(1.-smoothstep(25.,65.,d))*
@@ -83,24 +104,27 @@ void main(){
   vec3 normal=normalize(vec3(n.x*.10,1.,n.y*.137));
   vec2 refuv=(screen.xy/max(.01,screen.w))*.5+.5;
   float edged=smoothstep(.0,.045,min(min(refuv.x,refuv.y),min(1.-refuv.x,1.-refuv.y)));
-  vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade),.001,.999);
-  vec3 reflected=texture2D(reflection,duv).rgb;
+
   float incidence=max(0.,dot(normal,v));
   float fresnel=.113+.63*pow(1.-incidence,3.54);
   float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
-  float waves=texture2D(noiseMap,pos*.00026).g;
-  vec3 body=mix(vec3(.014,.064,.106),vec3(.045,.151,.166),waves);
-  body=mix(body,vec3(.102,.213,.242),clouds*.78);
-  vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
-  vec3 base=mix(body,sky,.052+fresnel*.147)*(1.-night*.93);
-  vec2 mapUV=pos/vec2(3072.,-2048.)+.5;
-  float shade=texture2D(shadowMap2D,mapUV).g;
-  base*=.44+.56*shade;
-  reflected=min(reflected,vec3(1.28));
-  float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
-  float reflectionAmt=mix(min(1.,fresnel+.33),fresnel*.52,skyBias);
-  base=mix(base,reflected,edged*reflectAmt*reflectionAmt*(.61+.39*shade));
-  base+=vec3(.95,1.,1.1)*(.43*n.y+.3*n.x)*.045*fade*(1.-night*.91);
+  vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
+  vec3 base=lakeBase(openWater,waves.r,.068+fresnel*.153,shade);
+  if(reflectAmt>0.){
+    // Spread the reflection predominantly along the screen-space vertical
+    // at grazing angles. Keep a crisp core to retain lamps and window lights.
+    vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade),.001,.999);
+    vec2 spread=vec2(.0018,.0073)*wind*(.57+fresnel+rain*.53);
+    vec3 reflected=texture2D(reflection,duv).rgb*.52+
+      (texture2D(reflection,duv+spread).rgb+texture2D(reflection,duv-spread).rgb)*.24;
+    reflected=min(reflected,vec3(1.28));
+    float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
+    float fill=mix(.32,.115,openWater*(1.-night));
+    float reflectionAmt=mix(min(.935,fresnel+fill),fresnel*.43,skyBias);
+    base=mix(base,reflected,edged*reflectAmt*reflectionAmt*(.41+.59*shade));
+  }
+  float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
+  base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(.49+.51*shade);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
   base+=sunColor*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
   if(twilight>.5){
