@@ -1,5 +1,9 @@
 # 江安漫游 · 阶段截图
 
+[2026 年 12 月 15 日暂停快照与六张原图](PAUSE-2026-12-15.md)包含正式站的桌面、竖屏、东园和工作分支的取景结果。下方保留前一日的历史截图。
+
+## 2026 年 12 月 14 日历史快照
+
 [打开正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) · [已完成范围与限制](PAUSE.md)
 
 这些图片均取自暂停前的云端 Chromium 实际渲染，原图 1024 × 668。点击图片查看 PNG。版本按截图产生时的场景区分。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。完整署名和估算见[资料记录](../DATA_SOURCES.md)。

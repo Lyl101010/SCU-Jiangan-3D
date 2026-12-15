@@ -1,0 +1,80 @@
+/** Simulate a failed PNG write and a very late browser callback in the
+ * isolated production build. The renderer and the successful PNG are real. */
+import assert from 'node:assert/strict'
+import {open,entry} from './browser.mjs'
+assert.ok(!process.env.CAMPUS_URL,'Use only an isolated production build for fault injection')
+const {page,browser,errors}=await open({width:826,height:536})
+page.setDefaultTimeout(72000)
+const key=k=>page.keyboard.press(k)
+const framed=()=>page.locator('#cameraBar').isVisible()
+const modal=()=>page.locator('#printPhoto[open]').isVisible()
+try{
+  await page.goto(entry+'?scene=qiming&quality=low',{waitUntil:'domcontentloaded'})
+  await page.waitForSelector('body[data-ready=campus]')
+  await page.waitForSelector('#loader',{state:'hidden'})
+  await key('/')
+  await page.waitForSelector('#searchPanel')
+  await key('h')
+  assert.equal(await page.inputValue('#query'),'h')
+  assert.ok(!await framed())
+  await key('Escape')
+  await page.click('#scenic')
+  await page.waitForSelector('#gallery[open]')
+  await key('h')
+  assert.ok(!await framed())
+  await key('Escape')
+  await page.waitForSelector('#gallery',{state:'hidden'})
+  await key('h')
+  await page.waitForSelector('#shutter')
+  await key('/')
+  await page.waitForSelector('#searchPanel')
+  assert.ok(!await framed())
+  await key('Escape')
+  await page.waitForSelector('#searchPanel',{state:'hidden'})
+  console.log('PASS shortcuts respect search and modal controls')
+  await page.evaluate(()=>{
+    const api=HTMLCanvasElement.prototype,encode=api.toBlob
+    window.attempts=0
+    api.toBlob=function(cb,...args){
+      if(args[0]==='image/png'){
+        window.attempts++
+        if(window.attempts===1)return queueMicrotask(()=>cb(null))
+        if(window.attempts===2)return encode.call(this,blob=>{
+          window.late=()=>cb(blob)
+        },...args)
+      }
+      return encode.call(this,cb,...args)
+    }
+  })
+  await key('h')
+  await page.waitForSelector('#shutter')
+  await key('Space')
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('无法生成照片'))
+  assert.ok(!await modal())
+  assert.ok(await page.isEnabled('#shutter'))
+  assert.equal(await page.getAttribute('#shutter','aria-busy'),null)
+  console.log('PASS rejected encoder re-enables shutter')
+  await page.click('#shutter')
+  await page.waitForFunction(()=>typeof window.late==='function')
+  assert.ok(!await page.isEnabled('#shutter'))
+  await key('Escape')
+  assert.ok(!await framed())
+  await key('h')
+  await page.waitForSelector('#shutter')
+  await page.evaluate(()=>window.late())
+  assert.ok(!await modal())
+  assert.equal(await page.getAttribute('#downloadPhoto','href'),null)
+  await page.click('#shutter')
+  await page.waitForSelector('#printPhoto[open]')
+  await page.evaluate(()=>document.querySelector('#printImage').decode())
+  assert.equal(await page.evaluate(()=>window.attempts),3)
+  await key('h')
+  assert.ok(await modal())
+  await key('Escape')
+  await page.waitForFunction(()=>!document.querySelector('#printImage').hasAttribute('src'))
+  assert.ok(await framed())
+  await key('h')
+  assert.ok(!await framed())
+  assert.deepEqual(errors,[])
+  console.log('PASS discarded canceled PNG, reopened camera, encoded and released new photo')
+}finally{await browser.close()}
