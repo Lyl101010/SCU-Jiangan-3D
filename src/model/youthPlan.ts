@@ -1,4 +1,5 @@
 import type { Point, Polygon, Ring } from '../core/types'
+import {insideRing} from '../core/geometry'
 import { frame } from './api'
 
 /** Local origin at the centre of the curved lobby. +v faces the bridge. */
@@ -8,6 +9,19 @@ export const dining=frame(diningCenter,diningYaw)
 export const radius=25.7,chord=8.73,bays=37
 export const halfArc=Math.acos(chord/radius),bayAngle=2*halfArc/bays
 export const portals=[-12,-6,0,6,12].map(i=>i*bayAngle)
+export const displays=[3,9].map(i=>i*bayAngle)
+export const noticeRow={u:-55.64,first:33.24,pitch:5.34,total:7}
+export const yellowCycles=[
+  [-31.57,16.94,1.44,0xf4aa20],[-30.14,16.07,1.66,0xf2b434]
+]
+export const apronLevel=.098
+// Extend only the pale paved surface between the existing market
+// tiles, the grey planter and the square. Leave the road unchanged.
+export const apron:Ring=[
+  [-65.47,19.18],[-54.96,19.17],[-55.02,18.11],[-33.16,9.98],
+  [-33.11,11.65],[-25.23,11.97],[-19.29,17.46],[-15.93,20.53],[-12.06,22.73],[-8.72,24.29],
+  [-8.72,26.24],[-56.91,27.11],[-59.8,25.57],[-62.21,23.37],[-65.47,21.19]
+]
 export const treads=[
   {r:radius+1.06,base:.01,top:.212},
   {r:radius+.62,base:.205,top:.365}
@@ -32,6 +46,10 @@ export function diningBarriers():Polygon[]{
     const {q}=frame(dining.q(radius*Math.sin(a),radius*Math.cos(a)),diningYaw+a)
     result.push([[q(-2.64,-.3),q(2.64,-.3),q(2.64,.27),q(-2.64,.27)]])
   }
+  for(const a of displays){
+    const {q}=frame(dining.q(radius*Math.sin(a),radius*Math.cos(a)),diningYaw+a)
+    result.push([[q(-2.38,0),q(2.38,0),q(2.38,.27),q(-2.38,.27)]])
+  }
   return result
 }
 
@@ -43,10 +61,11 @@ function onTread(u:number,v:number,r:number) {
   return u*Math.sin(a)+v*Math.cos(a)<=r*Math.cos(da/2)
 }
 export function youthHeight(x:number,z:number) {
-  if(x< -658||x> -548||z<257||z>343)return 0
+  if(x< -658||x> -548||z<257||z>377)return 0
   const [u,v]=dining.local([x,z]),s=Math.abs(u)
   if(v>=chord&&u*u+v*v<=treads[0].r**2)
     for(let i=treads.length-1;i>=0;i--)if(onTread(u,v,treads[i].r))return treads[i].top
+  if(u< -8.7&&v<27.12&&v>9.97&&insideRing([u,v],apron))return apronLevel
   if(s>11.2){
     const a=Math.abs(s-16.1),b=Math.abs(v-49.12)
     if(Math.abs(a-2.036)<=.059&&b<=17.635||Math.abs(b-17.59)<=.058&&a<=2.005)return .1985

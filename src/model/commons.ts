@@ -1,6 +1,6 @@
 import type { Building, Point, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import { bays,dining,diningCenter,diningYaw,portals,radius as diningRadius,sector,sectorAngle,treads } from './youthPlan'
+import { bays,dining,diningCenter,diningYaw,displays,portals,radius as diningRadius,sector,sectorAngle,treads } from './youthPlan'
 
 const ivory=0xe7e3d9, shell=0xdedbd1, zinc=0xa6b0b1, basalt=0x5b5c59, dark=0x35444b
 const glass=0x406778, blue=0x345569, red=0xa44230
@@ -187,6 +187,25 @@ function rotunda(m:Model,detail:boolean) {
       pane(6.19,soffit,0x76a1a4,'glass')
       f.box(0,(low+soffit)/2,.015,.125,soffit-low,.17,0xabc7c8)
       f.box(f.w/2,6.19,.04,f.w,.116,.143,0xc2c8c3)
+    }
+  }
+  // Two panels cover the space between the three right-hand doors.
+  // The top tread supports their aluminium posts.
+  for(const a of displays){
+    const {box}=bay(m,q(R*Math.sin(a),R*Math.cos(a)),diningYaw+a)
+    box(0,2.436,.189,4.65,1.59,.072,0xeaece8,'plaster')
+    for(const s of [-1,1]){
+      box(1.884*s,1.77,.157,.061,2.818,.083,0xb3bfbc)
+      box(0,2.436+s*.785,.217,4.71,.048,.101,zinc)
+      box(s*2.329,2.436,.216,.058,1.56,.102,zinc)
+    }
+    if(detail){
+      for(let k=-2;k<=2;k++){
+        box(k*.916,2.429,.232,.862,1.459,.018,0xf7f7f0)
+        box(k*.916,2.987,.251,.725,.087,.023,k===0?0xb68873:0x9cbbbc)
+        for(let i=0;i<4;i++)
+          box(k*.916,2.754-i*.251,.248,.677,.084,.014,0xd4d6c8)
+      }
     }
   }
   for(const a of portals){

@@ -4,7 +4,7 @@ import {views} from '../src/core/views'
 import type {Campus,Vec} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
-import {market,marketBarriers} from '../src/model/market'
+import {market,marketBarriers,marketHeight,treeWells} from '../src/model/market'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
 
@@ -70,6 +70,33 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       assert.ok(!hit,'arcade '+offset)
       for(let i=0;i<80;i++)assert.ok(ground.at(...side.q(.28+i*(end-.28)/80,offset))!==null)
     }
+    const path=group.children.find(o=>o.name==='marketPaving')!
+    assert.ok(path)
+    const street=frame([-739.53,423.75],.605)
+    let streetSamples=0
+    for(let i=-155;i<126;i++){
+      for(const v of [-38,-23,-15,-8,-4,0,4,8]){
+        const [x,z]=street.q(i+.43,v)
+        ray.set(new T.Vector3(x,.4,z),new T.Vector3(0,-1,0))
+        ray.far=.5
+        const hits=ray.intersectObject(path,false)
+        const level=marketHeight(x,z)
+        assert.equal(!!level,!!hits.length,'street edge '+[i,v,x,z])
+        if(!level||level>.11)continue
+        assert.ok(Math.abs(hits[0].point.y-level)<.001)
+        const floor=ground.at(x,z)
+        if(floor!==null)assert.ok(floor>=level-.001)
+        streetSamples++
+      }
+    }
+    for(const [x,z] of treeWells){
+      assert.equal(ground.at(x,z),null)
+      ray.set(new T.Vector3(x+.42,.45,z+.48),new T.Vector3(0,-1,0))
+      const hit=ray.intersectObject(group,true)[0]
+      assert.ok(hit&&Math.abs(hit.point.y-marketHeight(x+.42,z+.48))<.02)
+    }
+    assert.ok(streetSamples>850)
+    console.log('Shop tiles',streetSamples)
     console.log('Shop corner',detail?'near':'far',walls.length,'barriers, 135 screen and 34 arcade rays')
     release(group)
     mat.dispose()

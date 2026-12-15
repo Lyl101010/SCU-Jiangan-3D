@@ -87,10 +87,9 @@ export function marketBarriers(blocks:Building[]):Polygon[] {
   ]])
 }
 
-function pavement(m:Model) {
-  // Each cross-section spans the passage including the two covered walks.
-  // The western leg bends toward West Two; the east end opens to Youth Plaza.
-  const lines=[
+// Each cross-section spans the passage including the two covered walks.
+// The western leg bends toward West Two; the east end opens to Youth Plaza.
+const lines=[
     [-157,-45.6,-26.8],[-145,-53.2,-16.8],[-117,-48.6,-18.9],
     [-109,-43.2,-21.9],[-100,-35.1,-18.1],[-74,-26.5,-.1],
     [-60,-20.1,-.62],[-43,-17.9,5.92],[-23,-12.1,10.1],
@@ -98,8 +97,40 @@ function pavement(m:Model) {
     [21,-9.22,8.22],[26,-10.41,7.75],[38,-10.55,6.68],
     [64,-10.75,7.39],[91,-10.87,6.36],[100,-10.87,6.83],
     [111,-10.94,10.45],[127,-8.86,15.0]
-  ]
-  const p=(x:number,z:number)=>axis.p(x,.115,z)
+]
+const marketSurface=.102
+// The two trees in the photographed passage pass through a small
+// iron grate, slightly raised above the red-and-cream tiled surface.
+export const treeWells:Point[]=[[-637,350],[-642.5,352.1]]
+export function marketHeight(x:number,z:number){
+  if(x< -902||x> -601||z<321||z>525)return 0
+  for(const [a,b] of treeWells)
+    if(Math.max(Math.abs(x-a),Math.abs(z-b))<=.63)return .152
+  const [u,v]=axis.local([x,z])
+  if(u<lines[0][0])return 0
+  for(let i=1;i<lines.length;i++){
+    const [b,s,t]=lines[i]
+    if(u>b)continue
+    const [a,l,r]=lines[i-1],f=(u-a)/(b-a)
+    return v>=l+f*(s-l)&&v<=r+f*(t-r)?marketSurface:0
+  }
+  return 0
+}
+function pavement(m:Model,detail:boolean) {
+  for(const [x,z] of treeWells){
+    m.box([x,.105,z],[1.26,.094,1.26],0x4f4e42,0,'metal')
+    if(!detail)continue
+    for(const s of [-1,1]){
+      m.box([x+.60*s,.154,z],[.06,.025,1.26],0x898779,0,'metal')
+      m.box([x,.154,z+.60*s],[1.12,.025,.06],0x898779,0,'metal')
+    }
+    for(let i=-6;i<=6;i++){
+      m.box([x+.086*i,.156,z],[.035,.012,1.11],0x2b302c,0,'metal')
+      if(i%3===0)m.box([x,.161,z+.084*i],[1.13,.009,.028],0x67695b,0,'metal')
+    }
+    m.cylinder([x,.155,z],.308,.022,0x453525,'plaster',.308,12)
+  }
+  const p=(x:number,z:number)=>axis.p(x,marketSurface,z)
   for(let i=1;i<lines.length;i++){
     const [a,l,r]=lines[i-1],[b,s,t]=lines[i]
     m.quad(p(a,r),p(b,t),p(b,s),p(a,l),0xffffff,'marketPaving')
@@ -129,7 +160,7 @@ function rail(m:Model,f:Basis,detail:boolean,x:number,z:number,w:number,y:number
 
 function steps(m:Model,detail:boolean,v:number) {
   const {box,beam}=tools(m,street)
-  const top=linkX+1.68, foot=top+run, y0=.115, rise=4.20-y0
+  const top=linkX+1.68, foot=top+run, y0=marketSurface, rise=4.20-y0
   const count=detail?25:12
   for(let i=0;i<count;i++){
     const y=4.20-rise*i/count
@@ -470,7 +501,7 @@ export function market(m:Model,blocks:Building[],detail:boolean){
     rooftop(m,detail,section)
   }
   if(!edges.length)return
-  pavement(m)
+  pavement(m,detail)
   if(edges.some(e=>e.section===2))link(m,detail)
   for(const a of obstacles(edges)){
     if(a.kind==='lamp')light(m,a,detail)

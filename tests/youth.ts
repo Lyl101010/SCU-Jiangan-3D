@@ -7,10 +7,10 @@ import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {canteen} from '../src/model/commons'
 import {publicPlaces} from '../src/model/landscape'
-import {dining,portals,radius} from '../src/model/youthPlan'
+import {dining,diningYaw,portals,radius} from '../src/model/youthPlan'
 import {plazaUV} from '../src/world/youthPaving'
 import {Grove} from '../src/world/grove'
-import {signBed,youthBeds} from '../src/model/youthPlan'
+import {apronLevel,displays,noticeRow,signBed,yellowCycles,youthBeds} from '../src/model/youthPlan'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
 
@@ -75,6 +75,15 @@ export function checkYouth(data:Campus,ground:Ground){
   atlas.dispose();groundMap.dispose()
   for(const bed of youthBeds)assert.equal(ground.at(...q(bed.x,bed.v)),null)
   for(const u of [-37,-34,-29])assert.equal(ground.at(...q(u,signBed.v)),null)
+  for(const a of displays){
+    assert.equal(ground.at(...q((radius+.46)*Math.sin(a),(radius+.46)*Math.cos(a))),null)
+  }
+  const {u:line,first,pitch,total}=noticeRow
+  for(let i=0;i<total;i++){
+    const v=first+i*pitch
+    assert.equal(ground.at(...q(line,v)),null,'panels')
+    for(const du of [-1,1])assert.ok(ground.at(...q(line+du,v))!==null,'display aisle')
+  }
   const cafe=data.buildings.find(b=>b.id==='w599571305')!
   const walk=(a:Point,b:Point)=>{
     for(const [x,z] of [[a,b],[b,a]]){
@@ -82,6 +91,8 @@ export function checkYouth(data:Campus,ground:Ground){
       assert.ok(Math.hypot(end[0]-z[0],end[1]-z[1])<.01,'flag route '+local(end))
     }
   }
+  for(const u of [line-1,line+1,-49.31])walk(q(u,30),q(u,74))
+  walk(q(-58,22),q(-23,22))
   for(const side of [-1,1]){
     for(const x of [3.9,4.65,5.4])walk(q(side*x,28),q(side*x,103))
     assert.equal(ground.at(...q(side*16.1,67.65)),null,'bench')
@@ -180,6 +191,27 @@ export function checkYouth(data:Campus,ground:Ground){
       }
     }
     assert.ok(stairs>=85)
+    let apronCount=0
+    for(let i=0;i<23;i++)for(let j=0;j<=4;j++){
+      const u=-54.83+1.37*i,v=19.52+1.04*j
+      if(ground.at(...q(u,v))===null)continue
+      assert.equal(ground.at(...q(u,v)),apronLevel)
+      sample(u,v)
+      apronCount++
+    }
+    assert.ok(apronCount>100)
+    for(const [u,v,turn] of yellowCycles){
+      const pos=frame(q(u,v),diningYaw+turn)
+      assert.equal(ground.at(...pos.q(0,0)),null,'parked cycle')
+      // Probe the bottom segment of each 10 or 18 sided wheel.
+      for(const z of [-.527,.527]){
+        ray.set(new T.Vector3(...pos.p(0,apronLevel+.09,z)),down)
+        const hits=ray.intersectObject(group,true)
+        assert.ok(hits.some(a=>a.object.name==='youthPaving'&&Math.abs(a.point.y-apronLevel)<.001))
+        assert.ok(hits.some(a=>a.object.name==='metal-instances'&&Math.abs(a.point.y-apronLevel)<.008),
+          'wheel gap '+JSON.stringify(hits.slice(0,12).map(h=>[h.object.name,h.point.y])))
+      }
+    }
     const eye=new T.Vector3(...views.westCafePhoto.eye)
     assert.equal(label.length,135)
     for(const pt of label){

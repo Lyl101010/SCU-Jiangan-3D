@@ -30,7 +30,7 @@ import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
 import { southBarriers } from '../model/south'
-import { marketBarriers } from '../model/market'
+import { marketBarriers,marketHeight } from '../model/market'
 import { courtBarriers } from '../model/courts'
 import { teachingBarriers } from '../model/wings'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
@@ -71,7 +71,7 @@ function level(x:number,z:number,bank:number) {
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
   }
-  y=Math.max(y,youthHeight(x,z),mingyuanHeight(x,z),qimingHeight(x,z),swimHeight(x,z))
+  y=Math.max(y,marketHeight(x,z),youthHeight(x,z),mingyuanHeight(x,z),qimingHeight(x,z),swimHeight(x,z))
   onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
   onStairs(labs2,15.7,33.5,0,3.8,1.9,.8)
   onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)

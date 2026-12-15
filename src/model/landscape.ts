@@ -1,6 +1,7 @@
 import type { Campus, Point, Polygon, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import { diningCenter,diningYaw,paving,signBed,youthBeds,type YouthBed } from './youthPlan'
+import { apron,apronLevel,diningCenter,diningYaw,noticeRow,paving,signBed,yellowCycles,youthBeds,type YouthBed } from './youthPlan'
+import {parkedCycle} from './arenaCycles'
 
 type Zone='south'|'youth'|'canal'|'white'
 type Pass={m?:Model;detail:boolean;obstacles?:Polygon[]}
@@ -161,6 +162,12 @@ function clippedBed(pass:Pass,f:Site,bed:YouthBed){
 function youth(pass:Pass){
   const {m,detail}=pass, f=at(pass,diningCenter,diningYaw)
   const {p,box}=f
+  m?.prism([apron.map(([u,v])=>f.q(u,v))],.003,apronLevel-.003,0xe7dfcd,'youthPaving')
+  for(const [u,v,turn,color] of yellowCycles){
+    const origin=f.q(u,v)
+    at(pass,origin,diningYaw+turn).barrier(0,0,.566,1.76)
+    if(m)parkedCycle(m,detail,origin,apronLevel,diningYaw+turn,color)
+  }
   for(const bed of youthBeds)clippedBed(pass,f,bed)
   for(let i=0;i<5;i++)cycad(pass,f,signBed.x+(i-2)*2.11,signBed.v-.18+.222*(i%2),false)
   const x=.68,z=69.15
@@ -205,25 +212,34 @@ function youth(pass:Pass){
       m?.cylinder(p(pole,4.68,v),.359,.179,black,'metal',.069,detail?10:5)
     }
   }
-  // A light, open square frame on the southern margin. Keep the covered walk
-  // traversable; only the posts touch the ground.
-  const u=-49.31,a=32.71,len=37.68,count=7
-  for(const s of [-1,1]){
-    box(u+s*1.663,3.338,a+len/2,.232,.353,len+.58,cream,'plaster')
-    for(let i=0;i<=count;i++){
-      const v=a+i*len/count
-      box(u+s*1.656,1.709,v,.29,3.263,.295,cream,'plaster',true)
-      if(detail)box(u+s*1.656,.255,v,.398,.354,.393,granite)
+  // Two panes per display facing the square. The original notices are
+  // illegible, so the inserts only use broad, unlettered colour blocks.
+  const {u,first,pitch,total}=noticeRow
+  for(let i=0;i<total;i++){
+    const v=first+i*pitch
+    const {box,barrier}=at(pass,f.q(u,v),diningYaw+Math.PI/2)
+    const mahogany=0x753f34,cap=0x582f27
+    barrier(0,0,4.88,.277)
+    for(const x of [-2.35,0,2.35]){
+      box(x,1.267,0,.147,2.411,.164,mahogany,'metal')
+      if(detail)box(x,.189,0,.233,.284,.243,granite)
     }
-  }
-  for(let i=0;i<=count;i++){
-    const v=a+i*len/count
-    box(u,3.56,v,3.98,.29,.257,cream,'plaster')
-    if(!detail||i===count)continue
-    for(let j=1;j<=7;j++){
-      box(u,3.526,v+len/count*j/8,3.895,.197,.118,j%3?0xded7c7:0xc6bca6,'metal')
+    box(0,2.451,0,4.99,.134,.456,cap,'metal')
+    box(0,2.537,0,4.91,.047,.392,mahogany,'metal')
+    box(0,1.569,0,4.78,1.541,.126,mahogany,'metal')
+    for(let j=0;j<2;j++){
+      const x=(j-.5)*2.35
+      const accent=i===1&&j||i===5||i===3&&!j
+      const tint=i===0?(j?0xc9d696:0x349785):accent?0xb84235:0xe4e3d8
+      box(x,1.57,.069,2.151,1.31,.064,tint,'plaster')
+      if(!detail)continue
+      box(x,1.974,.11,1.85,.119,.024,accent?0xf0ce8e:0x92b4ae,'metal')
+      for(const s of [-1,1]){
+        box(x+s*.498,1.431,.111,.892,.761,.025,accent?0xc95948:0xefece4,'plaster')
+        box(x+s*.498,1.586,.132,.731,.284,.021,accent?0xe7b073:0xbed0c3,'metal')
+      }
+      box(x,2.363,.085,1.56,.04,.157,0xffecc7,'lit')
     }
-    box(u,3.323,v,1.016,.089,.19,0xffecb9,'lit')
   }
 }
 
