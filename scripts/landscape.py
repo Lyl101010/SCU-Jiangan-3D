@@ -629,6 +629,12 @@ market_light=json.loads((ROOT/'data/market-lights.json').read_text())
 assert (len(market_light['lamps']),len(market_light['arcade']))==(8,54)
 strip=Image.new('L',(W,H),0)
 spots=ImageDraw.Draw(strip)
+# Closed lobby doors in East and West Garden. Centres are exported by
+# tests/eastTowers.ts from the same two lamp offsets used in each mesh.
+foyer_lights=json.loads((ROOT/'data/residence-lights.json').read_text())
+assert len(foyer_lights)==18
+for x,z in foyer_lights:
+    shade_tree(spots,x*.01,z*.01,2.83,2.83,205)
 for x,z in market_light['arcade']:
     shade_tree(spots,x*.01,z*.01,2.04,2.04,178)
 for x,z in market_light['lamps']:

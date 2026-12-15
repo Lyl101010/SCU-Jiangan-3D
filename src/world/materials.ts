@@ -8,6 +8,7 @@ import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
+import { foyerGlass } from './foyerLight'
 import { gateLight } from './westLight'
 import { turfColour } from './foliage'
 import { contactLight,contactLimit } from './contact'
@@ -512,6 +513,26 @@ export class Materials {
     if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
+    if(key==='foyerGlass'){
+      const known=this.items.get(key)
+      if(known)return known
+      const pane=new T.MeshStandardMaterial({name:key,side:T.FrontSide,roughness:.18,metalness:.11})
+      pane.customProgramCacheKey=()=>key
+      pane.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.uniforms.foyerTrees={value:this.trees}
+        s.uniforms.skyNoise={value:this.noise}
+        s.vertexShader='varying vec2 doorway;\n'+s.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\ndoorway=uv;')
+        s.fragmentShader=foyerGlass+s.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 normalW=inverseTransformDirection(normal,viewMatrix);
+          vec3 eye=normalize(vCampusPos-cameraPosition);
+          outgoingLight=entranceGlass(vCampusPos,normalW,eye,clouds,twilight,night);
+          #include <opaque_fragment>`)
+      }
+      this.items.set(key,pane)
+      return pane
+    }
     if(key==='cafeGlass'||key==='hall'){
       const known=this.items.get(key)
       if(known)return known

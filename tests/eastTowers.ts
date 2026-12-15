@@ -1,10 +1,11 @@
 import {strict as assert} from 'node:assert'
+import {readFileSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
 import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {residence} from '../src/model/residence'
-import {residenceDoor} from '../src/model/residencePlan'
+import {residenceDoor,entryLamps} from '../src/model/residencePlan'
 import type {Ground} from '../src/navigation/ground'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Materials} from '../src/world/materials'
@@ -57,7 +58,7 @@ export function checkEastTowers(data:Campus,ground:Ground){
         }
       }else{
         for(let k=2;k<16;k++)hit(front,4.29,6.71+(k-2+.625)*(b.height-.64-6.71)/14)
-        for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,23.12,h,/^darkGlass$/)-.395)<.01)
+        for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,23.12,h,/^foyerGlass$/)-.395)<.01)
         // Avoid the vertical mortar joint on the axis of each stone pier.
         for(const x of [16.3,28.84]){
           assert.ok(Math.abs(hit(front,x,1.95,/^stone(-instances)?$/)-1.02)<.01)
@@ -74,10 +75,13 @@ export function checkEastTowers(data:Campus,ground:Ground){
     }
   }
   let entrances=0
+  const lights:number[][]=[]
   for(const b of data.buildings){
     const entry=residenceDoor(b)
     if(!entry)continue
     const {f,x,tower}=entry
+    for(const offset of entryLamps(entry.width,tower))lights.push(
+      f.q(x+offset,tower?.81:1.65).map(v=>Math.round(v*100)))
     const start=f.q(x,3.9),wall=f.q(x,0)
     const stop=ground.move(start,wall[0]-start[0],wall[1]-start[1])
     const [,v]=f.local(stop)
@@ -94,6 +98,9 @@ export function checkEastTowers(data:Campus,ground:Ground){
     entrances++
   }
   assert.equal(entrances,9)
+  const path='data/residence-lights.json'
+  if(process.argv.includes('--write-residence-lights'))writeFileSync(path,JSON.stringify(lights)+'\n')
+  assert.deepEqual(lights,JSON.parse(readFileSync(path,'utf8')),'update residence lights and rebake')
   assert.equal(openings,164)
   console.log('East 4–6 façade rays',openings,'and portal clearances')
 }

@@ -2,7 +2,7 @@ import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { eastSixGate } from './eastResidences'
 
-import {west,oldEast,newEast,westBays,shortEnd,pairDoor,entranceStep,type Wing} from './residencePlan'
+import {west,oldEast,newEast,westBays,shortEnd,pairDoor,entranceStep,entryLamps,type Wing} from './residencePlan'
 export function isResidence(b:Building){
   return Object.hasOwn(west,b.id)||oldEast.includes(b.id)||b.id===newEast
 }
@@ -32,12 +32,19 @@ function elevation(m:Model,a:Point,b:Point){
 }
 type Face=ReturnType<typeof elevation>
 
+// The varying width of the façade must not distort the virtual hall.
+// Use metric displacement from the centreline plus the actual half-width.
+function foyer(m:Model,f:Face,x:number,w:number,h:number,d:number){
+  const half=w/2,l=x-half,r=x+half
+  m.quad(f.p(l,0,d),f.p(r,0,d),f.p(r,h,d),f.p(l,h,d),0x40666b,'foyerGlass',[-half,half,half,half])
+}
+
 /** Recessed glazing, slim metal doors and an overhanging glass awning. */
 function entry(m:Model,f:Face,detail:boolean,u:number,w:number,h:number,frameColor:number,name:string){
   const {box,face,p,yaw}=f
   box(u,h/2,.14,w,h,.42,frameColor,'stone')
   const width=w-.82
-  face(u,h*.45,.39,width,h*.9,0x325465,'darkGlass')
+  foyer(m,f,u,width,h*.9,.39)
   box(u,2.98,.96,w+.24,.13,2.16,zinc,'metal')
   if(!detail)return
   box(u,3.06,.98,w+.07,.06,2.01,0x729b9a,'glass')
@@ -49,7 +56,14 @@ function entry(m:Model,f:Face,detail:boolean,u:number,w:number,h:number,frameCol
   for(const y of [1.27,2.47,h>4?3.81:2.84])face(u,y,.444,width,.084,iron,'metal')
   for(const dir of [-1,1])box(u+.12*dir,1.33,.54,.042,.72,.054,zinc,'metal')
   for(const t of entranceStep)box(u,t.y,t.z,w+t.extra,t.h,t.d,0xb5ada1,'stone')
-  if(name)m.sign(name,p(u,h*.95,.49),2.13,.34,yaw,0x763e2f)
+  for(const offset of entryLamps(w)){
+    box(u+offset,2.89,1.54,.79,.044,.21,iron,'metal')
+    face(u+offset,2.877,1.65,.68,.054,0xffe4b2,'opal')
+  }
+  if(name){
+    box(u,3.254,2.005,2.71,.485,.235,0x814236,'metal')
+    m.sign(name,p(u,3.254,2.134),2.17,.39,yaw,0xffefd4,'serif',0,.68)
+  }
 }
 
 function roof(f:Face,h:number,detail:boolean,tall=false){
@@ -335,14 +349,14 @@ function eastPair(m:Model,b:Building,detail:boolean){
 
 /** A two-storey stone portal, including recessed green glazing,
  * upper lights and four door leaves below the transom. */
-function towerPortal(f:Face,detail:boolean){
+function towerPortal(m:Model,f:Face,detail:boolean,name:string){
   const {face,box}=f
   const {x,width,d,top}=eastSixGate
   const pier=2.27,inside=width-2*pier,head=1.38,h=top-head
   const basalt=0x43494a,sash=0x334144
   for(const sign of [-1,1])box(x+sign*(inside+pier)/2,h/2,d/2,pier,h,d,basalt,'stone')
   box(x,h+head/2,d/2,width,head,d,basalt,'stone')
-  face(x,h/2,.395,inside,h,0x3d6364,'darkGlass')
+  foyer(m,f,x,inside,h,.395)
   box(x,3.20,.604,inside,.22,.44,sash,'metal')
   box(x,.051,.95,inside+.44,.118,1.94,0xa39c91,'stone')
   if(!detail)return
@@ -356,11 +370,11 @@ function towerPortal(f:Face,detail:boolean){
   }
   face(x,3.26,.839,inside,.086,0xbccccc,'metal')
   for(const y of [.27,2.53,5.65])face(x,y,.676,inside,.075,0x4e6264,'metal')
-  for(const i of [-3.5,-2.5,2.5,3.5]){
-    const u=x+inside*i/8
-    face(u,1.37,.416,inside/8-.112,1.87,0x527374,'glass')
-    face(u,4.53,.416,inside/8-.112,1.54,0x5a7477,'lit')
+  for(const offset of entryLamps(width,true)){
+    box(x+offset,3.089,.683,1.21,.062,.24,iron,'metal')
+    face(x+offset,3.069,.814,1.15,.059,0xffe7bf,'opal')
   }
+  if(name)m.sign(name,f.p(x,h+head*.5,d+.036),3.11,.623,f.yaw,0xf7eacf,'serif',0,.59)
   for(let k=-6;k<=6;k++)face(x+k*width/13,h+head*.5,d+.012,.026,head,0x272e30)
   for(const sign of [-1,1]){
     const u=x+sign*(inside+pier)/2
@@ -385,7 +399,7 @@ function eastTower(m:Model,b:Building,detail:boolean){
     const front=i===7,wing=i===4,side=i===6
     if(front){
       roof(f,H,detail,true)
-      towerPortal(f,detail)
+      towerPortal(m,f,detail,b.name)
     }
     if(detail){
       box(w*.5,H+.13,-.08,w,.33,.18,coral)

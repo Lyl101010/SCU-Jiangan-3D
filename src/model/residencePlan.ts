@@ -40,6 +40,10 @@ export function westBays(b:Building,i:number,w:number,wing:Wing){
 }
 
 export const pairDoor={width:6.57,height:3.88}
+export function entryLamps(width:number,tower=false){
+  const spacing=tower?(width-4.54)*.29:width*.258
+  return [-spacing,spacing]
+}
 export const entranceStep=[
   {y:.099,h:.102,z:.81,d:1.52,extra:.36},
   {y:.163,h:.102,z:.65,d:1.20,extra:.15}
