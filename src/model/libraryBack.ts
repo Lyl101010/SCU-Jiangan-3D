@@ -17,6 +17,10 @@ export function lakeLibraryBarriers({q}:Axes):Polygon[]{
 }
 // Open top-hung sashes read from SCU 40394. Three exposed rows,
 // indexed from the left of the high bay as seen across the lake.
+export const lakeRows={
+  upper:[21.95,4.28],lower:[17.48,4.37],right:[22.4,4.32]
+} as const
+const panels={upper:1,lower:2,middle:3,right:4,fold:5,return:6}
 export const lakeOpen=[[2,6,8,10,14],[4,8,10,14],[6,10]]
 
 export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
@@ -88,21 +92,24 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
     for(const y of [25.85,26.55,27.09])beam(post(step,y),post(high,y),.066,.076)
   }
 
-  function glass(row:Strip,kind:'upper'|'lower'|'middle'|'right'|'fold'|'return'){
+  function glass(row:Strip,kind:keyof typeof panels){
     const west=kind==='right',low=kind==='lower'||kind==='return'
     const hue=west?0xb2c6cc:kind==='middle'?0x94aeb8:low?0x8caaba:0x9ab4be
-    const head=west?22.4:low?17.48:21.95
-    const pitch=west?4.32:low?4.37:4.28
+    const [head,pitch]=lakeRows[west?'right':low?'lower':'upper']
+    const code=-panels[kind]
     for(let i=0;i<row.length-1;i++){
       const a=row[i],b=row[i+1]
       const x=b[0]-a[0],z=b[2]-a[2],w=Math.hypot(x,z)
+      // In these glass UVs x is continuous across curved bays and
+      // negative v identifies the wall. Metal retains metric coordinates.
+      const uv=(lo=0,hi=1):[number,number,number,number]=>[i+lo,code,i+hi,code]
       const at=(u:number,y:number,off=0)=>p(a[0]+u*x-z/w*off,y,a[2]+u*z+x/w*off)
       const strip=(y:number,h:number,d:number,color:number,matter:Surface='metal')=>{
-        m.quad(at(0,y,d),at(1,y,d),at(1,y+h,d),at(0,y+h,d),color,matter)
+        m.quad(at(0,y,d),at(1,y,d),at(1,y+h,d),at(0,y+h,d),color,matter,matter==='darkGlass'?uv():undefined)
       }
       const bar=(y:number,h:number,c=metal)=>strip(y-h/2,h,.034,c)
       const top=Math.min(a[1],b[1])
-      link(a,b,sill,hue,'lit')
+      m.quad(post(a,sill),post(b,sill),post(b),post(a),hue,'lit',uv())
       if(detail){
         beam(post(a),post(b),.115,.126,dark)
         if(i===0||i%5===0)beam(post(a,sill),post(a),.068,.068)
@@ -113,7 +120,7 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
       for(let k=0;k<6;k++){
         const y=head+pitch*(1-k)
         if(y-1.56<sill||y>top-.055)continue
-        if(y+.42<top)strip(y,.398,.018,west?0x80939e:0x6c7f88,'glass')
+        if(y+.42<top)strip(y,.398,.018,west?0x80939e:0x6c7f88,'darkGlass')
         if(!detail)continue
         bar(y,.078,dark)
         if(y+.42<top)bar(y+.402,.081,metal)
@@ -130,7 +137,7 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
         const d=west?.309:kind==='fold'?.42:.256+.047*((i+2*k)%4)
         const lo=y-Math.sqrt(1.56**2-(d-.058)**2)
         const A=at(.034,lo,d),B=at(.966,lo,d),C=at(.966,y,.058),D=at(.034,y,.058)
-        m.quad(A,B,C,D,0x7e9ead,'glass')
+        m.quad(A,B,C,D,0x7e9ead,'glass',uv(.034,.966))
         beam(A,B,.077,.075,dark)
         beam(A,D,.05,.064,dark)
         beam(B,C,.05,.064,dark)

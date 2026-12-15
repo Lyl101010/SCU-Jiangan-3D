@@ -420,7 +420,12 @@ export class Scenery {
     if(!this.warm)return false
     const camera=this.camera
     const dist=focus.distanceTo(camera.position)
-    camera.near=T.MathUtils.clamp(Math.min(camera.position.y*.039,dist*.037),.13,34)
+    // Telephoto shots from ground level resolve thin glazing across the
+    // lake. At 350 m a .13 m near plane quantises 24-bit depth in ~6 cm
+    // steps. Narrow fields with a distant subject have room to push it
+    // out. Walking is capped at 40 degrees and keeps the normal clearance.
+    const zoom=T.MathUtils.smoothstep(31-camera.fov,0,19)*T.MathUtils.smoothstep(dist,70,240)
+    camera.near=T.MathUtils.clamp(Math.min(camera.position.y*(.039+1.72*zoom),dist*.037),.13,34)
     camera.far=Math.max(4700,dist+3300)
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()

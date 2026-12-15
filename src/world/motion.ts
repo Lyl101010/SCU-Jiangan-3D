@@ -23,6 +23,9 @@ varying vec3 surfacePos;
 #ifdef LIBRARY_STONE
   varying vec2 courses;
 #endif
+#ifdef READING_ROOM
+  varying vec2 lakePane;
+#endif
 uniform vec3 sunDirection;
 #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS)
   varying vec3 paneNormal;
@@ -55,6 +58,9 @@ void main(){
   #endif
   #ifdef LIBRARY_STONE
     courses=uv;
+  #endif
+  #ifdef READING_ROOM
+    lakePane=uv;
   #endif
   coord=world.xz/vec2(3072.,-2048.)+.5;
   vec4 mvPosition=viewMatrix*world;

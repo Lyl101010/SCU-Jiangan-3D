@@ -359,9 +359,34 @@ export function checkLibrary(b:Building){
     const open=[0,0,0]
     const panel=batch.quad.bind(batch)
     const courses=[0,0,0,0,0,0,0,0]
+    const lakeUV=[0,0,0,0,0,0]
+    const openBack:number[][]=[[],[],[]]
     batch.quad=(a,b,c,d,color,surface,uv)=>{
       panel(a,b,c,d,color,surface,uv)
-      if(uv){
+      if(uv&&uv[1]<0){
+        const [l,code,r,top]=uv
+        const wall=-code-1
+        assert.equal(code,top)
+        assert.ok(Number.isInteger(wall)&&wall>=0&&wall<lakeUV.length)
+        assert.ok(surface==='lit'||surface==='darkGlass'||surface==='glass')
+        assert.ok(front.local([a[0],a[2]])[1]< -63.52&&r>l)
+        if(surface==='lit'){
+          assert.equal(r,l+1)
+          assert.equal(l,lakeUV[wall]++)
+        }
+        if(surface==='glass'&&wall===3){
+          const j=Math.round((22.4-d[1])/4.32)
+          assert.ok(j>=0&&j<=2&&Math.abs(d[1]+4.32*j-22.4)<.0001)
+          assert.ok(Math.abs(V(a).distanceTo(V(d))-1.56)<.0001)
+          const centre=V(a).lerp(V(b),.5)
+          const view=views.libraryNorth
+          const [w,h]=northStudy.size
+          const cam=new T.PerspectiveCamera(view.fov,w/h,.1,900)
+          cam.position.fromArray(view.eye);cam.lookAt(...view.aim);cam.updateMatrixWorld()
+          const pt=centre.project(cam)
+          openBack[j].push((1+pt.x)*w/2)
+        }
+      }else if(uv){
         assert.equal(surface,'stone')
         assert.ok(Math.abs(uv[2]-uv[0]-V(a).distanceTo(V(b)))<.001)
         assert.ok(uv[1]===0&&[1,4,6,7].includes(-uv[3]))
@@ -393,6 +418,11 @@ export function checkLibrary(b:Building){
       }
     }
     library(batch,b,detail)
+    assert.deepEqual(lakeUV,[12,15,26,18,3,5])
+    for(const [j,[,targets]] of backPhoto.north.openings.entries()){
+      assert.equal(openBack[j].length,detail?targets.length:0)
+      for(const [k,x] of openBack[j].entries())assert.ok(Math.abs(x-targets[k])<5,'sash column '+[j,k,x])
+    }
     assert.deepEqual(courses,detail?Array(8).fill(0):[0,1,0,0,13,0,11,9])
     if(detail){
       const dx:number[]=[]

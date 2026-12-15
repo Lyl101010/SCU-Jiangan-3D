@@ -567,6 +567,10 @@ export class Materials {
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
+      if(readingGlass){
+        shader.vertexShader='varying vec2 lakePane;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>','#include <begin_vertex>\nlakePane=uv;')
+      }
       if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
       if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
       shader.fragmentShader='uniform sampler2D skyNoise;\n'+(arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
