@@ -52,8 +52,8 @@
 
 原来一整张平面草坡从环路望去会形成生硬的直边。将中央收为宽 3.48 米的十四级石径，两侧用渐低的肩坡接回原状地表。仍保留环路和原有树根。这个连接方式是为保持可走和处理高差作的估算，照片中看不见后侧，未确认实际级数和通道布置。[数据](../data/library-terrace.json)已单独标注。每档上层检查增至 1716 处，含实际踏面、通行高度和坡肩网格。原先从环路看向石台的视角保留为 `libraryBankRear`，`libraryShore` 移至环路沿线一处林间缝隙。
 
-在草坡三角面补 473 丛贴地植物。避开中央踏步，以脚下实际较高的坡面作为根部。另复核了上层施工前的 `libraryGrove` 和 `libraryNeedles` 机位，前者随坡面降低 0.209 米，后者移至新地面上方。加上林间仰望，现在共有 15 处林间和亲水步行机位按地面加 1.64 米验收。
+在草坡三角面补 473 丛贴地植物。避开中央踏步，以脚下实际较高的坡面作为根部。另复核了上层施工前的 `libraryGrove` 和 `libraryNeedles` 机位，前者随坡面降低 0.209 米，后者移至新地面上方。加上林间仰望，后来增加阔叶树下和环路朝向树冠的两个机位，共有 17 处林间和亲水步行机位按地面加 1.64 米验收。
 
 ## 实际站点与起步
 
-`8159c60` 在 GitHub Pages 完成天气、季节、桌面和触屏交互验收。正式站截图复核了 [下沿](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=libraryStepBank)、[沿石阶望向湖面](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=libraryStepView)、[上平台](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=libraryLookout)、黄昏倒影和两处秋景。步行相机使用地面高度，低处的静止取景仍有 1.44 米的统一下限，后续按实际所在台阶高度处理。
+`8159c60` 在 GitHub Pages 完成天气、季节、桌面和触屏交互验收。正式站截图复核了 [下沿](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=libraryStepBank)、[沿石阶望向湖面](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=libraryStepView)、[上平台](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=libraryLookout)、黄昏倒影和两处秋景。步行相机使用地面高度，当时低处的静止取景有 1.44 米的统一下限。`9d6a1be` 已将[石阶风景](SCENIC.md)的取景高度改为按实际所在台阶计算。

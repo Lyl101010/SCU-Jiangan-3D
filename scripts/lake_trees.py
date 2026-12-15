@@ -1,4 +1,4 @@
-"""Original branch graphs for the lake cedars and spreading broadleaf trees."""
+"""Original branch graphs for the lake cypresses and spreading broadleaf trees."""
 from math import sin, cos, pi
 from PIL import Image
 import numpy as np
