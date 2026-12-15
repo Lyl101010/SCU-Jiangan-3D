@@ -1,11 +1,12 @@
+import {terraceBeds} from './terraceBeds'
 import {inStair} from './libraryTerrace'
 import {seeded} from '../core/geometry'
 import type {Vec} from '../core/types'
 import type {BankStrip} from './bankSurface'
 
 // x, y, z, height, rotation, slope along the two horizontal axes,
-// atlas cell and hue. All positions come from the rendered triangles.
-export type BankPlant=[number,number,number,number,number,number,number,number,number]
+// atlas cell, hue and optional seasonal palette. All positions come from the rendered triangles.
+export type BankPlant=[number,number,number,number,number,number,number,number,number,number?]
 export function bankPlants({profile,sections}:BankStrip){
   const spots:BankPlant[]=[]
   if(profile.slot)return spots
@@ -46,5 +47,8 @@ export function bankPlants({profile,sections}:BankStrip){
       fill(prev[j],row[j+1],prev[j+1],j,open)
     }
   }
-  return field?spots.filter(([x,,z,h])=>!inStair(x,z,.12+.59*h)):spots
+  if(!field)return spots
+  const clear=spots.filter(([x,,z,h])=>!inStair(x,z,.12+.59*h))
+  terraceBeds({profile,sections},clear)
+  return clear
 }

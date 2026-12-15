@@ -9,7 +9,8 @@ const vertexShader=/* glsl */`
 #include <fog_pars_vertex>
 attribute vec4 rootSize;
 attribute vec3 inclination;
-attribute vec2 shade;
+attribute vec3 shade;
+uniform float autumn;
 uniform float clock,rain,clouds,night,twilight;
 uniform sampler2D shadow;
 uniform vec3 sun;
@@ -28,7 +29,8 @@ void main(){
   float plume=step(2.5,shade.x)*(1.-step(4.,shade.x));
   // The horizontal baseline follows the actual inclined triangle.
   vec3 tangent=normalize(vec3(axis.x,bank,axis.y));
-  float side=position.x*h*(1.08+leaf*.21);
+  float reed=step(1.5,shade.z)*(1.-step(2.5,shade.z));
+  float side=position.x*h*(1.08+leaf*.21-.41*reed);
   vec3 p=base+side*tangent;
   p.y+=h*(bend-.086)-bend*.37*side*tangent.y;
   float phase=dot(base.xz,vec2(.89,.323));
@@ -36,11 +38,12 @@ void main(){
   p.xz+=vec2(1.,.37)*h*bend*wave*(.073+.076*rain)*(1.-leaf*.67);
   vec2 cell=vec2(mod(shade.x,4.),1.-floor(shade.x/4.));
   imageUv=(cell+uv*.968+.016)/vec2(4.,2.);
-  float distanceToEye=distance(base,cameraPosition);
+  float metres=distance(base,cameraPosition);
+  float distanceToEye=metres*min(1.,1.86/projectionMatrix[1][1]);
   // At the height of the bridge photo, a 60 cm clump is still several
   // pixels tall at 145 m. Preserve its silhouette as the atlas mips shrink.
   float reach=clamp(78.+h*222.,93.,189.);
-  coverage=(1.-smoothstep(reach*.705,reach,distanceToEye))*smoothstep(.24,.84,distanceToEye);
+  coverage=(1.-smoothstep(reach*.705,reach,distanceToEye))*smoothstep(.24,.84,metres);
   coverage*=1.+.235*smoothstep(20.,98.,distanceToEye);
   vec2 occlusion=texture2D(shadow,base.xz/vec2(3072.,-2048.)+.5).rg;
   vec3 N=normalize(vec3(-inclination.x,1.,-inclination.y));
@@ -49,6 +52,15 @@ void main(){
   vec3 grass=mix(vec3(.17,.263,.049),vec3(.383,.429,.078),shade.y);
   grass=mix(grass,vec3(.128,.271,.048),leaf);
   grass=mix(grass,vec3(.538,.498,.175),plume);
+  // Reeds and the strip at the waterline turn straw-coloured. Darker
+  // clumps on both sides of the steps stay green in the autumn photo.
+  if(shade.z>.5){
+    vec3 straw=mix(vec3(.48,.286,.119),vec3(.894,.632,.328),shade.y);
+    vec3 deep=mix(vec3(.054,.132,.061),vec3(.188,.291,.089),shade.y);
+    grass=shade.z<1.5?deep:mix(grass,straw*(.735+.265*reed),autumn);
+  }else if(shade.x>2.5){
+    grass=mix(grass,vec3(.547,.395,.18),autumn*.61);
+  }
   tint=grass*(.317+.683*occlusion.r)*(.23+.79*bend)*(.56+.81*glow);
   tint*=mix(vec3(1.),vec3(.076,.129,.214),night);
   tint*=mix(vec3(1.),vec3(.398,.239,.237),twilight);
@@ -87,19 +99,19 @@ function patch(strip:BankStrip,material:T.ShaderMaterial){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   const spots=bankPlants(strip)
   const n=g.instanceCount=spots.length
-  const sizes=new Float32Array(4*n),axes=new Float32Array(3*n),color=new Float32Array(2*n)
+  const sizes=new Float32Array(4*n),axes=new Float32Array(3*n),color=new Float32Array(3*n)
   const box=new T.Box3(),p=new T.Vector3()
   for(let i=0;i<n;i++){
-    const [x,y,z,h,spin,dx,dz,k,hue]=spots[i]
+    const [x,y,z,h,spin,dx,dz,k,hue,palette=0]=spots[i]
     sizes.set([x,y,z,h],i*4)
     axes.set([dx,dz,spin],i*3)
-    color.set([k,hue],i*2)
+    color.set([k,hue,palette],i*3)
     box.expandByPoint(p.set(x,y,z))
   }
   g.setAttribute('rootSize',new T.InstancedBufferAttribute(sizes,4))
   g.setAttribute('inclination',new T.InstancedBufferAttribute(axes,3))
-  g.setAttribute('shade',new T.InstancedBufferAttribute(color,2))
-  g.boundingBox=box.expandByScalar(2)
+  g.setAttribute('shade',new T.InstancedBufferAttribute(color,3))
+  g.boundingBox=box.expandByScalar(3)
   g.boundingSphere=box.getBoundingSphere(new T.Sphere())
   const mesh=new T.Mesh(g,material)
   mesh.name='明远湖 · 岸草 '+strip.profile.seed
@@ -126,10 +138,11 @@ export class BankLeaves {
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,shadow:{value:m.groundMap},atlas:{value:atlas}}})
     this.root.name='明远湖自然岸 · 地被植物'
   }
-  update(eye:T.Vector3,enabled:boolean){
+  update(eye:T.Vector3,enabled:boolean,projectionY=1.86){
+    const scale=Math.min(1,1.86/projectionY)
     this.root.visible=enabled
     for(const r of this.reaches){
-      const d=r.bounds.distanceToPoint(eye)
+      const d=scale*r.bounds.distanceToPoint(eye)
       if(enabled&&d<showRadius&&!r.mesh){
         r.mesh=patch(r.strip,this.material)
         this.root.add(r.mesh)

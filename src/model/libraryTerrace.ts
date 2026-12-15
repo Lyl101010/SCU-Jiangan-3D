@@ -95,11 +95,11 @@ export function libraryStair(m:Model,detail:boolean){
   }
   for(const u of benches)bench(m,u,detail)
   const [a,b,v,w]=hedge
-  const count=detail?31:11
-  for(let i=0;i<count;i++){
-    const u=a+(b-a)*(i+.5)/count
-    const height=.826+.028*Math.cos(i*2.16)
-    m.box(p(u,(height-.04)*.5,v+.016*Math.sin(i*4)),[(b-a)/count+.018,height+.04,w+.034*Math.cos(i*3.21)],
-      [0x395527,0x3c5928,0x335324,0x435d2f][i%4],terraceYaw,'foliage')
-  }
+  // A single connected, darker interior stays in the distant image and
+  // in the reflection. Near shoots soften the top and both faces.
+  const core=(h:number,y:number,d:number,color:number)=>
+    m.box(p((a+b)/2,y,v),[b-a,h,d],color,terraceYaw,'foliage')
+  core(.667,.272,w-.04,0x345021)
+  core(.193,.696,w-.096,0x48682b)
+  if(detail)core(.125,.087,w+.005,0x283f21)
 }

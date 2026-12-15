@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
+import { terraceLeaves } from './terraceLeaves'
 import { swimLeaves } from './swimLeaves'
 import { quayLeaves } from './quayLeaves'
 import {BridgeShrubs} from './bridgeLeaves'
@@ -193,8 +194,10 @@ export class Grove {
   private lastLevel:Quality|undefined
   private beds?:BridgeShrubs
   private banks?:BankLeaves
+  private bankLens=0
   private shrubs?:T.Mesh
   private leafAtlas?:T.Texture
+  private hedge?:ReturnType<typeof terraceLeaves>
   private topiary?:ReturnType<typeof swimLeaves>
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
@@ -266,13 +269,25 @@ export class Grove {
     }
     if(this.state==='waiting')void this.prepare(changed)
     if(this.state!=='ready')return
-    if(c.w>0&&this.lastLevel===level&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6)return
+    const lens=cam.projectionMatrix.elements[5]
+    if(c.w>0&&this.bankLens===lens&&this.lastLevel===level&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6)return
     this.lastLevel=level
     this.root.visible=true
-    this.banks?.update(cam.position,true)
+    this.bankLens=lens
+    this.banks?.update(cam.position,true,lens)
     this.beds?.update(cam.position,true)
     if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
     if(this.leafAtlas){
+      const shore=Math.hypot(x+211,z-11)
+      if(shore<72&&!this.hedge){
+        this.hedge=terraceLeaves(this.leafAtlas,this.mat)
+        this.root.add(this.hedge)
+      }else if(shore>102&&this.hedge){
+        this.hedge.removeFromParent()
+        this.hedge.geometry.dispose()
+        this.hedge.material.dispose()
+        this.hedge=undefined
+      }
       const distance=Math.hypot(x-485,z+177)
       if(distance<103&&!this.topiary){
         this.topiary=swimLeaves(this.leafAtlas,this.mat)

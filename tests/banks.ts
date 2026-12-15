@@ -6,6 +6,7 @@ import {inside} from '../src/core/geometry'
 import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
 import {checkTerrace} from './terrace'
+import {views} from '../src/core/views'
 import {inStair} from '../src/model/libraryTerrace'
 import {bankPlants} from '../src/model/bankPlants'
 import {BankLeaves} from '../src/world/bankLeaves'
@@ -151,12 +152,19 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     release(model.build('shore-library'))
   }
   let tufts=0,rootDelta=0
-  for(const strip of strips)for(const [x,y,z] of bankPlants(strip)){
+  const groups=[0,0,0,0]
+  for(const strip of strips)for(const [x,y,z,h,,,,,hue,kind=0] of bankPlants(strip)){
+    groups[kind]++
+    if(kind){
+      assert.ok(strip.profile.seed===1&&h>0&&h<3&&hue>=0&&hue<=1)
+      assert.ok(!inStair(x,z,.13+.55*h),'reed over stone')
+    }
     const level=shoreHeight(x,z)
     assert.ok(level!==undefined&&y>lakeLevel)
     rootDelta=Math.max(rootDelta,Math.abs(level-y))
     tufts++
   }
+  assert.deepEqual(groups,[12338,329,227,483])
   const grass=new BankLeaves(data,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
   const near=new T.Vector3(-182.6,1.79,136.5)
   const origin=new T.Vector3(521,1.75,-310)
@@ -175,6 +183,18 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   grass.update(origin,false)
   assert.equal(grass.root.children.length,0)
   assert.equal(group,released)
+  // At one position in the opposite park a change of lens alone resolves
+  // the far side. The ordinary field of view should retire those instances.
+  const bank=new T.Vector3(...views.libraryNorth.eye)
+  const hedges=()=>grass.root.getObjectByName('明远湖 · 岸草 1')
+  grass.update(bank,true)
+  assert.equal(hedges(),undefined)
+  const projection=1/Math.tan(views.libraryNorth.fov!*Math.PI/360)
+  grass.update(bank,true,projection)
+  assert.ok(hedges())
+  grass.update(bank,true)
+  assert.equal(hedges(),undefined)
+  grass.update(origin,false)
   console.log('Bank plants',tufts,'root delta',rootDelta.toFixed(6),'near',instances,'released',released)
   assert.ok(rootDelta<.001&&tufts>4500)
   for(const m of slopes)m.geometry.dispose()
