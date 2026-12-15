@@ -1,5 +1,5 @@
 import type { Building, Campus, Category, Point, Polygon, Ring } from '../core/types'
-import { portraits, views, type View } from '../core/views'
+import { frameView, type View } from '../core/views'
 import { approaches } from './landings'
 import { broadFace } from '../model/facade'
 import { hasCourtGate } from '../model/westCourts'
@@ -182,18 +182,8 @@ export function search(list:Place[],raw:string,category?:Category){
 }
 
 export function visit(p:Place,ratio:number):View{
-  if(p.view&&views[p.view]){
-    const v=views[p.view]
-    if(ratio>=1.1)return v
-    const narrow=portraits[p.view]
-    if(narrow){
-      // Fit the same horizontal subject on narrow phones without
-      // moving the camera further back. Leave a little context on tablets.
-      const k=Math.min(1.22,Math.max(.84,.46/ratio))
-      const fov=Math.min(77,Math.atan(Math.tan((narrow.fov||54)*Math.PI/360)*k)*360/Math.PI)
-      return {...narrow,fov}
-    }
-  }
+  const framed=p.view&&frameView(p.view,ratio)
+  if(framed)return framed
   if(hasCourtGate(p.id)&&p.walk&&p.look){
     return {eye:[p.walk[0],3.6,p.walk[1]],aim:[p.look[0],3.8,p.look[1]],fov:ratio<1?65:53}
   }

@@ -164,7 +164,12 @@ export class Lake {
     f.y=-f.y
     this.cam.up.set(0,-1,0)
     this.cam.lookAt(f.add(this.cam.position))
-    this.cam.projectionMatrix.copy(camera.projectionMatrix)
+    // See slightly past the viewport so the wave offsets sample real
+    // reflected geometry even along the edge of a stationary frame.
+    const matrix=this.cam.projectionMatrix.copy(camera.projectionMatrix)
+    matrix.elements[0]*=.906
+    matrix.elements[5]*=.906
+    this.cam.projectionMatrixInverse.copy(matrix).invert()
     this.cam.updateMatrixWorld()
     this.transform.multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse)
     const saved=renderer.getRenderTarget(),shadows=renderer.shadowMap.needsUpdate

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Point } from '../core/types'
 import type { Scenery } from '../world/scenery'
-import { views,type View } from '../core/views'
+import { frameView,views,type View } from '../core/views'
 import { southLivingHeight } from '../model/southLiving'
 import { Ground, eyeLevel } from './ground'
 import { catalog, type Place, stops, visit, walkPoint } from './places'
@@ -38,6 +38,7 @@ export class Navigator {
   private motion:Point=[0,0]
   private pointer?:{x:number;y:number;id:number;progress:number;startX:number;startY:number}
   private lockTime=-10
+  private preset='home'
   private previous?:View
   private speed=0
   private floor=0
@@ -76,12 +77,13 @@ export class Navigator {
     this.world.resize()
     const after=this.camera.aspect
     if(this.mode==='walk'||(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
-    const prior=this.selected?visit(this.selected,before):before<.88?views.mobile:views.home
+    const preset=(r:number)=>this.selected?visit(this.selected,r):this.view(this.preset,r)
+    const prior=preset(before)
     const matches=(a:number[],b:number[])=>a.every((v,i)=>Math.abs(v-b[i])<.06)
     const current=this.flight?.dest??this.snapshot
     if(this.mode!=='tour'&&(!matches(current.aim,prior.aim)||!matches(current.eye,prior.eye)))return
     this.flight=null
-    this.pose(this.selected?visit(this.selected,after):this.homeView)
+    this.pose(preset(after))
     this.change()
   }
   get route(){return stops}
@@ -196,15 +198,22 @@ export class Navigator {
     const rise=Math.min(260,dist*.29)*Math.max(.1,1-Math.min(this.camera.position.y,v.eye[1])/490)
     this.flight={src:this.snapshot,dest:v,time:0,duration:time,rise}
   }
-  start(view:View){this.pose(view);this.orbit.update();this.updateHeading()}
+  private view(name:string,ratio=this.camera.aspect){
+    return frameView(name,ratio)??views[name]
+  }
+  start(name:string){
+    this.preset=Object.hasOwn(views,name)?name:'home'
+    this.pose(this.view(this.preset));this.orbit.update();this.updateHeading()
+  }
   home(){
+    this.preset='home'
     this.resetControls();this.mode='aerial';this.selected=null
     this.fly(this.homeView);this.change()
   }
   campus(){
     this.resetControls();this.mode='aerial';this.selected=null
-    this.fly(this.camera.aspect<1?
-      {eye:[61,3200,640],aim:[-20,0,-6],fov:Math.min(99,2*Math.atan(1280/(3260*this.camera.aspect))*180/Math.PI)}:views.overview)
+    this.preset='overview'
+    this.fly(this.view(this.preset))
     this.change()
   }
   aerial(){

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {frameView,portraits,views} from '../src/core/views'
 import { bridgeFrame,gateFrame } from '../src/model/axial'
 import { researchBarriers } from '../src/model/research'
 import { workshopBarriers } from '../src/model/workshops'
@@ -119,6 +120,13 @@ for(const p of places){
     assert.ok(v.eye[1]>0&&v.eye.every(Number.isFinite)&&v.aim.every(Number.isFinite),p.name)
   }
 }
+for(const key of Object.keys(portraits)){
+  assert.equal(frameView(key,1.4),views[key],key)
+  assert.deepEqual(frameView(key,.46)?.eye,portraits[key].eye,key)
+}
+assert.equal(frameView('__proto__',.46),undefined)
+assert.equal(frameView('home',.5),views.mobile)
+assert.ok(frameView('overview',.47)!.eye[1]>3000)
 for(const id of stops)assert.ok(places.find(p=>p.id===id),'missing stop '+id)
 for(const shape of wayfindingBarriers(data))sample(shape[0][0],false,'wayfinding')
 for(const shape of serviceBarriers(data.buildings))sample(shape[0][0],false,'tennis or clinic fixture')

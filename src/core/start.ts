@@ -2,7 +2,6 @@ import { Scenery } from '../world/scenery'
 import { placeId } from '../navigation/places'
 import { Navigator } from '../navigation/controller'
 import { Interface } from '../ui/interface'
-import { views } from './views'
 import type { Campus, Quality, Weather } from './types'
 
 export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(value:number,stage:string)=>void){
@@ -16,7 +15,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   await world.init(progress)
   const nav=new Navigator(world)
   const shot=q.get('shot')||''
-  nav.start(Object.hasOwn(views,shot)?views[shot]:nav.homeView)
+  nav.start(shot)
   if(import.meta.env.VITE_PROFILE==='1')Object.assign(window,{profileScene:world,profileNav:nav})
   const ui=new Interface(nav)
   const place=nav.index.get(placeId(q.get('place')))

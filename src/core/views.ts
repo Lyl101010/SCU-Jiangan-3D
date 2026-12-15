@@ -110,9 +110,9 @@ export const views:Record<string,View>={
   sun:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
   sky:{eye:[-7,229,346],aim:[-236,3,111],fov:48},
   overview:{eye:[505,1640,1540],aim:[-18,0,0],fov:45},
-  gateDusk:{eye:[540.86,1.47,-330.50],aim:[521.05,10.32,-315.37],fov:48.4},
+  gateDusk:{eye:[543.73,1.49,-332.67],aim:[520.93,9.84,-315.45],fov:49.7},
   bridgeLights:{eye:[-137.6,33,240.09],aim:[-206.2,.9,205.47],fov:36},
-  studyLights:{eye:[-70.3,2.03,172.12],aim:[-159.2,25.58,94.8],fov:44},
+  studyLights:{eye:[-70.3,2.03,172.12],aim:[-140.9,25.93,74.63],fov:46.8},
   libraryEntry:{eye:[-100.8,1.8,95.15],aim:[-107.5,5.95,88.2],fov:68},
   library:{eye:[-81.73,2.15,153.01],aim:[-125.63,14.81,81.34],fov:38.55},
   lake:{eye:[-375,6,85],aim:[-143,13,144],fov:42},
@@ -161,6 +161,9 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  gateDusk:{eye:[552.3,1.49,-339.38],aim:[521.02,9.8,-315.38],fov:68},
+  studyLights:{eye:[-43.98,8.3,214.65],aim:[-126.3,18.42,81.37],fov:56},
+  bridgeLights:{eye:[-124.39,51,229.44],aim:[-168.71,1,194.42],fov:54},
   gate:{eye:[552.81,2.26,-337.63],aim:[521.07,6.73,-315.42],fov:70},
   canal:{eye:[497,15,-299],aim:[335,.7,-174],fov:54},
   gym:{eye:[324,55,-220],aim:[414,11,-97],fov:67},
@@ -185,4 +188,19 @@ export const portraits:Record<string,View>={
   westEightGate:views.westEightPortrait,
   westTenGate:views.westTenPortrait,
   innerAnnex:{...views.innerAnnex,eye:[63.6,64.5,-81.43],fov:61}
+}
+
+/** A deep link and a visit from the map should frame the same subject.
+ * An unrecognized name is never used as a property lookup. */
+export function frameView(name:string,ratio:number):View|undefined{
+  if(!Object.hasOwn(views,name))return
+  if(name==='home')return ratio<.88?views.mobile:views.home
+  if(name==='overview')return ratio<1?
+    {eye:[61,3200,640],aim:[-20,0,-6],fov:Math.min(99,2*Math.atan(1280/(3260*ratio))*180/Math.PI)}:views.overview
+  if(ratio>=1.1)return views[name]
+  const narrow=portraits[name]
+  if(!narrow)return
+  const k=Math.min(1.22,Math.max(.84,.46/ratio))
+  const fov=Math.min(77,Math.atan(Math.tan((narrow.fov||54)*Math.PI/360)*k)*360/Math.PI)
+  return {...narrow,fov}
 }

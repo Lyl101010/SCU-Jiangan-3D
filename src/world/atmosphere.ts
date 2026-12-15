@@ -5,6 +5,15 @@ import { seeded } from '../core/geometry'
 
 import { daylight,moonlight,sundown,twilightSky } from './twilight'
 
+// The projected land ends far beyond campus. A ray below the real
+// horizon must resolve to the same haze as that land, not the zenith.
+const skyline=/* glsl */`
+uniform vec3 horizonColor;
+vec3 distantSky(vec3 radiance,float altitude){
+  float gap=max(.002,abs(cameraPosition.y)/5800.);
+  return mix(horizonColor,radiance,smoothstep(-gap,.004,altitude));
+}`
+
 // Use the original sun position and main cloud fields. Only the high-frequency
 // wisps and stars are omitted in the reduced CPU path.
 const nearSkyVS=`
@@ -29,6 +38,7 @@ uniform sampler2D noises;
 uniform vec3 sun;
 uniform float night, clouds, rain, clock, twilight;
 ${twilightSky}
+${skyline}
 varying vec3 ray,sky;
 void main(){
   vec3 d=normalize(ray);
@@ -46,7 +56,7 @@ void main(){
   float disc=smoothstep(.99935,.99973,dot(d,sun));
   rgb+=vec3(3.4,2.63,1.85)*disc*(1.-clouds)*(1.-night);
   if(twilight>.5)rgb=eveningSky(d,sun,n,detail);
-  gl_FragColor=vec4(rgb,1.);
+  gl_FragColor=vec4(distantSky(rgb,d.y),1.);
   #include <colorspace_fragment>
 }`
 
@@ -63,6 +73,7 @@ uniform float night, clouds, rain, clock, twilight;
 uniform vec3 sun;
 varying vec3 ray;
 ${twilightSky}
+${skyline}
 float field(vec2 p) {
   vec3 texA=texture2D(noises,p*.009).rgb;
   vec3 texB=texture2D(noises,p*.021).gbr;
@@ -93,10 +104,12 @@ void main(){
   sky+=vec3(3.4,2.63,1.85)*disc*(1.-clouds);
   vec3 dusk=mix(vec3(.081,.128,.226),vec3(.0045,.013,.046),1.-exp(-h*4.));
   dusk+=cover*.029*smoothstep(.0,.18,h);
-  float moon=smoothstep(.99950,.99965,dot(d,normalize(vec3(-.61,.5,-.71))));
+  float alignment=dot(d,normalize(vec3(-.61,.5,-.71)));
+  float moon=smoothstep(.999944,.999976,alignment)+.058*pow(max(0.,alignment),1834.);
   float rnd=fract(sin(dot(floor(d.xz/max(h,.085)*512.),vec2(39.78,88.81)))*4235.5);
   dusk+=vec3(.75,.89,.98)*(moon+step(.9996,rnd)*smoothstep(.08,.6,h)*.5);
-  gl_FragColor=vec4(twilight>.5?eveningSky(d,sun,n,detail):mix(sky,dusk,night),1.);
+  vec3 lightSky=twilight>.5?eveningSky(d,sun,n,detail):mix(sky,dusk,night);
+  gl_FragColor=vec4(distantSky(lightSky,d.y),1.);
   #include <colorspace_fragment>
 }`
 
@@ -115,7 +128,7 @@ export class Atmosphere {
   private range=0
   constructor(private scene:T.Scene,private m:Materials,private renderer:T.WebGLRenderer) {
     this.sky=new T.Mesh(new T.SphereGeometry(4000,32,16),new T.ShaderMaterial({
-      uniforms:{noises:{value:m.noise},...m.env},vertexShader:skyVS,fragmentShader:skyFS,
+      uniforms:{noises:{value:m.noise},horizonColor:{value:this.fog.color},...m.env},vertexShader:skyVS,fragmentShader:skyFS,
       side:T.BackSide,depthWrite:false,fog:false
     }))
     const sky=this.skyMain=this.sky.material as T.ShaderMaterial
