@@ -36,7 +36,7 @@ export function checkFurniture(soil:Ground,ground:Ground){
   }
   checkInstances()
   assert.equal(seats.length,482)
-  assert.equal(lamps.length,146)
+  assert.equal(lamps.length,148)
   assert.equal(attempts,seats.length)
   console.log('Ground below street furniture',seats.length,'seats',lamps.length,'lamps',points,'probes, max rise',maximum.toFixed(3),attempts,'approaches')
 }

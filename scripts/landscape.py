@@ -460,6 +460,8 @@ for u,v,h,k in dining['trees']:
     assert min(math.hypot(x-a[0],z-a[1]) for a in canopy+lights+benches)>4.5,(x,z)
     canopy.append([x,z,h,k])
 
+from geo.east_court import planting as east_planting
+east_planting(canopy,hedges,benches,lights,campus,paths,shells)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

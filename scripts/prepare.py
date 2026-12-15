@@ -493,7 +493,8 @@ assert common_edge.length>44, common_edge.wkt
 emit('mingyuan-apron','plaza',stone_front)
 emit('grass-circle','grass',geoms['w920925179'])
 from markings import strokes
-paint=strokes(ways,asphalt.difference(office_road),deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
+from geo.east_court import paint_cut, resurface
+paint=strokes(ways,asphalt.difference(office_road).difference(paint_cut),deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
 from geo.banks import banks,polygon
 profiles,slope_cut=banks(areas)
 # The replacement mesh spans this cut from the original water line to
@@ -504,6 +505,9 @@ for a in original_areas:
         emit(a['id'],a['layer'],polygon(a).difference(slope_cut))
     else:
         areas.append(a)
+# Local material partitions only. Keep the original path/road masks for
+# the seeded planting generator and preserve the archived centre lines.
+resurface(areas,emit,clear,campus)
 export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint,banks=profiles)
 print(len(paint),'clipped road markings,',sum(1 for a in paint if a[4]==2),'crossing stripes')
 (OUT/'layout.json').write_text(encode(export))

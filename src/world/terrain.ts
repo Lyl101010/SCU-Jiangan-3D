@@ -38,13 +38,34 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const {zone,seed}=strip.profile
     addMesh(group,bankMesh(strip),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
   }
-  const square=new Triangles()
+  const square=new Triangles(),east=new Triangles()
+  const eastFront=frame([227.48,-508.93],Math.atan2(37.90,-31.85))
+  const towerFront=frame([130.08,-513.96],Math.atan2(41.34,-32.93))
   const mats=new Map<string,Triangles>()
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
   for(const a of areas){
     const style=roadStyle[a.layer]
     if(!style||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
+    if(a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-rim'){
+      const rim=a.id==='east-rim'
+      const start=east.uvs.length
+      east.face(a.plan,rim?.115:.056,rim?0xb1b3b4:a.id==='east-band'?0xffffff:0xdce0e5)
+      // East 6 is west of the detached court between 4 and 5.
+      const {local}=a.plan[0][0][0]<156?towerFront:eastFront
+      for(let i=start;i<east.uvs.length;i+=2){
+        const [s,t]=local([east.uvs[i],east.uvs[i+1]])
+        east.uvs[i]=s*.62
+        east.uvs[i+1]=t*.62
+      }
+      if(rim)east.sides(a.plan,-.02,.115,0xb4b2ac,.71)
+      continue
+    }
+    if(a.id==='east-return'){
+      if(!mats.has('road'))mats.set('road',new Triangles())
+      mats.get('road')!.face(a.plan,.045,0x686e75)
+      continue
+    }
     if(a.id==='mingyuan-apron'||a.id==='mingyuan-drive'){
       square.face(a.plan,.056,0xffffff)
       continue
@@ -87,6 +108,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       g.face(a.plan,-.42,0x65696a,true)
     }
   }
+  addMesh(group,east,m.floor('residencePaving',-5),'东园 · 楼间石板与花池边',true)
   addMesh(group,square,m.floor('officePaving',-2),'明远楼 · 广场石板',true)
   for(const [k,g] of mats) {
     const [, ,name,offset]=roadStyle[k as Layer]!
