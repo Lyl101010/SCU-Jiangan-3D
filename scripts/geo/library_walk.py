@@ -69,3 +69,20 @@ def finishes(surf,links,brick):
     assert abs(sum(g.area for g in pieces.values())-joined.area)<1e-6
     assert joined.symmetric_difference(sh.set_precision(surf,0)).area<.15
     return pieces
+
+
+east=json.loads((Path(__file__).resolve().parents[2]/'data/library-east-garden.json').read_text())
+
+
+def east_surface(curb,plaza,water,roads,walks,shells):
+    # The dark transverse strip in 37484 is part of the paving. Its
+    # function is uncertain. Don't infer a barrier or an underground
+    # route from its shape. Join the plaza and existing road sidewalk.
+    lane=Polygon([point(*p) for p in east['paving']])
+    assert lane.is_valid and lane.distance(water)>5 and lane.distance(shells)>2
+    assert lane.intersection(plaza).area>2 and lane.intersection(curb).area>2
+    cut=sh.union_all([curb,plaza,roads,walks]).intersection(lane.envelope.buffer(2))
+    apron=sh.set_precision(lane.difference(cut.buffer(.016,quad_segs=1)),.01)
+    assert apron.geom_type=='Polygon' and apron.is_valid
+    assert sh.set_precision(apron,0).disjoint(cut)
+    return apron

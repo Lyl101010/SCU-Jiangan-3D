@@ -9,7 +9,7 @@ from shapely import affinity as af
 from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
 from geo.streets import surface_spec, surface_line, sections, MARKET, GROVE_LINKS, LOW_LINKS
-from geo.library_walk import arc_surfaces, finishes
+from geo.library_walk import arc_surfaces, finishes, east_surface
 from west_gardens import west_courts, garden_paths, entrance_aprons
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -427,6 +427,8 @@ library_garden=sh.set_precision(arc.difference(path.union(paved).buffer(.017,qua
 assert library_garden.disjoint(water.union(shells).union(asphalt).union(plaza))
 for name,region in finishes(library_garden,links,brick).items():
     emit(name,'path',region)
+east_garden=east_surface(paved,plaza,water,asphalt,path,shells)
+emit('library-lane','path',east_garden)
 # w484339154 is a walkable line on Knowledge Square, not a light stripe
 # across the actual stone pattern. Keep the full way in the navigation data.
 emit('path','path',path.difference(entry_footprints).difference(bridgeRect(15.3,85,-6.2,-1.4)))

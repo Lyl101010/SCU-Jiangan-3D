@@ -9,10 +9,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 from west_gardens import garden_planting
-from geo.library_walk import path as garden_row, point as library_point
+from geo.library_walk import path as garden_row, point as library_point, east as east_layout
 from geo.streets import MARKET, surface_spec
 from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,stream,planting_ways,bridgeRect,
-                     buildings,asphalt,plaza,office_front,library_garden,base_walks,court_walks,paved,deck,disk,rect)
+                     buildings,asphalt,plaza,office_front,library_garden,east_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
 vegetation=np.asarray(Image.open(ROOT/'data/geo/vegetation/weights.png'),dtype=float)/255
@@ -313,6 +313,61 @@ for x,z,h,k in [(897.8,272.7,6.6,0),(903.9,282.5,6.2,0),(906.4,262.0,5.9,4),
                 (922.5,251.9,6.2,4),(935.9,248.9,6.7,0),(942.1,258.7,6.4,0)]:
     place(x,z,h,k,3,True)
 garden_planting(west_courts,canopy,hedges,benches)
+# The first two spires are beyond the projecting corner. Retain them
+# at the lake. Replace only the five fronting the windows in SCU 37484.
+# Run after all seeded planting, to leave the rest of the campus intact.
+old_row={(-130.5,19.8),(-124.2,22.9),(-118.8,26.4),(-113.2,28.7),(-107.7,31.9)}
+old_count=len(canopy)
+canopy[:]=[p for p in canopy if tuple(p[:2]) not in old_row]
+assert len(canopy)==old_count-len(old_row)
+trees=[
+    (34.18, -65.24, 8.6, 1),
+    (33.79, -58.74, 8.15, 5),
+    (35.82, -51.63, 6.2, 0),
+    (37.71, -45.87, 8.97, 0),
+    (37.34, -37.42, 8.6, 1),
+    (39.23, -31.03, 7.25, 0),
+    (45.12, -33.94, 6.5, 1),
+    (43.53, -41.56, 6.57, 0),
+    (49.24, -16.67, 9.78, 0),
+    (51.59, -18.84, 6.36, 1),
+    (55.11, -52.37, 11.72, 0),
+    (60.15, -58.15, 12.84, 1),
+    (55.42, -43.53, 11.94, 0),
+    (67.81, -48.61, 10.97, 1),
+    (62.27, -32.91, 8.08, 0),
+    (66.83, -38.16, 8.64, 0),
+]
+centre=Point(library_point(51,-43))
+nearby=[Point(x,z) for x,z,_,_ in canopy if centre.distance(Point(x,z))<60]
+for u,v,h,k in trees:
+    raw=library_point(u,v)
+    plant=Point(*(round(t,1) for t in raw))
+    assert lawn.contains(plant),(u,v)
+    assert min(plant.distance(g) for g in [paths,shells,water,east_garden])>2.6
+    assert plant.distance(paved)>2.25 and min(plant.distance(t) for t in nearby)>3
+    canopy.append([plant.x,plant.y,round(h,1),k])
+    nearby.append(plant)
+
+# Retire the old clump in the newly traced paving. Break up the edge
+# towards the two lamps, with a gap near the corner of the veranda.
+hedges[:]=[p for p in hedges if math.dist(p[:2],(centre.x,centre.y))>55 or
+           Point(*p[:2]).distance(east_garden)>.28+.66*p[2]]
+east_start=len(hedges)
+e_rng=random.Random(37484)
+for u0,v0,n,r in [(32.47,-28.86,15,.94),(52.26,-29.27,18,.92),
+                  (34.22,-50.72,5,1.04),(40.15,-61.32,8,.9),
+                  (48.73,-14.84,4,.91),(61.58,-31.34,9,1.1)]:
+    for i in range(n):
+        u=u0+r*i+e_rng.uniform(-.18,.18)
+        v=v0+e_rng.uniform(-.68,.62)
+        x,z=library_point(u,v)
+        pt=Point(round(x,1),round(z,1))
+        h=round(e_rng.uniform(.67,1.42),1)
+        if not lawn.contains(pt):continue
+        if min(pt.distance(east_garden),pt.distance(paved))<.28+.66*h:continue
+        hedges.append([pt.x,pt.y,h,e_rng.randrange(2)])
+print('East garden',len(trees),len(hedges)-east_start,round(east_garden.area,2),'m²')
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
 for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:
@@ -369,6 +424,15 @@ for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
 for x,z in garden_row('lamps'):
     shade_tree(n,x,z,3.51,3.51,246)
     shade_tree(a,x,z,.53,.53,99)
+for u,v,h in east_layout['lamps']:
+    x,z=library_point(u,v)
+    shade_tree(n,x,z,5.1,5.1,255)
+    shade_tree(a,x,z,.55,.55,94)
+    s.line(pixels([(x,z),(x-1.03*h,z-.21*h)]),fill=146,width=1)
+porch=east_layout['porch']
+edge=[library_point(u,porch['edge']) for u in (porch['inner'],porch['outer'],east_layout['slope']['end'])]
+a.line(pixels(edge[:2]),fill=67,width=3)
+a.line(pixels(edge[1:]),fill=80,width=1)
 # Match the actual fixture spacing and height in src/model/axial.ts.
 for i in range(29):
     for side in [-12.25,12.25]:
