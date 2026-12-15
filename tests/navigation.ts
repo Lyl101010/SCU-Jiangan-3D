@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
 import {checkMingyuan,checkYiming} from './mingyuan'
 import {checkLibrary,checkApron} from './library'
@@ -56,6 +57,7 @@ checkRoofShapes(data.buildings)
 checkApron(data)
 checkMingyuan(data,ground)
 checkQiming(data,ground)
+checkQuay(data,ground)
 checkYiming(data,ground)
 checkLibrary(data.buildings.find(b=>b.id==='w599647565')!)
 assert.equal(buildingIds.size,data.buildings.length)

@@ -126,7 +126,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     for(const r of a.plan)for(let i=0;i<r.length;i++){
       const [x,z]=r[i], [e,n]=r[(i+1)%r.length]
       if(Math.hypot(x-e,z-n)<.65)continue
-      if(a.id==='r9454822'&&(r!==a.plan[0]||x<-194&&z<205||i>=190&&i<=241))continue
+      if(a.id==='r9454822'&&(r!==a.plan[0]||x<-194&&z<205||i>=175&&i<181||i>=190&&i<=241))continue
       fixtures.beam([x,-.195,z],[e,-.195,n],.42,.53,0xb4a98d,'stone')
     }
   }

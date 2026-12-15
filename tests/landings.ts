@@ -200,7 +200,7 @@ function visibility(rows:Landing[]){
   add('long',m=>longBridge(m,true))
   for(const k of ['south','youth','white','canal'] as const)
     add(k,m=>publicPlaces(m,data,true,k))
-  for(const k of ['library','island','canal'] as const)
+  for(const k of ['library','island','canal','quay'] as const)
     add('shore-'+k,m=>shoreline(m,data,true,k))
   add('courts',m=>courts(m,data))
   add('plaza',m=>knowledgePlaza(m,data,true))

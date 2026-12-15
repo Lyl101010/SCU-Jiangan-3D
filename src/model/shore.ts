@@ -1,9 +1,10 @@
 import { lakeLevel } from '../core/elevation'
 import type { Campus, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import { quay } from './quay'
 import { bridgeFrame } from './axial'
 
-type Zone = 'library' | 'island' | 'canal'
+type Zone = 'library' | 'island' | 'canal' | 'quay'
 type Quad = [Vec, Vec, Vec, Vec]
 type Triangle = [Vec, Vec, Vec]
 type Patch = { corners: Quad, color: number, surface: Surface }
@@ -404,7 +405,7 @@ function curve(site: View) {
       patch(site,top,0xb4aa97,'paving')
       patch(site,[top[3],top[2],[x,0.009,z-2.81],[a,0.009,b-2.81]],tanStone,'stone')
     } else {
-      m.quad([a,-0.563,b],[x,-0.563,z],top[1],top[0],darkStone,'stone')
+      m.quad([a,lakeLevel-.22,b],[x,lakeLevel-.22,z],top[1],top[0],darkStone,'stone')
       m.beam(top[0],top[1],0.157,0.069,tanStone,'stone')
     }
   }
@@ -413,6 +414,10 @@ function curve(site: View) {
 
 function fittings(site: View) {
   if (site.zone === 'library') steps(site)
+  if (site.zone === 'quay') {
+    const ring=site.sites.data.areas.find(a=>a.id==='r9454822')!.plan[0]
+    quay(ring,g=>site.sites.obstacles.push(g),(q,c,s)=>patch(site,q,c,s),site.m,site.detail)
+  }
   if (site.zone === 'canal') {
     lookout(site,true)
     lookout(site,false)
@@ -422,11 +427,12 @@ function fittings(site: View) {
 
 function prepare(data: Campus) {
   if (current?.data === data) return current
-  const sites: Sites = {data,land:{library:[],island:[],canal:[]},cells:new Map(),obstacles:[]}
+  const sites: Sites = {data,land:{library:[],island:[],canal:[],quay:[]},cells:new Map(),obstacles:[]}
   const lake = data.areas.find(a => a.id === 'r9454822')?.plan
   if (lake && lake.length >= 3) {
     grades(sites,lake)
     fittings({sites,zone:'library',detail:false})
+    fittings({sites,zone:'quay',detail:false})
     fittings({sites,zone:'canal',detail:false})
   }
   current = sites

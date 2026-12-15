@@ -46,11 +46,11 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='fanPanel'){
     // One face of the 84 x 53 cm outdoor unit. Draw in millimetres so
     // the rim and grille stay circular on a non-square face.
@@ -91,6 +91,36 @@ function surfaceMap(fabric:Fabric):T.Texture {
     })
     tex.repeat.set(1/.84,1/.53)
     return tex
+  }
+  if(fabric==='ashlar'){
+    // Irregular courses of light and dark stone in the retaining wall.
+    // Staggered joints and soft staining survive the oblique mip levels.
+    return repeatTexture(512,1/sizes.ashlar,(ctx,n)=>{
+      ctx.fillStyle='#6d6963'
+      ctx.fillRect(0,0,n,n)
+      const w=n/8,h=n/16
+      for(let j=0;j<16;j++)for(let i=0;i<8;i++){
+        const x=i*w+(j%2)*w*.5,y=j*h
+        const l=Math.floor(187+rng()*63)
+        const v=Math.floor(l*(.85+.13*rng()))
+        const gradient=ctx.createLinearGradient(0,y,0,y+h)
+        gradient.addColorStop(0,'#f5eee7')
+        gradient.addColorStop(.08,'rgb('+l+','+l+','+l+')')
+        gradient.addColorStop(.89,'rgb('+v+','+v+','+v+')')
+        gradient.addColorStop(1,'#928d82')
+        ctx.fillStyle=gradient
+        ctx.fillRect(x+1,y+1,w-2.1,h-1.8)
+        if(x+w>n)ctx.fillRect(x+1-n,y+1,w-2.1,h-1.8)
+      }
+      const px=ctx.getImageData(0,0,n,n)
+      for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+        const i=(y*n+x)*4,t=x*(Math.PI*2/n)
+        const stain=Math.max(0,Math.cos(5*t)+.44*Math.cos(16*t)+.28*Math.sin(23*t)-.44)
+        const tint=(rng()-.5)*37-stain*(18+12*Math.cos(y*Math.PI*2/n))
+        for(let k=i;k<i+3;k++)px.data[k]+=tint
+      }
+      ctx.putImageData(px,0,0)
+    })
   }
   if(fabric==='facingPanel'){
     // Thin folded seams between pale, satin-finished metal panels.
@@ -247,7 +277,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
   })
 }
 const relief:Partial<Record<Fabric,[string,number,number,number]>>={
-  officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
+  ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
   residenceTile:['Concrete034',.66,.66,.11],residencePaving:['Concrete034',.63,.63,.21],

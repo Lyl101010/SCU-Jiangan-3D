@@ -236,6 +236,7 @@ export class Scenery {
     stage.add(campusBlocks(this.blocks,m))
     special('shore-library',[-177,55],112,(g,d)=>shoreline(g,this.data,d,'library'))
     special('shore-island',[-310,174],124,(g,d)=>shoreline(g,this.data,d,'island'))
+    special('shore-quay',[-196,274],107,(g,d)=>shoreline(g,this.data,d,'quay'))
     special('shore-canal',[-308,-6],288,(g,d)=>shoreline(g,this.data,d,'canal'))
     stage.add(this.details.forest(plants))
     special('plaza',[-69,129],78,(g,d)=>knowledgePlaza(g,this.data,d))
