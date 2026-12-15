@@ -47,7 +47,11 @@ try{
   assert.equal(end.width,home.width)
   assert.equal(end.height,home.height)
   assert.equal(end.weather,weather)
-  if(mode==='aerial')assert.deepEqual(end.active,home.active)
+  if(mode==='aerial'){
+    assert.deepEqual(end.active,home.active)
+    assert.deepEqual(end.detail,home.detail)
+    console.log('returned to original neighbourhood',end.active.join(' '),'landmarks',end.detail.length)
+  }
   assert.ok(end.triangles>10000)
   await capture('end')
   assert.deepEqual(errors,[])

@@ -217,6 +217,7 @@ export class Navigator {
     this.camera.fov=v.fov||48
     this.camera.lookAt(this.focus)
     this.camera.updateProjectionMatrix()
+    this.world.reframe()
   }
   private fly(v:View,immediate=false,duration?:number){
     const dist=this.camera.position.distanceTo(new T.Vector3(...v.eye))

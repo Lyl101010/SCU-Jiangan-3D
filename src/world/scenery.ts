@@ -106,6 +106,7 @@ export class Scenery {
   private lastProject=new T.Matrix4()
   private lastPose=new T.Matrix4()
   private lastTileCheck=-5
+  private resetRanges=false
   private lastRender=0
   private lastIdle=0
   private idleFence:WebGLSync|null=null
@@ -344,19 +345,30 @@ export class Scenery {
     this.changed()
   }
   changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed();this.mat?.wet.changed()}
+  // Hysteresis avoids repeated loads as someone walks across a boundary.
+  // A deliberate return to a preset should have its original working set.
+  reframe(){
+    this.lastTileCheck=-5
+    this.resetRanges=true
+    this.changed()
+  }
   private detail(t:number){
     if(t-this.lastTileCheck<.15)return
     this.lastTileCheck=t
+    const reset=this.resetRanges
+    this.resetRanges=false
     const c=this.camera.position
     this.details.detail(this.camera,this.cameraFrustum,this.canvas.clientHeight||innerHeight,()=>this.changed())
     if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
     for(const o of this.landmarks) {
       const d=Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
-      const high=d<this.detailRadius*(o.detail?1.2:1)*(o.id==='w599647565'?1.71:1)
+      let high=d<this.detailRadius*(o.detail&&!reset?1.2:1)*(o.id==='w599647565'?1.71:1)
+      if(high&&(!o.detail||reset)){
+        this.sphere.center.set(o.center[0],10,o.center[1])
+        this.sphere.radius=o.radius*1.23+32
+        high=this.cameraFrustum.intersectsSphere(this.sphere)
+      }
       if(o.detail===high)continue
-      this.sphere.center.set(o.center[0],10,o.center[1])
-      this.sphere.radius=o.radius*1.23+32
-      if(high&&!this.cameraFrustum.intersectsSphere(this.sphere))continue
       if(o.detail)release(o.current)
       // Layer 0 is shared. The main camera adds 1, the reflection adds 2.
       // Switch only the camera mask while moving on a software rasterizer.
@@ -391,7 +403,7 @@ export class Scenery {
           if(!controller.signal.aborted){ tile.failed=true;console.warn('部分近景暂时不可用',k,error); window.dispatchEvent(new Event('tileerror')) }
         }).finally(()=>{if(tile.pending===controller)tile.pending=undefined})
       }
-      if(delta>radius+94){
+      if(reset?delta>=radius:delta>radius+94){
         // A transient connection failure should not poison the tile on the next visit.
         tile.failed=false
         tile.pending?.abort()
