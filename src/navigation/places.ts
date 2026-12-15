@@ -24,7 +24,7 @@ export interface Place {
 }
 type Info={body:string;label?:string;view?:string;walk?:Point;look?:Point;rank?:number}
 const facts:Record<string,Info>={
-  w599652567:{body:'土木结构实验室在明远大道旁。长窗后是高大的结构实验厅，西侧附房按局部两层表现。门位为推断。',rank:62,view:'civilLabs'},
+  w599652567:{body:'土木结构实验室在明远大道旁。长窗后是高大的结构实验厅，西侧附房按局部两层表现。门位为推断。',rank:62,view:'civil'},
   w337931367:{body:'从院内小路可以看到基础力学实验室的两排窗，正对面是土木结构实验室。',rank:48,view:'mechanics'},
   w599652561:{body:'车间内院东侧的长条楼，北端紧邻热工和钳工车间。楼名沿用公开地图，校图在此标为综合楼。',view:'innerWorkshop'},
   w950228545:{body:'二号运动场南侧的玻璃站房，参考学校发布的快递服务中心照片还原酒红色竖板和雨棚。',view:'parcels',rank:46},

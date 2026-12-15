@@ -162,6 +162,15 @@ for _ in range(7600):
     if math.sin(x*.021)*math.cos(z*.04)+1.6*(green(x,z)-.46)<.15:continue
     if check(banned,x,z):continue
     place(x,z,uni(8,15),pick([0,0,1,2,4,5]),6,True)
+# Short ornamental trees and willows in front of the energy institute.
+# Keep both the stair axis and the ramp exit clear. Match the south wall
+# frame in src/model/energy.ts, without consuming any layout RNG draws.
+ec,es=57.53/math.hypot(57.53,11.29),11.29/math.hypot(57.53,11.29)
+for u,v,h,t in [(-1.9,9.8,6.1,0),(3.1,12.7,6.4,4),(8.5,14.2,5.3,1),
+                 (17.5,12.8,4.9,5),(23.2,14.2,6.8,0),(28.2,11.7,5.7,4),
+                 (33.6,13.5,6.3,0),(39.2,12.2,6.6,3),(45.3,10.2,5.1,1),
+                 (49.4,15.2,7.6,3),(53.7,10.1,5.5,0)]:
+    place(-773.98+ec*u+es*v,-386.22-es*u+ec*v,h,t,3.8)
 # The West No. 2 courtyard photograph shows smaller trees among the blocks.
 for p in canopy:
     dx,dz=p[0]+810,p[1]-575
