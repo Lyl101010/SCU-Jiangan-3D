@@ -160,22 +160,7 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   float y=local.y;
   if(local.z<-19.2||local.z>-13.43||abs(face.y)>.39||face.z<.61||y<7.42||y>30.)
     return rgb;
-  if(face.y>.073){
-    // On an open light the normal pitches up with the bottom edge.
-    // From above, it still catches blue sky while the flat glass next
-    // to it reflects trees and warm paving across the forecourt.
-    float up=smoothstep(.036,.47,reflected.y);
-    float open=smoothstep(.089,.267,face.y);
-    float highEye=1.-smoothstep(-.041,.156,r.y);
-    float viewSky=up*(.33+.67*max(open,highEye));
-    vec3 tint=mix(vec3(.147,.258,.356),vec3(.017,.101,.283),viewSky);
-    tint=mix(tint,vec3(.147,.218,.269),cloud*.83);
-    tint*=.77+.42*haze;
-    tint+=vec3(.096,.12,.113)*pow(max(alignSun,0.),12.)*(1.-cloud)*(1.-highEye);
-    vec3 slate=mix(min(rgb,vec3(.82)),tint,.43+.49*viewSky);
-    slate+=vec3(.015,.065,.135)*twilight;
-    return mix(slate,rgb*.72+vec3(.02,.033,.064),nightMix);
-  }
+  bool sash=face.y>.073;
   bool central=local.z< -18.;
   float side=step(-3.4,local.x);
   float bays=central?7.:mix(${wingBays[0]}.,${wingBays[1]}.,side);
@@ -215,7 +200,7 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   float fade=1.-smoothstep(.285,.71,abs(reflected.y));
   float sunward=clamp(alignSun+(state.y-.5)*.012,0.,1.);
   float shine=(.54*pow(sunward,10.)+1.2*pow(sunward,49.)+1.6*pow(sunward,234.))*fade;
-  float sky=smoothstep(-.09,.06,reflected.y);
+  float sky=smoothstep(.004,.095,reflected.y);
   float day=(1.-cloud)*(1.-nightMix);
   vec3 cool=mix(vec3(.078,.146,.204),vec3(.256,.387,.492),sky)*(.8+.37*haze);
   vec3 silk=cool*(.5+.34*state.y+.24*cloud);
@@ -223,7 +208,19 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   silk*=lightSpread*(1.-edge*.66);
   silk+=sky*day*vec3(.074,.047,.016)*(.16+.84*state.z);
   vec3 daylight=mix(rgb,silk,.49+.18*day);
-  float downward=1.-smoothstep(-.063,.027,reflected.y);
+  // Bright sky widens the reflected sunlight over the bowed panels.
+  // The inside of the eastern wave turns back towards a deeply
+  // recessed strip, shaded by the taller neighbouring wall.
+  float eyeUp=smoothstep(.009,.141,r.y);
+  float returnSide=central?0.:side*(1.-smoothstep(-.07,.345,u));
+  float rimSun=pow(sunward,5.);
+  float glitter=1.04*rimSun+.76*pow(sunward,19.);
+  float east=central?0.:side*smoothstep(.22,.59,u);
+  float overhang=clamp(.26+.61*east+.13*state.g,.0,1.);
+  daylight+=vec3(1.,.92,.77)*day*eyeUp*
+    (glitter*(.32+.14*state.g)+overhang*.79*rimSun);
+  daylight*=1.-eyeUp*(.82*returnSide+.27*(1.-sunward)*(1.-returnSide))*day;
+  float downward=1.-smoothstep(-.028,.063,reflected.y);
   vec3 courtyard=mix(vec3(.052,.046,.037),vec3(.075,.102,.086),state.g);
   courtyard*=.61+.73*state.r+.17*state.b;
   courtyard+=vec3(.072,.066,.05)*inside;
@@ -234,6 +231,22 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   vec3 gold=rgb*vec3(1.07,.88,.58)*(.33+.91*inside);
   gold*=1.-.42*vertical-.17*edge;
   gold+=vec3(.41,.272,.105)*lamp*clamp(rgb.r*2.6,0.,1.);
+  if(sash){
+    // A top-hung light retains a view of blue sky even when the
+    // surrounding vertical panes reflect the paving. Looking up, its
+    // reflection picks up the same broad highlight as its neighbours.
+    float up=smoothstep(.036,.47,reflected.y);
+    float open=smoothstep(.089,.267,face.y);
+    float highEye=1.-smoothstep(.0,.174,r.y);
+    float viewSky=up*(.33+.67*max(open,highEye));
+    vec3 tint=mix(vec3(.147,.258,.356),vec3(.017,.101,.283),viewSky);
+    tint=mix(tint,vec3(.147,.218,.269),cloud*.83);
+    tint*=.77+.42*haze;
+    vec3 slate=mix(min(rgb,vec3(.82)),tint,.43+.49*viewSky);
+    slate+=vec3(.015,.065,.135)*twilight;
+    daylight=mix(daylight,slate,.13+.12*open+.71*highEye);
+    gold=mix(gold,rgb*.72+vec3(.02,.033,.064),.8);
+  }
   return mix(daylight,gold,nightMix);
 }
 `
