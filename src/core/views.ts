@@ -150,6 +150,9 @@ export const views:Record<string,View>={
   gateDusk:{eye:[543.73,1.49,-332.67],aim:[520.93,9.84,-315.45],fov:49.7},
   bridgeLights:{eye:[-137.6,33,240.09],aim:[-206.2,.9,205.47],fov:36},
   studyLights:{eye:[-70.3,2.03,172.12],aim:[-140.9,25.93,74.63],fov:46.8},
+  // Design office lake elevation and SCU 1703. Not walking spawns.
+  libraryStep:{eye:[-208.744,2.43,200.113],aim:[-172.948,-1.304,106.739],fov:34.409},
+  libraryMirror:{eye:[-273.33,1.96,161.273],aim:[-193.452,3.518,101.111],fov:40.871},
   libraryCourt:{eye:[-91.02,1.72,105.18],aim:[-108.05,7.45,87.62],fov:68},
   libraryEntry:{eye:[-100.8,1.8,95.15],aim:[-107.5,5.95,88.2],fov:68},
   library:{eye:[-81.73,2.15,153.01],aim:[-125.63,14.81,81.34],fov:38.55},
