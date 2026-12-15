@@ -21,7 +21,7 @@ const validate=async name=>{
     const data=await readFile('dist/'+file)
     assert.equal(digest,createHash('sha256').update(data).digest('hex').slice(0,12),file)
   }
-  for(const file of ['layout','earth','cells','canopy']){
+  for(const file of ['layout','earth','cells','canopy','context']){
     const n=files.filter(([s])=>s==='data/'+file+'.json').length
     assert.equal(n,name==='campus'||file==='layout'?1:0,'base requests for '+file)
   }

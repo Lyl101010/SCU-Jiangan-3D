@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
+import {homeView} from '../src/core/views'
 import { neighborhood, Skyline, type Adjacent } from '../src/world/neighbor'
 import { conditions,type Materials } from '../src/world/materials'
 import { DistantBuildings } from '../src/world/distance'
@@ -59,10 +60,11 @@ function skylineCheck(){
   assert.equal(geometry.attributes.position,rest.attributes.position)
   assert.equal(geometry.attributes.color,rest.attributes.color)
   assert.ok(!mesh.visible)
-  const check=(x:number,y:number,z:number,tx:number,tz:number,aspect:number,fov:number)=>{
+  const check=(aspect:number)=>{
+    const {eye,aim,fov}=homeView(aspect)
     const camera=new T.PerspectiveCamera(fov,aspect,.13,4700)
-    camera.position.set(x,y,z)
-    camera.lookAt(tx,0,tz)
+    camera.position.fromArray(eye)
+    camera.lookAt(...aim)
     camera.updateMatrixWorld()
     const clip=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     skyline.tick(clip,true,m)
@@ -79,7 +81,7 @@ function skylineCheck(){
     assert.ok(!mesh.visible)
     return n/3
   }
-  const a=check(-15,66,203,-204,91,1.6,55),b=check(-130,115,290,-143,106,390/844,73)
+  const a=check(1.6),b=check(390/844)
   assert.notEqual(a,b)
   console.log('Skyline',data.buildings.filter(([h])=>h>=14).length,'blocks, desktop/mobile triangles',a,b)
 }

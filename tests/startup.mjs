@@ -5,12 +5,20 @@ import {open,entry} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 const [tag='boot',mode='desktop',quality='medium',trial='timing',root='dist',extra='']=process.argv.slice(2)
-if(trial==='probe')assert.ok(!process.env.CAMPUS_URL,'Only measure individual GL calls in an offline bundle')
+if(trial==='probe'||trial==='unknown')assert.ok(!process.env.CAMPUS_URL,'Use the offline build to instrument GL')
 const mobile=mode==='mobile'
 const viewport=mobile?{width:390,height:844,mobile}:{width:1280,height:800}
 const {page,browser,errors}=await open({...viewport,root})
 page.setDefaultTimeout(100000)
 try{
+  if(trial==='unknown')await page.addInitScript(()=>{
+    // Privacy settings may leave the renderer name unavailable.
+    const api=WebGL2RenderingContext.prototype
+    const original=api.getExtension
+    api.getExtension=function(name){
+      return name==='WEBGL_debug_renderer_info'?null:original.call(this,name)
+    }
+  })
   if(trial==='probe')await page.addInitScript(()=>{
     // Separate diagnostics from timing. GPU work from earlier commands may
     // turn up at a later synchronous query or an implicit driver flush.
@@ -120,6 +128,10 @@ try{
   assert.deepEqual(errors,[])
   if(trial==='interrupt')assert.ok(info.interrupted&&info.early>=0,'did not observe a turn during enhancement')
   assert.ok(info.frames.length>0&&info.firstDone>0)
+  if(trial==='unknown')assert.equal(info.software,false)
+  if(trial==='unknown'||quality==='high'){
+    assert.ok(!info.frames[0].fast&&info.frames[0].scale===1&&info.frames[0].skyline===0)
+  }
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({tag,mode,trial,quality,extra,url:entry,
     browser:browser.version(),viewport,...info},null,2))
   console.log(tag,'submitted',info.submitted,'ready',info.ready,'fence',info.firstDone,'loader gone',info.hidden,
