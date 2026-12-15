@@ -21,7 +21,20 @@ for(const file of files){
 }
 for(const cell of await json('data/cells.json'))required.add('data/tiles/'+cell+'.json')
 const scenes=JSON.parse(await readFile('data/scenic.json','utf8'))
-for(const scene of scenes)required.add('scenery/'+scene.id+'.webp')
+let previews=0
+for(const scene of scenes){
+  const key='scenery/'+scene.id+'.webp'
+  required.add(key)
+  const card=await readFile(resolve(dist,key))
+  assert.ok(card.length>=20&&card.toString('ascii',0,4)==='RIFF'&&card.toString('ascii',8,12)==='WEBP','Invalid thumbnail '+key)
+  assert.equal(card.readUInt32LE(4)+8,card.length,'Truncated thumbnail '+key)
+  if(card.toString('ascii',12,16)==='VP8X'){
+    assert.equal(card.readUIntLE(24,3)+1,384,'Card width '+key)
+    assert.equal(card.readUIntLE(27,3)+1,240,'Card height '+key)
+  }
+  previews+=card.length
+}
+console.log('Scenic previews:',scenes.length,'files,',previews,'bytes on demand.')
 const cc0=JSON.parse(await readFile('data/cc0.json','utf8'))
 for(const key of Object.keys(cc0.files))required.add('materials/'+key.split('.')[0]+'.webp')
 for(const file of required){
