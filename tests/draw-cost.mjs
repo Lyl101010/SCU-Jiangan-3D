@@ -11,7 +11,9 @@ const {browser,page,errors}=await open({width:1280,height:800})
 const records={}
 try{
   for(const spot of locations.split(',')){
-    await page.goto(entry+'?quality=medium&'+(spot==='walk'?'mode=walk':'shot='+spot),{waitUntil:'domcontentloaded'})
+    const [view,sky='sunny']=spot.split('@')
+    const query=new URLSearchParams({quality:'medium',weather:sky,...(view==='walk'?{mode:'walk'}:{shot:view})})
+    await page.goto(entry+'?'+query,{waitUntil:'domcontentloaded'})
     await page.waitForSelector('body[data-ready=campus]',{timeout:84000})
     await page.waitForFunction(()=>{
       const m=window.__metrics()

@@ -53,6 +53,26 @@ uniform float night,clouds,rain,twilight;
   uniform float surface;
 #endif
 uniform sampler2D ground;
+#ifdef DECK_TILES
+  uniform sampler2D mosaicTiles;
+  // Same 118 columns by three rows per deck, including the granite bands.
+  // Filter the edge at screen scale before individual fields disappear.
+  vec3 deckPattern(vec3 p){
+    vec2 q=bridgeUV(p);
+    float pitch=379./118.;
+    vec2 field=vec2(q.x+379.,abs(q.y)-8.5);
+    vec2 st=vec2(field.x,field.y+.5*pitch);
+    vec2 tile=abs(fract(st/pitch)-.5)*pitch;
+    vec2 pixel=fwidth(st);
+    vec2 width=clamp(pixel,vec2(.015),vec2(1.1));
+    vec2 cover=1.-smoothstep(vec2(1.241)-.5*width,vec2(1.241)+.5*width,tile);
+    float inset=cover.x*cover.y;
+    float blur=smoothstep(.6,3.5,max(pixel.x,pixel.y));
+    float inside=step(abs(p.y-.18),.002)*step(-379.,q.x)*step(q.x,0.)*step(abs(field.y),pitch*1.5);
+    vec3 tiles=texture2D(mosaicTiles,st/2.482).rgb;
+    return mix(vec3(1.),(.905*tiles+.018),inside*mix(inset,.59,blur));
+  }
+#endif
 void main(){
   float sun=max(gl_FrontFacing?facing:-facing,0.);
   vec3 rgb=tint*(vec3(.329,.366,.404)+sun*vec3(.856,.747,.569)*(1.-clouds*.70));
@@ -64,16 +84,28 @@ void main(){
     rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
     rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
   }
+  #ifdef DECK_TILES
+    rgb*=deckPattern(surfacePos);
+  #endif
   if(surface>1.5){
     // Closely match the darker ground and blue sky bands on angled glazing.
     vec3 view=cameraPosition-surfacePos;
-    float sky=smoothstep(-.055,.14,-view.y/max(1.,length(view)));
+    float distanceToEye=max(1.,length(view));
+    float sky=smoothstep(-.04,.12,-view.y/distanceToEye);
     vec2 windowUV=vec2((surfacePos.x-surfacePos.z*.83)*.53,(surfacePos.y-.4)*.236);
-    float edge=smoothstep(.80,.98,fract(windowUV.y));
-    vec3 reflectance=mix(vec3(.012,.026,.022),vec3(.084,.197,.361),sky);
-    float vertical=smoothstep(.83,.99,fract(windowUV.x));
-    float fading=1.-smoothstep(45.,230.,length(view));
-    rgb=rgb*(.34-.11*edge-.09*vertical*fading)+mix(reflectance,vec3(.53,.32,.105)*step(2.5,surface),night);
+    vec2 cell=fract(windowUV);
+    float variation=fract(dot(floor(windowUV),vec2(.431,.657)));
+    float silver=smoothstep(.11,.48,tint.g);
+    float high=clamp(-view.y/distanceToEye*1.65,0.,1.);
+    vec3 blue=mix(vec3(.239,.396,.538),vec3(.032,.109,.242),high);
+    vec3 reflected=mix(vec3(.024,.043,.041),mix(blue,vec3(.22,.27,.32),clouds*.72),sky);
+    float edge=smoothstep(.75,.97,cell.y);
+    float fading=1.-smoothstep(32.,130.,distanceToEye);
+    float frame=fading*smoothstep(.934,.987,cell.x);
+    float warm=step(2.5,surface)*(.47+.48*variation);
+    vec3 light=night*vec3(.81,.467,.15)*warm;
+    rgb=rgb*(.18+.15*variation)+light+reflected*(.16+.72*silver)*(.83+.17*variation)*(1.-night*.96);
+    rgb*=1.-(.24*edge+.33*frame)*fading;
   }
   // LANDMARK_SPILL
   // A light-weight fit of the same filmic response used while at rest.
@@ -105,11 +137,14 @@ export class Motion {
       const shader=spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':'doorSpill')+'(surfacePos);'):fragment
       const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
+      const tiles=local==='deck'&&name==='paving'
       item=new T.ShaderMaterial({
+        defines:tiles?{DECK_TILES:1}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
+          ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })
       this.materials.set(original,item)

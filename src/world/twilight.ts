@@ -37,9 +37,12 @@ vec3 eveningSky(vec3 viewDir,vec3 sunDir,float field,float detail){
  * use a local frame rotated by atan(0.25). Affect the two decks, inlaid
  * squares and rails of the bridge, never the lake between them. */
 export const deckIllumination=/* glsl */`
-vec3 bridgeLights(vec3 p){
+vec2 bridgeUV(vec3 p){
   vec2 d=p.xz-vec2(-121.7,184.3);
-  vec2 uv=vec2(d.x-.25*d.y,d.y+.25*d.x)*.9701425;
+  return vec2(d.x-.25*d.y,d.y+.25*d.x)*.9701425;
+}
+vec3 bridgeLights(vec3 p){
+  vec2 uv=bridgeUV(p);
   float lamp=-.24-13.4*clamp(floor((-uv.x-.24)/13.4+.5),0.,28.);
   float x=uv.x-lamp;
   float z=abs(uv.y)-10.17;
