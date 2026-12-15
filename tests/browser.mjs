@@ -6,9 +6,9 @@ import { resolve, extname, sep } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 const executablePath=process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
 export const entry=process.env.CAMPUS_URL||'https://campus.test/SCU-Jiangan-3D/'
-const dist=resolve('dist')
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.geojson':'application/geo+json','.wasm':'application/wasm'}
-export async function open({width=1280,height=800,mobile=false}={}) {
+export async function open({width=1280,height=800,mobile=false,root='dist'}={}) {
+  const dist=resolve(root)
   const browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-webgl','--enable-precise-memory-info']})
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,locale:'zh-CN'})
   const errors=[]

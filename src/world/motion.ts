@@ -141,6 +141,19 @@ void main(){
     float frame=fading*smoothstep(.934,.987,cell.x);
     float warm=step(2.5,surface)*(.47+.48*variation);
     vec3 light=night*vec3(.81,.467,.15)*warm;
+    #ifdef READING_ROOM
+      if(night>.001){
+        float rnd=texture2D(skyNoise,(floor(windowUV)+.5)/256.).r;
+        float strength=step(.825,rnd)*.15;
+        float lamps=smoothstep(.965,.998,cos(windowUV.y*6.283185+1.97))*step(.23,rnd);
+        vec3 bulb=mix(vec3(1.22,.578,.179),vec3(.88,.782,.558),rnd);
+        if(surface>2.5){
+          strength=.35+smoothstep(.12,.45,rnd)*.54;
+          readingLights(surfacePos,rnd,strength,bulb,lamps);
+        }
+        light=night*bulb*strength*(1.+lamps*1.37)*(1.-.34*smoothstep(.73,.97,cell.y));
+      }
+    #endif
     rgb=rgb*(.18+.15*variation)+light+reflected*(.16+.72*silver)*(.83+.17*variation)*(1.-night*.96);
     rgb*=1.-(.24*edge+.33*frame)*fading;
     #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS)
@@ -157,7 +170,13 @@ void main(){
         rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight);
       #else
       float toward=max(0.,dot(normalize(reflectedRay.xz+vec2(.0001)),normalize(sunDirection.xz)));
-      rgb=libraryWindows(rgb*(1.-night*.32),surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds,twilight,step(2.11,surface)*(1.-step(2.5,surface)));
+      rgb=libraryWindows(rgb,surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds,twilight,step(2.11,surface)*(1.-step(2.5,surface)));
+      // Compensate for the lightweight film curve and single-sample
+      // texture on the moving pass. The foyer has a cooler lamp source.
+      vec2 hall=entranceUV(surfacePos);
+      bool foyer=abs(hall.x)<6.6&&hall.y>-7.1&&surfacePos.y<6.61;
+      vec3 balance=foyer?vec3(1.26,1.27,1.45):vec3(.96,1.08,1.34);
+      rgb=mix(rgb,rgb*balance+vec3(.004,.006,.014),night);
       #endif
     #endif
   }
@@ -214,7 +233,7 @@ export class Motion {
         'rgb=yimingFinish(rgb,surfacePos,sunDirection,night,clouds,twilight);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         granite?spill+libraryCourseLines+fragment.replace('// LANDMARK_SPILL',
-          'rgb=entryStone(rgb,surfacePos,twilight);if(night>.001)rgb+=night*(.063+tint)*doorSpill(surfacePos);'):
+          'rgb=entryStone(rgb,surfacePos,twilight,night);if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       // A separate value below 2.5 marks non-emissive spandrels.

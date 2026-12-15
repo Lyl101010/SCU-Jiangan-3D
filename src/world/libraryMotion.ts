@@ -11,13 +11,13 @@ float libraryJoint(float x,float w){
 
 export const libraryCourseLines=joint+/* glsl */`
 varying vec2 courses;
-vec3 entryStone(vec3 rgb,vec3 p,float twilight){
+vec3 entryStone(vec3 rgb,vec3 p,float twilight,float night){
   vec2 q=entranceUV(p);
   if(q.y< -19.34&&q.x< -34.5){
     vec3 cool=rgb*vec3(.69,1.03,1.43)+vec3(.018,.055,.105);
     rgb=mix(rgb,cool,twilight);
   }
-  if(courses.y>=0.)return rgb;
+  if(courses.y>=0.)return mix(rgb,rgb*vec3(1.26,1.05,1.41)+vec3(.004,.0,.007),night);
   float layer=-courses.y;
   float row=floor(layer);
   float soldier=q.x>25.45?6.:5.;
@@ -27,7 +27,8 @@ vec3 entryStone(vec3 rgb,vec3 p,float twilight){
   float horizontal=libraryJoint(layer,.044);
   float shade=1.-smoothstep(95.,195.,distance(p,cameraPosition));
   float tone=fract((floor(u)*5.+row*7.)/13.)-.5;
-  rgb*=1.+shade*(.12*tone-.86*max(vertical,horizontal));
+  rgb*=mix(vec3(1.31,1.25,1.23),vec3(1.13,1.22,1.41),night);
+  rgb*=1.+shade*(.093*tone-.56*max(vertical,horizontal));
   if(abs(q.x)<6.87&&p.y<6.65)rgb*=.74;
   return rgb;
 }`

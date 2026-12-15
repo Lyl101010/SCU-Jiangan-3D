@@ -613,19 +613,7 @@ export class Materials {
         float lamps=smoothstep(.965,.998,cos(panel.y*6.283185+1.97))*step(.23,rnd);
         vec3 bulb=mix(vec3(1.22,.578,.179),vec3(.88,.782,.558),rnd);
         ${atrium?`
-        vec2 hall=entranceUV(vCampusPos);
-        // Warmer left reading bays. Slightly cooler doors recessed
-        // behind the stone portico. The upper fixtures form narrow rows.
-        float threshold=step(abs(hall.x),6.6)*step(-7.1,hall.y)*step(vCampusPos.y,6.61);
-        float bay=texture2D(skyNoise,(floor(vec2(hall.x*.396,(vCampusPos.y-.67)*.221))+.5)/256.).g;
-        float band=smoothstep(.74,.963,cos((vCampusPos.y-.9)*1.41));
-        float roomEnergy=(.16+.78*bay)*(.46+band*.41);
-        float mullion=step(.127,fract(.41*hall.x+.2));
-        roomEnergy*=.71+.31*mullion;
-        light=mix(light*roomEnergy,.348+.31*rnd,threshold);
-        bulb=mix(vec3(1.65,.812,.225),vec3(1.22,.967,.613),bay*.78);
-        bulb=mix(bulb,vec3(1.25,.95,.613),threshold);
-        lamps=lamps*.51+.66*band*mullion;
+        readingLights(vCampusPos,rnd,light,bulb,lamps);
         `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
         ${arenaPane?'outgoingLight=arenaPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
