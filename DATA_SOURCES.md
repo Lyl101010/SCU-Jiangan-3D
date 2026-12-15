@@ -171,3 +171,4 @@
 - [教学楼 34851](https://www.scu.edu.cn/info/1876/34851.htm)和[宣传部 1704](https://xcb.scu.edu.cn/info/1029/1704.htm)图片相同。结合[报告厅 34850](https://www.scu.edu.cn/info/1876/34850.htm)、[桥面近景 35749](https://www.scu.edu.cn/info/1935/35749.htm)手工标注三个方向。另以[静水侧面 35708](https://www.scu.edu.cn/info/1935/35708.htm)核对窄窗、[江安镜语 40421](https://www.scu.edu.cn/info/2077/40421.htm)核对上部竖框间距和下部红色窗带。
 - [拟合条件与局限](docs/TEACHING.md)。只保存手工读数和数学方法。位置基于 [OSM 604436540](https://www.openstreetmap.org/way/604436540) 与[明远湖](https://www.openstreetmap.org/relation/9454822)。层号参考 [A601 教室](https://www.scu.edu.cn/info/1207/11386.htm)。未取得实测柱距和结构图。
 - 在 34850 中另取 17 处倒影，并结合[《江安红叶》](https://www.scu.edu.cn/info/1935/35706.htm)桥下局部和 35749 岸壁，复核[模型中的水面相对高度](docs/SHORE.md#湖岸和桥下净空复核)。没有湖底测量、桥梁设计图或全年水位资料。
+- 同一张 34851 照片的近处砖缝另作[知识广场间距核对](docs/PLAZA.md#启明楼方向的砖缝)。仅记录采样位置和近似周期，网页使用程序绘制的原创铺装。
