@@ -158,11 +158,11 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
-  gate:{eye:[551.16,2.26,-336.40],aim:[521.07,6.73,-315.79],fov:69},
+  gate:{eye:[552.81,2.26,-337.63],aim:[521.07,6.73,-315.42],fov:70},
   canal:{eye:[497,15,-299],aim:[335,.7,-174],fov:54},
   gym:{eye:[324,55,-220],aim:[414,11,-97],fov:67},
   east:{eye:[138,47,-421],aim:[196,26,-515],fov:55},
-  shuiming:{eye:[-67.7,4.65,14.8],aim:[-21.7,10.3,-9.2],fov:61},
+  shuiming:{eye:[-52.2,4.45,12.78],aim:[-22.45,10.3,-9.54],fov:64},
   library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
@@ -171,7 +171,7 @@ export const portraits:Record<string,View>={
   mingyuan:{eye:[59,9.1,397],aim:[125,18.5,353],fov:58},
   fountain:{eye:[34.1,4.08,433.92],aim:[23.26,2.91,397.61],fov:56},
   westField:{eye:[-311.42,159.4,683.39],aim:[-394,0,464],fov:57},
-  west:{eye:[-850,39,635],aim:[-798,9.25,598],fov:61},
+  west:{eye:[-871.4,53,603.2],aim:[-806,9.25,648],fov:62},
   street:{eye:[-757.34,1.82,436.67],aim:[-724.72,4.35,413.51],fov:68},
   youth:{eye:[-512,56,363],aim:[-625,4,305],fov:62},
   art:{eye:[-600,85,261],aim:[-551,6,139],fov:62},

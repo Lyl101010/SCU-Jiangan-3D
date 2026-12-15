@@ -28,6 +28,8 @@ try{
   const wide=await read()
   assert.ok(wide.paused&&wide.place==='east'&&wide.width===844)
   assert.notEqual(gate.fov,wide.fov)
+  const panel=await page.locator('#tourPanel').boundingBox()
+  assert.ok(panel&&panel.y>=315&&panel.x>=0&&panel.x+panel.width<=844,'obstructed landscape view')
   await shot('gate-wide')
   await page.setViewportSize(portrait)
   await wait(wide.frames)

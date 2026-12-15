@@ -309,6 +309,15 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
   #tourPanel{padding-top:6px;padding-bottom:7px}
   #settingsPanel{max-height:calc(100dvh - 77px)}
 }
+@media(max-height:560px) and (min-width:481px){
+  #tourPanel{display:grid;position:relative;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+    column-gap:10px;width:min(496px,calc(100vw - var(--left) - var(--right)));padding:6px 11px 8px 16px}
+  .tourLine{display:contents}
+  #tourTitle{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #exitTour{grid-column:4;grid-row:1}
+  #tripBar{position:absolute;bottom:2px;left:17px;right:17px;height:2px;margin:0}
+  .play{grid-column:3;grid-row:1;gap:5px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation:none!important}}
 #plan{touch-action:none}
 #plan:active{cursor:grabbing}
