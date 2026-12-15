@@ -107,6 +107,19 @@ export class Materials {
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
   constructor(readonly env:Conditions,readonly groundMap:T.Texture){}
+  private samples=4
+  sampling(n:number){
+    if(n===this.samples)return
+    this.samples=n
+    const change=(t:T.Texture)=>{
+      if(t.anisotropy===n)return
+      t.anisotropy=n;t.needsUpdate=true
+    }
+    change(this.groundMap)
+    this.maps.forEach(change)
+    this.normals.forEach(change)
+    this.items.forEach(m=>{if(m instanceof T.MeshStandardMaterial&&m.normalMap)change(m.normalMap)})
+  }
   private detailed=false
   private normals=new Map<string,T.Texture>()
   private layer(mat:T.MeshStandardMaterial,kind:Fabric) {
@@ -134,7 +147,7 @@ export class Materials {
     await Promise.allSettled([...all,'Grass-2048'].map(async file=>{
       const grass=file==='Grass-2048'
       const map=await loader.loadAsync(resource('materials/'+file+(grass?'':'_Normal')+'.webp'))
-      map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+      map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=this.samples
       if(grass){
         const ctx=document.createElement('canvas')
         ctx.width=ctx.height=512
@@ -158,7 +171,7 @@ export class Materials {
   }
   texture(kind:Fabric) {
     let map=this.maps.get(kind)
-    if(!map){map=surfaceMap(kind);this.maps.set(kind,map)}
+    if(!map){map=surfaceMap(kind);map.anisotropy=this.samples;this.maps.set(kind,map)}
     return map
   }
   use(key:Surface) {

@@ -18,6 +18,16 @@ async function fetchData<T>(file:string,signal?:AbortSignal):Promise<T>{
 // only until it has been consumed. Retained tile data belongs to Scenery.
 const startup=new Map<string,Promise<unknown>>()
 export function warmBase(){
+  // The renderer always consumes these three maps. Start them alongside
+  // the module download, without holding the optional close-up maps.
+  for(const image of ['ground.webp','trees.webp','crowns.webp']){
+    const link=document.createElement('link')
+    link.rel='preload'
+    link.as='image'
+    link.crossOrigin='anonymous'
+    link.href=resource('data/'+image)
+    document.head.append(link)
+  }
   for(const file of ['earth.json','cells.json','canopy.json']){
     const pending=fetchData(file)
     startup.set(file,pending)

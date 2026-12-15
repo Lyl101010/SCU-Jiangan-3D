@@ -218,6 +218,7 @@ export class Scenery {
   }
   setQuality(level:Quality) {
     this.quality=level
+    this.mat?.sampling(this.software&&level!=='high'?1:4)
     this.detailRadius=level==='low'?105:level==='medium'?211:344
     this.resolution=1
     this.moving=false;this.watch=0;this.averageTime=18;this.drawnQuality=1
@@ -373,7 +374,7 @@ export class Scenery {
     const wasMoving=this.moving
     this.moving=active
     if(wasMoving&&!active){this.water.changed();this.dirty=true}
-    const fps=this.software?(this.weather==='rain'?.42:.25):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
+    const fps=this.software?(this.weather==='rain'?3:.6):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
     const since=t-(this.software&&!active?this.lastIdle:this.lastRender)
     if(!this.dirty&&!force&&!moved&&(this.idleFence||since<1/fps-.002))return false
     this.motionDetail(active&&this.software)
