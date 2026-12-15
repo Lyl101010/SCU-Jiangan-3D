@@ -5,6 +5,7 @@ import type { Scenery } from '../world/scenery'
 import { frameView,views,type View } from '../core/views'
 import { southLivingHeight } from '../model/southLiving'
 import { Ground, eyeLevel } from './ground'
+import { approachPitch } from './landings'
 import { catalog, type Place, stops, visit, walkPoint } from './places'
 
 export type Mode='aerial'|'walk'|'tour'
@@ -246,8 +247,9 @@ export class Navigator {
     const [x,z]=start
     this.floor=this.ground.at(x,z)??0
     this.camera.position.set(x,this.floor+eyeLevel,z)
-    if(Math.hypot(look[0]-x,look[1]-z)>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
-    this.pitch=p?.block||p?.id==='east'?.12:0
+    const distance=Math.hypot(look[0]-x,look[1]-z)
+    if(distance>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
+    this.pitch=p?.block?approachPitch(p.block.height,this.camera.position.y,distance):p?.id==='east'?.12:0
     this.sway=0;this.stride=0;this.camera.fov=69;this.walkTime=performance.now()
     this.updateWalk(0)
     this.change()

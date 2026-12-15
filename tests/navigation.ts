@@ -26,7 +26,8 @@ import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
-import { Ground } from '../src/navigation/ground'
+import { Ground,eyeLevel } from '../src/navigation/ground'
+import { approachPitch } from '../src/navigation/landings'
 import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
 import { frame } from '../src/model/api'
@@ -167,6 +168,12 @@ for(const p of places){
   const dx=target[0]-loc[0],dz=target[1]-loc[1]
   const len=Math.hypot(dx,dz)
   assert.ok(len>.5,'initial heading '+p.id)
+  if(p.block){
+    const eye=ground.at(...loc)!+eyeLevel
+    const tilt=approachPitch(p.block.height,eye,len)
+    assert.ok(tilt>=0&&tilt<=.12)
+    assert.ok(eye+len*Math.tan(tilt)<=Math.max(eye,p.block.height*.55)+.001,p.id+' initial focus')
+  }
   const end=ground.move(loc,4*dx/len,4*dz/len,ground.at(...loc)!)
   assert.ok(((end[0]-loc[0])*dx+(end[1]-loc[1])*dz)/len>3.95,p.id+' first four metres')
   checked++

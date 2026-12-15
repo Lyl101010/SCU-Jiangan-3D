@@ -1,5 +1,11 @@
 import type { Point } from '../core/types'
 
+/** Cap the initial upward view at the middle of the target facade.
+ * A fixed tilt aimed over the low roofs seen from the far side of a road. */
+export function approachPitch(height:number,eye:number,distance:number){
+  return Math.min(.12,Math.atan2(Math.max(0,.55*height-eye),distance))
+}
+
 /** Alternative approaches where a straight offset from the longest wall
  * hits a tree, another block or a closed court. The locations are proposed
  * starting points for this model, not measured door coordinates. */
