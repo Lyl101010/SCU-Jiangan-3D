@@ -3,15 +3,17 @@
 import {build} from 'esbuild'
 import {mkdir,readFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
-import {Vector3} from 'three'
+import {Vector3,PerspectiveCamera} from 'three'
 await mkdir('artifacts',{recursive:true})
 const source=await readFile('src/world/visitors.ts','utf8')
 await build({
-  stdin:{contents:source+'\nexport {Joint,position,forearm,pairCover,singleCover}',resolveDir:process.cwd()+'/src/world',loader:'ts'},
+  stdin:{contents:source+'\nexport {Joint,position,forearm,pairCover,singleCover,diningCenter}\nexport {Ground} from "../navigation/ground"\nexport {views,portraits} from "../core/views"',resolveDir:process.cwd()+'/src/world',loader:'ts'},
   external:['three'],bundle:true,platform:'node',format:'esm',outfile:'artifacts/pose-source.mjs'
 })
-const {Visitors,Joint,position,forearm,pairCover,singleCover}=await import('../artifacts/pose-source.mjs')
-const crowd=new Visitors({},JSON.parse(await readFile('public/data/layout.json','utf8')))
+const {Visitors,Joint,position,forearm,pairCover,singleCover,diningCenter,Ground,views,portraits}=await import('../artifacts/pose-source.mjs')
+const data=JSON.parse(await readFile('public/data/layout.json','utf8'))
+const env={night:{value:0},rain:{value:0},clouds:{value:0}}
+const crowd=new Visitors({env},data)
 const {people,pose,at}=crowd
 const {Sunshade,RightHand,RightLower,Head}=Joint
 for(const pair of [true,false]){
@@ -53,3 +55,92 @@ for(const pair of [true,false]){
   console.log(pair?'Shared':'Single',{n,samples,palm,wrist,margin,overhead})
   assert.ok(n>0&&samples>0&&palm<.002&&wrist<.001&&margin>0&&overhead>0)
 }
+
+// Check a full lap at the west end. Read sole vertices out of the
+// real garment mesh and transform them with the actual ankle matrix.
+const ground=new Ground(data,[JSON.parse(await readFile('public/data/canopy.json','utf8'))])
+let clearance=Infinity,contact=0,poses=0,surfaces=0,spacing=Infinity,others=Infinity
+const west=people.filter(a=>a.course.x===diningCenter[0])
+assert.equal(west.length,11)
+const points=west.map(()=>new Vector3())
+const soles=west.map(a=>[Joint.LeftShoe,Joint.RightShoe].map(j=>{
+  const p=a.patterns[2],out=[]
+  for(let i=0;i<p.joint.length;i++)if(p.joint[i]===j&&p.pos[3*i+1]<-.0779)
+    out.push(new Vector3().fromArray(p.pos,i*3).multiplyScalar(a.scale))
+  assert.equal(out.length,9)
+  return out
+}))
+const shoe=new Vector3()
+const {lap,speed}=west[0].course
+for(let t=0;t<lap/speed+.8;t+=.12){
+  for(const [i,a] of west.entries()){
+    position(at,a,t)
+    crowd.contacts.count=0
+    crowd.walk(a,t,a.glance===1,2)
+    points[i].set(at.x,0,at.z)
+    for(let k=0;k<i;k++){
+      const d=points[k].distanceTo(points[i])
+      spacing=Math.min(spacing,d)
+      if(a.tempo!==west[k].tempo)others=Math.min(others,d)
+    }
+    for(const side of [-.46,0,.46]){
+      const x=at.x-at.s*side,z=at.z+at.c*side
+      assert.equal(ground.at(x,z),crowd.paving.height(x,z,false),'blocked '+[x,z])
+      surfaces++
+    }
+    let lower=Infinity
+    for(const side of [0,1]){
+      const ankle=pose.bones[side?Joint.RightShoe:Joint.LeftShoe]
+      for(const v of soles[i][side]){
+        shoe.copy(v).applyMatrix4(ankle)
+        const y=ground.at(shoe.x,shoe.z)
+        assert.ok(y!==null,'shoe blocked '+[shoe.x,shoe.z])
+        lower=Math.min(lower,shoe.y-y)
+        surfaces++
+      }
+    }
+    poses++
+    clearance=Math.min(clearance,lower)
+    contact=Math.max(contact,lower)
+  }
+}
+console.log('Youth Plaza',{poses,surfaces,clearance,contact,spacing,others})
+assert.ok(spacing>.85&&others>4&&clearance>-.0001&&contact<.0001)
+
+// Verify visible students against a per-person reference with no route culling.
+const centre=crowd.centre.clone()
+let frames=0,peak=0
+for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch']){
+  for(const phone of [false,true]){
+    const view=phone&&portraits[id]||views[id]
+    const camera=new PerspectiveCamera(view.fov??53,phone?390/844:16/9,.05,2220)
+    camera.position.set(...view.eye)
+    camera.lookAt(...view.aim)
+    camera.updateMatrixWorld()
+    for(let k=0;k<64;k++){
+      const quality=['medium','high','low'][k%3],fast=k%7===4,t=k*5.73
+      env.rain.value=k%2
+      crowd.tick(camera,t,quality,fast)
+      const far=fast?162:quality==='low'?231:quality==='high'?490:375
+      let count=0
+      for(const [i,a] of people.entries()){
+        if((fast||quality==='low')&&a.optional)continue
+        position(at,a,t)
+        centre.center.set(at.x,1,at.z)
+        const e=camera.position
+        if(e.distanceToSquared(centre.center)>far*far||e.y<2.5&&(at.x-e.x)**2+(at.z-e.z)**2<(a.ride?.93:.32))continue
+        if(!crowd.view.intersectsSphere(centre))continue
+        const actor=crowd.visible[count++]
+        assert.equal(actor.id,i)
+        assert.equal(actor.at.x,at.x)
+        assert.equal(actor.at.z,at.z)
+      }
+      assert.equal(crowd.figures.count>0,count>0)
+      assert.ok(crowd.contacts.count>=count&&crowd.contacts.count<=3*count)
+      assert.ok(crowd.figures.count<crowd.figures.capacity)
+      peak=Math.max(peak,crowd.figures.count)
+      frames++
+    }
+  }
+}
+console.log('Visibility',{frames,peak,people:people.length,low:people.filter(a=>!a.optional).length})

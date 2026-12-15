@@ -1351,3 +1351,9 @@
 
 - `e56ce2b` 已同步。独立生产包 4,920,768 字节，近远地面射线及投影、6,766 处导航、151,336 个道路样本与东南七个门洞通过。1,288 × 864 实拍晴、雨、夜及阴、黄昏两种角度，弧窗、室内层次和红灰砖缝可见。两机位夜间都能点中餐厅，转向后恢复。五组门分别测试了几何射线，网页点击测试的是画面中部。
 - 390 × 844 软件模拟中画质经晴、雨、夜、黄昏、晴。雨天 163 × 352 湿反光，离开雨天释放。现有动线只覆盖图书馆和长桥，广场前景过于空旷。准备沿旗台两侧接入[行人](docs/VISITORS.md)，保留两端回转空间。沿途核验位置、落脚、同伴、伞面和倒影。后续命令 `node tests/umbrellas.mjs`、`node tests/weather.mjs plaza youthWalk mobile medium sunny,rain,night,sunny` 与 `node tests/youth.mjs plaza desktop medium`。完成后更新风景卡片，重测正式生产包。
+
+## 2026-12-15 UTC · 旗台两侧的行人
+
+- 广场新增 11 名虚构人物，含 3 对同伴。接入脚步、伞、倒影和人群开关。长桥和知识广场原有 71 人的时间与服装序列保持不变。全校低画质及软件快速模式筛选前共 55 人。按路线先排除过远人群，预留的缓冲量只计入画面中的人物。
+- TypeScript 和 `node tests/umbrellas.mjs` 已过。10,802 个姿势、226,842 个地面检查点、全场 265,036 个伞下样本，6 个位置合计 768 个横竖帧。细节见[行人记录](docs/VISITORS.md#青春广场的行人)。人数、外观和路线为原创情景估计，沿用[校方全景和广场资料](DATA_SOURCES.md#西园一餐厅与青春广场中央步行带)确定活动范围。
+- 接下来用提交的隔离生产版验证 `node tests/views.mjs plaza westCafePhoto,westCafe,youthWalk,youthWalk-rain,westCafe-night,youthWalk-night 1288 864 medium`、人群雨天开关与连续三次跨区往返。查看照片和截图后再替换导览卡。

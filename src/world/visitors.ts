@@ -3,6 +3,7 @@ import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
 import { bridgeFrame } from '../model/axial'
 import { plazaHeight } from '../model/plaza'
+import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
 import type { Materials } from './materials'
 
 const { PI,cos,sin,hypot,min,max,abs,sqrt } = Math
@@ -116,6 +117,7 @@ class Paving {
       for(let i=0;i<this.crossings.length;i++)if(contains(this.crossings[i],x,z))return .074
       return .056
     }
+    if(x< -530)return youthHeight(x,z)
     const dx=x-libraryX[0],dz=z-libraryX[1]
     const u=dx*lc-dz*ls,v=dx*ls+dz*lc-15.4
     const r2=u*u+v*v
@@ -595,6 +597,9 @@ function visitors() {
   add(court(6.65,1.21),[3,-16,28,40,-58,72,87,-103],false,[2,4,5,7])
   add(court(10.11,3.08),[25],true)
   add(footway(bridgeX,bridgeAngle-PI/2,-35.9,15.6,-32.3,5.64,1.32),[2,18,-36,59,84,-108,130])
+  // From the steps out to the bridge, along both sides of the flagpole.
+  // Keep the older paths first so their clothing and timing stay unchanged.
+  add(footway(diningCenter,diningYaw-PI/2,33,95,0,4.65,1.31),[2,-17,36,54,-70,89,113,-133],false,[2,4,6])
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }
@@ -778,7 +783,7 @@ const soles=[4,6,9].map((n,lod)=>Array.from({length:n},(_,i):Point=>[
   (lod?.049:.04)+(lod?.125:.139)*cos(tau*i/n),(lod?.049:.058)*sin(tau*i/n)
 ]))
 
-/** Lightweight animated extras for the pedestrian bridge and the library.
+/** Lightweight animated extras for the pedestrian bridge and the two plazas.
  * t is elapsed scene time in seconds. Playback can resume at any time without
  * accumulating an integration error, even after a camera or quality change. */
 export class Visitors {
@@ -795,7 +800,8 @@ export class Visitors {
   private readonly reflectedWheels:T.InstancedMesh
   get reflection(){return this.nearest<64*64?this.mirrorFoot:undefined}
   private readonly pose=new Pose()
-  private readonly at=location()
+  private at=location()
+  private readonly visible=this.people.map(()=>({at:location(),id:0,d2:0,base:0,shade:false,pair:false}))
   private readonly step=location()
   private readonly paving:Paving
   private readonly feet=[foot(),foot()]
@@ -810,7 +816,7 @@ export class Visitors {
     textile.name='织物与皮肤'
     this.figures=new Figures(textile)
     this.tyres=wheels(textile)
-    this.root.name='长桥与知识广场的同学'
+    this.root.name='长桥、知识广场和青春广场的同学'
     this.root.add(this.figures.mesh,this.tyres,this.contacts)
     // The camera enables layer 1. Exclude the moving extras from the cached
     // lake reflection and the static campus shadow map.
@@ -998,7 +1004,7 @@ export class Visitors {
   }
 
   tick(camera:T.PerspectiveCamera,t:number,quality:Quality,fast:boolean) {
-    const {people,figures,at,tyres,contacts,pose}=this
+    const {people,figures,visible,tyres,contacts,pose}=this
     figures.count=figures.elements=tyres.count=contacts.count=0
     const eye=camera.position,low=quality==='low'
     const far=fast?162:low?231:quality==='high'?490:375
@@ -1008,21 +1014,45 @@ export class Visitors {
     const weather=this.m.env
     this.nearest=Infinity
     contacts.material.opacity=.41-.08*weather.clouds.value-.12*weather.night.value
+    // Reserve only the far geometry of people actually in view. In
+    // particular, a distant second plaza cannot reduce detail on the bridge.
+    let n=0,reserve=0
+    let course:Course|undefined,farAway=false
     for(let i=0;i<people.length;i++) {
       const a=people[i]
       if((low||fast)&&a.optional)continue
       const p=a.course
+      if(course!==p){
+        course=p
+        const dx=eye.x-p.x,dz=eye.z-p.z
+        const u=dx*p.c+dz*p.s-p.start,v=dz*p.c-dx*p.s-p.v
+        // Distance to the segment through both turn centres. One metre
+        // covers the partner offset, lateral drift and stance variation.
+        farAway=max(0,-u,u-p.length)**2+v*v+(eye.y-1)**2>(far+p.radius+1)**2
+      }
+      if(farAway)continue
+      const slot=visible[n],at=slot.at
       position(at,a,t)
       const dx=at.x-eye.x,dz=at.z-eye.z,dy=eye.y-1
       const d2=dx*dx+dy*dy+dz*dz
       if(d2>far*far||eye.y<2.5&&dx*dx+dz*dz<(a.ride?.93:.32))continue
       this.centre.center.set(at.x,1,at.z)
       if(!this.view.intersectsSphere(this.centre))continue
+      slot.id=i
+      slot.d2=d2
+      slot.pair=a.glance===1&&weather.rain.value>.5
+      slot.shade=slot.pair||(a.shade>0&&a.shade<.214+.695*weather.rain.value)
+      slot.base=a.patterns[0].joint.length+(slot.shade?(slot.pair?this.twinCovers:this.covers)[0].joint.length:0)
+      reserve+=slot.base
+      n++
+    }
+    for(let i=0;i<n;i++){
+      const {at,id,d2,base,pair,shade}=visible[i],a=people[id],p=a.course
+      this.at=at
+      reserve-=base
       let lod=d2<detail*detail?2:d2<middle*middle?1:0
-      const pair=a.glance===1&&weather.rain.value>.5
-      const shade=pair||(a.shade>0&&a.shade<.214+.695*weather.rain.value)
       const canopy=pair?this.twinCovers:this.covers
-      while(lod>0&&!figures.fits(a.patterns[lod],(people.length-i)*290))lod--
+      while(lod>0&&!figures.fits(a.patterns[lod],reserve+(shade?canopy[lod].joint.length:0)))lod--
       if(!figures.fits(a.patterns[lod],shade?canopy[lod].joint.length:0))continue
       if(a.ride)this.ride(a,t,lod)
       else this.walk(a,t,shade,lod)

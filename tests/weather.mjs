@@ -53,7 +53,7 @@ try{
       assert.ok(after.wetPasses>before.wetPasses&&after.wetReflection,shot+' wet surface')
       const max=after.quality==='high'?544:352
       assert.equal(Math.max(...after.wetReflection),max)
-      if(['bridgeWalk','bridgeCycle','plazaWalk'].includes(shot)){
+      if(['bridgeWalk','bridgeCycle','plazaWalk','youthWalk','westCafe'].includes(shot)){
         assert.equal(Math.max(...after.wetMotion),Math.round(max*.68))
         await ready(after.frames,weather)
         const next=await read()
