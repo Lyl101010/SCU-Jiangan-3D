@@ -35,6 +35,7 @@ import { courtBarriers } from '../model/courts'
 import { teachingBarriers } from '../model/wings'
 import { publicBarriers } from '../model/landscape'
 import { hanyaBarriers,hanyaHeight } from '../model/hanya'
+import { furnitureObstacles } from '../model/streetFurniture'
 import { hill } from '../world/planting'
 
 export const eyeLevel=1.64
@@ -89,7 +90,7 @@ export class Ground {
   private campus:Polygon
   private cells=new Map<number,Entry[]>()
   private trunks=new Map<number,Point[]>()
-  constructor(data:Campus,trees:Iterable<[number,number,number,number][]>) {
+  constructor(data:Campus,trees:Iterable<[number,number,number,number][]>,furnish=true) {
     this.campus=data.areas.find(a=>a.layer==='campus')!.plan
     const insert=(shape:Polygon,kind:Kind)=>{
       const xs=shape[0].map(v=>v[0]),zs=shape[0].map(v=>v[1])
@@ -153,6 +154,7 @@ export class Ground {
     for(const shape of wenxiangBarriers(data.buildings))insert(shape,'building')
     for(const shape of southBarriers(data.buildings))insert(shape,'building')
     for(const shape of marketBarriers(data.buildings))insert(shape,'building')
+    if(furnish)for(const shape of furnitureObstacles())insert(shape,'building')
     for(const shape of courtBarriers(data))insert(shape,'building')
     for(const a of data.areas){
       if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue

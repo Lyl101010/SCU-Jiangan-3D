@@ -256,7 +256,7 @@ for u,v,h,k in island_trees:
     assert base.distance(water)>1.36 and base.distance(paths)>1.8
     place(x,z,h,k,2.8,True)
 assert len(canopy)-before_island==len(island_trees)
-# Small shrubs and furniture close to the camera, served by cell.
+# Small shrubs close to the camera, served by cell.
 # Seed each cluster by the parent tree location. Removing one tree for
 # a doorway must not reshuffle every district or invalidate the whole cache.
 for tx,tz,_,_ in canopy:
@@ -415,6 +415,7 @@ print('Library terrace shrubs removed',len(clashing))
 # seat along its bench axis and toward the walk. Keep the seeded positions
 # of other furniture, lamps and trees. Tests check both edges of the back.
 relocations={
+    (-839.2,30.39):(2,0), # Leave the media centre entrance clear.
     (-117.87,201.9):(-12,0.64),
     (-443.81,-551.3):(0,0.64),
     (-582.19,294.31):(0.75,0),
@@ -439,9 +440,14 @@ for seat in benches:
 assert not relocations,relocations
 
 (OUT/'canopy.json').write_text(encode(canopy))
-cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
-for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:
-    for obj in seq:cells[f'{math.floor(obj[0]/320)}_{math.floor(obj[1]/320)}'][key].append(obj)
+# Hard obstructions use a single compact centimetre/milliradian table.
+# The renderer and Ground import it together, without fetching a tile.
+def placement(items):
+    return [[round(x*100),round(z*100),round(yaw*1000)] for x,z,yaw in items]
+(ROOT/'data/street-furniture.json').write_text(encode(dict(seats=placement(benches),lamps=placement(lights))))
+cells=defaultdict(lambda:{'plants':[]})
+for obj in hedges:
+    cells[f'{math.floor(obj[0]/320)}_{math.floor(obj[1]/320)}']['plants'].append(obj)
 (OUT/'tiles').mkdir(exist_ok=True)
 for k,v in sorted(cells.items()):(OUT/f'tiles/{k}.json').write_text(encode(v))
 for f in (OUT/'tiles').glob('*_*.json'):

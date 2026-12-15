@@ -1,35 +1,85 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import * as T from 'three'
+import {StreetFurniture} from '../src/world/streetFurniture'
+import {Streetlights} from '../src/world/lights'
+import {conditions,type Materials} from '../src/world/materials'
 import {frame} from '../src/model/api'
+import {seats,lamps,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
 import type {Ground} from '../src/navigation/ground'
-import type {Props} from '../src/world/planting'
 
 /** Check the backs, both ends and the ground under each generated seat.
- * Terrain includes parts outside the source polygons such as steps,
- * bridge planting beds and the covered edges of the market. */
-export function checkFurniture(ground:Ground){
-  const read=(name:string)=>JSON.parse(readFileSync('public/data/'+name+'.json','utf8'))
-  let seats=0,lamps=0,points=0,maximum=0
-  for(const key of read('cells') as string[]){
-    const props:Props=read('tiles/'+key)
-    const test=(x:number,z:number)=>{
-      const floor=ground.at(x,z)
-      assert.ok(floor!==null&&Math.abs(floor)<.105,'obstructed fixture at '+[x,z]+' ground '+floor)
-      maximum=Math.max(maximum,Math.abs(floor))
-      points++
-    }
-    for(const [x,z,yaw] of props.seats){
-      const {q}=frame([x,z],yaw)
-      for(const v of [-.414,0,.382])for(let i=0;i<=12;i++)test(...q((i/6-1)*1.04,v))
-      seats++
-    }
-    for(const [x,z] of props.lamps){
-      test(x,z)
-      for(let i=0;i<8;i++)test(x+.189*Math.cos(i*Math.PI/4),z+.189*Math.sin(i*Math.PI/4))
-      lamps++
+ * The first index omits only these fixtures. The second is the same one
+ * used by the visitor, including furniture, landings and wall clearance. */
+export function checkFurniture(soil:Ground,ground:Ground){
+  let points=0,maximum=0,attempts=0
+  const test=(x:number,z:number)=>{
+    const floor=soil.at(x,z)
+    assert.ok(floor!==null&&Math.abs(floor)<.105,'obstructed fixture at '+[x,z]+' ground '+floor)
+    maximum=Math.max(maximum,Math.abs(floor))
+    points++
+  }
+  for(const [x,z,yaw] of seats){
+    const {q,local}=frame([x,z],yaw)
+    for(const v of [benchBack-.12,0,benchFront+.12])
+      for(let i=0;i<=12;i++)test(...q((i/6-1)*(benchHalf+.12),v))
+    for(const t of [-.86,0,.86])assert.equal(ground.at(...q(t,0)),null)
+    const start=q(0,1)
+    if(ground.at(...start)===null)continue
+    const finish=ground.move(start,2*(x-start[0]),2*(z-start[1]))
+    assert.ok(local(finish)[1]>.54,'walked through a bench')
+    attempts++
+  }
+  for(const [x,z] of lamps){
+    test(x,z)
+    assert.equal(ground.at(x,z),null)
+    for(let i=0;i<8;i++)test(x+lightBase*Math.cos(i*Math.PI/4),z+lightBase*Math.sin(i*Math.PI/4))
+  }
+  checkInstances()
+  assert.equal(seats.length,482)
+  assert.equal(lamps.length,146)
+  assert.ok(attempts>470)
+  console.log('Ground below street furniture',seats.length,'seats',lamps.length,'lamps',points,'probes, max rise',maximum.toFixed(3),attempts,'approaches')
+}
+
+function checkInstances(){
+  const env=conditions()
+  const furniture=new StreetFurniture({env,groundMap:new T.Texture()} as Materials,new Streetlights(env))
+  const chair=furniture.root.children[0] as T.InstancedMesh
+  const pole=furniture.root.children[1] as T.InstancedMesh
+  for(const mesh of [chair,pole]){
+    mesh.geometry.computeBoundingBox()
+    assert.ok(mesh.geometry.boundingBox!.min.y<0)
+    assert.ok(mesh.geometry.index!.count<3*600)
+  }
+  const {min,max}=chair.geometry.boundingBox!
+  assert.ok(min.x>=-benchHalf-.001&&max.x<=benchHalf+.001)
+  assert.ok(min.z>=benchBack-.001&&max.z<=benchFront+.001)
+  const camera=new T.PerspectiveCamera(63,1.5,.1,360)
+  const frustum=new T.Frustum()
+  const matrix=new T.Matrix4()
+  for(const [mesh,table] of [[chair,seats],[pole,lamps]] as const){
+    for(const [x,z,yaw] of table){
+      camera.position.fromArray(frame([x,z],yaw).p(0,1.71,4))
+      camera.lookAt(x,1,z)
+      camera.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      furniture.tick(camera,frustum,'low',true)
+      let present=false
+      for(let j=0;j<mesh.count;j++){
+        mesh.getMatrixAt(j,matrix)
+        const a=matrix.elements
+        if(Math.hypot(a[12]-x,a[14]-z)<.001){
+          assert.ok(Math.abs(a[8]-Math.sin(yaw))<.00001)
+          present=true
+        }
+      }
+      assert.ok(present,mesh.name+' missing during motion at '+[x,z])
+      const glow=furniture.root.children[2] as T.Points
+      assert.equal(glow.geometry.drawRange.count,pole.count)
     }
   }
-  assert.equal(seats,482)
-  assert.equal(lamps,146)
-  console.log('Ground below street furniture',seats,'seats',lamps,'lamps',points,'probes, max rise',maximum.toFixed(3))
+  camera.position.y=650
+  furniture.tick(camera,frustum,'high',false)
+  assert.deepEqual(furniture.count,{seats:0,lamps:0})
+  console.log('Fast path retains all nearby fixtures in view and culls them at campus height.')
 }

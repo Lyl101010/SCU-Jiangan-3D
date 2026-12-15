@@ -17,6 +17,7 @@ import type { Surface } from '../model/api'
 
 export interface Conditions {
   sun:{value:T.Vector3}
+  edgeBulb:{value:T.Vector3}
   autumn:{value:number}
   twilight:{value:number}
   night: {value:number}
@@ -25,7 +26,7 @@ export interface Conditions {
   clock: {value:number}
 }
 export function conditions():Conditions {
-  return {sun:{value:daylight.clone()},autumn:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
+  return {sun:{value:daylight.clone()},edgeBulb:{value:new T.Vector3()},autumn:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {
   const c=document.createElement('canvas')
@@ -501,7 +502,7 @@ export class Materials {
       this.items.set(key,pane)
       return pane
     }
-    const terrace=owner==='shore-library'&&(key==='stone'||key==='grass')
+    const terrace=owner==='shore-library'&&['stone','grass','foliage','metal'].includes(key)
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
     const deck=owner==='long'&&['mosaic','paving','metal','stone','foliage'].includes(key)
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
@@ -543,7 +544,7 @@ export class Materials {
       shader.uniforms.libraryShade={value:this.groundMap}
       shader.fragmentShader='uniform sampler2D libraryShade;\n'+terraceLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec2 shade=texture2D(libraryShade,terraceUV(vCampusPos)).rg;
-        outgoingLight=terraceFinish(outgoingLight,vCampusPos,shade,night,clouds,twilight);
+        outgoingLight=terraceFinish(outgoingLight,diffuseColor.rgb,vCampusPos,shade,night,clouds,twilight);
         #include <opaque_fragment>`)
       if(key==='grass')shader.fragmentShader=turfColour+shader.fragmentShader.replace(
         '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=turf(diffuseColor.rgb,.5);')

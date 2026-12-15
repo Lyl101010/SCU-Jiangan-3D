@@ -55,7 +55,7 @@ checkFountain(data)
 checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const ground=new Ground(data,[trees])
-checkFurniture(ground)
+checkFurniture(new Ground(data,[trees],false),ground)
 checkNorthOffice(data,ground)
 checkScenic(ground)
 let checked=0

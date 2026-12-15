@@ -234,7 +234,7 @@ export class Motion {
         varying vec3 paneNormal;
       `+(arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
-        (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
+        (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='arena-shell'?arenaFrame+arenaMetal+fragment.replace('// LANDMARK_SPILL',

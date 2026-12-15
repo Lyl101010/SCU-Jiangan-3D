@@ -1,11 +1,9 @@
 import * as T from 'three'
 import type { Materials } from './materials'
-import type { Campus, Point, Vec } from '../core/types'
+import type { Campus, Point } from '../core/types'
 import { wayfinding } from '../model/wayfinding'
-import type { Streetlights } from './lights'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
-import { frame } from '../model/api'
 import { gateFrame } from '../model/axial'
 import { loadMap } from '../core/assets'
 import { autumnColour } from './foliage'
@@ -13,7 +11,7 @@ import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, l
 import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
-export type Props={plants:Plant[],lamps:[number,number,number][],seats:[number,number,number][]}
+export type Props={plants:Plant[]}
 export function hill(x:number,z:number) {
   const r=Math.hypot((x+733)/96,(z+180)/56)
   return r<1 ? 7.3*(Math.cos(r*Math.PI)+1)*.5 : 0
@@ -181,7 +179,7 @@ export class Planting {
       changed()
     })
   }
-  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4},private lights:Streetlights){
+  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4}){
     this.lakeMap={value:atlas}
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
@@ -304,30 +302,10 @@ export class Planting {
     stream.clearUpdateRanges()
     if(n){stream.addUpdateRange(0,n);stream.needsUpdate=true}
   }
-  furniture(p:Props,data:Campus,key:string) {
+  nearby(p:Props,data:Campus,key:string) {
     const b=new Batch(this.mat)
     wayfinding(b,data,key)
-    const bulbs:Vec[]=[]
-    for(const [x,z,yaw] of p.lamps) {
-      const {p}=frame([x,z],yaw)
-      b.cylinder([x,2.95,z],.086,5.9,0x41494d,'metal',.06,7)
-      b.cylinder([x,.24,z],.188,.48,0x515b60,'metal',.15,7)
-      b.beam(p(0,5.85,0),p(.68,6.1,0),.09,.082,0xd6d3bf)
-      b.box(p(.84,6.12,0),[.72,.135,.32],0x747c77,yaw,'metal')
-      b.box(p(.84,6.04,0),[.68,.06,.29],0xffefc3,yaw,'lit')
-      bulbs.push(p(.84,6.01,0))
-    }
-    for (const [x,z,yaw] of p.seats){
-      const {p}=frame([x,z],yaw)
-      for(const u of [-.74,.74]) {
-        b.box(p(u,.295,0),[.13,.47,.49],0x484945,yaw,'metal')
-        b.box(p(u,.68,-.247),[.09,.63,.08],0x484945,yaw,'metal')
-      }
-      for(let i=0;i<4;i++)b.box(p(0,.54,-.19+i*.13),[1.84,.065,.113],0xa96d42,yaw,'wood')
-      for(let i=0;i<2;i++)b.box(p(0,.778+i*.15,-.205),[1.84,.126,.061],0xb57d4e,yaw,'wood')
-    }
-    const group=b.build('路灯和长椅')
-    if(bulbs.length)group.add(this.lights.cluster(bulbs))
+    const group=b.build('路标与灌木')
     if(p.plants.length)group.add(this.make(p.plants.map(([x,z,h,k])=>[x,z,h,6+(k%2)])))
     return group
   }

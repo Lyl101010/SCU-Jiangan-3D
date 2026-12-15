@@ -29,6 +29,7 @@ import { colleges } from '../model/colleges'
 import { Lake } from './water'
 import { Fountain } from './waterside'
 import { quayLamps } from '../model/quay'
+import { StreetFurniture } from './streetFurniture'
 import { Streetlights } from './lights'
 import { northOffice } from '../model/northOffice'
 import { northwestLab } from '../model/northwestLabs'
@@ -96,6 +97,7 @@ export class Scenery {
   private water!:Lake
   private fountain!:Fountain
   private lights!:Streetlights
+  private furniture!:StreetFurniture
   private dirty=true
   private cameraFrustum=new T.Frustum()
   private clipMatrix=new T.Matrix4()
@@ -152,9 +154,12 @@ export class Scenery {
     stage.add(this.grove.root)
     // Bake the terrain height index before resolving the lamp on the slope.
     shoreSlopes(this.data)
-    this.lights=new Streetlights(this.env,[...quayside,hedgeLamp(shoreHeight)])
-    stage.add(this.lights.crossing)
-    this.details=new Planting(m,canopy,crowns,this.grove.region,this.lights)
+    const bulb=hedgeLamp(shoreHeight)
+    this.env.edgeBulb.value.fromArray(bulb)
+    this.lights=new Streetlights(this.env,[...quayside,bulb])
+    this.furniture=new StreetFurniture(m,this.lights)
+    stage.add(this.lights.crossing,this.furniture.root)
+    this.details=new Planting(m,canopy,crowns,this.grove.region)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
     this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'))
     this.fountain=new Fountain(this.data,this.env)
@@ -364,7 +369,7 @@ export class Scenery {
         tile.pending=controller
         loadData<Props>('tiles/'+k+'.json',controller.signal).then(p=>{
           if(controller.signal.aborted)return
-          const root=this.details.furniture(p,this.data,k)
+          const root=this.details.nearby(p,this.data,k)
           const selected=this.blocks.filter(b=>plantCell(b.center)===k)
           if(selected.length)root.add(facadeDetail(selected,this.mat))
           // Leave near-only fixtures out of the mirrored pass. The main
@@ -509,6 +514,7 @@ export class Scenery {
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
+    this.furniture.tick(camera,this.cameraFrustum,this.quality,this.fast)
     this.lights.tick(h,this.fast)
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
@@ -550,7 +556,7 @@ export class Scenery {
       season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
-      nearTrees:this.grove.count,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
+      furniture:this.furniture.count,nearTrees:this.grove.count,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
       fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.

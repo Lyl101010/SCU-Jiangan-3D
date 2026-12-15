@@ -1,0 +1,183 @@
+import * as T from 'three'
+import type {Quality} from '../core/types'
+import {frame} from '../model/api'
+import {type Fixture,seats,lamps,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
+import type {Materials} from './materials'
+import type {Streetlights} from './lights'
+
+// The same small indexed templates are used at all walking speeds. Their
+// coordinate frame is the one used for the collision hulls in Ground.
+function template(lamp:boolean){
+  const xyz:number[]=[],normals:number[]=[],finish:number[]=[],idx:number[]=[]
+  function add(g:T.BufferGeometry,hex:number,kind=0){
+    const offset=xyz.length/3,c=new T.Color(hex)
+    for(const k of g.index!.array)idx.push(offset+k)
+    xyz.push(...g.attributes.position.array)
+    normals.push(...g.attributes.normal.array)
+    for(let i=0;i<g.attributes.position.count;i++)finish.push(c.r,c.g,c.b,kind)
+    g.dispose()
+  }
+  const steel=0x414847
+  const box=(w:number,h:number,d:number)=>new T.BoxGeometry(w,h,d)
+  const post=(r:number,top:number,lo:number,hi:number,color:number)=>
+    add(new T.CylinderGeometry(top,r,hi-lo,12).translate(0,(lo+hi)/2,0),color)
+  if(lamp){
+    post(.086,.06,.38,5.92,steel)
+    post(lightBase,.151,-.04,.46,0x545d5c)
+    post(.154,.116,.46,.504,0x68726f)
+    post(.112,.112,.504,.575,steel)
+    post(.079,.079,5.76,5.9,0x888e89)
+    add(box(.724,.081,.08).rotateZ(.349).translate(.34,5.97,0),0xb9b8ad)
+    add(box(.732,.125,.32).translate(.84,6.129,0),0x747c77)
+    add(box(.68,.066,.294).translate(.84,6.037,0),0xffefca,2)
+  }else{
+    for(const x of [-.74,.74]){
+      add(box(.108,.373,.098).rotateX(-.18).translate(x,.296,.152),steel)
+      add(box(.108,.373,.098).rotateX(.18).translate(x,.296,-.152),steel)
+      add(box(.139,.164,.501).translate(x,.046,0),0x505655)
+      add(box(.129,.067,.502).translate(x,.475,0),steel)
+      add(box(.084,.567,.064).rotateX(-.115).translate(x,.714,-.228),steel)
+    }
+    add(box(1.47,.076,.081).translate(0,.456,0),0x444d4c)
+    for(let i=0;i<4;i++){
+      const z=benchFront-.057-(3-i)*.129
+      add(box(2*benchHalf,.063,.114).translate(0,.536,z),[0x995e37,0xa46d43,0xb3774b,0xa5683c][i],1)
+      for(const x of [-.74,.74])add(new T.CylinderGeometry(.012,.014,.005,6).translate(x,.569,z),0x999588)
+    }
+    for(let i=0;i<2;i++){
+      const y=.759+i*.158,z=-.17-i*.0182
+      add(box(2*benchHalf,.134,.061).rotateX(-.115).translate(0,y,z),i?0xbd814e:0xb47849,1)
+      for(const x of [-.74,.74])add(new T.CylinderGeometry(.011,.014,.007,6).rotateX(1.456).translate(x,y,z+.033),0x96958a)
+    }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+  geo.setAttribute('finish',new T.Float32BufferAttribute(finish,4))
+  geo.setIndex(idx)
+  geo.computeBoundingSphere()
+  return geo
+}
+
+const vs=/* glsl */`
+#include <fog_pars_vertex>
+attribute vec4 finish;
+varying vec4 surface;
+varying vec3 localP,worldP,worldN;
+void main(){
+  surface=finish;
+  localP=position;
+  worldP=(instanceMatrix*vec4(position,1.)).xyz;
+  worldN=mat3(instanceMatrix)*normal;
+  vec4 mvPosition=viewMatrix*vec4(worldP,1.);
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+}`
+const fs=/* glsl */`
+#include <fog_pars_fragment>
+#ifndef TONE_MAPPING
+  #include <tonemapping_pars_fragment>
+#endif
+varying vec4 surface;
+varying vec3 localP,worldP,worldN;
+uniform sampler2D groundMap;
+uniform vec3 sun;
+uniform float night,clouds,twilight,rain;
+void main(){
+  vec3 shade=texture2D(groundMap,worldP.xz/vec2(3072.,-2048.)+.5).rgb;
+  vec3 n=normalize(worldN),viewDir=normalize(cameraPosition-worldP);
+  float up=n.y*.5+.5;
+  float lit=max(0.,dot(n,sun))*mix(shade.g,1.,smoothstep(1.,4.8,worldP.y));
+  vec3 base=surface.rgb;
+  bool wood=surface.a>.5&&surface.a<1.5;
+  if(wood){
+    // Sawn grain follows the boards, fading when a pixel spans several rings.
+    float lane=localP.y+localP.z*.97;
+    float stripe=lane*285.+1.35*sin(localP.x*7.+lane*68.)+.51*sin(26.*localP.x+lane*143.);
+    float grain=.141*sin(stripe)+.087*sin(2.3*stripe);
+    base*=.974+grain*(1.-smoothstep(.63,3.6,fwidth(stripe)));
+  }
+  vec3 sky=mix(vec3(.235,.254,.295),vec3(.604,.72,.887),up);
+  vec3 day=sky+lit*vec3(1.49,1.33,1.126);
+  day=mix(day,sky*1.08,clouds);
+  day=mix(day,sky*vec3(.29,.211,.274)+vec3(1.92,.624,.22)*lit,twilight);
+  float pool=max(shade.b,smoothstep(4.76,6.1,worldP.y)*.67);
+  vec3 dusk=vec3(.081,.123,.206)+vec3(2.26,1.45,.68)*pool*(.39+.72*up);
+  float contact=mix(.59,1.,smoothstep(.025,.49,localP.y))*(.72+.28*shade.r);
+  vec3 result=contact*base*mix(day,dusk,night)*(1.-rain*.17);
+  float gloss=pow(max(0.,dot(n,normalize(sun+viewDir))),wood?32.:58.);
+  result+=gloss*lit*(1.-night)*(1.-clouds)*(.36+.35*rain);
+  result+=sky*rain*.22*pow(1.-clamp(dot(n,viewDir),0.,1.),3.);
+  if(surface.a>1.5)result+=vec3(3.56,2.19,.87)*night;
+  gl_FragColor=vec4(result,1.);
+  #ifdef TONE_MAPPING
+    #include <tonemapping_fragment>
+  #else
+    gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
+  #endif
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`
+
+function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean){
+  const mesh=new T.InstancedMesh(template(lamp),material,table.length)
+  mesh.name=lamp?'沿路灯杆':'靠背长椅'
+  mesh.layers.set(1)
+  mesh.frustumCulled=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.count=0
+  const entries=table.map(([x,z,yaw])=>{
+    const matrix=new T.Matrix4().makeRotationY(yaw).setPosition(x,0,z)
+    const bounds=mesh.geometry.boundingSphere!.clone().applyMatrix4(matrix)
+    const bulb=lamp?frame([x,z],yaw).p(.84,6.01,0):undefined
+    return {matrix,bounds,bulb}
+  })
+  function select(eye:T.Vector3,frustum:T.Frustum,range:number,points?:T.Points){
+    let n=0
+    const bulbs=points?.geometry.attributes.position
+    for(const {matrix,bounds,bulb} of entries){
+      if(bounds.center.distanceToSquared(eye)>range*range||!frustum.intersectsSphere(bounds))continue
+      mesh.setMatrixAt(n,matrix)
+      if(bulbs&&bulb)bulbs.setXYZ(n,...bulb)
+      n++
+    }
+    mesh.count=n
+    mesh.visible=n!==0
+    if(n){
+      mesh.instanceMatrix.clearUpdateRanges()
+      mesh.instanceMatrix.addUpdateRange(0,n*16)
+      mesh.instanceMatrix.needsUpdate=true
+    }
+    if(points&&bulbs){
+      points.geometry.setDrawRange(0,n)
+      points.visible=n!==0
+      if(n)bulbs.needsUpdate=true
+    }
+  }
+  return {mesh,select}
+}
+
+export class StreetFurniture{
+  readonly root=new T.Group()
+  private readonly chairs
+  private readonly poles
+  private readonly glow
+  constructor(m:Materials,lights:Streetlights){
+    const mat=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,fog:true,
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,groundMap:{value:m.groundMap}}})
+    this.chairs=group(seats,mat,false)
+    this.poles=group(lamps,mat,true)
+    this.glow=lights.cluster(lamps.map(()=>[0,0,0]))
+    this.glow.layers.set(1)
+    this.glow.frustumCulled=false
+    this.root.add(this.chairs.mesh,this.poles.mesh,this.glow)
+  }
+  tick(camera:T.PerspectiveCamera,frustum:T.Frustum,q:Quality,fast:boolean){
+    const r=fast?48:q==='low'?91:q==='medium'?156:212
+    this.chairs.select(camera.position,frustum,r)
+    this.poles.select(camera.position,frustum,fast?104:r*1.64,this.glow)
+  }
+  get count(){
+    return {seats:this.chairs.mesh.count,lamps:this.poles.mesh.count}
+  }
+}

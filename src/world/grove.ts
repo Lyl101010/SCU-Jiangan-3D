@@ -9,6 +9,7 @@ import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
+import { hedgeSpill } from './terraceLight'
 import { autumnColour } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
 import { crownScale, specimenSeed, type Plant } from './planting'
@@ -104,7 +105,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
 }
 
-const vs=`
+const vs=hedgeSpill+`
 ${autumnColour}
 #include <fog_pars_vertex>
 varying vec2 vImage;
@@ -150,6 +151,7 @@ void main(){
   #endif
   vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
   if(twilight>.5)canopy=vec3(.103,.102,.155)+vec3(.235,.059,.013)*direct*direct;
+  if(night>.01)canopy+=night*edgeLight(local)*.83;
   vLight*=instanceColor*canopy;
   coord=relative;
   vImage=uv;

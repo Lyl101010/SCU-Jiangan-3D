@@ -1,12 +1,23 @@
+/** One terrain-relative lamp position for the globe, trees and planter.
+ * The shade sends less light into the upper canopy. */
+export const hedgeSpill=/* glsl */`
+uniform vec3 edgeBulb;
+vec3 edgeLight(vec3 p){
+  vec3 d=p-edgeBulb;
+  float r=dot(d,d);
+  float visibility=(1.-smoothstep(49.,121.,r))*(1.-.911*smoothstep(0.,2.68,d.y));
+  return vec3(1.,.629,.286)*(visibility*4.37/(1.+.27*r));
+}`
+
 /** Project a point back to the sun's shadow on the ground at y=0.
  * The green channel includes the actual crown masks and building edges,
  * the red channel approximates near-ground ambient occlusion. */
-export const terraceLight=/* glsl */`
+export const terraceLight=hedgeSpill+/* glsl */`
 vec2 terraceUV(vec3 p){
   vec2 xy=p.xz-p.y*vec2(1.03,.21);
   return xy/vec2(3072.,-2048.)+.5;
 }
-vec3 terraceFinish(vec3 rgb,vec3 p,vec2 shade,float nightMix,float cover,float dusk){
+vec3 terraceFinish(vec3 rgb,vec3 albedo,vec3 p,vec2 shade,float nightMix,float cover,float dusk){
   vec2 delta=p.xz-vec2(-209.34,13.41);
   float fade=1.-smoothstep(17.,25.,length(delta));
   float sun=smoothstep(.18,.931,shade.g);
@@ -22,6 +33,7 @@ vec3 terraceFinish(vec3 rgb,vec3 p,vec2 shade,float nightMix,float cover,float d
   vec2 lamp=p.xz-vec2(-201.2,13.76);
   float reach=1.-smoothstep(3.2,6.7,p.y);
   light+=nightMix*vec3(5.46,3.18,1.36)*reach/(1.+.232*dot(lamp,lamp));
-  return rgb*mix(vec3(1.),light,fade);
+  vec3 warm=nightMix>.01?nightMix*edgeLight(p)*(.032+albedo):vec3(0.);
+  return rgb*mix(vec3(1.),light,fade)+warm;
 }
 `

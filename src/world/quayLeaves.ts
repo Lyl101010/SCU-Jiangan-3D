@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus } from '../core/types'
+import { hedgeSpill } from './terraceLight'
 import { quayBeds } from '../model/quay'
 import type { Materials } from './materials'
 
@@ -53,7 +54,7 @@ export function hedgeMesh(
   geometry.setIndex(indices)
   const mat=new T.ShaderMaterial({
     uniforms:{...m.env,atlas:{value:atlas},shadeMap:{value:m.groundMap}},side:T.DoubleSide,vertexColors:true,
-    vertexShader:m.quayLight+`
+    vertexShader:m.quayLight+hedgeSpill+`
       uniform sampler2D shadeMap;
       uniform float clock,rain,clouds,night,twilight;
       varying vec2 tex;
@@ -68,7 +69,7 @@ export function hedgeMesh(
         float shade=texture2D(shadeMap,p.xz/vec2(3072.,-2048.)+.5).g;
         tint=color*(.257+.30*shade-.12*rain);
         tint*=twilight>.5?vec3(.31,.237,.174):mix(vec3(1.),vec3(.149,.135,.168),night);
-        if(night>.01)tint+=night*quayLights(p)*color*.791;
+        if(night>.01)tint+=night*(quayLights(p)+edgeLight(p))*color*.791;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
