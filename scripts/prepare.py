@@ -485,13 +485,23 @@ emit('mingyuan-apron','plaza',stone_front)
 emit('grass-circle','grass',geoms['w920925179'])
 from markings import strokes
 paint=strokes(ways,asphalt.difference(office_road),deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
-export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint)
+from geo.banks import banks,polygon
+profiles,slope_cut=banks(areas)
+# The replacement mesh spans this cut from the original water line to
+# the old paths. Keep the vegetation layout and the water rings intact.
+original_areas,areas=areas,[]
+for a in original_areas:
+    if a['layer'] in ('grass','wood') and slope_cut.intersects(polygon(a)):
+        emit(a['id'],a['layer'],polygon(a).difference(slope_cut))
+    else:
+        areas.append(a)
+export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint,banks=profiles)
 print(len(paint),'clipped road markings,',sum(1 for a in paint if a[4]==2),'crossing stripes')
 (OUT/'layout.json').write_text(encode(export))
 print(f"{len(buildings)} building parts, {len(areas)} surfaces, {len(ways)} road paths. Plan area {shells.area:.0f} m²")
 
 # Auxiliary base for the landscape renderer. The field has actual water holes.
 # Only layout.json is needed to inspect the white model.
-field=box(-3400,-3200,3400,3200).difference(water).difference(well)
+field=box(-3400,-3200,3400,3200).difference(water).difference(well).difference(slope_cut)
 land=[plan(g) for g in parts(sh.set_precision(field,.01)) if g.area>.1]
 (OUT/'earth.json').write_text(encode(land))

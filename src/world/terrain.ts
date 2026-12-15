@@ -6,6 +6,8 @@ import { Batch } from '../model/batch'
 import { frame } from '../model/api'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
+import { bankMesh } from '../model/bankSurface'
+import { shoreSlopes } from '../model/shore'
 import { hill } from './planting'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
@@ -32,6 +34,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   }
   addMesh(group,land,m.floor('grass'),'草坪',true)
   addMesh(group,bank,m.use('stone'),'湖岸')
+  for(const strip of shoreSlopes(data)){
+    const {zone,seed}=strip.profile
+    addMesh(group,bankMesh(strip),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
+  }
   const square=new Triangles()
   const mats=new Map<string,Triangles>()
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))

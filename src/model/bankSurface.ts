@@ -1,0 +1,72 @@
+import { lakeLevel } from '../core/elevation'
+import { Triangles } from '../core/geometry'
+import type { BankProfile, Vec } from '../core/types'
+
+export type BankStrip={profile:BankProfile,sections:Vec[][]}
+const colors=[0x514838,0x6d603e,0x899037,0x789238,0x7a9f39,0x8eaa49,
+  0x8ba44b,0x8ba553,0x92ae58,0x90b355,0x86aa5b,0x86ad64,0x84ab6c]
+
+// Every strip runs from a narrow submerged toe to the old path level.
+// The upper ground stops behind the first vertex above zero, hiding
+// centimetre rounding at the joint without covering the shore slope.
+export function bankStrip(profile:BankProfile):BankStrip{
+  const seed=profile.seed
+  const sections=profile.rows.map(([x,z,u,v,rise,t,width])=>{
+    const span=Math.hypot(u-x,v-z)
+    const dx=(u-x)/span,dz=(v-z)/span
+    const wave=.6*Math.sin(t*.193+seed)+.4*Math.sin(t*.398+.7*seed)
+    const h=rise*(1+wave*.127),crest=.525+.055*wave
+    const vertex=(s:number,y:number):Vec=>[x+dx*s,y,z+dz*s]
+    const inland=(f:number,y:number)=>vertex(width+(span-width)*f,y)
+    return [
+      vertex(-.174,lakeLevel-.224),
+      vertex(-.071,lakeLevel+.041+.018*wave),
+      vertex(.138*width-.053,lakeLevel+.265+.048*wave),
+      vertex(.345*width-.042,lakeLevel+.688+.087*wave),
+      vertex(.626*width-.031,-.572+.094*wave),
+      vertex(.846*width-.018,-.103+.053*wave),
+      vertex(width,.021),
+      inland(.086,.022+h*.073),
+      inland(.245,.022+h*.497),
+      inland(crest,.023+h),
+      inland(.742,.022+h*.729),
+      inland(.877,.019+h*.232),
+      inland(1,.004)
+    ]
+  })
+  return {profile,sections}
+}
+
+/** Both triangles in each cell share the same diagonal as the height index.
+ * Reuse vertices along and across the bank to interpolate colour and normals.
+ * The vertical texture coordinate follows arc length down the whole slope. */
+export function bankMesh({profile,sections}:BankStrip){
+  const g=new Triangles(),n=colors.length
+  const tri=(a:number,b:number,c:number)=>{
+    const p=g.positions
+    const i=a*3,j=b*3,k=c*3
+    const area=(p[j]-p[i])*(p[k+2]-p[i+2])-(p[j+2]-p[i+2])*(p[k]-p[i])
+    if(area<0)g.indices.push(a,b,c)
+    else g.indices.push(a,c,b)
+  }
+  for(let i=0;i<sections.length;i++){
+    const t=profile.rows[i][5]
+    let arc=0
+    for(let j=0;j<n;j++){
+      const [x,y,z]=sections[i][j]
+      if(j){
+        const [x0,y0,z0]=sections[i][j-1]
+        arc+=Math.hypot(x-x0,y-y0,z-z0)
+      }
+      const grass=.96+.14*Math.sin(t*.251+arc*.328)+.097*Math.cos(arc*2.22+t*.404)
+      const shade=j<3?.75+.22*Math.cos(t*.463+j):grass
+      g.vertex(x,y,z,t,arc,colors[j],shade)
+      if(i&&j){
+        const c=i*n+j,a=c-n-1
+        tri(a,c-1,c)
+        tri(a,c,a+1)
+      }
+    }
+  }
+  return g
+}

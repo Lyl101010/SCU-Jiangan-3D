@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkBanks} from './banks'
 import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
@@ -59,6 +60,7 @@ checkRoofShapes(data.buildings)
 checkApron(data)
 checkAquatic(data,ground)
 checkArena(data,ground)
+checkBanks(data,ground,trees)
 checkMingyuan(data,ground)
 checkQiming(data,ground)
 checkQuay(data,ground)

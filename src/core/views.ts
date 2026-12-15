@@ -157,6 +157,12 @@ export const views:Record<string,View>={
   bridgeWalk:{eye:[-123.52,1.82,193.52],aim:[-131.25,1.50,196.4],fov:51},
   bridgeCycle:{eye:[-131.36,1.75,194.85],aim:[-128.6,1.21,191.1],fov:44},
   plazaWalk:{eye:[-105.25,1.58,129.59],aim:[-108.7,1.18,125.57],fov:44},
+  // View matching SCU 1700 and low studies of the sloping banks.
+  bridgePhoto:{eye:[-74.8,23.3,198.8],aim:[-237.9,0,166.5],fov:41},
+  shoreGrass:{eye:[-182.6,1.79,136.5],aim:[-209,1.9,179],fov:63},
+  shoreFront:{eye:[-202,2.33,151],aim:[-209.2,2.64,132.9],fov:57},
+  shoreLow:{eye:[-249,1.38,95],aim:[-221.2,3.08,67.32],fov:55},
+  islandGrass:{eye:[-312,2.76,165],aim:[-276,2.87,182],fov:52},
   woodPier:{eye:[-483.65,1.8,-128.86],aim:[-153,6,62],fov:54},
   northRail:{eye:[-301.2,1.78,-126.92],aim:[-164.5,7,-38],fov:60},
   shore:{eye:[-360.86,1.84,57.5],aim:[-143.2,10,60.0],fov:50},

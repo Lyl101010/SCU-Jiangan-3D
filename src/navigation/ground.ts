@@ -61,8 +61,8 @@ function touches([x,z]:Point,shape:Polygon,padding=radius){
   }
   return false
 }
-function level(x:number,z:number) {
-  let y=Math.max(energyHeight(x,z),researchHeight(x,z),wenxiangHeight(x,z),librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0,shoreHeight(x,z)??0)
+function level(x:number,z:number,bank:number) {
+  let y=Math.max(energyHeight(x,z),researchHeight(x,z),wenxiangHeight(x,z),librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0,bank)
   const onStairs=(basis:ReturnType<typeof frame>,a:number,b:number,inside:number,outside:number,run:number,rise:number)=>{
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
@@ -197,7 +197,11 @@ export class Ground {
       }
     }
     if(water&&!over)return null
-    return southLivingHeight(x,z)??Math.max(base,level(x,z))
+    const bank=shoreHeight(x,z)??0
+    // Follow the crown and shallow upper shoulder. Stop above the steep
+    // drop to the lake. Keep the higher crossing surfaces independent.
+    if(!over&&base===0&&bank<0)return bank<-.24?null:bank
+    return southLivingHeight(x,z)??Math.max(base,level(x,z,bank))
   }
   nearest([x,z]:Point,max=145):Point|null{
     if(this.at(x,z)!==null)return [x,z]

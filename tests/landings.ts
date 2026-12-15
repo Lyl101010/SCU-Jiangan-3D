@@ -15,7 +15,8 @@ import {frame} from '../src/model/api'
 import {Batch} from '../src/model/batch'
 import {bridgeFrame, eastGate, longBridge} from '../src/model/axial'
 import {gateGarden} from '../src/model/gateGarden'
-import {shoreline} from '../src/model/shore'
+import {bankMesh} from '../src/model/bankSurface'
+import {shoreline,shoreSlopes} from '../src/model/shore'
 import {publicPlaces} from '../src/model/landscape'
 import {library} from '../src/model/library'
 import {qiming, mingyuan} from '../src/model/teaching'
@@ -203,6 +204,11 @@ function visibility(rows:Landing[]){
     add(k,m=>publicPlaces(m,data,true,k))
   for(const k of ['library','island','canal','quay'] as const)
     add('shore-'+k,m=>shoreline(m,data,true,k))
+  for(const s of shoreSlopes(data)){
+    const group=new T.Group()
+    group.add(new T.Mesh(bankMesh(s).bake(),neutral))
+    cast('shore-'+s.profile.zone,group)
+  }
   add('courts',m=>courts(m,data))
   add('plaza',m=>knowledgePlaza(m,data,true))
   add('wayfinding',m=>{for(const cell of load('cells'))wayfinding(m,data,cell)})

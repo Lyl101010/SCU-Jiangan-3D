@@ -27,7 +27,7 @@ export function crownScale(x:number,z:number){
 export function specimenSeed(x:number,z:number){
   return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
 }
-export function plantBase(x:number,z:number){return Math.max(hill(x,z),shoreHeight(x,z)??0)}
+export function plantBase(x:number,z:number){return shoreHeight(x,z)??hill(x,z)}
 const plantVs=`
 attribute vec4 stem;
 attribute vec2 profile;

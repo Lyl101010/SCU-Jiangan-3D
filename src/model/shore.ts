@@ -1,3 +1,4 @@
+import { bankStrip, type BankStrip } from './bankSurface'
 import { lakeLevel } from '../core/elevation'
 import type { Campus, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
@@ -10,12 +11,12 @@ type Triangle = [Vec, Vec, Vec]
 type Patch = { corners: Quad, color: number, surface: Surface }
 type Sites = {
   data: Campus
+  slopes: BankStrip[]
   land: Record<Zone, Patch[]>
   cells: Map<number, Triangle[]>
   obstacles: Polygon[]
 }
 type View = { sites: Sites, zone: Zone, m?: Model, detail: boolean }
-type Section = [waterVertex: number, inlandX: number, inlandZ: number, rise: number]
 
 const tanStone = 0xb5a28b, paleStone = 0xc9bda8, darkStone = 0x84766b
 const brown = 0x5c473a, grain = 0x78604e, iron = 0x4f504a
@@ -51,11 +52,12 @@ export function shoreHeight(x: number, z: number): number | undefined {
   let height: number | undefined
   for (const [a,b,c] of list) {
     const px = x - a[0], pz = z - a[2], determinant = area(a,b,c)
+    if(Math.abs(determinant)<1e-10)continue
     const u = (px * (c[2] - a[2]) - pz * (c[0] - a[0])) / determinant
     if (u < -1e-6 || u > 1.000001) continue
     const v = ((b[0] - a[0]) * pz - (b[2] - a[2]) * px) / determinant
     if (v < -1e-6 || u + v > 1.000001) continue
-    height = Math.max(height ?? 0, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v)
+    height = Math.max(height ?? -Infinity, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v)
   }
   return height
 }
@@ -68,147 +70,20 @@ function patch(site: View, corners: Quad, color: number, surface: Surface, walk 
   if (walk) index(site.sites,corners)
 }
 
-function sample(ring: Ring, i: number) {
-  const k = Math.floor(i)
-  return between(ring[k % ring.length], ring[(k+1) % ring.length], i-k)
-}
-
-/** A narrow strip of exposed earth follows the real OSM shoreline. No patch
- * goes below the normal water level. The top contour runs inland to
- * the edge of the existing paths. Fractional indices stop short of the bridge. */
-function bank(site: View, ring: Ring, controls: Section[], seed: number) {
-  const slices: { edge: Point, end: Point, high: number, along: number }[] = []
-  let along = 0
-  for (let i = 1; i < controls.length; i++) {
-    const [from,x0,z0,h0] = controls[i-1], [to,x1,z1,h1] = controls[i]
-    const route = [sample(ring,from)]
-    for (let j = Math.floor(from) + 1; j < to; j++) route.push(sample(ring,j))
-    route.push(sample(ring,to))
-    const span = route.slice(1).reduce((sum,v,j) => sum + length(route[j],v),0)
-    let run = 0
-    for (let j = 1; j < route.length; j++) {
-      const a = route[j-1], b = route[j], step = length(a,b)
-      const count = Math.ceil(step / 5.8)
-      for (let k = 0; k < count; k++) {
-        const t = (run + step * k / count) / span
-        slices.push({edge: between(a,b,k/count), end: between([x0,z0],[x1,z1],t),
-          high: mix(h0,h1,t), along: along + run + step * k / count})
-      }
-      run += step
+/** Index the shared land mesh once. It stays visible even while the
+ * separate platform, handrails and stairs switch to another detail tier. */
+function grades(sites: Sites) {
+  for(const {sections} of sites.slopes){
+    for(let i=1;i<sections.length;i++){
+      const a=sections[i-1],b=sections[i]
+      for(let j=1;j<a.length;j++)index(sites,[a[j-1],b[j-1],b[j],a[j]])
     }
-    along += span
-    if (i === controls.length - 1) slices.push({edge: route[route.length - 1],end: [x1,z1],high:h1,along})
   }
-
-  const colors = [0x615b47,0x857653,0x7c8547,0x858e46,0x88a957,0x8db160,0x89ad64,0x85aa6a,0x84ab6c]
-  let previous: Vec[] | undefined
-  for (const {edge,end,high,along: s} of slices) {
-    const span = length(edge,end)
-    const j = Math.sin(s * 0.193 + seed)
-    const wave = 0.6 * j + 0.4 * Math.sin(0.398 * s + 0.7 * seed)
-    const height = high * (1 + wave * 0.127)
-    const point = (t: number,h: number) => vertex(between(edge,end,t),h)
-    const crest = 0.525 + wave * 0.055
-    const row = [
-      point(-(.357+.059*j)/span,lakeLevel+.016),
-      point(-(.259+.051*j)/span,lakeLevel+.43+wave*.086),
-      point(-(.121+.037*j)/span,-.32+wave*.119),
-      point(0,0.021), point(0.086,0.022+height*0.073),
-      point(0.245,0.022+height*0.497), point(crest,0.023+height),
-      point(0.742,0.022+height*0.729), point(0.877,0.019+height*0.232),
-      point(1,0.004)
-    ]
-    if (previous) for (let k = 0; k < row.length-1; k++) {
-      const corners: Quad = [previous[k],row[k],row[k+1],previous[k+1]]
-      patch(site,corners,colors[k],k>=2 ? 'grass' : 'plaster',k>=3)
-    }
-    previous = row
-  }
-}
-
-// Station numbers refer to the exterior of Mingyuan Lake and its two inner
-// rings in data/layout.json. The inland points follow the paths and treelines.
-function grades(sites: Sites, lake: Polygon) {
-  const zone = (zone: Zone): View => ({sites, zone, detail:false})
-  const [outer,slender,bridge] = lake
-  const library = zone('library')
-  bank(library,outer,[
-    [190,-134.69,143.65,0], [192,-143.61,139.75,.14],
-    [195,-156.9,139.05,.20], [198,-175.3,133.12,.37],
-    [199,-182.71,131.98,.42], [201,-192.78,113.73,.97],
-    [204,-194.42,101.12,1.19], [207,-197.64,93.97,1.13],
-    [210,-201.2,84.4,.98], [212,-204.4,76.27,1.12],
-    [216,-207.46,50.5,1.04], [220,-198.84,23.85,.83],
-    [223,-190.05,12.34,.8], [226,-178.05,4.06,.94],
-    [230,-165.44,-3.79,.83], [233,-157.38,-4.05,.72],
-    [234,-154.27,-4.41,.69], [236,-145.65,-4.62,.65],
-    [239,-127.44,-5.21,.42], [242,-123.52,-12.78,0]
-  ],1)
-  const island = zone('island')
-  // Long bridge is 27.6 m across; keep both approaches and the transverse
-  // crossings completely clear of the island slopes.
-  bank(island,bridge,[
-    [16.93,-282.42,208.1,0], [18,-283.11,190.13,.45],
-    [20,-282.34,183.74,.62], [22,-281.85,179.79,.71],
-    [23,-279.18,178.81,.74], [26,-261.58,183.43,.94],
-    [28,-245.11,193.14,.58], [30.34,-242.72,197.79,0]
-  ],3)
-  bank(island,bridge,[
-    [8.95,-221.68,224.62,0], [9,-223.07,225.45,.071], [10,-230.6,226.66,.18],
-    [12,-245.88,231.38,.26], [14,-264.6,237.25,.17],
-    [15.56,-269.38,236.68,0]
-  ],4)
-  bank(island,slender,[
-    [11,-365.42,99.4,0], [13,-365.94,113.7,.29],
-    [15,-359.41,137.54,.62], [17,-341.59,160.14,1.04],
-    [19,-334.31,172.43,.85], [21,-332.14,183.29,.69],
-    [24,-333.95,198.11,.09], [25,-337.81,185.87,.29], [26,-338.47,174.09,.71],
-    [29,-351.52,155.80,.63], [31,-366.7,134.87,.32],
-    [33,-367.73,104.1,0]
-  ],8)
   // The mapped trail approaches through a 3.8 m opening in the north rail.
-  // Stay outside the deck, tapering to the existing footpath's height.
-  const lip = bridgeFrame.p
+  const island:View={sites,zone:'island',detail:false}
+  const lip=bridgeFrame.p
   patch(island,[lip(-290.68,.179,-13.8),lip(-287.12,.179,-13.8),
     lip(-287.41,.079,-15.14),lip(-290.51,.079,-15.14)],0xc6b8a6,'paving')
-  const canal = zone('canal')
-  bank(canal,outer,[
-    [15,-133.77,-49.38,0], [17,-154.11,-64.22,.54],
-    [21,-200.59,-70.71,.87], [25,-228.62,-86.52,.71],
-    [27,-237.43,-100.43,.83], [30,-249.34,-121.72,0]
-  ],11)
-  bank(canal,outer,[
-    [44,-309.12,-146.43,0], [46,-311.06,-170.32,.45],
-    [49,-332.61,-175.68,.58], [51,-336.88,-179.11,.35],
-    [54,-332.24,-181.87,.24], [57,-326.57,-183.04,0]
-  ],13)
-  bank(canal,outer,[
-    [61,-337.05,-208.06,0], [64,-369.15,-230.44,.46],
-    [67,-399.38,-231.76,.75], [69,-417.69,-223.74,0]
-  ],16)
-  bank(canal,outer,[
-    [72,-427.32,-216.62,0], [73,-446.32,-202.98,.3],
-    [75,-464.52,-184.51,.28], [79,-481.43,-159.14,0]
-  ],17)
-  bank(canal,outer,[
-    [87,-492.74,-118.47,0], [91,-484.72,-91.66,.58],
-    [95,-465.37,-57.14,.77], [98,-446.93,-24.11,.84],
-    [100,-447.47,-14.79,.67], [102,-445.43,-2.74,0]
-  ],21)
-  bank(canal,outer,[
-    [106,-439.01,32.98,0], [109,-422.12,38.56,.39],
-    [113,-388.44,31.74,.71], [116,-380.98,37.12,.48],
-    [118,-378.62,50.52,0]
-  ],22)
-  bank(canal,outer,[
-    [122,-370.77,62.23,0], [125,-384.64,77.6,.51],
-    [128,-387.55,88.85,.31], [130,-390.66,91.17,0]
-  ],26)
-  bank(canal,outer,[
-    [144,-450.57,82.45,0], [147,-442.44,109.32,.53],
-    [149,-428.91,146.1,.77], [151,-416.28,171.53,.74],
-    [153,-411.63,209.21,.33], [154,-402.65,217.3,0]
-  ],30)
 }
 
 /** Low granite steps turn a right angle around the south end of the library
@@ -427,10 +302,10 @@ function fittings(site: View) {
 
 function prepare(data: Campus) {
   if (current?.data === data) return current
-  const sites: Sites = {data,land:{library:[],island:[],canal:[],quay:[]},cells:new Map(),obstacles:[]}
+  const sites: Sites = {data,slopes:data.banks.map(bankStrip),land:{library:[],island:[],canal:[],quay:[]},cells:new Map(),obstacles:[]}
   const lake = data.areas.find(a => a.id === 'r9454822')?.plan
   if (lake && lake.length >= 3) {
-    grades(sites,lake)
+    grades(sites)
     fittings({sites,zone:'library',detail:false})
     fittings({sites,zone:'quay',detail:false})
     fittings({sites,zone:'canal',detail:false})
@@ -445,6 +320,10 @@ export function shoreline(m: Model, data: Campus, detail: boolean, zone: Zone): 
   if (!land.length) return
   for (const {corners,color,surface} of land) m.quad(...corners,color,surface)
   fittings({sites,zone,detail,m})
+}
+
+export function shoreSlopes(data: Campus) {
+  return prepare(data).slopes
 }
 
 export function shoreBarriers(data: Campus): Polygon[] {
