@@ -2,6 +2,7 @@ import type { Campus, Point, Polygon } from '../core/types'
 import { inside } from '../core/geometry'
 import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
+import { arenaApron,arenaBarriers } from '../model/arenaPlan'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
 import { qimingBarriers,qimingHeight } from '../model/qimingArcade'
@@ -43,7 +44,7 @@ const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
 const labs=frame([193.89,222.36],Math.atan2(.611321,.791383))
 const labs2=frame([-37.06,-29.38],Math.atan2(-.800914,.598779))
-const surfaceHeight={water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
+const surfaceHeight={covered:.094,water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
 type Kind=keyof typeof surfaceHeight
 type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
 const gridWidth=48
@@ -105,6 +106,11 @@ export class Ground {
       if(b.id==='w604433537')continue // Keep the passage beneath the connecting gallery open.
       if(b.id==='w599640332')continue // recessed wall and individual piers below
       if(b.id==='w599562724'){insert(b.plan,'sport');continue}
+      if(b.kind==='arena'){
+        for(const shape of arenaBarriers())insert(shape,'building')
+        insert([arenaApron(b)],'covered')
+        continue
+      }
       if(b.kind==='aquatic'){for(const shape of swimBarriers())insert(shape,'building');continue}
       if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
       // The theatre projects over open water. The colonnade has a recessed

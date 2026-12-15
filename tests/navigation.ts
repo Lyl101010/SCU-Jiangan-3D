@@ -206,6 +206,11 @@ const adjacent=JSON.parse(readFileSync('public/data/context.json','utf8')) as im
 for(const group of [views,portraits])for(const [name,{eye:[x,y,z]}] of Object.entries(group)){
   for(const block of data.buildings){
     if(block.kind==='tennis')continue // Designed interior gallery views
+    if(name==='gymPass'&&block.kind==='arena'){
+      sample([x,z],true,'covered arena passage',.094)
+      assert(y>=1.7&&y<3.4)
+      continue
+    }
     if(name==='swimPorch'&&block.kind==='aquatic'){
       sample([x,z],true,'sheltered swim porch',.094)
       assert(y>=1.7&&y<4.6)
