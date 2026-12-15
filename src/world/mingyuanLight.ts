@@ -59,6 +59,40 @@ vec3 gardenLayer(vec3 sky,vec3 p,vec2 slope,float depth,vec2 scale,float row){
   vec3 green=vec3(.003,.011,.018)+tree.rgb*vec3(.062,.156,.228);
   return mix(sky,green,tree.a*(1.-edge));
 }
+// The visible interior is a shallow parallax approximation, strictly
+// behind the glass. Clamp the rays at the ceiling, side walls and floor.
+vec3 officeHall(vec3 p,vec3 gaze,float night){
+  vec3 localRay=officeAxes(gaze);
+  vec2 slope=clamp(localRay.xy/max(.18,-localRay.z),vec2(-3.8),vec2(3.8));
+  float ceilY=p.y>6.52?8.92:6.55;
+  float baseY=p.y>6.52?6.51:1.91;
+  float top=(ceilY-p.y)/max(slope.y,.002);
+  float floorDist=(p.y-baseY)/max(-slope.y,.002);
+  float side=min(p.x/max(-slope.x,.002),(15.39-p.x)/max(slope.x,.002));
+  float depth=max(0.,min(7.2,min(min(top,floorDist),side)));
+  vec2 hit=p.xy+depth*slope;
+  vec2 screen=p.xy+2.63*slope;
+  float railing=1.-smoothstep(.023,.079,abs(screen.y-2.98));
+  float post=1.-smoothstep(.012,.048,abs(fract(screen.x*.537)-.5));
+  float mullion=1.-smoothstep(.028,.11,abs(fract(hit.x*.341)-.5));
+  float cove=smoothstep(5.42,5.66,hit.y)*(1.-smoothstep(5.68,5.94,hit.y));
+  float passage=1.-smoothstep(1.16,1.28,abs(hit.x-8.38));
+  float back=step(7.16,depth);
+  vec3 room=vec3(.47,.314,.168)*(.54+.325*cove);
+  room*=1.-.79*back*passage*(1.-smoothstep(4.45,4.59,hit.y));
+  room*=1.-.32*mullion*back;
+  room*=.76+.24*smoothstep(1.92,5.97,hit.y);
+  float overhead=step(top,depth+.002);
+  float below=step(floorDist,depth+.003);
+  vec2 ceiling=vec2((hit.x-.91)*.39,(depth-.6)*.435);
+  float lamps=1.-smoothstep(.029,.066,length(fract(ceiling+.5)-.5));
+  float rib=smoothstep(.961,.998,cos(depth*4.75));
+  room=mix(room,vec3(.348,.242,.159)*(1.-.28*rib)+lamps*vec3(1.97,1.5,.94),overhead);
+  room=mix(room,vec3(.143,.11,.074)*(.88+.39*sin(3.4*hit.x)),below);
+  float wall=smoothstep(1.62,2.56,depth)*step(2.69,screen.y)*step(screen.y,5.77);
+  room*=1.-wall*max(.48*post,.34*railing);
+  return room*mix(vec3(.187,.264,.337),vec3(1.42,1.36,1.28),night);
+}
 vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
                    float nights,float cloud,float dusk){
   vec3 p=officePosition(pos);
@@ -79,17 +113,27 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
     float cloudsNear=texture2D(skyNoise,r.xy*.081+.336).b;
     float cloudPatch=smoothstep(.24,.9,haze*.74+cloudsNear*.26);
     float high=smoothstep(.04,.73,r.y);
-    vec3 sky=mix(vec3(.108,.435,.795),vec3(.011,.195,.518),high);
-    sky+=vec3(.136,.171,.18)*cloudPatch*(1.-high*.59);
+    vec3 sky=mix(vec3(.049,.353,.791),vec3(.011,.164,.531),high);
+    sky+=vec3(.092,.138,.164)*cloudPatch*(1.-high*.59);
     sky=mix(sky,vec3(.255,.361,.402)*(.61+.5*cloudPatch),cloud);
     sky=mix(sky,vec3(.541,.243,.127)*exp(-max(0.,r.y)*4.)+vec3(.013,.032,.091),dusk);
     float drive=smoothstep(-.222,-.012,r.y);
     sky=mix(vec3(.114,.117,.115)*(.61+.29*cloudsNear),sky,drive);
     if(foyer>.5){
+      // The lawn meets the roots in the far slice. Rays which hit the
+      // ground before the nearest trunks see the tiled square instead.
+      float ht=p.y+(132.-p.z)*slope.y;
+      float edge=smoothstep(-.93,.23,ht-.53*(haze-.5));
+      vec3 garden=mix(vec3(.015,.048,.047),vec3(.039,.087,.078),cloudsNear);
+      sky=mix(garden,sky,edge);
       sky=gardenLayer(sky,p,slope,132.,vec2(360.,45.),0.);
+      float endAt=p.y/max(-.001-slope.y,.001);
+      vec2 ground=vec2(p.x+endAt*slope.x,p.z+endAt);
+      vec2 line=abs(fract((ground-vec2(.45,.20))/.65)-.5);
+      float joint=smoothstep(.452,.5,max(line.x,line.y));
+      vec3 stone=vec3(.116,.147,.182)*(.92+.14*haze-.273*joint);
+      sky=mix(stone,sky,smoothstep(19.6,26.4,endAt));
       sky=gardenLayer(sky,p,slope,24.,vec2(104.,13.),.5);
-      float low=1.-smoothstep(-.004,.018,slope.y-.012*(haze-.5));
-      sky*=1.-.61*low*drive;
     }
     // The deep entrance on the right receives much less sky than the
     // upper transom. The visible stair hall stays dim under the glass roof.
@@ -99,6 +143,12 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
     float reflectance=(1.-doors*(.105+.846*bay))*(.82+.23*k);
     reflectance*=(1.-link*.46)*(1.-upper*.34)*(.92+.08*trim);
     vec3 day=sky*reflectance+rgb*.139;
+    if(foyer>.5){
+      vec3 hall=officeHall(p,gaze,nights);
+      float clarity=.69+.19*doors+.22*doors*bay;
+      vec3 cover=mix(day*.944,rgb*.151+sky*.062,nights);
+      return cover+hall*clarity;
+    }
     float post=1.-smoothstep(.018,.051,abs(fract((p.x+1.16)*.684)-.5));
     float lamp=smoothstep(.96,.999,cos((p.y-3.977)*5.38))*(1.-post);
     vec3 indoors=vec3(.68,.399,.173)*(.31+.27*k+.37*lamp)*(.97-post*.54);

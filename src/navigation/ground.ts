@@ -2,6 +2,7 @@ import type { Campus, Point, Polygon } from '../core/types'
 import { inside } from '../core/geometry'
 import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
+import { yimingBarriers } from '../model/colleges'
 import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
 import { serviceBarriers } from '../model/services'
 import { wayfindingBarriers } from '../model/wayfinding'
@@ -107,6 +108,7 @@ export class Ground {
       // report hall columns in the lake and retain the rest of the building.
       const shape=b.kind==='qiming'?[b.plan[0].filter(([x,z])=>Math.hypot(x+187.03,z-259.26)>.1&&Math.hypot(x+206.59,z-274.12)>.1)]:b.plan
       insert(shape,'building')
+      if(b.id==='w604461377')for(const fins of yimingBarriers(b))insert(fins,'building')
     }
     insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')
     insert([[law.q(45.08,1.24),law.q(45.2,1.24),law.q(45.2,3.35),law.q(45.08,3.35)]],'building')

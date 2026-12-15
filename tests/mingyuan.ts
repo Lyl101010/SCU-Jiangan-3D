@@ -6,6 +6,7 @@ import type {Campus,Point,Vec} from '../src/core/types'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
+import {colleges} from '../src/model/colleges'
 import {mingyuan} from '../src/model/teaching'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -164,4 +165,47 @@ export function checkMingyuan(data:Campus,ground:Ground){
     release(root)
   }
   material.dispose()
+}
+
+export function checkYiming(data:Campus,ground:Ground){
+  const b=data.buildings.find(b=>b.id==='w604461377')!
+  assert.equal(b.floors,5)
+  const s=frame([101.4,326.64],Math.atan2(36.47,49.02))
+  const stairs=frame([87.2,307.73],Math.atan2(-18.91,14.2))
+  const from=stairs.q(11.81,8.9),top=stairs.q(11.81,.82)
+  const end=ground.move(from,top[0]-from[0],top[1]-from[1])
+  assert.ok(Math.abs(ground.at(...end)!-1.65)<.02)
+  for(const x of [1,4.47,8,17,33,47]){
+    assert.equal(ground.at(...s.q(x,.747)),null)
+    assert.notEqual(ground.at(...s.q(x,1.53)),null)
+  }
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+  const model=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+  const box=model.box.bind(model)
+  const fins:number[]=[],levels:number[]=[]
+  model.sign=()=>{}
+  model.box=(xyz,size,col,...rest)=>{
+    const [x,z]=s.local([xyz[0],xyz[2]])
+    if(x>0&&x<3.2&&z>.29&&z<.84&&size[1]>18&&size[0]<.086)fins.push(x)
+    if(col===0xece3cf&&z>.33&&z<.63&&x>0&&x<32&&(x-size[0]/2)<.01)
+      levels.push(xyz[1]-size[1]/2+.106)
+    box(xyz,size,col,...rest)
+  }
+  colleges(model,b,true)
+  assert.equal(levels.length,6)
+  let max=0
+  const bands=[1.67,5.25,8.83,12.43,16.06,19.73]
+  for(const [i,h] of levels.entries())max=Math.max(max,Math.abs(h-bands[i]))
+  assert.ok(max<.12,'incorrect shelf position '+max)
+  assert.ok(fins.length>=8)
+  for(let i=1;i<fins.length;i++)assert.ok(Math.abs(fins[i]-fins[i-1]-.36)<.005)
+  const root=model.build(b.id)
+  root.updateMatrixWorld(true)
+  const tri=root.children.reduce((sum,el)=>{
+    const mesh=el as T.Mesh
+    return sum+mesh.geometry.index!.count/3*(mesh instanceof T.InstancedMesh?mesh.count:1)
+  },2)
+  console.log('Yiming near',tri,'triangles, six bands, max delta',max.toFixed(3),'m, spacing',(fins[1]-fins[0]).toFixed(3))
+  release(root)
+  mat.dispose()
 }

@@ -64,7 +64,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [r12537516](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r12537516) | 筑景楼 | 交叉核对 M·N·EN·O·G | -106, -173 | OSM | 6 / 24.9 | 照片推断·估高 | [专项](src/model/colleges.ts) | 背面和内院开间 |
 | [w604433535](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433535) | 文襄楼·法学院 | 交叉核对 M·N·EN·O·G | 285, -254 | OSM | 5 / 22.5 | 照片推断·估高 | [专项](src/model/colleges.ts) | 背面和内院开间 |
-| [w604461377](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461377) | 易明楼 | 交叉核对 M·N·EN·O·G | 147, 293 | OSM | 6 / 25.2 | 照片推断·估高 | [专项](src/model/colleges.ts) | 背面和内院开间 |
+| [w604461377](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461377) | 易明楼 | 交叉核对 M·N·EN·O·G | 147, 293 | OSM | 5 / 20.26 | 照片推断·估高 | [专项](src/model/colleges.ts) | 各座分界、矮带用途、后侧楼层与檐口 |
 
 ### [艺术学院](docs/HANYA.md) · 1 个面
 

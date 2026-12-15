@@ -164,13 +164,13 @@ function lobby(s:Site,detail:boolean,top:number){
     box(x-1.904,x+1.904,y+.987,y+1.026,.046,.055,0x91b9b9,'metal')
     if(x>9)for(const dx of [-.94,.94]){
       box(x+dx-.553,x+dx+.553,4.432,4.918,-.083,.064,0x1a67ac,'metal')
-      m.sign(dx<0?'出 口':'入 口',p(x+dx,4.674,.082),.819,.302,yaw,0xf3f8f4)
+      m.sign(dx<0?'出 口':'入 口',p(x+dx,4.674,.082),.819,.302,yaw,0xf3f8f4,'sans-serif',0,.84)
     }
   }
   if(!detail)return
   box(7.226,8.326,2.4,4.008,-.039,.126,0x478fb4,'metal')
   box(7.243,8.309,2.493,3.339,.117,.138,0xa6cdd1,'metal')
-  m.sign('明远楼',p(7.776,3.738,.148),.923,.317,yaw,0xf4f4ec)
+  m.sign('明远楼',p(7.776,3.738,.148),.923,.317,yaw,0xf4f4ec,'serif',0,.69)
   for(let i=0;i<4;i++)box(7.37,8.2,2.68+i*.137,2.704+i*.137,.136,.153,0x61829e,'metal')
 }
 

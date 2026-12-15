@@ -1,6 +1,6 @@
 import { frame } from './api'
 import type { Model, Surface } from './api'
-import type { Building, Point, Ring, Vec } from '../core/types'
+import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 
 const chalk = 0xe9e6dc
 const cream = 0xded8c8
@@ -148,31 +148,31 @@ function range(f:Plane,w:number,h:number,levels:number,n:number,style:'law'|'off
 /** Staggered slit windows flank the tall entrance glass on Yiming's short walls. */
 function shortWall(f:Plane,w:number,h:number,entrance:boolean) {
   const {box,detail,sign} = f
-  const c=w/2, floor=h/6
-  box(.01,w-.01,.04,h,-.091,.056,0xd5d1c7,'plaster')
-  panes(f,c-1.22,c+1.22,.23,h-.18,.146,3,6,blue,iron)
+  const c=w/2, floor=(h-2.13)/5
+  box(.01,w-.01,.04,h,-.091,.056,0xb3bbc3,'plaster')
+  panes(f,c-1.04,c+1.04,1.65,h-.38,.146,3,5,blue,iron)
   for (const x of [c-1.23,c+1.23]) box(x-.12,x+.12,.06,h+.16,-.1,.43,slate,'metal')
-  for (let j=0;j<6;j++) {
-    const y = .92+j*floor
+  for (let j=0;j<5;j++) {
+    const y = 2.26+j*floor
     for (const side of [-1,1]) for (let i=0;i<3;i++) {
       if (!detail && i===1) continue
       const x = c+side*(3.07+.79*(j%2)+i*(w/2-5.05)/2)
       if (x<.43||x>w-.43) continue
-      box(x-.189,x+.189,y,y+2.16,.03,.106,0x465561,'darkGlass')
+      box(x-.137,x+.137,y,y+2.17,.03,.106,0x465561,'darkGlass')
       if (detail) {
-        box(x-.225,x+.225,y-.091,y+.023,.011,.181,concrete)
-        box(x-.2,x+.2,y+1.34,y+1.391,.096,.148,metalTrim,'metal')
+        box(x-.17,x+.17,y-.084,y+.014,.011,.181,concrete)
+        box(x-.148,x+.148,y+1.34,y+1.383,.096,.148,metalTrim,'metal')
       }
     }
   }
   if (detail) {
-    for (let j=1;j<26;j++) {
-      const y = j*h/26
+    for (let j=1;j<32;j++) {
+      const y = j*h/32
       box(.04,w-.04,y-.014,y+.014,.041,.069,0xb7b3a8,'metal')
     }
     for (const d of [-.72,.72]) {
-      for(let i=1;i<6;i++) {
-        const x=c+d,y=i*floor+1.18
+      for(let i=1;i<5;i++) {
+        const x=c+d,y=i*floor+1.65
         box(x-.38,x+.38,y-.11,y+.04,.123,.61,metalTrim,'metal')
         box(x-.37,x+.37,y+.028,y+.21,.13,.19,silver,'metal')
       }
@@ -203,40 +203,65 @@ function shortWall(f:Plane,w:number,h:number,entrance:boolean) {
  * the enclosed bridge modelled with Mingyuan, leaving the ground below clear. */
 function louvers(f:Plane,w:number,h:number,bridge:boolean) {
   const {box,detail} = f
-  const floor = h/6
-  const count = Math.round(w/(detail ? .598 : 1.64))
-  box(0,w,.02,h,-.15,.087,0x48616a,'glass')
-  for (let j=0;j<=6;j++) {
-    const y = j*floor
-    const shelf = (a:number,b:number) =>
-      box(a,b,Math.max(.01,y-.16),y+.18,-.11,.86,cream)
-    if (bridge && (j===1||j===2)) { shelf(0,3.29); shelf(7.48,w) }
+  const plinth=1.65, step=(h-.48-plinth)/5
+  const count=Math.round(w/(detail?.36:1.08))
+  box(0,w,.02,h,-.15,.087,0x4c6472,'glass')
+  const stripe=0xece3cf
+  box(0,w,.01,.164,-.09,.834,0xaaa394)
+  for(let j=0;j<=5;j++){
+    const y=plinth+step*j
+    const shelf=(a:number,b:number)=>{
+      box(a,b,y-.106,j===5?h:y+.133,-.107,.912,stripe)
+      if(detail){
+        box(a,b,y-.139,y-.104,.47,.895,0x786c58,'metal')
+        box(a,b,y-.061,y+.129,.907,.933,0xfff5da,'plaster')
+      }
+    }
+    if(bridge&&j===1){shelf(0,3.39);shelf(7.43,w)}
     else shelf(0,w)
-    if (!detail || j===6) continue
-    box(.03,w-.03,y+2.69,y+2.8,.061,.165,metalTrim,'metal')
-    for (let i=0;i<Math.floor(w/3.69);i++) {
-      if ((13*i+19*j)%11>3) continue
-      const x = i*3.69
-      box(x+.18,x+3.44,y+.19,y+floor-.18,.059,.128,0x6a8990,'lit')
+    if(!detail||j===5)continue
+    box(.03,w-.03,y+2.61,y+2.7,.067,.165,metalTrim,'metal')
+    for(let i=0;i<Math.floor(w/3.69);i++){
+      if((13*i+19*j)%11>3)continue
+      const x=i*3.69
+      box(x+.18,x+3.44,y+.19,y+step-.18,.059,.128,0x6a8990,'lit')
     }
   }
-  for (let i=0;i<count;i++) {
-    const x = w*(i+.5)/count
-    const blade = move(f,x,.487,.25)
-    const d = detail ? .064 : .168
-    const panel = (a:number,b:number) => blade.box(-d,d,a,b,-.364,.364,
-      i%3===0 ? 0xe2dac4 : 0xdad2b9,'plaster')
-    if (bridge && x>3.17 && x<7.61) { panel(.06,4.12);panel(8.52,h-.05) }
-    else panel(.06,h-.05)
-    if (detail && i%6===5 && !(bridge && x<7.71)) {
-      box(x+.13,x+.22,.12,h,.053,.31,iron,'metal')
+  for(let i=0;i<count;i++){
+    const x=w*(i+.5)/count
+    const blade=move(f,x,.483,.106)
+    const d=detail?.041:.106
+    // Give the exposed narrow edge a pale cap. Its contrast against the
+    // foil's return keeps the cadence visible at an oblique angle.
+    const panel=(lo:number,hi:number)=>{
+      blade.box(-d,d,lo,hi,-.361,.363,i%3===0?0xdacb9e:0xcdbc91,'plaster')
+      if(!detail)return
+      blade.box(-.049,.049,lo,hi,.344,.389,0xfffcee,'plaster')
+      blade.quad([-.049,lo,.389],[-.049,hi,.389],[-.049,hi,.244],[-.049,lo,.244],0x9c865f,'metal')
+    }
+    if(bridge&&x>3.36&&x<7.44){panel(.06,4.122);panel(8.515,h-.23)}
+    else panel(.06,h-.24)
+    if(detail&&i%10===5&&!(bridge&&x<7.71)){
+      box(x+.118,x+.173,.12,h,.053,.31,iron,'metal')
     }
   }
-  if (bridge) {
-    for (const x of [3.19,7.59]) box(x-.078,x+.078,4.1,8.54,.04,.83,iron,'metal')
-    box(3.11,7.66,8.46,8.66,.015,.85,metalTrim,'metal')
+  for(const x of [0,w-.252])box(x,x+.252,.06,h,-.038,.949,0xe8e4da)
+  if(bridge){
+    for(const x of [3.39,7.43])box(x-.066,x+.066,4.101,8.58,.04,.917,iron,'metal')
+    box(3.31,7.49,8.463,8.64,.015,.876,metalTrim,'metal')
   }
-  box(0,w,h+.18,h+.25,-.1,.91,silver,'metal')
+  box(0,w,h,h+.063,-.1,.962,silver,'metal')
+}
+
+/** Vertical louvers reach the ground along the two long elevations. */
+export function yimingBarriers(b:Building):Polygon[]{
+  const r=ordered(b.plan[0],[87.2,307.73],[101.4,326.64])
+  return [1,7].map(i=>{
+    const a=r[i],d=r[(i+1)%r.length]
+    const w=Math.hypot(a[0]-d[0],a[1]-d[1])
+    const {q}=frame(a,Math.atan2(a[1]-d[1],d[0]-a[0]))
+    return [[a,d,q(w,.921),q(0,.921)]]
+  })
 }
 
 function yiming(m:Model,b:Building,detail:boolean) {
@@ -252,7 +277,7 @@ function yiming(m:Model,b:Building,detail:boolean) {
   louvers(side(7),side(7).w,h,false)
   for (const i of [3,4,6]) {
     const g=side(i)
-    range(g,g.w,h,6,Math.max(2,Math.round(g.w/4.28)),'office')
+    range(g,g.w,h,5,Math.max(2,Math.round(g.w/4.28)),'office')
   }
   // The roof light sits over the meeting point of the two wings.
   box(7.74,17.41,h,h+.84,-84.83,-70.34,concrete)

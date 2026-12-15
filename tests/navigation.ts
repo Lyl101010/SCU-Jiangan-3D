@@ -8,7 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
-import {checkMingyuan} from './mingyuan'
+import {checkMingyuan,checkYiming} from './mingyuan'
 import {checkLibrary,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
@@ -54,6 +54,7 @@ assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
 checkMingyuan(data,ground)
+checkYiming(data,ground)
 checkLibrary(data.buildings.find(b=>b.id==='w599647565')!)
 assert.equal(buildingIds.size,data.buildings.length)
 assert(!buildingIds.has('e-south-dorm-a'))
@@ -77,6 +78,7 @@ assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')
 for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
+for(const key of ['易明楼A座','综合教学楼 B 座','综合楼C座'])assert.equal(search(places,key)[0]?.id,'w604461377')
 const portals=places.filter(p=>hasCourtGate(p.id))
 assert.equal(portals.length,19)
 assert.equal(new Set(portals.map(p=>batchId(p.block!))).size,19)
