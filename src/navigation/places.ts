@@ -5,6 +5,7 @@ import { broadFace } from '../model/facade'
 import { hasCourtGate } from '../model/westCourts'
 import { family } from '../model/registry'
 import { frame } from '../model/api'
+import { swimApproach,swimTarget } from '../model/swimPlan'
 import { qimingFrame,midDoor } from '../model/qimingArcade'
 import { bridgeFrame, gateFrame } from '../model/axial'
 
@@ -62,7 +63,7 @@ const facts:Record<string,Info>={
   w599579626:{body:'西园步行街西侧。两座陶红色塔体之间，是银灰色弧形门厅。',view:'westCafe2',walk:[-876.42,466.19],look:[-881.78,487.03],rank:74},
   w914373394:{body:'左侧宽阶梯连接二楼，右侧高门架内嵌着深棕色挑出体块。',view:'eastCafe',walk:[202.54,-441.21],look:[243.43,-451.48],rank:77},
   w573621755:{body:'体育馆的前沿沿弧线展开，采光窗上方是挑出的金属顶棚。可从馆前广场观看主入口。',rank:91,view:'gym',walk:[383,-142],look:[392,-131]},
-  w1174250744:{body:'游泳馆位于江安体育馆东北，外立面有连续竖向格栅。轮廓依据公开场地范围与实景估算。',view:'swimming',walk:[467,-135],look:[481,-146],rank:69},
+  w1174250744:{body:'红棕色遮阳片的缺口从转角向两边起伏。沿台阶可到正门，向左绕过花池可走进侧廊。轮廓按场地和两张近照估算。',view:'swimming',walk:swimApproach,look:swimTarget,rank:69},
   w604434193:{body:'翰雅楼是艺术学院所在的楼群。沿临河通廊可以看到美术馆的高窗，向南绕到坡脚，还能走上种着草的屋顶。',view:'art',walk:[-567,185],look:[-541,179],rank:80},
   r12537516:{body:'建筑与环境学院所在的筑景楼。门前两段宽石阶通向钢棚下的入口，回廊环绕中庭。',view:'designEntry',walk:[-132.55,-133.95],look:[-116.62,-146.37],rank:80},
   w681334496:{body:'水明楼东院的弧形低翼，与主楼相连，没有查到独立楼名。可以从上方看灰色弧顶与红棕铺地。步行从主楼外开始。',view:'innerAnnex',rank:0},

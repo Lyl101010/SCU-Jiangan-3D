@@ -26,7 +26,7 @@ const custom={
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
   shuiming:['水明楼','labs','LABS','内院与端窗'],
   arena:['体育馆','arena','ARENA','檐口跨度、高度'],
-  aquatic:['游泳馆','arena','ARENA','楼体外边界、采光窗'],
+  aquatic:['游泳馆','aquatic','ARENA','尺寸、位置、背立面与屋面推算'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
   'homes-east':['东园宿舍','residence','RESIDENCE','层数与阳台差异'],
   'homes-west':['西园宿舍','residence','RESIDENCE','端墙、古树与院门'],
@@ -68,7 +68,7 @@ const buildings=scene.buildings.map(b=>{
   if(record)assert.equal(record.name,b.name,b.id)
   const layer=extra[b.id]??raw[b.id]??raw[b.id.split('.')[0]]
   assert(layer,'No geographic source for '+b.id)
-  const shape=b.id==='w1174250744'?'运动用地内缩':extra[b.id]?'补绘 '+layer.source:'OSM'
+  const shape=b.id==='w1174250744'?'运动用地与双图推断':extra[b.id]?'补绘 '+layer.source:'OSM'
   const basis=record?.refs?.length?' '+record.refs.join('·'):''
   const ref=names[b.certainty]+basis
   const [title,file,doc,unknown]=custom[key]

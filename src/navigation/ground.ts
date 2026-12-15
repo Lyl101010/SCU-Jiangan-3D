@@ -2,6 +2,7 @@ import type { Campus, Point, Polygon } from '../core/types'
 import { inside } from '../core/geometry'
 import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
+import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
 import { qimingBarriers,qimingHeight } from '../model/qimingArcade'
 import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
@@ -65,7 +66,7 @@ function level(x:number,z:number) {
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
   }
-  y=Math.max(y,mingyuanHeight(x,z),qimingHeight(x,z))
+  y=Math.max(y,mingyuanHeight(x,z),qimingHeight(x,z),swimHeight(x,z))
   onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
   onStairs(labs2,15.7,33.5,0,3.8,1.9,.8)
   onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)
@@ -104,6 +105,7 @@ export class Ground {
       if(b.id==='w604433537')continue // Keep the passage beneath the connecting gallery open.
       if(b.id==='w599640332')continue // recessed wall and individual piers below
       if(b.id==='w599562724'){insert(b.plan,'sport');continue}
+      if(b.kind==='aquatic'){for(const shape of swimBarriers())insert(shape,'building');continue}
       if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
       // The theatre projects over open water. The colonnade has a recessed
       // ground floor and independent piers, unlike the roof outline on OSM.

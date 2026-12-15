@@ -69,7 +69,7 @@ special={
     'w573621755':('arena',3,19.5),'w599562724':('tennis',1,16.5),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
     'w599579626':('canteen',3,13.0),'w599573415':('clinic',4,14.6),
-    'w1174250744':('aquatic',2,16.0),
+    'w1174250744':('aquatic',2,18.0),
 }
 def building(i,g,t):
     meta=official.get(i,official.get(t.get('siteId'),{}))
@@ -139,9 +139,12 @@ def emit(i,layer,geom):
         if g.area>.15:areas.append(dict(id=i,layer=layer,plan=plan(g)))
 
 structure_ids=ids('building')
-# The swimming centre is a sports site on OSM. Its current existence is
-# corroborated by the school. Inset its parcel for a coarse approximate shell.
-geoms['w1174250744']=geoms['w1174250744'].buffer(-3,join_style='mitre')
+# Only the site is mapped. Keep its approach paving, but use the estimated
+# terrace envelope from the two photo views for the building and mini-map.
+swim_site=geoms['w1174250744']
+swim_plaza=swim_site.buffer(-3,join_style='mitre').buffer(7.75,join_style='mitre')
+geoms['w1174250744']=rect(507.2,-178.39,78.6,59.8,math.degrees(-.938))
+assert swim_site.covers(geoms['w1174250744'])
 structure_ids.append('w1174250744')
 for i in structure_ids:
     for j,g in enumerate(parts(geoms[i])):
@@ -244,7 +247,7 @@ plazas=[
         Polygon([(114,342),(134,368),(112,379),(95,357)]),
         rect(385,-147,29,25,37),
         rect(-25,-6,34,18,-53),rect(324,228,32,21,37),
-        geoms['w1174250744'].buffer(7.75,join_style=2),Polygon([(434,-188),(444,-169),(415,-136),(381,-109),(379,-82),(355,-64),(331,-99)]),geoms['w604526845'].buffer(4.25,join_style='mitre'),geoms['w953475819'].buffer(4.25,join_style='mitre'),bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
+        swim_plaza,Polygon([(434,-188),(444,-169),(415,-136),(381,-109),(379,-82),(355,-64),(331,-99)]),geoms['w604526845'].buffer(4.25,join_style='mitre'),geoms['w953475819'].buffer(4.25,join_style='mitre'),bridgeRect(-422,-378,-16,16),bridgeRect(-1,28,-18,18),
         Polygon([(-145,115),(-79,43),(-23,86),(-37,159),(-97,194),(-125,199),(-122,171)]),
         rect(-24,238,42,210,14), rect(24,394,97,99,14),
         rect(538,-328,60,76,37), disk(-24,97,47), disk(-589,305,39)]

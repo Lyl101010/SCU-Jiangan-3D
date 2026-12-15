@@ -41,8 +41,10 @@ def check_additions():
         return {f['id']: sup.local(f) for f in items if f['properties']['layerName'] == layer}
 
     original_buildings = group(original, 'building')
-    # The main preparation step also renders this sports parcel as a hall.
-    original_buildings['w1174250744'] = sup.base['w1174250744'].buffer(-3, join_style='mitre')
+    # The swimming centre estimate must stay entirely within the mapped site.
+    swim = affinity.rotate(sh.box(467.9, -208.29, 546.5, -148.49), .938, use_radians=True)
+    assert sup.base['w1174250744'].covers(swim)
+    original_buildings['w1174250744'] = swim
     buildings = group(extra, 'building')
     assert len(buildings) == 24
     assert 16 < buildings['e-east-grove-w'].distance(buildings['e-east-grove-e']) < 16.2
