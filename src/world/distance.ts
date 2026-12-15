@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { Occlusion } from './occlusion'
 import { FrustumRuns } from './frustumRuns'
 import { Triangles } from '../core/geometry'
 import type { Polygon, Vec } from '../core/types'
@@ -22,6 +23,7 @@ function sq(a:Vec,b:Vec){
  * software drivers only. Keep every extruded footprint, courtyard and roof.
  * Eliminate fine trim only where it will be less than a pixel across. */
 export class DistantBuildings implements Model {
+  readonly cover=new Occlusion()
   private shapes=new Triangles()
   private kind:number[]=[]
   private ranges:Range[]=[]
@@ -44,6 +46,7 @@ export class DistantBuildings implements Model {
   }
   prism(plan:Polygon,y:number,h:number,c:number,key?:Surface){
     this.shapes.solid(plan,y,y+h,c)
+    this.cover.add(plan,y,h,key)
     this.paint(key)
   }
   quad(a:Vec,b:Vec,c:Vec,d:Vec,tint:number,key?:Surface){
@@ -142,6 +145,7 @@ export class DistantBuildings implements Model {
   }
   /** Copy only the selected index ranges. Every vertex stays GPU-resident. */
   select(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number){
+    this.cover.select(camera,frustum)
     const limit=Math.max(165,height*camera.projectionMatrix.elements[5]*.315)
     const a=this.output.array as Uint16Array|Uint32Array
     let n=0
@@ -150,7 +154,7 @@ export class DistantBuildings implements Model {
       r.far=d>limit*(r.far ? .9:1)
       r.coarse.visible=!r.far
       if(!r.far||!frustum.intersectsSphere(r.bounds))continue
-      n=r.runs!.write(frustum,a,n)
+      n=r.runs!.write(frustum,a,n,this.cover)
     }
     this.mesh.visible=n>0
     if(!n)return

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Occlusion } from './occlusion'
 
 type Indices=Uint16Array|Uint32Array
 const stride=12*3
@@ -26,7 +27,7 @@ export class FrustumRuns {
       bb[slot++]=u+.1;bb[slot++]=v+.1;bb[slot++]=w+.1
     }
   }
-  write(frustum:T.Frustum,output:Indices,offset:number){
+  write(frustum:T.Frustum,output:Indices,offset:number,cover?:Occlusion){
     const a=this.bounds
     let open=-1
     for(let i=this.start,j=0;i<this.end;i+=stride,j+=6){
@@ -36,7 +37,7 @@ export class FrustumRuns {
         const d=n.x*a[j+(n.x>=0?3:0)]+n.y*a[j+(n.y>=0?4:1)]+n.z*a[j+(n.z>=0?5:2)]
         if(d+plane.constant<0){visible=false;break}
       }
-      if(visible){
+      if(visible&&(!cover?.count||!cover.hidden(a,j))){
         if(open<0)open=i
       }else if(open>=0){
         output.set(this.source.subarray(open,i),offset)
@@ -51,13 +52,14 @@ export class FrustumRuns {
   }
 }
 
-type Piece={geometry:T.BufferGeometry;index:T.BufferAttribute;full:Indices;runs:FrustumRuns;altered:boolean}
+type Piece={owner:T.Group;geometry:T.BufferGeometry;index:T.BufferAttribute;full:Indices;runs:FrustumRuns;altered:boolean}
 
 /** Temporary compact index lists for static surfaces in the moving pass.
  * These are built only for large, world-space, non-instanced meshes. */
 export class MovingSurfaces {
   private pieces:Piece[]=[]
-  constructor(group:T.Group){
+  constructor(group:T.Group){this.add(group)}
+  add(group:T.Group){
     group.updateMatrixWorld(true)
     const identity=new T.Matrix4()
     group.traverse(m=>{
@@ -67,13 +69,14 @@ export class MovingSurfaces {
       const full=index.array.slice() as Indices
       index.setUsage(T.DynamicDrawUsage)
       const runs=new FrustumRuns(full,geometry.attributes.position.array as Float32Array)
-      this.pieces.push({geometry,index,full,runs,altered:false})
+      this.pieces.push({owner:group,geometry,index,full,runs,altered:false})
     })
   }
-  select(frustum:T.Frustum){
+  select(frustum:T.Frustum,cover?:Occlusion){
     for(const p of this.pieces){
-      const {geometry,index,full,runs}=p
-      const n=runs.write(frustum,index.array as Indices,0)
+      const {owner,geometry,index,full,runs}=p
+      if(!owner.visible||geometry.boundingSphere&&!frustum.intersectsSphere(geometry.boundingSphere))continue
+      const n=runs.write(frustum,index.array as Indices,0,cover)
       if(n===full.length&&!p.altered)continue
       geometry.setDrawRange(0,n)
       p.altered=true

@@ -34,7 +34,9 @@ try{
       const frame=()=>{
         if(!w.render(t,nav.focus,true)||!w.fast)throw Error('expected a moving frame')
       }
+      const select=distant.cover.select
       const toggle=on=>{
+        distant.cover.select=on?select:()=>{distant.cover.count=0}
         if(!on)surfaces.restore()
         w.surfaces=on?surfaces:undefined
         for(let i=0;i<ranges.length;i++)distant.ranges[i].runs=(on?ranges:original)[i]
@@ -54,6 +56,10 @@ try{
       const a=read(),before=renderer.info.render.triangles
       toggle(true)
       const b=read(),after=renderer.info.render.triangles
+      const channels=new Set()
+      for(let i=0;i<b.length;i+=128)channels.add(b[i])
+      if(channels.size<12)throw Error('missing visible pixels')
+      const screens=distant.cover.count
       let difference=0,maximum=0
       for(let i=0;i<a.length;i++)if(a[i]!==b[i]){
         difference++
@@ -73,7 +79,7 @@ try{
       measure(false,ab);measure(true,ba);measure(true,ba);measure(false,ab)
       toggle(true)
       frame()
-      return {width,height,before,after,difference,maximum,original:ab,clipped:ba}
+      return {width,height,screens,before,after,difference,maximum,original:ab,clipped:ba}
     },Number(samples))
     console.log(key,JSON.stringify(r))
     result[key]=r

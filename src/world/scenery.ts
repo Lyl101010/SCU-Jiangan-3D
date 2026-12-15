@@ -188,6 +188,7 @@ export class Scenery {
       const make=(d:boolean)=>{const b=new Batch(m);build(b,d);return b.build(id)}
       const coarse=make(false)
       distant?.add(coarse,build)
+      this.surfaces?.add(coarse)
       const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
       this.landmarks.push(item)
       stage.add(item.current)
@@ -552,7 +553,7 @@ export class Scenery {
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
     if(this.fast){
       this.distant?.select(camera,this.cameraFrustum,h)
-      this.surfaces?.select(this.cameraFrustum)
+      this.surfaces?.select(this.cameraFrustum,this.distant?.cover)
     }
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
     this.skyline?.tick(this.cameraFrustum,this.fast,this.mat)
