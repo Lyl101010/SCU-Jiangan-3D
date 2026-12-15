@@ -315,6 +315,7 @@ export class Scenery {
     if(this.season===season)return
     this.season=season
     this.env.autumn.value=Number(season==='autumn')
+    this.atmosphere?.set(this.weather)
     this.water?.discard()
     this.changed()
   }

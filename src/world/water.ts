@@ -36,6 +36,10 @@ void main(){
 // The red channel stores bank shelter inside water polygons and ground
 // occlusion elsewhere. Shallow pool edges have a weaker colour change.
 const waterColour=/* glsl */`
+uniform float autumn;
+float stillDay(){
+  return autumn*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
+}
 float openness(float r){
   return mix(.55+.45*r,r,step(world.y,-1.));
 }
@@ -45,6 +49,9 @@ vec3 lakeBase(float openWater,float wave,float gloss,float shade){
   vec3 water=mix(reed,clear,smoothstep(.07,.96,openWater));
   water=mix(water,vec3(.10,.196,.213),clouds*(.45+.33*openWater));
   vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
+  float clearFall=stillDay();
+  water*=mix(vec3(1.),vec3(.79,.72,.57),clearFall);
+  sky=mix(sky,vec3(.48,.423,.36),clearFall);
   return mix(water,sky,gloss*(.43+.57*openWater))*(1.-night*.93)*(.32+.68*shade);
 }`
 const simpleWater=`
@@ -107,7 +114,9 @@ void main(){
   float t=clock;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
   float openWater=openness(basin.r),shade=basin.g;
-  float wind=(.39+.61*openWater)*(1.-.42*night);
+  float lowView=1.-smoothstep(.022,.197,v.y);
+  float calm=stillDay()*lowView;
+  float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
   #ifndef MOVING_LAKE
@@ -146,7 +155,7 @@ void main(){
     // at grazing angles. Keep a crisp core to retain lamps and window lights.
     // A low eye sees a much longer band of surface at grazing angles.
     // Retain the reflected dark shoreline and damp the horizontal blur.
-    float low=(1.-smoothstep(.022,.197,v.y))*(1.-rain*.88);
+    float low=lowView*(1.-rain*.88);
     vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade)*(vec2(1.)-vec2(.45,.14)*low),.001,.999);
     #ifdef MOVING_LAKE
     vec3 reflected=texture2D(reflection,duv).rgb;
@@ -156,16 +165,22 @@ void main(){
       (texture2D(reflection,duv+spread).rgb+texture2D(reflection,duv-spread).rgb)*.24;
     #endif
     reflected=min(reflected,vec3(1.28));
+    // The mirror already includes aerial haze. Avoid lifting shaded trees
+    // twice under a pale sky. Keep the brightest sky and glass highlights.
+    float diffuse=dot(reflected,vec3(.235,.676,.089));
+    float air=smoothstep(.067,.592,diffuse);
+    vec3 lakeLight=mix(vec3(.448,.427,.407),vec3(.868,.787,.743),air);
+    reflected=mix(reflected,max(vec3(.006),reflected-vec3(.027,.023,.019))*lakeLight,calm);
     float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
     float fill=mix(.32,.115,openWater*(1.-night));
     float reflectionAmt=mix(min(.935,fresnel+fill),fresnel*.43,skyBias);
     float power=reflectionAmt*(.41+.59*shade);
     float horizon=mix(.977,.78,skyBias*smoothstep(-.09,.15,reflected.b-reflected.r*.53));
-    power=mix(power,horizon,low*(1.-night*.77));
+    power=mix(power,mix(horizon,.987,calm),low*(1.-night*.77));
     base=mix(base,reflected,edged*reflectAmt*power);
   }
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
-  base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(.49+.51*shade);
+  base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*shade);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
   base+=sunColor*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
   if(twilight>.5){

@@ -12,12 +12,22 @@ vec4 fallPalette(vec2 positionXZ,float species){
   if(species==6.){
     // The denser stand to the northeast is darker in the autumn view.
     float light=smoothstep(6.,22.,positionXZ.y);
-    float amber=.25+.34*u+.49*light;
-    vec3 col=mix(vec3(5.13,1.35,.43),vec3(5.65,2.47,.98),v);
-    return vec4(col*amber,mix(.18,.99,smoothstep(.05,.19,u)));
+    float amber=.23+.29*u+.41*light;
+    vec3 col=mix(vec3(4.81,1.53,.55),vec3(5.22,2.07,.69),v);
+    col*=mix(vec3(.86,.96,1.13),vec3(1.12,1.04,.83),light);
+    return vec4(col*amber,mix(.63,.99,smoothstep(.04,.27,u)));
   }
   if(species==4.)return vec4(1.64+u*.32,1.04,.19,.78+.21*v);
   if(species==3.)return vec4(1.08,.89,.30,.38+u*.42);
   if(species==0.)return vec4(mix(vec3(2.02,.61,.21),vec3(1.53,1.03,.18),u),smoothstep(.24,.73,v));
   return vec4(0.);
+}`
+
+// Let some green survive on the cooler patches. The fine mottling already
+// exists on lawns, the motion and terrace paths use the average colour.
+export const turfColour=/* glsl */`
+uniform float autumn;
+vec3 turf(vec3 colour,float moisture){
+  vec3 dry=vec3(colour.r*1.087+colour.g*.645,colour.g*.741,colour.b*1.223+colour.g*.047);
+  return mix(colour,dry,autumn*clamp(1.11-.642*moisture,.17,1.));
 }`

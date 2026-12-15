@@ -4,6 +4,7 @@ import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
+import { turfColour } from './foliage'
 import { terraceLight } from './terraceLight'
 import { gateLight } from './westLight'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
@@ -75,6 +76,9 @@ varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
 uniform float night,clouds,rain,twilight;
+#ifndef READING_ROOM
+  ${turfColour}
+#endif
 #ifdef DISTANT_BUILDINGS
   varying float surface;
 #else
@@ -110,6 +114,9 @@ void main(){
   vec3 rgb=tint*(vec3(.329,.366,.404)+sun*vec3(.856,.747,.569)*(1.-clouds*.70));
   rgb*=mix(vec3(1.),vec3(.10,.149,.25),night)*(1.-rain*.25);
   if(twilight>.5)rgb=tint*(vec3(.145,.159,.222)+sun*vec3(.437,.168,.058));
+  #ifndef READING_ROOM
+    if(surface<-.5)rgb=turf(rgb,.5);
+  #endif
   if(surface<.5){
     vec3 sh=texture2D(ground,coord).rgb;
     float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
@@ -227,7 +234,7 @@ export class Motion {
         varying vec3 paneNormal;
       `+(arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
-        'rgb=terraceFinish(rgb,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
+        (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='arena-shell'?arenaFrame+arenaMetal+fragment.replace('// LANDMARK_SPILL',
