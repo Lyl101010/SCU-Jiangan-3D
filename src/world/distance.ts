@@ -1,6 +1,5 @@
 import * as T from 'three'
-import { Occlusion } from './occlusion'
-import { FrustumRuns } from './frustumRuns'
+import { FrustumRuns, IndexStream } from './frustumRuns'
 import { Triangles } from '../core/geometry'
 import type { Polygon, Vec } from '../core/types'
 import type { Model, Surface } from '../model/api'
@@ -23,14 +22,13 @@ function sq(a:Vec,b:Vec){
  * software drivers only. Keep every extruded footprint, courtyard and roof.
  * Eliminate fine trim only where it will be less than a pixel across. */
 export class DistantBuildings implements Model {
-  readonly cover=new Occlusion()
   private shapes=new Triangles()
   private kind:number[]=[]
   private ranges:Range[]=[]
   private chunks:T.BufferGeometry[]=[]
   private count=0
   private indices!:Uint16Array|Uint32Array
-  private output!:T.BufferAttribute
+  private stream!:IndexStream
   readonly mesh=new T.Mesh<T.BufferGeometry,T.ShaderMaterial>()
   constructor(material:T.ShaderMaterial){
     this.mesh.name='移动远景建筑'
@@ -46,7 +44,6 @@ export class DistantBuildings implements Model {
   }
   prism(plan:Polygon,y:number,h:number,c:number,key?:Surface){
     this.shapes.solid(plan,y,y+h,c)
-    this.cover.add(plan,y,h,key)
     this.paint(key)
   }
   quad(a:Vec,b:Vec,c:Vec,d:Vec,tint:number,key?:Surface){
@@ -138,29 +135,25 @@ export class DistantBuildings implements Model {
     g.setAttribute('normal',new T.BufferAttribute(norm,3,true))
     g.setAttribute('color',new T.BufferAttribute(rgb,3,true))
     g.setAttribute('kind',new T.BufferAttribute(kind,1))
-    g.setIndex(new T.BufferAttribute(this.indices,1))
-    this.output=g.index!.clone().setUsage(T.DynamicDrawUsage)
-    g.setIndex(this.output)
+    const output=new T.BufferAttribute(this.indices.slice(),1).setUsage(T.DynamicDrawUsage)
+    this.stream=new IndexStream(this.indices,output)
+    g.setIndex(output)
     g.setDrawRange(0,0)
   }
   /** Copy only the selected index ranges. Every vertex stays GPU-resident. */
   select(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number){
-    this.cover.select(camera,frustum)
     const limit=Math.max(165,height*camera.projectionMatrix.elements[5]*.315)
-    const a=this.output.array as Uint16Array|Uint32Array
-    let n=0
+    const stream=this.stream
+    stream.begin()
     for(const r of this.ranges){
       const d=r.bounds.distanceToPoint(camera.position)
       r.far=d>limit*(r.far ? .9:1)
       r.coarse.visible=!r.far
       if(!r.far||!frustum.intersectsSphere(r.bounds))continue
-      n=r.runs!.write(frustum,a,n,this.cover)
+      r.runs!.write(frustum,stream)
     }
+    const n=stream.finish()
     this.mesh.visible=n>0
-    if(!n)return
-    this.output.clearUpdateRanges()
-    this.output.addUpdateRange(0,n)
-    this.output.needsUpdate=true
     this.mesh.geometry.setDrawRange(0,n)
   }
   restore(){

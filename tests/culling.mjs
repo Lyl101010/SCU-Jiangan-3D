@@ -29,18 +29,13 @@ try{
       document.body.dataset.ready='probe'
       const {surfaces,distant,camera,renderer,canvas}=w
       const ranges=distant.ranges.map(r=>r.runs)
-      const original=distant.ranges.map(r=>({write:(_,out,offset)=>{
-        out.set(distant.indices.subarray(r.first,r.end),offset)
-        return offset+r.end-r.first
-      }}))
+      const original=distant.ranges.map(r=>({write:(_,stream)=>stream.append(r.first,r.end)}))
       const gl=renderer.getContext(),p=new Uint8Array(4)
       const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p)
       const frame=()=>{
         if(!w.render(t,nav.focus,true)||!w.fast)throw Error('expected a moving frame')
       }
-      const select=distant.cover.select
       const toggle=on=>{
-        distant.cover.select=on?select:()=>{distant.cover.count=0}
         if(!on)surfaces.restore()
         w.surfaces=on?surfaces:undefined
         for(let i=0;i<ranges.length;i++)distant.ranges[i].runs=(on?ranges:original)[i]
@@ -54,7 +49,12 @@ try{
       sync()
       const {width,height}=canvas
       const read=()=>{
-        frame()
+        // Render the exact same simulation state twice. Even a second
+        // full tick at the same time can update a pose or geometry.
+        distant.select(camera,w.cameraFrustum,height)
+        w.surfaces?.select(w.cameraFrustum)
+        renderer.info.reset()
+        w.target.draw(renderer,w.scene,camera)
         const data=new Uint8Array(width*height*4)
         gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data)
         return data
@@ -66,16 +66,15 @@ try{
       const channels=new Set()
       for(let i=0;i<b.length;i+=128)channels.add(b[i])
       if(channels.size<12)throw Error('missing visible pixels')
-      const screens=distant.cover.count
       let difference=0,maximum=0
       for(let i=0;i<a.length;i++)if(a[i]!==b[i]){
         difference++
         maximum=Math.max(maximum,Math.abs(a[i]-b[i]))
       }
       if(cameraName){
-        const row={width,height,screens,before,after,difference,maximum}
+        const row={width,height,before,after,difference,maximum}
         if(!difference)return row
-        // Distinguish time variance, frustum clipping and occlusion.
+        // Determine whether terrain or distant buildings changed.
         const diff=img=>img.reduce((n,x,i)=>n+Number(x!==a[i]),0)
         const affected=[]
         for(let i=0;i<a.length&&affected.length<6;i+=4){
@@ -84,18 +83,13 @@ try{
         }
         toggle(false)
         const repeat=diff(read())
-        toggle(true)
-        distant.cover.select=()=>{distant.cover.count=0}
-        const noCover=diff(read())
-        toggle(false)
         w.surfaces=surfaces
         const surfacesOnly=diff(read())
         toggle(false)
-        distant.cover.select=select
         for(let i=0;i<ranges.length;i++)distant.ranges[i].runs=ranges[i]
         const buildingsOnly=diff(read())
         toggle(true)
-        return {...row,repeat,noCover,surfacesOnly,buildingsOnly,affected}
+        return {...row,repeat,surfacesOnly,buildingsOnly,affected}
       }
       const ab=[],ba=[]
       const measure=(on,list)=>{
@@ -111,7 +105,7 @@ try{
       measure(false,ab);measure(true,ba);measure(true,ba);measure(false,ab)
       toggle(true)
       frame()
-      return {width,height,screens,before,after,difference,maximum,original:ab,clipped:ba}
+      return {width,height,before,after,difference,maximum,original:ab,clipped:ba}
     },{samples:Number(samples),cameraName:sweep?key:''})
     if(!sweep||i%25===0||r.difference)console.log(i+1,key,JSON.stringify(r))
     result[key]=r
