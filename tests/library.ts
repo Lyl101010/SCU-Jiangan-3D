@@ -1,8 +1,10 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
-import type {Building, Vec} from '../src/core/types'
+import type {Building, Campus, Vec} from '../src/core/types'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
+import {signedArea} from '../src/core/geometry'
+import {knowledgePlaza} from '../src/model/plaza'
 import {Batch,release} from '../src/model/batch'
 import {library,librarySteps} from '../src/model/library'
 import type {Materials} from '../src/world/materials'
@@ -100,6 +102,42 @@ export function checkLibrary(b:Building){
       'm, marks',errors.map(e=>e.toFixed(1)).join('/'),'mean',average.toFixed(2),'px')
     assert.ok(off<.18)
     assert.ok(average<3&&Math.max(...errors)<6)
+    release(scene)
+  }
+  material.dispose()
+}
+
+// The apron is cut out of the base mesh. Both LODs must fill exactly the
+// same area and meet all the boundary vertices on the centimetre grid.
+export function checkApron(data:Campus){
+  const shape=data.areas.find(a=>a.id==='library-apron')!
+  const area=Math.abs(signedArea(shape.plan[0]))
+  assert.equal(shape.plan.length,1)
+  assert.ok(area>1300&&area<1340)
+  const material=new T.MeshBasicMaterial()
+  for(const detail of [false,true]){
+    const batch=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
+    knowledgePlaza(batch,data,detail)
+    const scene=batch.build('plaza')
+    const g=(scene.getObjectByName('tile') as T.Mesh).geometry
+    const index=g.index!,pos=g.attributes.position
+    const vertices=new Set<string>()
+    const key=(x:number,z:number)=>Math.round(x*100)+','+Math.round(z*100)
+    let cover=0
+    const a=new T.Vector3(),b=a.clone(),c=a.clone()
+    for(let i=0;i<index.count;i+=3){
+      a.fromBufferAttribute(pos,index.getX(i))
+      b.fromBufferAttribute(pos,index.getX(i+1))
+      c.fromBufferAttribute(pos,index.getX(i+2))
+      if([a,b,c].some(v=>Math.abs(v.y-.065)>.0001))continue
+      for(const v of [a,b,c])vertices.add(key(v.x,v.z))
+      const dy=b.sub(a).cross(c.sub(a)).y
+      assert.ok(dy>0,'reversed paving triangle')
+      cover+=dy*.5
+    }
+    for(const [x,z] of shape.plan[0])assert.ok(vertices.has(key(x,z)),'missing paving joint')
+    console.log('Paving',detail?'near':'far',cover.toFixed(4),'square metres')
+    assert.ok(Math.abs(cover-area)<.002,'incomplete paving')
     release(scene)
   }
   material.dispose()

@@ -35,7 +35,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
   for(const a of areas){
     const style=roadStyle[a.layer]
-    if(!style||a.id==='long'||a.id==='e-south-bridge')continue
+    if(!style||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
     if(a.id==='east-lab-court'){
       const court=new Triangles()

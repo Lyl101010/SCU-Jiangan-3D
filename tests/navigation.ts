@@ -8,7 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
-import {checkLibrary} from './library'
+import {checkLibrary,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import { batchId } from '../src/model/registry'
 import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } from '../src/model/westCourts'
@@ -45,6 +45,7 @@ function sample(p:Point,open:boolean,desc:string,y?:number){
 const buildingIds=new Set(data.buildings.map(b=>b.id))
 assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
+checkApron(data)
 checkLibrary(data.buildings.find(b=>b.id==='w599647565')!)
 assert.equal(buildingIds.size,data.buildings.length)
 assert(!buildingIds.has('e-south-dorm-a'))

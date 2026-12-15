@@ -26,14 +26,27 @@ function lathe(m:Model, [x,z]:Point) {
 /** The pale crescent opens towards the traffic island. Its profile is
  * visible from above but its rise is unknown, so keep it flush. The nine
  * walkable entrance steps and the raised planting already belong to library. */
-function apron(m:Model, detail:boolean) {
-  const count=detail?64:24
-  const width=(u:number)=>Math.min(3.14,front(u)-4.02)
+function apron(m:Model, outline:Ring, detail:boolean) {
+  const points=outline.map(q=>door.local(q)).sort((a,b)=>a[0]-b[0])
+  const ends=points.filter(p=>p[1]<back+.05)
+  const rim=points.filter(p=>p[1]>=back+.05)
+  // Follow the exact outer cuts of both adjacent ground polygons.
+  // Coarse and close views differ only in the inlaid stone courses.
+  const at=(point:Point,k:number,h=top)=>{
+    const [u,v]=point
+    const edge=point===rim[0]?ends[0]:point===rim[rim.length-1]?ends[ends.length-1]:undefined
+    // Near the tapered tip, follow the arc instead of producing several
+    // nearly collinear vertices that collapse after float32 packing.
+    const inset=k*Math.min(3.14,.78*(v-back))
+    const shift=edge?(edge[0]-u)*inset/(v-edge[1]):0
+    return door.p(u+shift,h,v-inset)
+  }
+  const inner=rim.map(q=>{const [x,,z]=at(q,1);return [x,z] as Point})
+  m.prism([[...inner,...ends.slice().reverse().map(([u,v])=>door.q(u,v))]],.055,top-.055,0xa08b7d,'tile')
   const courses=detail?[0x98908a,0xa09991,0xa39c96,0xa29b93,0xa09a94]:[0xa19b94]
-  for(let i=0;i<count;i++){
-    const u=half*(2*i/count-1),v=half*(2*(i+1)/count-1)
-    const at=(x:number,k:number)=>door.p(x,top,front(x)-k*width(x))
-    m.quad(at(u,1),at(v,1),door.p(v,top,back),door.p(u,top,back),0xa08b7d,'tile')
+  for(let i=0;i<rim.length-1;i++){
+    const u=rim[i],v=rim[i+1]
+    m.quad(at(u,0,.055),at(v,0,.055),at(v,0),at(u,0),0x827770,'plaster')
     for(let j=0;j<courses.length;j++) {
       const a=j/courses.length,b=(j+1)/courses.length
       const c=detail?a+.014:a
@@ -161,7 +174,8 @@ function insets(m:Model) {
 export function knowledgePlaza(m:Model,data:Campus,detail:boolean) {
   const island=data.areas.find(a=>a.id==='grass-circle')
   if(island)lawn(m,data,island.plan[0],detail)
-  apron(m,detail)
+  const arc=data.areas.find(a=>a.id==='library-apron')
+  if(arc)apron(m,arc.plan[0],detail)
   entranceRoundel(m,detail)
   if(detail)insets(m)
 }

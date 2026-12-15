@@ -397,9 +397,28 @@ for u,v,x,z in [(18.9,5.76,53.1,5.25),(18.9,4.2,90,-17.1),
         bands.append(LineString([bridgePoint(u,v+d),bridgePoint(x,z+d)]).buffer(.27,cap_style='flat'))
 ribbon=unary_union(bands).intersection(forecourt.buffer(-.4))
 emit('zigzag','paving',ribbon)
-emit('knowledge','plaza',forecourt)
+# The library apron used to sit 9 mm over a complete plaza. On distant
+# views, the depth bias on the base paving hid parts of its pale arc.
+# Partition the base and share these exact centimetre-grid cuts with both
+# LODs and the small map. Leave the planting and routing masks unchanged.
+door_angle=math.atan2(60.63,62.72)
+def library_xy(u,v):
+    c,s=math.cos(door_angle),math.sin(door_angle)
+    return (-107.5+u*c+v*s,88.225+v*c-u*s)
+us=[43.555*(i/32-1) for i in range(65)]
+apron=sh.set_precision(Polygon([library_xy(us[0],3.65)]+
+    [library_xy(u,24.4-.00864*(u+4.2)**2) for u in us]+[library_xy(us[-1],3.65)]),.01)
+assert len(apron.exterior.coords)==68 and apron.difference(plaza).area<.01
+assert apron.disjoint(ribbon)
+emit('knowledge','plaza',forecourt.difference(apron))
+# Node the long straight back edge where the two plaza polygons meet.
+# The very same rounded vertex must belong to all three polygons.
+apron_parts=[sh.set_precision(g,.01) for g in (
+    sh.set_precision(apron,0).intersection(forecourt),
+    sh.set_precision(apron,0).difference(forecourt))]
+emit('library-apron','plaza',sh.union_all(apron_parts))
 assert all(g.disjoint(well) for g in (water,asphalt,path,paved,fields))
-emit('square','plaza',plaza.difference(forecourt).difference(well))
+emit('square','plaza',plaza.difference(forecourt).difference(well).difference(apron))
 emit('grass-circle','grass',geoms['w920925179'])
 from markings import strokes
 paint=strokes(ways,asphalt,deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
