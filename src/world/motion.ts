@@ -5,6 +5,7 @@ import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
+import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays } from './libraryLight'
 import * as T from 'three'
 import type { Materials } from './materials'
@@ -19,6 +20,9 @@ varying vec3 tint;
 varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
+#ifdef LIBRARY_STONE
+  varying vec2 courses;
+#endif
 uniform vec3 sunDirection;
 #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS)
   varying vec3 paneNormal;
@@ -48,6 +52,9 @@ void main(){
   facing=dot(normalWorld,sunDirection);
   #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS)
     paneNormal=normalWorld;
+  #endif
+  #ifdef LIBRARY_STONE
+    courses=uv;
   #endif
   coord=world.xz/vec2(3072.,-2048.)+.5;
   vec4 mvPosition=viewMatrix*world;
@@ -182,6 +189,7 @@ export class Motion {
       const local=original.userData.physicalArea
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
       const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
+      const granite=local==='entrance'&&name==='stone'
       const reading=local==='reading-room'
       const tower=local==='office-glass'
       const teaching=local==='teaching-glass'
@@ -191,7 +199,7 @@ export class Motion {
         uniform sampler2D skyNoise;
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
-      `+(arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryBays):''
+      `+(arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='arena-shell'?arenaFrame+arenaMetal+fragment.replace('// LANDMARK_SPILL',
@@ -205,6 +213,8 @@ export class Motion {
         local==='yiming'?'uniform vec3 sunDirection;\n'+yimingLight+fragment.replace('// LANDMARK_SPILL',
         'rgb=yimingFinish(rgb,surfacePos,sunDirection,night,clouds,twilight);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
+        granite?spill+libraryCourseLines+fragment.replace('// LANDMARK_SPILL',
+          'rgb=entryStone(rgb,surfacePos,twilight);if(night>.001)rgb+=night*(.063+tint)*doorSpill(surfacePos);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       // A separate value below 2.5 marks non-emissive spandrels.
@@ -213,7 +223,7 @@ export class Motion {
       const entry=(name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,

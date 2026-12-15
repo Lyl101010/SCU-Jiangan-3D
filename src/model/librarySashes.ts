@@ -23,6 +23,12 @@ const right:Record<number,number[]>={
   12:[0,11,15],14:[0,0,8],16:[0,7,13],18:[0,10,15],20:[0,14,17]
 }
 
+// A bit marks each open panel. These six small integers also drive
+// the low-resolution software pass without a second list of openings.
+export const sashMasks=[left,right].map(columns=>[0,1,2].map(row=>
+  Object.entries(columns).reduce((bits,[col,angles])=>
+    angles[row]?bits|(1<<(Number(col)-1)):bits,0)))
+
 type SurfacePoint=(t:number,y:number,depth:number)=>Vec
 
 /** A top-hung light with a real projected lower edge, frame, underside

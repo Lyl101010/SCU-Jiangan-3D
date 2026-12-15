@@ -131,8 +131,15 @@ export function checkLibrary(b:Building){
     const runs=[new Map<number,Vec>(),new Map<number,Vec>()]
     const open=[0,0,0]
     const panel=batch.quad.bind(batch)
-    batch.quad=(a,b,c,d,color,surface)=>{
-      panel(a,b,c,d,color,surface)
+    const courses=[0,0,0,0,0,0,0,0]
+    batch.quad=(a,b,c,d,color,surface,uv)=>{
+      panel(a,b,c,d,color,surface,uv)
+      if(uv){
+        assert.equal(surface,'stone')
+        assert.ok(Math.abs(uv[2]-uv[0]-V(a).distanceTo(V(b)))<.001)
+        assert.ok(uv[1]===0&&[1,4,6,7].includes(-uv[3]))
+        courses[-uv[3]]++
+      }
       if(surface!=='glass'&&surface!=='lit')return
       if(a[1]<frontBars.level&&d[1]>frontBars.level&&d[1]-a[1]>3){
         for(const xyz of [a,b]){
@@ -159,6 +166,7 @@ export function checkLibrary(b:Building){
       }
     }
     library(batch,b,detail)
+    assert.deepEqual(courses,detail?Array(8).fill(0):[0,1,0,0,13,0,11,9])
     if(detail){
       const dx:number[]=[]
       for(const [i,bars] of [frontBars.left,frontBars.right].entries()){

@@ -86,9 +86,9 @@ export class Batch implements Model {
   prism(plan:Polygon,base:number,height:number,color:number,surface:Surface='stone'){
     this.bucket(surface).solid(plan,base,base+height,color)
   }
-  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone'){
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone',uv?:[number,number,number,number]){
     const g=this.bucket(surface)
-    g.quad(a,b,c,d,color,.95)
+    g.quad(a,b,c,d,color,.95,uv)
     if(surface==='facingPanel'){
       // Use a common wall axis for all the strips framing recessed
       // windows, including the slanted first and last panels.

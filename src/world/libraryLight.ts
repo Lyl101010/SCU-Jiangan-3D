@@ -247,7 +247,11 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
     daylight=mix(daylight,slate,.13+.12*open+.71*highEye);
     gold=mix(gold,rgb*.72+vec3(.02,.033,.064),.8);
   }
-  return mix(daylight,gold,nightMix);
+  vec3 finished=mix(daylight,gold,nightMix);
+  #ifdef READING_ROOM
+    finished=wingBars(finished,u*bays,level,side,central,nightMix,r);
+  #endif
+  return finished;
 }
 `
 

@@ -324,8 +324,11 @@ export function library(m: Model, b: Building, detail: boolean) {
       const a=typeof top==='number' ? top:top[i-1], b=typeof top==='number' ? top:top[i]
       const pos=(t:number,h:number,d:number) =>
         p(x+(u-x)*t+d*lift[0],h,z+(v-z)*t+d*lift[1])
+      // On the coarse stone a negative V measures courses above the
+      // sill. U continues in metres around each turn in the same run.
       m.quad(pos(0,y,0),pos(1,y,0),pos(1,b,0),pos(0,a,0),
-        detail ? 0x695f55:hue,detail ? 'plaster':'stone')
+        detail ? 0x695f55:hue,detail ? 'plaster':'stone',
+        detail?undefined:[distance,0,distance+span,-rows])
       if (!detail) continue
       for (let j=0;j<rows;j++) {
         const pitch=j===soldier ? 1.02:2.08, shift=(j%2)*pitch*.5

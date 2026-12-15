@@ -7,7 +7,8 @@ import {writeFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 if(process.env.CAMPUS_URL)throw Error('Run the developer build offline')
 const [name='cost',locations='home,walk,westTenInside',repeats='5']=process.argv.slice(2)
-const {browser,page,errors}=await open({width:1280,height:800})
+const width=Number(process.argv[5]||1280),height=Number(process.argv[6]||800)
+const {browser,page,errors}=await open({width,height})
 const records={}
 try{
   for(const spot of locations.split(',')){
