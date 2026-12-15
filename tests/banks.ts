@@ -12,6 +12,7 @@ import {inStair} from '../src/model/libraryTerrace'
 import {bankPlants} from '../src/model/bankPlants'
 import {reflectionTrees,radii,axisHeight,centre} from '../src/world/libraryLandscape'
 import {terraceFrame} from '../src/model/libraryTerrace'
+import {hedgeDistance,terraceLeaves} from '../src/world/terraceLeaves'
 import {BankLeaves} from '../src/world/bankLeaves'
 import {bankMesh} from '../src/model/bankSurface'
 import type {Materials} from '../src/world/materials'
@@ -221,6 +222,17 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   grass.update(bank,true)
   assert.equal(hedges(),undefined)
   const projection=1/Math.tan(views.libraryNorth.fov!*Math.PI/360)
+  const hedgeRange=hedgeDistance(bank.x,bank.z,projection)
+  assert.ok(hedgeRange>32&&hedgeRange<46&&hedgeDistance(bank.x,bank.z,1.84)>102)
+  const atlas=new T.Texture()
+  const hedge=terraceLeaves(atlas,{env:{},quayLight:''} as unknown as Materials)
+  hedge.geometry.computeBoundingBox()
+  const bounds=hedge.geometry.boundingBox!
+  assert.ok(bounds.max.z>60&&bounds.min.z<17&&bounds.min.x< -220)
+  assert.ok(hedge.material.vertexShader.includes('projectionMatrix[1][1]'))
+  hedge.material.dispose()
+  hedge.geometry.dispose()
+  atlas.dispose()
   grass.update(bank,true,projection)
   assert.ok(hedges())
   grass.update(bank,true)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
-import { terraceLeaves } from './terraceLeaves'
+import { hedgeDistance,terraceLeaves } from './terraceLeaves'
 import { swimLeaves } from './swimLeaves'
 import { quayLeaves } from './quayLeaves'
 import {BridgeShrubs} from './bridgeLeaves'
@@ -256,6 +256,13 @@ export class Grove {
       window.dispatchEvent(new Event('tileerror'))
     }
   }
+  private releaseHedge(){
+    if(!this.hedge)return
+    this.hedge.removeFromParent()
+    this.hedge.geometry.dispose()
+    this.hedge.material.dispose()
+    this.hedge=undefined
+  }
   /** The card shader and CPU use a common clipping sphere. It is moved
    * only after walking 1.6 m, and never during a mirrored pass. */
   tick(cam:T.PerspectiveCamera,level:Quality,fast:boolean,changed:()=>void){
@@ -263,6 +270,7 @@ export class Grove {
     const radius=level==='low'?19:level==='medium'?35:56
     if(fast||y>radius+14){
       if(!fast){
+        this.releaseHedge()
         this.banks?.update(cam.position,false)
         this.beds?.update(cam.position,false)
       }
@@ -280,16 +288,11 @@ export class Grove {
     this.beds?.update(cam.position,true)
     if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
     if(this.leafAtlas){
-      const shore=Math.hypot(x+211,Math.max(11-z,0,z-55))
+      const shore=hedgeDistance(x,z,lens)
       if(shore<72&&!this.hedge){
         this.hedge=terraceLeaves(this.leafAtlas,this.mat)
         this.root.add(this.hedge)
-      }else if(shore>102&&this.hedge){
-        this.hedge.removeFromParent()
-        this.hedge.geometry.dispose()
-        this.hedge.material.dispose()
-        this.hedge=undefined
-      }
+      }else if(shore>102)this.releaseHedge()
       const distance=Math.hypot(x-485,z+177)
       if(distance<103&&!this.topiary){
         this.topiary=swimLeaves(this.leafAtlas,this.mat)

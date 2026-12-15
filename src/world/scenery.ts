@@ -50,7 +50,8 @@ import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
 import { serviceBlock } from '../model/services'
 import { knowledgePlaza } from '../model/plaza'
-import { shoreline } from '../model/shore'
+import { shoreHeight,shoreSlopes,shoreline } from '../model/shore'
+import { hedgeLamp } from '../model/libraryHedges'
 import { Grove } from './grove'
 import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
@@ -148,7 +149,9 @@ export class Scenery {
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)
     stage.add(this.grove.root)
-    this.lights=new Streetlights(this.env,quayside)
+    // Bake the terrain height index before resolving the lamp on the slope.
+    shoreSlopes(this.data)
+    this.lights=new Streetlights(this.env,[...quayside,hedgeLamp(shoreHeight)])
     stage.add(this.lights.crossing)
     this.details=new Planting(m,canopy,crowns,this.grove.region,this.lights)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)

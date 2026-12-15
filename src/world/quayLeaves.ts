@@ -44,7 +44,7 @@ export function quayLeaves(data:Campus,atlas:T.Texture,m:Materials){
 
 export function hedgeMesh(
   {position,uv,color,indices}:{position:number[],uv:number[],color:number[],indices:number[]},
-  atlas:T.Texture,m:Materials,name:string
+  atlas:T.Texture,m:Materials,name:string,projection?:number
 ) {
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(position,3))
@@ -62,7 +62,7 @@ export function hedgeMesh(
       void main(){
         vec3 p=position;
         tex=uv;
-        float d=distance(p,cameraPosition);
+        float d=distance(p,cameraPosition)${projection?'*min(1.,'+projection+'/projectionMatrix[1][1])':''};
         amount=1.-smoothstep(23.,66.,d);
         p.x+=sin(clock*1.46+p.x*.77-p.z*.3)*(.011+.035*rain)*(tex.y-.5);
         float shade=texture2D(shadeMap,p.xz/vec2(3072.,-2048.)+.5).g;

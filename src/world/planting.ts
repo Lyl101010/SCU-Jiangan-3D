@@ -131,6 +131,11 @@ void main(){
    float base=(imageUv.y*2.-1.)*(-raised.x);
    float white=top>.5?0.:1.-smoothstep(${limeHeight}-.06,${limeHeight},base);
    if(!special)c.rgb*=vec3(.30,.43,.56);
+   else{
+     // A wide crown has cooler shadows and small, sparse sunlit tips.
+     float tips=smoothstep(.068,.36,c.g);
+     c.rgb=c.rgb*mix(vec3(.88,.94,1.24),vec3(.52,.63,.86),tips)+vec3(.001,.003,.006);
+   }
    float foot=.61+.39*smoothstep(0.,.57,base);
    c.rgb=mix(c.rgb,vec3(.54,.55,.53)*foot,white);
  }

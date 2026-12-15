@@ -15,6 +15,10 @@ vec3 terraceFinish(vec3 rgb,vec3 p,vec2 shade,float nightMix,float cover,float d
   float noon=(1.-nightMix)*(1.-.8*cover)*(1.-dusk);
   vec3 light=mix(vec3(1.),mix(cool,gold,sun),noon);
   light*=.63+.37*shade.r;
+  // Warm light from the open lake reaches the exposed risers. The
+  // upper steps are screened by the hedge and retaining wall.
+  float edge=1.-smoothstep(-.18,.58,p.y);
+  light+=vec3(.38,.396,.414)*noon*edge*(.37+.91*sun);
   vec2 lamp=p.xz-vec2(-201.2,13.76);
   float reach=1.-smoothstep(3.2,6.7,p.y);
   light+=nightMix*vec3(5.46,3.18,1.36)*reach/(1.+.232*dot(lamp,lamp));

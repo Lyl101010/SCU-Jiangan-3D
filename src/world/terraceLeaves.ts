@@ -7,6 +7,13 @@ import {hedge,terraceFrame,terraceYaw} from '../model/libraryTerrace'
 import type {Materials} from './materials'
 import {hedgeMesh} from './quayLeaves'
 
+// Only the library hedge has a sight line from the opposite bank.
+// A telephoto view resolves leaves at the same angular size as a walk.
+export const hedgeProjection=1.39
+export function hedgeDistance(x:number,z:number,lens:number){
+  return Math.hypot(x+211,Math.max(11-z,0,z-55))*Math.min(1,hedgeProjection/lens)
+}
+
 /** Short branches, some angled downward after trimming. Use both faces,
  * ends and the upper surface so the hedge holds up from the steps and
  * also when walking behind it. The broadleaf image is already loaded. */
@@ -94,5 +101,5 @@ export function terraceLeaves(atlas:T.Texture,m:Materials){
       branch(x+(random()-.5)*(width-.15),lip+.065+(top-lip-.119)*random(),z,random()-.5,.13,.47)
     }
   }
-  return hedgeMesh({position,uv,color,indices},atlas,m,'图书馆 · 亲水台阶矮篱')
+  return hedgeMesh({position,uv,color,indices},atlas,m,'图书馆 · 亲水台阶矮篱',hedgeProjection)
 }

@@ -1,27 +1,20 @@
 import type {Point,Polygon,Vec} from '../core/types'
 import type {Model} from './api'
+import edge from '../../data/library-grove-edges.json'
 import {seeded} from '../core/geometry'
 
 // World metres. Silhouettes at the foot of the three spreading trees in
 // SCU 40394. Depth, the partly hidden fourth crown and the back face of
 // the low edging are estimates. Leave the road and bench to the east.
-export const lowCrowns=[
-  [-220,40.28,1.208,1.576],
-  [-221.14,54.48,.929,1.064],
-  [-220.2,55.62,.767,.869],
-  [-215.3,60.6,.838,1.136],
-] as const
-export const lakeBeds=[
-  {x:-209.15,from:33.1,to:39.7,width:1.21,lip:1.18,top:1.736},
-  {x:-210.1,from:47.55,to:57.8,width:1.46,lip:1.37,top:2.028},
-] as const
-export const post:Point=[-212.43,49.67]
+export const {shrubs:lowCrowns,beds:lakeBeds}=edge
+export const post=edge.lamp as Point
 type Sample=(x:number,z:number)=>number|undefined
 export function rootY(sample:Sample,x:number,z:number){
   const h=sample(x,z)
   if(h===undefined)throw Error('Lake shrub outside slope')
   return h
 }
+export const hedgeLamp=(sample:Sample):Vec=>[post[0],rootY(sample,...post)+5.07,post[1]]
 const circle=(x:number,z:number,r:number,n:number):Point[]=>
   Array.from({length:n},(_,j)=>[x+r*Math.cos(j*Math.PI*2/n),z+r*Math.sin(j*Math.PI*2/n)])
 export function hedgeWalk(block:(o:Polygon)=>void){
@@ -76,6 +69,6 @@ export function lakeHedges(m:Model,detail:boolean,sample:Sample){
   const [x,z]=post,y=rootY(sample,x,z)
   m.cylinder([x,y+2.44,z],.075,4.98,0x706c58,'metal',.052,detail?9:6)
   m.cylinder([x,y+.168,z],.135,.389,0x504d3e,'metal',.119,7)
-  m.cylinder([x,y+5.07,z],.124,.28,0xf0e3c1,'opal',.171,8)
+  m.cylinder(hedgeLamp(sample),.124,.28,0xf0e3c1,'opal',.171,8)
   m.cylinder([x,y+5.24,z],.201,.077,0x504e43,'metal',.083,8)
 }

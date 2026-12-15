@@ -465,6 +465,29 @@ for b in buildings:
             s.polygon(pixels(edge)+pixels(edge[::-1],-1.03*h,-.21*h),fill=50)
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
+
+# Follow the two clipped rows, their rounded front shrubs and one lamp.
+# Use darker compositing where leaves overlap the shadows of larger trees.
+local_sun=Image.new('L',(W,H),255)
+bed_sun=ImageDraw.Draw(local_sun)
+for x,z,r,h in edge_trees['shrubs']:
+    shade_tree(a,x,z,r*1.22,r*1.22,54)
+    shade_tree(bed_sun,x-h*.71,z-h*.145,r+.41*h,r,38)
+for bed in edge_trees['beds']:
+    x,w=bed['x'],bed['width']*.5
+    near,far=bed['from'],bed['to']
+    h=bed['top']-.53
+    a.line(pixels([(x,near),(x,far)]),fill=57,width=3)
+    silhouette=[(x-w-1.03*h,near-.21*h),(x+w-1.03*h,near-.21*h),
+                (x+w,near),(x+w,far),(x-w,far),(x-w-1.03*h,far-.21*h)]
+    bed_sun.polygon(pixels(silhouette),fill=47)
+x,z=edge_trees['lamp']
+shade_tree(n,x,z,6,6,255)
+shade_tree(a,x,z,.56,.56,64)
+bed_sun.line(pixels([(x,z),(x-5.2,z-1.06)]),fill=136)
+sun=ImageChops.darker(sun,local_sun)
+s=ImageDraw.Draw(sun)
+del bed_sun,local_sun
 for x,z in garden_row('lamps'):
     shade_tree(n,x,z,3.51,3.51,246)
     shade_tree(a,x,z,.53,.53,99)
