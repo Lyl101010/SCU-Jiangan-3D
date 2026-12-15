@@ -1,13 +1,15 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import type {Building, Campus, Vec} from '../src/core/types'
+import westGarden from '../data/library-arc.json'
+import type {Ground} from '../src/navigation/ground'
 import westStudy from '../data/library-west-study.json'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
-import {signedArea} from '../src/core/geometry'
+import {signedArea,inside} from '../src/core/geometry'
 import {knowledgePlaza} from '../src/model/plaza'
 import {Batch,release} from '../src/model/batch'
-import {library,librarySteps} from '../src/model/library'
+import {library,librarySteps,libraryLights} from '../src/model/library'
 import type {Materials} from '../src/world/materials'
 
 // Reference marks read by eye on SCU's 1024 × 682 exterior photograph.
@@ -75,6 +77,47 @@ function westPhotos(scene:T.Group){
     assert.equal(dist.length,i?13:21)
     assert.ok(mean<(i?3:4.8)&&max<(i?6.5:15))
   }
+}
+
+export function checkLibraryGarden(data:Campus,ground:Ground){
+  const surf=data.areas.filter(a=>a.layer==='path'&&a.id.startsWith('library-'))
+  const area=surf.reduce((t,a)=>t+Math.abs(signedArea(a.plan[0]))-
+    a.plan.slice(1).reduce((s,r)=>s+Math.abs(signedArea(r)),0),0)
+  assert.ok(surf.length===17&&Math.abs(area-498.8)<.15)
+  const mapped=data.ways.find(w=>w.id==='w604437740')!.path
+  let tested=0
+  function walk(line:number[][],local:boolean){
+    for(let i=1;i<line.length;i++){
+      const [a,b]=line[i-1],[c,d]=line[i]
+      const n=Math.ceil(Math.hypot(a-c,b-d)/.16)
+      for(let j=0;j<n;j++){
+        const u=a+(c-a)*j/n,v=b+(d-b)*j/n
+        const [x,z]=local?front.q(u,v):[u,v]
+        const y=ground.at(x,z)
+        assert.ok(y!==null&&y>=.06&&y<=.1,'west library paving '+[x,z,y])
+        tested++
+      }
+    }
+  }
+  walk(mapped.slice(11,24),false)
+  for(const line of westGarden.spokes)walk(line,true)
+  // Follow the shallow curve through the measured points. As in the
+  // generator, round the corners; a polygonal chord can leave the paving.
+  let line=westGarden.inner
+  for(let i=0;i<3;i++)line=[line[0],...line.slice(1).flatMap(([c,d],j)=>{
+    const [a,b]=line[j]
+    return [.25,.75].map(t=>[a+t*(c-a),b+t*(d-b)])
+  }),line.at(-1)!]
+  walk(line,true)
+  const lamps=libraryLights()
+  assert.equal(lamps.length,6)
+  for(const [x,h,z] of lamps){
+    assert.ok(surf.some(a=>inside([x,z],a.plan)))
+    assert.ok(h===.98&&ground.at(x,z)===null)
+    const [u,v]=front.local([x,z])
+    for(const d of [-.74,.74])assert.notEqual(ground.at(...front.q(u+d,v)),null)
+  }
+  console.log('Library garden',tested,'walk,',lamps.length,'posts',area.toFixed(2),'m²')
 }
 
 export function checkLibrary(b:Building){

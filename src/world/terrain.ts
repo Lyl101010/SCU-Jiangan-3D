@@ -78,7 +78,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const g=mats.get(a.layer)!
     const tints:Record<string,number>={
       w599562720:0xd3c7b6,w599562722:0x4a8a73,w599640324:0x648d83,w599640325:0xb65b47,
-      w599640330:0x64968b,w604464166:0xa75e4c,zigzag:0xadaaa4,'grass-circle':0x88a451}
+      w599640330:0x64968b,w604464166:0xa75e4c,zigzag:0xadaaa4,'grass-circle':0x88a451,
+      'library-band':0xae654b,'library-link':0xbdbdc1,'library-trim':0x907970}
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
     g.face(a.plan,y,tint)
     if(a.layer==='bridge'){

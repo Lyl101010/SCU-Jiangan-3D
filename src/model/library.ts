@@ -1,5 +1,5 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
-import {westElevation,westLibraryBarriers} from './libraryWest'
+import {gardenBeacons,westElevation,westLibraryBarriers} from './libraryWest'
 import { frame, type Model, type Surface } from './api'
 
 const sill=1.5, halfWidth=43.575, stairRun=3.6
@@ -14,11 +14,12 @@ function entranceFrame(left: Point, right: Point) {
 let entrance=entranceFrame([-138.86,118.54],[-76.14,57.91])
 const planter: Ring=[[-42.6,6.09],[-26.4,6.09],[-26.4,9.01],[-42.6,9.01]]
 
-/** The planter stands in front of the steps, clear of the principal approach. */
+export const libraryLights=()=>gardenBeacons(entrance)
 export function librarySide():Polygon[]{
   return westLibraryBarriers(entrance)
 }
 
+/** The planter stands in front of the steps, clear of the principal approach. */
 export function libraryBed(): Polygon {
   return [planter.map(([u,v])=>entrance.q(u,v))]
 }

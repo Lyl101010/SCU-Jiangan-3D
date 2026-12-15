@@ -1,3 +1,4 @@
+import garden from '../../data/library-arc.json'
 import type {Polygon,Ring,Vec} from '../core/types'
 import type {frame,Model,Surface} from './api'
 
@@ -10,8 +11,11 @@ const first=-34.105,last=-24.218,foot=4.69
 const tower:Ring=[[-38.39,-66.42],[-38.39,-63.30],[-30.61,-59.06],[-30.61,-67.52]]
 const plinth:Ring=[[x,far],[x,near],[wall,near+.93],[wall,far-.94]]
 const wrap=({q}:Frame,face:Ring):Polygon=>[face.map(([u,v])=>q(u,v))]
+export const gardenBeacons=({p}:Frame)=>garden.lamps.map(([u,v])=>p(u,.98,v))
 export function westLibraryBarriers(axes:Frame){
-  return [wrap(axes,tower),wrap(axes,plinth)]
+  const posts=garden.lamps.map(([u,v])=>wrap(axes,[[u-.157,v-.157],[u+.157,v-.157],
+    [u+.157,v+.157],[u-.157,v+.157]]))
+  return [wrap(axes,tower),wrap(axes,plinth),...posts]
 }
 
 export function westElevation(m:Model,axes:Frame,detail:boolean){
@@ -24,6 +28,19 @@ export function westElevation(m:Model,axes:Frame,detail:boolean){
   const panel=(u:number,a:number,b:number,y:number,h:number,color:number,s:Surface)=>
     m.quad(p(u,y,a),p(u,y,b),p(u,h,b),p(u,h,a),color,s)
   const bead=(a:Vec,b:Vec,w=.061,h=.061,color=trim)=>m.beam(a,b,w,h,color,'metal')
+
+  for(const [u,v] of garden.lamps){
+    if(!detail){
+      box(u,.495,v,.245,.868,.245,0x45453f,'metal')
+      box(u,.98,v,.29,.198,.29,0xffefc9,'opal')
+      continue
+    }
+    m.cylinder(p(u,.126,v),.171,.118,0x625c50,'stone',.143,8)
+    m.cylinder(p(u,.535,v),.125,.721,0x4b4941,'metal',.104,8)
+    m.cylinder(p(u,.98,v),.144,.176,0xffebbb,'opal',.144,10)
+    for(const y of [.887,1.071])m.cylinder(p(u,y,v),.157,.039,0x4a463a,'metal',.157,10)
+    m.cylinder(p(u,1.11,v),.157,.048,0x555343,'metal',.076,10)
+  }
 
   // Stone fin at the high end of the descending window and its narrow slit.
   slab(tower,0,27,stone)

@@ -92,7 +92,9 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   assert.ok(wet===356&&cap===356&&steep>3200&&walk>4700&&cut>2800)
   // Nine of the twelve island-side trees stand on a bank triangle.
   // Two of the nine are on its lower (negative) side.
-  assert.ok(max<.001&&landed===215&&belowGrade===70)
+  // Three of the seven moved trees are on the high side of the graded
+  // bank. The raised lawn and the flat verge are counted separately.
+  assert.ok(max<.001&&landed===218&&belowGrade===70)
   for(const detail of [false,true]){
     const model=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     const beam=model.beam.bind(model)

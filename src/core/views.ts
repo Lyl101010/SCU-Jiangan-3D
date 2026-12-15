@@ -155,6 +155,8 @@ export const views:Record<string,View>={
   libraryMirror:{eye:[-273.33,1.96,161.273],aim:[-193.452,3.518,101.111],fov:40.871},
   // Move the inspection eye along the same ray beyond the present-day lamp.
   libraryAerial:{eye:[-181.376,98.87,197.516],aim:[-128.151,43.305,133.644],fov:88.2676},
+  libraryGarden:{eye:[-185.709,1.78,94.828],aim:[-163.491,7.15,87.856],fov:64},
+  libraryPath:{eye:[-199.307,1.78,75.984],aim:[-185.378,1.46,89.098],fov:62},
   libraryRim:{eye:[-204.95,2.034,190.215],aim:[-172.948,-1.304,106.739],fov:37.35},
   libraryWest:{eye:[-180.645,1.8,106.08],aim:[-161.208,11.04,85.901],fov:63},
   librarySlit:{eye:[-171.14,1.74,86.85],aim:[-179.164,6.83,68.765],fov:63},

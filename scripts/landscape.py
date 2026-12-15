@@ -9,9 +9,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 from west_gardens import garden_planting
+from geo.library_walk import path as garden_row, point as library_point
 from geo.streets import MARKET, surface_spec
 from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,stream,planting_ways,bridgeRect,
-                     buildings,asphalt,plaza,office_front,base_walks,court_walks,paved,deck,disk,rect)
+                     buildings,asphalt,plaza,office_front,library_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
 vegetation=np.asarray(Image.open(ROOT/'data/geo/vegetation/weights.png'),dtype=float)/255
@@ -207,6 +208,30 @@ for p in canopy:
 for x,z,h,k in [(-182.5,108.4,9.1,0),(-177.4,119.3,6.2,5),(-148.4,129.2,13.5,2)]:
     place(x,z,h,k,3.1)
 assert not any(check(meadow,*p[:2]) for p in canopy)
+# SCU's oblique panorama resolves the previously hidden foreground
+# beside the terrace. Keep the meadow open except for this small group.
+# Relocate the six synthetic spires in front of the sloping window and
+# the one tree on the north link after the campus-wide pass.
+replace={(-182.2,79.4),(-178.4,82.3),(-175.6,86.2),(-172.6,90.6),
+         (-169.3,94.1),(-166.5,98.3),(-194.4,55.4)}
+count=len(canopy)
+canopy[:]=[p for p in canopy if tuple(p[:2]) not in replace]
+assert len(canopy)==count-len(replace)
+lake_screen={(-217.7,116.7):(6.2,0),(-223.,112.7):(6.7,3),
+             (-225.5,108.2):(5.9,3),(-195.4,75.5):(4.35,4)}
+for p in canopy:
+    change=lake_screen.get(tuple(p[:2]))
+    if change:p[2:]=change
+for u,v,h,k in [(-60,-13.72,8.1,2),(-60.73,-10.81,9.3,2),(-58.73,-3.83,8.,2),
+                (-67.87,-55.94,6.8,0),(-66.41,-67.71,6.1,5),
+                (-63.72,-77.09,7.42,0),(-52.42,-91.37,7.55,4)]:
+    x,z=library_point(u,v)
+    assert Point(x,z).distance(library_garden)>2.6
+    assert Point(x,z).distance(paths)>2.6 and Point(x,z).distance(water)>2.6
+    place(x,z,h,k,2.85,True)
+assert len(canopy)==count
+assert all(Point(x,z).distance(library_garden)>.85 for x,z,_,_ in canopy
+           if -240<x<-135 and 0<z<150)
 # The automatic exclusion around the long bridge covers most of the
 # narrow island shoulders. Place the tree row from the two bridge photos on
 # mapped dry ground only, outside the clear width of both promenades.
@@ -242,6 +267,18 @@ for tx,tz,_,_ in canopy:
     for j in range(shrub.randint(2,6)):
         a=x+shrub.uniform(-2.7,2.7);b=z+shrub.uniform(-1.7,1.7)
         if check(lawn,a,b):hedges.append([round(a,1),round(b,1),round(shrub.uniform(.6,1.65),1),shrub.choice([0,0,1,2])])
+# Low shrubs at the sill leave the building curb and both arcs clear.
+library_rng=random.Random(170337484)
+library_start=len(hedges)
+for i in range(18):
+    for j in range(4):
+        x,z=library_point(-41.38-1.12*j+library_rng.uniform(-.32,.32),
+                          -56.41+1.025*i+library_rng.uniform(-.32,.32))
+        h=round(library_rng.uniform(.64,1.21),1)
+        plant=Point(round(x,1),round(z,1))
+        if min(plant.distance(library_garden),plant.distance(paved))<.32+.67*h:continue
+        hedges.append([plant.x,plant.y,h,library_rng.randrange(2)])
+print('Library low shrubs',len(hedges)-library_start)
 # Patchy, low planting on the island. The sign changes between the
 # library and Qiming sides. Crown radii leave the pedestrian lanes free.
 island_rng=random.Random(357051700)
@@ -329,6 +366,9 @@ for b in buildings:
             s.polygon(pixels(edge)+pixels(edge[::-1],-1.03*h,-.21*h),fill=50)
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
+for x,z in garden_row('lamps'):
+    shade_tree(n,x,z,3.51,3.51,246)
+    shade_tree(a,x,z,.53,.53,99)
 # Match the actual fixture spacing and height in src/model/axial.ts.
 for i in range(29):
     for side in [-12.25,12.25]:

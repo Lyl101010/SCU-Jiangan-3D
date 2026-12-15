@@ -14,7 +14,7 @@ import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
 import {checkMingyuan,checkYiming} from './mingyuan'
-import {checkLibrary,checkApron} from './library'
+import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
 import {checkBridge} from './bridge'
@@ -284,6 +284,7 @@ for(const u of [-316,-184,-91,-55,-11]){
 }
 for(let v=-8.5;v>=-19;v-=.1)sample(l(-288.9,v),true,'north lakeside exit')
 checkGarden(ground)
+checkLibraryGarden(data,ground)
 sample([-261,84],false,'lake')
 sample([-178.43,323.11],true,'A to B corridor')
 sample([112.02,331.64],true,'office corridor')
