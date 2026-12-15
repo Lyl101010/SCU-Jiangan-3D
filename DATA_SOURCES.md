@@ -165,3 +165,8 @@
 
 - [校史中的江安综合楼](https://www.scu.edu.cn/info/1892/35112.htm) · [校内办公目录](https://www.scu.edu.cn/info/1852/33293.htm) · [B 座 308](https://www.scu.edu.cn/info/1202/2858.htm) · [综合楼 C-407](https://www.scu.edu.cn/info/1182/2128.htm)。只使用建筑名称、座号、楼层线索，未保存个人信息。
 - [横带复查](docs/COLLEGES.md)沿用明远楼全景，按 [OSM 604461377](https://www.openstreetmap.org/way/604461377) 边线和已有相机估计间距。五层完整立面与底部矮带按外观推断，不能确认整组建筑的房间或实际标高。
+
+### 启明楼与悬挑报告厅三向复核
+
+- [教学楼 34851](https://www.scu.edu.cn/info/1876/34851.htm)和[宣传部 1704](https://xcb.scu.edu.cn/info/1029/1704.htm)图片相同。结合[报告厅 34850](https://www.scu.edu.cn/info/1876/34850.htm)、[桥面近景 35749](https://www.scu.edu.cn/info/1935/35749.htm)手工标注三个方向。另以[静水侧面 35708](https://www.scu.edu.cn/info/1935/35708.htm)核对窄窗、[江安镜语 40421](https://www.scu.edu.cn/info/2077/40421.htm)核对上部竖框间距和下部红色窗带。
+- [拟合条件与局限](docs/TEACHING.md)。只保存手工读数和数学方法。位置基于 [OSM 604436540](https://www.openstreetmap.org/way/604436540) 与[明远湖](https://www.openstreetmap.org/relation/9454822)。层号参考 [A601 教室](https://www.scu.edu.cn/info/1207/11386.htm)。未取得实测柱距和结构图。

@@ -1,0 +1,37 @@
+{
+  "qiming": {
+    "source": "https://www.scu.edu.cn/info/1876/34851.htm",
+    "viewport": [1024,682],
+    "marks": {
+      "corner":[420,193], "low":[414,536], "rear":[279,262], "rearDrop":[273,365],
+      "inset":[325,350], "lowInset":[318,539], "crown":[458,216], "edge":[472,210],
+      "foot":[469,486], "ledgeLeft":[579,339], "ledgeRight":[622,358],
+      "holeFoot":[580,403], "holeEnd":[622,415], "split":[670,407], "tiles":[682,438],
+      "redEnd":[757,456], "tail":[765,397], "last":[767,443], "endFoot":[768,522],
+      "hall":[901,451], "bottom":[898,492], "upstream":[765,455], "downstream":[765,503],
+      "far":[905,456], "farBase":[903,489]
+    }
+  },
+  "hall": {
+    "source": "https://www.scu.edu.cn/info/1876/34850.htm",
+    "viewport": [1024,682],
+    "marks": {
+      "corner":[398,332], "low":[394,442], "edge":[403,330], "foot":[400,424],
+      "ledgeLeft":[436,355], "ledgeRight":[456,351], "holeFoot":[435,383],
+      "holeEnd":[456,381], "split":[496,360], "tiles":[508,377],
+      "tail":[705,277], "last":[706,338], "hall":[575,333], "bottom":[580,394],
+      "far":[671,323], "farBase":[679,390], "farRear":[866,331], "farFoot":[865,421],
+      "column1":[654,470], "column2":[675,471], "column3":[710,472], "column4":[733,472],
+      "cap1":[655,403], "cap2":[675,406], "cap3":[710,406], "cap4":[733,403]
+    }
+  },
+  "hallGlass": {
+    "source": "https://www.scu.edu.cn/info/1935/35749.htm",
+    "viewport": [1000,667],
+    "marks": {
+      "hall":[312,206], "bottom":[291,340], "far":[485,278], "farBase":[470,367],
+      "column1":[239,506], "column2":[186,506], "column3":[347,485], "column4":[310,488],
+      "cap1":[244,366], "cap2":[193,367], "cap3":[348,382], "cap4":[313,379]
+    }
+  }
+}
