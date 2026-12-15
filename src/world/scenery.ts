@@ -30,6 +30,7 @@ import { Lake } from './water'
 import { Fountain } from './waterside'
 import { quayLamps } from '../model/quay'
 import { Streetlights } from './lights'
+import { northOffice } from '../model/northOffice'
 import { northwestLab } from '../model/northwestLabs'
 import { eastService } from '../model/eastServices'
 import { lowRoof } from '../model/lowRoofs'
@@ -209,6 +210,7 @@ export class Scenery {
       })
     }
     const singles={
+      'north-office':[20,northOffice],
       'northwest-labs':[48,northwestLab],
       'east-services':[18,eastService],
       'low-roofs':[41,lowRoof],

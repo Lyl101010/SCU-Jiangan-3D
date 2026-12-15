@@ -1,4 +1,5 @@
 import type { Building } from '../core/types'
+import { isNorthOffice } from './northOffice'
 import { isNorthwestLab } from './northwestLabs'
 import { isEastService } from './eastServices'
 import { isLowRoof } from './lowRoofs'
@@ -25,6 +26,7 @@ import { isSouthBlock } from './south'
 export function family(b:Building){
   if(/^w59958911[4567]$/.test(b.id))return 'market'
   if(b.id==='w681334496')return 'shuiming-arc'
+  if(isNorthOffice(b))return 'north-office'
   if(isNorthwestLab(b))return 'northwest-labs'
   if(isEastService(b))return 'east-services'
   if(isLowRoof(b))return 'low-roofs'

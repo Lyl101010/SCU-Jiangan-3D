@@ -43,6 +43,7 @@ const custom={
   mechanics:['土木与基础力学','mechanics','MECHANICS','实验厅、附房层高和图示门位'],
   mail:['驿站、收发室与迎宾楼','mail','MAIL','窗格、屋面和入口朝向'],
   energy:['新能源院与北侧候选楼','energy','ENERGY','扩建楼对应关系和门前细部'],
+  'north-office':['保卫处院内两排低楼','northOffice','NORTH_OFFICE','单栋归属、门位、窗格与高度'],
   'northwest-labs':['西北附属用房与基础医学实验楼一带','northwestLabs','NORTHWEST_LABS','分栋归属、主副翼层数与窗排'],
   'east-services':['启智路南侧树丛中的两处低屋','eastServices','EAST_SERVICES','用途、屋面分段和门窗位置'],
   'low-roofs':['西北与西园低屋','lowRoofs','LOW_ROOFS','屋脊曲线、立面和开窗'],

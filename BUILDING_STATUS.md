@@ -7,8 +7,8 @@
 | 范围 | 记录 | 解释 |
 |---|---:|---|
 | 建筑面 | 146 | 同一楼群可含多个面。同一面也可能包含连体建筑。 |
-| 专项模型 | 138 | 单体或成组编写，结合实景、平面和局部估计。 |
-| 通用模型 | 8 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
+| 专项模型 | 140 | 单体或成组编写，结合实景、平面和局部估计。 |
+| 通用模型 | 6 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
 | 名称交叉核对 | 76 | 可用资料能对应名称，不能据此断言高度已实测。 |
 | 仅核至楼群 | 25 | 分栋对应关系仍有不确定性。 |
 | 位置或名称推断 | 21 | 查阅补绘与命名依据。 |
@@ -271,6 +271,13 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599534386](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534386) | 新能源与低碳技术研究院 | 交叉核对 M·O·G | -747, -402 | OSM | 5 / 21.5 | 照片推断·估高 | [专项](src/model/energy.ts) | 扩建楼对应关系和门前细部 |
 | [e-nw-c](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-c) | 未命名建筑 | 未命名 | -733, -435 | 补绘 Overture+S2+SCU | 5 / 21 | 扩建候选·轮廓与高度估算 | [专项](src/model/energy.ts) | 用途与名称、轮廓、扩建楼对应关系和门前细部 |
 
+### [保卫处院内两排低楼](docs/NORTH_OFFICE.md) · 2 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [e-security-n](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-security-n) | 保卫处 | 仅楼群 G | -946, -37 | 补绘 OSM+SCU-GIS+SCU | 2 / 8.8 | 轮廓与高度估算 | [专项](src/model/northOffice.ts) | 轮廓、单栋归属、门位、窗格与高度 |
+| [e-security-s](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-security-s) | 保卫处 | 仅楼群 G | -943, -23 | 补绘 OSM+SCU-GIS+SCU | 2 / 8.8 | 轮廓与高度估算 | [专项](src/model/northOffice.ts) | 轮廓、单栋归属、门位、窗格与高度 |
+
 ### [西北附属用房与基础医学实验楼一带](docs/NORTHWEST_LABS.md) · 4 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
@@ -361,7 +368,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599562724](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562724) | 瑞升网球训练中心 | 交叉核对 G | -708, 35 | OSM | 1 / 16.5 | 照片推断·估高 | [专项](src/model/services.ts) | 顶棚高度与出入口 |
 
-### [普通建筑](docs/CAMPUS_MAP.md) · 8 个面
+### [普通建筑](docs/CAMPUS_MAP.md) · 6 个面
 
 #### 教学科研
 
@@ -378,10 +385,3 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
 | [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |
-
-#### 行政办公
-
-| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
-|---|---|---|---|---|---|---|---|---|
-| [e-security-n](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-security-n) | 保卫处 | 仅楼群 G | -946, -37 | 补绘 OSM+SCU-GIS+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |
-| [e-security-s](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-security-s) | 保卫处 | 仅楼群 G | -943, -23 | 补绘 OSM+SCU-GIS+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |

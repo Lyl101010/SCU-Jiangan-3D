@@ -21,6 +21,7 @@ import {publicPlaces} from '../src/model/landscape'
 import {library} from '../src/model/library'
 import {qiming, mingyuan} from '../src/model/teaching'
 import {teachingWing} from '../src/model/wings'
+import {northOffice} from '../src/model/northOffice'
 import {northwestLab} from '../src/model/northwestLabs'
 import {eastService} from '../src/model/eastServices'
 import {lowRoof} from '../src/model/lowRoofs'
@@ -183,6 +184,7 @@ function visibility(rows:Landing[]){
     'east-sites':eastSite,
     'hydraulics':hydraulics,
     'west-halls':westHall,
+    'north-office':northOffice,
     'northwest-labs':northwestLab,
     'east-services':eastService,
     'low-roofs':lowRoof,

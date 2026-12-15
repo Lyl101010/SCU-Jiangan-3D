@@ -96,8 +96,8 @@ const facts:Record<string,Info>={
   'e-south-dorm-c':{body:'食堂东侧的南区学生宿舍。长条形屋面可从卫星影像中辨认，楼号未核实。',walk:[984.53,336.60],look:[989.77,343.30]},
   'e-south-dorm-d':{body:'南区运动场旁的折角高层宿舍。建筑轮廓和阳台分布为近似复原。',walk:[1046.27,291.21],look:[1052.1,298.71]},
   'e-south-canteen':{body:'江安南区食堂位于学生宿舍和教学区之间，北侧为下沉广场。外观和位置按校方资料及卫星影像估算。',rank:76,view:'southFood',walk:[936.16,255.79],look:[927.99,278.58]},
-  'e-security-n':{body:'江安校区保卫办。地块内两处低楼沿用组团名称，楼体和楼层为近似复原。',walk:[-934.5,-32.24],look:[-945.78,-37.06]},
-  'e-security-s':{body:'江安校区保卫办所在楼群。南侧用房的具体用途与楼层待核实。',walk:[-934.5,-32.24],look:[-942.74,-23.18]}
+  'e-security-n':{view:'northernRows',body:'蓝边和橙边的两排低楼围着一条小路。校方图示标注了保卫处，单栋名称、门窗与层高为近似复原。',walk:[-934.5,-32.24],look:[-945.78,-37.06]},
+  'e-security-s':{view:'northernRows',body:'江安校区保卫办所在楼群。靠宿舍的一排用橙色檐边表示，单栋用途与层数待核实。',walk:[-934.5,-32.24],look:[-942.74,-23.18]}
 }
 /** Keep shared links useful after the southern compound was rechecked. */
 export function placeId(key:string|null){
