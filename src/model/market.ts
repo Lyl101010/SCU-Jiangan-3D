@@ -219,7 +219,7 @@ function northLanding(m:Model,detail:boolean){
   }
   for(const x of [-.14,6.01,11.93]){
     const v=-10.72-.0304*x
-    box(x,1.79,v+.12,5.65,3.26,.157,0x304648,'glass')
+    box(x,1.79,v+.12,5.65,3.26,.157,0x304648,'darkGlass')
     if(!detail)continue
     for(const t of [-1,0,1])box(x+1.12*t,1.56,v+.23,.069,2.86,.092,steel)
     box(x,3.04,v+.201,5.70,.085,.092,steel)
@@ -235,7 +235,7 @@ function shops(m:Model,e:Edge,detail:boolean){
   const tone=north?(index<17?ink:green):section===3?marine:section===2?tea:0x7e4534
   // Shop glazing is set back from the edge of the second-storey gallery.
   box(mid,1.65,.046,w-.21,3.08,.13,north?0x344b4e:0x3d5962,'darkGlass')
-  box(mid,5.92,.037,w-.19,2.95,.11,0x4d6a78,'glass')
+  box(mid,5.92,.037,w-.19,2.95,.11,0x4d6a78,'darkGlass')
   box(mid,3.48,.151,w-.17,.71,.291,tone)
   box(mid,7.27,.127,w-.24,.58,.244,north?ink:marine)
   const studio=section===3||section===2&&index>=11
@@ -248,7 +248,7 @@ function shops(m:Model,e:Edge,detail:boolean){
   if(!detail)return
   const name=grid[code]
   if(name)m.sign(name,p(unit*.53,3.50,.317),Math.min(unit-.69,name.length*.643),.68,
-    e.yaw,0xffefcd,'"Noto Sans CJK SC","Microsoft YaHei",sans-serif')
+    e.yaw,0xffefcd,'"Noto Sans CJK SC","Microsoft YaHei",sans-serif',0,.59)
   // The second-floor walk has a low tiled parapet and a slim metal handrail.
   // The connection interrupts the railing in bay 210.
   if(code===210){
@@ -263,7 +263,7 @@ function shops(m:Model,e:Edge,detail:boolean){
     const a=unit*i,x=a+unit/2
     const door=Math.min(2.16,unit*.69)
     box(a+.12,3.77,.096,.25,7.47,.29,white,'plaster')
-    box(x,1.44,.162,door,2.62,.128,0x223237,'glass')
+    box(x,1.44,.162,door,2.62,.128,0x223237,'darkGlass')
     box(x,2.76,.17,unit-.22,.072,.13,steel)
     for(const s of [-1,0,1])box(x+door/2*s,1.43,.241,.065,2.64,.10,steel)
     for(const s of [-1,1]){

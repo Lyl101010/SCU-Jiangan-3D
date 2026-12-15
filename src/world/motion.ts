@@ -1,4 +1,5 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
+import { shopWindow,shopSpill } from './marketLight'
 import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
@@ -31,7 +32,7 @@ varying vec3 surfacePos;
   varying vec2 lakePane;
 #endif
 uniform vec3 sunDirection;
-#if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS)
+#if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
   varying vec3 paneNormal;
 #endif
 #ifdef DISTANT_BUILDINGS
@@ -57,7 +58,7 @@ void main(){
   surfacePos=world.xyz;
   vec3 normalWorld=normalize(mat3(modelMatrix)*n);
   facing=dot(normalWorld,sunDirection);
-  #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS)
+  #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
     paneNormal=normalWorld;
   #endif
   #ifdef LIBRARY_STONE
@@ -172,11 +173,13 @@ void main(){
     #endif
     rgb=rgb*(.18+.15*variation)+light+reflected*(.16+.72*silver)*(.83+.17*variation)*(1.-night*.96);
     rgb*=1.-(.24*edge+.33*frame)*fading;
-    #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS)
+    #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
       vec3 normalWorld=normalize(paneNormal);
       vec3 gaze=-view/distanceToEye;
       vec3 reflectedRay=reflect(gaze,normalWorld);
-      #ifdef ARENA_GLASS
+      #ifdef SHOP_GLASS
+        rgb=marketWindow(rgb,surfacePos,normalWorld,gaze,night,twilight);
+      #elif defined(ARENA_GLASS)
         rgb=arenaPane(rgb,surfacePos,gaze,reflectedRay,night,clouds,twilight);
       #elif defined(POOL_GLASS)
         rgb=poolPane(rgb,surfacePos,gaze,reflectedRay,night,clouds,twilight);
@@ -231,15 +234,18 @@ export class Motion {
       const teaching=local==='teaching-glass'
       const arena=local==='arena-glass'
       const pool=local==='pool-glass'
-      const glass=reading||tower||teaching||pool||arena?`
+      const shop=local==='shop-glass'
+      const glass=shop||reading||tower||teaching||pool||arena?`
         uniform sampler2D skyNoise;
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
-      `+(arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
+      `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='shop-walk'?shopSpill+fragment.replace('// LANDMARK_SPILL',
+        'if(night>.001)rgb+=night*marketSpill(tint,surfacePos,texture2D(ground,coord).b);'):
         local==='cafe-entry'?diningAxes+diningSpill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*cafeLight(surfacePos)*(.069+tint);'):
         local==='arena-shell'?arenaFrame+arenaMetal+fragment.replace('// LANDMARK_SPILL',
@@ -263,14 +269,14 @@ export class Motion {
       const entry=(name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?contactLight+shader.replace('// GROUND_CONTACT','rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
-          ...(reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
+          ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting}}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),

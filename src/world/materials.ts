@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { shopWindow,shopSpill } from './marketLight'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
@@ -555,7 +556,9 @@ export class Materials {
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
     const cafe=(owner==='w599571305'||owner==='youth')&&['metal','stone','plaster','foliage'].includes(key)
-    const variant=cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const shop=owner==='market'&&key==='darkGlass'
+    const arcade=owner==='market'&&['metal','stone','plaster'].includes(key)
+    const variant=shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -566,7 +569,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key==='foliage'?'grass':key as Fabric):null
     })
-    if(cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
@@ -580,6 +583,16 @@ export class Materials {
       if(key==='grass')shader.fragmentShader=turfColour+shader.fragmentShader.replace(
         '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=turf(diffuseColor.rgb,.5);')
       if(key==='stone')this.wet.attach(shader)
+    }
+    if(arcade)m.onBeforeCompile=s=>{
+      campusShader(s,this.env)
+      s.uniforms.streetMap={value:this.groundMap}
+      s.fragmentShader='uniform sampler2D streetMap;\n'+shopSpill+s.fragmentShader.replace('#include <opaque_fragment>',`
+        if(night>.001){
+          float lamp=texture2D(streetMap,vCampusPos.xz/vec2(3072.,-2048.)+.5).b;
+          outgoingLight+=night*marketSpill(diffuseColor.rgb,vCampusPos,lamp);
+        }
+        #include <opaque_fragment>`)
     }
     if(cafe)m.onBeforeCompile=s=>{
       campusShader(s,this.env)
@@ -635,7 +648,7 @@ export class Materials {
       }
       if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
       if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
-      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
+      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(shop?shopWindow:arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -682,6 +695,7 @@ export class Materials {
         readingLights(vCampusPos,rnd,light,bulb,lamps);
         `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
+        ${shop?'outgoingLight=marketWindow(outgoingLight,vCampusPos,N,gaze,night,twilight);':''}
         ${arenaPane?'outgoingLight=arenaPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${poolPane?'outgoingLight=poolPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight);':''}
