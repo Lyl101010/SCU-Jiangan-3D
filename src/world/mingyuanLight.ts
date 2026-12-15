@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {officeFrame,officeOrigin,officeYaw,lobbyHeight} from '../model/mingyuanPlaza'
+import {officeFrame,officeOrigin,officeYaw,lobbyHeight,lampU,lampV,uplights} from '../model/mingyuanPlaza'
 import type {Plant} from './planting'
 
 /** Two shallow layers of reflected planting. Project the same tree atlas and
@@ -143,5 +143,27 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
   vec3 below=panel*(1.-nights*.873)+.052*rgb;
   if(p.y<1.91)return mix(rgb*.72,above,.53);
   return mix(above,below,low)*inner*(1.-.45*ledge);
+}
+`
+
+/** Local illumination only. The entrance, pavement and metal handrails
+ * receive the same soft pools. All centres are in the facade frame. */
+export const officeSpill=/* glsl */`
+vec3 officeLights(vec3 pos){
+  vec3 p=officePosition(pos);
+  if(p.z<-.93||p.y>9.2)return vec3(0.);
+  float facade=1.-smoothstep(6.4,9.3,abs(p.x-7.73));
+  float distanceZ=max(0.,p.z-2.29);
+  float entry=facade*exp(-.022*distanceZ*distanceZ)*(.28+.72*(1.-smoothstep(2.13,7.14,p.y)));
+  float pool=exp(-.32*pow(abs(p.z-5.82),2.))*exp(-.069*pow(abs(p.x-7.81),2.));
+  vec2 street=p.xz-vec2(${lampU},${(lampV+.72).toFixed(2)});
+  float silver=exp(-.038*dot(street,street))*(1.-smoothstep(5.48,8.11,p.y));
+  float beam=0.;
+  if(p.z>4.&&p.y<2.3){
+    vec2 off;
+    ${uplights.map(x=>'off=p.xz-vec2('+x+',8.52);beam+=exp(-.65*dot(off,off));').join('\n    ')}
+  }
+  return (entry*.516+pool*.093)*vec3(1.,.693,.382)
+    +silver*vec3(.184,.162,.115)+beam*vec3(.142,.123,.094);
 }
 `

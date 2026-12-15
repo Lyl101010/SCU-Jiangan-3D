@@ -6,6 +6,7 @@ import {open,entry} from './browser.mjs'
 const {browser,page,errors}=await open({width:1024,height:668})
 const [name='doors',quality='low',only='',weather='sunny']=process.argv.slice(2)
 const cases=[
+  ['mingyuanPhoto',534,377,'w604461376'],
   ['westEightGate',222,322,'w599579631'],
   ['westTenGate',246,336,'w599573411'],
   ['civil',512,466,'w599652567'],
@@ -38,7 +39,7 @@ try{
     const after=await page.evaluate(()=>window.__metrics())
     assert.equal(after.place,expected,view+' selected '+after.place)
     await page.waitForSelector('#info:not([hidden])')
-    if(view==='westEightGate'||view==='westTenGate'){
+    if(view==='westEightGate'||view==='westTenGate'||view==='mingyuanPhoto'){
       // Exercise the moving shader and its return to stationary materials.
       await page.keyboard.press('Escape')
       const frames=await page.evaluate(()=>window.__metrics().frames)

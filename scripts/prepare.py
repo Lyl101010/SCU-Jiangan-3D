@@ -378,11 +378,21 @@ annex=geoms['w681334496']
 lab=geoms['r9454823']
 court=next(Polygon(r) for r in lab.interiors if Polygon(r).covers(annex.centroid))
 assert abs(lab.intersection(annex).area)<.001 and 50<lab.intersection(annex).length<51
-apron=rect(88.89+20*.6245-16.9*.781,-125.99+20*.781+16.9*.6245,53,33.8,-51.35)
-terracotta=court.intersection(apron).difference(shells.buffer(.03,quad_segs=1))
+court_region=rect(88.89+20*.6245-16.9*.781,-125.99+20*.781+16.9*.6245,53,33.8,-51.35)
+terracotta=court.intersection(court_region).difference(shells.buffer(.03,quad_segs=1))
 assert terracotta.disjoint(path.union(asphalt).union(water)) and 765<terracotta.area<935
 emit('east-lab-court','plaza',terracotta)
-emit('curb','curb',paved.difference(terracotta.buffer(.022,quad_segs=1)))
+# The stone field continues in front of the railing up to Yiming Hall.
+# Keep the original plaza in the seeded campus planting pass, then clear
+# only this extended area. See docs/MINGYUAN.md for the single-view limits.
+tower_length=math.hypot(18.58,24.45)
+def office_strip(a,b,v,w):
+    return apron(113.62,343.66,18.58/tower_length,-24.45/tower_length,a,b,v,w)
+office_front=office_strip(-20.61,31.44,-.46,12.87)
+office_road=office_strip(-12.94,31.44,10.42,21.86)
+office_pad=office_front.difference(asphalt.union(clear))
+assert office_front.disjoint(water.union(path))
+emit('curb','curb',paved.difference(terracotta.buffer(.022,quad_segs=1)).difference(office_pad.buffer(.022,quad_segs=1)))
 # Partition at the material boundary, so the old narrow walkway never
 # competes at almost the same depth with the new grey brick fields.
 entries={n:sh.set_precision(region.intersection(path),.01) for n,region in entry_stones.items()}
@@ -390,7 +400,20 @@ entries={n:sh.set_precision(region.intersection(path),.01) for n,region in entry
 # sliver of the approach about 2 mm onto the old, uninterrupted road edge.
 drive_surface=sh.set_precision(asphalt,.01).difference(entries[8])
 assert drive_surface.boundary.intersection(entries[8].boundary).length>6.9
-emit('drive','road',drive_surface)
+# Partition the same road, maintaining the original navigable width and
+# topology. Stop before the existing zebra crossing by the western junction.
+stone_drive=drive_surface.intersection(office_road)
+bitumen=drive_surface.difference(stone_drive)
+assert 382<stone_drive.area<395 and stone_drive.geom_type=='Polygon'
+assert stone_drive.intersection(bitumen).area<1e-6
+# Four snapped cut points lie on two long, oblique carriageway edges.
+# Bound both the edge displacement and area affected by cm rounding.
+raw_drive=sh.set_precision(drive_surface,0)
+retiled=sh.set_precision(bitumen,0).union(sh.set_precision(stone_drive,0))
+assert retiled.symmetric_difference(raw_drive).area<.65
+assert all(raw_drive.boundary.distance(Point(p))<.0071 for p in stone_drive.exterior.coords)
+emit('drive','road',bitumen)
+emit('mingyuan-drive','road',stone_drive)
 for n,entry in entries.items():
     assert 80<entry.area<210 and entry.intersection(drive_surface).area<1e-6
     emit('west-entry-'+str(n),'path',entry)
@@ -420,22 +443,37 @@ def library_xy(u,v):
     c,s=math.cos(door_angle),math.sin(door_angle)
     return (-107.5+u*c+v*s,88.225+v*c-u*s)
 us=[43.555*(i/32-1) for i in range(65)]
-apron=sh.set_precision(Polygon([library_xy(us[0],3.65)]+
+library_front=sh.set_precision(Polygon([library_xy(us[0],3.65)]+
     [library_xy(u,24.4-.00864*(u+4.2)**2) for u in us]+[library_xy(us[-1],3.65)]),.01)
-assert len(apron.exterior.coords)==68 and apron.difference(plaza).area<.01
-assert apron.disjoint(ribbon)
-emit('knowledge','plaza',forecourt.difference(apron))
+assert len(library_front.exterior.coords)==68 and library_front.difference(plaza).area<.01
+assert library_front.disjoint(ribbon)
+emit('knowledge','plaza',forecourt.difference(library_front))
 # Node the long straight back edge where the two plaza polygons meet.
 # The very same rounded vertex must belong to all three polygons.
 apron_parts=[sh.set_precision(g,.01) for g in (
-    sh.set_precision(apron,0).intersection(forecourt),
-    sh.set_precision(apron,0).difference(forecourt))]
+    sh.set_precision(library_front,0).intersection(forecourt),
+    sh.set_precision(library_front,0).difference(forecourt))]
 emit('library-apron','plaza',sh.union_all(apron_parts))
 assert all(g.disjoint(well) for g in (water,asphalt,path,paved,fields))
-emit('square','plaza',plaza.difference(forecourt).difference(well).difference(apron))
+# Union the two former front plazas with the newly verified stone strip.
+# Leave every unrelated plaza on its original precision grid.
+squares=plaza.difference(forecourt).difference(well).difference(library_front)
+pads=[sh.set_precision(office_front.difference(clear),.01)]
+for g in parts(sh.set_precision(squares,.01)):
+    if g.area<=.15:continue
+    if g.intersects(office_front):
+        pads.append(g)
+    else:areas.append(dict(id='square',layer='plaza',plan=plan(g)))
+assert len(pads)==3
+stone_front=sh.union_all(pads).difference(stone_drive).difference(bitumen)
+assert stone_front.geom_type=='Polygon' and 780<stone_front.area<921
+assert stone_front.intersection(stone_drive).area<1e-6
+common_edge=sh.set_precision(stone_front,0).boundary.intersection(sh.set_precision(stone_drive,0).boundary)
+assert common_edge.length>44, common_edge.wkt
+emit('mingyuan-apron','plaza',stone_front)
 emit('grass-circle','grass',geoms['w920925179'])
 from markings import strokes
-paint=strokes(ways,asphalt,deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
+paint=strokes(ways,asphalt.difference(office_road),deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
 export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint)
 print(len(paint),'clipped road markings,',sum(1 for a in paint if a[4]==2),'crossing stripes')
 (OUT/'layout.json').write_text(encode(export))

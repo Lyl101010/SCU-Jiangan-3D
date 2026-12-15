@@ -31,12 +31,17 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   }
   addMesh(group,land,m.floor('grass'),'草坪',true)
   addMesh(group,bank,m.use('stone'),'湖岸')
+  const square=new Triangles()
   const mats=new Map<string,Triangles>()
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
   for(const a of areas){
     const style=roadStyle[a.layer]
     if(!style||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
+    if(a.id==='mingyuan-apron'||a.id==='mingyuan-drive'){
+      square.face(a.plan,.056,0xffffff)
+      continue
+    }
     if(a.id==='west-entry-8'||a.id==='west-entry-10'){
       const paving=new Triangles()
       paving.face(a.plan,y,0xffffff)
@@ -58,6 +63,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     g.face(a.plan,y,tint)
     if(a.layer==='bridge')g.sides(a.plan,-.42,y,0x9a9a98)
   }
+  addMesh(group,square,m.floor('officePaving',-2),'明远楼 · 广场石板',true)
   for(const [k,g] of mats) {
     const [, ,name,offset]=roadStyle[k as Layer]!
     addMesh(group,g,m.floor(name,offset),k,true)

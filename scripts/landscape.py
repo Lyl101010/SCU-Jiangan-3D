@@ -11,7 +11,7 @@ from shapely.ops import unary_union
 from west_gardens import garden_planting
 from geo.streets import MARKET, surface_spec
 from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,stream,planting_ways,bridgeRect,
-                     buildings,asphalt,plaza,base_walks,court_walks,paved,deck,disk,rect)
+                     buildings,asphalt,plaza,office_front,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
 vegetation=np.asarray(Image.open(ROOT/'data/geo/vegetation/weights.png'),dtype=float)/255
@@ -172,12 +172,12 @@ for item in canopy:
         item[1]=407.4
 # Local paths must not change the seeded sequence in other districts.
 # First generate the same candidates, then clear these courtyard approaches.
-approach_clearance=court_walks.buffer(1.2)
+approach_clearance=court_walks.buffer(1.2).union(office_front)
 sh.prepare(approach_clearance)
 canopy[:]=[p for p in canopy if not check(approach_clearance,*p[:2])]
 hedges[:]=[p for p in hedges if not check(approach_clearance,*p[:2])]
 lawn=lawn.difference(approach_clearance)
-paths=paths.union(court_walks)
+paths=paths.union(court_walks).union(office_front)
 sh.prepare(lawn);sh.prepare(paths)
 # Short ornamental trees and willows in front of the energy institute.
 # Keep both the stair axis and the ramp exit clear. Match the south wall

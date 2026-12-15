@@ -1,5 +1,5 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
-import { officeGlass,officeLocal } from './mingyuanLight'
+import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { gateLight } from './westLight'
 import { libraryGlazing,libraryBays } from './libraryLight'
 import * as T from 'three'
@@ -63,7 +63,7 @@ uniform float night,clouds,rain,twilight;
   uniform float surface;
 #endif
 uniform sampler2D ground;
-#ifdef RESIDENCE_PAVING
+#ifdef ENTRY_PAVING
   uniform sampler2D entryMap;
   uniform mat3 entryUV;
 #endif
@@ -96,9 +96,12 @@ void main(){
     vec3 sh=texture2D(ground,coord).rgb;
     float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
     rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
+    #ifdef OFFICE_PAVING
+      rgb*=1.+.29*direct;
+    #endif
     rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
   }
-  #ifdef RESIDENCE_PAVING
+  #ifdef ENTRY_PAVING
     rgb*=texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb;
   #endif
   #ifdef DECK_TILES
@@ -161,7 +164,7 @@ export class Motion {
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
-      const spill=local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
+      const spill=local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
       const reading=local==='reading-room'
       const tower=local==='office-glass'
       const glass=reading||tower?`
@@ -173,13 +176,13 @@ export class Motion {
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
-        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':'doorSpill')+'(surfacePos);'):glass+fragment
+        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
-      const entry=name.startsWith('floor-residencePaving')&&original.map
+      const entry=(name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:entry?{RESIDENCE_PAVING:1}:{},
+        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,

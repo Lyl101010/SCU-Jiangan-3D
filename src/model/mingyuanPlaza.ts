@@ -14,8 +14,8 @@ const l=-.89,r=13.09,wing=15.41,start=3.71,end=7.97,count=11,paving=.056
 const run=(end-start)/count,rise=(lobbyHeight-paving)/count
 const left=l+.093,right=r-.093,rear=.12,returnEdge=wing-.096
 const hedge=[13.66,30.59,6.41,8.15] as const
-const lampU=16.63,lampV=8.56
-const uplights=[-4.16,14.43,20.45,25.54]
+export const lampU=16.63,lampV=8.56
+export const uplights=[-4.16,14.43,20.45,25.54]
 const rimV=7.42,rimU=-17.56
 const railMetal=0xbac9ce,railShadow=0x78868d,steel=0x2d424e
 
@@ -180,6 +180,7 @@ export function towerLobby(s:Site,detail:boolean,level:(i:number)=>number) {
   canopy(s,detail,level(2)+1.86)
   border(s,detail)
   lighting(s,detail)
+  if(detail)covers(s)
 }
 
 /** Clipped greenery and the side rail visible in the view towards Yiming.
@@ -253,5 +254,25 @@ function lighting(s:Site,detail:boolean) {
       for(let j=-3;j<=3;j++)face(-.216,.216,j*.048-.008,j*.048+.007,-.203,railMetal)
       for(const k of [-1,1])box(x+k*.293-.017,x+k*.293+.017,.771,.834,z-.027,z+.027,0x747774,'metal')
     }
+  }
+}
+
+/** Flush round covers read from the oblique view. Only surface appearance
+ * is represented. No service type or pipework is inferred. */
+function covers({p,m,box}:Site) {
+  for(const [u,v] of [[.45,16.67],[5.57,17.13],[2.24,12.4]]){
+    m.cylinder(p(u,.053,v),.397,.019,0x493e34,'metal',.396,32)
+    m.cylinder(p(u,.062,v),.361,.008,0x252628,'metal',.361,32)
+    m.cylinder(p(u,.067,v),.338,.007,0x72675b,'metal',.338,32)
+    for(let k=-5;k<=5;k++){
+      const d=k*.054,x=Math.sqrt(.317**2-d*d)
+      box(u-x,u+x,.07,.074,v+d-.006,v+d+.006,0x494441,'metal')
+      box(u+d-.006,u+d+.006,.071,.076,v-x,v+x,0x524f45,'metal')
+    }
+    for(const k of [-1,1]){
+      const x=u+k*.262
+      box(x-.023,x+.023,.071,.078,v-.039,v+.039,0x2a2828,'metal')
+    }
+    m.cylinder(p(u,.077,v),.082,.009,0x847663,'metal',.081,12)
   }
 }

@@ -1,7 +1,8 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import study from '../data/mingyuan.json'
-import type {Building,Point,Vec} from '../src/core/types'
+import {inside,signedArea} from '../src/core/geometry'
+import type {Campus,Point,Vec} from '../src/core/types'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
@@ -100,7 +101,35 @@ function walk(ground:Ground,scene:T.Group) {
   return worst
 }
 
-export function checkMingyuan(building:Building,ground:Ground){
+function checkOfficeGround(data:Campus,ground:Ground) {
+  const apron=data.areas.find(b=>b.id==='mingyuan-apron')!
+  const drive=data.areas.find(b=>b.id==='mingyuan-drive')!
+  const lane=data.ways.find(b=>b.id==='w604463300')!
+  assert.equal(drive.layer,'road')
+  assert.equal(apron.layer,'plaza')
+  assert.equal(lane.width,8.8)
+  const shared=apron.plan[0].filter(a=>drive.plan[0].some(b=>a[0]===b[0]&&a[1]===b[1]))
+  assert.equal(shared.length,2)
+  assert.ok(Math.hypot(shared[1][0]-shared[0][0],shared[1][1]-shared[0][1])>44)
+  assert.equal(drive.plan.length,1)
+  assert.equal(apron.plan.length,1)
+  assert.ok(Math.abs(Math.abs(signedArea(drive.plan[0]))-390.36)<.07)
+  assert.ok(Math.abs(Math.abs(signedArea(apron.plan[0]))-846.56)<.07)
+  for(let u=-11;u<=31;u+=.5)for(let v=10;v<19.74;v+=.3){
+    const xz=q(u,v)
+    assert.notEqual(inside(xz,drive.plan),inside(xz,apron.plan),'gap or overlap '+xz)
+    assert.notEqual(ground.at(...xz),null,'blocked '+xz)
+  }
+  for(const [u,v] of [[.45,16.67],[5.57,17.13],[2.24,12.4]])assert.ok(inside(q(u,v),drive.plan))
+  for(const [x,z,a,b] of data.paint){
+    if(Math.max(x,a)<87||Math.min(x,a)>124||Math.max(z,b)<340||Math.min(z,b)>382)continue
+    for(let j=0;j<=20;j++)assert.ok(!inside([x+(a-x)*j/20,z+(b-z)*j/20],drive.plan),'paint over stone')
+  }
+}
+
+export function checkMingyuan(data:Campus,ground:Ground){
+  checkOfficeGround(data,ground)
+  const building=data.buildings.find(b=>b.id==='w604461376')!
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
   for(const detail of [false,true]){
     const model=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
