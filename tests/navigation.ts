@@ -64,7 +64,7 @@ const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)
 checkOrbitWalls(data)
 checkNorthOffice(data,ground)
-checkEastTowers(data,ground)
+checkEastTowers(data,ground,trees)
 checkScenic(ground)
 let checked=0
 function sample(p:Point,open:boolean,desc:string,y?:number){

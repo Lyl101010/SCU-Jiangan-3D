@@ -2,7 +2,7 @@ import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { eastSixGate } from './eastResidences'
 
-import {west,oldEast,newEast,westBays,shortEnd,pairDoor,entranceStep,entryLamps,type Wing} from './residencePlan'
+import {west,oldEast,newEast,westBays,shortEnd,pairDoor,entranceStep,entryLamps,doorOrder,type Wing} from './residencePlan'
 export function isResidence(b:Building){
   return Object.hasOwn(west,b.id)||oldEast.includes(b.id)||b.id===newEast
 }
@@ -34,17 +34,19 @@ type Face=ReturnType<typeof elevation>
 
 // The varying width of the façade must not distort the virtual hall.
 // Use metric displacement from the centreline plus the actual half-width.
-function foyer(m:Model,f:Face,x:number,w:number,h:number,d:number){
+function foyer(m:Model,f:Face,x:number,w:number,h:number,d:number,id:string){
   const half=w/2,l=x-half,r=x+half
-  m.quad(f.p(l,0,d),f.p(r,0,d),f.p(r,h,d),f.p(l,h,d),0x40666b,'foyerGlass',[-half,half,half,half])
+  // The upper bits of the second UV component select this entrance.
+  const pane=8*doorOrder.indexOf(id)+half
+  m.quad(f.p(l,0,d),f.p(r,0,d),f.p(r,h,d),f.p(l,h,d),0x40666b,'foyerGlass',[-half,pane,half,pane])
 }
 
 /** Recessed glazing, slim metal doors and an overhanging glass awning. */
-function entry(m:Model,f:Face,detail:boolean,u:number,w:number,h:number,frameColor:number,name:string){
+function entry(m:Model,f:Face,detail:boolean,u:number,w:number,h:number,frameColor:number,name:string,id:string){
   const {box,face,p,yaw}=f
   box(u,h/2,.14,w,h,.42,frameColor,'stone')
   const width=w-.82
-  foyer(m,f,u,width,h*.9,.39)
+  foyer(m,f,u,width,h*.9,.39,id)
   box(u,2.98,.96,w+.24,.13,2.16,zinc,'metal')
   if(!detail)return
   box(u,3.06,.98,w+.07,.06,2.01,0x729b9a,'glass')
@@ -158,7 +160,7 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
       shelf(x,H,u,-1.04,-.07,cream)
     }
     if(main){
-      entry(m,f,detail,doorX,doorWidth,3.14,cream,'')
+      entry(m,f,detail,doorX,doorWidth,3.14,cream,'',b.id)
       if(detail&&namePlate(b.id)){
         const x=doorX
         box(x,3.28,1.915,2.18,.453,.17,cream)
@@ -218,7 +220,7 @@ function inward(m:Model,f:Face,b:Building,detail:boolean,ground:number,step:numb
   const u=(v:number)=>second?w-v:v
   const silk=0xe2a098,frame=0x65575a
   const door=w*.5
-  entry(m,f,detail,door,pairDoor.width,ground,brick,b.name)
+  entry(m,f,detail,door,pairDoor.width,ground,brick,b.name,b.id)
   box(door,ground-.09,.55,w,.146,1.22,0x58585b,'metal')
   if(detail){
     face(door,ground-.05,1.171,w,.04,0xc5b7ac,'metal')
@@ -356,7 +358,7 @@ function towerPortal(m:Model,f:Face,detail:boolean,name:string){
   const basalt=0x43494a,sash=0x334144
   for(const sign of [-1,1])box(x+sign*(inside+pier)/2,h/2,d/2,pier,h,d,basalt,'stone')
   box(x,h+head/2,d/2,width,head,d,basalt,'stone')
-  foyer(m,f,x,inside,h,.395)
+  foyer(m,f,x,inside,h,.395,newEast)
   box(x,3.20,.604,inside,.22,.44,sash,'metal')
   box(x,.051,.95,inside+.44,.118,1.94,0xa39c91,'stone')
   if(!detail)return

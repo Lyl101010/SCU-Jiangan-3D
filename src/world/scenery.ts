@@ -3,6 +3,7 @@ import type { Building, Campus, Polygon, Quality, Season, Weather, Vec, Point } 
 import { loadMap, loadData } from '../core/assets'
 import { arenaTrees } from './arenaLight'
 import { lakeTrees } from './libraryLandscape'
+import { foyerView } from './foyerView'
 import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { MovingSurfaces } from './frustumRuns'
@@ -156,7 +157,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
-    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),quayside)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)

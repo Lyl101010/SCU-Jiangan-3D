@@ -16,6 +16,7 @@ export const west:Record<string,Wing>={
 }
 export const oldEast=['w923118807','w923118700']
 export const newEast='w956998276'
+export const doorOrder=[...Object.keys(west),...oldEast,newEast]
 
 export function shortEnd(b:Building){
   const six=b.id==='w599579628'

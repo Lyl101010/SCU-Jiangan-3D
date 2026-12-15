@@ -8,7 +8,7 @@ import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
-import { foyerGlass } from './foyerLight'
+import { foyerGlass,foyerSpill } from './foyerLight'
 import { gateLight } from './westLight'
 import { turfColour } from './foliage'
 import { contactLight,contactLimit } from './contact'
@@ -436,10 +436,11 @@ export class Materials {
     // Keep all glass and in-motion uniforms bound to the same texture.
     if(this.lakeMap)this.projectLake(atlas,this.lakeMap)
   }
+  private doorwayMap?:T.DataTexture
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -520,6 +521,7 @@ export class Materials {
       pane.customProgramCacheKey=()=>key
       pane.onBeforeCompile=s=>{
         campusShader(s,this.env)
+        s.uniforms.foyerView={value:this.doorwayMap??=this.projectDoors()}
         s.uniforms.foyerTrees={value:this.trees}
         s.uniforms.skyNoise={value:this.noise}
         s.vertexShader='varying vec2 doorway;\n'+s.vertexShader.replace('#include <begin_vertex>',
@@ -590,7 +592,8 @@ export class Materials {
     const cafe=(owner==='w599571305'||owner==='youth')&&['metal','stone','plaster','foliage'].includes(key)
     const shop=owner==='market'&&key==='darkGlass'
     const arcade=owner==='market'&&['metal','stone','plaster'].includes(key)
-    const variant=shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const foyer=(owner==='homes-west'||owner==='homes-east')&&(key==='stone'||key==='metal')
+    const variant=foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -601,7 +604,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key==='foliage'?'grass':key as Fabric):null
     })
-    if(shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
@@ -616,13 +619,13 @@ export class Materials {
         '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=turf(diffuseColor.rgb,.5);')
       if(key==='stone')this.wet.attach(shader)
     }
-    if(arcade)m.onBeforeCompile=s=>{
+    if(arcade||foyer)m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       s.uniforms.streetMap={value:this.groundMap}
-      s.fragmentShader='uniform sampler2D streetMap;\n'+shopSpill+s.fragmentShader.replace('#include <opaque_fragment>',`
+      s.fragmentShader='uniform sampler2D streetMap;\n'+(foyer?foyerSpill:shopSpill)+s.fragmentShader.replace('#include <opaque_fragment>',`
         if(night>.001){
           float lamp=texture2D(streetMap,vCampusPos.xz/vec2(3072.,-2048.)+.5).b;
-          outgoingLight+=night*marketSpill(diffuseColor.rgb,vCampusPos,lamp);
+          outgoingLight+=night*${foyer?'entranceSpill':'marketSpill'}(diffuseColor.rgb,vCampusPos,lamp);
         }
         #include <opaque_fragment>`)
     }

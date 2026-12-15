@@ -5,14 +5,39 @@ import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {residence} from '../src/model/residence'
-import {residenceDoor,entryLamps} from '../src/model/residencePlan'
+import {foyerView,stemCount,wallCount} from '../src/world/foyerView'
+import type {Plant} from '../src/world/planting'
+import {doorOrder,residenceDoor,entryLamps} from '../src/model/residencePlan'
 import type {Ground} from '../src/navigation/ground'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Materials} from '../src/world/materials'
 
 /** Check the first visible material, including the eaves, rails and
  * vertical fins. An opening behind a solid wall would fail these rays. */
-export function checkEastTowers(data:Campus,ground:Ground){
+export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
+  const view=foyerView(data,trees)
+  assert.equal(view.image.height,9)
+  const records=view.image.data
+  assert.equal(records.byteLength,2592)
+  assert.ok(records.every(Number.isFinite))
+  for(const [id,other] of [['w923118807','w923118700'],['w923118700','w923118807']]){
+    const base=doorOrder.indexOf(id)*view.image.width*4
+    const facing=data.buildings.find(b=>b.id===other)!.plan[0]
+    const [a,c]=facing.slice(3,5),span=Math.hypot(a[0]-c[0],a[1]-c[1])
+    let nearest=Infinity,width=0
+    for(let i=0;i<wallCount;i++){
+      const j=base+4*(stemCount+2*i)
+      const u=-records[j]/records[j+2]
+      const d=records[j+1]+u*records[j+3]
+      if(u>0&&u<1&&d>0&&d<nearest){nearest=d;width=records[j+6]}
+    }
+    assert.ok(nearest>27&&nearest<30&&Math.abs(span-width)<.01,id+' wall across the court')
+    for(let i=0;i<stemCount;i++){
+      const k=base+i*4
+      assert.ok(Math.abs(records[k])>6&&records[k+1]>2,id+' no upright tree in the middle')
+    }
+  }
+  view.dispose()
   const walls=new OrbitWalls(data)
   const ray=new T.Raycaster()
   ray.far=3.55

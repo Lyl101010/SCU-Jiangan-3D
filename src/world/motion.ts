@@ -9,6 +9,7 @@ import { yimingLight } from './yimingLight'
 import { turfColour } from './foliage'
 import { contactLight } from './contact'
 import { terraceLight } from './terraceLight'
+import { foyerSpill } from './foyerLight'
 import { gateLight } from './westLight'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
@@ -248,6 +249,8 @@ export class Motion {
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='residence-frame'?foyerSpill+fragment.replace('// LANDMARK_SPILL',
+        'if(night>.001)rgb+=night*entranceSpill(tint,surfacePos,texture2D(ground,coord).b);'):
         local==='shop-walk'?shopSpill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*marketSpill(tint,surfacePos,texture2D(ground,coord).b);'):
         local==='cafe-entry'?diningAxes+diningSpill+fragment.replace('// LANDMARK_SPILL',

@@ -1,3 +1,5 @@
+import {stemCount,wallCount} from './foyerView'
+
 /** Exterior doors only. A single opaque surface retains the depth of the
  * closed door and avoids a transparent sorting pass. The virtual vestibule
  * is inferred. Its side walls, ceiling and tiled floor are tied to the pane,
@@ -5,10 +7,12 @@
 export const foyerGlass=/* glsl */`
 varying vec2 doorway;
 uniform sampler2D foyerTrees;
+uniform highp sampler2D foyerView;
 uniform sampler2D skyNoise;
 uniform float autumn;
 vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,float night){
-  float halfWidth=doorway.y;
+  int row=int(floor(doorway.y/8.));
+  float halfWidth=mod(doorway.y,8.);
   float doubleHeight=step(4.,halfWidth);
   float upper=step(3.2,p.y)*doubleHeight;
   float base=mix(.14,3.23,upper);
@@ -60,20 +64,70 @@ vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,floa
   vec3 skyTint=mix(vec3(.34,.55,.69),vec3(.116,.243,.36),smoothstep(.01,.67,r.y));
   skyTint=mix(skyTint,vec3(.432,.493,.54),clouds*.77)*(.71+.53*haze);
   vec3 outdoor=mix(mix(vec3(.198,.212,.217),vec3(.043,.081,.079),smoothstep(-.24,.01,r.y)),skyTint,sky);
-  vec2 grove=vec2(doorway.x,p.y)+slope*10.8;
-  vec2 uv=vec2((grove.x-3.4)/7.7,grove.y/6.7);
-  vec2 coords=vec2(fract(uv.x),uv.y);
-  vec4 crown=textureGrad(foyerTrees,clamp(coords,.003,.997)*vec2(.25,.5),
-    dFdx(uv)*vec2(.25,.5),dFdy(uv)*vec2(.25,.5));
-  float tree=crown.a*step(.01,uv.y)*step(uv.y,.997);
-  crown.rgb=mix(crown.rgb,vec3(1.49,.98,.24)*crown.g,autumn*.83);
-  outdoor=mix(outdoor,crown.rgb*vec3(.53,.73,.62),.92*tree);
-  outdoor=mix(outdoor,vec3(.62,.239,.089),.51*twilight*sky*(1.-tree));
+  // Trace the reflected ray across the campus plan. Heights and trees
+  // come from the same data as the visible exterior. Window rhythm is
+  // approximate and filtered at the scale of one screen pixel.
+  vec2 dir=normalize(vec2(dot(eye.xz,lateral),face));
+  float rise=r.y/max(.038,length(r.xz));
+  vec2 origin=vec2(doorway.x,0.);
+  float nearest=1e4;
+  vec4 facade=vec4(0.);
+  for(int i=0;i<${wallCount};i++){
+    vec4 wallEdge=texelFetch(foyerView,ivec2(${stemCount}+i*2,row),0);
+    vec4 spec=texelFetch(foyerView,ivec2(${stemCount}+i*2+1,row),0);
+    vec2 delta=wallEdge.xy-origin;
+    vec2 line=wallEdge.zw;
+    float det=dir.x*line.y-dir.y*line.x;
+    if(det<=.001)continue;
+    float m=(delta.x*line.y-delta.y*line.x)/det;
+    float t=(delta.x*dir.y-delta.y*dir.x)/det;
+    float h=p.y+m*rise;
+    if(m<=.01||m>=nearest||t<0.||t>1.||h<0.||h>spec.x)continue;
+    nearest=m;
+    facade=vec4(t*spec.z/4.14,h*spec.y/spec.x,h,spec.w);
+  }
+  vec2 blur=min(vec2(.33),.012+fwidth(facade.xy)*.59);
+  vec2 windowUV=abs(fract(facade.xy)-vec2(.5,.58));
+  vec2 openingUV=1.-smoothstep(vec2(.242,.223)-blur,vec2(.242,.223)+blur,windowUV);
+  float windowMask=openingUV.x*openingUV.y;
+  vec3 brick=mix(vec3(.22,.265,.232),vec3(.39,.174,.131),facade.w);
+  brick=mix(brick,vec3(.483,.521,.518),smoothstep(19.12,19.62,facade.z)*facade.w);
+  vec3 beyond=mix(brick,vec3(.034,.083,.117),windowMask);
+  outdoor=mix(outdoor,beyond*(.72+.4*haze),step(nearest,180.));
+  outdoor+=vec3(.71,.224,.054)*twilight*sky*exp(-abs(r.y)*4.);
   outdoor*=mix(vec3(.72,.99,.94),vec3(.027,.065,.156),night);
+  float roomId=fract(dot(floor(facade.xy),vec2(.453,.643)));
+  outdoor+=night*step(.74,roomId)*windowMask*vec3(.61,.377,.154)*step(nearest,180.);
+  // Sample only trees in front of the wall. Compute the derivative
+  // before skipping out-of-bounds samples on oblique panes.
+  for(int i=${stemCount-1};i>=0;i--){
+    vec4 stem=texelFetch(foyerView,ivec2(i,row),0);
+    vec2 delta=stem.xy-origin;
+    float along=dot(dir,delta);
+    float across=dot(vec2(-dir.y,dir.x),delta);
+    float aspect=stem.w==2.?.433:stem.w==3.?1.15:stem.w==4.?.78:.965;
+    vec2 uv=vec2(.5+across/(aspect*max(.1,stem.z)),(p.y+rise*along)/max(.1,stem.z));
+    vec2 factor=vec2(.25,.5);
+    vec2 dx=dFdx(uv)*factor,dy=dFdy(uv)*factor;
+    if(stem.z<.1||along<=0.||along>nearest||min(uv.x,uv.y)<.003||max(uv.x,uv.y)>.997)continue;
+    vec2 index=vec2(mod(stem.w,4.),1.-floor(stem.w*.25));
+    vec4 crown=textureGrad(foyerTrees,(uv+index)*factor,dx,dy);
+    crown.rgb=mix(crown.rgb,vec3(1.49,.98,.24)*crown.g,autumn*.83);
+    outdoor=mix(outdoor,crown.rgb*vec3(.53,.73,.62)*(1.-.954*night),.92*crown.a);
+  }
   float angle=clamp(1.-face,0.,1.);
   float reflectance=.286+.606*angle*angle*angle;
   float frost=1.-smoothstep(.042,.048,abs(p.y-1.21));
   vec3 colour=mix(room*vec3(.68,.92,.94),outdoor,reflectance);
   return mix(colour,vec3(.34,.426,.419)*(1.-.74*night),frost*.59);
+}
+`
+
+/** Use the same light map as the adjoining paving on the stone lip,
+ * door frame and metal canopy. Keep upper storeys dark. */
+export const foyerSpill=/* glsl */`
+vec3 entranceSpill(vec3 tint,vec3 p,float light){
+  float height=1.-smoothstep(3.,9.,p.y);
+  return vec3(.94,.623,.341)*(.023+.758*tint)*light*height;
 }
 `
