@@ -38,6 +38,7 @@ import { Grove } from './grove'
 import { Atmosphere,sunDir } from './atmosphere'
 import { Visitors } from './visitors'
 import { Motion, MotionTarget } from './motion'
+import { Refinement } from './refinement'
 
 interface Landmark {
   id:string
@@ -91,6 +92,7 @@ export class Scenery {
   private outside=true
   private motion!:Motion
   private target?:MotionTarget
+  private refinement?:Refinement
   private fast=false
   private visitors!:Visitors
   private populated=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -225,6 +227,7 @@ export class Scenery {
     this.lastTileCheck=-5
     this.resize()
   }
+  get settling(){return this.software&&(this.fast||this.preparingUntil>0||!!this.refinement?.active&&this.resolution<1)}
   get showVisitors(){return this.populated}
   set showVisitors(value:boolean) {
     this.populated=value
@@ -360,6 +363,17 @@ export class Scenery {
       }
     }
     if(this.idleFence)this.checkIdle(t,active)
+    if(this.refinement?.active){
+      if(active||this.dirty||force)this.refinement.cancel()
+      else {
+        if(!this.refinement.step(this.scene,camera,()=>{
+          if(this.resolution<1){this.resolution=1;this.resize(true)}
+        }))return false
+        this.lastIdle=t
+        this.dirty=false;this.frames++
+        return true
+      }
+    }
     if(this.software&&this.moving&&!active){
       if(!this.preparingUntil){
         this.motionDetail(false)
@@ -369,7 +383,8 @@ export class Scenery {
       if(this.pending&&t<this.preparingUntil)return false
     }
     this.preparingUntil=0
-    const scale=active?this.drawnQuality:1
+    const refine=this.software&&this.frames>0&&!active&&this.quality!=='high'
+    const scale=active?this.drawnQuality:refine?this.resolution:1
     if(Math.abs(this.resolution-scale)>.05){this.resolution=scale;this.resize(true)}
     const wasMoving=this.moving
     this.moving=active
@@ -388,11 +403,20 @@ export class Scenery {
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
-    this.lights.tick(this.canvas.height,this.fast)
-    this.fountain.tick(camera,this.canvas.height,this.quality,this.fast,this.cameraFrustum)
+    const ratio=this.renderer.getPixelRatio()/(refine?this.resolution:1)
+    const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
+    this.lights.tick(h,this.fast)
+    this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
     this.renderer.info.reset()
     this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum,this.fast)
+    if(refine){
+      const w=Math.floor((this.canvas.clientWidth||innerWidth)*ratio)
+      this.refinement??=new Refinement(this.renderer)
+      this.refinement.begin(this.scene,camera,w,h)
+      this.dirty=false
+      return false
+    }
     if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
     else this.renderer.render(this.scene,camera)
     if(this.software&&!active){
@@ -409,8 +433,8 @@ export class Scenery {
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
       draws:info.render.calls,triangles:info.render.triangles,
       nearTrees:this.grove.count,geometry:info.memory.geometries,textures:info.memory.textures,
-      fast:this.fast||this.preparingUntil>0,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
-      drawing:!!this.idleFence,loading:this.pending+Number(this.preparingUntil>0),
+      fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
+      drawing:!!this.idleFence||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

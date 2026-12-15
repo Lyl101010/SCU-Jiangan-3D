@@ -49,6 +49,7 @@ async function motion(key,ms){
   const result={seconds:elapsed,drawn:b.frames-a.frames,fps:Math.round((b.frames-a.frames)*100/elapsed)/100,distance:Math.hypot(...a.camera.map((v,i)=>v-b.camera[i])),after:b}
   result.timing={handlerMs:Math.round(marks.handled-marks.input),firstMs:Math.round(gaps[0]),
     longestMs:Math.round(Math.max(...gaps)),ms:gaps.map(Math.round)}
+  assert.ok(gaps.length,'no moving camera observed during '+key)
   console.log(key,JSON.stringify(result))
   return result
 }

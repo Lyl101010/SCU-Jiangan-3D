@@ -333,6 +333,9 @@ export class Navigator {
     if(this.mode==='tour'&&this.paused)return
     if(this.flight)this.updateFlight(elapsed)
     else if(this.mode==='tour'){
+      // On software WebGL, let the full view arrive before counting the
+      // time offered to look around. Animated idle refreshes do not reset it.
+      if(this.world.settling)return
       this.dwell+=elapsed
       if(this.dwell>5.45){
         if(this.step===stops.length-1){this.home();this.onTourComplete()}

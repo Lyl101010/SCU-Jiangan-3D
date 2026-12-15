@@ -18,7 +18,7 @@ try{
     await page.goto(entry+'?shot='+view+'&quality='+quality,{waitUntil:'domcontentloaded',timeout:80000})
     await page.waitForSelector('body[data-ready=campus]',{timeout:80000})
     await page.waitForSelector('#loader',{state:'hidden',timeout:80000})
-    await page.waitForFunction(()=>{const m=window.__metrics();return !m.fast&&!m.flight&&!m.loading&&m.frames>=2})
+    await page.waitForFunction(()=>{const m=window.__metrics();return !m.fast&&!m.drawing&&!m.flight&&!m.loading&&m.frames>=1})
     const before=await page.evaluate(()=>window.__metrics())
     if(view==='southBack')assert.ok(before.camera[1]<-1.4,'sunken plaza lost its camera height')
     assert.ok(!before.place)
