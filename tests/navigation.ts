@@ -10,6 +10,7 @@ import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
 import {checkBanks} from './banks'
 import {checkYouth} from './youth'
+import {checkMarketEnd} from './marketEnd'
 import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
@@ -74,6 +75,7 @@ checkRoofShapes(data.buildings)
 checkApron(data)
 checkAquatic(data,ground)
 checkYouth(data,ground)
+checkMarketEnd(data,ground)
 checkArena(data,ground)
 checkBanks(data,ground,trees)
 checkMingyuan(data,ground)

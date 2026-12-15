@@ -135,7 +135,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599589114](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589114) | 商业街三段 | 仅楼群 M·N·G·EN | -758, 453 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 店面布局与连廊净高 |
 | [w599589115](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589115) | 商业街二段 | 仅楼群 M·N·G·EN | -707, 420 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 店面布局与连廊净高 |
-| [w599589116](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589116) | 商业街一段 | 仅楼群 M·N·G·EN | -649, 382 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 店面布局与连廊净高 |
+| [w599589116](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589116) | 商业街一段 | 仅楼群 M·N·G·EN | -649, 382 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核 |
 | [w599589117](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589117) | 商业街四段 | 仅楼群 M·N·G·EN | -801, 428 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 店面布局与连廊净高 |
 
 ### [匹兹堡学院](docs/SOUTH.md) · 2 个面

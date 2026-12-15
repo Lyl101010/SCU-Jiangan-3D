@@ -73,7 +73,8 @@ const buildings=scene.buildings.map(b=>{
   const basis=record?.refs?.length?' '+record.refs.join('·'):''
   const ref=names[b.certainty]+basis
   const [title,file,doc,unknown]=custom[key]
-  const gap=b.id==='w599571305'?'门厅桁架、弧窗分格、后墙及挑檐高度':
+  const gap=b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':
+    b.id==='w599571305'?'门厅桁架、弧窗分格、后墙及挑檐高度':
     b.id==='w604461377'?'各座分界、矮带用途、后侧楼层与檐口':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
     ['w599573411','w599573412'].includes(b.id)?'十舍阳台深度、晾衣与设备数量、背立面':unknown
   facets.add(file)

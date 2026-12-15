@@ -322,26 +322,96 @@ function upperFour(m:Model,b:Building,edges:Edge[],detail:boolean){
   }
 }
 
-/** White screen tower and the orange return at the edge of Youth Plaza. */
-function plazaEnd(m:Model,e:Edge,detail:boolean){
-  const {box,beam}=tools(m,e)
-  const orange=0xd67d3d, w=e.w
-  box(2.63,5.84,-1.86,5.45,11.68,4.10,tile,'stone')
-  box(2.63,6.82,.274,4.61,3.82,.31,0x71665b)
-  box(2.63,6.82,.455,4.33,3.51,.083,0x252a2d,'darkGlass')
-  for(const y of [4.16,9.31,10.07,10.83])box(2.63,y,.232,3.73,.194,.127,0x894f36)
-  box((w+5.27)/2,5.26,-1.94,w-5.28,6.90,4.16,orange,'brick')
-  box((w+5.31)/2,1.39,.052,w-5.38,2.57,.124,0x3c4946,'glass')
-  box(w-2.43,4.97,.209,4.86,4.68,.205,0x395a71,'glass')
-  box(w-2.43,7.39,.97,5.14,.23,1.89,0x497188)
-  for(const x of [w-4.79,w-.2])beam([x,5.86,.32],[x,7.36,1.79],.133,white)
-  box(w-4.46,9.08,-1.89,9.47,.291,5.1,white,'plaster')
-  if(!detail)return
-  for(let i=0;i<4;i++)for(let j=0;j<7;j++){
-    box(5.99+.89*i,3.26+.776*j,.178,.12,.12,.17,tea)
+/** Screen wall occupies the short face towards Youth Plaza. The orange
+ * gallery turns down the street on the next footprint edge. */
+function plazaEnd(m:Model,e:Edge,streetSide:Edge,detail:boolean){
+  const {box}=tools(m,e)
+  const w=e.w,x=w/2,h=18.79
+  const enamel=0xe8e9e4,grout=0xb5b6af,iron=0x444645,oxide=0x85462f
+  const panelWidth=w*.59
+  // The upper wall is a parapet above the last visible terrace.
+  box(x,h/2,-.049,w+.13,h,.423,enamel,'stone')
+  box(x,h-.041,-.04,w+.19,.103,.503,0xd4d6d2)
+  box(x,.271,.141,w+.17,.492,.17,0x9f9a90,'stone')
+  const back=streetSide.q
+  m.prism([[e.q(.18,-.23),back(.20,-.19),back(streetSide.w-.12,-.19),
+    e.q(.18,-18.13)]],8.08,5.97,0xd0ccbd,'plaster')
+  m.prism([[e.q(.016,-.18),back(.16,-.006),back(streetSide.w+.13,-.006),
+    e.q(.016,-18.37)]],14.05,.23,0xb1b5af,'roof')
+  for(const [y,len] of [[15.93,9.1],[14.92,8.43],[6.62,2.43]])
+    box(x,y,.24,len,.31,.16,oxide)
+  // An unlit panel and steel truss. The photograph shows a black surface.
+  box(x,10.75,.421,panelWidth+.39,4.91,.412,0x656563)
+  box(x,10.75,.659,panelWidth,4.55,.109,0x222326)
+  if(detail){
+    for(let i=1;i<10;i++)box(x,i*h/10,.164,w,.021,.014,grout)
+    for(let i=1;i<8;i++)box(w*i/8,h/2,.165,.017,h-.12,.012,grout)
+    for(const s of [-1,1]){
+      const u=x+s*(panelWidth/2+.087)
+      box(x,10.75+s*2.34,.687,panelWidth+.38,.125,.096,steel)
+      box(u,10.75,.692,.105,4.68,.11,steel)
+      // Side brackets and ladder-like supports seen in the oblique view.
+      for(const du of [-.18,.18])box(u+du,9.08,.279,.048,11.46,.069,iron)
+      for(let j=0;j<25;j++){
+        const y=3.41+.45*j
+        box(u,y,.283,.369,.043,.041,iron)
+        if(y>8.16&&y<13.36)
+          box(u+.172*s,y,.401,.122,.07,.47,iron)
+      }
+      for(let i=0;i<8;i++)box(x-3.68+1.047*i,10.75+s*2.434,.699,.082,.057,.064,iron)
+    }
+    for(let i=1;i<8;i++)box(x-panelWidth*.5+panelWidth*i/8,10.75,.715,.017,4.51,.009,0x363739)
+    for(let j=1;j<4;j++)box(x,8.477+1.136*j,.715,panelWidth,.018,.009,0x363739)
+    box(w-1.11,3.14,.207,.98,1.85,.093,0x326888)
+    for(let i=0;i<4;i++)box(w-1.11,3.55-i*.276,.259,.66,.042,.02,0xd3d8dd)
+    // Horizontal roof fins on the back, beyond the visible slab.
+    for(let j=0;j<3;j++)box(x,16.64-j*1.06,-.401,w-.36,.17,.329,0xb1b3b0)
   }
-  for(let i=0;i<4;i++)box(w-4.82+i*1.57,5.02,.343,.085,4.71,.163,steel)
-  for(let i=0;i<7;i++)box(w-8.81+i*1.40,8.71,-1.91,.16,.52,4.51,white,'plaster')
+  orangeReturn(m,streetSide,detail)
+}
+
+/** Above the covered walk, the two open tiers continue around the screen.
+ * Ground-level posts and the gallery floor already come from arcadeSlab. */
+function orangeReturn(m:Model,e:Edge,detail:boolean) {
+  const {box,beam}=tools(m,e)
+  const z=e.outer+.16, orange=0xd97932, burnt=0xb8511e
+  // Behind the open landings a glazed entrance is recessed at each level.
+  box(1.55,11.14,.045,3.09,5.76,.24,0x494649,'darkGlass')
+  for(const y of [11.6,14.16])box(1.66,y,1.14,3.59,.262,2.58,white,'plaster')
+  box(.385,11.05,1.89,.467,6.47,.46,white,'plaster')
+  for(const y of [8.25,11.73]){
+    box(1.596,y+.96,z-.315,2.14,.086,.106,steel)
+    if(!detail)continue
+    box(1.59,y+1.034,.225,1.93,2.12,.112,0x354d58,'glass')
+    box(1.59,y+1.031,.329,.078,2.18,.082,ink)
+    for(let j=0;j<12;j++)box(.627+j*.181,y+.476,z-.31,.038,.967,.048,steel)
+  }
+  box(3.20,8.74,z-.394,1.45,9.81,1.12,burnt,'plaster')
+  box(7.67,8.73,z,8.04,9.21,.326,orange,'plaster')
+  box(12.16,12.69,z,9,1.29,.32,orange,'plaster')
+  box(13.92,8.37,z-.23,4.74,7.91,.202,0x3b5a65,'glass')
+  box(13.98,8.799,z-.089,4.77,.252,.21,white,'plaster')
+  box(16.5,8.93,z-.211,.211,9.07,.397,white,'plaster')
+  box(14.21,13.53,.92,8.52,.213,3.648,0xddddcd,'plaster')
+  // The tilted blue canopy sits below the orange lintel.
+  const pane=(u:number,t:number)=>e.p(u,12.11-t*.82,z+.045+t*1.321)
+  m.quad(pane(11.22,1),pane(16.63,1),pane(16.63,0),pane(11.22,0),0x3783a4,'skylight')
+  m.beam(pane(11.22,1),pane(16.63,1),.129,.113,0x4a8699)
+  if(!detail)return
+  for(const u of [11.22,13.925,16.63]){
+    m.beam(pane(u,0),pane(u,1),.112,.103,white)
+    beam([u,11.295,z+1.36],[u,10.65,z-.055],.096,white)
+    box(u,8.18,z-.104,.114,7.581,.184,white)
+  }
+  for(const y of [6.21,8.09,10.27])box(13.923,y,z-.087,4.83,.093,.168,steel)
+  for(let i=0;i<6;i++){
+    for(let j=0;j<7;j++){
+      const y=5.14+.791*j+(j>3?.814:0),u=4.74+i*.985
+      box(u,y,z+.166,.19,.212,.079,0x803d22)
+      box(u,y+.082,z+.215,.214,.061,.132,0xb45824)
+    }
+  }
+  for(let i=0;i<8;i++)box(11.37+i*.881,13.365,1.02,.105,.163,3.26,steel)
 }
 
 function studio(m:Model,e:Edge,detail:boolean){
@@ -394,7 +464,7 @@ export function market(m:Model,blocks:Building[],detail:boolean){
       if(e.arcade)shops(m,e,detail)
       else backWall(m,e,detail)
     }
-    if(section===1)plazaEnd(m,faces[16],detail)
+    if(section===1)plazaEnd(m,faces[16],faces[17],detail)
     if(section===3)studio(m,faces[20],detail)
     if(section===4)upperFour(m,b,faces,detail)
     rooftop(m,detail,section)
