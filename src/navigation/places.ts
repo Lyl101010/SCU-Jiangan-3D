@@ -5,6 +5,7 @@ import { broadFace } from '../model/facade'
 import { hasCourtGate } from '../model/westCourts'
 import { family } from '../model/registry'
 import { frame } from '../model/api'
+import { qimingFrame,midDoor } from '../model/qimingArcade'
 import { bridgeFrame, gateFrame } from '../model/axial'
 
 export interface Place {
@@ -49,7 +50,7 @@ const facts:Record<string,Info>={
   w599573415:{body:'江安校医院临近西园二餐厅。主入口按校方全景中的招牌和转角位置还原，楼层和背面外观为估计。',rank:69,view:'clinic',walk:[-858.81,477.86],look:[-857.97,489.95]},
   w599589115:{body:'步行街两侧是骑楼和商铺。经过高架连廊下方，向东北可到青春广场。招牌为示意。',view:'street',walk:[-742.75,426.3],look:[-720.1,426.55],rank:73},
   w599647565:{body:'两片起伏的玻璃幕墙夹着中庭，屋顶有一圈向上卷起的弧形构架。到广场中央回望，能看见石阶上的金色馆名。',label:'江安图书馆',view:'library',walk:[-90.9,118.7],look:[-107.5,88.2],rank:110},
-  w604436540:{body:'这里是同学们常说的“一教”。浅灰框架下有陶红色窗带，黄色端墙另一头连着水上报告厅。',view:'qiming',walk:[-78.7,201.8],look:[-85,213],rank:95},
+  w604436540:{body:'这里是同学们常说的“一教”。浅灰框架下有陶红色窗带，黄色端墙另一头连着水上报告厅。',view:'qiming',walk:qimingFrame.q(midDoor,6.57),look:qimingFrame.q(midDoor,-3),rank:95},
   w604436543:{body:'启明楼的西南翼。朝水上报告厅方向走，可从连廊下方前往 A 座。',view:'wingB',walk:[-193.12,337.76],look:[-177.3,341],rank:64},
   w604436542:{body:'三座弧形教学楼中居中的一座，外侧有连续的深色窗带。',view:'wingC',walk:[-121.04,282.25],look:[-117.9,286.55],rank:65},
   w604436541:{body:'靠近知识广场的一翼。橙红色外墙和浅色框架上方留有高挑的开口。',view:'wingD',walk:[-30.3,278.2],look:[-42.96,277.4],rank:65},

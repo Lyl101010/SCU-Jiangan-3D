@@ -3,7 +3,9 @@
 import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 
-const [tag='officeWalk',weather='sunny',quality='medium']=process.argv.slice(2)
+const [tag='officeWalk',weather='sunny',quality='medium',site='mingyuan']=process.argv.slice(2)
+const qiming=site==='qiming'
+const place=qiming?'w604436540':'w604461376'
 const {page,browser,errors}=await open({width:1072,height:710})
 const stable=()=>page.waitForFunction(()=>{
   const m=window.__metrics()
@@ -24,7 +26,7 @@ async function move(key,until) {
   return read()
 }
 try{
-  await page.goto(entry+'?mode=walk&place=w604461376&weather='+weather+'&quality='+quality,{waitUntil:'domcontentloaded'})
+  await page.goto(entry+'?mode=walk&place='+place+'&weather='+weather+'&quality='+quality,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]',{timeout:80000})
   await page.waitForSelector('#loader',{state:'hidden',timeout:80000})
   await stable()
@@ -33,13 +35,15 @@ try{
   assert.equal(begin.weather,weather)
   assert.ok(Math.abs(begin.camera[1]-1.69)<.04)
   await capture('square')
-  const reached=await move('w',()=>window.__metrics().camera[1]>3.492)
-  assert.ok(Math.abs(reached.camera[1]-3.55)<.06)
+  const reached=await move('w',qiming?()=>window.__metrics().camera[1]>2.05:()=>window.__metrics().camera[1]>3.492)
+  assert.ok(Math.abs(reached.camera[1]-(qiming?2.08:3.55))<.06)
   const [x,y,z]=reached.camera
-  const d=Math.hypot(18.58,24.45)
-  const u=((x-113.62)*18.58+(z-343.66)*24.45)/d
-  const v=((z-343.66)*18.58-(x-113.62)*24.45)/d
-  assert.ok(u>9.8&&u<12.7&&v>.28&&v<3.97,'missed entrance '+u+' '+v)
+  const [ox,oz,ux,uz]=qiming?[-62.49,197.81,-110.65,79.89]:[113.62,343.66,18.58,24.45]
+  const d=Math.hypot(ux,uz)
+  const u=((x-ox)*ux+(z-oz)*uz)/d
+  const v=((z-oz)*ux-(x-ox)*uz)/d
+  assert.ok(qiming?Math.abs(u-16.1164)<.04&&v>=-2.54&&v< -1.18:
+    u>9.8&&u<12.7&&v>.28&&v<3.97,'missed entrance '+u+' '+v)
   await capture('doors')
   const end=await move('s',()=>window.__metrics().camera[1]<1.743)
   assert.ok(Math.abs(end.camera[1]-1.71)<.04)

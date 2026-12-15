@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { bay,cornerDepth,end,grid,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
@@ -9,7 +10,6 @@ const concrete = 0xa4a398
 const sill = 0xc5c5be
 const graphite = 0x374550
 const yellow = 0xf1cc6a
-const copper = 0xb95236
 const clay = 0xce6849
 const paleGlass = 0x72909c
 const blueGlass = 0x4e707f
@@ -58,38 +58,7 @@ function glazing(s: Site, detail: boolean, x0: number, x1: number, y0: number, y
   }
 }
 
-/** Entrance forecourt and slightly recessed doors, sized in the local facade plane. */
-function entry(s: Site, detail: boolean, a: number, b: number, z: number, text: string) {
-  const { box, m, p, yaw } = s
-  const c = (a+b)/2
-  glazing(s,detail,a,b,.32,3.91,z,Math.ceil((b-a)/1.3),1,blueGlass)
-  box(a-.35,b+.35,3.03,3.84,z+.1,z+.46,graphite,'metal')
-  box(a-.48,b+.48,3.84,4.04,z-.12,z+1.95,concrete,'metal')
-  box(a-.48,b+.48,3.91,4.085,z+1.94,z+2.04,edge,'metal')
-  if (detail) {
-    m.sign(text,p(c,3.46,z+.49),4.4,.62,yaw,0xf6dfa5)
-    box(a-.6,b+.6,0,.36,z-.3,z+1.55,0xaaa79e,'paving')
-    for (let i=0; i<3; i++)
-      box(a-.6,b+.6,.01,.36-i*.12,z+1.55+.38*i,z+1.93+.38*i,0xcac9c1,'paving')
-    box(a,b,2.48,2.55,z,z+.1,0x9da8aa,'metal')
-    for (const x of [c-2.9,c,c+2.9]) {
-      box(x-1.36,x+1.36,.39,2.48,z+.10,z+.145,0x547680,'darkGlass')
-      for (const dx of [-1.36,0,1.36])
-        box(x+dx-.035,x+dx+.035,.38,2.5,z+.11,z+.2,0xa2afae,'metal')
-      for (const dx of [-.16,.16]) {
-        box(x+dx-.017,x+dx+.017,1.02,1.81,z+.16,z+.31,0xd1ccc0,'metal')
-      }
-    }
-  }
-}
-
-const floor = 4.2
-const end = 136.48
-const start = 5.2
-const bay = (end-start)/38
-const grid = (i: number) => start + i*bay
-const slotL = grid(6)
-const slotR = grid(10)
+const floor=4.2
 const back = (u: number) => -23.13 - (u-9.08)*.01925
 
 /** Build around the recessed two-storey opening. Its soffit, return walls and floor are real faces. */
@@ -104,55 +73,58 @@ function qimingShell(s: Site, detail: boolean) {
   section(start,slotL,-3.2,0,floor)
   section(start,slotL,front,floor,25.54)
   section(slotL,slotR,front,0,12.77)
-  section(slotL,slotR,front,20.92,25.54)
+  section(slotL,slotR,front,20.44,25.54)
   section(slotR,end,front,0,25.54)
-  prism([[.17,-.12],[start,-.12],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,26,0xb0aea3,'roof')
+  prism([[.17,cornerDepth],[start,cornerDepth],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,26,0xb0aea3,'roof')
 
-  // The pale yellow gable, with the bottom of its back corner set into glass.
-  const l = Math.hypot(9.08,23.13)
-  // This local frame runs from the back to the lake. +Z faces the plaza.
-  const head = site(m,s.q(9.08,-23.13),yaw+Math.atan2(-23.13,-9.08))
-  const notch = l*.41
-  const cornice = 15.88
-  prism([[1.79,-1.12],[5.3,-1.12],[5.3,-5.23],[12.55,-5.23],[12.55,-23.16],[8.55,-12.32],[5.78,-13.53]],0,25.64,concrete)
-  head.box(-.08,l+.05,cornice,26.08,-.39,.16,yellow,'plaster')
-  head.box(notch,l+.05,0,cornice,-.39,.16,yellow,'plaster')
-  head.box(-.08,notch,cornice-.33,cornice,-3.45,.16,0xa09a83,'metal')
-  head.box(notch-.08,notch+.02,0,cornice,-3.45,.14,0xc5a657,'metal')
+  // The short golden return projects out in front of the darker corner.
+  const reach=23.13+cornerDepth
+  const l=Math.hypot(9.08,reach)
+  const head=site(m,s.q(9.08,-23.13),yaw+Math.atan2(-reach,-9.08))
+  const notch=l*notchFraction
+  const cornice=notchHeight
+  prism([[.19,cornerDepth-.37],[start+.11,cornerDepth-.37],[start+.11,-5.23],
+    [12.55,-5.23],[12.55,-23.16],[8.55,-12.32],[5.78,-13.53]],0,25.64,concrete)
+  // Use a full-height panel field at the corner. The upper rectangle
+  // begins 24 horizontal courses above the plinth.
+  head.box(-.08,notch,cornice,26.08,-.39,.047,0xffde81,'facingPanel')
+  head.box(notch,l+.04,.05,26.08,-.39,.047,0xffde81,'facingPanel')
+  head.box(-.08,notch,cornice-.33,cornice,-3.45,.019,0xa59269,'metal')
+  head.box(notch-.08,notch+.02,.03,cornice,-3.45,.044,0xddbd6b,'facingPanel')
   glazing(head,detail,-1.19,notch,0,cornice-.32,-3.03,7,4,paleGlass)
   head.box(-1.24,-1.01,0,cornice-.33,-3.37,-2.95,graphite,'metal')
-  glazing(s,detail,.08,4.29,.02,25.96,-.13,4,6,0x344f54)
-  box(4.29,5.3,0,26,-1.14,.05,yellow,'plaster')
-  box(.15,4.29,25.94,26,-1.12,-.12,concrete,'roof')
-  if (detail) {
-    for (let j=1; j<26; j++) {
-      const x = j<cornice ? notch : 0
-      head.box(x,l,j-.02,j+.02,.158,.18,0xb89655,'metal')
+  glazing(s,detail,.045,start-.04,.02,26.028,cornerDepth,5,6,0x374f51,0x273234)
+  // A full-height yellow reveal faces the plaza beside the arcade.
+  box(start-.12,start+.03,.08,26.08,cornerDepth-.08,.047,0xf4d373,'facingPanel')
+  box(.026,start,26.028,26.094,cornerDepth-.29,cornerDepth+.043,0x71684e,'metal')
+  if(detail){
+    for(let j=1;j<25;j++){
+      if(j%4===0)continue
+      const h=j*26/24
+      box(.05,start-.08,h-.021,h+.021,cornerDepth-.018,cornerDepth+.042,0x2f3b35,'metal')
     }
-    for (let i=1; i<18; i++) {
-      const x = l*i/18
-      head.box(x-.02,x+.02,x<notch ? cornice : .1,26,.162,.182,0xc3a154,'metal')
+    for(let j=1;j<12;j++){
+      if(j%3===0)continue
+      const h=j*(cornice-.32)/12
+      head.box(-1.19,notch,h-.028,h+.028,-3.07,-2.982,0x939f9f,'metal')
     }
-    for (let j=1; j<23; j++)
-      box(.05,4.27,j*1.1,j*1.1+.05,-.139,-.078,graphite,'metal')
+    head.box(notch,l,.01,.35,.049,.126,0x827760)
+    // Short aerials fixed to the front return and the next roof bay.
+    for(const x of [start+.11,grid(2.5)]){
+      m.cylinder(p(x,27.24,-.51),.037,2.47,0x737975,'metal')
+      box(x-.14,x+.14,26.99,28.04,-.69,-.52,0xc6c2b7,'metal')
+    }
   }
-
-  // A shaded entrance facing the long bridge, with a continuous arcade above.
-  box(start,slotL,3.92,4.26,-3.25,.32,concrete)
-  entry(s,detail,7,24,-3.02,'启明楼  A')
-  for (let i=0; i<=6; i++) {
-    const x = grid(i)
-    box(x-.29,x+.29,0,4.03,-1.15,-.54,0xc2c2bb)
-    if (detail) box(x-.33,x+.33,0,.34,-1.18,-.51,0x676866)
-  }
+  qimingArcade(s,detail)
 
   // Recessed curtain wall leaves the far side of the terrace open to the courtyard.
   box(slotL,slotR,12.77,12.95,-5.81,.28,0x928776,'paving')
   box(slotL,slotR,12.95,13.65,-.36,.24,clay,'brick')
-  box(slotL,slotR,20.83,20.93,-8,.1,0x686c69)
+  box(slotL,slotR,20.36,20.45,-8,.1,0x686c69)
+  box(slotL,slotR,20.42,21.21,-.41,.135,0xbabbb6)
   for (const x of [slotL,slotR-.09])
-    box(x,x+.09,12.94,20.85,-10,-.51,0x7b7d78)
-  glazing(s,detail,slotL,slotR-4.9,12.78,20.92,-7.4,6,2,0x63868a)
+    box(x,x+.09,12.94,20.37,-10,-.51,0x7b7d78)
+  glazing(s,detail,slotL,slotR-4.9,12.78,20.36,-7.4,6,2,0x63868a)
   if (detail) {
     beam([slotL,14.05,.05],[slotR,14.05,.05],.075,.075,0x4e514c)
     for (let i=0; i<=8; i++) {
@@ -160,7 +132,7 @@ function qimingShell(s: Site, detail: boolean) {
       box(x-.035,x+.035,13.65,14.06,.011,.087,0x6c716c,'metal')
     }
     for (const x of [slotL,slotR-.16])
-      box(x,x+.16,12.97,20.84,-7.5,-.34,concrete)
+      box(x,x+.16,12.97,20.36,-7.5,-.34,concrete)
     for (const x of [23.4,54.8,125.5]) {
       const v = -15.3
       m.cylinder(p(x,28.86,v),.056,5.76,0x838980,'metal')
@@ -184,72 +156,121 @@ function qimingShell(s: Site, detail: boolean) {
   box(start,end,26.08,26.18,-.48,.27,sill,'metal')
 }
 
-/** Front elevation. A continuous bay rhythm wraps the different cladding zones. */
-function qimingFacade(s: Site, detail: boolean) {
-  const { box } = s
-  const band = (a: number, b: number, f: number, color: number, terracotta = false) => {
-    const x0 = grid(a), x1 = grid(b)
-    const y = f*floor
-    if (terracotta) box(x0,x1,y,y+floor,-.45,-.19,color,'brick')
-    const z = terracotta ? -.125 : -.285
-    const count = b-a
-    if (!detail) {
-      box(x0,x1,y+.59,y+3.6,z-.17,z,terracotta ? darkGlass : blueGlass,'glass')
-      return
-    }
-    for (let i=0; i<count; i++) {
-      const x = x0+bay*(i+.5)
-      const panes = ((i+a)*3+f*13)%17
-      const shade = panes < 3 ? 0x405866 : panes < 10 ? 0x597281 : 0x6b838b
-      const lit = ((Math.floor((i+a)/2)*17+f*11)%13)<4
-      box(x-1.112,x+1.112,y+.62,y+3.54,z-.2,z,shade,lit ? 'lit' : 'glass')
-      const width = terracotta ? .13 : .052
-      box(x-width,x+width,y+.61,y+3.56,z-.05,z+.079,terracotta?color:sill,terracotta?'brick':'metal')
-    }
-    for (const h of [1.37,3.03]) box(x0,x1,y+h-.04,y+h+.04,z-.02,z+.058,terracotta?0x796861:0xb5b9b5,'metal')
-    box(x0,x1,y+.48,y+.645,z-.17,z+.146,terracotta?0xa14d37:sill)
+/** Lake elevation, read from the 40421 telephoto and the plaza angle.
+ * The first opening is narrow. Two courses stop at the open terrace.
+ * The red wall below the long transom has its own rhythm of paired slots. */
+function qimingFacade(s:Site,detail:boolean){
+  const {box,quad}=s
+  const split=grid(16), terra=grid(17.5), away=grid(36)
+  const rim=0xabaeaa, joint=0x55605f
+  const strip=(l:number,r:number,y:number,h:number,z:number,c:number)=>{
+    quad([l,y,z],[r,y,z],[r,y+h,z],[l,y+h,z],c,'metal')
   }
-  for (let f=0; f<6; f++) {
-    if (f===5) band(0,38,f,wall)
-    else if (f===4) { band(0,6,f,wall); band(10,38,f,wall) }
-    else if (f===3) { band(0,6,f,wall); band(10,16,f,wall) }
-    else {
-      band(f===0?6:0,16,f,wall)
-      band(18,36,f,copper,true)
+  const band=(a:number,b:number,f:number)=>{
+    const x0=grid(a),x1=grid(b),y=f*floor
+    const cuts=[x0]
+    for(let i=.5;i<37.5;i++)if(i>a+.01&&i<b-.01)cuts.push(grid(i))
+    cuts.push(x1)
+    const z=-.304
+    if(!detail)box(x0,x1,y+.518,y+3.73,z-.164,z,blueGlass,'glass')
+    for(const [i,x] of cuts.entries()){
+      // End piers meet their neighbours without closing the recessed terrace.
+      const edge=i===0||i===cuts.length-1
+      const left=i===0?x:x-.46, right=i===cuts.length-1?x:x+.46
+      box(left,right,y+.067,y+floor-.08,-.44,.042,0xd0cfc9,'plaster')
+      if(!detail||i===cuts.length-1)continue
+      const l=right+.043,r=cuts[i+1]-.497
+      const id=Math.round((x-start)/bay+.5)
+      const rng=(id*37+f*19+f*id)%29
+      const c=[0x586876,0x536b7d,0x465967,0x6b7981,0x506576][rng%5]
+      box(l-.06,r+.05,y+.556,y+3.764,-.496,z,c,rng<9?'lit':'glass')
+      // Return, transom and a projecting metal sill. Thin intermediate
+      // mullions share the glass bay rather than crossing the solid piers.
+      strip(l-.043,r+.043,y+.535,.094,z+.096,joint)
+      strip(l-.043,r+.043,y+3.607,.116,z+.086,joint)
+      for(const u of [l,r])strip(u-.045,u+.045,y+.583,3.088,z+.074,rim)
+      for(const v of [1.35,3.055])strip(l,r,y+v,.066,z+.068,rim)
+      box(l-.122,r+.122,y+.478,y+.577,z-.128,.114,0xb6b4af)
+      const center=(l+r)/2
+      if(r-l>1.62){
+        box(center-.042,center+.042,y+.544,y+3.706,z-.048,z+.09,rim,'metal')
+        if(rng===11||rng===15||rng===27){
+          // A top-hung vent opening slightly out of its reveal.
+          const lo=y+1.431,hi=y+3.012
+          quad([l,lo,.006],[center-.045,lo,.006],[center-.045,hi,z+.058],
+             [l,hi,z+.058],0x2c444f,'darkGlass')
+          box(l,center-.054,lo-.031,lo+.029,-.041,.035,joint,'metal')
+        }
+      }
+      if(!edge&&id<=3&&f<3){
+        for(let j=0;j<7;j++)strip(l,r,y+.752+.404*j,.026,-.126,0xbbbcb6)
+      }
+      if(!edge)strip(x-.402,x+.402,y+2.29,.02,.049,0xb7b7b3)
+    }
+    box(x0,x1,y+.031,y+.486,-.443,.066,wall)
+    box(x0,x1,y+3.737,y+4.242,-.451,.097,0xd8d7d0)
+    if(detail)box(x0,x1,y+3.719,y+3.773,-.392,.063,0x767971,'metal')
+  }
+  for(let f=0;f<6;f++){
+    if(f===5)band(0,37.5,f)
+    else if(f===4){band(0,6.5,f);band(10.5,37.5,f)}
+    else if(f===3){band(0,6.5,f);band(10.5,16,f)}
+    else band(f===0?6.5:0,16,f)
+  }
+  const pitch=(away-terra)/19
+  const clayWall=0xb75b40
+  box(terra,away,.06,12.81,-.456,-.236,clayWall,'brick')
+  for(let i=0;i<19;i++){
+    const x=terra+pitch*(i+.5)
+    const c=[0xd37557,0xc36045,0xbd5941,0xcc6b4b][i%4]
+    const blind=i===17
+    box(x-pitch/2,x-pitch/2+.436,.06,12.795,-.283,.126,c,'brick')
+    if(blind){
+      box(x-pitch/2+.43,x+pitch/2,.16,12.782,-.272,.106,0xc46042,'brick')
+      continue
+    }
+    box(x+.518,x+1.203,.08,12.782,-.289,.125,c,'brick')
+    for(let f=0;f<3;f++){
+      const y=f*floor
+      const l=x-pitch/2+.431,r=x+.523
+      const key=(i*37+f*13)%11<4?'lit':'darkGlass'
+      box(l,r,y+.63,y+3.676,-.287,-.088,0x4b565c,key)
+      box(x+1.205,x+pitch/2+.011,y+.56,y+3.67,-.244,-.094,0x35434b,'darkGlass')
+      if(!detail)continue
+      for(const v of [1.44,3.123])strip(l,r,y+v,.077,-.026,0x7a7168)
+      strip(x-.394,x-.33,y+.641,2.99,-.029,0x80776c)
+      box(l-.011,r+.01,y+.54,y+.665,-.205,.181,0x9d4f3c)
+      for(const u of [l+.052,r-.052])strip(u-.051,u+.051,y+.637,3.038,-.017,0x693929)
     }
   }
-  // Rib spacing and mullion subdivisions remain legible at both levels of detail.
-  for (let i=0; i<=38; i++) {
-    const x = grid(i)
-    const y0 = i<=6 ? floor : i>16 ? 4*floor : 0
-    const rib = (a:number,b:number) => box(x-.56,x+.56,a,b,-.46,.032,wall,'plaster')
-    if (i>6 && i<10) { rib(y0,12.77); rib(20.92,25.34) }
-    else rib(y0,25.34)
-    if (i>=18 && i<=36)
-      box(x-.51,x+.51,0,12.62,-.29,.196,i%3===1?clay:0xc45d40,'brick')
+  for(let i=0;i<=3;i++){
+    const y=i*floor
+    box(terra,away,Math.max(.04,y-.45),y+(i===3?.254:.546),-.326,.056,0xc26043,'brick')
+    if(detail)box(terra,away,y+.232,y+.282,.049,.116,0x994b3a,'metal')
   }
-  const ledge = (a:number,b:number,y:number,c=wall) =>
-    box(grid(a),grid(b),y-.24,y+.27,-.43,.18,c)
-  for (const j of [1,2,3,4,5]) {
-    if (j===4) { ledge(0,6,floor*j); ledge(10,16,floor*j) }
-    else if (j===5) ledge(0,38,floor*j)
-    else ledge(0,16,floor*j)
-    if (j<4) ledge(18,36,floor*j,0xbd593e)
-  }
-  glazing(s,detail,grid(16)+.32,grid(18)-.25,.05,16.77,-.22,4,4,0x375863,0x979f9d)
-  glazing(s,detail,grid(36)+.14,grid(38),.05,16.77,-.23,4,4,0x435d68,0x9da39f)
-  glazing(s,detail,grid(18),grid(36),12.84,16.65,-.15,47,1,0x43525b,0xa4a6a3)
-  box(grid(18)-.36,grid(18)+.14,.04,16.77,-.4,.17,clay,'brick')
-  box(grid(36)-.28,grid(36)+.13,.04,16.77,-.4,.18,clay,'brick')
-  box(grid(16),grid(38),16.63,17.08,-.45,.18,edge)
-  if (detail) {
-    for (let i=0; i<=10; i++) {
-      const x = grid(18)+.3+(grid(36)-grid(18)-.6)*i/10
-      box(x-.096,x+.096,12.78,16.67,-.34,.2,sill,'metal')
+  for(const [l,r] of [[split,terra],[away,end]]){
+    glazing(s,detail,l,r,.049,16.78,-.199,4,4,0x344c59,0x6f8182)
+    for(const x of [l,r])box(x-.103,x+.103,.02,16.83,-.433,.197,concrete)
+    if(detail)for(let j=1;j<=3;j++){
+      const y=j*floor
+      box(l+.11,r-.11,y-.427,y+.034,-.219,-.086,0x879493,'metal')
+      for(let i=1;i<=3;i++){
+        const u=l+(r-l)*i/4
+        box(u-.037,u+.037,y-.424,y+.035,-.109,-.054,0x4c5555,'metal')
+      }
     }
-    for (const y of [13.53,15.99]) box(grid(18),grid(36),y,y+.076,-.19,-.04,0x939793,'metal')
-    for (const x of [grid(16),grid(38)]) box(x-.15,x+.15,0,16.87,-.35,.27,concrete)
-    box(slotL,end,.02,.44,-.44,.146,0x87847d)
+  }
+  glazing(s,detail,terra+.06,away-.06,12.851,16.65,-.244,74,1,0x43525b,0x949995)
+  box(terra-.14,terra+.19,.04,16.77,-.39,.213,clay,'brick')
+  box(away-.22,away+.103,.04,16.77,-.397,.224,clay,'brick')
+  box(split,end,16.63,17.084,-.45,.18,edge)
+  if(detail){
+    for(let j=0;j<=19;j++){
+      const x=terra+j*pitch
+      box(x-.079,x+.079,12.795,16.674,-.326,.074,sill,'metal')
+    }
+    for(const y of [13.62,16.01])box(terra,away,y,y+.071,-.254,-.143,0x9d9d94,'metal')
+    box(slotL,end,.02,.379,-.464,.158,0x777874)
   }
 }
 

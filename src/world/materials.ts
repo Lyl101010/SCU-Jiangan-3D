@@ -45,11 +45,11 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='fanPanel'){
     // One face of the 84 x 53 cm outdoor unit. Draw in millimetres so
     // the rim and grille stay circular on a non-square face.
@@ -90,6 +90,24 @@ function surfaceMap(fabric:Fabric):T.Texture {
     })
     tex.repeat.set(1/.84,1/.53)
     return tex
+  }
+  if(fabric==='facingPanel'){
+    // Thin folded seams between pale, satin-finished metal panels.
+    // Mip filtering keeps the hairlines from flashing on oblique views.
+    return repeatTexture(512,1/sizes.facingPanel,(ctx,n)=>{
+      ctx.fillStyle='#afa99b'
+      ctx.fillRect(0,0,n,n)
+      for(let j=0;j<8;j++)for(let i=0;i<4;i++){
+        const x=n*i/4,y=n*j/8
+        const tone=243+Math.floor(10*rng())
+        ctx.fillStyle='rgb('+tone+','+tone+','+(tone-2)+')'
+        ctx.fillRect(x+.96,y+.88,n/4-1.44,n/8-1.48)
+        ctx.fillStyle='rgba(255,255,255,.48)'
+        ctx.fillRect(x+2,y+1.18,n/4-3,1.16)
+        ctx.fillStyle='rgba(161,153,133,.23)'
+        ctx.fillRect(x+1,y+n/8-1.78,n/4-2,.99)
+      }
+    })
   }
   if(fabric==='residenceTile'){
     // The green and apricot wing walls have little square ceramic tiles.
@@ -353,8 +371,8 @@ export class Materials {
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
     const textured=!gl&&!opal&&key!=='metal'
     const m=new T.MeshStandardMaterial({
-      vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:.85,
-      metalness:gl?.23:key==='metal'?.32:.015,
+      vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:.85,
+      metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key as Fabric):null
     })
     if(louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant

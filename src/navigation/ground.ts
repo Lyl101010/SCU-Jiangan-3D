@@ -3,6 +3,7 @@ import { inside } from '../core/geometry'
 import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
 import { yimingBarriers } from '../model/colleges'
+import { qimingBarriers,qimingHeight } from '../model/qimingArcade'
 import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
 import { serviceBarriers } from '../model/services'
 import { wayfindingBarriers } from '../model/wayfinding'
@@ -64,7 +65,7 @@ function level(x:number,z:number) {
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
   }
-  y=Math.max(y,mingyuanHeight(x,z))
+  y=Math.max(y,mingyuanHeight(x,z),qimingHeight(x,z))
   onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
   onStairs(labs2,15.7,33.5,0,3.8,1.9,.8)
   onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)
@@ -104,10 +105,13 @@ export class Ground {
       if(b.id==='w599640332')continue // recessed wall and individual piers below
       if(b.id==='w599562724'){insert(b.plan,'sport');continue}
       if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
-      // Only the two cantilever corners are above open water. Leave the
-      // report hall columns in the lake and retain the rest of the building.
-      const shape=b.kind==='qiming'?[b.plan[0].filter(([x,z])=>Math.hypot(x+187.03,z-259.26)>.1&&Math.hypot(x+206.59,z-274.12)>.1)]:b.plan
-      insert(shape,'building')
+      // The theatre projects over open water. The colonnade has a recessed
+      // ground floor and independent piers, unlike the roof outline on OSM.
+      if(b.kind==='qiming'){
+        for(const shape of qimingBarriers(b))insert(shape,'building')
+        continue
+      }
+      insert(b.plan,'building')
       if(b.id==='w604461377')for(const fins of yimingBarriers(b))insert(fins,'building')
     }
     insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')

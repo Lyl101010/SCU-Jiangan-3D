@@ -1,0 +1,106 @@
+import { frame } from './api'
+import type { Site } from './teaching'
+import type { Building, Point, Polygon } from '../core/types'
+
+/** The yellow return, narrow first window, then 37 full-width openings.
+ * Shared by the arcade masonry, street camera and walking clearance. */
+export const qimingYaw=Math.atan2(-79.89,-110.65)
+export const qimingFrame=frame([-62.49,197.81],qimingYaw)
+export const start=5.65, end=136.48, bay=(end-start)/37.5
+export const grid=(i:number)=>start+i*bay
+export const slotL=grid(6.5), slotR=grid(10.5)
+export const cornerDepth=-1.38, notchFraction=.42, notchHeight=15.89
+export const midDoor=grid(3)
+const posts=Array.from({length:7},(_,i)=>grid(i+.5))
+const landing=.44, width=.46, front=-.15, rear=front-3*width
+const left=6.2, right=slotL-.33, wall=-3.02
+const nosing=.024, sideMargin=.33
+const iron=0x394447, steel=0xb3b4ad, shadow=0x4c514e
+
+/** No floor slab at the outside of the colonnade. Each post is solid,
+ * but it is possible to walk all the way along the glazed lobby. */
+export function qimingBarriers(b:Building):Polygon[]{
+  const {q,local}=qimingFrame
+  const last=local(b.plan[0].find(pt=>Math.hypot(pt[0]+173.14,pt[1]-277.7)<.2)??q(end,0))
+  const body:Point[]=[
+    q(0,cornerDepth+.1),q(start,cornerDepth+.1),q(start,wall+.17),q(slotL,wall+.17),
+    q(slotL,.15),q(last[0],.15),q(end,-1.24),q(161.6,-1.24),q(167.9,-1.09),
+    q(170.65,-2.5),q(178.36,-27.24),q(127.52,-25.41),q(9.08,-23.13)
+  ]
+  const parts:Polygon[]=[[body]]
+  for(const x of posts)parts.push([[q(x-.33,-1.18),q(x+.33,-1.18),q(x+.33,-.51),q(x-.33,-.51)]])
+  const back=frame(q(end,-25.58),qimingYaw+Math.PI+Math.atan(.01925))
+  for(const center of [9.2,43.4,105.16])for(const x of [center-4.6,center+4.6]){
+    const p=back.q
+    parts.push([[p(x-.1,2.73),p(x+.1,2.73),p(x+.1,2.93),p(x-.1,2.93)]])
+  }
+  return parts
+}
+
+export function qimingHeight(x:number,z:number){
+  if(x< -87||x> -62||z<197||z>219)return 0
+  const [u,v]=qimingFrame.local([x,z])
+  if(u<left||u>right||v<wall||v>front+.17)return 0
+  return .08+.36*Math.min(1,Math.max(0,(front+.17-v)/(width*3)))
+}
+
+export function qimingArcade(s:Site,detail:boolean){
+  const {box,quad,m,p,yaw}=s
+  box(start,slotL,3.92,4.26,-3.25,.32,0xaeada4)
+  box(start,slotL,3.867,3.94,-3.19,.14,0x555e5c,'metal')
+  box(start,slotL,3.87,4.12,.315,.381,0x919390,'metal')
+  box(start,slotL,.04,3.96,wall-.21,wall,0x3c5660,'glass')
+  box(left,right,.01,landing,wall-.24,rear,0xbcb7aa,'paving')
+  for(let i=0;i<3;i++){
+    const v=front-i*width, y=.2+i*.12
+    box(left,right,.01,y,v-width,v,0xb2aeaa,'paving')
+    if(!detail)continue
+    box(left-.004,right+.004,y-.042,y+.003,v-.052,v+nosing,0xc9c4ba)
+    box(left,right,y-.068,y-.042,v-.016,v+.005,0x706d65)
+    for(let j=1;j<18;j++){
+      const x=left+(right-left)*j/18
+      quad([x,y+.005,v+.02],[x+.012,y+.005,v+.02],[x+.012,y+.005,v-width],[x,y+.005,v-width],0x797b78)
+    }
+  }
+  for(const x of posts){
+    box(x-.269,x+.269,.013,3.98,-1.12,-.58,0xbbbcb5)
+    box(x-sideMargin,x+sideMargin,.01,.538,-1.18,-.51,0x656762)
+    if(detail){
+      box(x-.296,x+.296,.53,.581,-1.14,-.562,0x969792,'metal')
+      box(x-.284,x+.284,3.62,3.889,-1.13,-.567,0xd3d1c7)
+      box(x-.297,x+.297,3.83,3.89,-2.97,.13,0x686f6c,'metal')
+    }
+  }
+  const signCenter=grid(1)
+  box(signCenter-3.01,signCenter+3.01,2.84,3.73,wall+.015,wall+.21,0x192e46,'metal')
+  for(const y of [.486,2.73,3.63])box(start,slotL,y-.042,y+.042,wall-.02,wall+.085,steel,'metal')
+  if(!detail)return
+  m.sign('启明楼  A座',p(signCenter,3.291,wall+.228),4.18,.579,yaw,0xf3d891,undefined,0,.46)
+  // The covered forecourt has three paired doors between the middle piers.
+  for(let i=0;i<6;i++){
+    const x=grid(i+1), radius=bay/2
+    const doors=i>0&&i<4
+    for(const d of [-radius,0,radius*.802,-radius*.802]){
+      if(!doors&&d!==0&&d!==-radius)continue
+      box(x+d-.043,x+d+.043,.42,3.876,wall-.022,wall+.091,iron,'metal')
+    }
+    box(x-.41,x+.41,3.783,3.876,-1.84,-1.27,shadow,'metal')
+    box(x-.365,x+.365,3.758,3.79,-1.786,-1.32,0xe9e1c8,'opal')
+    if(!doors){
+      for(const y of [.73,1.27])box(x-radius,x+radius,y-.033,y+.033,wall+.06,wall+.088,steel,'metal')
+      continue
+    }
+    box(x-radius*.802,x+radius*.802,.45,2.716,wall+.019,wall+.106,0x39545f,'darkGlass')
+    for(const off of [-.802,0,.802]){
+      const a=x+off*radius
+      box(a-.031,a+.031,.452,2.73,wall+.098,wall+.133,steel,'metal')
+    }
+    for(const y of [.506,1.443,2.674])
+      box(x-radius*.802,x+radius*.802,y-.037,y+.037,wall+.107,wall+.126,y===1.443?0x98b2aa:steel,'metal')
+    for(const u of [x-.116,x+.116]){
+      m.cylinder(p(u,1.501,wall+.206),.019,.924,0xe6d0a0,'metal',.019,8)
+      for(const y of [1.117,1.892])box(u-.018,u+.018,y-.016,y+.016,wall+.109,wall+.222,steel,'metal')
+    }
+    box(x-1.12,x+1.12,landing+.003,landing+.017,wall+.157,wall+.937,0x434848,'paving')
+  }
+}
