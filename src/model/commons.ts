@@ -1,5 +1,6 @@
 import type { Building, Point, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import { bays,dining,diningCenter,diningYaw,portals,radius as diningRadius,sector,sectorAngle,treads } from './youthPlan'
 
 const ivory=0xe7e3d9, shell=0xdedbd1, zinc=0xa6b0b1, basalt=0x5b5c59, dark=0x35444b
 const glass=0x406778, blue=0x345569, red=0xa44230
@@ -62,71 +63,160 @@ function plant(f:Bay,detail:boolean,x:number,h:number,z:number,w:number,d:number
   }
 }
 
-/** Revolved lobby fitted to points 16–31. Its sloped fan roof terminates at the
- * chord in the white wall, so the back half of a cone never pierces the roof. */
-function rotunda(m:Model,detail:boolean,center:Point,yaw:number) {
-  const R=25.7, chord=8.73, arc=Math.acos(chord/R), count=detail?40:20
-  const {p,q}=frame(center,yaw)
-  const angle=(i:number,r:number)=>Math.acos(chord/r)*(2*i/count-1)
-  const point=(i:number,y:number,r:number):Vec=>p(r*Math.sin(angle(i,r)),y,r*Math.cos(angle(i,r)))
-  const sector=(r:number):Ring=>Array.from({length:count+1},(_,i)=>
-    q(r*Math.sin(angle(i,r)),r*Math.cos(angle(i,r))))
-  m.prism([sector(R+.68)],.01,.175,0x676965,'stone')
-  m.prism([sector(R+.31)],.18,.166,0x8f938e,'stone')
-  m.prism([sector(R+.82)],11.42,.32,0x46494a,'metal')
+/** A circular segment fitted to vertices 16–31. The suspended balcony and
+ * trusses are visible from outside only. Their hidden returns are inferred. */
+function rotunda(m:Model,detail:boolean) {
+  const {p,q}=dining,R=diningRadius
+  const rEave=R+.87,eave=12.19,soffit=11.46,top=treads[1].top
+  const radial=(a:number,y:number,r:number):Vec=>p(r*Math.sin(a),y,r*Math.cos(a))
+  const point=(i:number,y:number,r:number,n=bays)=>radial(sectorAngle(i,r,n),y,r)
+  const band=(r:number,inner:number,bottom:number,h:number,c:number,s:Surface='hall')=>{
+    m.prism([[...sector(r),...sector(inner).reverse()]],bottom,h,c,s)
+  }
+  for(const [i,t] of treads.entries())
+    m.prism([sector(t.r)],t.base,t.top-t.base,i?0x9a9a91:0x6d6d66,'stone')
+  // Narrow fascia outside, deep reveal inside. The roof does not seal
+  // off the skylight with a horizontal solid immediately above the panes.
+  band(rEave,R-2.24,soffit,eave-soffit,0x4d4b49,'metal')
+  if(detail)band(rEave+.014,rEave-.055,eave-.28,.245,0x99a6ac,'metal')
+  if(detail)band(rEave+.036,rEave-.036,eave-.052,.083,0x1d5555,'metal')
   m.prism([sector(13.36)],14.22,.18,0x819da6,'metal')
-  for(let i=0;i<count;i++){
-    const a=point(i,.34,R), b=point(i+1,.34,R)
-    const f=elevation(m,[a[0],a[2]],[b[0],b[2]])
-    // Non-transparent glazing uses the same environmental reflection shader as
-    // the campus. Tinted, half-embedded columns represent the visible inner row.
-    const pane=(y:number,t:number,c:number)=>
-      m.quad(point(i,y,R),point(i+1,y,R),point(i+1,t,R),point(i,t,R),c,'glass')
-    if(detail){
-      pane(.34,3.50,0x598084)
-      pane(3.50,5.86,0x7ca5a5)
-      pane(5.86,9.07,0x5d8790)
-      pane(9.07,11.42,0x8eafb1)
-      for(const y of [1.65,3.5,5.86,9.07,11.22]){
-        f.box(f.w/2,y,.04,f.w+.02,.052,.075,0x9bafb2)
-        f.box(0,y,.096,.18,.13,.12,0xc3cdcc)
+  const n=detail?bays:19
+  if(detail){
+    // Upper gallery set behind the first line of white columns.
+    m.prism([sector(19.1,n)],5.99,.38,0x545956,'hall')
+    band(19.1,18.68,6.34,.94,0xeee8d9)
+    band(19.14,18.52,7.24,.12,0xf9f5db)
+    band(19.08,18.78,7.82,.065,0x7b8786)
+    band(23.9,22.4,10.16,1.34,0xe8e5d6)
+    const rear=bay(m,diningCenter,diningYaw)
+    // The back of the model closes against the actual chord of the main wing.
+    rear.box(0,6.21,9.18,46.82,11.72,.22,0x333837,'hall')
+    for(const y of [3.1,9.13]){
+      rear.box(0,y,9.37,45.32,4.95,.14,0x4d5351,'hall')
+      rear.box(0,y+2.19,9.48,45.79,.56,.33,0xc4bba9,'hall')
+      for(let j=-5;j<=5;j++){
+        rear.box(j*4.18,y,9.5,.59,5.3,.65,0xd3d1c3,'hall')
+        rear.box(j*4.18,y+1.82,9.56,3.93,.12,.22,0x70665a,'hall')
+        rear.box(j*4.18+1.52,y+.66,9.54,.83,1.42,.097,0x2d3737,'hall')
+        rear.box(j*4.18,y-.94,9.65,2.97,.89,.78,0x987459,'hall')
       }
-      f.box(0,5.87,.035,.148,11.08,.17,0x8daeb1)
-      f.box(.045,5.87,.139,.035,11.08,.045,0xc2d0ce)
-    }else{
-      pane(.34,11.42,0x68949a)
-      f.box(0,5.87,.022,.15,11.08,.19,0x9dbaba)
     }
-    if(detail?(i-20+3)%6===0:(i-10+1)%3===0){
-      m.cylinder(f.p(0,5.895,-.26),.47,11.11,0xabc9c7,'plaster',.47,detail?12:8)
+    for(let j=-7;j<=7;j++){
+      const a=j*.139, r=18.92
+      m.cylinder(radial(a,7.56,r),.033,.57,0x7a807e,'hall',.033,5)
+      if(j%2)continue
+      const col=bay(m,q(r*Math.sin(a),r*Math.cos(a)),diningYaw+a)
+      col.box(0,3.21,-1.38,.655,5.65,.71,0xc2c6ba,'hall')
+      col.box(0,8.96,-1.38,.464,5.29,.52,0xb4bbb9,'hall')
+      col.box(0,5.83,-.28,2.23,.102,.24,0xffedbb,'lit')
+      col.box(0,11.26,-1.38,.69,1.12,.72,0x445355,'hall')
     }
-    const l=point(i,11.74,R+.82),r=point(i+1,11.74,R+.82)
-    const tl=point(i,14.38,13.35),tr=point(i+1,14.38,13.35)
-    m.quad(l,r,tr,tl,i%3?0x6d98ad:0x78a2b1,'glass')
-    if(detail||i%2===0)m.beam(l,tl,.084,.095,0x697f85)
-    if(detail){
-      m.beam(l,r,.12,.12,0x1e4648)
-      m.beam(point(i,11.41,R+.82),point(i+1,11.41,R+.82),.071,.079,zinc)
-      m.beam(tl,tr,.13,.12,zinc)
+    for(let i=0;i<8;i++){
+      const a=(i-3.5)*.395,r=23.28
+      if(Math.cos(a)*r<9.25)continue
+      const seg=18
+      m.cylinder(radial(a,5.92,r),.529,11.16,0xe3e5dc,'hall',.492,seg)
+      m.cylinder(radial(a,.96,r),.546,1.26,0x51605c,'hall',.54,seg)
+      for(const y of [1.62,4.51,7.69,10.24]){
+        const width=.556-(y-1.62)*.003
+        m.cylinder(radial(a,y,r),width,.053,0x667173,'hall',width,seg)
+      }
+      m.cylinder(radial(a,10.94,r),.582,.982,0xdfe6dc,'hall',.664,seg)
     }
   }
-  // Five tangent portals and cable-stayed glass awnings follow the curved wall.
-  for(let i=-2;i<=2;i++){
-    const t=i*arc*.30
-    const {box,line}=bay(m,q(R*Math.sin(t),R*Math.cos(t)),yaw+t)
-    box(0,1.80,.066,4.08,2.92,.17,0x304648,'darkGlass')
-    for(const s of [-1,1])box(s*2.20,1.86,.066,.36,3.01,.56,ivory,'plaster')
-    box(0,3.30,.12,4.74,.32,.77,ivory,'plaster')
-    box(0,3.56,.83,5.12,.14,2.39,0x44717b,'glass')
-    box(0,3.54,2.03,5.19,.15,.15,dark)
+  // Fan glass rises toward the main wing. Open Warren trusses lead
+  // the eye toward the centre instead of showing a flat dark ceiling.
+  for(let i=0;i<n;i++){
+    const l=point(i,eave,rEave,n),r=point(i+1,eave,rEave,n)
+    const tl=point(i,14.38,13.35,n),tr=point(i+1,14.38,13.35,n)
+    m.quad(l,r,tr,tl,i%3?0x78a8b5:0x8fb5b9,'glass')
+    m.beam(l,tl,.097,.108,0x657d82)
     if(!detail)continue
-    box(0,1.53,.175,4.04,.104,.042,0xb03331)
-    for(let j=-2;j<=2;j++)box(j*1.005,1.78,.187,.065,2.84,.07,zinc)
+    m.beam(l,r,.094,.066,0x184e4e)
+    m.beam(point(i,soffit,rEave),point(i+1,soffit,rEave),.081,.071,zinc)
+    m.beam(point(i,soffit,rEave),point(i,soffit,R),.038,.055,0x232d32)
+    m.beam(tl,tr,.13,.12,zinc)
+    if((i-1)%3!==0)continue
+    const bar=(t:number,drop:number):Vec=>[l[0]+(tl[0]-l[0])*t,l[1]+(tl[1]-l[1])*t-drop,l[2]+(tl[2]-l[2])*t]
+    const steel=0x51666a
+    m.beam(bar(.055,1.345),bar(1,1.345),.14,.155,steel,'hall')
+    for(let j=1;j<8;j++)
+      m.beam(bar(j/8,j%2?1.35:.1),bar((j+1)/8,j%2?.1:1.35),.086,.088,steel,'hall')
+  }
+  if(detail){
+    for(let j=-2;j<=2;j++){
+      const y=8.04+.25*(j%2===0?1:0),x=j*1.32,z=16.9-.106*j*j
+      m.beam(p(x,y,z),p(x,13.76,z),.018,.018,0x37434a)
+      m.cylinder(p(x,y+.105,z),.223,.21,0x46b3c8,'hall',.074,9)
+      m.cylinder(p(x,y-.105,z),.074,.21,0x30a3be,'hall',.223,9)
+    }
+  }
+  // Three panels at each entrance are replaced by the tangent doors.
+  // No extra layer of glass or barred window behind an open sightline.
+  for(let i=0;i<bays;i++){
+    const j=i-(bays-1)/2
+    const doorway=Math.abs(j)<14&&Math.abs(j-6*Math.round(j/6))<2
+    const a=point(i,top,R),b=point(i+1,top,R)
+    const f=elevation(m,[a[0],a[2]],[b[0],b[2]])
+    const low=doorway?3.3:top
+    const pane=(y:number,t:number,c:number,s:Surface)=>
+      m.quad(point(i,y,R),point(i+1,y,R),point(i+1,t,R),point(i,t,R),c,s)
+    if(detail){
+      pane(low,soffit,i%3?0x88b6be:0x87bac0,'cafeGlass')
+      const start=doorway&&j-6*Math.round(j/6)!==-1?3.32:top
+      const mid=(start+soffit)/2
+      f.box(0,mid,-.104,.148,soffit-start,.272,0x93afb2)
+      f.box(.029,mid,-.215,.206,soffit-start,.115,0xc3d4d2)
+      f.box(0,mid,.029,.023,soffit-start,.05,0x547575)
+      for(const y of [1.69,3.36,6.19,9.09,11.17]){
+        if(y<low)continue
+        f.box(f.w/2,y,.005,f.w+.01,.029,.051,0x4b696d)
+        f.box(0,y,.072,.114,.105,.13,0x40575b)
+        for(const s of [-1,1]){
+          f.line([0,y,.115],[.131*s,y+.116,.068],.035,0xb9c3c0)
+          f.box(.131*s,y+.116,.048,.072,.068,.082,0xdbdfd8)
+        }
+      }
+      if(!doorway){
+        f.box(f.w/2,.461,-.01,f.w+.03,.181,.176,0x93a3a3)
+        f.box(f.w/2,.549,.045,f.w,.042,.131,0xd8dcd5)
+      }
+    }else{
+      pane(low,6.19,0x547c7b,'glass')
+      pane(6.19,soffit,0x76a1a4,'glass')
+      f.box(0,(low+soffit)/2,.015,.125,soffit-low,.17,0xabc7c8)
+      f.box(f.w/2,6.19,.04,f.w,.116,.143,0xc2c8c3)
+    }
+  }
+  for(const a of portals){
+    const {p:door,box,line}=bay(m,q(R*Math.sin(a),R*Math.cos(a)),diningYaw+a)
+    if(detail){
+      m.quad(door(-2.244,top,.08),door(2.244,top,.08),door(2.244,3.24,.08),door(-2.244,3.24,.08),0x669197,'cafeGlass')
+    }else box(0,1.8,.077,4.5,2.83,.07,0x385c5c,'darkGlass')
+    for(const s of [-1,1])box(s*2.424,1.879,-.111,.397,3.027,.70,0xd8d5cd,'plaster')
+    box(0,3.285,-.115,5.26,.218,.709,ivory,'plaster')
+    box(0,3.57,.861,5.248,.078,2.32,0x387681,'skylight')
+    box(0,3.546,1.975,5.27,.135,.117,0x293b3d)
+    if(!detail)continue
+    for(const x of [-2.205,-1.108,0,1.108,2.205])
+      box(x,1.78,.105,.052,2.831,.058,0xa6b1ad)
+    for(const y of [.42,2.88,3.145])box(0,y,.096,4.499,.073,.082,0xb4b9ac)
     for(const s of [-1,1]){
-      box(s*.13,1.47,.253,.045,.72,.07,ivory)
-      for(const x of [s*.73,s*2.07]){
-        line([x,5.64,-.005],[x,3.61,1.89],.047,0xc0c8c5)
-        box(x,3.48,.91,.091,.15,2.29,dark)
+      box(s*1.116,1.513,.119,2.17,.095,.021,0xb13531)
+      box(s*2.425,.484,-.087,.436,.24,.716,basalt,'stone')
+      box(s*2.214,1.85,-.121,.043,2.9,.484,0x41474a)
+      box(s*1.55,3.196,-.058,.789,.051,.14,0xffe6aa,'lit')
+      for(const x of [s*.111,s*2.072]){
+        box(x,1.524,.205,.039,.673,.041,0xc6ceca)
+        for(const dir of [-1,1])box(x,1.524+dir*.287,.158,.047,.041,.122,0x959fa2)
+      }
+      for(const x of [s*.858,s*2.433]){
+        const k=-x*x/(2*R)
+        line([x,5.852,k],[x,3.599,1.876],.036,0x9fa89e)
+        box(x,5.812,k+.02,.085,.176,.109,0xd1dbce)
+        box(x,3.492,.872,.097,.158,2.301,0x364346)
+        box(x,3.649,1.86,.134,.102,.12,0xc4cac6)
       }
     }
   }
@@ -142,14 +232,19 @@ function westOne(m:Model,b:Building,detail:boolean) {
   m.prism([wing],9.47,.15,0xb8b4aa,'roof')
   edge(m,main,h+.20,ivory)
   edge(m,wing,9.72,shell)
-  const center:Point=[-658.10,314.68], yaw=1.820265
-  const f=bay(m,center,yaw)
-  rotunda(m,detail,center,yaw)
+  const f=bay(m,diningCenter,diningYaw)
+  rotunda(m,detail)
+  // The raised screen behind the fan stops at the two lower wings.
+  for(const i of [15,16,31]){
+    const wall=elevation(m,r[i],r[i===16?31:i+1])
+    wall.box(wall.w/2,15.31,-.31,wall.w+.04,2.63,.617,0xe9e8dd,'plaster')
+    wall.box(wall.w/2,16.63,-.28,wall.w+.13,.128,.756,0xd6d8d3,'metal')
+  }
   const sign=elevation(m,r[15],r[16])
-  m.sign('西\n园\n一\n餐\n厅',sign.p(3.07,11.74-2*1.654,.073),1.76,1.654*5,sign.yaw,0xb77d1c,script)
-  for(const y of [1.18,3.54,6.03,8.56,10.98]){
-    sign.box(5.29,y,.041,.47,1.85,.13,blue,'glass')
-    if(detail)sign.box(5.29,y,.118,.058,1.88,.07,dark)
+  m.sign('西\n园\n一\n餐\n厅',sign.p(2.23,14.36-2*1.766,.096),1.82,1.766*5,sign.yaw,0xb77d1c,script,0,.28)
+  for(const y of [1.18,3.77,6.62,9.41,12.10]){
+    sign.box(4.56,y,.041,.47,1.85,.13,blue,'glass')
+    if(detail)sign.box(4.56,y,.118,.058,1.88,.07,dark)
   }
   sign.box(4.87,.29,.06,9.82,.58,.22,basalt,'stone')
   for(const i of [0,1,34])service(m,r[i],r[(i+1)%r.length],detail,0,h/3,3)

@@ -64,7 +64,7 @@ export class Batch implements Model {
   }
   box(pos:Vec,size:Vec,c:number,yaw=0,surface:Surface='stone') {
     if(Math.min(...size)<.0001)return
-    if(['metal','plaster','lit','darkGlass','glass'].includes(surface)) {
+    if(['metal','hall','plaster','lit','darkGlass','glass'].includes(surface)) {
       scratch.position.fromArray(pos);scratch.scale.fromArray(size)
       scratch.rotation.set(0,yaw,0)
       this.instance(surface,c)
@@ -180,11 +180,11 @@ export class Batch implements Model {
         }
       }
       const geo=g.bake()
-      if(key==='glass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
+      if(key==='glass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
       const material=floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
-      put(mesh,this.root,key!=='skylight')
+      put(mesh,this.root,key!=='skylight'&&key!=='cafeGlass')
     }
     for(const [key,items] of this.boxes){
       const mesh=new T.InstancedMesh(sharedBox,this.finish.use(key,name),items.length)

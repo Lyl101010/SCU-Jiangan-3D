@@ -21,6 +21,8 @@ const cases=[
   ['southSteps',496,393,'e-south-canteen'],
   ['researchEntry',507,375,'e-nw-research'],
   ['artsDoor',506,393,'e-art-center'],
+  ['westCafe',512,375,'w599571305'],
+  ['westCafePhoto',512,366,'w599571305'],
   ['eastPorch',530,363,'w573626727'],
   ['engineering',512,374,'e-engineering']
 ]
@@ -42,7 +44,7 @@ try{
     const after=await page.evaluate(()=>window.__metrics())
     assert.equal(after.place,expected,view+' selected '+after.place)
     await page.waitForSelector('#info:not([hidden])')
-    if(view==='westEightGate'||view==='westTenGate'||view==='mingyuanPhoto'||view==='qimingDoor'){
+    if(view==='westCafe'||view==='westEightGate'||view==='westTenGate'||view==='mingyuanPhoto'||view==='qimingDoor'){
       // Exercise the moving shader and its return to stationary materials.
       await page.keyboard.press('Escape')
       const frames=await page.evaluate(()=>window.__metrics().frames)

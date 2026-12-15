@@ -106,7 +106,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w599571305](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571305) | 西园一餐厅 | 交叉核对 M·EN·F·G | -686, 333 | OSM | 3 / 14.2 | 照片推断·估高 | [专项](src/model/commons.ts) | 餐厅背立面与遮棚 |
+| [w599571305](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571305) | 西园一餐厅 | 交叉核对 M·EN·F·G | -686, 333 | OSM | 3 / 14.2 | 照片推断·估高 | [专项](src/model/commons.ts) | 门厅桁架、弧窗分格、后墙及挑檐高度 |
 | [w599579626](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579626) | 西园二餐厅 | 交叉核对 M·F·G | -908, 513 | OSM | 3 / 13 | 照片推断·估高 | [专项](src/model/commons.ts) | 餐厅背立面与遮棚 |
 | [w914373394](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w914373394) | 东园三食堂 | 交叉核对 M·F·G | 264, -471 | OSM | 4 / 18 | 校方层数·估高 | [专项](src/model/commons.ts) | 餐厅背立面与遮棚 |
 

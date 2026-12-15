@@ -9,6 +9,7 @@ import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
 import {checkBanks} from './banks'
+import {checkYouth} from './youth'
 import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
@@ -72,6 +73,7 @@ assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
 checkAquatic(data,ground)
+checkYouth(data,ground)
 checkArena(data,ground)
 checkBanks(data,ground,trees)
 checkMingyuan(data,ground)

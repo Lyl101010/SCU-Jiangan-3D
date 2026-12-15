@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { diningAxes,diningFresnel,diningPane,diningRoom } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
@@ -421,7 +422,7 @@ export class Materials {
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -495,6 +496,28 @@ export class Materials {
     if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
+    if(key==='cafeGlass'||key==='hall'){
+      const known=this.items.get(key)
+      if(known)return known
+      const window=key==='cafeGlass'
+      const mat=new T.MeshStandardMaterial({
+        name:key,vertexColors:true,side:window?T.FrontSide:T.DoubleSide,
+        roughness:window?.15:.69,metalness:window?.09:.033,transparent:window,depthWrite:!window
+      })
+      mat.customProgramCacheKey=()=>key
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        if(window){
+          s.uniforms.skyNoise={value:this.noise}
+          s.uniforms.cafeTrees={value:this.trees}
+        }
+        const fs=window?'uniform sampler2D skyNoise;\n'+diningPane:''
+        s.fragmentShader=diningAxes+fs+s.fragmentShader.replace('#include <opaque_fragment>',
+          (window?diningFresnel:diningRoom)+'\n#include <opaque_fragment>')
+      }
+      this.items.set(key,mat)
+      return mat
+    }
     if(key==='skylight'){
       const known=this.items.get(key)
       if(known)return known
