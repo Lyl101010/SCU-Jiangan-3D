@@ -39,6 +39,7 @@ import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
+import { checkFurniture } from './furniture'
 import { checkScenic } from './scenic'
 import { Ground,eyeLevel } from '../src/navigation/ground'
 import { approachPitch } from '../src/navigation/landings'
@@ -53,6 +54,7 @@ checkFountain(data)
 checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const ground=new Ground(data,[trees])
+checkFurniture(ground)
 checkScenic(ground)
 let checked=0
 function sample(p:Point,open:boolean,desc:string,y?:number){

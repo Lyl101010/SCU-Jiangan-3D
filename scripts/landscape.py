@@ -411,6 +411,33 @@ assert len(clashing)==4,clashing
 hedges[:]=[p for p in hedges if room_for_shrub(p)]
 print('Library terrace shrubs removed',len(clashing))
 
+# Surveyed against the model, not observed site furniture. Move a whole
+# seat along its bench axis and toward the walk. Keep the seeded positions
+# of other furniture, lamps and trees. Tests check both edges of the back.
+relocations={
+    (-117.87,201.9):(-12,0.64),
+    (-443.81,-551.3):(0,0.64),
+    (-582.19,294.31):(0.75,0),
+    (-663.67,-266.98):(0.75,0),
+    (-927.38,-30.64):(0,0.75),
+    (-824.07,450.35):(0.85,0.12),
+    (-1046.76,-203.27):(0,0.4),
+    (-1079.92,82.29):(0,0.4),
+    (-974.6,196.53):(0,0.4),
+    (233.74,-220.21):(-7.5,0),
+    (266.86,352.59):(-1.5,0),
+    (527.71,-45.18):(-1.5,0),
+    (457.77,-350.71):(0,0.64),
+}
+for seat in benches:
+    x,z,yaw=seat
+    key=(x,z)
+    if key not in relocations:continue
+    along,toward=relocations.pop(key)
+    c,s=math.cos(yaw),math.sin(yaw)
+    seat[:2]=xy((x+along*c+toward*s,z-along*s+toward*c))
+assert not relocations,relocations
+
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
 for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:
