@@ -234,10 +234,10 @@ function louvers(f:Plane,w:number,h:number,bridge:boolean) {
     // Give the exposed narrow edge a pale cap. Its contrast against the
     // foil's return keeps the cadence visible at an oblique angle.
     const panel=(lo:number,hi:number)=>{
-      blade.box(-d,d,lo,hi,-.361,.363,i%3===0?0xdacb9e:0xcdbc91,'plaster')
+      blade.box(-d,d,lo,hi,-.361,.363,i%3===0?0xede0b9:0xe6d9b4,'plaster')
       if(!detail)return
       blade.box(-.049,.049,lo,hi,.344,.389,0xfffcee,'plaster')
-      blade.quad([-.049,lo,.389],[-.049,hi,.389],[-.049,hi,.244],[-.049,lo,.244],0x9c865f,'metal')
+      blade.quad([-.049,lo,.344],[-.049,hi,.344],[-d,hi,.244],[-d,lo,.244],0xccba93,'metal')
     }
     if(bridge&&x>3.36&&x<7.44){panel(.06,4.122);panel(8.515,h-.23)}
     else panel(.06,h-.24)

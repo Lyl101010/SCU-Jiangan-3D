@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
@@ -333,6 +334,7 @@ export class Materials {
       return pane
     }
     const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
+    const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
     const office=owner==='w604461376'
     const forecourt=office&&['paving','stone','metal'].includes(key)
     const towerGlass=office&&['glass','lit','darkGlass'].includes(key)
@@ -344,7 +346,7 @@ export class Materials {
     const market=key==='marketPaving'
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
-    const variant=forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const variant=louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -355,7 +357,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:.015,
       map:textured?this.texture(key as Fabric):null
     })
-    if(deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
@@ -450,6 +452,16 @@ export class Materials {
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight);':''}
         ${readingGlass?'outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds);':''}
         #include <opaque_fragment>`)
+    }
+    if(louvers){
+      const base=m.onBeforeCompile.bind(m)
+      m.onBeforeCompile=(shader,renderer)=>{
+        if(gl)base(shader,renderer)
+        else campusShader(shader,this.env)
+        shader.fragmentShader=yimingLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=yimingFinish(outgoingLight,vCampusPos,sun,night,clouds,twilight);
+          #include <opaque_fragment>`)
+      }
     }
     this.items.set(cache,m)
     return m

@@ -135,6 +135,25 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
       sky=mix(stone,sky,smoothstep(19.6,26.4,endAt));
       sky=gardenLayer(sky,p,slope,24.,vec2(104.,13.),.5);
     }
+    if(link>.5){
+      // Where the reflected ray actually meets the neighbouring louvres,
+      // replace the sky by the warm, striped screen at the end of the link.
+      float t=(-20.07-p.x)/min(-.01,r.x);
+      vec2 wall=p.zy+t*r.zy;
+      float onWall=step(r.x,-.01)*step(0.,t)*step(-61.63,wall.x)*step(wall.x,-.56)
+        *step(.12,wall.y)*step(wall.y,20.26);
+      float rhythm=(wall.x+.57)/.3594;
+      float bars=cos(6.2832*rhythm)*(1.-smoothstep(.156,.59,fwidth(rhythm)));
+      float bands=smoothstep(.915,.99,cos(1.733*(wall.y-1.65)));
+      vec3 reflectedWall=vec3(.301,.357,.283)*(.82+.21*bars+.32*bands+.173*k);
+      sky=mix(sky,reflectedWall*(1.-dusk*.62),onWall);
+      // The second set of frames and the ceiling visible through both panes.
+      vec3 behind=p+officeAxes(gaze)*(3.44/max(.16,abs(officeAxes(gaze).z)));
+      float trimBack=smoothstep(.415,.49,abs(fract((behind.x+21.08)/1.42)-.5));
+      float clear=step(4.94,behind.y)*step(behind.y,8.09);
+      sky=sky*vec3(.7,.827,.788)*(.719+.281*clear)*(1.-.32*clear*trimBack)
+        +(.012+.062*clear)*vec3(.27,.364,.293);
+    }
     // The deep entrance on the right receives much less sky than the
     // upper transom. The visible stair hall stays dim under the glass roof.
     float doors=foyer*(1.-smoothstep(4.19,4.24,p.y));

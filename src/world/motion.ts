@@ -1,5 +1,6 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { libraryGlazing,libraryBays } from './libraryLight'
 import * as T from 'three'
@@ -174,6 +175,8 @@ export class Motion {
       `+(tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryBays):''
       const shader=local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='yiming'?'uniform vec3 sunDirection;\n'+yimingLight+fragment.replace('// LANDMARK_SPILL',
+        'rgb=yimingFinish(rgb,surfacePos,sunDirection,night,clouds,twilight);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment

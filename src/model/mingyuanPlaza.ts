@@ -78,12 +78,12 @@ function steps(s:Site,detail:boolean) {
     if(!detail)continue
     // Veins of darker stone below the rounded lip, with joints continuing
     // across the vertical faces. Each row is a single collision-free strip.
-    box(l-.005,r+.005,y-.047,y,v1-.045,v1+.018,0xd4d1ca,'stone')
+    box(l-.005,r+.005,y-.047,y+.004,v1-.045,v1+.018,0xd4d1ca,'stone')
     box(l,r,y-.076,y-.047,v1-.008,v1+.006,0x686964,'stone')
     quad([l,y+.002,v1-.061],[r,y+.002,v1-.061],[r,y+.002,v1-.087],[l,y+.002,v1-.087],0x777976)
     for(let j=0;j<12;j++){
       const u=l+(j+(i%2?.59:.12))*(r-l)/12
-      quad([u,y+.003,v1+.018],[u+.016,y+.003,v1+.018],[u+.016,y+.003,v0],[u,y+.003,v0],0x747570)
+      quad([u,y+.006,v1+.018],[u+.016,y+.006,v1+.018],[u+.016,y+.006,v0],[u,y+.006,v0],0x747570)
       quad([u,y-rise,v1+.021],[u+.016,y-rise,v1+.021],[u+.016,y,v1+.021],[u,y,v1+.021],0x73746e)
     }
   }
