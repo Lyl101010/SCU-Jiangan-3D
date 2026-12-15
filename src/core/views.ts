@@ -127,6 +127,9 @@ export const views:Record<string,View>={
   marketSouth:{eye:[-698,30,469],aim:[-726,3,435],fov:55},
   marketOnFoot:{eye:[-760.8,1.67,394.1],aim:[-747.17,3.9,412.92],fov:56},
   southGateCourt:{eye:[25,42,421],aim:[37.42,1,458.06],fov:52},
+  // Same view as SCU's 美食广场 panorama. Use a narrower lens in search.
+  marketStudioPhoto:{eye:[-758.16,2.141,437.489],aim:[-745.635,7.64,464.749],fov:110.316},
+  marketStudio:{eye:[-759.02,2.02,435.82],aim:[-754.92,4.61,445.66],fov:69},
   marketSign:{eye:[-748.8,1.77,429.4],aim:[-746.27,2.48,433.69],fov:50},
   roadSign:{eye:[-449.3,1.68,439.0],aim:[-454.63,2.48,440.4],fov:50},
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
