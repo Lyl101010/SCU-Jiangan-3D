@@ -11,11 +11,11 @@ type Site={
 }
 const sites:Record<string,Site>={
   'e-nw-hall':{cover:'vault',spring:4.67,sheet:0xabc4d2,wall:0xe6e2d9,front:'south',bays:22,highLight:true},
-  'e-nw-a':{cover:'gable',spring:4.35,sheet:0x688ca3,wall:0xd6d8d3,front:'north',bays:7},
+  'e-nw-a':{cover:'gable',spring:4.35,sheet:0x688ca3,wall:0xd6d8d3,front:'south',bays:7},
   'e-nw-b':{cover:'gable',spring:4.41,sheet:0x7895a7,wall:0xd7d4c8,front:'south',bays:6,highLight:true},
   'e-west-services':{cover:'hip',spring:4.15,sheet:0x66899f,wall:0xe1dbcd,front:'north',bays:4},
   'e-west-a':{cover:'lean',spring:3.82,sheet:0xbaafa0,wall:0xd4caba,front:'north',bays:3,highLight:true},
-  'e-west-b':{cover:'gable',spring:3.92,sheet:0xbcbfbb,wall:0xdbd8ce,front:'south',bays:5}
+  'e-west-b':{cover:'gable',spring:3.92,sheet:0xbcbfbb,wall:0xdbd8ce,front:'north',bays:5}
 }
 
 const length=(a:Point,b:Point)=>Math.hypot(b[0]-a[0],b[1]-a[1])
@@ -62,7 +62,7 @@ function wall(m:Model,a:Point,b:Point,s:Site,side:'front'|'rear'|'end',detail:bo
   }
   const count=side==='front'?s.bays:Math.max(2,Math.round(w/(hall?5.8:5.25)))
   const step=w/count
-  const entry=side==='front'?(hall?3:Math.floor(count/2)):-1
+  const entry=side==='front'?(hall?12:Math.floor(count/2)):-1
   for(let i=0;i<count;i++){
     const x=step*(i+.5)
     if(i&&detail){

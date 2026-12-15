@@ -8,7 +8,7 @@ import shapely as sh
 from shapely import affinity as af
 from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
-from geo.streets import surface_spec, surface_line, sections, MARKET, GROVE_LINKS
+from geo.streets import surface_spec, surface_line, sections, MARKET, GROVE_LINKS, LOW_LINKS
 from west_gardens import west_courts, garden_paths
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -309,6 +309,7 @@ plazas += [
 ]
 site_walks=unary_union([
     *(strip(line,2.2) for line in GROVE_LINKS),
+    *(strip(line,2.25) for line in LOW_LINKS.values()),
     # Approaches inferred from open gaps in the northwest compounds.
     strip([(-978.72,-372.67),(-959.24,-375.99),(-961.08,-385.82)],3.1),
     strip([(-723.54,-478.54),(-739.18,-478.51),(-750.94,-476.21),(-770.54,-472.37),

@@ -77,3 +77,15 @@ GROVE_LINKS = (
     [(393.92, 226.87), (389.45, 216.55), (384.2, 210.87)],
     [(416.74, 212.54), (409, 201.9), (404.19, 195.84)],
 )
+
+# Estimated apron links between the six low roofs and existing campus ways.
+# Keep the north pair on the inside of the boundary. Its nearer road to
+# the north is outside the campus. No off-site connections are inferred.
+LOW_LINKS = {
+    'e-nw-hall': [(-1108.24, -232.12), (-1110, -214.3), (-1109.37, -208.14)],
+    'e-nw-a': [(-909.87, -479.83), (-909.21, -476.58), (-929.26, -472.53), (-927.15, -462.12), (-924.89, -452.32), (-922.23, -448.19), (-921.77, -442.76)],
+    'e-nw-b': [(-905.19, -455.7), (-902.9, -443.5)],
+    'e-west-a': [(-1059.18, 422.19), (-1064.2, 395.95)],
+    'e-west-b': [(-1036.94, 418.72), (-1034.7, 399.7), (-1036.4, 391.2)],
+    'e-west-services': [(-954.18, -64.97), (-958.8, -87.87)],
+}

@@ -298,7 +298,7 @@ process.stdout.write(JSON.stringify({gardens,routeCheck,hits,archivedHits,sample
 def street_checks():
     """Compare source conflicts with current, independently walkable sections."""
     from additions import base
-    from streets import MARKET, SOUTH_GATE, GROVE_LINKS
+    from streets import MARKET, SOUTH_GATE, GROVE_LINKS, LOW_LINKS
     archived = [dict(id='archive:'+key, path=np.round(sh.get_coordinates(base[key]), 2).tolist())
                 for key in (MARKET, SOUTH_GATE)]
     walk = []
@@ -319,7 +319,7 @@ def street_checks():
              (-609,367),(-612.98,371.39),(-615.52,378.83),(-615.26,384.27),
              (-612.3,396.58),(-696,427.76),(-713.07,454.94)]
     walk.extend([('via-west', sh.LineString(west), 1.2), ('via-youth', sh.LineString(youth), .91)])
-    for n, points in enumerate(GROVE_LINKS):
+    for n, points in enumerate((*GROVE_LINKS, *LOW_LINKS.values())):
         # Leave the last 1.2 m in front of each doorway as stopping distance.
         start = sh.LineString(points).interpolate(1.2)
         walk.append((f'grove-{n}', sh.LineString([start.coords[0], *points[1:]]), .7))
@@ -354,7 +354,7 @@ def navigation(objects, layers):
     rc = result['routeCheck']
     print(f"西园、南门和启智路 {rc['runs']} 次试走，含双向和两侧，共 {rc['points']} 点，"
           f"受阻 {rc['rejected']} 点，最大终点偏差 {rc['miss']:.5f} 米，最大相邻高差 {rc['step']:.3f} 米。")
-    assert rc['runs'] == 78 and not rc['rejected'] and rc['miss'] < .01 and rc['step'] < .35, rc['failures'][:3]
+    assert rc['runs'] == 114 and not rc['rejected'] and rc['miss'] < .01 and rc['step'] < .35, rc['failures'][:3]
     for fid, p, distance in result['archivedHits']:
         print(f"原始图线 {fid[8:]} 从 ({p[0]:.2f}, {p[1]:.2f}) 起受阻约 {distance:.2f} 米。")
     assert len(result['archivedHits']) == 3

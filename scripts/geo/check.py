@@ -11,7 +11,7 @@ import shapely as sh
 from pyproj import Geod
 from shapely import affinity
 
-from streets import surface_spec, surface_line, sections, MARKET, SOUTH_GATE
+from streets import surface_spec, surface_line, sections, MARKET, SOUTH_GATE, LOW_LINKS
 import extract
 
 
@@ -95,6 +95,16 @@ def check_additions():
             assert road.distance(original_buildings['w599652564']) > width / 2
         obstacles = all_obstacles if key in roads else added
         assert road.distance(obstacles) >= width / 2, key
+    # Door positions are estimates. Keep the six links on campus,
+    # disjoint from unrelated footprints and joined to the existing ways.
+    network = sh.union_all(list(roads.values()) + list(original_roads.values()))
+    for key, points in LOW_LINKS.items():
+        p, end = sh.Point(points[0]), sh.Point(points[-1])
+        assert p.distance(buildings[key].exterior) < .05
+        assert end.distance(network) < 1.5, key
+        strip = sh.LineString(points).buffer(1.125)
+        assert sup.boundary.covers(strip) and strip.disjoint(water)
+        assert strip.disjoint(all_obstacles.difference(buildings[key]))
     # The disaster institute approach crosses the public street at East Gate.
     assert {key for key, g in roads.items() if g.difference(sup.boundary).length > 0.1} == {
         'e-reconstruction-main'
