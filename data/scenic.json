@@ -1,0 +1,18 @@
+[
+  {"id":"libraryNorth","title":"明远湖秋色","weather":"sunny","season":"autumn"},
+  {"id":"gateDusk","title":"东门晚霞","weather":"dusk","season":"summer"},
+  {"id":"libraryStepView","title":"湖边石阶","weather":"sunny","season":"summer"},
+  {"id":"bridgePhoto","title":"长桥夜灯","weather":"night","season":"summer","landing":"bridgeWalk"},
+  {"id":"canalWalk","title":"景观水道","weather":"sunny","season":"summer"},
+  {"id":"qiming","title":"启明楼","weather":"sunny","season":"summer"},
+  {"id":"mingyuanPhoto","title":"雨中明远楼","weather":"rain","season":"summer"},
+  {"id":"fountain","title":"明远广场","weather":"sunny","season":"summer"},
+  {"id":"bridgeWalk","title":"长桥散步","weather":"sunny","season":"summer"},
+  {"id":"libraryNeedles","title":"杉林仰望","weather":"sunny","season":"autumn"},
+  {"id":"libraryMirror","title":"图书馆倒影","weather":"dusk","season":"summer","landing":"libraryStep"},
+  {"id":"youthWalk","title":"青春广场","weather":"sunny","season":"summer"},
+  {"id":"eastPorch","title":"东园一舍","weather":"sunny","season":"summer"},
+  {"id":"westEightGate","title":"西园八舍","weather":"night","season":"summer"},
+  {"id":"swimming","title":"未来游泳馆","weather":"sunny","season":"summer"},
+  {"id":"gymPhoto","title":"江安体育馆","weather":"sunny","season":"summer"}
+]
