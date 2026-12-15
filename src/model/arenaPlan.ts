@@ -40,6 +40,12 @@ export const canopySupports=[
 export const gymStair={west:-45.23,east:-33.15,rear:16.78,front:22.41}
 export const gymApproach=q(4.05,64.90)
 export const gymTarget=q(4.05,46.10)
+// Small clusters seen on the right half of the entrance. Keep the
+// approach between the two groups free for wheelchairs and pedestrians.
+export const parkedBikes=[
+  [1.54,50.25,.31,0xd73a29],[2.48,50.56,.43,0xc7281b],
+  [5.41,50.4,.41,0xc92d1c],[6.35,50.21,.33,0x3293a8],[7.26,50.39,.47,0xd12a21]
+]
 
 export function drum(gap:number,inset:number,div:number){
   const ring:Ring=[]
@@ -60,6 +66,10 @@ export function arenaBarriers(){
   const walls:Polygon[]=[[drum(-.625,doorInset+.24,6)],[servicePlan]]
   const {west,east,rear,front}=gymStair
   walls.push(rectangle(west,east,rear,front))
+  for(const [x,z,turn] of parkedBikes){
+    const place=frame(q(x,z),arenaYaw+turn)
+    walls.push([[place.q(-.283,-.88),place.q(.283,-.88),place.q(.283,.88),place.q(-.283,.88)]])
+  }
   for(const [x,z,w,d] of canopySupports)
     walls.push(rectangle(x-w/2-.05,x+w/2+.05,z-d/2-.05,z+d/2+.05))
   for(let i=0;i<gymCount;i++){

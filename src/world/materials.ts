@@ -2,6 +2,7 @@ import * as T from 'three'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
+import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
@@ -47,11 +48,11 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'arenaPaving'|'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='fanPanel'){
     // One face of the 84 x 53 cm outdoor unit. Draw in millimetres so
     // the rim and grille stay circular on a non-square face.
@@ -91,6 +92,37 @@ function surfaceMap(fabric:Fabric):T.Texture {
       disc(0,0,27,'#b5b7b4')
     })
     tex.repeat.set(1/.84,1/.53)
+    return tex
+  }
+  if(fabric==='arenaPaving'){
+    // The plaza tiles step back by one course for each column away
+    // from the central joint. One texture covers both sides of the V.
+    const width=sizes.arenaPaving,depth=48*.608
+    const tex=repeatTexture(1024,1/width,(ctx,n)=>{
+      const w=n/48
+      ctx.fillStyle='#827972'
+      ctx.fillRect(0,0,n,n)
+      for(let i=0;i<48;i++)for(let j=0;j<48;j++){
+        const dark=(i-j)%12===0
+        const g=Math.round((dark?108:194)+rng()*12-6)
+        const r=g+(dark?5:9),b=g-(dark?4:10)
+        ctx.fillStyle='rgb('+r+','+g+','+b+')'
+        ctx.fillRect(i*w+.17,j*w+.17,w-.34,w-.34)
+        ctx.fillStyle='rgba(60,48,38,.134)'
+        ctx.fillRect(i*w,j*w+.45,w,.63)
+      }
+      const img=ctx.getImageData(0,0,n,n)
+      for(let k=0;k<img.data.length;k+=4){
+        const shift=19*(rng()+rng()-1)-(rng()<.042?32*rng():0)
+        for(let j=0;j<3;j++)img.data[k+j]+=shift
+      }
+      ctx.putImageData(img,0,0)
+    })
+    tex.wrapS=T.MirroredRepeatWrapping
+    const s=Math.sin(-2.43728),c=Math.cos(-2.43728)
+    tex.rotation=2.43728
+    tex.repeat.y=1/depth
+    tex.offset.set((.14-424.1457*c-93.3143*s)/width%2,(93.3143*c-424.1457*s-59.69)/depth%1)
     return tex
   }
   if(fabric==='swimPaving'){
@@ -332,7 +364,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
   })
 }
 const relief:Partial<Record<Fabric,[string,number,number,number]>>={
-  swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
+  arenaPaving:['Concrete034',.4,.4,.186],swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
   ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
@@ -370,8 +402,10 @@ export class Materials {
   readonly wet=new WetPaving(this.noise)
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
+  private arenaMap?:T.Texture
+  get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private projectArena:()=>T.Texture,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -442,6 +476,7 @@ export class Materials {
     return map
   }
   use(key:Surface,owner='') {
+    if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
     if(key==='skylight'){
@@ -458,6 +493,8 @@ export class Materials {
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
     const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
+    const arenaPane=owner==='w573621755'&&['glass','lit','darkGlass'].includes(key)
+    const arenaSkin=owner==='w573621755'&&key==='metal'
     const pool=owner==='w1174250744'
     const poolPane=pool&&['glass','lit','darkGlass'].includes(key)
     const poolGreen=pool&&key==='foliage'
@@ -474,7 +511,7 @@ export class Materials {
     const market=key==='marketPaving'
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
-    const variant=poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const variant=arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -485,11 +522,17 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key==='foliage'?'grass':key as Fabric):null
     })
-    if(pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
     if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
+    if(arenaSkin)m.onBeforeCompile=shader=>{
+      campusShader(shader,this.env)
+      shader.fragmentShader=arenaFrame+arenaMetal+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight=arenaPanel(outgoingLight,vCampusPos,vColor.rgb,night,clouds,twilight);
+        #include <opaque_fragment>`)
+    }
     if(pool&&!poolPane)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.fragmentShader=poolFrame+poolMaterials+shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -524,8 +567,9 @@ export class Materials {
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
+      if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
       if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
-      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
+      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -584,6 +628,7 @@ export class Materials {
         lamps=lamps*.51+.66*band*mullion;
         `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
+        ${arenaPane?'outgoingLight=arenaPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${poolPane?'outgoingLight=poolPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight);':''}
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight);':''}
@@ -607,7 +652,7 @@ export class Materials {
     const cache='floor-'+kind+offset
     const existing=this.items.get(cache)
     if(existing)return existing
-    const knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
+    const arena=kind==='arenaPaving',knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
     const grass=kind==='grass',court=kind==='residencePaving',square=kind==='officePaving'
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.FrontSide,map:this.texture(kind),roughness:grass?.99:.85,
@@ -618,13 +663,14 @@ export class Materials {
     if(court)m.userData.physicalArea='courtyard'
     if(square)m.userData.physicalArea='office-entry'
     if(knowledge)m.userData.physicalArea='knowledge-entry'
+    if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
-    m.customProgramCacheKey=()=>swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    m.customProgramCacheKey=()=>arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      s.fragmentShader=(swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -642,12 +688,13 @@ export class Materials {
         #include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.12+.19*detail,rain*${grass?'.35':'1.'});`)
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-        float ao=${swim||knowledge?'.484+.516*sh.r':'.25+.75*sh.r*sh.r'};
+        float ao=${arena||swim||knowledge?'.484+.516*sh.r':'.25+.75*sh.r*sh.r'};
         float mottling=texture2D(noiseMap,uvWorld*.017).r;
         float leafShade=smoothstep(.12,.53,1.-sh.g)*(1.-smoothstep(.79,.99,1.-sh.g));
         sh.g+=leafShade*(mottling-.43)*.225;
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-twilight);
-        outgoingLight*=ao*mix(${swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
+        outgoingLight*=ao*mix(${arena?'vec3(.51,.582,.704)':swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
+        ${arena?'outgoingLight=arenaTiles(outgoingLight,vCampusPos,night);':''}
         ${swim?'outgoingLight=poolGround(outgoingLight,vCampusPos,night);':''}
         ${knowledge?'if(night>.001)outgoingLight+=night*teachingLights(vCampusPos)*(.09+diffuseColor.rgb);':''}
         ${square?'if(night>.001)outgoingLight+=night*officeLights(vCampusPos)*(.035+diffuseColor.rgb);':''}

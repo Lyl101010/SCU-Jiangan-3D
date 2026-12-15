@@ -43,10 +43,11 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       square.face(a.plan,.056,0xffffff)
       continue
     }
-    if(a.id==='swim-apron'){
+    if(a.id==='swim-apron'||a.id==='arena-apron'){
+      const gym=a.id==='arena-apron'
       const slabs=new Triangles()
       slabs.face(a.plan,y,0xffffff)
-      addMesh(group,slabs,m.floor('swimPaving',-2),'游泳馆 · 门前广场',true)
+      addMesh(group,slabs,m.floor(gym?'arenaPaving':'swimPaving',-2),gym?'体育馆 · 折线铺地':'游泳馆 · 门前广场',true)
       continue
     }
     if(a.id==='knowledge'){

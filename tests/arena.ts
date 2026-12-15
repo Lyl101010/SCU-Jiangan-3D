@@ -61,7 +61,7 @@ export function checkArena(data:Campus,ground:Ground){
   pass(q(-4.1,64.9),q(-4.1,47.54))
   pass(q(-56,29.36),q(-32.98,29.36))
   pass(q(-38.5,23.2),q(-38.5,46))
-  for(const [x,z] of [[-50,41.5],[-38,21.3],[-38,12.7],[-.67,49],[.36,46.1]]){
+  for(const [x,z] of [[-50,41.5],[-38,21.3],[-38,12.7],[-.67,49],[.36,46.1],[1.54,50.25],[7.26,50.39]]){
     assert.equal(ground.at(...q(x,z)),null,'arena obstruction '+x+','+z)
   }
   for(const detail of [false,true]){

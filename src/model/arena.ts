@@ -1,3 +1,4 @@
+import {arenaCycles} from './arenaCycles'
 import type { Building,Point } from '../core/types'
 import type { Model,Surface } from './api'
 import { arenaApron,arenaPos as pos,arenaYaw as yaw,canopySupports,doorInset,
@@ -103,6 +104,13 @@ function roundHall(m:Model,detail:boolean){
         strip(a,c,1.013,1.059,lip,alloy)
         if(opened)strip(a,c,1.08,1.809,lip+.007,0x618897,'glass')
       }
+      if(opened&&(j===0||j===div-1)){
+        const t=tangent(mid),face=lip+.04
+        m.box(pos(mid,1.434,face),[.47,.716,.036],white,t,'metal')
+        m.box(pos(mid,1.415,face+.022),[.413,.434,.023],0x428db4,t,'metal')
+        m.box(pos(mid,1.724,face+.023),[.417,.041,.022],0x276995,t,'metal')
+        for(const y of [1.497,1.428,1.369])m.box(pos(mid,y,face+.042),[.312,.018,.021],0xe0ebe9,t,'metal')
+      }
       // Stagger the joints across the spandrel panels and the roof beam.
       for(const y of [4.324,6.37,7.41,head,9.52,10.59,slot-.51,slot+.51,13.27,14.49,rim+.4,cap-.37]){
         if(opened&&y>ledge&&y<head)continue
@@ -121,8 +129,9 @@ function roundHall(m:Model,detail:boolean){
 export function arena(m:Model,b:Building,detail:boolean){
   const box=(x:number,y:number,z:number,w:number,h:number,d:number,c:number,s:Surface='metal')=>
     m.box(p(x,y,z),[w,h,d],c,yaw,s)
-  m.prism([arenaApron(b)],0,floor,0xc4bdaf,'paving')
+  m.prism([arenaApron(b)],0,floor,0xffffff,'paving')
   roundHall(m,detail)
+  arenaCycles(m,detail)
 
   // Pick the three canopy tips independently of OSM winding and start index.
   const outline = b.plan[0].map(local)
