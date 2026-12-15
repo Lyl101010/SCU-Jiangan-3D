@@ -4,6 +4,8 @@ import * as T from 'three'
 import {inside} from '../src/core/geometry'
 import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
+import {bankPlants} from '../src/model/bankPlants'
+import {BankLeaves} from '../src/world/bankLeaves'
 import {bankMesh} from '../src/model/bankSurface'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
@@ -103,6 +105,33 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     assert.equal(visible,6)
     release(model.build('shore-library'))
   }
+  let tufts=0,rootDelta=0
+  for(const strip of strips)for(const [x,y,z] of bankPlants(strip)){
+    const level=shoreHeight(x,z)
+    assert.ok(level!==undefined&&y>lakeLevel)
+    rootDelta=Math.max(rootDelta,Math.abs(level-y))
+    tufts++
+  }
+  const grass=new BankLeaves(data,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
+  const near=new T.Vector3(-182.6,1.79,136.5)
+  const origin=new T.Vector3(521,1.75,-310)
+  grass.update(origin,true)
+  assert.equal(grass.root.children.length,0)
+  grass.update(near,true)
+  const group=grass.root.children.length
+  let released=0,instances=0
+  assert.ok(group>0&&group<strips.length)
+  for(const m of grass.root.children as T.Mesh<T.InstancedBufferGeometry>[]){
+    instances+=m.geometry.instanceCount
+    m.geometry.addEventListener('dispose',()=>released++)
+  }
+  grass.update(near,false)
+  assert.equal(grass.root.visible,false)
+  grass.update(origin,false)
+  assert.equal(grass.root.children.length,0)
+  assert.equal(group,released)
+  console.log('Bank plants',tufts,'root delta',rootDelta.toFixed(6),'near',instances,'released',released)
+  assert.ok(rootDelta<.001&&tufts>4500)
   for(const m of slopes)m.geometry.dispose()
   mat.dispose()
 }

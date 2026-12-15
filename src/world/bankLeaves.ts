@@ -1,0 +1,140 @@
+import * as T from 'three'
+import {shoreSlopes} from '../model/shore'
+import type {BankStrip} from '../model/bankSurface'
+import {bankPlants} from '../model/bankPlants'
+import type {Campus} from '../core/types'
+import type {Materials} from './materials'
+
+const vertexShader=/* glsl */`
+#include <fog_pars_vertex>
+attribute vec4 rootSize;
+attribute vec3 inclination;
+attribute vec2 shade;
+uniform float clock,rain,clouds,night,twilight;
+uniform sampler2D shadow;
+uniform vec3 sun;
+varying vec2 imageUv;
+varying vec3 tint;
+varying float coverage;
+
+void main(){
+  vec3 base=rootSize.xyz;
+  float h=rootSize.w;
+  float yaw=inclination.z+position.z*1.418;
+  vec2 axis=vec2(cos(yaw),sin(yaw));
+  float bank=dot(inclination.xy,axis);
+  float bend=position.y;
+  float leaf=1.-step(2.5,shade.x);
+  float plume=step(2.5,shade.x)*(1.-step(4.,shade.x));
+  // The horizontal baseline follows the actual inclined triangle.
+  vec3 tangent=normalize(vec3(axis.x,bank,axis.y));
+  float side=position.x*h*(1.08+leaf*.21);
+  vec3 p=base+side*tangent;
+  p.y+=h*(bend-.086)-bend*.37*side*tangent.y;
+  float phase=dot(base.xz,vec2(.89,.323));
+  float wave=sin(phase+clock*1.61)+.4*cos(phase*1.8+clock*2.41);
+  p.xz+=vec2(1.,.37)*h*bend*wave*(.073+.076*rain)*(1.-leaf*.67);
+  vec2 cell=vec2(mod(shade.x,4.),1.-floor(shade.x/4.));
+  imageUv=(cell+uv*.968+.016)/vec2(4.,2.);
+  float distanceToEye=distance(base,cameraPosition);
+  float reach=clamp(57.+h*136.,67.,154.);
+  coverage=(1.-smoothstep(reach*.54,reach,distanceToEye))*smoothstep(.24,.84,distanceToEye);
+  vec2 occlusion=texture2D(shadow,base.xz/vec2(3072.,-2048.)+.5).rg;
+  vec3 N=normalize(vec3(-inclination.x,1.,-inclination.y));
+  float direct=max(0.,dot(N,sun))*.69+.31;
+  float glow=direct*occlusion.g*(1.-clouds*.78);
+  vec3 grass=mix(vec3(.17,.263,.049),vec3(.383,.429,.078),shade.y);
+  grass=mix(grass,vec3(.128,.271,.048),leaf);
+  grass=mix(grass,vec3(.538,.498,.175),plume);
+  tint=grass*(.317+.683*occlusion.r)*(.23+.79*bend)*(.56+.81*glow);
+  tint*=mix(vec3(1.),vec3(.076,.129,.214),night);
+  tint*=mix(vec3(1.),vec3(.398,.239,.237),twilight);
+  vec4 mvPosition=viewMatrix*vec4(p,1.);
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+}`
+const fragmentShader=/* glsl */`
+#include <fog_pars_fragment>
+uniform sampler2D atlas;
+varying vec2 imageUv;
+varying vec3 tint;
+varying float coverage;
+void main(){
+  vec4 texel=texture2D(atlas,imageUv);
+  if(texel.a*coverage<.334)discard;
+  gl_FragColor=vec4(tint*(.32+texel.rgb*1.638),1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`
+
+function patch(strip:BankStrip,material:T.ShaderMaterial){
+  const g=new T.InstancedBufferGeometry()
+  const pos:number[]=[],uv:number[]=[],indices:number[]=[]
+  for(const k of [0,1]){
+    const start=k*4
+    for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]]){
+      pos.push(x-.5,y,k)
+      uv.push(x,y)
+    }
+    indices.push(start,start+1,start+2,start,start+2,start+3)
+  }
+  g.setIndex(indices)
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  const spots=bankPlants(strip)
+  const n=g.instanceCount=spots.length
+  const sizes=new Float32Array(4*n),axes=new Float32Array(3*n),color=new Float32Array(2*n)
+  const box=new T.Box3(),p=new T.Vector3()
+  for(let i=0;i<n;i++){
+    const [x,y,z,h,spin,dx,dz,k,hue]=spots[i]
+    sizes.set([x,y,z,h],i*4)
+    axes.set([dx,dz,spin],i*3)
+    color.set([k,hue],i*2)
+    box.expandByPoint(p.set(x,y,z))
+  }
+  g.setAttribute('rootSize',new T.InstancedBufferAttribute(sizes,4))
+  g.setAttribute('inclination',new T.InstancedBufferAttribute(axes,3))
+  g.setAttribute('shade',new T.InstancedBufferAttribute(color,2))
+  g.boundingBox=box.expandByScalar(2)
+  g.boundingSphere=box.getBoundingSphere(new T.Sphere())
+  const mesh=new T.Mesh(g,material)
+  mesh.name='明远湖 · 岸草 '+strip.profile.seed
+  return mesh
+}
+
+type Reach={strip:BankStrip,bounds:T.Box3,mesh?:ReturnType<typeof patch>}
+
+/** The first tier contains only terrain colours. Request no additional
+ * images, retain only nearby beds and release them beyond the outer range. */
+export class BankLeaves {
+  private reaches:Reach[]
+  private material:T.ShaderMaterial
+  readonly root=new T.Group()
+  constructor(data:Campus,atlas:T.Texture,m:Materials){
+    this.reaches=shoreSlopes(data).map(strip=>{
+      const bounds=new T.Box3(),p=new T.Vector3()
+      for(const row of strip.sections)for(const pt of [row[0],row[6],row[10]])
+        bounds.expandByPoint(p.fromArray(pt))
+      return {bounds,strip}
+    })
+    this.material=new T.ShaderMaterial({fog:true,vertexShader,fragmentShader,side:T.DoubleSide,
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,shadow:{value:m.groundMap},atlas:{value:atlas}}})
+    this.root.name='明远湖自然岸 · 地被植物'
+  }
+  update(eye:T.Vector3,enabled:boolean){
+    this.root.visible=enabled
+    for(const r of this.reaches){
+      const d=r.bounds.distanceToPoint(eye)
+      if(enabled&&d<136&&!r.mesh){
+        r.mesh=patch(r.strip,this.material)
+        this.root.add(r.mesh)
+      }else if(r.mesh&&d>186){
+        r.mesh.geometry.dispose()
+        r.mesh.removeFromParent()
+        r.mesh=undefined
+      }
+      if(r.mesh)r.mesh.visible=d<136
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
 import { swimLeaves } from './swimLeaves'
 import { quayLeaves } from './quayLeaves'
+import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
 import { crownScale, specimenSeed, type Plant } from './planting'
@@ -161,6 +162,7 @@ export class Grove {
   private meshes:T.InstancedMesh[][]=[]
   private state:'waiting'|'loading'|'ready'|'failed'='waiting'
   private lastLevel:Quality|undefined
+  private banks?:BankLeaves
   private shrubs?:T.Mesh
   private leafAtlas?:T.Texture
   private topiary?:ReturnType<typeof swimLeaves>
@@ -178,7 +180,8 @@ export class Grove {
       if(this.data){
         this.leafAtlas=texture
         this.shrubs=quayLeaves(this.data,texture,this.mat)
-        this.root.add(this.shrubs,marsh(this.data,texture,this.mat.env))
+        this.banks=new BankLeaves(this.data,texture,this.mat)
+        this.root.add(this.banks.root,this.shrubs,marsh(this.data,texture,this.mat.env))
       }
       const material=(leaf:boolean)=>new T.ShaderMaterial({
         fog:true,vertexColors:leaf,side:leaf?T.DoubleSide:T.FrontSide,defines:leaf?{LEAF:1}:{},
@@ -219,6 +222,7 @@ export class Grove {
     const {x,y,z}=cam.position,c=this.region.value
     const radius=level==='low'?19:level==='medium'?35:56
     if(fast||y>radius+14){
+      if(!fast)this.banks?.update(cam.position,false)
       this.root.visible=false;c.w=0
       return
     }
@@ -227,6 +231,7 @@ export class Grove {
     if(c.w>0&&this.lastLevel===level&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6)return
     this.lastLevel=level
     this.root.visible=true
+    this.banks?.update(cam.position,true)
     if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
     if(this.leafAtlas){
       const distance=Math.hypot(x-485,z+177)
