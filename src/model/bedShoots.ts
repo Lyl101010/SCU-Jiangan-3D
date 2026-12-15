@@ -1,7 +1,7 @@
 import {seeded} from '../core/geometry'
 import {plots,corners,gardenLamps,type Plot} from './bridgeBeds'
 
-type Shoot=(x:number,y:number,z:number,w:number,yaw:number,slope:number,hue:number,power:number,cell:number)=>void
+export type Shoot=(x:number,y:number,z:number,w:number,yaw:number,slope:number,hue:number,power:number,cell:number)=>void
 const fresh=[0x9cb342,0x798f2e,0x829e2f,0x8ca13a,0x84912b]
 const dark=[0x537344,0x69844d,0x5a7435,0x759354,0x7c4830,0x885043]
 

@@ -207,6 +207,30 @@ for p in canopy:
 for x,z,h,k in [(-182.5,108.4,9.1,0),(-177.4,119.3,6.2,5),(-148.4,129.2,13.5,2)]:
     place(x,z,h,k,3.1)
 assert not any(check(meadow,*p[:2]) for p in canopy)
+# The automatic exclusion around the long bridge covers most of the
+# narrow island shoulders. Place the tree row from the two bridge photos on
+# mapped dry ground only, outside the clear width of both promenades.
+island_trees=[
+    (-143, 18.62, 7.5, 3),
+    (-136, 18.35, 5.9, 3),
+    (-126, 18.36, 7.3, 3),
+    (-120, 17.41, 5.57, 1),
+    (-112, 18.7, 5.91, 3),
+    (-152, 17.82, 5.7, 0),
+    (-105.65, -18.45, 4.76, 0),
+    (-111.55, -20.02, 4.96, 5),
+    (-119.62, -18.52, 6.34, 0),
+    (-128.4, -18.17, 5.82, 4),
+    (-138.1, -18.35, 4.32, 1),
+    (-141.2, -20.65, 5.44, 4),
+]
+before_island=len(canopy)
+for u,v,h,k in island_trees:
+    x,z=bridgePoint(u,v)
+    base=Point(round(x,1),round(z,1))
+    assert base.distance(water)>1.36 and base.distance(paths)>1.8
+    place(x,z,h,k,2.8,True)
+assert len(canopy)-before_island==len(island_trees)
 # Small shrubs and furniture close to the camera, served by cell.
 # Seed each cluster by the parent tree location. Removing one tree for
 # a doorway must not reshuffle every district or invalidate the whole cache.
@@ -218,6 +242,21 @@ for tx,tz,_,_ in canopy:
     for j in range(shrub.randint(2,6)):
         a=x+shrub.uniform(-2.7,2.7);b=z+shrub.uniform(-1.7,1.7)
         if check(lawn,a,b):hedges.append([round(a,1),round(b,1),round(shrub.uniform(.6,1.65),1),shrub.choice([0,0,1,2])])
+# Patchy, low planting on the island. The sign changes between the
+# library and Qiming sides. Crown radii leave the pedestrian lanes free.
+island_rng=random.Random(357051700)
+island_start=len(hedges)
+for side in (-1,1):
+    for i in range(17):
+        u=-158+3.13*i+island_rng.uniform(-.85,.85)
+        v=side*island_rng.uniform(16.0,19.4 if side>0 else 23.7)
+        for j in range(island_rng.randint(3,7)):
+            x,z=bridgePoint(u+island_rng.uniform(-2.1,2.1),v+island_rng.uniform(-1.7,1.7))
+            h=round(island_rng.uniform(.81,2.27),1)
+            p=Point(round(x,1),round(z,1))
+            if p.distance(water)<.8 or p.distance(paths)<.81*h+.24:continue
+            hedges.append([p.x,p.y,h,island_rng.randrange(2)])
+print('Island trees and shrubs',len(island_trees),len(hedges)-island_start)
 for way in planting_ways:
     if way['bridge']:continue
     l=LineString(way['path'])

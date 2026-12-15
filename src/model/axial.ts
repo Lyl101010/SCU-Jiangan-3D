@@ -1,3 +1,4 @@
+import {medianCore,medians} from './median'
 import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBeds'
 import { lakeLevel } from '../core/elevation'
 import type { Point, Polygon, Vec } from '../core/types'
@@ -486,21 +487,13 @@ export function longBridge(m: Model, detail: boolean) {
     }
   }
 
-  // Planting belongs on the two dry interruptions of the canal, not in open water.
-  for (const [u, span] of [[-305, 19], [-272, 19], [-133.55, 22]]) {
-    box(u, 0.257, 0, span, 0.514, 5.8, 0xa99f89)
-    box(u, 0.596, 0, span - 0.35, 0.265, 5.44, 0x536829, 'plaster')
-    if (detail) {
-      const leaves = [0x78932e, 0x688335, 0x4f7538, 0x638141]
-      for (let i = 0; i < 10; ++i) {
-        for (const s of [-1, 1]) {
-          const x = u + (i - 4.5) * (span - 2.1) / 9
-          const h = 0.39 + 0.24 * Math.cos(i * 12.8 + s)
-          m.cylinder(p(x, 0.684 + h / 2, s * 1.18), 1.32, h, leaves[(i + 1 + s) % 4], 'plaster', 0.87, 7)
-        }
-      }
-    }
+  for(const {mid,span} of medians){
+    box(mid,.229,0,span,.458,5.8,0x988c7b)
+    if(detail)box(mid,.461,0,span+.024,.09,5.84,0xb8ad96)
+    box(mid,.512,0,span-.24,.117,5.52,0x423921,'plaster')
+    box(mid,.584,0,span-.4,.081,5.42,0x445a2c,'foliage')
   }
+  medianCore(m,bridgeFrame,detail)
 
   // Twin rows of slender silver poles with tilted, flared lamp housings.
   // Face each light down and towards its own deck.

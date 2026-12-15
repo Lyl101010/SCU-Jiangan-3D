@@ -129,5 +129,13 @@ export function checkGarden(ground:Ground){
   assert.equal(group.children.length,0)
   assert.equal(freed,2)
   console.log('Forecourt shoots',total,'one draw, released geometry and material')
+  const midView=new T.Vector3(...views.bridgeMedian.eye)
+  foliage.update(midView,true)
+  const meshes=group.children as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>[]
+  assert.equal(meshes.reduce((n,m)=>n+m.geometry.instanceCount,0),10716)
+  for(const mesh of meshes)mesh.geometry.addEventListener('dispose',()=>freed++)
+  foliage.update(new T.Vector3(521,1.7,-315),false)
+  assert.equal(group.children.length,0)
+  assert.equal(freed,4)
   mat.dispose()
 }

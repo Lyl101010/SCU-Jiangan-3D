@@ -83,8 +83,9 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(cells,8688)
   assert.equal(higher,0)
   assert.ok(wet===350&&cap===350&&steep>3200&&walk>4700&&cut>2800)
-  // The open lawn in the two bridge views excludes the former tree row.
-  assert.ok(max<.001&&landed===206&&belowGrade===68)
+  // Nine of the twelve island-side trees stand on a bank triangle.
+  // Two of the nine are on its lower (negative) side.
+  assert.ok(max<.001&&landed===215&&belowGrade===70)
   for(const detail of [false,true]){
     const model=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     const beam=model.beam.bind(model)

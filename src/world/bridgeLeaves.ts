@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {bridgeFrame} from '../model/axial'
 import {plots} from '../model/bridgeBeds'
-import {bedShoots} from '../model/bedShoots'
+import {bedShoots,type Shoot} from '../model/bedShoots'
+import {medians,medianShoots} from '../model/median'
 import {deckIllumination} from './twilight'
 import type {Materials} from './materials'
 
@@ -25,7 +26,7 @@ void main(){
   float sway=sin(dot(base.xz,vec2(.827,.352))+clock*1.63);
   p.xz+=vec2(1.,.23)*sway*uv.y*(.006+.022*rain);
   uvLeaf=(vec2(pose.w,1.)+.017+.966*uv)/vec2(4.,2.);
-  float d=distance(base,cameraPosition);
+  float d=distance(base,cameraPosition)*clamp(1.37-centre.w*1.13,.68,1.);
   remain=(1.-smoothstep(58.,104.,d))*smoothstep(.22,.51,d);
   float sun=texture2D(shadeMap,base.xz/vec2(3072.,-2048.)+.5).g;
   // Baked shade includes the hedge itself. Retain light on its top.
@@ -53,12 +54,11 @@ void main(){
   #include <fog_fragment>
 }`
 
-/** A single instanced draw for all fourteen clipped faces, reusing the
- * three broadleaf cells of the canopy atlas. The base casts the shadow. */
-export function bridgeLeaves(atlas:T.Texture,m:Materials){
+/** One instanced leaf layer per zone. The solid cores cast the shadow. */
+function bridgeLeaves(atlas:T.Texture,m:Materials,zone:Zone){
   const xyz:number[]=[],pose:number[]=[],tints:number[]=[]
   const color=new T.Color(),bounds=new T.Box3(),point=new T.Vector3()
-  for(const bed of plots)bedShoots(bed,(x,y,z,w,az,slope,hue,strength,cell)=>{
+  const collect:Shoot=(x,y,z,w,az,slope,hue,strength,cell)=>{
     const p=bridgeFrame.p(x,y,z)
     xyz.push(...p,w)
     const angle=az-Math.atan(.25)
@@ -66,7 +66,10 @@ export function bridgeLeaves(atlas:T.Texture,m:Materials){
     color.setHex(hue).multiplyScalar(strength)
     tints.push(color.r,color.g,color.b)
     bounds.expandByPoint(point.fromArray(p))
-  })
+  }
+  if(zone.sections.length){
+    for(const index of zone.sections)medianShoots(index,collect)
+  }else for(const bed of plots)bedShoots(bed,collect)
   const g=new T.InstancedBufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,1,1,0,0,1,0],3))
   g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2))
@@ -83,33 +86,52 @@ export function bridgeLeaves(atlas:T.Texture,m:Materials){
   },vertexShader,fragmentShader,side:T.DoubleSide,fog:true})
   const mesh=new T.Mesh(g,mat)
   mesh.layers.set(1)
-  mesh.name='知识广场 · 桥头花池'
+  mesh.name=zone.name
   return mesh
 }
 
-const limits=new T.Box3()
-for(const bed of plots){
-  const p=bridgeFrame.p(bed.a,.8,bed.b)
-  limits.expandByPoint(new T.Vector3(...p))
-}
-limits.expandByScalar(5)
+type Zone={name:string,sections:number[],range:number,limits:T.Box3,mesh?:ReturnType<typeof bridgeLeaves>}
 
-/** Hysteresis lets a visitor orbit the garden without repeatedly
+function area(name:string,range:number,sections:number[]):Zone{
+  const bounds=new T.Box3()
+  const pt=new T.Vector3()
+  if(!sections.length){
+    for(const bed of plots)bounds.expandByPoint(pt.set(bed.a,.8,bed.b))
+  }
+  for(const i of sections){
+    const {mid,span}=medians[i]
+    for(const dx of [-span*.5,span*.5])for(const z of [-3,3]){
+      bounds.expandByPoint(pt.set(mid+dx,2.,z))
+    }
+  }
+  return {name,range,sections,limits:bounds.expandByScalar(4)}
+}
+
+/** Hysteresis lets a visitor orbit a zone without repeatedly
  * constructing its buffers near the outer switch distance. */
 export class BridgeShrubs{
-  private mesh?:ReturnType<typeof bridgeLeaves>
+  private local=new T.Vector3()
+  private zones=[
+    area('知识广场 · 桥头花池',105,[]),
+    area('长桥 · 岛上高篱',154,[2]),
+    area('长桥 · 西段低篱',154,[0,1])
+  ]
   constructor(private root:T.Group,private atlas:T.Texture,private mat:Materials){}
   update(eye:T.Vector3,enabled:boolean){
-    const distance=limits.distanceToPoint(eye)
-    if(enabled&&distance<105&&!this.mesh){
-      this.mesh=bridgeLeaves(this.atlas,this.mat)
-      this.root.add(this.mesh)
-    }else if(this.mesh&&distance>145){
-      this.mesh.removeFromParent()
-      this.mesh.geometry.dispose()
-      this.mesh.material.dispose()
-      this.mesh=undefined
+    const [u,v]=bridgeFrame.local([eye.x,eye.z])
+    this.local.set(u,eye.y,v)
+    for(const zone of this.zones){
+      const distance=zone.limits.distanceToPoint(this.local)
+      if(enabled&&distance<zone.range&&!zone.mesh){
+        zone.mesh=bridgeLeaves(this.atlas,this.mat,zone)
+        this.root.add(zone.mesh)
+      }else if(zone.mesh&&distance>zone.range+40){
+        zone.mesh.removeFromParent()
+        zone.mesh.geometry.dispose()
+        zone.mesh.material.dispose()
+        zone.mesh=undefined
+      }
+      if(zone.mesh)zone.mesh.visible=enabled&&distance<zone.range
     }
-    if(this.mesh)this.mesh.visible=enabled&&distance<105
   }
 }

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { lakeLevel,poolLevel,waterHeight,WaterPlanes } from '../src/core/elevation'
 import type { Campus } from '../src/core/types'
+import {medians,medianShoots} from '../src/model/median'
+import {inside} from '../src/core/geometry'
 import { bridgeFrame,longBridge } from '../src/model/axial'
 import { Batch,release } from '../src/model/batch'
 import type { Materials } from '../src/world/materials'
@@ -18,6 +20,23 @@ export function checkBridge(data:Campus){
   }
   for(const [x,z] of [[34,433],[23,397],[157,-71]])assert.equal(planes.nearest(x,z),poolLevel)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+  const lake=data.areas.find(a=>a.id==='r9454822')!.plan
+  let sprouts=0,edge=0,reach=0
+  for(const [i,{mid,span}] of medians.entries()){
+    medianShoots(i,(x,y,z,w,yaw,slope)=>{
+      // Include each card's extent and the projected wind displacement.
+      const dx=w*.5*(Math.abs(Math.cos(yaw))+Math.abs(Math.sin(yaw)*Math.sin(slope)))+.032
+      const dz=w*.5*(Math.abs(Math.sin(yaw))+Math.abs(Math.cos(yaw)*Math.sin(slope)))+.023
+      const end=Math.abs(x-mid)+dx-span*.5
+      edge=Math.max(edge,Math.abs(z)+dz)
+      reach=Math.max(reach,end)
+      assert.ok(!inside(bridgeFrame.q(x,z),lake)&&y>0)
+      for(const sign of [-1,1])assert.ok(!inside(bridgeFrame.q(x+sign*dx,z+sign*dz),lake))
+      sprouts++
+    })
+  }
+  assert.ok(edge<3.11&&reach<.75&&sprouts===10716)
+  console.log('Long bridge planting',sprouts,'edge',edge.toFixed(2),'end',reach.toFixed(2))
   let rays=0
   for(const detail of [false,true]){
     const b=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
