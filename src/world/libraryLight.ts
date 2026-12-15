@@ -17,7 +17,7 @@ void readingLights(vec3 p,float rnd,inout float light,inout vec3 bulb,inout floa
   // Warmer left reading bays. Slightly cooler doors recessed
   // behind the stone portico. The upper fixtures form narrow rows.
   float threshold=step(abs(hall.x),6.6)*step(-7.1,hall.y)*step(p.y,6.61);
-  float bay=texture2D(skyNoise,(floor(vec2(hall.x*.396,(p.y-.67)*.221))+.5)/256.).g;
+  float bay=textureLod(skyNoise,(floor(vec2(hall.x*.396,(p.y-.67)*.221))+.5)/256.,0.).g;
   float band=smoothstep(.74,.963,cos((p.y-.9)*1.41));
   float roomEnergy=(.16+.78*bay)*(.46+band*.41);
   float mullion=step(.127,fract(.41*hall.x+.2));
@@ -27,25 +27,40 @@ void readingLights(vec3 p,float rnd,inout float light,inout vec3 bulb,inout floa
   bulb=mix(bulb,vec3(1.25,.95,.613),threshold);
   lamps=lamps*.51+.66*band*mullion;
 }
-float repeatedRail(float x,float width){
+// Derivatives have to be evaluated before the branches that split
+// adjacent fragments between returns, open sashes and reading rooms.
+// Distances are in metres per pixel, except the tagged lake bay.
+struct PanePixel {
+  vec3 span;
+  float bay;
+  float skyLod;
+  vec3 dx;
+  vec3 dy;
+  vec3 rx;
+  vec3 ry;
+};
+float repeatedRail(float x,float width,float pixel){
   float gap=abs(fract(x+.5)-.5);
   // Soften fine detail when the camera backs away.
-  return 1.-smoothstep(width*.46,width+min(.24,fwidth(x)*.47),gap);
+  return 1.-smoothstep(width*.46,width+min(.24,pixel*.47),gap);
 }
 // Looking through the entrance, the reflected forecourt and the light
 // from a second, recessed lobby screen slide in opposite directions.
-vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk){
+vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk,PanePixel px){
   vec2 slope=clamp(ray.xy/max(.23,-ray.z),vec2(-1.8),vec2(1.8));
   vec2 back=p.xy+4.1*slope;
   vec2 screen=p.xy+1.47*slope;
   float ceiling=step(6.07,back.y);
   float depth=clamp((6.07-p.y)/max(.014,slope.y),0.,4.1);
   float cx=p.x+depth*slope.x;
-  float strip=repeatedRail(depth*.54+.13,.062)*(1.-repeatedRail(cx*.32,.084));
-  float frame=repeatedRail(screen.x*.65,.026)+repeatedRail((screen.y-4.24)*.356,.025);
-  float racks=repeatedRail(back.x*.51,.058);
-  float slats=repeatedRail(back.x*2.37,.08);
-  float globes=repeatedRail(back.x*.331+.27,.084)*(1.-smoothstep(.04,.14,abs(back.y-5.32)));
+  float dy=px.span.y;
+  float dx=px.span.x;
+  float dz=depth<4.1?dy/max(.014,slope.y):0.;
+  float strip=repeatedRail(depth*.54+.13,.062,dz*.54)*(1.-repeatedRail(cx*.32,.084,(dx+dz*abs(slope.x))*.32));
+  float frame=repeatedRail(screen.x*.65,.026,dx*.65)+repeatedRail((screen.y-4.24)*.356,.025,dy*.356);
+  float racks=repeatedRail(back.x*.51,.058,dx*.51);
+  float slats=repeatedRail(back.x*2.37,.08,dx*2.37);
+  float globes=repeatedRail(back.x*.331+.27,.084,dx*.331)*(1.-smoothstep(.04,.14,abs(back.y-5.32)));
   float opening=smoothstep(1.36,1.54,back.y)*(1.-smoothstep(3.63,4.75,back.y));
   vec3 inside=mix(vec3(.022,.027,.029),vec3(.163,.154,.116),smoothstep(3.66,5.47,back.y));
   inside*=1.-.26*slats;
@@ -71,7 +86,7 @@ vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk){
   // The stone lintel shields the glazed transom. A tree line remains
   // visible below this cutoff and darkens under the soffit towards the top.
   vec3 r=toHall(reflected);
-  float canopy=texture2D(skyNoise,vec2(r.x*.37,r.y*.18)+.24).g;
+  float canopy=textureLod(skyNoise,vec2(r.x*.37,r.y*.18)+.24,px.skyLod).g;
   float grass=1.-smoothstep(.013,.085,r.y-.053*canopy);
   float paving=1.-smoothstep(-.16,-.017,r.y);
   float openingHeight=p.y+r.y*3.52/max(.26,r.z);
@@ -97,7 +112,7 @@ export const libraryBays=lakeReadingRoom+eastReadingRoom+/* glsl */`
 // Shift the ceiling and columns with the view inside the reading room,
 // and use the exterior reflection angle for the separate skyline layer.
 vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
-                 float facing,float cloud,float night,float twilight,float band){
+                 float facing,float cloud,float night,float twilight,float band,PanePixel px){
   bool bend=p.z< -66.3;
   bool slit=(!bend&&p.z< -63.)||p.z> -21.;
   bool roundBay=p.z> -34.14&&p.z< -24.19&&p.x< -37.;
@@ -109,7 +124,7 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   float layer=(p.y-sill)/(bend?4.75:4.57);
   float h=fract(layer);
   vec2 id=floor(vec2(s,layer));
-  vec3 state=texture2D(skyNoise,(id+vec2(153.5,96.5))/256.).rgb;
+  vec3 state=textureLod(skyNoise,(id+vec2(153.5,96.5))/256.,0.).rgb;
   float spread=.76+.42*state.r;
   float blue=slit?.79:roundBay?1.:0.;
   vec2 tangent=vec2(n.z,-n.x);
@@ -121,17 +136,20 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   float u=s*paneWidth+depth*slope.x;
   float y=h+depth*slope.y/4.57;
   float ceiling=smoothstep(.84,.924,y);
-  float beam=repeatedRail(u*.209+.12,.071);
-  float fin=repeatedRail(u*.73,.037);
-  float tube=repeatedRail(depth*.44+.15,.075)*(1.-repeatedRail(u*.32,.105))*ceiling;
-  float line=repeatedRail(layer,.055);
-  float jamb=repeatedRail(s,.026);
+  float ds=bend?.73*(px.span.z+.52*px.span.x):px.span.z/paneWidth;
+  float dz=depth<6.7?px.span.y/max(.025,slope.y):0.;
+  float du=ds*paneWidth+dz*abs(slope.x);
+  float beam=repeatedRail(u*.209+.12,.071,du*.209);
+  float fin=repeatedRail(u*.73,.037,du*.73);
+  float tube=repeatedRail(depth*.44+.15,.075,dz*.44)*(1.-repeatedRail(u*.32,.105,du*.32))*ceiling;
+  float line=repeatedRail(layer,.055,px.span.y/(bend?4.75:4.57));
+  float jamb=repeatedRail(s,.026,ds);
   float fixture=step(.18,state.y)*smoothstep(.52,.57,y)*(1.-smoothstep(.75,.83,y));
   float returnShade=(1.-smoothstep(.02,.34,h))*.18;
   // At a distance the reflected shoreline is a band below the cool sky.
   // As the pane pitches away, the profile glides across the mullions.
   float az=dot(reflected.xz,vec2(-.716,.698));
-  vec3 cloudlet=texture2D(skyNoise,vec2(az*.31+.35,reflected.y*.26+.57)).rgb;
+  vec3 cloudlet=textureLod(skyNoise,vec2(az*.31+.35,reflected.y*.26+.57),px.skyLod).rgb;
   float sky=smoothstep(-.12,.16,reflected.y+.085*(cloudlet.g-.52));
   float sunLobe=pow(max(.0,facing),32.)*(1.-cloud)*(1.-night)*sky;
   float lake=1.-smoothstep(-.39,-.016,reflected.y);
@@ -176,18 +194,22 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   vec3 local=vec3(uv.x,world.y,uv.y);
   vec3 r=toHall(gaze);
   vec3 face=toHall(n);
+  vec3 dx=dFdx(local),dy=dFdy(local);
+  vec3 rx=toHall(dFdx(reflected)),ry=toHall(dFdy(reflected));
+  float levelOfSky=log2(max(1.,80.*max(length(rx),length(ry))));
+  PanePixel px=PanePixel(abs(dx)+abs(dy),fwidth(lakePane.x),levelOfSky,dx,dy,rx,ry);
   if(lakePane.y<-.5&&local.z< -63.52&&abs(face.y)<.47)
-    return lakeWindows(local,r,face,reflected,alignSun,cloud,nightMix,twilight,band);
+    return lakeWindows(local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px);
   if(local.z>-5.32&&local.z<-5.09&&abs(local.x)<6.48&&local.y<6.62&&face.z>.9)
-    return libraryFoyer(rgb,local,r,reflected,nightMix);
+    return libraryFoyer(rgb,local,r,reflected,nightMix,px);
   if(abs(face.y)<.23&&local.x>25.93&&local.z< -19.56&&local.z> -63.21&&
      (local.z> -59.3||local.x>26.87)&&local.y>1.67){
-    return eastWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band);
+    return eastWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px);
   }
   if(abs(face.y)<.21&&local.y>.42&&local.z< -19.31&&
      ((local.x< -35.6&&local.z> -66.43&&local.z< -19.46&&local.x> -40.7)||
        (local.x< -18.79&&local.z<= -66.3))){
-    return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band);
+    return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px);
   }
   float y=local.y;
   if(local.z<-19.2||local.z>-13.43||abs(face.y)>.39||face.z<.61||y<7.42||y>30.)
@@ -208,20 +230,23 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   float level=(y-1.5)/4.75;
   float fy=fract(level);
   vec2 id=floor(vec2(u*bays,level));
-  vec3 state=texture2D(skyNoise,(id+vec2(86.5,48.5)+vec2(side*28.,central?38.:0.))/256.).rgb;
+  vec3 state=textureLod(skyNoise,(id+vec2(86.5,48.5)+vec2(side*28.,central?38.:0.))/256.,0.).rgb;
   float o=fract(u*bays);
   float lightSpread=.8+.3*state.x;
-  float edge=(1.-smoothstep(.012,.17,min(o,1.-o)))*.119+.27*repeatedRail(level,.065);
+  float storeyPx=px.span.y/4.75;
+  float edge=(1.-smoothstep(.012,.17,min(o,1.-o)))*.119+.27*repeatedRail(level,.065,storeyPx);
   float vertical=1.-smoothstep(.017,.093,min(fy,1.-fy));
   float travel=min(7.4,max(.002,4.75*(.929-fy))/max(r.y,.003));
   float xx=local.x+r.x*travel;
   float panel=fy+r.y*travel/4.75;
   float recess=smoothstep(.08,.31,fy)*(1.-smoothstep(.81,.97,fy));
-  float slats=repeatedRail(xx*.61,.036);
-  float pier=repeatedRail(xx*.18+.21,.057);
+  float dz=travel<7.4?px.span.y/max(r.y,.003):0.;
+  float du=px.span.x+dz*abs(r.x);
+  float slats=repeatedRail(xx*.61,.036,du*.61);
+  float pier=repeatedRail(xx*.18+.21,.057,du*.18);
   float back=1.-smoothstep(.85,.935,panel);
   float cornice=1.-smoothstep(.017,.08,abs(fy-.815));
-  float lamp=repeatedRail(travel*.348+.19,.052)*(1.-repeatedRail(xx*.2+.18,.108))*(1.-back);
+  float lamp=repeatedRail(travel*.348+.19,.052,dz*.348)*(1.-repeatedRail(xx*.2+.18,.108,du*.2))*(1.-back);
   float ceiling=(1.-back)*(.78+.22*state.z);
   float blinds=step(.77,state.z)*smoothstep(.65,.75,panel);
   float inside=mix(.3,.72,ceiling)+.98*lamp+.158*blinds;
@@ -281,7 +306,8 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   }
   vec3 finished=mix(daylight,gold,nightMix);
   #ifdef READING_ROOM
-    finished=wingBars(finished,u*bays,level,side,central,nightMix,r);
+    float bayPx=px.span.x*bays/(central?18.68:mix(22.39,22.785,side));
+    finished=wingBars(finished,u*bays,level,side,central,nightMix,r,vec2(bayPx,storeyPx));
   #endif
   return finished;
 }

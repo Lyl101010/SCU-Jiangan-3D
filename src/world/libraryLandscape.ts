@@ -86,7 +86,15 @@ export function lakeTrees(plants:Plant[],atlas:T.Texture,detail?:T.Texture,targe
 export const libraryLandscape=/* glsl */`
 uniform sampler2D libraryPlanting;
 uniform float autumn;
-vec4 hallRing(vec3 p,vec3 r,float radius,float band){
+// Differentiate the cylindrical intersection at the pane. This
+// avoids deriving a wrapped azimuth or mixing adjacent wall branches.
+vec2 hallGradient(vec3 dp,vec3 dr,vec3 r,float t,vec2 end,vec2 du){
+  vec3 stepAtRing=dp+t*dr;
+  float dt=-dot(end,stepAtRing.xz)/max(.0001,dot(end,r.xz));
+  vec3 delta=stepAtRing+r*dt;
+  return vec2(dot(du,delta.xz),delta.y/3./37.);
+}
+vec4 hallRing(vec3 p,vec3 r,float radius,float band,PanePixel px){
   vec2 q=p.xz-vec2(${centre[0]}.,${centre[1]}.);
   float rr=max(.0001,dot(r.xz,r.xz));
   float b=dot(q,r.xz);
@@ -96,8 +104,8 @@ vec4 hallRing(vec3 p,vec3 r,float radius,float band){
   float y=(p.y+t*r.y+5.)/37.;
   vec2 uv=vec2(u,(band+clamp(y,.028,.972))/3.);
   vec2 du=vec2(-end.y,end.x)*(.15915494/(radius*radius));
-  vec2 dx=vec2(dot(du,dFdx(end)),dFdx(y)/3.);
-  vec2 dy=vec2(dot(du,dFdy(end)),dFdy(y)/3.);
+  vec2 dx=hallGradient(px.dx,px.rx,r,t,end,du);
+  vec2 dy=hallGradient(px.dy,px.ry,r,t,end,du);
   vec4 tree=textureGrad(libraryPlanting,uv,dx,dy);
   float fade=smoothstep(.042,.122,y)*(1.-smoothstep(.884,.973,y));
   float light=.52+min(1.4,3.14*tree.g);
@@ -105,10 +113,10 @@ vec4 hallRing(vec3 p,vec3 r,float radius,float band){
   vec3 colour=(.018+light*hue)*vec3(.87,.93,1.11);
   return vec4(colour,tree.a*fade);
 }
-vec3 hallLandscape(vec3 sky,vec3 p,vec3 r){
-  vec4 nearTree=hallRing(p,r,${radii[0]}.,2.);
-  vec4 centreTree=hallRing(p,r,${radii[1]}.,1.);
-  vec4 farTree=hallRing(p,r,${radii[2]}.,0.);
+vec3 hallLandscape(vec3 sky,vec3 p,vec3 r,PanePixel px){
+  vec4 nearTree=hallRing(p,r,${radii[0]}.,2.,px);
+  vec4 centreTree=hallRing(p,r,${radii[1]}.,1.,px);
+  vec4 farTree=hallRing(p,r,${radii[2]}.,0.,px);
   sky=mix(sky,farTree.rgb*.85+.039,farTree.a*.81);
   sky=mix(sky,centreTree.rgb,centreTree.a*.89);
   return mix(sky,nearTree.rgb,nearTree.a*.92);

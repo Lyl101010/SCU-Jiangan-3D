@@ -5,7 +5,7 @@ import {eastRows} from '../model/libraryEast'
  * layers behind the glass, with no interior geometry or photo textures. */
 export const eastReadingRoom=/* glsl */`
 vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
-                 float facing,float cloud,float night,float dusk,float band){
+                 float facing,float cloud,float night,float dusk,float band,PanePixel px){
   float z=-p.z;
   bool porch=p.x>33.16&&z<22.21;
   bool slit=!porch&&(z<21.29||z>59.29);
@@ -17,7 +17,7 @@ vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
   float storey=(p.y-(high?${eastRows.high.base}:low?${eastRows.low.base}:1.36))/(high?${eastRows.high.pitch}:${eastRows.low.pitch});
   float h=fract(storey);
   vec2 addr=floor(vec2(s,storey));
-  vec3 state=texture2D(skyNoise,(addr+vec2(193.5,137.5))/256.).rgb;
+  vec3 state=textureLod(skyNoise,(addr+vec2(193.5,137.5))/256.,0.).rgb;
   float inc=max(.26,-dot(n,ray));
   vec2 ds=vec2(dot(vec2(n.z,-n.x),ray.xz),ray.y)/inc;
   // Ray entry through the viewer-facing glass. At close range a beam
@@ -27,19 +27,23 @@ vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
   float travel=min(7.31,min(floorDepth,ceilingDepth));
   float u=z+travel*ds.x;
   float y=h+travel*ds.y/4.42;
-  float post=repeatedRail(u*.232+.33,.054);
-  float louver=repeatedRail(u*.86,.042);
-  float tube=repeatedRail(travel*.428+.125,.068)*(1.-repeatedRail(u*.24,.09));
+  float dz=travel<7.31?px.span.y/max(.003,abs(ds.y)):0.;
+  float du=px.span.z+dz*abs(ds.x);
+  float dsPixel=px.span.z/(low?1.192:high?1.029:.976);
+  float floorPixel=px.span.y/(high?${eastRows.high.pitch}:${eastRows.low.pitch});
+  float post=repeatedRail(u*.232+.33,.054,du*.232);
+  float louver=repeatedRail(u*.86,.042,du*.86);
+  float tube=repeatedRail(travel*.428+.125,.068,dz*.428)*(1.-repeatedRail(u*.24,.09,du*.24));
   float ceiling=smoothstep(.81,.89,y);
   float floorLight=1.-smoothstep(.14,.32,y);
-  float desk=(1.-smoothstep(.008,.033,abs(y-.302)))*(1.-repeatedRail(u*.42+.1,.139));
+  float desk=(1.-smoothstep(.008,.033,abs(y-.302)))*(1.-repeatedRail(u*.42+.1,.139,du*.42));
   float shade=step(.74,state.b)*smoothstep(.42,.56,h);
   float back=1.-smoothstep(6.92,7.3,travel);
-  float stripe=repeatedRail(storey-.019,.054);
-  float frame=repeatedRail(s,.029);
+  float stripe=repeatedRail(storey-.019,.054,floorPixel);
+  float frame=repeatedRail(s,.029,dsPixel);
   float edge=1.-.18*frame-.21*stripe-.13*step(h,.11);
   float az=dot(reflected.xz,vec2(.73,-.68));
-  vec3 weather=texture2D(skyNoise,vec2(.489+.17*az,.24*reflected.y+.43)).rgb;
+  vec3 weather=textureLod(skyNoise,vec2(.489+.17*az,.24*reflected.y+.43),px.skyLod).rgb;
   float sky=smoothstep(-.152,.16,reflected.y+(weather.r-.5)*.124);
   vec3 trees=mix(vec3(.026,.055,.044),vec3(.078,.139,.144),weather.g);
   vec3 air=mix(vec3(.198,.302,.398),vec3(.028,.134,.286),smoothstep(.14,.92,reflected.y));
@@ -77,9 +81,10 @@ vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
     // No geometric bars on the reduced model. Preserve the projected
     // pane count when scrolling past the two protruding curtain walls.
     float xx=high?(z-49.35)*.986:low?(z-26.11)*.868:s;
-    float upright=libraryJoint(xx,.054);
-    float horizontal=max(libraryJoint(storey-.345,.016),libraryJoint(storey-.699,.014));
-    float visibility=1.-smoothstep(.18,.83,fwidth(xx));
+    float framePixel=high?px.span.z*.986:low?px.span.z*.868:dsPixel;
+    float upright=libraryJoint(xx,.054,framePixel);
+    float horizontal=max(libraryJoint(storey-.345,.016,floorPixel),libraryJoint(storey-.699,.014,floorPixel));
+    float visibility=1.-smoothstep(.18,.83,framePixel);
     result=mix(result,vec3(.035,.054,.064)*(1.-.66*night),
                visibility*max(upright,horizontal));
   #endif

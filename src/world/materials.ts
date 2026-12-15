@@ -692,7 +692,7 @@ export class Materials {
         vec2 panel=vec2((vCampusPos.x-vCampusPos.z*.83)*.53,
                         (vCampusPos.y-.4)*.236);
         vec2 id=floor(panel);
-        float rnd=texture2D(skyNoise,(id+.5)/256.).r;
+        float rnd=${readingGlass?'textureLod(skyNoise,(id+.5)/256.,0.)':'texture2D(skyNoise,(id+.5)/256.)'}.r;
         float light=${key==='lit'?'.35+smoothstep(.12,.45,rnd)*.54':'step(.825,rnd)*.15'};
         // The recess is darker just under the slab. A narrow horizontal
         // glint suggests a row of interior lights at night.

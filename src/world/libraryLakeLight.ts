@@ -7,7 +7,7 @@ import {lakeRows} from '../model/libraryBack'
 export const lakeReadingRoom=libraryLandscape+/* glsl */`
 varying vec2 lakePane;
 vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
-                 float cloud,float night,float dusk,float band){
+                 float cloud,float night,float dusk,float band,PanePixel px){
   float wall=-lakePane.y;
   bool high=abs(wall-4.)<.3;
   bool middle=abs(wall-3.)<.3;
@@ -18,7 +18,7 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   float level=(p.y-head)/pitch;
   float h=fract(level),s=lakePane.x;
   vec2 key=vec2(floor(s)+wall*29.,floor(level)+187.);
-  vec3 state=texture2D(skyNoise,(key+.5)/256.).rgb;
+  vec3 state=textureLod(skyNoise,(key+.5)/256.,0.).rgb;
   // Inward ray in a tangent frame. Vary the distance to the inner
   // shelves with the floor, but keep posts continuous from bay to bay.
   float incidence=max(.22,-dot(ray,n));
@@ -30,19 +30,22 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   float y=h+travel*slope.y/pitch;
   float ceiling=smoothstep(.83,.954,y);
   float lower=1.-smoothstep(.127,.22,y);
-  float upright=repeatedRail(.221*u+.26,.037);
-  float fins=repeatedRail(u+.38,.062);
-  float pipes=repeatedRail(travel*.451+.43,.061)*(1.-repeatedRail(u*.274,.096))*ceiling;
-  float desk=(1.-smoothstep(.012,.045,abs(y-.312)))*(1.-repeatedRail(u*.6,.175));
+  float dz=travel<6.95?px.span.y/max(.015,abs(slope.y)):0.;
+  float du=px.bay+dz*abs(slope.x)*.87;
+  float df=px.span.y/pitch;
+  float upright=repeatedRail(.221*u+.26,.037,.221*du);
+  float fins=repeatedRail(u+.38,.062,du);
+  float pipes=repeatedRail(travel*.451+.43,.061,dz*.451)*(1.-repeatedRail(u*.274,.096,du*.274))*ceiling;
+  float desk=(1.-smoothstep(.012,.045,abs(y-.312)))*(1.-repeatedRail(u*.6,.175,du*.6));
   float blind=smoothstep(.756,.847,state.z)*smoothstep(.46,.52,h);
-  float edge=1.-.16*repeatedRail(s,.025)-.067*repeatedRail(level,.023);
+  float edge=1.-.16*repeatedRail(s,.025,px.bay)-.067*repeatedRail(level,.023,df);
   float slab=max(band,1.-smoothstep(.087,.11,h));
   float side=1.-.44*upright-.13*fins-.15*blind;
   float inside=side*(.168+.42*ceiling+.776*pipes+.094*desk+.14*lower+.219*blind);
   // The lake horizon and the bright high bay give a broad silver
   // reflection. Keep the indented bay in the shade of its two returns.
   vec2 a=normalize(reflected.xz+vec2(.0001));
-  vec3 field=texture2D(skyNoise,.32*a+.5+reflected.y*vec2(.18,-.23)).rgb;
+  vec3 field=textureLod(skyNoise,.32*a+.5+reflected.y*vec2(.18,-.23),px.skyLod).rgb;
   float sky=smoothstep(-.074,.076,reflected.y+.064*(field.g-.48));
   float lobe=pow(clamp(facing,0.,1.),19.)*(1.-cloud);
   float rim=pow(1.-min(incidence,1.),2.);
@@ -62,7 +65,7 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   image*=.778+.47*field.r;
   // Follow the curved facade normal for each bay. The reflection is
   // projected from the observer, while the bands stay on the pane.
-  image=hallLandscape(image,p,toHall(reflected));
+  image=hallLandscape(image,p,toHall(reflected),px);
   image*=1.-golden*(.12+.18*float(middle))*(1.-smoothstep(6.,20.,p.y));
   float brightness=high?1.12:middle?.671:folded?1.06:.81;
   vec3 day=(image*(.74+rim*.31+.16*ceiling)+vec3(.076,.073,.065)*inside)*brightness;
@@ -87,13 +90,13 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   #ifdef READING_ROOM
     // Geometric reveals are reduced during software motion. Keep only
     // their pixel coverage at the true boundaries, including the fold.
-    float line=max(libraryJoint(level-.093,.019),libraryJoint(level-.398,.022));
-    line=max(line,max(libraryJoint(level-.639,.021),libraryJoint(level,.018)));
+    float line=max(libraryJoint(level-.093,.019,df),libraryJoint(level-.398,.022,df));
+    line=max(line,max(libraryJoint(level-.639,.021,df),libraryJoint(level,.018,df)));
     if(!high&&p.y>head+2.13){
       float topRail=1.-smoothstep(.025,.079,abs(p.y-25.22));
       line=low||middle?0.:topRail;
     }
-    float frame=max(libraryJoint(s,.066),line);
+    float frame=max(libraryJoint(s,.066,px.bay),line);
     color=mix(color,vec3(.049,.066,.073)*(1.-night*.74),frame*.92);
   #endif
   return color;

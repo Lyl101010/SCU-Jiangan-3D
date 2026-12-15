@@ -164,7 +164,7 @@ void main(){
     vec3 light=night*vec3(.81,.467,.15)*warm;
     #ifdef READING_ROOM
       if(night>.001){
-        float rnd=texture2D(skyNoise,(floor(windowUV)+.5)/256.).r;
+        float rnd=textureLod(skyNoise,(floor(windowUV)+.5)/256.,0.).r;
         float strength=step(.825,rnd)*.15;
         float lamps=smoothstep(.965,.998,cos(windowUV.y*6.283185+1.97))*step(.23,rnd);
         vec3 bulb=mix(vec3(1.22,.578,.179),vec3(.88,.782,.558),rnd);
