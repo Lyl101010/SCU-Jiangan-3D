@@ -286,7 +286,11 @@
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M-942 -183 -950 -165 -957 -157 -966 -146"/>
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M-590 477 -462 447"/>
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M-928 210 -897 208 -863 208 -833 208 -812 205 -792 201 -770 195 -746 188 -739 186 -660 167 -636 158 -620 150"/>
-<path fill="none" stroke="#99a07f" stroke-width="8.8" d="M-833 208 -807 316 -804 327 -799 338 -771 380 -740 424 -713 455 -671 513"/>
+<path fill="none" stroke="#99a07f" stroke-width="7.2" d="M-833 208 -807 316 -804 327 -799 338 -771 380"/>
+<path fill="none" stroke="#99a07f" stroke-width="4.8" d="M-771 380 -752 406"/>
+<path fill="none" stroke="#99a07f" stroke-width="3.2" d="M-744 418 -740 424 -733 429"/>
+<path fill="none" stroke="#99a07f" stroke-width="3.4" d="M-726 437 -719 447 -713 455"/>
+<path fill="none" stroke="#99a07f" stroke-width="7.2" d="M-713 455 -671 513"/>
 <path fill="none" stroke="#99a07f" stroke-width="12.4" d="M215 -124 203 -131 168 -150 148 -175 132 -199 87 -270 78 -285 43 -312 -1 -331 -42 -333 -96 -322 -108 -316 -149 -300"/>
 <path fill="none" stroke="#99a07f" stroke-width="12.4" d="M272 -93 215 -124"/>
 <path fill="none" stroke="#99a07f" stroke-width="7" d="M-116 -341 -117 -362 -160 -423 -168 -476 -182 -497 -192 -530"/>
@@ -302,7 +306,12 @@
 <path fill="none" stroke="#99a07f" stroke-width="11" d="M368 403 367 387 365 374"/>
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M-124 176 -121 176"/>
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M-120 192 -117 191"/>
-<path fill="none" stroke="#99a07f" stroke-width="8.8" d="M35 448 37 458 43 480 46 492"/>
+<path fill="none" stroke="#99a07f" stroke-width="2" d="M35 448 28 452 24 456 25 461"/>
+<path fill="none" stroke="#99a07f" stroke-width="1.25" d="M35 448 30 452 27 455 29 460"/>
+<path fill="none" stroke="#99a07f" stroke-width="1.25" d="M35 448 41 449 45 451 46 455"/>
+<path fill="none" stroke="#99a07f" stroke-width="2" d="M35 448 43 448 48 450 50 454"/>
+<path fill="none" stroke="#99a07f" stroke-width="4.5" d="M23 469 25 477 40 484 45 488 46 492"/>
+<path fill="none" stroke="#99a07f" stroke-width="4.5" d="M55 461 57 469 48 482 45 488 46 492"/>
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M163 -451 240 -509"/>
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M212 -385 422 -543 477 -471 513 -424 522 -411 522 -396 530 -378"/>
 <path fill="none" stroke="#99a07f" stroke-width="8.8" d="M224 -368 272 -304"/>

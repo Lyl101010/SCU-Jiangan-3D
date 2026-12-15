@@ -8,7 +8,7 @@ import shapely as sh
 from shapely import affinity as af
 from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
-from geo.streets import surface_spec, surface_line
+from geo.streets import surface_spec, surface_line, sections, MARKET, GROVE_LINKS
 from west_gardens import west_courts, garden_paths
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -130,6 +130,7 @@ def building(i,g,t):
 buildings=[]
 areas=[]
 ways=[]
+planting_ways=[]
 def emit(i,layer,geom):
     # Remove slivers from clipping and snap the result to a centimetre grid.
     for g in parts(sh.set_precision(geom,0.01)):
@@ -255,17 +256,18 @@ for i in ids('road'):
     for g in parts(geoms[i],1):
         g=surface_line(i,g)
         isbridge=t.get('bridge')=='yes'
-        ways.append(dict(id=i,name=official.get(i,{}).get('name',''),path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
-        surface=g.buffer(width/2,quad_segs=3)
-        if i=='w953475813':
-            def gatepoint(u,v):return (37.42+(.9701425*u+.2425356*v),458.06+.9701425*v-.2425356*u)
-            surface=unary_union([strip([gatepoint(16.6*s,7),gatepoint(16.6*s,15),
-                       gatepoint(4*s,26),gatepoint(0,31),gatepoint(0,35)],4.5) for s in (-1,1)])
-        if isbridge:road_decks.append(surface.buffer(1.2,quad_segs=2))
-        # The last few metres at the bridge abutments are continuous
-        # stone paving, with no round asphalt cap on either deck.
-        if i not in ('w931709482','w931709483'):
-            (footways if side else drives).append(surface)
+        # The planting sequence follows the long uninterrupted avenues,
+        # independent of how a street is split into display sections.
+        planting_ways.append(dict(id=i,path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
+        for suffix,segment,w,walk,paved_already in sections(i,g,width,side):
+            ways.append(dict(id=i+suffix,name=official.get(i,{}).get('name',''),path=list(map(xy,segment.coords)),
+                             width=w,bridge=isbridge,side=walk))
+            if paved_already:continue
+            surface=segment.buffer(w/2,quad_segs=3,cap_style='flat' if i==MARKET and walk else 'round')
+            if isbridge:road_decks.append(surface.buffer(1.2,quad_segs=2))
+            # End the asphalt before the stone bridge abutments.
+            if i not in ('w931709482','w931709483'):
+                (footways if walk else drives).append(surface)
 # Estimated apron strips between the mapped wings and the courtyard paths.
 for width, coords in [
     (2.6, [[262.72,-230.39], [265.1,-227.37]]),  # wx536
@@ -304,6 +306,7 @@ plazas += [
     strip([(-445.095,-558.70),(-447.67,-558.085)],5.6)
 ]
 site_walks=unary_union([
+    *(strip(line,2.2) for line in GROVE_LINKS),
     # Approaches inferred from open gaps in the northwest compounds.
     strip([(-978.72,-372.67),(-959.24,-375.99),(-961.08,-385.82)],3.1),
     strip([(-723.54,-478.54),(-739.18,-478.51),(-750.94,-476.21),(-770.54,-472.37),

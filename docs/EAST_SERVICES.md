@@ -28,6 +28,6 @@
 
 ## 区域复查与授权
 
-在模型内从 (432.2, 24.5, 254.8) 看向 (409, 1.55, 225)，垂直视野 48°，可同时检查两组屋顶。两个步行观察点都在旁边的启智路上。校图、全景和新闻图片仅用于目视比对，没有将图片、截图或地图图层收入网页。
+在模型内从 (432.2, 24.5, 254.8) 看向 (409, 1.55, 225)，垂直视野 48°，可同时检查两组屋顶。两个步行观察点都在旁边的启智路上。两条约 2.2 米宽的门前步道按门轴、行道树间隙和路缘估计，未移动树木。通行抽样在距门 1.2 米处起步。校图、全景和新闻图片仅用于目视比对，没有将图片、截图或地图图层收入网页。
 
 [地理数据与处理方法](OSM.md)沿用 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 和 [Overture Maps](https://docs.overturemaps.org/attribution/)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 使用。两块轮廓来自 [2026-11-18.0 发行的 00465 分片](https://stac.overturemaps.org/2026-11-18.0/buildings/building/00465/00465.json)，原始资料为 [Qian Shi 等，2023](https://doi.org/10.5281/zenodo.8174931)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。摘录时筛选、规范环方向，并将经纬度舍入至小数点后八位，再投影到场景米制坐标。发行时间不代表重新测绘时间。Contains modified Copernicus Sentinel data 2026.

@@ -9,7 +9,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 from west_gardens import garden_planting
-from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
+from geo.streets import MARKET, surface_spec
+from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,stream,planting_ways,bridgeRect,
                      buildings,asphalt,plaza,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -28,7 +29,9 @@ canopy=[];lights=[];hedges=[];benches=[]
 spacing=defaultdict(list)
 woods=unary_union([geoms[i] for i in ['w681334505','w681334506','w681334507','w599647564','w953475816']])
 courts=unary_union([geoms[i] for i in ids('sport')])
-paths=unary_union([asphalt,base_walks,deck])
+# Keep the original planted verge outside the narrower market pavement.
+market_verge=geoms[MARKET].buffer(surface_spec(MARKET,tags[MARKET])[0]/2,quad_segs=3)
+paths=unary_union([asphalt,base_walks,deck,market_verge])
 banned=unary_union([shells.buffer(2.2),water.buffer(1.3),paths.buffer(1.2),plaza,courts.buffer(1.2),
                    geoms['e-south-bridge'].buffer(7.6),rect(37.42,458.06,48,14,14.036),
                    rect(40.08,468.74,29,4,14.036),rect(-556,182,98,12),
@@ -104,7 +107,7 @@ for u in (19,42,51,60,69,78,85,107,116,136,145,154,178):
     if not any(check(g,x,z) for g in (shells,water,paths)):
         place(x,z,uni(8.5,12.5),2,4,True)
 # Reinforce road edges. Do not place props in the roadway or inside towers.
-for way in ways:
+for way in planting_ways:
     if way['bridge'] or way['side'] and way['id']!='w1490039901':continue
     line=LineString(way['path'])
     w=way['width']*.5
@@ -201,7 +204,7 @@ for tx,tz,_,_ in canopy:
     for j in range(shrub.randint(2,6)):
         a=x+shrub.uniform(-2.7,2.7);b=z+shrub.uniform(-1.7,1.7)
         if check(lawn,a,b):hedges.append([round(a,1),round(b,1),round(shrub.uniform(.6,1.65),1),shrub.choice([0,0,1,2])])
-for way in ways:
+for way in planting_ways:
     if way['bridge']:continue
     l=LineString(way['path'])
     for d in np.arange(19,l.length-7,62):

@@ -11,7 +11,7 @@ import shapely as sh
 from pyproj import Geod
 from shapely import affinity
 
-from streets import surface_spec, surface_line
+from streets import surface_spec, surface_line, sections, MARKET, SOUTH_GATE
 import extract
 
 
@@ -81,6 +81,13 @@ def check_additions():
     for key, road in (original_roads | roads).items():
         width, _ = surface_spec(key, tags[key])
         road = surface_line(key, road)
+        if key in (MARKET, SOUTH_GATE):
+            segments = list(sections(key, road, width, False))
+            assert len(segments) == (5 if key == MARKET else 6)
+            for suffix, segment, w, walk, _ in segments:
+                assert segment.distance(all_obstacles) >= w / 2, (key, suffix)
+                if key == SOUTH_GATE and walk:
+                    assert sup.boundary.covers(segment)
         if key == 'w484339172':
             for g in [buildings['e-north-workshop'], original_buildings['w599537883']]:
                 assert road.distance(g) > width / 2 + 1

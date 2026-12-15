@@ -106,6 +106,20 @@ const pass=(p:Point,q:Point,name:string)=>{
   const end=ground.move(p,q[0]-p[0],q[1]-p[1])
   assert.ok(Math.hypot(end[0]-q[0],end[1]-q[1])<.02,name+' '+end)
 }
+// The archived market lane and the central south gate axis cross solids.
+// Display only the approaches that can actually be followed on foot.
+const marketPaths=data.ways.filter(w=>w.id.startsWith('w604500132'))
+const gatePaths=data.ways.filter(w=>w.id.startsWith('w953475813-pass'))
+assert.deepEqual(marketPaths.map(w=>[w.width,w.side]),[[7.2,false],[4.8,true],[3.2,true],[3.4,true],[7.2,false]])
+assert.equal(gatePaths.length,4)
+for(const {id,path} of [...marketPaths,...gatePaths]){
+  for(let j=1;j<path.length;j++){
+    pass(path[j-1],path[j],id)
+    pass(path[j],path[j-1],id)
+  }
+}
+for(const [x,z] of [[-748.02,411.95],[-730.51,434.38],[37.16,456.9]])
+  assert.equal(ground.at(x,z),null,'The historic line is still obstructed')
 const westShore=data.ways.find(w=>w.id==='w484339172')!.path.slice(1)
 const eastShore=data.ways.find(w=>w.id==='w599652562')!.path
 const halls:Point[]=[[-495.1,-479.5],[-498.6,-520.38],[-506.3,-556],[-511.4,-589.25]]

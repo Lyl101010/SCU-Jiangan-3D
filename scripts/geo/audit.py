@@ -170,13 +170,36 @@ for(const [court,main,line] of __GARDEN_LINES__)for(let i=1;i<line.length;i++){
     }
   }
 }
-const hits=[], equipment=[], steps=[]
+const routeCheck={runs:0,points:0,rejected:0,miss:0,step:0,failures:[]}
+for(const [name,offset,line] of __STREET_CHECKS__){
+  for(const path of [line,[...line].reverse()]){
+    routeCheck.runs++
+    let previous=null
+    for(let j=1;j<path.length;j++){
+      const a=path[j-1],b=path[j],dx=b[0]-a[0],dz=b[1]-a[1]
+      const n=Math.ceil(Math.hypot(dx,dz)/.08)
+      const end=model.move(a,dx,dz)
+      const miss=Math.hypot(end[0]-b[0],end[1]-b[1])
+      routeCheck.miss=Math.max(routeCheck.miss,miss)
+      if(miss>.01)routeCheck.failures.push([name,offset,a,b,miss])
+      for(let k=0;k<=n;k++){
+        const y=model.at(a[0]+dx*k/n,a[1]+dz*k/n)
+        routeCheck.points++
+        if(y===null)routeCheck.rejected++
+        else if(previous!==null)routeCheck.step=Math.max(routeCheck.step,Math.abs(y-previous))
+        previous=y
+      }
+    }
+  }
+}
+const hits=[], archivedHits=[], equipment=[], steps=[]
 let samples=0
-for(const w of data.ways){
+for(const w of [...data.ways,...__ARCHIVED__]){
+  const original=w.id.startsWith('archive:')
   let distance=0, first, lastY=null
   const roadBelow=w.id==='w219872348'||w.id==='w539235898'
   const finish=()=>{
-    if(first) hits.push([w.id,first,distance])
+    if(first) (original?archivedHits:hits).push([w.id,first,distance])
     distance=0
     first=undefined
   }
@@ -186,13 +209,13 @@ for(const w of data.ways){
     for(let k=0;k<n;k++){
       const p=[x+k/n*dx,z+k/n*dz]
       if(!inside(p,site)){finish();lastY=null;continue}
-      samples++
+      if(!original)samples++
       const y=model.at(...p,roadBelow?0:undefined)
       if(y===null){
         distance+=length/n
         if(!first)first=p
       }else finish()
-      if(lastY!==null&&y!==null&&Math.abs(y-lastY)>.35)steps.push([w.id,p,y-lastY])
+      if(!original&&lastY!==null&&y!==null&&Math.abs(y-lastY)>.35)steps.push([w.id,p,y-lastY])
       lastY=y
     }
   }
@@ -268,8 +291,45 @@ if(node){
     markings.push(triangle)
   }
 }
-process.stdout.write(JSON.stringify({gardens,hits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
+process.stdout.write(JSON.stringify({gardens,routeCheck,hits,archivedHits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
 """
+
+
+def street_checks():
+    """Compare source conflicts with current, independently walkable sections."""
+    from additions import base
+    from streets import MARKET, SOUTH_GATE, GROVE_LINKS
+    archived = [dict(id='archive:'+key, path=np.round(sh.get_coordinates(base[key]), 2).tolist())
+                for key in (MARKET, SOUTH_GATE)]
+    walk = []
+    for way in json.loads((DATA / 'layout.json').read_bytes())['ways']:
+        key, w = way['id'], way['width']
+        if key.startswith(MARKET):
+            walk.append((key, sh.LineString(way['path']), min(1.2, w*.5-.34)))
+        elif key.startswith(SOUTH_GATE+'-pass'):
+            walk.append((key, sh.LineString(way['path']), .60 if w == 2 else .32))
+    assert len(walk) == 9
+    # Test the existing northern and southern detours. These are sample
+    # walks through the simulation, never exported as extra roads.
+    west = [(-771.18,379.72),(-798.67,337.59),(-803.98,327.11),(-806.82,315.70),
+            (-841.73,341.07),(-857.98,351.01),(-881.65,358.06),(-862.92,425.26),
+            (-857.97,445.78),(-856.16,451.90),(-852.93,462.77),(-847.05,461.11),
+            (-760.85,436.72),(-739.53,423.75)]
+    youth = [(-739.53,423.75),(-642.11,357.44),(-619.24,349.69),(-615,358),(-610,362),
+             (-609,367),(-612.98,371.39),(-615.52,378.83),(-615.26,384.27),
+             (-612.3,396.58),(-696,427.76),(-713.07,454.94)]
+    walk.extend([('via-west', sh.LineString(west), 1.2), ('via-youth', sh.LineString(youth), .91)])
+    for n, points in enumerate(GROVE_LINKS):
+        # Leave the last 1.2 m in front of each doorway as stopping distance.
+        start = sh.LineString(points).interpolate(1.2)
+        walk.append((f'grove-{n}', sh.LineString([start.coords[0], *points[1:]]), .7))
+    probes = []
+    for name, line, shift in walk:
+        for offset in (-shift, 0, shift):
+            sample = line.offset_curve(offset, join_style='mitre') if offset else line
+            assert sample.geom_type == 'LineString'
+            probes.append([name, offset, list(sample.coords)])
+    return archived, probes
 
 
 def navigation(objects, layers):
@@ -279,7 +339,9 @@ def navigation(objects, layers):
         raise SystemExit('The optional --navigation check uses the npm ci dependencies.')
     sys.path.insert(0, str(ROOT / 'scripts'))
     from west_gardens import garden_lines
+    archived, checks = street_checks()
     code = PROBE.replace('__GARDEN_LINES__', json.dumps(list(garden_lines())))
+    code = code.replace('__ARCHIVED__', json.dumps(archived)).replace('__STREET_CHECKS__', json.dumps(checks))
     bundle = subprocess.run(command, input=code, cwd=ROOT, text=True,
                             stdout=subprocess.PIPE, check=True)
     process = subprocess.run(['node', '--input-type=module'], input=bundle.stdout,
@@ -289,12 +351,20 @@ def navigation(objects, layers):
     print(f"西园院门与院内 {g['legs']} 段，含新增 {g['extra']} 段。中心 {g['centre']} 点，"
           f"两侧 {g['edges']} 点，拦截 {g['blocked']} 点。往返终点偏差最大 {g['worst']:.5f} 米。")
     assert g['legs'] == 182 and g['extra'] == 125 and not g['blocked'] and not g['incomplete']
+    rc = result['routeCheck']
+    print(f"西园、南门和启智路 {rc['runs']} 次试走，含双向和两侧，共 {rc['points']} 点，"
+          f"受阻 {rc['rejected']} 点，最大终点偏差 {rc['miss']:.5f} 米，最大相邻高差 {rc['step']:.3f} 米。")
+    assert rc['runs'] == 78 and not rc['rejected'] and rc['miss'] < .01 and rc['step'] < .35, rc['failures'][:3]
+    for fid, p, distance in result['archivedHits']:
+        print(f"原始图线 {fid[8:]} 从 ({p[0]:.2f}, {p[1]:.2f}) 起受阻约 {distance:.2f} 米。")
+    assert len(result['archivedHits']) == 3
     print(f"实际 Ground 校内中心线采样 {result['samples']} 次，连续拦截区间 {len(result['hits'])} 段。")
     for fid, p, distance in sorted(result['hits'], key=lambda h: -h[2]):
         print(f"  {fid} 从 ({p[0]:.2f}, {p[1]:.2f}) 起连续拦截约 {distance:.2f} 米。")
     print(f"同一中心线相邻通行采样点高差超过 0.35 米的次数 {len(result['steps'])}。")
     for fid, p, delta in result['steps'][:8]:
         print(f"  {fid} 在 ({p[0]:.2f}, {p[1]:.2f}) 附近高度变化 {delta:.2f} 米。")
+    assert not result['hits'] and not result['steps']
     print('长桥双幅、横接段、南区天桥的拦截点数', result['bridge'], result['cross'], result['south'])
     print('天桥中心下层、上层地面高度', result['levels'], '两处桥墩是否阻挡下层穿行', result['piers'])
     for key, label in (('deckWalk', '天桥上下坡'), ('roadWalk', '桥下两车道')):
@@ -340,6 +410,7 @@ def navigation(objects, layers):
         g = sh.union_all(selected).intersection(mask)
         location = f"中心 {point(g)}" if g.area >= .001 else ''
         print(f"实际标线与{name}投影交叠 {g.area:.3f} 平方米。{location}")
+        assert g.area < .001, name
 
 
 if __name__ == '__main__':
@@ -354,7 +425,8 @@ if __name__ == '__main__':
             'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
             'model/market', 'model/api', 'model/library', 'model/wings',
             'model/hydraulics', 'model/westHalls', 'model/westCourts')]
-        files.append(ROOT / 'scripts' / 'west_gardens.py')
+        files += [ROOT / 'scripts' / 'west_gardens.py', ROOT / 'scripts' / 'geo' / 'streets.py',
+                  ROOT / 'data' / 'geo' / 'campus.geojson']
     digests = [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
     print('检查版本', ' '.join(f'{f.name} {h[:12]}' for f, h in zip(files[:2], digests)))
     if args.navigation:
