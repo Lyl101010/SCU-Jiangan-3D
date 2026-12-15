@@ -5,7 +5,7 @@ An interactive 3D digital twin of Sichuan University's Jiang'an Campus, featurin
 
 [打开在线校园](https://lyl101010.github.io/SCU-Jiangan-3D/) · [阶段截图](docs/SCREENSHOTS.md) · [版本与暂停记录](docs/PAUSE.md)
 
-本阶段开发已暂停。已发布的站点可独立访问，未验收的改动保存在单独分支。
+已发布的站点可独立访问。开发已于 2026 年 12 月 15 日恢复，最新验证结果见[项目进度](PROGRESS.md)末尾。
 
 基于 OpenStreetMap 和校方公开资料的非官方三维校园导览。工程使用 Three.js、TypeScript、Vite 和静态资源，无需应用服务器，访问者只需浏览器。
 
