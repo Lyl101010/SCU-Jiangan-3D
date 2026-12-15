@@ -37,6 +37,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const style=roadStyle[a.layer]
     if(!style||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
+    if(a.id==='west-entry-8'||a.id==='west-entry-10'){
+      const paving=new Triangles()
+      paving.face(a.plan,y,0xffffff)
+      addMesh(group,paving,m.floor('residencePaving',-5),a.id,true)
+      continue
+    }
     if(a.id==='east-lab-court'){
       const court=new Triangles()
       court.face(a.plan,y,0xffffff)

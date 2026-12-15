@@ -126,6 +126,24 @@ def garden_paths(approaches):
     """Return only the new paving. Union it with the 2.8 m gate walks."""
     return sh.union_all([_court(n,approaches[n]) for n in _LAYOUT])
 
+# Aprons visible at the two numbered entrances in the Logistics Department
+# photographs. Origins are the gate axis points, +v points towards the street.
+# No information about underground services is inferred from the cover.
+def entrance_aprons(approaches):
+    outlines={
+        8: [(-4.38,-4),(-3.82,-5.25),(-1.78,-9.3),(1.55,-9.3),
+            (2.93,-6.08),(7.34,-5.71),(7.26,3.88),(4.37,4.2),
+            (3.46,5.2),(3.19,10.18),(-3.71,10.18),(-4.39,5.33)],
+        10:[(-5.36,.55),(-5.31,-4.48),(-2.29,-6.09),(-1.72,-11.32),
+            (1.54,-11.32),(5.59,-8.06),(5.56,.22),(3.88,1.92),
+            (2.08,4.96),(1.59,8.84),(-2.49,8.84),(-5.33,6.35)]
+    }
+    for n,ring in outlines.items():
+        yaw=math.radians(14+(-90 if n==8 else 90))
+        c,s=math.cos(yaw),math.sin(yaw)
+        x,z=approaches[n][1]
+        yield n,affinity.affine_transform(sh.Polygon(ring),[c,s,-s,c,x,z])
+
 # Local offsets, grouped by courtyard. Tree tuples end with height and
 # species. Seats face the path at the given angle. Hedge rows end with
 # their long-axis angle and number of small shrubs. Angles in degrees.

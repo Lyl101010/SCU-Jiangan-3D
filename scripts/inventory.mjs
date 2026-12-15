@@ -71,7 +71,9 @@ const buildings=scene.buildings.map(b=>{
   const shape=b.id==='w1174250744'?'运动用地内缩':extra[b.id]?'补绘 '+layer.source:'OSM'
   const basis=record?.refs?.length?' '+record.refs.join('·'):''
   const ref=names[b.certainty]+basis
-  const [title,file,doc,gap]=custom[key]
+  const [title,file,doc,unknown]=custom[key]
+  const gap=['w599579631','w599579632'].includes(b.id)?'八舍门外铺地与侧翼尺寸、遮挡窗列':
+    ['w599573411','w599573412'].includes(b.id)?'十舍入口铺地、院内设备与背立面':unknown
   facets.add(file)
   const status=key==='facade'?'通用':'专项'
   const position=b.center.map(n=>Math.round(n)).join(', ')

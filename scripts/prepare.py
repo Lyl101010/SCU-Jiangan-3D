@@ -9,7 +9,7 @@ from shapely import affinity as af
 from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
 from geo.streets import surface_spec, surface_line, sections, MARKET, GROVE_LINKS, LOW_LINKS
-from west_gardens import west_courts, garden_paths
+from west_gardens import west_courts, garden_paths, entrance_aprons
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'public'/'data'
@@ -297,6 +297,10 @@ for width, coords in [
     footways.append(link)
 court_walks=unary_union([strip(coords,2.8) for coords in west_courts.values()])
 court_walks=court_walks.union(garden_paths(west_courts))
+entry_stones={n:g.difference(shells.buffer(.034,quad_segs=1)) for n,g in entrance_aprons(west_courts)}
+entry_footprints=unary_union(list(entry_stones.values()))
+assert entry_footprints.is_valid and len(entry_footprints.geoms)==2
+court_walks=court_walks.union(entry_footprints)
 assert campus.covers(court_walks) and court_walks.disjoint(water) and court_walks.disjoint(shells)
 # Additional proposed garden paths connect the four low halls and the
 # centre's open-sided courtyard to the existing network.
@@ -382,7 +386,13 @@ emit('curb','curb',paved.difference(terracotta.buffer(.022,quad_segs=1)))
 emit('drive','road',asphalt)
 # w484339154 is a walkable line on Knowledge Square, not a light stripe
 # across the actual stone pattern. Keep the full way in the navigation data.
-emit('path','path',path.difference(bridgeRect(15.3,85,-6.2,-1.4)))
+# Partition at the material boundary, so the old narrow walkway never
+# competes at almost the same depth with the new grey brick fields.
+for n,region in entry_stones.items():
+    entry=region.intersection(path)
+    assert 80<entry.area<210 and entry.disjoint(asphalt.buffer(-.01))
+    emit('west-entry-'+str(n),'path',entry)
+emit('path','path',path.difference(entry_footprints).difference(bridgeRect(15.3,85,-6.2,-1.4)))
 # From the school's oblique 35705 photo, the narrow zigzags run nearly
 # parallel to the bridge. Trace in the deck frame, then clip before display.
 forecourt=plaza.intersection(bridgeRect(0,100,-107,61))

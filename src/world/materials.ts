@@ -41,11 +41,56 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  if(fabric==='residenceTile'){
+    // The green and apricot wing walls have little square ceramic tiles.
+    // Keep grout shallow so the facade reads as a continuous wall at range.
+    return repeatTexture(512,1/sizes.residenceTile,(ctx,n)=>{
+      ctx.fillStyle='#dbd9d3'
+      ctx.fillRect(0,0,n,n)
+      const w=n/28
+      for(let j=0;j<28;j++)for(let i=0;i<28;i++){
+        const lum=Math.round(243+12*rng())
+        ctx.fillStyle='rgb('+lum+','+lum+','+(lum-2)+')'
+        ctx.fillRect(i*w+.41,j*w+.42,w-.82,w-.84)
+        ctx.fillStyle='rgba(64,62,44,.16)'
+        ctx.fillRect(i*w,j*w,w,.57)
+        ctx.fillRect(i*w,j*w,.52,w)
+      }
+    })
+  }
+  if(fabric==='residencePaving'){
+    // Alternating lengths of cool grey pavers. Each short edge is about
+    // 13 cm wide, using the size of the visible post and plaque as a guide.
+    const tex=repeatTexture(512,1/sizes.residencePaving,(ctx,n)=>{
+      ctx.fillStyle='#7b776e'
+      ctx.fillRect(0,0,n,n)
+      const w=n/20,h=n/10
+      for(let i=0;i<20;i++)for(let j=0;j<=10;j++){
+        const x=i*w,y=(j-(i%2)*.5)*h
+        const value=Math.floor(182+rng()*37)
+        ctx.fillStyle='rgb('+value+','+(value-5)+','+(value-11)+')'
+        ctx.fillRect(x+.86,y+.87,w-1.7,h-1.7)
+        ctx.fillStyle='rgba(255,254,243,.36)'
+        ctx.fillRect(x+1.4,y+1,w-2.65,.95)
+        ctx.fillRect(x+.86,y+1,.81,h-2.52)
+        ctx.fillStyle='rgba(35,32,29,.23)'
+        ctx.fillRect(x+w-1.93,y+1.73,1,h-2.7)
+      }
+      const im=ctx.getImageData(0,0,n,n)
+      for(let i=0;i<im.data.length;i+=4){
+        const v=(rng()-.5)*17
+        for(let j=0;j<3;j++)im.data[i+j]+=v
+      }
+      ctx.putImageData(im,0,0)
+    })
+    tex.rotation=76*Math.PI/180
+    return tex
+  }
   if(fabric==='courtPaving'){
     // Stone divider strips and fired clay bricks, aligned to the eastern
     // inner wall at Shuiming. The two course sizes share a single texture.
@@ -109,6 +154,7 @@ const relief:Partial<Record<Fabric,[string,number,number,number]>>={
   stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
+  residenceTile:['Concrete034',.66,.66,.11],residencePaving:['Concrete034',.63,.63,.21],
   mosaic:['Concrete034',.59,.35,.2],roof:['Concrete034',.26,.2,.33]
 }
 const varying='varying vec3 vCampusPos;\n'

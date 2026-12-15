@@ -229,10 +229,10 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599567599](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567599) | 西园14舍 | 交叉核对 M·EN·O·G | -772, 257 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
 | [w599571303](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571303) | 西园13舍 | 交叉核对 M·EN·O·G | -699, 202 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
 | [w599571304](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571304) | 西园13舍 | 交叉核对 M·EN·O·G | -684, 234 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
-| [w599573411](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573411) | 西园10舍 | 交叉核对 M·EN·O·G | -932, 392 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
-| [w599573412](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573412) | 西园10舍 | 交叉核对 M·EN·O·G | -913, 423 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
-| [w599579631](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631) | 西园8舍 | 交叉核对 M·EN·O·G | -746, 489 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
-| [w599579632](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579632) | 西园8舍 | 交叉核对 M·EN·O·G | -721, 522 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599573411](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573411) | 西园10舍 | 交叉核对 M·EN·O·G | -932, 392 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 十舍入口铺地、院内设备与背立面 |
+| [w599573412](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573412) | 西园10舍 | 交叉核对 M·EN·O·G | -913, 423 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 十舍入口铺地、院内设备与背立面 |
+| [w599579631](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631) | 西园8舍 | 交叉核对 M·EN·O·G | -746, 489 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 八舍门外铺地与侧翼尺寸、遮挡窗列 |
+| [w599579632](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579632) | 西园8舍 | 交叉核对 M·EN·O·G | -721, 522 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 八舍门外铺地与侧翼尺寸、遮挡窗列 |
 | [w599579633](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579633) | 西园9舍 | 交叉核对 M·EN·O·G | -673, 436 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
 | [w599579634](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579634) | 西园9舍 | 交叉核对 M·EN·O·G | -646, 461 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
 | [w599579635](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579635) | 西园12舍 | 交叉核对 M·EN·O·G | -751, 305 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |

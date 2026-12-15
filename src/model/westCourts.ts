@@ -84,14 +84,15 @@ function colors(n:number){
   return n===22?cream:russet
 }
 
-function facade(m:Model,a:Point,b:Point,detail:boolean){
+function facade(m:Model,a:Point,b:Point,detail:boolean,tiled=false){
   const yaw=Math.atan2(a[1]-b[1],b[0]-a[0]),w=Math.hypot(b[0]-a[0],b[1]-a[1])
   const {p,q}=frame(a,yaw)
+  const finish=(s:Surface)=>tiled&&detail&&s==='mosaic'?'residenceTile':s
   const box=(x:number,y:number,z:number,u:number,h:number,d:number,c:number,s:Surface='stone')=>
-    m.box(p(x,y,z),[u,h,d],c,yaw,detail?s:'mosaic')
+    m.box(p(x,y,z),[u,h,d],c,yaw,detail?finish(s):'mosaic')
   const face=(x:number,y:number,z:number,u:number,h:number,c:number,s:Surface='mosaic')=>{
     const l=x-u/2,r=x+u/2,lo=y-h/2,hi=y+h/2
-    m.quad(p(l,lo,z),p(r,lo,z),p(r,hi,z),p(l,hi,z),c,detail||s==='lit'||s==='darkGlass'?s:'mosaic')
+    m.quad(p(l,lo,z),p(r,lo,z),p(r,hi,z),p(l,hi,z),c,detail||s==='lit'||s==='darkGlass'?finish(s):'mosaic')
   }
   const side=(x:number,lo:number,hi:number,v:number,t:number,c:number)=>
     m.quad(p(x,lo,v),p(x,lo,t),p(x,hi,t),p(x,hi,v),c,'mosaic')
@@ -380,7 +381,7 @@ function wingBody(m:Model,b:Building,wing:Wing,detail:boolean){
   m.prism(plan,h-.15,.15,0xa5a399,detail?'roof':'mosaic')
   let roof=false
   main.forEach((a,i)=>{
-    const f=facade(m,a,main[(i+1)%main.length],detail)
+    const f=facade(m,a,main[(i+1)%main.length],detail,focus)
     const s={h,step,floors:b.floors,paint,seed:wing.court*23+i*3,focus}
     trim(f,s)
     const outer=wing.outer[i]
@@ -414,7 +415,7 @@ function wingBody(m:Model,b:Building,wing:Wing,detail:boolean){
   const cap=wing.court===8?4.31:4.14
   m.prism([end],cap-.17,.17,stone,detail?'roof':'mosaic')
   for(let i=0;i<3;i++){
-    const f=facade(m,end[i],end[i+1],detail)
+    const f=facade(m,end[i],end[i+1],detail,focus)
     f.face(f.w*.5,(cap-.17)*.5,0,f.w,cap-.17,paint.base)
     f.face(f.w*.5,cap-.46,.051,f.w,.48,paint.rim)
     const count=Math.max(2,Math.round(f.w/3))
@@ -517,19 +518,25 @@ export function westCourtBarriers(blocks:Building[]):Polygon[]{
   return walls
 }
 
-function globe(m:Model,o:Point){
-  const segments=8,r=.219
+function globe(m:Model,o:Point,studied=false){
+  const segments=studied?16:8,r=studied?.233:.219
+  const center=studied?3.06:2.93
   const {p}=frame(o,0)
   const ring=(i:number,y:number)=>{
     const t=i*2*Math.PI/segments,rad=Math.sqrt(r*r-y*y)
-    return p(rad*Math.cos(t),2.93+y,-rad*Math.sin(t))
+    return p(rad*Math.cos(t),center+y,-rad*Math.sin(t))
   }
-  const levels=[-.21,-.117,0,.117,.21]
+  const levels=studied?[-.229,-.207,-.165,-.09,0,.09,.165,.207,.229]:[-.21,-.117,0,.117,.21]
   for(let k=1;k<levels.length;k++)for(let i=0;i<segments;i++){
     const y=levels[k-1],h=levels[k]
     m.quad(ring(i,y),ring(i+1,y),ring(i+1,h),ring(i,h),0xfff2d0,'metal')
   }
-  for(const [a,b,c,d] of [[0,1,2,3],[0,3,4,7],[4,5,6,7]]){
+  if(studied){
+    m.cylinder(p(0,center+.228,0),.044,.006,0xfff2d0,'metal',.032,16)
+    m.cylinder(p(0,2.708,0),.078,.215,iron,'metal')
+    m.cylinder(p(0,2.828,0),.083,.062,0x4c4640,'metal',.126)
+    m.cylinder(p(0,2.706,0),.093,.034,0x797770,'metal')
+  }else for(const [a,b,c,d] of [[0,1,2,3],[0,3,4,7],[4,5,6,7]]){
     m.quad(ring(a,.21),ring(b,.21),ring(c,.21),ring(d,.21),0xfff2d0,'metal')
   }
 }
@@ -553,6 +560,32 @@ function screen(f:Wall,door:boolean){
   if(door)face(w/2,1.01,.008,w,.047,iron,'metal')
 }
 
+/** A round patterned cover visible in the foreground of the No. 8 gate
+ * photograph. It has no collision or assumed underground connection. */
+function cover(m:Model,lane:ReturnType<typeof gateLayout>){
+  const x=-1.63,z=2.30
+  const p=(u:number,y:number,v:number)=>lane.p(x+u,y,z+v)
+  m.cylinder(p(0,.078,0),.421,.024,0x64635d,'metal',.421,36)
+  m.cylinder(p(0,.092,0),.391,.009,0x898780,'metal',.391,36)
+  m.cylinder(p(0,.096,0),.156,.006,0x777672,'metal',.156,24)
+  m.cylinder(p(0,.0995,0),.138,.005,0x85847c,'metal',.138,24)
+  const groove=(u:number,v:number,w:number,a:number,color:number)=>{
+    const s=Math.sin(a),c=Math.cos(a)
+    const q=(i:number,j:number)=>p(u+c*i*w+s*j*.005,.1,v-s*i*w+c*j*.005)
+    m.quad(q(-1,1),q(1,1),q(1,-1),q(-1,-1),color,'metal')
+  }
+  for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+    const u=i*.063,v=j*.063,d2=u*u+v*v
+    if(d2>.344**2||d2<.194**2)continue
+    const angle=(i+j)%2?Math.PI/4:-Math.PI/4
+    for(const k of sides)groove(u+Math.sin(angle)*k*.009,v+Math.cos(angle)*k*.009,.026,angle,0x5a5957)
+  }
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8
+    groove(.365*Math.sin(a),.365*Math.cos(a),i%4===0?.035:.019,a,0x444643)
+  }
+}
+
 function gatehouse(m:Model,id:string,detail:boolean){
   const n=westCourtNumber(id),entry=entries.get(n)
   if(entry?.id!==id)return
@@ -565,14 +598,15 @@ function gatehouse(m:Model,id:string,detail:boolean){
     if(!detail)continue
     block(x,2.47,0,.89,.101,.874,stone)
     block(x,2.558,0,.67,.105,.667,darkBrick,'brick')
-    block(x,2.666,0,.137,.164,.14,iron,'metal')
-    globe(m,q(x,0))
+    if(!booth)block(x,2.666,0,.137,.164,.14,iron,'metal')
+    globe(m,q(x,0),!!booth)
     screen(facade(m,q(sign*2.13,-.06),q(sign*2.13,-2.23),true),true)
   }
   for(const {a,b} of returns)screen(facade(m,a,b,detail),false)
+  if(n===8&&detail)cover(m,entry)
   if(booth){
     const {x,w,d}=booth,sgn=Math.sign(x),z=-.5-d/2
-    block(x,1.31,z,w,2.62,d,ivory,'mosaic')
+    block(x,1.31,z,w,2.62,d,ivory,detail?'residenceTile':'mosaic')
     block(x,2.72,z+.01,w+.76,.19,d+.6,steel,'metal')
     if(detail){
       const front=facade(m,q(x-w/2,-.5),q(x+w/2,-.5),detail)
@@ -591,6 +625,20 @@ function gatehouse(m:Model,id:string,detail:boolean){
       block(x,2.51,-.23,w-.12,.084,.125,0xffefd5,'lit')
       flank.face(sgn>0?flank.w-.158:.158,1.75,.149,.214,.327,0x524e78,'metal')
       block(x,2.79,-.177,w+.74,.08,.05,ivory)
+      block(x,2.611,z,w+.69,.035,d+.49,0x8c9291,'metal')
+      // Layer the projecting eaves and the brackets under the service ledge.
+      block(u-sgn*.35,2.655,z,.066,.122,d+.65,0xdddcd1,'metal')
+      for(const i of sides){
+        const v=z+i*(d*.5-.64)
+        m.beam(p(u-sgn*.057,.59,v),p(u-sgn*.271,.911,v),.037,.038,iron)
+        block(u-sgn*.16,.914,v,.263,.042,.037,iron,'metal')
+      }
+      for(const f of [front,flank]){
+        for(const y of [1.015,2.292])f.face(f.w*.5,y,.123,f.w-.53,.059,0xa8a69e,'metal')
+        f.face(f.w*.5,2.40,.064,f.w-.38,.12,0xdbdcd6)
+        for(const k of [-1,1])f.face(f.w*.5+k*f.w*.084,1.531,.092,.022,1.065,0xc5cbcf,'metal')
+      }
+      block(u-sgn*.076,1.737,-.74,.052,.34,.213,0x3b4259,'metal')
       for(const sign of sides)block(x+sign*(w*.5-.1),1.21,-.45,.126,2.42,.091,ivory)
     }
   }
@@ -601,10 +649,20 @@ function gatehouse(m:Model,id:string,detail:boolean){
     if(booth){
       // The numbered gates in the photo set both carry a small blue
       // exit plaque. Avoid inventing postal or unit numbers elsewhere.
-      block(-2.49,1.027,.412,.428,.318,.041,steel,'metal')
-      block(-2.49,1.027,.442,.399,.288,.021,0x146a95,'metal')
-      m.sign('出口',p(-2.49,1.027,.466),.341,.183,yaw,ivory,'sans-serif')
+      block(-2.49,1.127,.412,.451,.335,.041,steel,'metal')
+      block(-2.49,1.127,.442,.423,.308,.021,0x146a95,'metal')
+      m.sign('出口',p(-2.49,1.127,.466),.355,.199,yaw,ivory,'sans-serif')
+      for(const i of sides)for(const j of sides)
+        block(-2.49+.188*i,1.127+.125*j,.461,.018,.018,.008,steel,'metal')
       block(-2.893,1.21,.379,.041,2.42,.05,steel,'metal')
+      for(const k of sides){
+        block(-2.49+k*.383,1.28,.413,.024,2.27,.041,0xbbbab4,'metal')
+        block(-2.49+k*.324,2.332,.408,.023,.169,.038,iron,'metal')
+      }
+      block(-2.49,2.261,.456,.786,.023,.024,steel,'metal')
+      block(-2.49,1.745,.451,.786,.024,.042,iron,'metal')
+      m.beam(p(-2.893,.14,.378),p(-2.922,.083,.536),.036,.033,steel)
+      block(-2.058,1.495,.086,.092,.475,.202,0x343d40,'metal')
       block(-2.49,2.467,.45,.062,.213,.067,0x7c3734,'metal')
       for(const sign of sides)for(const y of [.42,2.02]){
         block(sign*2.097,y,-.189,.116,.271,.138,black,'metal')
