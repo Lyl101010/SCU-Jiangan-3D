@@ -395,6 +395,22 @@ for row in grove['east']+grove['west']+edge_trees['broadleaf']:
     canopy.append(row[:4])
 print('Lakeside grove',len(old_grove),'removed,',len(spread),'custom widths,',len(edge_trees['broadleaf']),'broadleaf')
 
+# The small plants live in local detail tiles, separately from the trees.
+# Remove a whole shrub if its projected foliage reaches a stone tread.
+terrace=json.loads((ROOT/'data/library-terrace.json').read_text())
+front=terrace['front']
+bottom=front+sum(terrace['runs'])
+left,right=terrace['left'],terrace['right']
+apron=Polygon([library_point(u,v) for u,v in
+               [(left,front),(right,front),(right,bottom),(left,bottom)]])
+def room_for_shrub(p):
+    x,z,h,k=p
+    return not (-240<x<-170 and -25<z<50) or Point(x,z).distance(apron)>.77*h+.08
+clashing=[p for p in hedges if not room_for_shrub(p)]
+assert len(clashing)==4,clashing
+hedges[:]=[p for p in hedges if room_for_shrub(p)]
+print('Library terrace shrubs removed',len(clashing))
+
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})
 for key,seq in [('plants',hedges),('lamps',lights),('seats',benches)]:
