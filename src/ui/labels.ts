@@ -142,6 +142,7 @@ export class Labels {
     this.host.hidden=!show
     if(!show)return
     const w=innerWidth,h=innerHeight,mini=w<680,walk=nav.mode==='walk'
+    const compact=w<=700||h<=520
     const max=mini?4:walk?4:w>1350?10:8
     const seen:string[]=[],boxes:number[][]=[]
     const count=nav.selected&&nav.selected.rank?this.objects.find(o=>o.place===nav.selected):null
@@ -160,9 +161,12 @@ export class Labels {
         if(lens.z>1||lens.z<0||Math.abs(lens.x)>1||Math.abs(lens.y)>1)return
         const x=w*(lens.x+1)*.5,water=lakeIds.includes(p.id),y=h*(1-lens.y)*.5
         const label=p.label||p.name
-        const a=(label.length*(mini?12:13)+(water?16:p.category==='校园风光'?22:43))*.5
-        const marginY=water?6:mini?38:48
-        if(x<a+11||x>w-a-11||y<marginY+(mini?69:92)||y>h-(mini?101:106))return
+        // Water names have a larger typeface, .34em letter spacing and
+        // horizontal padding. The hit target must fit, including both edges.
+        const a=water?Math.ceil((label.length*1.34*(compact?16:18)+(compact?16:20))*.5):
+          (label.length*(mini?12:13)+(p.category==='校园风光'?22:43))*.5
+        const marginY=water?(compact?39:44):mini?38:48
+        if(x<a+11||x>w-a-11||y<marginY+(compact?69:92)||y>h-(mini?101:106))return
         if(!mini&&x<227+a&&y>h-210||x>w-76-a&&y>h-300)return
         if(nav.scenic&&Math.abs(x-w/2)<154+a&&y>h-149)return
         if(nav.selected&&!mini&&x<358+a&&y<447)return

@@ -10,10 +10,13 @@ const bridge=[
   bridgeFrame.p(-25,3.2,-8.5)
 ]
 const phoneBridge=bridge.slice(2)
-const lake:Vec[]=[[-305,lakeLevel+.07,76],[-225,lakeLevel+.07,-21],
-  [-219,lakeLevel+.07,-12],[-171,lakeLevel+.07,160]]
+const lake:Vec[]=[[-278,lakeLevel+.07,114],[-268,lakeLevel+.07,91],
+  [-171,lakeLevel+.07,164],[-225,lakeLevel+.07,-21]]
+// In portrait the lake between the library and the bridge is open,
+// whereas trees screen the water to the north of the building.
+const nearLake=[lake[2],lake[0],lake[1],lake[3]]
 export function aerialAnchors(id:string,aspect:number,altitude:number){
   if(altitude<38)return
   if(id==='long')return aspect<1.32?phoneBridge:bridge
-  if(id==='r9454822')return lake
+  if(id==='r9454822')return aspect<.79?nearLake:lake
 }
