@@ -94,12 +94,13 @@ const vs=`
 varying vec2 vImage;
 varying vec3 vLight;
 varying vec3 coord;
-uniform float clock,night,rain,clouds;
+uniform float clock,night,rain,clouds,twilight;
+uniform vec3 sun;
 void main(){
   vec3 origin=instanceMatrix[3].xyz;
   vec3 relative=mat3(instanceMatrix)*position;
   vec3 local=origin+relative;
-  vec3 toSun=normalize(vec3(1.03,1.,.21));
+  vec3 toSun=sun;
   #ifdef LEAF
     float swing=sin(clock*1.39+origin.x*1.71+origin.z+relative.y*.73);
     local.x+=(.052+.08*rain)*swing*position.y*position.y;
@@ -116,7 +117,9 @@ void main(){
     if(distance(origin.xz,vec2(531.,-324.))<51. && relative.y<1.32)
       vLight=vec3(.29,.314,.337)+direct*vec3(.535,.50,.41)*(1.-clouds*.75);
   #endif
-  vLight*=instanceColor*mix(vec3(1.),vec3(.072,.118,.222),night);
+  vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
+  if(twilight>.5)canopy=vec3(.103,.102,.155)+vec3(.235,.059,.013)*direct*direct;
+  vLight*=instanceColor*canopy;
   coord=relative;
   vImage=uv;
   vec4 mvPosition=viewMatrix*vec4(local,1.);

@@ -141,6 +141,15 @@ export class Batch implements Model {
     const tex=new T.CanvasTexture(canvas)
     tex.anisotropy=8;tex.colorSpace=T.SRGBColorSpace
     const mat=new T.MeshBasicMaterial({map:tex,alphaTest:.31,side:T.FrontSide,polygonOffset:true,polygonOffsetUnits:-3})
+    // Painted and applied lettering follows ambient light. Keep wayfinding
+    // readable in shadow without treating every sign as a luminous screen.
+    mat.onBeforeCompile=s=>{
+      s.uniforms.night=this.finish.env.night
+      s.uniforms.twilight=this.finish.env.twilight
+      s.fragmentShader='uniform float night,twilight;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight*=twilight>.5?vec3(.184,.13,.116):mix(vec3(1.),vec3(.058,.059,.088),night);
+        #include <opaque_fragment>`)
+    }
     mat.userData.local=true
     const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat)
     mesh.position.fromArray(pos);mesh.rotation.y=yaw;mesh.rotateX(-tilt)

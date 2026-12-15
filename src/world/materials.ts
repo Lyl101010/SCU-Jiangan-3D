@@ -265,9 +265,9 @@ export class Materials {
         float roomEnergy=(.16+.78*bay)*(.46+band*.41);
         float mullion=step(.127,fract(.41*hall.x+.2));
         roomEnergy*=.71+.31*mullion;
-        light=mix(light*roomEnergy,.57+.41*rnd,threshold);
+        light=mix(light*roomEnergy,.348+.31*rnd,threshold);
         bulb=mix(vec3(1.65,.812,.225),vec3(1.22,.967,.613),bay*.78);
-        bulb=mix(bulb,vec3(1.29,1.06,.8),threshold);
+        bulb=mix(bulb,vec3(1.25,.95,.613),threshold);
         lamps=lamps*.51+.66*band*mullion;
         `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
@@ -316,7 +316,8 @@ export class Materials {
         sh.g+=leafShade*(mottling-.43)*.225;
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-twilight);
         outgoingLight*=ao*mix(vec3(.159,.24,.359),vec3(1.),directShade);
-        outgoingLight+=night*sh.b*vec3(1.68,.93,.4)*(.2+diffuseColor.rgb);
+        // Light falls on the walk. Lawns along the abutments catch only a muted spill.
+        outgoingLight+=night*sh.b*vec3(1.49,.745,.274)*${grass?'(.019+diffuseColor.rgb*.18)':'(.143+diffuseColor.rgb)'};
         ${grass?'':`
           float ripple=texture2D(noiseMap,uvWorld*.08+clock*.017).r;
           float glint=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);

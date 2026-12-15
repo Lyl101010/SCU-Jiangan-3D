@@ -49,7 +49,7 @@ void main(){
     vec3 sh=texture2D(ground,coord).rgb;
     float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
     rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
-    rgb+=night*sh.b*vec3(1.,.55,.2);
+    rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
   }
   if(surface>1.5){
     // Closely match the darker ground and blue sky bands on angled glazing.
@@ -83,7 +83,7 @@ export class Motion {
       const spill=local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
       const shader=spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':'doorSpill')+'(surfacePos);'):fragment
-      const surface=name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
+      const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       item=new T.ShaderMaterial({
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,

@@ -44,7 +44,7 @@ export function marsh(data:Campus,atlas:T.Texture,env:Conditions) {
     }`,
     fragmentShader:`
     uniform sampler2D atlas;
-    uniform float night,clouds;
+    uniform float night,clouds,twilight;
     varying vec2 imageUv;
     varying vec3 tint;
     varying float fade;
@@ -52,7 +52,7 @@ export function marsh(data:Campus,atlas:T.Texture,env:Conditions) {
       vec4 texel=texture2D(atlas,imageUv);
       if(texel.a*fade<.35)discard;
       vec3 color=tint*(.28+texel.rgb*1.57)*(1.-.28*clouds);
-      gl_FragColor=vec4(color*mix(vec3(1.),vec3(.1,.151,.245),night),1.);
+      gl_FragColor=vec4(color*(twilight>.5?vec3(.211,.146,.196):mix(vec3(1.),vec3(.072,.112,.196),night)),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`})

@@ -13,19 +13,20 @@ vec3 eveningSky(vec3 viewDir,vec3 sunDir,float field,float detail){
   float h=max(0.,viewDir.y);
   float a=clamp(dot(viewDir,sunDir),0.,1.);
   float toward=pow(a,4.);
-  float air=exp(-h*5.1);
-  vec3 zenith=mix(vec3(.017,.054,.162),vec3(.112,.265,.513),exp(-h*1.92));
-  vec3 low=mix(vec3(.325,.286,.33),vec3(.928,.369,.097),toward);
+  float air=exp(-h*6.7);
+  vec3 zenith=mix(vec3(.009,.041,.154),vec3(.157,.36,.716),exp(-h*2.41));
+  vec3 low=mix(vec3(.352,.287,.338),vec3(.933,.304,.064),toward);
   vec3 rgb=mix(zenith,low,air);
   float warm=pow(a,24.);
-  float horizon=exp(-abs(h-.057)*8.2);
-  rgb+=vec3(.634,.245,.071)*horizon*warm;
-  float wisps=smoothstep(.47,.748,field*.72+detail*.28);
+  float horizon=exp(-abs(h-.057)*9.7);
+  rgb+=vec3(.66,.185,.027)*horizon*warm;
+  float g=.62*field+.38*detail;
+  float wisps=smoothstep(.428,.65,g);
   float cover=wisps*smoothstep(.013,.157,h);
-  float rim=1.-smoothstep(.475,.74,field);
-  vec3 smoke=mix(vec3(.015,.039,.100),vec3(.144,.217,.347),detail);
-  vec3 cloud=smoke+air*mix(vec3(.167,.134,.154),vec3(.593,.175,.059),toward);
-  cloud+=mix(vec3(.147,.112,.12),vec3(.70,.365,.143),warm)*rim*exp(-h*3.9);
+  float rim=1.-smoothstep(.46,.655,g);
+  vec3 smoke=mix(vec3(.008,.021,.053),vec3(.065,.125,.245),detail);
+  vec3 cloud=smoke+air*mix(vec3(.167,.134,.174),vec3(.513,.142,.059),toward);
+  cloud+=mix(vec3(.19,.164,.183),vec3(.815,.519,.317),toward)*rim*exp(-h*2.22);
   rgb=mix(rgb,cloud,cover*.92);
   rgb+=vec3(1.6,.897,.37)*(1.-cover*.87)*
     (.31*pow(a,460.)+smoothstep(.999946,.999985,a));
@@ -42,13 +43,13 @@ vec3 bridgeLights(vec3 p){
   float lamp=-.24-13.4*clamp(floor((-uv.x-.24)/13.4+.5),0.,28.);
   float x=uv.x-lamp;
   float z=abs(uv.y)-10.17;
-  vec2 v=vec2(x*.287,z*.216);
+  vec2 v=vec2(x*.314,z*.23);
   float q=dot(v,v);
-  float pool=(.44*exp(-q*.64)+1.21*exp(-q*1.94));
+  float pool=(.35*exp(-q*.64)+1.11*exp(-q*1.94));
   float level=smoothstep(-.08,.173,p.y)*(1.-smoothstep(1.33,4.12,p.y));
   float edge=smoothstep(1.5,4.,abs(uv.y));
   float span=smoothstep(-381.,-378.,uv.x)*(1.-smoothstep(.1,2.5,uv.x));
-  return vec3(1.,.374,.090)*pool*level*edge*span;
+  return vec3(1.,.307,.055)*pool*level*edge*span;
 }`
 
 /** u runs to the reader's right when facing the library from the plaza.

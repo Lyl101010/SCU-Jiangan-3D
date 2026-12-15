@@ -35,7 +35,8 @@ attribute vec3 pigment;
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
-uniform float clock, night, rain, clouds;
+uniform float clock, night, rain, clouds, twilight;
+uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
@@ -66,10 +67,12 @@ void main(){
   gl_Position=projectionMatrix*mvPosition;
   imageUv=(vec2(mod(k,4.),1.-floor(k/4.))+vec2(uv.x,uv.y))*.25;
   imageUv.y*=2.;
-  float flank=dot(right.xz,vec2(.9798,.1998));
+  float flank=dot(right.xz,normalize(sun.xz));
   float fill=mix(.68,1.11,y)+position.x*flank*.29;
   shade=pigment*mix(fill,.99,high)*(1.-.39*clouds);
-  shade=mix(shade,shade*vec3(.075,.126,.22),night);
+  vec3 canopy=mix(vec3(1.),vec3(.049,.077,.155),night);
+  if(twilight>.5)canopy=vec3(.126,.118,.167)+vec3(.149,.034,.007)*y*(.54+position.x*flank);
+  shade*=canopy;
   #include <fog_vertex>
 }`
 const plantFs=`
