@@ -137,36 +137,42 @@ export class Planting {
     for(const bucket of buckets.values())group.add(this.make(bucket))
     return group
   }
-  // For CPU WebGL, pack the camera's visible crowns into a single instance
-  // buffer. Retain the original spatial batches for normal use and mirrors.
+  // CPU WebGL can spend more time dispatching thousands of small instances
+  // than drawing them. Expand each tree once, then stream only six indices.
+  // The desktop GPU and the reflected view retain the original instances.
   private trees?:T.Group
-  private moving?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
-  private stream?:T.InstancedInterleavedBuffer
+  private moving?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+  private stream?:T.BufferAttribute
   private stems?:Float32Array
   private createMovingCrowns(){
     const source=this.trees!.children as T.Mesh<T.InstancedBufferGeometry>[]
     const count=source.reduce((n,h)=>n+h.geometry.instanceCount,0)
-    const data=this.stems=new Float32Array(count*10)
-    let index=0
+    const data=this.stems=new Float32Array(count*5)
+    const vertices=new Float32Array(count*4*14)
+    let index=0,v=0
     for(const mesh of source){
       const {attributes:a,instanceCount:n}=mesh.geometry
+      const {stem,profile,pigment,position,uv}=a
       for(let k=0;k<n;k++){
-        const {stem,profile,pigment}=a
-        const x=stem.getX(k),z=stem.getY(k)
-        data[index++]=x;data[index++]=z;data[index++]=stem.getZ(k);data[index++]=stem.getW(k)
-        data[index++]=profile.getX(k);data[index++]=profile.getY(k)
-        data[index++]=pigment.getX(k);data[index++]=pigment.getY(k);data[index++]=pigment.getZ(k)
+        const x=stem.getX(k),z=stem.getY(k),h=stem.getZ(k),y=profile.getX(k)
+        data[index++]=x;data[index++]=z;data[index++]=h;data[index++]=y
         data[index++]=(specimenSeed(x,z)>>>0)/4294967296
+        for(let j=0;j<4;j++){
+          vertices[v++]=x;vertices[v++]=z;vertices[v++]=h;vertices[v++]=stem.getW(k)
+          vertices[v++]=y;vertices[v++]=profile.getY(k)
+          vertices[v++]=pigment.getX(k);vertices[v++]=pigment.getY(k);vertices[v++]=pigment.getZ(k)
+          vertices[v++]=position.getX(j);vertices[v++]=position.getY(j);vertices[v++]=position.getZ(j)
+          vertices[v++]=uv.getX(j);vertices[v++]=uv.getY(j)
+        }
       }
     }
-    const g=new T.InstancedBufferGeometry()
-    const stream=this.stream=new T.InstancedInterleavedBuffer(new Float32Array(count*9),9)
-    stream.setUsage(T.DynamicDrawUsage)
-    g.setAttribute('position',source[0].geometry.attributes.position)
-    g.setAttribute('uv',source[0].geometry.attributes.uv)
-    g.setIndex(source[0].geometry.index)
-    for(const [key,width,offset] of [['stem',4,0],['profile',2,4],['pigment',3,6]] as const)
-      g.setAttribute(key,new T.InterleavedBufferAttribute(stream,width,offset))
+    const g=new T.BufferGeometry()
+    const packed=new T.InterleavedBuffer(vertices,14)
+    const Index=count*4>=65535?Uint32Array:Uint16Array
+    this.stream=new T.BufferAttribute(new Index(count*6),1).setUsage(T.DynamicDrawUsage)
+    g.setIndex(this.stream)
+    for(const [key,width,offset] of [['stem',4,0],['profile',2,4],['pigment',3,6],['position',3,9],['uv',2,12]] as const)
+      g.setAttribute(key,new T.InterleavedBufferAttribute(packed,width,offset))
     const mat=new T.ShaderMaterial({uniforms:this.material.uniforms,vertexShader:plantVs,
       fragmentShader:plantFs,defines:{MOVING:1},fog:true,side:T.DoubleSide})
     this.moving=new T.Mesh(g,mat)
@@ -185,8 +191,8 @@ export class Planting {
     const c=camera.position,pixels=height*camera.projectionMatrix.elements[5]*.5
     const eye=Math.max(0,c.y),near=245+eye*.88,far=1260+eye*2.4
     let n=0
-    next:for(let i=0;i<p.length;i+=10){
-      const x=p[i],z=p[i+1],h=p[i+2],y=p[i+4]+.53*h
+    next:for(let i=0,k=0;i<p.length;i+=5,k+=4){
+      const x=p[i],z=p[i+1],h=p[i+2],y=p[i+3]+.53*h
       const dx=x-c.x,dy=y-c.y,dz=z-c.z,d2=dx*dx+dy*dy+dz*dz
       if(d2>far*far)continue
       for(let j=0;j<6;j++){
@@ -200,11 +206,12 @@ export class Planting {
         const cover=Math.min(1,(h*pixels/d)*.156+.20)
         const fade=(d-near)/(far-near)
         const keep=(1-fade*fade)*cover
-        if(p[i+9]>keep)continue
+        if(p[i+4]>keep)continue
       }
-      for(let j=0;j<9;j++)out[n++]=p[i+j]
+      out[n++]=k;out[n++]=k+1;out[n++]=k+2
+      out[n++]=k;out[n++]=k+2;out[n++]=k+3
     }
-    moving.geometry.instanceCount=n/9
+    moving.geometry.setDrawRange(0,n)
     stream.clearUpdateRanges()
     if(n){stream.addUpdateRange(0,n);stream.needsUpdate=true}
   }

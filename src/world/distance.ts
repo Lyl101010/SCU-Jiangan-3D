@@ -23,6 +23,8 @@ export class DistantBuildings implements Model {
   private shapes=new Triangles()
   private kind:number[]=[]
   private ranges:Range[]=[]
+  private chunks:T.BufferGeometry[]=[]
+  private count=0
   private indices!:Uint16Array|Uint32Array
   private output!:T.BufferAttribute
   readonly mesh=new T.Mesh<T.BufferGeometry,T.ShaderMaterial>()
@@ -92,28 +94,48 @@ export class DistantBuildings implements Model {
   }
   sign(){} // The original label textures stay with the near building.
   add(coarse:T.Group,build:(m:Model,detail:boolean)=>void){
-    const g=this.shapes,first=g.indices.length,start=g.positions.length
+    const parts=this.shapes
     build(this,false)
-    if(first===g.indices.length)return
-    const bounds=new T.Box3(),v=new T.Vector3()
-    for(let i=start;i<g.positions.length;i+=3)bounds.expandByPoint(v.fromArray(g.positions,i))
-    this.ranges.push({coarse,bounds:bounds.getBoundingSphere(new T.Sphere()),first,end:g.indices.length,far:false})
-  }
-  finish(){
-    const g=this.shapes.bake()
+    if(!parts.indices.length)return
+    // Bound temporary JS arrays by the size of one building (or courtyard).
+    const g=parts.bake()
     g.deleteAttribute('uv')
-    // Quantise the normal and square-root of linear RGB (retain dark trim).
-    const {normal,color}=g.attributes
-    g.setAttribute('normal',new T.Int8BufferAttribute(Int8Array.from(normal.array,x=>Math.round(x*127)),3,true))
-    g.setAttribute('color',new T.Uint8BufferAttribute(Uint8Array.from(color.array,x=>Math.round(Math.sqrt(Math.min(1,x))*255)),3,true))
     g.setAttribute('kind',new T.Uint8BufferAttribute(this.kind,1))
     this.kind=[]
     this.shapes=new Triangles()
-    this.indices=g.index!.array as Uint16Array|Uint32Array
+    const first=this.count
+    this.count+=parts.indices.length
+    this.chunks.push(g)
+    this.ranges.push({coarse,bounds:g.boundingSphere!,first,end:this.count,far:false})
+  }
+  finish(){
+    const vertices=this.chunks.reduce((n,g)=>n+g.attributes.position.count,0)
+    const pos=new Float32Array(vertices*3),rgb=new Uint8Array(vertices*3)
+    const norm=new Int8Array(vertices*3),kind=new Uint8Array(vertices)
+    const Index=vertices>=65535?Uint32Array:Uint16Array
+    this.indices=new Index(this.count)
+    let offset=0,j=0
+    for(const chunk of this.chunks){
+      const a=chunk.attributes
+      pos.set(a.position.array,offset*3)
+      kind.set(a.kind.array,offset)
+      for(let i=0;i<a.color.array.length;i++){
+        norm[offset*3+i]=Math.round(a.normal.array[i]*127)
+        rgb[offset*3+i]=Math.round(Math.sqrt(Math.min(1,a.color.array[i]))*255)
+      }
+      for(const i of chunk.index!.array)this.indices[j++]=i+offset
+      offset+=a.position.count
+    }
+    this.chunks=[]
+    const g=this.mesh.geometry
+    g.setAttribute('position',new T.BufferAttribute(pos,3))
+    g.setAttribute('normal',new T.BufferAttribute(norm,3,true))
+    g.setAttribute('color',new T.BufferAttribute(rgb,3,true))
+    g.setAttribute('kind',new T.BufferAttribute(kind,1))
+    g.setIndex(new T.BufferAttribute(this.indices,1))
     this.output=g.index!.clone().setUsage(T.DynamicDrawUsage)
     g.setIndex(this.output)
     g.setDrawRange(0,0)
-    this.mesh.geometry=g
   }
   /** Copy only the selected index ranges. Every vertex stays GPU-resident. */
   select(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number){
