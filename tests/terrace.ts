@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import type {Campus,Point} from '../src/core/types'
 import {inside} from '../src/core/geometry'
@@ -16,6 +17,12 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
   const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
   const {p,q}=terraceFrame
   assert.equal(stairs.length,9)
+  const {plants}=JSON.parse(readFileSync('public/data/tiles/-1_0.json','utf8'))
+  for(const [x,z,h] of plants){
+    const [u,v]=terraceFrame.local([x,z])
+    const d=Math.hypot(Math.max(right-u,0,u-left),Math.max(front-v,0,v-last))
+    assert.ok(d>.77*h+.08,'shrub over stone '+[x,z,h])
+  }
   for(const detail of [false,true]){
     const m=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     libraryStair(m,detail)
