@@ -114,6 +114,8 @@ def building(i,g,t):
     if i in ('w599535948','w599535949','w599535950','w599535951','w599537883'):evidence='图示与楼影推断·估高'
     if i=='e-north-workshop':evidence='图示与楼影·轮廓与高度估算'
     if i in ('w599652563','w599537884'):evidence='低矮体量假设·现状待核'
+    if i in ('e-nw-hall','e-nw-a','e-nw-b','e-west-a','e-west-b','e-west-services'):
+        evidence='多期影像与补绘·层数和屋面估高'
     if i=='e-nw-annex':evidence='楼群候选·轮廓与高度估算'
     if i in ('w599562714','w599640332','w923747041'):evidence='照片与图示推断·估高'
     if i=='w599640332':category='体育运动'

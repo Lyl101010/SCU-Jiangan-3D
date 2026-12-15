@@ -87,11 +87,13 @@ review = {
     'eb78c545': ('engineering', 2, '卓越工程师教学训练中心'),
     'f4f7d775': ('nw-hall', 1, ''),
     'a29ad359': ('nw-annex', 2, ''),
-    'e7d32fd4': ('west-services', 2, ''),
+    'e7d32fd4': ('west-services', 1, ''),
     'e7df32f4': ('east-annex', 2, ''),
     '5e108fe1': ('west-a', 1, ''),
     'b53abaf9': ('west-b', 1, ''),
 }
+crowns = {'nw-hall': 6.52, 'nw-a': 5.45, 'nw-b': 5.76, 'west-a': 4.75,
+          'west-b': 4.75, 'west-services': 5.14}
 for f in ov['features']:
     key, floors, name = review[f['id'][:8]]
     footprint = local(f)
@@ -104,6 +106,8 @@ for f in ov['features']:
         # Simplify a narrow notch and a small sliver in the northern parapet.
         footprint = af.translate(footprint.simplify(2.4, preserve_topology=True), yoff=-2.5)
     label = {'name': name} if name else {}
+    if key in crowns:
+        label.update(roofEstimate=crowns[key])
     if key == 'north-workshop':
         label.update(roofEstimate=11.2)
     if key in ('east-grove-w', 'east-grove-e'):

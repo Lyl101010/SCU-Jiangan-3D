@@ -45,6 +45,7 @@ const custom={
   energy:['新能源院与北侧候选楼','energy','ENERGY','扩建楼对应关系和门前细部'],
   'northwest-labs':['西北附属用房与基础医学实验楼一带','northwestLabs','NORTHWEST_LABS','分栋归属、主副翼层数与窗排'],
   'east-services':['启智路南侧树丛中的两处低屋','eastServices','EAST_SERVICES','用途、屋面分段和门窗位置'],
+  'low-roofs':['西北与西园低屋','lowRoofs','LOW_ROOFS','屋脊曲线、立面和开窗'],
   'research':['多学科交叉研究创新大楼','research','RESEARCH','西侧附翼归属、主楼檐高'],
   'workshops':['实验车间和训练中心','workshops','WORKSHOPS','屋脊、门窗与厂房用途'],
   'east-residences':['东园低层与七、八舍','eastResidences','EAST_RESIDENCES','低翼与门厅、阳台布置'],

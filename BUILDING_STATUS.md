@@ -7,8 +7,8 @@
 | 范围 | 记录 | 解释 |
 |---|---:|---|
 | 建筑面 | 146 | 同一楼群可含多个面。同一面也可能包含连体建筑。 |
-| 专项模型 | 132 | 单体或成组编写，结合实景、平面和局部估计。 |
-| 通用模型 | 14 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
+| 专项模型 | 138 | 单体或成组编写，结合实景、平面和局部估计。 |
+| 通用模型 | 8 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
 | 名称交叉核对 | 76 | 可用资料能对应名称，不能据此断言高度已实测。 |
 | 仅核至楼群 | 25 | 分栋对应关系仍有不确定性。 |
 | 位置或名称推断 | 21 | 查阅补绘与命名依据。 |
@@ -287,6 +287,20 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [e-east-grove-e](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-grove-e) | 未命名建筑 | 未命名 | 421, 218 | 补绘 Overture+S2+SCU | 1 / 4.55 | 图示与补绘·层数及高度估算 | [专项](src/model/eastServices.ts) | 用途与名称、轮廓、用途、屋面分段和门窗位置 |
 | [e-east-grove-w](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-grove-w) | 未命名建筑 | 未命名 | 396, 230 | 补绘 Overture+S2+SCU | 1 / 4.25 | 图示与补绘·层数及高度估算 | [专项](src/model/eastServices.ts) | 用途与名称、轮廓、用途、屋面分段和门窗位置 |
 
+### [西北与西园低屋](docs/LOW_ROOFS.md) · 6 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [e-nw-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-a) | 未命名建筑 | 未命名 | -911, -486 | 补绘 Overture+S2+SCU | 1 / 5.45 | 多期影像与补绘·层数和屋面估高 | [专项](src/model/lowRoofs.ts) | 用途与名称、轮廓、屋脊曲线、立面和开窗 |
+| [e-nw-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-b) | 未命名建筑 | 未命名 | -906, -465 | 补绘 Overture+S2+SCU | 1 / 5.76 | 多期影像与补绘·层数和屋面估高 | [专项](src/model/lowRoofs.ts) | 用途与名称、轮廓、屋脊曲线、立面和开窗 |
+| [e-nw-hall](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-hall) | 未命名建筑 | 未命名 | -1117, -243 | 补绘 Overture+S2+SCU | 1 / 6.52 | 多期影像与补绘·层数和屋面估高 | [专项](src/model/lowRoofs.ts) | 用途与名称、轮廓、屋脊曲线、立面和开窗 |
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [e-west-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-a) | 未命名建筑 | 未命名 | -1058, 429 | 补绘 Overture+S2+SCU | 1 / 4.75 | 多期影像与补绘·层数和屋面估高 | [专项](src/model/lowRoofs.ts) | 用途与名称、轮廓、屋脊曲线、立面和开窗 |
+| [e-west-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-b) | 未命名建筑 | 未命名 | -1036, 426 | 补绘 Overture+S2+SCU | 1 / 4.75 | 多期影像与补绘·层数和屋面估高 | [专项](src/model/lowRoofs.ts) | 用途与名称、轮廓、屋脊曲线、立面和开窗 |
+| [e-west-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-services) | 未命名建筑 | 未命名 | -950, -58 | 补绘 Overture+S2+SCU | 1 / 5.14 | 多期影像与补绘·层数和屋面估高 | [专项](src/model/lowRoofs.ts) | 用途与名称、轮廓、屋脊曲线、立面和开窗 |
+
 ### [多学科交叉研究创新大楼](docs/RESEARCH.md) · 2 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
@@ -347,7 +361,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599562724](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562724) | 瑞升网球训练中心 | 交叉核对 G | -708, 35 | OSM | 1 / 16.5 | 照片推断·估高 | [专项](src/model/services.ts) | 顶棚高度与出入口 |
 
-### [普通建筑](docs/CAMPUS_MAP.md) · 14 个面
+### [普通建筑](docs/CAMPUS_MAP.md) · 8 个面
 
 #### 教学科研
 
@@ -358,18 +372,12 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599537884](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537884) | 未命名建筑 | 未命名 | -502, -450 | OSM | 1 / 4.8 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599652563](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652563) | 未命名建筑 | 未命名 | -315, -522 | OSM | 1 / 5.5 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [e-east-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-annex) | 未命名建筑 | 未命名 | 377, 254 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-nw-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-a) | 未命名建筑 | 未命名 | -911, -486 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-nw-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-b) | 未命名建筑 | 未命名 | -906, -465 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-nw-hall](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-hall) | 未命名建筑 | 未命名 | -1117, -243 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 
 #### 生活服务
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
 | [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |
-| [e-west-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-a) | 未命名建筑 | 未命名 | -1058, 429 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-west-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-b) | 未命名建筑 | 未命名 | -1036, 426 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-west-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-services) | 未命名建筑 | 未命名 | -950, -58 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 
 #### 行政办公
 

@@ -27,6 +27,7 @@ import { Fountain } from './waterside'
 import { Streetlights } from './lights'
 import { northwestLab } from '../model/northwestLabs'
 import { eastService } from '../model/eastServices'
+import { lowRoof } from '../model/lowRoofs'
 import { research } from '../model/research'
 import { workshop } from '../model/workshops'
 import { artsCenter } from '../model/artsCenter'
@@ -189,6 +190,7 @@ export class Scenery {
     const singles={
       'northwest-labs':[48,northwestLab],
       'east-services':[18,eastService],
+      'low-roofs':[41,lowRoof],
       'research':[59,research],
       'workshops':[57,workshop],
       'arts-center':[78,artsCenter],
