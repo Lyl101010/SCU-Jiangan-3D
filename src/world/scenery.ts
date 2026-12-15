@@ -34,7 +34,7 @@ import { artsCenter } from '../model/artsCenter'
 import { mechanics } from '../model/mechanics'
 import { energy } from '../model/energy'
 import { mailSite } from '../model/mail'
-import { westCourt } from '../model/westCourts'
+import { westCourt,westCourtLamps,westCourtNumber } from '../model/westCourts'
 import { northHall } from '../model/northHalls'
 import { recreation } from '../model/recreation'
 import { eastSite } from '../model/eastSites'
@@ -190,7 +190,11 @@ export class Scenery {
       const x=group.reduce((a,b)=>a+b.center[0],0)/group.length
       const z=group.reduce((a,b)=>a+b.center[1],0)/group.length
       const radius=Math.max(...group.flatMap(b=>b.plan[0].map(([u,v])=>Math.hypot(x-u,z-v))))+3
-      special(id,[x,z],radius,(g,d)=>group.forEach(b=>westCourt(g,b,d)))
+      const lamps=westCourtLamps(westCourtNumber(group[0].id))
+      special(id,[x,z],radius,(g,d)=>{
+        group.forEach(b=>westCourt(g,b,d))
+        if(d&&lamps.length&&g instanceof Batch)g.root.add(this.lights.cluster(lamps))
+      })
     }
     const singles={
       'northwest-labs':[48,northwestLab],

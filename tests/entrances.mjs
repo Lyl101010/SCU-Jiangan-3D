@@ -4,7 +4,7 @@ import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 
 const {browser,page,errors}=await open({width:1024,height:668})
-const [name='doors',quality='low',only='']=process.argv.slice(2)
+const [name='doors',quality='low',only='',weather='sunny']=process.argv.slice(2)
 const cases=[
   ['westEightGate',222,322,'w599579631'],
   ['westTenGate',246,336,'w599573411'],
@@ -24,11 +24,12 @@ try{
   const selected=only?only.split(',').map(view=>cases.find(c=>c[0]===view)):cases
   assert.ok(selected.every(Boolean),'unknown test camera')
   for(const [view,x,y,expected] of selected){
-    await page.goto(entry+'?shot='+view+'&quality='+quality,{waitUntil:'domcontentloaded',timeout:80000})
+    await page.goto(entry+'?shot='+view+'&quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded',timeout:80000})
     await page.waitForSelector('body[data-ready=campus]',{timeout:80000})
     await page.waitForSelector('#loader',{state:'hidden',timeout:80000})
     await page.waitForFunction(()=>{const m=window.__metrics();return !m.fast&&!m.drawing&&!m.flight&&!m.loading&&m.frames>=1})
     const before=await page.evaluate(()=>window.__metrics())
+    assert.equal(before.weather,weather)
     if(view==='southBack')assert.ok(before.camera[1]<-1.4,'sunken plaza lost its camera height')
     assert.ok(!before.place)
     await page.screenshot({path:'artifacts/'+name+'-'+view+'.png',timeout:62000})

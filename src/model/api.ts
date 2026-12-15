@@ -1,5 +1,5 @@
 import type { Polygon, Vec, Point } from '../core/types'
-export type Surface = 'stone'|'marketPaving'|'glass'|'metal'|'lit'|'plaster'|'roof'|'paving'|'fanPanel'|'residenceTile'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'tile'|'asphalt'
+export type Surface = 'stone'|'marketPaving'|'glass'|'metal'|'lit'|'plaster'|'roof'|'paving'|'opal'|'fanPanel'|'residenceTile'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'tile'|'asphalt'
 /**
  * All inputs use absolute metres X east, Y up, Z south.
  * Colors are sRGB hex numbers. yaw is Three.js rotation about Y in radians.

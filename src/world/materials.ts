@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { gateLight } from './westLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
 import { daylight,deckIllumination,entranceLight,libraryFrame } from './twilight'
@@ -284,7 +285,7 @@ export class Materials {
     return map
   }
   use(key:Surface,owner='') {
-    // These two landmark batches have constant lamp positions. Their
+    // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
     const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
     const readingRoom=owner==='w599647565'
@@ -293,22 +294,36 @@ export class Materials {
     const readingGlass=readingRoom&&['lit','darkGlass','glass'].includes(key)
     const granite=door&&key!=='metal'
     const market=key==='marketPaving'
-    const variant=deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const opal=key==='opal'
+    const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
+    const variant=opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
-    const textured=!gl&&key!=='metal'
+    const textured=!gl&&!opal&&key!=='metal'
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:.85,
       metalness:gl?.23:key==='metal'?.32:.015,
       map:textured?this.texture(key as Fabric):null
     })
-    if(deck||door||readingGlass)m.userData.physicalArea=variant
+    if(deck||door||readingGlass||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
     if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
+    if(opal||court)m.onBeforeCompile=shader=>{
+      campusShader(shader,this.env)
+      if(court)shader.fragmentShader=gateLight+shader.fragmentShader
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        ${opal?`
+          float edge=abs(dot(normal,normalize(vViewPosition)));
+          outgoingLight+=night*vec3(2.81,1.91,.98)*(.61+.39*edge);
+        `:`
+          if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);
+        `}
+        #include <opaque_fragment>`)
+    }
     if(deck||door)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.fragmentShader=(deck?deckIllumination:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
@@ -393,19 +408,20 @@ export class Materials {
     const cache='floor-'+kind+offset
     const existing=this.items.get(cache)
     if(existing)return existing
-    const grass=kind==='grass'
+    const grass=kind==='grass',court=kind==='residencePaving'
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.FrontSide,map:this.texture(kind),roughness:grass?.99:.85,
       polygonOffset:offset!==0,polygonOffsetFactor:offset*.007,polygonOffsetUnits:offset*.5
     })
     m.name=cache
     this.layer(m,kind)
-    m.customProgramCacheKey=()=>grass?'lawn-ground':'hard-ground'
+    if(court)m.userData.physicalArea='courtyard'
+    m.customProgramCacheKey=()=>grass?'lawn-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      s.fragmentShader='uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(court?gateLight:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -429,6 +445,7 @@ export class Materials {
         sh.g+=leafShade*(mottling-.43)*.225;
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-twilight);
         outgoingLight*=ao*mix(vec3(.159,.24,.359),vec3(1.),directShade);
+        ${court?'if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);':''}
         // Light falls on the walk. Lawns along the abutments catch only a muted spill.
         outgoingLight+=night*sh.b*vec3(1.49,.745,.274)*${grass?'(.019+diffuseColor.rgb*.18)':'(.143+diffuseColor.rgb)'};
         ${grass?'':`

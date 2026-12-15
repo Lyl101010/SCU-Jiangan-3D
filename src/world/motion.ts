@@ -1,4 +1,5 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
+import { gateLight } from './westLight'
 import { libraryGlazing,libraryBays } from './libraryLight'
 import * as T from 'three'
 import type { Materials } from './materials'
@@ -43,11 +44,7 @@ void main(){
   #ifdef READING_ROOM
     paneNormal=normalWorld;
   #endif
-  #ifdef FAN_PANEL
-    coord=uv/vec2(.84,.53);
-  #else
-    coord=world.xz/vec2(3072.,-2048.)+.5;
-  #endif
+  coord=world.xz/vec2(3072.,-2048.)+.5;
   vec4 mvPosition=viewMatrix*world;
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
@@ -65,9 +62,6 @@ uniform float night,clouds,rain,twilight;
   uniform float surface;
 #endif
 uniform sampler2D ground;
-#ifdef FAN_PANEL
-  uniform sampler2D fanTexture;
-#endif
 #ifdef RESIDENCE_PAVING
   uniform sampler2D entryMap;
   uniform mat3 entryUV;
@@ -103,9 +97,6 @@ void main(){
     rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
     rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
   }
-  #ifdef FAN_PANEL
-    rgb*=texture2D(fanTexture,coord).rgb;
-  #endif
   #ifdef RESIDENCE_PAVING
     rgb*=texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb;
   #endif
@@ -172,22 +163,23 @@ export class Motion {
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
       `+libraryFrame+libraryGlazing+libraryBays:''
-      const shader=spill?spill+fragment.replace('// LANDMARK_SPILL',
+      const shader=local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
+        'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
+        spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
-      const fan=name==='fanPanel'&&original.map
       const entry=name.startsWith('floor-residencePaving')&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:entry?{RESIDENCE_PAVING:1}:fan?{FAN_PANEL:1}:{},
+        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:entry?{RESIDENCE_PAVING:1}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(reading?{skyNoise:{value:this.m.noise}}:{}),
-          ...(fan?{fanTexture:{value:fan}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })

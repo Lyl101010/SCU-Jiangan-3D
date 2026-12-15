@@ -5,7 +5,7 @@ import { inside, signedArea } from '../src/core/geometry'
 import { views } from '../src/core/views'
 import { frame } from '../src/model/api'
 import { Batch,release } from '../src/model/batch'
-import { westCourt } from '../src/model/westCourts'
+import { westCourt,westCourtLamps } from '../src/model/westCourts'
 import type { Materials } from '../src/world/materials'
 
 const photo:Point[]=[[272,129],[251,272],[244,435],[180,216],[331,221],[177,619],[1002,221],[1005,601],[319,244],[188,244]]
@@ -54,6 +54,15 @@ export function checkWestEntries(data:Campus){
     for(let i=0;i<uv.count;i+=4){
       assert.ok(Math.abs(uv.getX(i+1)-uv.getX(i)-.84)<.0001)
       assert.ok(Math.abs(uv.getY(i+2)-uv.getY(i)-.53)<.0001)
+    }
+    const lights=westCourtLamps(n)
+    assert.equal(lights.length,2)
+    const lightPositions=root.getObjectByName('opal')
+    assert.ok(lightPositions instanceof T.Mesh)
+    for(const centre of lights){
+      const axis=new T.Vector3(...centre)
+      const radius=new T.Raycaster(axis,new T.Vector3(0,0,1),0,.3).intersectObject(lightPositions)[0]?.distance
+      assert.ok(radius>.221&&radius<.236,'lamp centre inside glass')
     }
     for(const u of [-1.42,-.5,0,.5,1.42]){
       const a=new T.Vector3(...f.p(u,1.68,3.9))

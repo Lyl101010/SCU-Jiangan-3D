@@ -1,4 +1,4 @@
-import type { Building, Point, Polygon, Ring } from '../core/types'
+import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { inside } from '../core/geometry'
 import { frame, type Model, type Surface } from './api'
 
@@ -655,9 +655,15 @@ export function westCourtBarriers(blocks:Building[]):Polygon[]{
   return walls
 }
 
-function globe(m:Model,o:Point,studied=false){
+function heightOfLight(n:number){return n===8||n===10?3.06:2.93}
+export function westCourtLamps(n:number):Vec[]{
+  const entry=entries.get(n)
+  return entry?sides.map(k=>entry.p(k*2.49,heightOfLight(n),0)):[]
+}
+
+function globe(m:Model,o:Point,n:number,studied=false){
   const segments=studied?16:8,r=studied?.233:.219
-  const center=studied?3.06:2.93
+  const center=heightOfLight(n)
   const {p}=frame(o,0)
   const ring=(i:number,y:number)=>{
     const t=i*2*Math.PI/segments,rad=Math.sqrt(r*r-y*y)
@@ -666,15 +672,15 @@ function globe(m:Model,o:Point,studied=false){
   const levels=studied?[-.229,-.207,-.165,-.09,0,.09,.165,.207,.229]:[-.21,-.117,0,.117,.21]
   for(let k=1;k<levels.length;k++)for(let i=0;i<segments;i++){
     const y=levels[k-1],h=levels[k]
-    m.quad(ring(i,y),ring(i+1,y),ring(i+1,h),ring(i,h),0xfff2d0,'metal')
+    m.quad(ring(i,y),ring(i+1,y),ring(i+1,h),ring(i,h),0xfff2d0,'opal')
   }
   if(studied){
-    m.cylinder(p(0,center+.228,0),.044,.006,0xfff2d0,'metal',.032,16)
+    m.cylinder(p(0,center+.228,0),.044,.006,0xfff2d0,'opal',.032,16)
     m.cylinder(p(0,2.708,0),.078,.215,iron,'metal')
     m.cylinder(p(0,2.828,0),.083,.062,0x4c4640,'metal',.126)
     m.cylinder(p(0,2.706,0),.093,.034,0x797770,'metal')
   }else for(const [a,b,c,d] of [[0,1,2,3],[0,3,4,7],[4,5,6,7]]){
-    m.quad(ring(a,.21),ring(b,.21),ring(c,.21),ring(d,.21),0xfff2d0,'metal')
+    m.quad(ring(a,.21),ring(b,.21),ring(c,.21),ring(d,.21),0xfff2d0,'opal')
   }
 }
 
@@ -682,6 +688,13 @@ function screen(f:Wall,door:boolean,close:boolean){
   const {w,face,box,detail}=f
   const bottom=door?.19:.58,h=2.26
   if(!detail){
+    if(close){
+      if(!door)face(w/2,bottom/2,0,w,bottom,gateBrick)
+      const n=Math.ceil(w/(door?.28:.22))
+      for(const y of [bottom,door?2.39:h])face(w/2,y,0,w,.071,black,'metal')
+      for(let i=0;i<=n;i++)face(w*i/n,(h+bottom)/2,.015,.046,h-bottom+.28,black,'metal')
+      return
+    }
     if(!door)face(w/2,bottom/2,0,w,bottom,darkBrick)
     face(w/2,h,0,w,.11,black)
     return
@@ -751,12 +764,20 @@ function gatehouse(m:Model,id:string,detail:boolean){
     m.box(p(x,y,z),[w,h,d],color,yaw,detail?s:'mosaic')
   for(const sign of sides){
     const x=sign*2.49
-    block(x,1.22,0,.8,2.44,.78,booth&&detail?gateBrick:darkBrick,'brick')
-    if(!detail)continue
+    block(x,1.22,0,.8,2.44,.78,booth?gateBrick:darkBrick,'brick')
+    if(!detail){
+      if(booth){
+        block(x,2.49,0,.89,.12,.88,stone)
+        block(x,2.71,0,.18,.35,.18,iron)
+        globe(m,q(x,0),n)
+        screen(facade(m,q(sign*2.13,-.06),q(sign*2.13,-2.23),false),true,true)
+      }
+      continue
+    }
     block(x,2.47,0,.89,.101,.874,stone)
     block(x,2.558,0,.67,.105,.667,booth?gateBrick:darkBrick,'brick')
     if(!booth)block(x,2.666,0,.137,.164,.14,iron,'metal')
-    globe(m,q(x,0),!!booth)
+    globe(m,q(x,0),n,!!booth)
     screen(facade(m,q(sign*2.13,-.06),q(sign*2.13,-2.23),true),true,!!booth)
   }
   for(const {a,b} of returns)screen(facade(m,a,b,detail),false,!!booth)
@@ -799,11 +820,11 @@ function gatehouse(m:Model,id:string,detail:boolean){
       for(const sign of sides)block(x+sign*(w*.5-.1),1.21,-.45,.126,2.42,.091,ivory)
     }
   }
-  if(detail){
+  if(detail||booth){
     block(-2.49,1.997,.423,.763,.5,.074,0xf3efeb)
     block(-2.49,1.809,.47,.763,.117,.026,0x792f30)
     m.sign('西园'+numerals[n]+'舍',p(-2.49,2.065,.471),.702,.197,yaw,0x762e32)
-    if(booth){
+    if(booth&&detail){
       // The numbered gates in the photo set both carry a small blue
       // exit plaque. Avoid inventing postal or unit numbers elsewhere.
       block(-2.49,1.127,.412,.451,.335,.041,steel,'metal')
