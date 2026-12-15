@@ -5,6 +5,8 @@ import {bridgeBlocked} from '../src/model/axial'
 import {inside} from '../src/core/geometry'
 import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
+import {checkTerrace} from './terrace'
+import {inStair} from '../src/model/libraryTerrace'
 import {bankPlants} from '../src/model/bankPlants'
 import {BankLeaves} from '../src/world/bankLeaves'
 import {bankMesh} from '../src/model/bankSurface'
@@ -56,7 +58,10 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
       const level=shoreHeight(x,z)
       assert.ok(level!==undefined&&level+.011>=y,'missing bank triangle '+i+'/'+j)
       cells++
-      if(level-y>.011){higher++;continue} // higher deck or path
+      if(level-y>.011){
+        assert.ok(inStair(x,z),'unexpected bank overlap at '+[x,z])
+        higher++;continue
+      }
       const standing=ground.at(x,z)
       if(level<-.25){
         if(standing===null)steep++
@@ -100,8 +105,9 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   }
   console.log('Bank triangles',cells,'walk',walk,'steep',steep,'clip',cut,turf,'overlap',higher,
     'water and land joints',wet,cap,'trees',landed,belowGrade,'delta',max.toFixed(5))
+  checkTerrace(data,ground,slopes.find((_,i)=>strips[i].profile.seed===1)!)
   assert.equal(cells,8880)
-  assert.equal(higher,0)
+  assert.equal(higher,39) // only soil under the library steps
   assert.ok(wet===356&&cap===356&&steep>3200&&walk>4700&&cut>2800)
   // Nine of the twelve island-side trees stand on a bank triangle.
   // Two of the nine are on its lower (negative) side.

@@ -1,3 +1,4 @@
+import {libraryStair,stairWalk} from './libraryTerrace'
 import { bankStrip, type BankStrip } from './bankSurface'
 import { lakeLevel } from '../core/elevation'
 import type { Campus, Point, Polygon, Ring, Vec } from '../core/types'
@@ -289,7 +290,11 @@ function curve(site: View) {
 }
 
 function fittings(site: View) {
-  if (site.zone === 'library') steps(site)
+  if (site.zone === 'library') {
+    steps(site)
+    if(site.m)libraryStair(site.m,site.detail)
+    else stairWalk(q=>index(site.sites,q),o=>site.sites.obstacles.push(o))
+  }
   if (site.zone === 'quay') {
     const ring=site.sites.data.areas.find(a=>a.id==='r9454822')!.plan[0]
     quay(ring,g=>site.sites.obstacles.push(g),(q,c,s)=>patch(site,q,c,s),site.m,site.detail)

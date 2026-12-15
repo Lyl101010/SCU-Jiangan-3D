@@ -1,3 +1,4 @@
+import {inStair} from './libraryTerrace'
 import {seeded} from '../core/geometry'
 import type {Vec} from '../core/types'
 import type {BankStrip} from './bankSurface'
@@ -45,5 +46,5 @@ export function bankPlants({profile,sections}:BankStrip){
       fill(prev[j],row[j+1],prev[j+1],j,open)
     }
   }
-  return spots
+  return field?spots.filter(([x,,z,h])=>!inStair(x,z,.12+.59*h)):spots
 }

@@ -1,3 +1,4 @@
+import {gradeTerrace} from './libraryTerrace'
 import { lakeLevel } from '../core/elevation'
 import { Triangles } from '../core/geometry'
 import type { BankProfile, Vec } from '../core/types'
@@ -38,6 +39,7 @@ export function bankStrip(profile:BankProfile):BankStrip{
       inland(1,.004)
     ]
   })
+  sections.forEach((row,i)=>gradeTerrace(profile,i,row))
   return {profile,sections}
 }
 

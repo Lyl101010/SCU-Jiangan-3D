@@ -12,6 +12,7 @@ import { serviceBarriers } from '../model/services'
 import { wayfindingBarriers } from '../model/wayfinding'
 import { gateGardenBarriers } from '../model/gateGarden'
 import { librarySteps,libraryBed,libraryDesk,librarySide } from '../model/library'
+import {inStair} from '../model/libraryTerrace'
 import { shoreHeight, shoreBarriers } from '../model/shore'
 import { researchBarriers, researchHeight } from '../model/research'
 import { workshopBarriers } from '../model/workshops'
@@ -202,7 +203,7 @@ export class Ground {
     const bank=shoreHeight(x,z)??0
     // Follow the crown and shallow upper shoulder. Stop above the steep
     // drop to the lake. Keep the higher crossing surfaces independent.
-    if(!over&&base===0&&bank<0)return bank<-.24?null:bank
+    if(!over&&base===0&&bank<0)return bank<-.24&&!inStair(x,z,-.125)?null:bank
     if(x> -136&&x< -89&&z>110&&z<231)base=Math.max(base,gardenLevel(...bridgeFrame.local(p)))
     return southLivingHeight(x,z)??Math.max(base,level(x,z,bank))
   }
