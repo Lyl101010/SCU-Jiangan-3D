@@ -1,6 +1,8 @@
 import type { Vec } from './types'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
+  westEightSide:{eye:[-754.447,1.68,530.028],aim:[-758.092,3.21,526.855],fov:64},
+  westTenSide:{eye:[-907.137,1.68,392.474],aim:[-911.836,4,390.162],fov:61},
   westEightPhoto:{eye:[-763.925,1.5,531.5148],aim:[-754.0885,1.1364,529.7507],fov:51.898},
   westEightGate:{eye:[-763.74, 1.72, 532.77],aim:[-758.33, 1.91, 531.32],fov:59},
   westTenGate:{eye:[-882.29, 1.73, 388.42],aim:[-952.65, 4.6, 401.35],fov:47},

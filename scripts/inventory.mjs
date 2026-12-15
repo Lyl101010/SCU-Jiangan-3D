@@ -72,8 +72,8 @@ const buildings=scene.buildings.map(b=>{
   const basis=record?.refs?.length?' '+record.refs.join('·'):''
   const ref=names[b.certainty]+basis
   const [title,file,doc,unknown]=custom[key]
-  const gap=['w599579631','w599579632'].includes(b.id)?'八舍门外铺地与侧翼尺寸、遮挡窗列':
-    ['w599573411','w599573412'].includes(b.id)?'十舍入口铺地、院内设备与背立面':unknown
+  const gap=['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
+    ['w599573411','w599573412'].includes(b.id)?'十舍阳台深度、晾衣与设备数量、背立面':unknown
   facets.add(file)
   const status=key==='facade'?'通用':'专项'
   const position=b.center.map(n=>Math.round(n)).join(', ')

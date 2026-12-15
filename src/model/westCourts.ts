@@ -94,11 +94,11 @@ function facade(m:Model,a:Point,b:Point,detail:boolean,tiled=false){
     const l=x-u/2,r=x+u/2,lo=y-h/2,hi=y+h/2
     m.quad(p(l,lo,z),p(r,lo,z),p(r,hi,z),p(l,hi,z),c,detail||s==='lit'||s==='darkGlass'?finish(s):'mosaic')
   }
-  const side=(x:number,lo:number,hi:number,v:number,t:number,c:number)=>
-    m.quad(p(x,lo,v),p(x,lo,t),p(x,hi,t),p(x,hi,v),c,'mosaic')
+  const side=(x:number,lo:number,hi:number,v:number,t:number,c:number,s:Surface='mosaic')=>
+    m.quad(p(x,lo,v),p(x,lo,t),p(x,hi,t),p(x,hi,v),c,s)
   const slab=(l:number,r:number,y:number,v:number,t:number,c:number)=>
     m.quad(p(l,y,t),p(r,y,t),p(r,y,v),p(l,y,v),c,'mosaic')
-  return {p,q,w,yaw,face,box,side,slab,detail}
+  return {model:m,p,q,w,yaw,face,box,side,slab,detail}
 }
 type Wall=ReturnType<typeof facade>
 type Storeys={h:number;step:number;floors:number;paint:Colors;seed:number;focus:boolean}
@@ -153,14 +153,77 @@ function condenser(f:Wall,x:number,y:number,focus:boolean){
   const {face,slab,side}=f
   const w=.84,h=.53,d=.43
   face(x,y,d,w,h,0xd5d4c8,'metal')
-  side(x-w/2,y-h/2,y+h/2,.02,d,steel)
-  side(x+w/2,y-h/2,y+h/2,d,.02,steel)
+  side(x-w/2,y-h/2,y+h/2,.02,d,steel,focus?'metal':'mosaic')
+  side(x+w/2,y-h/2,y+h/2,d,.02,steel,focus?'metal':'mosaic')
   slab(x-.46,x+.46,y-h/2,.01,d+.02,iron)
   slab(x-.42,x+.42,y+h/2,.02,d,ivory)
-  face(x-.105,y,d+.012,.39,.39,0x687173,'metal')
-  if(!focus)return
-  for(let k=-2;k<=2;k++)face(x-.105,y+k*.071,d+.031,.39,.018,steel,'metal')
-  face(x+.26,y+.12,d+.02,.19,.078,0x83979c,'metal')
+  if(!focus){
+    face(x-.105,y,d+.012,.39,.39,0x687173,'metal')
+    return
+  }
+  // Small air-conditioning units are especially apparent on the long
+  // walls of courts 8 and 10. Segment the fan to keep its face circular
+  // when viewed from the gate, and return the louvres down both sides.
+  const {model,p}=f
+  const u=x-.112,r=.207
+  const rim=(i:number,z:number)=>p(u+r*Math.cos(i*Math.PI/7),y+r*Math.sin(i*Math.PI/7),z)
+  for(let j=0;j<6;j++){
+    const a=j+.5,b=j+1.5
+    model.quad(rim(a,d+.016),rim(b,d+.016),rim(-b,d+.016),rim(-a,d+.016),0x434b4b,'metal')
+  }
+  for(const k of sides){
+    side(x+k*.424,y-.15,y+.152,.069,.351,0x959b98,'metal')
+    for(let i=0;i<6;i++)side(x+k*.43,y-.143,y+.143,.08+i*.045,.098+i*.045,0x545b5b,'metal')
+    const at=x+k*.296
+    model.beam(p(at,y-.55,.022),p(at,y-.28,.362),.035,.036,0x777570)
+    face(at,y-.398,.025,.057,.382,iron,'metal')
+  }
+  for(let k=-4;k<=4;k++){
+    const t=k*.045
+    face(u,y+t,d+.023,2*Math.sqrt(r*r-t*t),.015,steel,'metal')
+  }
+  face(u,y,d+.029,.025,.405,0xa7a69d,'metal')
+  face(u,y,d+.035,.078,.079,0x7c8384,'metal')
+  face(x+.161,y,d+.008,.009,h,0x9b9993,'metal')
+  face(x+.275,y+.12,d+.02,.144,.058,0x8a9da0,'metal')
+}
+
+// Complete the shallow box around each sash. The aprons and steel rails
+// stop at the side jambs. This avoids seeing the sky behind a floating sill.
+function casing(f:Wall,x:number,y:number,w:number,h:number,key:number,slim:boolean){
+  const {face,side,slab}=f
+  const a=x-w*.5,b=x+w*.5,lo=y-h*.5,hi=y+h*.5
+  const linen=[0xc9bfb4,0xa3bac0,0xb3ac98,0x788583,0x99a4af,0xb9b7ab]
+  const split=y+h*.245
+  if(!slim&&key%5!==0&&key%5!==2){
+    const sign=key%2?1:-1,full=key%7===1
+    const width=w*(full?.435:.155+(key%4)*.053)
+    const center=x+sign*(w-width)*.5
+    const len=(split-lo-.06)*(1-.034*(key%3))
+    face(center,split-.031-len/2,.088,width,len,linen[key%6],'plaster')
+    face(center-sign*(width/2-.043),split-.031-len/2,.093,.024,len,0x737c7a,'plaster')
+  }
+  const shadow=0x737771
+  side(a,lo,hi,0,.151,shadow)
+  side(b,lo,hi,.151,0,shadow)
+  for(const k of sides)face(x+w*.5*k,y,.151,.052,h+.072,0xbbbbb3,'metal')
+  face(x,split,.123,w,.055,0x8e989a,'metal')
+  face(x,split+.032,.113,w,.015,steel,'metal')
+  face(x,hi-.016,.126,w,.048,0xb7b6ab,'metal')
+  face(x,lo+.023,.123,w,.056,0x929792,'metal')
+  if(!slim){
+    face(x,(split+lo)*.5,.138,.059,split-lo,0xb3babe,'metal')
+    face(x+.044,(split+lo)*.5,.128,.022,split-lo,iron,'metal')
+    if(key%4===1)face(x-.16,hi-h*.12,.124,.042,h*.25,steel,'metal')
+  }
+  for(const t of [-1,1]){
+    const bottom=t<0,u=bottom?lo:hi,d=bottom?.224:.163
+    const c=bottom?0xc7c4b7:ivory,v=u+t*.105
+    face(x,u+t*.0525,d,w+.18,.105,c)
+    slab(a-.09,b+.09,u,0,d,bottom?ivory:shadow)
+    slab(a-.09,b+.09,v,0,d,bottom?shadow:ivory)
+    for(const e of [a-.09,b+.09])side(e,Math.min(v,u),Math.max(v,u),0,d,c)
+  }
 }
 
 // Window outlines are quads. Narrow service casements alternate with
@@ -178,13 +241,16 @@ function windows(f:Wall,s:Storeys,left:number,right:number,count:number,ac=false
       const lit=key%6===0||key%13===1
       face(x,y,detail?.078:.12,width,v,panes[key%7],lit?'lit':'darkGlass')
       if(!detail)continue
-      face(x,y+v*.5+.058,.094,width+.16,.135,ivory)
-      if(s.focus||slim||j<2)face(x,y+v*.245,.105,width,.056,iron,'metal')
-      if(!slim){
-        face(x,y-v*.13,.109,.061,v*.74,steel,'metal')
-        if(key%5===1)face(x+(key%2?1:-1)*width*.32,y-.16,.098,width*.28,v*.71,0xbdbab2)
+      if(s.focus)casing(f,x,y,width,v,key,slim)
+      else{
+        face(x,y+v*.5+.058,.094,width+.16,.135,ivory)
+        if(slim||j<2)face(x,y+v*.245,.105,width,.056,iron,'metal')
+        if(!slim){
+          face(x,y-v*.13,.109,.061,v*.74,steel,'metal')
+          if(key%5===1)face(x+(key%2?1:-1)*width*.32,y-.16,.098,width*.28,v*.71,0xbdbab2)
+        }
+        if(j<2)face(x,y-v*.5-.053,.114,width+.14,.11,ivory)
       }
-      if(s.focus||j<2)face(x,y-v*.5-.053,.114,width+.14,.11,ivory)
       if(ac&&pitch>3.32&&j>0&&(s.focus||j%2===1)){
         const at=x+(k%2?-1:1)*(pitch/2-.51)
         condenser(f,at,y-.67,s.focus)
@@ -260,6 +326,44 @@ function outerBays(f:Wall,s:Storeys,n:number){
   if(detail)skin(f,s,start,w)
 }
 
+// Lightweight cloth draped over the drying rail. Folds are geometry so
+// shadows, the side view and the gaps between garments agree.
+function onRail(f:Wall,x:number,y:number,z:number,span:number,id:number){
+  const {model,p}=f
+  const palette=[0x45464b,0xa09b8c,0x637683,0xb1bdc1,0x434656,0x493c37,0xb0a09a,0xdcdad1]
+  const n=[2,5,3,0,4,1,6][id%7]
+  const dx=(span-.34)/6
+  const first=x+((id*31)%13)/12*(6-n)*dx-2.5*dx
+  for(let i=0;i<n;i++){
+    const key=id*37+i*17,u=first+dx*i
+    const shirt=key%3!==2,w=dx*(shirt?.65:.78),h=.645+(key%11)*.048
+    const c=palette[(key*13+id)%palette.length],v=z-.08+(i%3)*.081
+    const shift=shirt?.17:0
+    const point=(j:number,lower:boolean)=>{
+      const knot=j<=1||j>=4
+      const crease=Math.sin(j*2.41+key)*.046
+      const dy=lower?h+.042*Math.sin(j*1.68+key):shift+(shirt&&knot?.072:0)
+      return p(u+(j/5-.5)*w+(lower?.055*Math.cos(key):0),y-dy,v+(lower?crease:crease*.25))
+    }
+    for(let j=0;j<5;j++)model.quad(point(j,true),point(j+1,true),point(j+1,false),point(j,false),c,'plaster')
+    if(shirt){
+      const hook=p(u,y-.091,v)
+      model.beam(p(u,y,z),hook,.016,.016,steel)
+      for(const side of sides){
+        const j=side<0?0:5,arm=point(j,false)
+        const hand=p(u+side*(w*.5+.098),y-.368,v+.035)
+        const cuff=p(u+side*(w*.5+.078),y-.474,v+.019)
+        const hem=point(j,true)
+        const seam=arm.map((value,i)=>value+(hem[i]-value)*.42) as typeof arm
+        model.quad(arm,hand,cuff,seam,c,'plaster')
+        model.beam(arm,hook,.015,.015,iron)
+      }
+    }else{
+      for(const side of sides)model.beam(p(u+side*w*.33,y,z),p(u+side*w*.33,y-.054,v),.029,.023,steel)
+    }
+  }
+}
+
 // Paired white box balconies straddle a half-landing stair window.
 // The end of court 10 is visible from its entrance in the SCU photo.
 function pair(f:Wall,s:Storeys){
@@ -287,27 +391,32 @@ function pair(f:Wall,s:Storeys){
       const y=k*step,id=k+s.seed+(sign===1?4:1)
       face(x,y+.47,deep,span+.04,1.035,ivory)
       if(!detail)continue
-      if(s.focus)face(x,y+1.61,.057,span,step,shade)
+      if(s.focus)face(x,y+step/2,.057,span,step,shade)
       face(x,y+1.64,.1,span*(s.focus?.86:.96),2.58,panes[id%7],id%4?'darkGlass':'lit')
       slab(a,b,y,0,deep,0xd7d2c7)
       face(x,y+1.12,deep-.04,span,.064,0x6c99ad,'metal')
       face(x,y+1.72,.164,.086,2.36,steel,'metal')
-      face(x,y+2.59,deep-.35,span,.041,steel,'metal')
+      if(s.focus)f.box(x,y+2.59,deep-.35,span,.041,.044,steel,'metal')
+      else face(x,y+2.59,deep-.35,span,.041,steel,'metal')
       for(const d of sides)face(x+d*span*.27,y+1.018,deep-.045,.045,.19,steel,'metal')
-      if(id%3!==1){
+      if(!s.focus&&id%3!==1){
         const offset=x+sign*span*.18
         face(offset,y+2.12,deep-.335,.51,.92,id%2?0x82746b:0xcbc5b8)
         face(offset-sign*.69,y+2.19,deep-.33,.5,.78,id%2?0x9daeb0:0x52636f)
       }
       if(s.focus){
         face(x,y+2.37,.152,span*.86,.069,iron,'metal')
-        // Thin strips of cloth below the drying rail, as in the two
-        // courtyard views. Vary the silhouettes without adding photos.
-        for(let j=0;j<1+id%3;j++){
-          const u=x-sign*(.49+j*.54),len=.68+((id+j)%5)*.12
-          face(u,y+2.59-len/2,deep-.33,.42,len,[0x343a41,0x605453,0xbfbab1,0x586778][(id+j)%4])
-          if((j+id)%2)face(u,y+2.37,deep-.35,.62,.26,0x494746)
+        face(x,y+.905,deep+.011,span+.05,.078,0xd9dbd3)
+        face(x,y+.12,deep+.009,span,.052,0xc4c5bd)
+        slab(a,b,y+.989,deep-.19,deep+.012,0xe7e3d9)
+        for(const k of sides){
+          face(x+k*span*.284,y+1.68,.153,.063,2.36,steel,'metal')
+          face(x+k*span*.428,y+1.654,.147,.084,2.57,0x6b7476,'metal')
+          face(x+k*.105,y+1.57,.184,.037,.25,0xd3d3cf,'metal')
+          f.box(x+k*span*.426,y+2.59,deep*.48,.041,.054,deep*.83,0x8e958f,'metal')
+          side(x+k*span*.5,y,y+.98,deep-.18,deep+.01,0xdad6ca)
         }
+        onRail(f,x,y+2.59,deep-.35,span,id)
       }
     }
   }
@@ -327,23 +436,52 @@ function pair(f:Wall,s:Storeys){
   }
 }
 
+// Pipe clips, collar joints, and a short drain elbow follow the facade.
+// The ground end stays within the radial clearance around the main wall.
+function riser(f:Wall,s:Storeys,x:number,double=false){
+  const {p,model,face,box}=f
+  const h=s.h-.44,metal=0xe6e4d9
+  model.cylinder(p(x,(h+.163)/2,.143),.062,h-.163,metal,'metal',.062,8)
+  if(double)box(x-.118,h*.5,.09,.046,h,.062,0xa1a499,'metal')
+  for(let k=0;k<s.floors;k++){
+    const y=(k+.45)*s.step
+    box(x,y,.096,.046,.057,.194,stone,'metal')
+    model.cylinder(p(x,y,.143),.071,.045,0x87847c,'metal',.071,8)
+    face(x,y+.168,.208,.135,.074,0xd3d5cd,'metal')
+  }
+  model.beam(p(x,h-.012,.144),p(x,h+.19,0),.109,.107,metal)
+  model.beam(p(x,.212,.141),p(x,.129,.262),.111,.119,0xd3d5ce)
+}
+
 // The near return beside court 8's plaque has mesh screens and exposed
 // pipes. The stepped eastern wing ends in two narrower, mostly blind walls.
 function greenReturn(f:Wall,s:Storeys,near:boolean){
-  const {w,face,box,detail}=f,{h,step}=s
+  const {w,face,box,detail,model,p}=f,{step}=s
   if(near)windows(f,s,.65,w-.65,2,true)
   if(!detail)return
-  for(const x of near?[.31,w/2,w-.39]:[w-.38]){
-    box(x,h*.48,.11,.101,h*.96,.122,0xe8e4d5,'metal')
-    face(x-.13,h*.48,.09,.043,h*.96,stone,'metal')
-    for(let i=1;i<s.floors;i++)face(x,i*step,.18,.147,.068,iron,'metal')
+  for(const x of near?[.31,w/2,w-.39]:[w-.38,.24])riser(f,s,x,x>w*.5)
+  if(!near){
+    // Wrap the ledges around the blind return to meet the bands on the
+    // adjoining long wall. Avoid adding windows on the unverified end.
+    box(w/2,step+.06,.165,w,.16,.33,0xb5ad9e)
+    box(w/2,step-.19,.14,w,.11,.28,0x999488)
+    return
   }
-  if(!near)return
-  for(let j=0;j<3;j++)box(w/2,step+.07-j*.19,.19,w,.106,.39,0xc2bfb3)
+  for(let j=0;j<3;j++){
+    const y=step+.095-j*.185,d=.618-j*.063
+    box(w/2+.11,y,d/2,w+.22,.094,d,0xc5c3b8)
+    box(w/2+.11,y-.041,d,w+.225,.045,.044,0x98978f)
+  }
+  // The downpipe jogs under the lip of the canopy.
   for(const k of sides){
+    const a=k<0?w*.5:w-.39
+    model.beam(p(a,step-.36,.19),p(a,step-.36,.665),.073,.072,ivory)
+    model.beam(p(a,step-.353,.659),p(a,step+.354,.659),.073,.072,ivory)
+    model.beam(p(a,step+.35,.659),p(a,step+.35,.189),.073,.072,ivory)
     const x=w/2+k*(w-1.3)/4,y=.56*step
-    for(let j=-5;j<=5;j++)face(x+.14*j,y,.163,.023,1.77,steel,'metal')
-    for(let j=-4;j<=4;j++)face(x,y+.181*j,.165,1.51,.027,steel,'metal')
+    for(let j=-5;j<=5;j++)face(x+.14*j,y,.18,.023,1.77,steel,'metal')
+    for(let j=-4;j<=4;j++)face(x,y+.181*j,.183,1.51,.027,steel,'metal')
+    for(const sign of sides)box(x+sign*.752,y,.154,.033,1.768,.086,0xd4d0c8,'metal')
   }
 }
 
@@ -368,6 +506,7 @@ function courtWall(f:Wall,s:Storeys,main:boolean){
     }
   }
   if(detail&&s.focus){
+    for(let i=0;i<n;i++)riser(f,s,(i+.5)*pitch-Math.min(2.39,pitch*.16)*.5-.29)
     f.box(w*.5,step+.06,.165,w,.16,.33,0xb5ad9e)
     f.box(w*.5,step-.19,.14,w,.11,.28,0x999488)
   }
@@ -455,7 +594,7 @@ const gates:Record<string,Gate>={
   r12871433:[[-950.82,65.33],-1,8.02,8.03,1.61,-1.62]
 }
 export function hasCourtGate(id:string){return Object.hasOwn(gates,id)}
-const darkBrick=0x555451,black=0x272e34
+const gateBrick=0x787571,darkBrick=0x555451,black=0x272e34
 const numerals=['','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一','二十二']
 
 function gateLayout(gate:Gate,n:number){
@@ -541,7 +680,7 @@ function globe(m:Model,o:Point,studied=false){
   }
 }
 
-function screen(f:Wall,door:boolean){
+function screen(f:Wall,door:boolean,close:boolean){
   const {w,face,box,detail}=f
   const bottom=door?.19:.58,h=2.26
   if(!detail){
@@ -549,7 +688,27 @@ function screen(f:Wall,door:boolean){
     face(w/2,h,0,w,.11,black)
     return
   }
-  if(!door)box(w/2,bottom/2,0,w,bottom,.234,darkBrick,'brick')
+  if(!door)box(w/2,bottom/2,0,w,bottom,.234,close?gateBrick:darkBrick,'brick')
+  if(close){
+    const n=Math.ceil(w/(door?.215:.177))
+    const top=door?2.39:h
+    for(const y of [bottom,top])box(w/2,y,0,w,.064,.069,black,'metal')
+    if(door)box(w/2,1.01,0,w,.046,.049,iron,'metal')
+    for(let j=0;j<=n;j++){
+      const x=w*j/n,post=j===0||j===n
+      box(x,(top+bottom)/2,0,post?.065:.032,top-bottom+(door?0:.19),post?.071:.035,black,'metal')
+      if(door&&j<n&&j%2===0)box(x+w/(2*n),1.82,0,w/n,.048,.037,black,'metal')
+      if(!door&&!post){
+        f.model.cylinder(f.p(x,top+.119,0),.028,.062,black,'metal',.005,6)
+        box(x,top+.07,0,.058,.023,.058,iron,'metal')
+      }
+    }
+    if(door){
+      box(w-.145,1.04,.048,.036,.36,.043,0x565450,'metal')
+      box(w-.143,.31,0,.041,.47,.046,iron,'metal')
+    }
+    return
+  }
   for(const y of [bottom,h])face(w/2,y,.009,w,.074,black,'metal')
   const n=Math.ceil(w/(door?.235:.182))
   for(let j=0;j<=n;j++){
@@ -594,15 +753,15 @@ function gatehouse(m:Model,id:string,detail:boolean){
     m.box(p(x,y,z),[w,h,d],color,yaw,detail?s:'mosaic')
   for(const sign of sides){
     const x=sign*2.49
-    block(x,1.22,0,.8,2.44,.78,darkBrick,'brick')
+    block(x,1.22,0,.8,2.44,.78,booth&&detail?gateBrick:darkBrick,'brick')
     if(!detail)continue
     block(x,2.47,0,.89,.101,.874,stone)
-    block(x,2.558,0,.67,.105,.667,darkBrick,'brick')
+    block(x,2.558,0,.67,.105,.667,booth?gateBrick:darkBrick,'brick')
     if(!booth)block(x,2.666,0,.137,.164,.14,iron,'metal')
     globe(m,q(x,0),!!booth)
-    screen(facade(m,q(sign*2.13,-.06),q(sign*2.13,-2.23),true),true)
+    screen(facade(m,q(sign*2.13,-.06),q(sign*2.13,-2.23),true),true,!!booth)
   }
-  for(const {a,b} of returns)screen(facade(m,a,b,detail),false)
+  for(const {a,b} of returns)screen(facade(m,a,b,detail),false,!!booth)
   if(n===8&&detail)cover(m,entry)
   if(booth){
     const {x,w,d}=booth,sgn=Math.sign(x),z=-.5-d/2
