@@ -60,6 +60,7 @@ import { Visitors } from './visitors'
 import { Motion, MotionTarget } from './motion'
 import { DistantBuildings } from './distance'
 import type { Model } from '../model/api'
+import { Startup } from './startup'
 import { Refinement } from './refinement'
 
 interface Landmark {
@@ -117,6 +118,8 @@ export class Scenery {
   private distant?:DistantBuildings
   private target?:MotionTarget
   private refinement?:Refinement
+  private startup?:Startup
+  private linked=false
   private fast=false
   private presentedFast=false
   private visitors!:Visitors
@@ -478,6 +481,15 @@ export class Scenery {
     if(this.idleFence)this.checkIdle(t,active)
     // Let the compositor present the first campus before expensive mirrors.
     if(!active&&this.frames===1&&this.presentedFast&&!force&&(this.idleFence||t-this.lastIdle<.28))return false
+    if(this.startup){
+      if(!active&&!this.dirty&&!force){
+        if(!this.startup.step())return false
+        this.linked=true
+      }
+      this.startup.dispose()
+      this.startup=undefined
+      this.dirty=true
+    }
     if(this.refinement?.active){
       if(active||this.dirty||force)this.refinement.cancel()
       else {
@@ -526,6 +538,14 @@ export class Scenery {
     this.lights.tick(h,this.fast)
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
+    if(refine&&!this.linked){
+      const level=this.water.preparePrograms(camera,this.quality,this.cameraFrustum)
+      const y=camera.position.y
+      const wet=this.weather==='rain'&&this.quality!=='low'&&y<=70&&y>=.32
+      this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh)
+      this.dirty=false
+      return false
+    }
     this.renderer.info.reset()
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
@@ -551,6 +571,7 @@ export class Scenery {
   // Read counters at presentation. A new, unfinished pass may already
   // have reset renderer.info by the time a browser probe reads stats().
   private completeFrame(){
+    if(!this.fast)this.linked=true
     this.presentedFast=this.fast
     this.presentedSeason=this.season
     this.presentedWeather=this.weather
@@ -569,7 +590,7 @@ export class Scenery {
       fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.
-      drawing:this.dirty||!!this.idleFence||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
+      drawing:this.dirty||!!this.idleFence||!!this.startup||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

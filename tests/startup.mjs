@@ -86,10 +86,16 @@ try{
   await page.goto(entry+'?quality='+quality+(extra?'&'+extra:''),{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>window.boot?.firstDone&&window.boot.hidden)
   if(trial==='capture')await page.screenshot({path:'artifacts/'+tag+'-first.png'})
-  if(trial==='input'){
+  if(trial==='interrupt'){
+    await page.waitForFunction(()=>{
+      const m=window.__metrics()
+      return m.drawing&&m.fast&&!m.loading&&!document.body.hasAttribute('data-moving')
+    })
+  }
+  if(trial==='input'||trial==='interrupt'){
     await page.evaluate(()=>{
       const {camera,frames}=window.__metrics()
-      window.early={eye:camera,n:frames,begin:performance.now()}
+      window.early={eye:camera,n:frames,begin:performance.now(),drawing:window.__metrics().drawing}
     })
     await page.keyboard.down('ArrowRight')
     try{
@@ -108,10 +114,11 @@ try{
   const info=await page.evaluate(()=>{
     const mark=k=>Math.round(performance.getEntriesByName('campus-'+k)[0].startTime)
     const m=window.__metrics()
-    return {...window.boot,probe:window.glCost,submitted:mark('submitted'),ready:mark('ready'),early:window.early?.ms,
+    return {...window.boot,probe:window.glCost,submitted:mark('submitted'),ready:mark('ready'),early:window.early?.ms,interrupted:window.early?.drawing,
       threads:navigator.hardwareConcurrency,software:m.software,stable:[m.draws,m.triangles,m.width,m.height]}
   })
   assert.deepEqual(errors,[])
+  if(trial==='interrupt')assert.ok(info.interrupted&&info.early>=0,'did not observe a turn during enhancement')
   assert.ok(info.frames.length>0&&info.firstDone>0)
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({tag,mode,trial,quality,extra,url:entry,
     browser:browser.version(),viewport,...info},null,2))

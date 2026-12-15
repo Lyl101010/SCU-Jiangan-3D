@@ -247,13 +247,23 @@ export class Lake {
     this.needs=true
     this.last=-5
   }
+  private inReach(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum){
+    const h=camera.position.y
+    return quality!=='low'&&h<=560&&h>lakeLevel&&
+      this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)
+  }
+  preparePrograms(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum){
+    this.mesh.material=this.standard
+    if(!this.inReach(camera,quality,frustum))return
+    const p=camera.position,y=this.planes.nearest(p.x,p.z)
+    if(p.y>y)return y
+  }
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
   update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false) {
     this.mesh.material=!fast?this.standard:quality==='low'?this.light:this.moving
     const h=camera.position.y
-    if(quality==='low'||h>560||h<=lakeLevel||
-        !this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)){
+    if(!this.inReach(camera,quality,frustum)){
       this.discard()
       return
     }
