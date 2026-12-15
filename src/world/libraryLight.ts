@@ -1,3 +1,4 @@
+import {eastReadingRoom} from './libraryEastLight'
 import {stationShift,wingBays} from '../model/librarySashes'
 
 /** Thin glazing and shallow visual depth only. There is no walkable
@@ -90,7 +91,7 @@ vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk){
 /** Recessed reading floors, transoms, piers and ceiling luminaires.
  * Intersect a refracted view ray with the next slab or a shallow back
  * plane. Horizontal coordinates follow the entrance, not the world grid. */
-export const libraryBays=/* glsl */`
+export const libraryBays=eastReadingRoom+/* glsl */`
 // The blue bay beside the terrace has no large luminous room behind it.
 // Shift the ceiling and columns with the view inside the reading room,
 // and use the exterior reflection angle for the separate skyline layer.
@@ -169,6 +170,10 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   vec3 face=toHall(n);
   if(local.z>-5.32&&local.z<-5.09&&abs(local.x)<6.48&&local.y<6.62&&face.z>.9)
     return libraryFoyer(rgb,local,r,reflected,nightMix);
+  if(abs(face.y)<.23&&local.x>25.93&&local.z< -19.56&&local.z> -63.21&&
+     (local.z> -59.3||local.x>26.87)&&local.y>1.67){
+    return eastWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band);
+  }
   if(abs(face.y)<.21&&local.y>.42&&local.z< -19.31&&
      ((local.x< -35.6&&local.z> -66.43&&local.z< -19.46&&local.x> -40.7)||
        (local.x< -18.79&&local.z<= -66.3))){
@@ -285,6 +290,13 @@ vec3 libraryStone(vec3 rgb,vec3 p,vec3 normalWorld,vec3 wallColor,float wetness,
     float facing=dot(normalWorld.xz,vec2(-.719,.695));
     vec3 cool=rgb*vec3(.728,1.04,1.43)+vec3(.021,.059,.109)*(.5+.5*facing);
     rgb=mix(rgb,cool,twilight);
+  }
+  if(q.x>25.36&&q.y< -19.26&&q.y> -64.12&&abs(normalWorld.y)<.51){
+    // The sky remains bright opposite the setting sun. Keep the
+    // warm stone piers legible without lifting the dark mullions.
+    float stone=smoothstep(.22,.52,wallColor.r);
+    float reflection=.47+.53*abs(dot(normalWorld.xz,vec2(.719,-.695)));
+    rgb+=vec3(.092,.055,.042)*twilight*stone*reflection;
   }
   if(q.y< -24.)return rgb;
   vec2 tex=vec2(q.x+.19*q.y,p.y+.32*q.y);

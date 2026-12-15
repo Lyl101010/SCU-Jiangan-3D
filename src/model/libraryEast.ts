@@ -12,6 +12,10 @@ export function eastLibraryBarriers(axes:Axes){
   return [ledge,tall,pier].map(r=>shape(axes,r))
 }
 
+export const eastRows={
+  low:{base:1.34,pitch:4.42},
+  high:{base:1.59,pitch:4.41}
+} as const
 const low=[-26.11,-26.91,-27.98,-29.10,-30.36,-31.56,-32.82,-34.01,-35.26,-36.46,-37.71,-38.84,-40.03,-41.09]
 const high=[-49.35,-50.55,-51.60,-52.70,-53.75,-54.68,-55.54,-56.52,-57.50,-58.48]
 const clear=[[1.89,5.39],[6.27,9.96],[10.76,14.43],[15.23,18.89],[19.71,23.36]]
@@ -101,12 +105,16 @@ export function eastElevation(m:Model,axes:Axes,detail:boolean){
     }
     const front=(z:number,y:number,offset=0)=>p(u+offset,y,z)
     m.quad(front(a,foot),front(b,foot),other,corner,pane,'lit')
+    const row=upper?eastRows.high:eastRows.low
     for(let i=0;i<(upper?6:4);i++){
-      const h=upper?2.20+4.41*i:2.06+4.42*i
+      // The dark strips centre about half a metre below the head of
+      // each adjacent stone opening in the side photograph.
+      const h=row.base+row.pitch*i
       const lo=Math.max(h-.43,foot)
-      panel(u+.013,a,b,lo,h+.60,0x617d8d,'darkGlass')
+      if(h+.60>lo)panel(u+.013,a,b,lo,h+.60,0x617d8d,'darkGlass')
       if(!detail)continue
       for(const y of [lo+.028,h+.61,h+1.53,h+3.09]){
+        if(y<foot+.026)continue
         panel(u+.035,a,b,y-.032,y+.032,rail)
         beam(p(side,y,z0),p(u,y,a),.065,.061)
         if(!upper)beam(p(u,y,b),p(side,y,z1),.065,.061)

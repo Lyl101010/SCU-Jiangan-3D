@@ -4,6 +4,7 @@ import type {Building, Campus, Vec} from '../src/core/types'
 import frontBars from '../data/library-front-bars.json'
 import westGarden from '../data/library-arc.json'
 import type {Ground} from '../src/navigation/ground'
+import {eastRows} from '../src/model/libraryEast'
 import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
 import {views} from '../src/core/views'
@@ -107,6 +108,20 @@ function libraryPhotos(scene:T.Group,detail:boolean){
   const mean=dist.reduce((a,b)=>a+b,0)/dist.length,worst=Math.max(...dist)
   console.log('Library east',dist.length,mean.toFixed(2),worst.toFixed(2),'px')
   assert.ok(dist.length===22&&mean<2.4&&worst<7.5)
+  const bands:number[]=[]
+  for(const upper of [false,true]){
+    const marks=upper?eastStudy.highBands:eastStudy.lowBands
+    for(const [j,px] of marks.entries()){
+      const u=upper?28.293:27.733,v=upper?-49.35:-26.11,s=upper?-58.48:-41.09
+      const row=upper?eastRows.high:eastRows.low
+      const l=row.base+row.pitch*((upper?4:3)-j)
+      const a=point(u,l-.43,v),b=point(u,l+.6,s)
+      const line=(1-a.lerp(b,.5).project(east).y)*h/2
+      bands.push(Math.abs(line-px))
+    }
+  }
+  console.log('East floor bands',bands.map(x=>+x.toFixed(2)))
+  assert.ok(Math.max(...bands)<1.25)
   if(!detail)return
   const errors:number[]=[]
   for(const upper of [false,true]){
