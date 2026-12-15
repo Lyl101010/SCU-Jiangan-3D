@@ -258,6 +258,7 @@ export class Motion {
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
+          ...(reading?{libraryPlanting:{value:this.m.libraryPlanting}}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),

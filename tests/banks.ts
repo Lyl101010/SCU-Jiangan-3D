@@ -10,6 +10,8 @@ import {views} from '../src/core/views'
 import {inUpper} from '../src/model/libraryUpper'
 import {inStair} from '../src/model/libraryTerrace'
 import {bankPlants} from '../src/model/bankPlants'
+import {reflectionTrees,radii,axisHeight,centre} from '../src/world/libraryLandscape'
+import {terraceFrame} from '../src/model/libraryTerrace'
 import {BankLeaves} from '../src/world/bankLeaves'
 import {bankMesh} from '../src/model/bankSurface'
 import type {Materials} from '../src/world/materials'
@@ -122,6 +124,22 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   // replace seven more trees, none of them below grade.
   assert.ok(max<.001&&landed===252&&belowGrade===63)
   assert.equal(registered.size,47)
+  // From the reference point, the top and bottom of each cylindrical
+  // projection must reproduce the direction of its tree in the campus.
+  const reflected=reflectionTrees(trees)
+  assert.equal(reflected.length,225)
+  assert.equal(reflected.filter(s=>s.special).length,44)
+  for(const s of reflected){
+    const [u,v]=terraceFrame.local([s.x,s.z])
+    const tree=trees.find(t=>t[0]===s.x&&t[1]===s.z)!
+    const angle=(s.azimuth-.5)*Math.PI*2
+    const ratio=s.d/radii[s.band]
+    assert.ok(Math.hypot(u-centre[0]-s.d*Math.cos(angle),v-centre[1]-s.d*Math.sin(angle))<1e-8)
+    assert.ok(Math.abs(axisHeight+(s.ground-axisHeight)*ratio-plantBase(s.x,s.z))<1e-8)
+    assert.ok(Math.abs(s.height*ratio-tree[2])<1e-8)
+    assert.ok(s.span>0&&s.span<.15&&s.ground> -5&&s.ground+s.height<32)
+  }
+  console.log('Reflected tree directions',reflected.length)
   const template=JSON.parse(readFileSync('public/data/boughs.json','utf8'))[6]
   const [bark,sprays]=lakeTreeParts(template)
   bark.computeBoundingBox()

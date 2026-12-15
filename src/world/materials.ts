@@ -404,10 +404,12 @@ export class Materials {
   readonly wet=new WetPaving(this.noise)
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
+  private lakeMap?:T.Texture
+  get libraryPlanting(){return this.lakeMap??=this.projectLake()}
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private projectArena:()=>T.Texture,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private projectArena:()=>T.Texture,private projectLake:()=>T.Texture,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -580,6 +582,7 @@ export class Materials {
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
       if(readingGlass){
+        shader.uniforms.libraryPlanting={value:this.libraryPlanting}
         shader.vertexShader='varying vec2 lakePane;\n'+shader.vertexShader.replace(
           '#include <begin_vertex>','#include <begin_vertex>\nlakePane=uv;')
       }

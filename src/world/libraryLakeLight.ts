@@ -1,9 +1,10 @@
+import {libraryLandscape} from './libraryLandscape'
 import {lakeRows} from '../model/libraryBack'
 
 // Two UV channels already exist on each glass quad. Use the actual bay
 // coordinate and the tagged reveal rather than an assumed panel width.
 // The open window has its own normal, but sees the same reading bay.
-export const lakeReadingRoom=/* glsl */`
+export const lakeReadingRoom=libraryLandscape+/* glsl */`
 varying vec2 lakePane;
 vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
                  float cloud,float night,float dusk,float band){
@@ -53,6 +54,9 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   vec3 ground=mix(vec3(.029,.067,.067),vec3(.154,.245,.263),field.g);
   vec3 image=mix(ground,air,sky);
   image*=.778+.47*field.r;
+  // Follow the curved facade normal for each bay. The reflection is
+  // projected from the observer, while the bands stay on the pane.
+  image=hallLandscape(image,p,toHall(reflected));
   float brightness=high?1.12:middle?.671:folded?1.06:.81;
   vec3 day=(image*(.74+rim*.31+.16*ceiling)+vec3(.076,.073,.065)*inside)*brightness;
   day*=.84+.26*state.y+.07*blind;

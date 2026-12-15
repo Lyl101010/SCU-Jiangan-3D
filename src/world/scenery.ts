@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Building, Campus, Polygon, Quality, Season, Weather, Vec, Point } from '../core/types'
 import { loadMap, loadData } from '../core/assets'
 import { arenaTrees } from './arenaLight'
+import { lakeTrees } from './libraryLandscape'
 import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { terrain } from './terrain'
@@ -142,7 +143,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
-    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),()=>arenaTrees(plants,canopy),quayside)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),()=>arenaTrees(plants,canopy),()=>lakeTrees(plants,canopy),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)
