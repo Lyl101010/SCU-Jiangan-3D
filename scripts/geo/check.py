@@ -44,7 +44,11 @@ def check_additions():
     # The main preparation step also renders this sports parcel as a hall.
     original_buildings['w1174250744'] = sup.base['w1174250744'].buffer(-3, join_style='mitre')
     buildings = group(extra, 'building')
-    assert len(buildings) == 22
+    assert len(buildings) == 24
+    assert 16 < buildings['e-east-grove-w'].distance(buildings['e-east-grove-e']) < 16.2
+    for key in ('e-east-grove-w', 'e-east-grove-e'):
+        assert 102 < buildings[key].area < 115
+        assert not tags[key].get('name')
     assert 'e-south-dorm-a' not in buildings
     for key in ('e-security-n', 'e-security-s'):
         assert sup.base[tags[key]['siteId']].covers(buildings[key])

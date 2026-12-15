@@ -77,6 +77,8 @@ def plaza(key, geom):
 # Values are candidate key, visual floor count and an optional verified name.
 review = {
     '346c64d9': ('north-workshop', 1, ''),
+    '83d527b6': ('east-grove-w', 1, ''),
+    '48b094ff': ('east-grove-e', 1, ''),
     '3591c8bb': ('nw-a', 1, ''),
     'de4d839b': ('nw-b', 1, ''),
     'f65a92ec': ('nw-c', 5, ''),
@@ -104,6 +106,8 @@ for f in ov['features']:
     label = {'name': name} if name else {}
     if key == 'north-workshop':
         label.update(roofEstimate=11.2)
+    if key in ('east-grove-w', 'east-grove-e'):
+        label.update(roofEstimate=4.25 if key.endswith('-w') else 4.55)
     if key == 'nw-research':
         label.update(minFloors=10, roofEstimate=46.2)
     if key == 'nw-annex':

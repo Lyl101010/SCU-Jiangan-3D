@@ -40,7 +40,7 @@ function sample(p:Point,open:boolean,desc:string,y?:number){
   if(y!==undefined)assert.ok(Math.abs(h!-y)<.03,desc+' expected y='+y+', got '+h)
 }
 const buildingIds=new Set(data.buildings.map(b=>b.id))
-assert.equal(data.buildings.length,144)
+assert.equal(data.buildings.length,146)
 assert.equal(buildingIds.size,data.buildings.length)
 assert(!buildingIds.has('e-south-dorm-a'))
 assert.equal(placeId('e-south-dorm-a'),'e-south-dorm-b')
@@ -82,6 +82,10 @@ for(const alias of ['纳米医学技术实验楼','纳米楼','纳米医学实�
   assert.equal(search(places,alias)[0]?.id,'e-nw-annex')
 assert.equal(search(places,'二号运动场办公楼','体育运动')[0]?.id,'w599640332')
 assert.equal(search(places,'喜马拉雅研究中心')[0]?.id,'w923747041')
+for(const id of ['e-east-grove-w','e-east-grove-e','e-east-annex','w599534384','w599534387'])
+  assert.equal(places.find(p=>p.id===id)?.block?.certainty,'unnamed')
+assert.equal(search(places,'科研楼附属用房')[0].id,'w1054316582')
+assert.equal(search(places,'基础医学实验楼')[0].id,'w599534385')
 for(const label of ['二号综合楼','水电实验基地','水利水电本科实验基地二号综合楼']){
   const p=search(places,label)[0]
   assert.equal(p.id,'w599652564')

@@ -24,7 +24,7 @@
 
 ## 补充与模型
 
-- 校界内另保留 22 处有证据的补充建筑体量，含 13 处交叉核对的 Overture（East Asian Buildings）轮廓与 9 处估计轮廓，见 [additions.geojson](data/geo/additions.geojson)。加上 121 片 OSM 建筑面和 1 处游泳馆推定面，共建模 144 个体量，不是现场独立楼栋数。全量来源、时间、边界及验证方法见 [OSM 与补充层](docs/OSM.md)。
+- 校界内另保留 24 处有证据的补充建筑体量，含 15 处交叉核对的 Overture（East Asian Buildings）轮廓与 9 处估计轮廓，见 [additions.geojson](data/geo/additions.geojson)。加上 121 片 OSM 建筑面和 1 处游泳馆推定面，共建模 146 个体量。现场独立楼栋数仍需核实。全量来源、时间、边界及验证方法见 [OSM 与补充层](docs/OSM.md)。
 - © OpenStreetMap contributors · [Overture Maps](https://overturemaps.org/attribution/) (ODbL 1.0) · [Qian Shi et al., 2023](https://doi.org/10.5281/zenodo.8174931) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，截取、投影、取舍及校正) · Contains modified Copernicus Sentinel data 2026.
 - [既有 BIM、VR 及 3D 高校项目核查](docs/RELATED_PROJECTS.md)、[实景证据清单](docs/PHOTO_REFERENCES.md)、[图书馆](docs/LIBRARY.md)、[东门与长桥](docs/AXIAL.md)、[启明楼与明远楼](docs/TEACHING.md)。
 - 近景材质采用 [OSM2World 标准样式](https://github.com/tordanik/OSM2World-default-style/tree/3d82b2e97ae924b8e6599ed6664e407e9fe5ed30) 中公开的 Grass-2048 与 [ambientCG](https://ambientcg.com/) 的 Asphalt003、Bricks029、Concrete034、PavingStones072、Plaster002 法线纹理，适用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。在云端从已记录的版本校验原始 Git 对象摘要，缩放压缩为 WebP。[素材版本](data/cc0.json)和[重打包脚本](scripts/materials.py)随项目提供。
@@ -131,3 +131,8 @@
 
 - [西园院内环境](docs/WEST_COURTS.md)按校图中绿地位置、后勤照片和模型内 66 处门廊估计。新增支线使用相对院门的本地坐标，原始轮廓和号舍关系不变。西园及河岸重建后同步生成地面光照、地图和植被分区。
 - [东岸水电实验基地](docs/HYDRAULICS.md)的校方标注在 175 种定位复核中都落在长楼，单栋楼号的依据仍然不足。公开资料仅能确认组团名及部分楼层。相邻两条支路的宽度和弯折按轮廓净距推断，见[来源与街道](docs/OSM.md)。
+
+### 西北实验楼及启智路南侧
+
+- [西北四处楼面](docs/NORTHWEST_LABS.md)采用校方校园图、位置平台、早期建设记录、2025 年名录和多季卫星资料。把楼群依据与单栋名称分开。前后楼高和开窗只作外观推断。
+- [启智路两处小屋](docs/EAST_SERVICES.md)按校图、位置平台和 Overture 两个候选面定位。与更西的折角楼及东园服务点分别核对。所用 15 条 Overture 建筑记录均从同版公开 GeoParquet 复查，提取、许可和署名见[地理底图](docs/OSM.md)。

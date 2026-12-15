@@ -46,14 +46,14 @@ X 向东、Z 向南，Y 向上。未混入 GCJ-02 或 BD-09。用 pyproj.Geod �
 
 ## 四、交叉核验及补充数据
 
-主底图保留原始标签，[补充层](../data/geo/additions.geojson)单独存放。补充层含 22 个建筑体量、36 条道路与步道、4 处铺装范围和 2 处运动区域。新增建筑投影约 3.44 公顷，新增线长约 6.74 千米。这些数量仅描述建模数据。所有新增位置、轮廓及层高均有推断成分，不宜用于工程或实时导航。
+主底图保留原始标签，[补充层](../data/geo/additions.geojson)单独存放。补充层含 24 个建筑体量、36 条道路与步道、4 处铺装范围和 2 处运动区域。新增建筑投影约 3.46 公顷，新增线长约 6.74 千米。这些数量仅描述建模数据。所有新增位置、轮廓及层高均有推断成分，不宜用于工程或实时导航。
 
 ### 开放建筑矢量
 
 Qian Shi 等，2023 年，[A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework](https://doi.org/10.5281/zenodo.8174931)，[原始元数据](https://zenodo.org/api/records/8174931)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。经 [Overture Maps 建筑主题](https://docs.overturemaps.org/guides/buildings/) 2026-11-18.0 获取，[主题署名和许可](https://docs.overturemaps.org/attribution/)为 ODbL 1.0。原始研究发表于 2023 年，Overture 的发行时间不代表当年重新航测。
 
 - [发行索引](https://stac.overturemaps.org/2026-11-18.0/catalog.json)的 [00465 分片](https://stac.overturemaps.org/2026-11-18.0/buildings/building/00465/00465.json)覆盖校园。读取 GeoParquet 元数据与相交的第 11、14 行组（从 0 开始计数）。以经度 103.985–104.012、纬度 30.552–30.568 的边框筛选，得到 1503 条，其中 1373 条源自上述 East Asian Buildings 数据。
-- 再以建筑面质心落入 OSM 校界为条件，得到 226 条非 OSM 候选。许多小块与球场、喷泉、旧工棚重合，或无法与近年图像对应。仅保留 13 条核对过方位或屋顶的[最小摘录](../data/geo/overture.geojson)。保留完整 GERS id、来源和许可，将经纬度舍入至小数点后八位。
+- 再以建筑面质心落入 OSM 校界为条件，得到 226 条非 OSM 候选。许多小块与球场、喷泉、旧工棚重合，或无法与近年图像对应。仅保留 15 条核对过方位或屋顶的[最小摘录](../data/geo/overture.geojson)。保留完整 GERS id、来源和许可，将经纬度舍入至小数点后八位。
 - 派生的建筑以 `gersId` 回指原始记录，`confidence=inferred` 表示可用公开轮廓推断。考虑识别的是屋顶边缘，为避免与估算路幅相交，`e-north-workshop` 向东移 2.2 米，`e-nw-annex` 简化细小凹口并向北移 2.5 米，`e-nw-hall` 在校界内缩 0.5 米处裁切。其余保留筛选出的平面。这些微调仅用于场景，未回写 OSM 或 Overture。
 
 ### 卫星影像和实景对照
@@ -84,7 +84,7 @@ Qian Shi 等，2023 年，[A first high-quality vector data of buildings in East
 - [校方位置平台](https://gis.scu.edu.cn/)在 [w1054316581](https://www.openstreetmap.org/way/1054316581) 地块能辨认两排低楼。[校内办公目录](https://www.scu.edu.cn/info/1852/33293.htm)提到江安校区保卫办二楼。按同一组团估绘两块低楼和院间步道。楼层只按资料支持的下限估计。步道路面至楼体最小间隙约 1.65 米。
 - [文襄楼](WENXIANG.md)以校方示意图和 [w484339151](https://www.openstreetmap.org/way/484339151)、[w484339152](https://www.openstreetmap.org/way/484339152) 为参照，补绘四段步道约 447 米。最小净距约 1.53 米。五条短支路作为门前铺装，保存在 [prepare.py](../scripts/prepare.py)，不计入 36 段。东院两个不明小框未按楼房处理。
 - [南区食宿](SOUTH_LIVING.md)依据 2026 年 5 月 5 日、7 月 24 日两组反向观测，结合秋冬屋顶阴影复核。10 米分辨率只能用作筛选。原来估计的 A 处与开敞地视差相近，秋冬又大多落在相邻高楼的阴影内，不再作为独立楼体。B、C、D 均表现出相对地面的明显位移。食堂移至北侧白色开敞地以南约 30 米的蓝色屋面附近。广场边界与学院地块留约 0.6 米间隙，离食堂约 1.02 米。D 处至东侧路面最窄约 0.88 米，均指模型距离。
-- 复查剩余 Overture 候选中超过 450 平方米的 11 个面，包括运动场、旧工地、停车区与已覆盖体量，暂无充分证据新增大型独立校舍。北侧水工区及启智楼南侧各一处小面难以分辨是棚架还是建筑，暂不采用。东侧二期及规划田径场仍按资料中的开放用地。球场和绿地可能已发生变化。南区球场南侧的幼儿园按[后勤介绍](https://hqbzb.scu.edu.cn/bmgk/jgsz/zx/jayey.htm)归毗邻地块，与大学宿舍区分。菜鸟驿站 [w950228545](https://www.openstreetmap.org/way/950228545) 有约 139 平方米超出 OSM 校界，最远约 2.35 米。建筑与校界各自保留，不能由此草拟实地围墙。
+- 复查剩余 Overture 候选中超过 450 平方米的 11 个面，包括运动场、旧工地、停车区与已覆盖体量，暂无充分证据新增大型独立校舍。北侧水工区另有一处小面难以分辨是棚架还是建筑，暂不采用。启智楼南侧重新核对图 M 和 G 后，补入[两处低屋](EAST_SERVICES.md)，合计约 217 平方米。东侧二期及规划田径场仍按资料中的开放用地。球场和绿地可能已发生变化。南区球场南侧的幼儿园按[后勤介绍](https://hqbzb.scu.edu.cn/bmgk/jgsz/zx/jayey.htm)归毗邻地块，与大学宿舍区分。菜鸟驿站 [w950228545](https://www.openstreetmap.org/way/950228545) 有约 139 平方米超出 OSM 校界，最远约 2.35 米。建筑与校界各自保留，不能由此草拟实地围墙。
 
 另外 9 个通过卫星影像和示意图估算的体量及新增道路、铺装和运动场采用 `confidence=estimated`。所有新增建筑的 `floors` 与 `kind` 用于三维建模，`floorSource=estimated` 明确区分公开层数。地物内部编号不作为校方编号。补充层按 ODbL 1.0 提供，原始资料的署名、许可及使用限制见上述各来源。
 
@@ -103,7 +103,7 @@ python3 scripts/geo/check.py
 
 2026-12-14 UTC 在新建的 Python 3.12 环境安装锁定依赖，验证两个 GeoJSON 文件离线重建逐字节相同。补充层通过校界、原有建筑、水面、渠道与道路宽度检查。环湖步道中心线与底图水面的最短距离约为 6.31 米。天桥两端与接入步道相接，跨过川大路两条道路中心线。上述测试检查几何关系，最终渲染的高度、碰撞及通行动线需另外测试。
 
-另有可选[上游审计脚本](../scripts/geo/verify_overture.py)，在安装 `pyarrow==26.0.1` 后执行 `python3 scripts/geo/verify_overture.py`。本次在线读取约 8.92 MB 的三个 HTTPS 区段，与 GeoParquet 逐条核对了 13 个要素的几何及来源字段。Overture 按月轮换，旧分片到期后此在线审计可能失效，离线构建和测试仍使用本仓库的小摘录。不得使用最新分片替换旧分片后直接沿用其字节偏移。
+另有可选[上游审计脚本](../scripts/geo/verify_overture.py)，在安装 `pyarrow==26.0.1` 后执行 `python3 scripts/geo/verify_overture.py`。本次在线读取约 8.92 MB 的三个 HTTPS 区段，与 GeoParquet 逐条核对了 15 个要素的几何及来源字段。Overture 按月轮换，旧分片到期后此在线审计可能失效，离线构建和测试仍使用本仓库的小摘录。不得使用最新分片替换旧分片后直接沿用其字节偏移。
 
 更新源数据时优先使用已有的同范围 OSM XML 摘录，传给 `--import-xml 路径`。脚本还提供单次小范围 `--refresh`，应遵守 [OSMF API 使用政策](https://operations.osmfoundation.org/policies/api/)，当前网站和自动构建均不会触发该请求。更新后检查所有差异，尤其是新关系、多部件外环、变更的名称与被替换的 id。检查脚本针对当前快照设置了明确的比较基准。
 

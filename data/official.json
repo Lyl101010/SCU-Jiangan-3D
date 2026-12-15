@@ -772,14 +772,30 @@
     ],
     "certainty": "crosscheck"
   },
+  "w1054316582": {
+    "name": "多学科交叉研究创新大楼附属用房",
+    "aliases": [
+      "科研楼附属用房",
+      "网安靶场"
+    ],
+    "group": "多学科交叉研究创新大楼",
+    "refs": [
+      "M"
+    ],
+    "certainty": "inferred"
+  },
   "w599534385": {
     "name": "实验动物中心",
-    "aliases": [],
+    "aliases": [
+      "基础医学实验楼",
+      "实验动物中心大楼"
+    ],
     "group": "实验动物中心",
     "refs": [
-      "G"
+      "G",
+      "M"
     ],
-    "certainty": "crosscheck"
+    "certainty": "group"
   },
   "w599652893": {
     "name": "迎宾楼",

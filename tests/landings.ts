@@ -20,6 +20,8 @@ import {publicPlaces} from '../src/model/landscape'
 import {library} from '../src/model/library'
 import {qiming, mingyuan} from '../src/model/teaching'
 import {teachingWing} from '../src/model/wings'
+import {northwestLab} from '../src/model/northwestLabs'
+import {eastService} from '../src/model/eastServices'
 import {qizhi, shuiming, shuimingArc} from '../src/model/labs'
 import {hanya} from '../src/model/hanya'
 import {arena, aquatic} from '../src/model/arena'
@@ -177,6 +179,8 @@ function visibility(rows:Landing[]){
     'east-sites':eastSite,
     'hydraulics':hydraulics,
     'west-halls':westHall,
+    'northwest-labs':northwestLab,
+    'east-services':eastService,
     'east-residences':eastResidence,wenxiang,'south-living':southLiving,scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}
   for(const b of data.buildings){
     const kind=family(b)
