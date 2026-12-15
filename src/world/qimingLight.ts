@@ -1,0 +1,112 @@
+/** Light seen from the three separate sides of Qiming A. The glass at
+ * the lake leans outwards. It reflects water and the opposite shore, not
+ * just sky. The hall, blinds and seating are optical depth approximations. */
+export const teachingFrame=/* glsl */`
+vec3 teachingAxis(vec3 v){
+  vec2 u=normalize(vec2(-110.65,79.89));
+  return vec3(dot(v.xz,u),v.y,dot(v.xz,vec2(-u.y,u.x)));
+}
+vec3 teachingPoint(vec3 pos){
+  return teachingAxis(pos-vec3(-62.49,0.,197.81));
+}
+`
+export const teachingGlass=/* glsl */`
+float qimingBar(float x,float w){
+  float fw=clamp(fwidth(x),.001,.49);
+  return 1.-smoothstep(w-fw*.48,w+fw*.5,abs(fract(x)-.5));
+}
+vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVector,
+                 float nights,float cloud,float dusk){
+  vec3 p=teachingPoint(point);
+  vec3 d=teachingAxis(gaze);
+  vec2 tilt=d.xy/max(.18,-d.z);
+  if(p.x>136.84&&p.x<161.58&&p.z>21.86&&p.y>8.18&&p.y<15.51){
+    // Above the stage, rows of lights are successively further away in
+    // the glass. Two framing layers move relative to the outer curtain.
+    vec2 bay=p.xy+tilt*2.48;
+    vec2 rear=p.xy+tilt*5.74;
+    float glow=texture2D(skyNoise,(vec2(floor((p.x-137.)*.5),39.)+.5)/256.).g;
+    float col=qimingBar((bay.x-136.86)*.166+.5,.025);
+    float second=qimingBar((rear.x-136.94)/2.02+.5,.021);
+    float cap=smoothstep(14.08,14.28,bay.y);
+    float glassTrim=qimingBar((bay.y-1.21)*.585,.024);
+    float lamp=qimingBar((rear.x+.31)*.314,.104)*smoothstep(14.23,14.45,rear.y);
+    float rail=smoothstep(.917,.991,cos((bay.y-9.52)*6.24));
+    float chair=1.-smoothstep(9.12,9.23,rear.y+.116*cos(9.5*rear.x));
+    float bright=.53+.47*glow;
+    vec3 steel=mix(vec3(.039,.057,.052),vec3(.174,.23,.214),smoothstep(9.1,13.78,bay.y));
+    vec3 space=mix(steel,vec3(.385,.351,.277),cap);
+    space+=vec3(.107,.079,.052)*rail;
+    space=mix(space,vec3(.082,.045,.028),chair);
+    space*=bright*(1.-.39*second)*(.98-.47*col)*(1.-.22*glassTrim);
+    vec3 r=reflectedRay;
+    float shimmer=texture2D(skyNoise,r.xz*vec2(.15,.052)+vec2(r.y*.19,.06)).r;
+    float skyline=smoothstep(-.125,-.057,r.y+.047*(shimmer-.4));
+    vec3 lake=mix(vec3(.034,.11,.147),vec3(.133,.263,.342),shimmer);
+    vec3 trees=mix(vec3(.041,.092,.054),vec3(.166,.238,.172),glow);
+    vec3 reflected=mix(lake,trees,skyline);
+    reflected=mix(reflected,vec3(.159,.275,.363),smoothstep(.013,.106,r.y));
+    reflected=mix(reflected,vec3(.227,.276,.305),.63*cloud);
+    float fresnel=pow(clamp(1.+d.z,0.,1.),3.);
+    vec3 day=space*(.52+.18*cap)+reflected*(.67+fresnel)*(.86+.25*glow);
+    // At sundown the warm light arrives from the long bridge. The
+    // tilt and bearing of the panel determine the strength of the band.
+    float west=max(0.,dot(normalize(r.xz+vec2(.00001)),normalize(sunVector.xz)));
+    float sunset=pow(west,6.)*(.58+.56*shimmer);
+    vec3 amber=vec3(1.,.404,.071)*(.22+.83*sunset)*(.32+.85*cap+.45*bright);
+    vec3 evening=space*vec3(1.07,.48,.25)+reflected*.31+amber*(1.-.4*col-.17*glassTrim);
+    vec3 nightPane=vec3(.014,.028,.045)+space*vec3(1.05,.641,.307)*(.67+.41*glow)
+                    +vec3(1.41,.73,.268)*lamp*bright*(1.-col);
+    vec3 result=mix(day,nightPane,nights);
+    result=mix(result,evening,dusk);
+    return mix(initial,result,.954);
+  }
+  // Front doors. Show the shaded interior and layers of the reflection
+  // in different planes so walking sideways reveals the second mullions.
+  if(p.x>5.56&&p.x<28.44&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
+    vec2 room=p.xy+tilt*4.76;
+    vec2 across=p.xy-tilt*2.16;
+    float glassWall=qimingBar((room.x-7.392)/3.489+.5,.027);
+    float line=qimingBar((room.x-.46)*.401,.009);
+    float doorway=1.-smoothstep(1.23,1.32,abs(mod(room.x-14.37,6.978)-3.489));
+    float lamp=step(3.06,room.y)*qimingBar((room.x-1.8)*.29,.132);
+    float ceiling=smoothstep(3.19,3.27,room.y);
+    float hallFloor=1.-smoothstep(.47,.54,room.y);
+    float posts=qimingBar((across.x-7.392)/3.489+.5,.075);
+    float tiles=qimingBar(room.x/.68,.014);
+    vec3 inside=mix(vec3(.34,.277,.198),vec3(.082,.121,.139),doorway);
+    inside=mix(inside,vec3(.489,.45,.383),hallFloor*(1.-.12*tiles));
+    inside=mix(inside,vec3(.529,.466,.371),ceiling);
+    inside*=(1.-.46*glassWall)*(1.-.23*line);
+    inside=inside*mix(vec3(.32,.367,.391),vec3(1.35,1.03,.73),nights)
+          +vec3(1.,.882,.681)*lamp*(.21+1.18*nights);
+    float horizon=smoothstep(-.023,.087,reflectedRay.y);
+    vec3 sky=mix(vec3(.111,.245,.377),vec3(.252,.278,.302),cloud);
+    vec3 street=mix(vec3(.162,.114,.078),sky,horizon);
+    float band=1.-smoothstep(.008,.069,abs(reflectedRay.y-.021));
+    street=mix(street,vec3(.019,.061,.033),band);
+    street=mix(street,vec3(.234,.241,.234),posts);
+    return inside+street*(.62-.56*nights)+initial*.061;
+  }
+  // The narrow corner and stair wells have dark spandrel glass.
+  if(p.z> -1.64&&p.x<5.68&&p.y<26.05){
+    float ribbon=smoothstep(.84,.95,cos(p.y*1.4466));
+    return initial*.422+mix(vec3(.016,.036,.038),vec3(.087,.128,.118),ribbon)
+         *(.8+.54*nights);
+  }
+  if(p.x>5.66&&p.x<136.49&&p.z>-.54&&p.z<.152&&p.y<25.71){
+    vec2 pane=vec2((p.x-5.65)/3.4888,p.y/4.2);
+    float pattern=texture2D(skyNoise,(floor(pane+vec2(.5,0.))+.5)/256.).g;
+    float at=fract(pane.y);
+    float blind=step(.59,pattern)*smoothstep(.312+.34*pattern,.351+.34*pattern,at);
+    float interior=qimingBar((p.x+tilt.x*1.48)/3.4888,.053);
+    float rowLight=smoothstep(.98,.997,cos((p.y+tilt.y*.33-3.157)*1.496));
+    vec3 indoor=mix(vec3(.025,.043,.056),vec3(.084,.092,.096),pattern);
+    indoor=mix(indoor,vec3(.16,.17,.16),blind*.86)*(1.-.49*interior);
+    float spill=step(.72,pattern)*rowLight*(1.-interior);
+    return initial*(.751+.121*pattern)+indoor*(1.-.81*nights)
+          +nights*spill*vec3(.747,.561,.358);
+  }
+  return initial;
+}
+`

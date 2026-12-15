@@ -69,6 +69,22 @@ def residuals(cam, ref, shape):
     return pixels - np.array(list(actual.values()))
 
 
+def openings(c, ref, wall):
+    """Back-project selected small window centres and diagonal extents."""
+    center = np.array(ref['viewport'])/2
+
+    def hit(xy):
+        line = orientation(c) @ np.r_[(xy-center)/c[3], 1.]
+        return c[:3] + line*(wall-c[0])/line[0]
+
+    for x, y, w, h in ref['slots']:
+        xy = np.array([x,y])
+        half = np.array([w,h])*.5
+        m = hit(xy)
+        size = np.abs(hit(xy+half)-hit(xy-half))
+        yield [m[2],m[1],size[2],size[1]]
+
+
 def loss(p):
     cameras = p[:18].reshape(3,6)
     marks = features(p[18:])
@@ -98,3 +114,6 @@ if __name__ == '__main__':
               'aim', world(cam[:3]+18*orientation(cam)[:,2]).round(4),
               'fov', round(fov,4), 'marks, mean and max px', len(error),
               round(error.mean(),2), round(error.max(),2))
+        if 'slots' in ref:
+            slots = openings(cam, ref, 136.94 if key=='hallGlass' else 161.47)
+            print('Slots, projected depth, height and diagonal spans', np.round(list(slots),2))

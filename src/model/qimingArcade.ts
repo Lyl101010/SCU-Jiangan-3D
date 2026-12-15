@@ -71,11 +71,14 @@ export function qimingArcade(s:Site,detail:boolean){
       box(x-.297,x+.297,3.83,3.89,-2.97,.13,0x686f6c,'metal')
     }
   }
-  const signCenter=grid(1)
-  box(signCenter-3.01,signCenter+3.01,2.84,3.73,wall+.015,wall+.21,0x192e46,'metal')
+  const signCenter=midDoor
+  box(signCenter-2.77,signCenter+2.77,2.971,3.793,-.094,.126,0x1b303d,'metal')
+  box(signCenter-2.81,signCenter+2.81,2.936,2.977,-.117,.151,0x99855a,'metal')
+  for(const x of [signCenter-2.42,signCenter+2.42])
+    box(x-.037,x+.037,3.754,3.92,-.022,.061,iron,'metal')
   for(const y of [.486,2.73,3.63])box(start,slotL,y-.042,y+.042,wall-.02,wall+.085,steel,'metal')
   if(!detail)return
-  m.sign('启明楼  A座',p(signCenter,3.291,wall+.228),4.18,.579,yaw,0xf3d891,undefined,0,.46)
+  m.sign('启明楼  A座',p(signCenter,3.381,.147),3.89,.565,yaw,0xf3d891,undefined,0,.46)
   // The covered forecourt has three paired doors between the middle piers.
   for(let i=0;i<6;i++){
     const x=grid(i+1), radius=bay/2
