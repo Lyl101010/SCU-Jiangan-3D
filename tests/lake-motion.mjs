@@ -38,7 +38,9 @@ try{
       const draw=(name,record=true)=>{
         if(!w.render(t+.032*Math.min(2,samples.length),nav.focus,true))throw Error('Missed '+name)
         const {reflectAmt,reuseWater}=water.mesh.material.uniforms
-        samples.push({name,power:reflectAmt.value,offset:reuseWater.value.toArray(),passes})
+        samples.push({name,power:reflectAmt.value,offset:reuseWater.value.toArray(),passes,
+          spray:w.fountain.root.visible?w.fountain.root.children[1].geometry.drawRange.count:0,
+          size:[w.canvas.width,w.canvas.height]})
         if(!record)return
         shots[name]=w.canvas.toDataURL('image/png').split(',')[1]
         const bytes=new Uint8Array(w.canvas.width*w.canvas.height*4)
@@ -72,8 +74,11 @@ try{
     for(const [key,bytes] of Object.entries(result.shots))
       await writeFile(file+'-'+key+'.png',Buffer.from(bytes,'base64'))
     const {samples,changed}=result
-    console.log(spot,'power',samples.map(r=>+r.power.toFixed(3)),'pixels with channel delta >30',changed)
-    for(const v of samples)assert.equal(v.passes,0)
+    console.log(spot,samples[0].size,'spray',samples[0].spray,'power',samples.map(r=>+r.power.toFixed(3)),'pixels with channel delta >30',changed)
+    for(const v of samples){
+      assert.equal(v.passes,0)
+      if(shot==='fountain'||shot==='poolside')assert.equal(v.spray,2246)
+    }
     for(const v of samples.slice(0,3)){
       if(quality==='low')assert.equal(v.power,0)
       else assert.ok(v.power>.77,spot+' failed to retain reflection')

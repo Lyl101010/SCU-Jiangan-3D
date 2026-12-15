@@ -33,7 +33,7 @@ function sprinklers(data:Campus) {
 const dropletVertex=`
 attribute vec4 jet;
 attribute vec4 jitter;
-uniform float clock, heightPx;
+uniform float clock, heightPx, jetScale;
 varying float opacity, light;
 void main(){
   float h=jet.z;
@@ -46,7 +46,7 @@ void main(){
   vec4 mv=viewMatrix*vec4(world,1.);
   gl_Position=projectionMatrix*mv;
   float px=heightPx*projectionMatrix[1][1]*jet.w/max(1.,-mv.z);
-  gl_PointSize=clamp(px*(.49+.6*jitter.z),1.15,16.);
+  gl_PointSize=clamp(px*jetScale*(.49+.6*jitter.z),1.15,16.);
   opacity=min(1.,px*.79)*mix(.76,.4,phase);
   light=.7+jitter.z*.48;
 }`
@@ -87,6 +87,9 @@ void main(){
 export class Fountain {
   readonly root=new T.Group()
   private screen={value:1}
+  private jetScale={value:1}
+  private drops!:T.BufferGeometry
+  private foam!:T.InstancedMesh
   private centre=new T.Vector3(23.26,0,397.61)
   constructor(private data:Campus,private env:Conditions) {
     this.root.name='明远广场 · 示意喷泉'
@@ -95,7 +98,7 @@ export class Fountain {
   private build(){
     const sources=sprinklers(this.data)
     const random=seeded(604463312)
-    const uniforms={...this.env,heightPx:this.screen}
+    const uniforms={...this.env,heightPx:this.screen,jetScale:this.jetScale}
     const foam=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
       vertexShader:foamVertex,fragmentShader:foamFragment,uniforms,transparent:true,
       depthWrite:false,side:T.DoubleSide,forceSinglePass:true
@@ -119,19 +122,32 @@ export class Fountain {
     g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
     g.setAttribute('jet',new T.Float32BufferAttribute(jets,4))
     g.setAttribute('jitter',new T.Float32BufferAttribute(offsets,4))
+    // The particles of each jet are stored in phase order. An indexed
+    // prefix samples the full flight of every jet, sharing its attributes
+    // and clock with the full draw. Do not reorder the phase attributes.
+    const order:number[]=[]
+    for(let s=0;s<3;s++)for(let i=s;i<positions.length/3;i+=3)order.push(i)
+    g.setIndex(order)
+    this.drops=g
     g.boundingSphere=new T.Sphere(this.centre,22)
     const drops=new T.Points(g,new T.ShaderMaterial({uniforms,vertexShader:dropletVertex,
       fragmentShader:dropFragment,transparent:true,depthWrite:false}))
+    this.foam=foam
     foam.renderOrder=2;drops.renderOrder=3
     for(const o of [foam,drops]){o.layers.set(1);this.root.add(o)}
   }
   tick(camera:T.Camera,height:number,level:Quality,fast:boolean,frustum:T.Frustum){
     const distance=this.centre.distanceTo(camera.position)
-    this.root.visible=!fast&&distance<(level==='low'?140:level==='medium'?290:440)
+    const limit=level==='low'?140:level==='medium'?290:440
+    this.root.visible=distance<(fast?Math.min(162,limit):limit)
       &&frustum.intersectsSphere(this.bounds)
     if(!this.root.visible)return
     if(!this.root.children.length)this.build()
     this.screen.value=height
+    this.jetScale.value=fast?1.63:1
+    const count=this.drops.attributes.position.count
+    this.drops.setDrawRange(0,fast?Math.ceil(count/3):count)
+    this.foam.visible=!fast
   }
   private bounds=new T.Sphere(this.centre,22)
 }

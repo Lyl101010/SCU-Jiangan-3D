@@ -18,6 +18,7 @@ import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
 import {checkLakeSnapshot} from './lakeSnapshot'
+import {checkFountain} from './fountain'
 import {checkBridge} from './bridge'
 import {checkGarden} from './garden'
 import {checkWestEntries} from './westEntry'
@@ -47,6 +48,7 @@ const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 checkDistance(data)
 checkBridge(data)
 checkLakeSnapshot(data)
+checkFountain(data)
 checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const ground=new Ground(data,[trees])
