@@ -5,6 +5,9 @@ import { frame, type Model, type Surface } from './api'
 // the existing East 6 portal is shared with the new group below.
 const first='w573626727',second='w573626705',third='w604433995'
 const sixth='w956998276',seventh='w956998275',eighth='w956998274'
+// Exterior stone rectangle in the frame of the eighth edge.
+// See scripts/geo/fit_east_towers.py. Used by the mesh and both controls.
+export const eastSixGate={x:22.57,width:14.29,d:1.02,top:7.25,plinth:6.71}
 const halls=[first,second,third,seventh,eighth]
 export function isEastResidence(b:Building){return halls.includes(b.id)}
 const isTower=(id:string)=>id===seventh||id===eighth
@@ -37,11 +40,7 @@ function entrance(b:Building){
   const r=b.plan[0],id=b.id
   const edge=id===first?2:id===second?0:id===sixth?7:id===eighth?3:4
   const {w,q}=axis(r[edge],r[(edge+1)%r.length])
-  if(id===sixth){
-    // Same seven paired bays and dark stone piers as eastTower().
-    const bay=(w-1.6)/7
-    return {edge,x:.8+bay*2.5,width:bay+2.22,d:.84,q}
-  }
+  if(id===sixth)return {edge,...eastSixGate,q}
   const x=w*(id===first?.714:id===third?.70:.5)
   return {edge,x,width:isTower(id)?6.42:id===third?4.15:4.68,d:isTower(id)?.74:.55,q}
 }

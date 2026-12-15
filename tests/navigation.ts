@@ -42,6 +42,7 @@ import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
+import {checkEastTowers} from './eastTowers'
 import { checkNorthOffice } from './northOffice'
 import { checkHome } from './home'
 import { checkFurniture } from './furniture'
@@ -63,6 +64,7 @@ const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)
 checkOrbitWalls(data)
 checkNorthOffice(data,ground)
+checkEastTowers(data,ground)
 checkScenic(ground)
 let checked=0
 function sample(p:Point,open:boolean,desc:string,y?:number){

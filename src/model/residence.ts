@@ -1,5 +1,6 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import { eastSixGate } from './eastResidences'
 
 /** West compounds 2, 6 and 7 surround the axis in the 2008 courtyard view.
  * East 4/5 and 6 belong to two different generations of high-rise design.
@@ -20,7 +21,7 @@ export function isResidence(b:Building){
 }
 
 const cream=0xf4efe4, zinc=0xb6b9b6, iron=0x36454a
-const brick=0xe0947c, white=0xece8df, dark=0x48484c
+const brick=0xde9386, white=0xf2f0eb, dark=0x55595a
 const panes=[0x395462,0x4f6974,0x3c5767,0x2f444e,0x456174,0x647980,0x455b69]
 function elevation(m:Model,a:Point,b:Point){
   const yaw=Math.atan2(a[1]-b[1],b[0]-a[0]), w=Math.hypot(a[0]-b[0],a[1]-b[1])
@@ -217,169 +218,303 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
 }
 function namePlate(id:string){return id==='w599579627'||id==='w599579629'||id==='w599579630'||id==='w599628789'}
 
-/** Inward elevations of East 4 and 5 overlook the broad passage visible
- * from the dining hall. Recessed windows alternate with paired vent panels. */
+/** Continuous ground canopy and the paired screens in SCU 12556.
+ * Local u starts at the near end of the west wall of the courtyard.
+ * Continue the observed near bays in a repeated rhythm beyond the stair. */
+function inward(m:Model,f:Face,b:Building,detail:boolean,ground:number,step:number,cut:number,second:boolean){
+  const {face,returnWall,shelf,box,w}=f,H=b.height
+  const u=(v:number)=>second?w-v:v
+  const silk=0xe2a098,frame=0x65575a
+  const door=w*.5
+  entry(m,f,detail,door,6.57,ground,brick,b.name)
+  box(door,ground-.09,.55,w,.146,1.22,0x58585b,'metal')
+  if(detail){
+    face(door,ground-.05,1.171,w,.04,0xc5b7ac,'metal')
+    for(let j=0;j<13;j++){
+      const x=(j+.5)*w/13
+      if(Math.abs(x-door)>3.72)box(x,ground-.26,.41,.08,.26,.86,iron,'metal')
+    }
+  }
+  const bay=(w-2.46)/5.5
+  const slots:{x:number;width:number;vent:boolean}[]=[]
+  const add=(pos:number,width:number,vent=false)=>slots.push({x:u(pos),width,vent})
+  const rib=(v:number,width:number,d:number)=>{
+    const x=u(v)
+    if(detail){
+      box(x,cut*.5,d/2,width,cut,d,silk)
+      box(x,(H+cut)*.5,d/2,width,H-cut,d,white)
+    }else if(width>.29){
+      face(x,cut*.5,d,width,cut,silk)
+      face(x,(H+cut)*.5,d,width,H-cut,white)
+    }
+  }
+  for(let i=0;i<5;i++){
+    const start=i*bay+(i>=2?2.46:0)
+    for(const j of [.195,.769])add(start+j*bay,bay*.209)
+    for(const j of [.409,.566])add(start+j*bay,bay*.103,true)
+    if(i>0)rib(start,.19,.45)
+    rib(start+.487*bay,.107,.28)
+  }
+  const stair=bay*2+1.23
+  face(u(stair),H*.5,.034,2.46,H,brick,'residenceTile')
+  rib(stair-1.23,.36,.51)
+  add(stair,.82)
+  add(w-bay*.282,bay*.202)
+  rib(w-bay*.5,.15,.35)
+  for(const [j,{x,width,vent}] of slots.entries()){
+    for(let k=0;k<b.floors;k++){
+      if(!k&&Math.abs(x-door)<3.57+width*.5)continue
+      const h=k?step:ground,y=k?ground+(k-1)*step:0
+      const high=k>=6,c=high?white:brick
+      const seed=3*k+5*j+(second?2:0)
+      const sill=y+h*(vent?.156:k?.357:.25)
+      const height=h*(vent?.72:k?.427:.535)
+      const cy=sill+height/2
+      if(vent){
+        face(x,cy,.129,width,height,high?0x665f5a:0x683d3b,'metal')
+        if(!detail)continue
+        // The slats read edge-on at the far end of the passage.
+        for(let l=0;l<9;l++)face(x,sill+(l+.5)*height/9,.18,width,.091,high?0xd3cbc2:0xb76b63,'metal')
+        face(x,cy,.207,.034,height,high?0xbfb3a9:0xa66356,'metal')
+        continue
+      }
+      const lit=seed%6===0,glass=panes[seed%panes.length]
+      face(x,cy,.084,width,height,lit?0x586e74:glass,lit?'lit':'darkGlass')
+      if(!detail)continue
+      const d=.368
+      shelf(x,sill,width,.073,d,c)
+      shelf(x,sill+height,width,.073,d,high?0xb1aaa2:0xaf7065)
+      for(const sign of [-1,1])returnWall(x+sign*width/2,sill,sill+height,.066,d,c)
+      face(x,cy,.112,.05,height,frame,'metal')
+      face(x,sill+height*.77,.137,width,.052,frame,'metal')
+      for(const h of [.118,.347])face(x,sill+h,d-.02,width,.04,0xb8b7af,'metal')
+      if(width>1.55&&k&&seed%4!==0){
+        const ax=x+(j%4===0?-1:1)*(width*.5+.18)*(second?-1:1)
+        face(ax,cy,.17,.246,.95,high?0xc6bdb4:0xce817b)
+        for(const offset of [-.23,0,.23])face(ax,cy+offset,.186,.103,.095,0x825f58,'metal')
+      }
+    }
+  }
+}
+
 function eastPair(m:Model,b:Building,detail:boolean){
-  const r=b.plan[0],H=b.height,n=b.floors,step=(H-.69)/n
-  const cut=step*7,second=b.id===oldEast[1]
-  m.prism(b.plan,0,cut,brick,'mosaic')
-  m.prism(b.plan,cut,H-cut-.18,white,'mosaic')
+  const r=b.plan[0],H=b.height,n=b.floors,ground=3.88,step=(H-.69-ground)/(n-1)
+  const cut=19.32,second=b.id===oldEast[1]
+  const tile=detail?'residenceTile':'mosaic'
+  m.prism(b.plan,0,cut,brick,tile)
+  m.prism(b.plan,cut,H-cut-.18,white,tile)
   m.prism(b.plan,H-.18,.18,0xa1958a,'roof')
   r.forEach((a,i)=>{
-    const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box,returnWall,shelf}=f
+    const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box,shelf,returnWall}=f
     const front=i===3,flank=second?i===6:i===0,end=second?i===4:i===2
     if(detail)box(w*.5,H+.20,-.082,w,.42,.187,cream)
     if(front){
       roof(f,H,detail,true)
-      entry(m,f,detail,w*.5,6.57,3.90,brick,b.name)
+      inward(m,f,b,detail,ground,step,cut,second)
+      return
     }
-    const count=front?14:flank?7:end?1:Math.max(1,Math.round(w/4.25)),span=w/count
+    // This return is a blank wall behind the single stair window.
+    if(second?i===5:i===1){face(w/2,H*.5,.045,w,H,brick,tile);return}
+    const count=flank?7:end?1:Math.max(1,Math.round(w/4.25)),span=w/count
     if(end||flank){
-      const offset=second?w*.75:w*.23
-      face(offset,H*.5,.085,Math.min(w*.45,5.57),H-.18,brick,'mosaic')
+      const band=end?4.12:w*.39
+      const x=end?(second?w-band/2:band/2):(second?band/2:w-band/2)
+      face(x,(H+cut)*.5,.04,band,H-cut,brick,tile)
     }
     for(let j=0;j<count;j++){
-      const service=(front&&[1,2,6,7,11,12].includes(j))||(flank&&(j===2||j===4))
-      const x=end?(second?w*.72:w*.26):(j+.5)*span
-      const u=service?span*.52:end?1.16:Math.min(2.25,span*.66)
-      if(detail&&front&&j>0){
-        const z=service||j%4===3?.145:.25
-        const cx=j*span
-        box(cx,cut*.5,z,.15,cut,z*2,0xc97460)
-        box(cx,(H+cut)*.5,z,.15,H-cut,z*2,cream)
-      }
+      const index=second?count-1-j:j
+      if(flank&&index>4)continue
+      const service=flank&&(index===1||index===3)
+      const x=end?(second?w-3.31:3.31):(j+.5)*span
+      const u=service?span*.55:end?1.31:Math.min(2.25,span*.62)
       for(let k=0;k<n;k++){
-        if(front&&!k&&Math.abs(x-w*.5)<3.48)continue
-        const base=k*step,wy=base+step*.592,y=service?base+step*.54:wy
-        const high=k>=7,c=high?white:brick
+        const base=k?ground+(k-1)*step:0,h=k?step:ground
+        const y=base+h*(end&&k?.66:service?.54:.59)
+        const high=k>=6,c=high?white:brick
         const tint=panes[(i+3*j+k*4)%panes.length]
-        const h=service?step*.72:end?step*.58:step*.45
-        face(x,y,detail?.145:.243,u,h,service?0x565050:tint,service?'metal':(k+3*j+i)%5===0?'lit':'darkGlass')
+        const sy=service?h*.72:end?h*.52:h*.45
+        face(x,y,.121,u,sy,service?0x634e4b:tint,service?'metal':(k+3*j+i)%5===0?'lit':'darkGlass')
         if(!detail)continue
         if(service){
-          for(let l=0;l<7;l++)face(x,y+(l-3)*h/7,.242,u+.12,.107,high?0xd3cdc2:0xc5755e,'metal')
-        }else if(front||flank){
-          const sill=y-h*.5
-          shelf(x,sill,u,.14,.48,c)
-          for(const d of [-1,1])returnWall(x+d*u*.5,sill,sill+h,.14,.48,c)
-          face(x,sill+.33,.45,u,.065,cream,'metal')
-          if(k===0||k%3===0)face(x,y,.20,.068,h,zinc,'metal')
-          if((j+k)%3===0&&span>3.35){
-            const ax=x+u*.5+.32
-            face(ax,y,.175,.44,1.25,high?0xd1cabc:0xbb7767)
-            for(let l=-1;l<=1;l++)face(ax,y+l*.31,.191,.12,.12,0x796459,'metal')
+          for(let l=-4;l<=4;l++)face(x,y+l*sy/9,.183,u+.061,.093,high?0xd3cdc2:0xc57562,'metal')
+          for(const d of [-1,0,1])face(x+d*u*.28,y,.199,.066,sy,c)
+        }else if(flank||end){
+          const sill=y-sy*.5
+          shelf(x,sill,u,.09,.28,c)
+          for(const d of [-1,1]){
+            returnWall(x+d*u*.5,sill,sill+sy,.087,.28,end?brick:c)
+            face(x+d*u*.28,y,.165,.053,sy,iron,'metal')
           }
+          if(!end)face(x,sill+.33,.27,u,.065,cream,'metal')
         }else{
-          face(x,y,.21,.064,h,zinc,'metal')
-          face(x,y-h/2,.222,u+.11,.082,cream)
+          face(x,y,.21,.064,sy,zinc,'metal')
+          face(x,y-sy/2,.222,u+.11,.082,cream)
         }
       }
     }
   })
 }
 
-/** Paired ivory gallery bays, coral vertical ribs and a dark two-storey plinth.
- * The newer tower is based on the 2020 completion photo and the map's
- * paired massing. The project's serial number is not a residence address. */
+/** A two-storey stone portal, including recessed green glazing,
+ * upper lights and four door leaves below the transom. */
+function towerPortal(f:Face,detail:boolean){
+  const {face,box}=f
+  const {x,width,d,top}=eastSixGate
+  const pier=2.27,inside=width-2*pier,head=1.38,h=top-head
+  const basalt=0x43494a,sash=0x334144
+  for(const sign of [-1,1])box(x+sign*(inside+pier)/2,h/2,d/2,pier,h,d,basalt,'stone')
+  box(x,h+head/2,d/2,width,head,d,basalt,'stone')
+  face(x,h/2,.395,inside,h,0x3d6364,'darkGlass')
+  box(x,3.20,.604,inside,.22,.44,sash,'metal')
+  box(x,.051,.95,inside+.44,.118,1.94,0xa39c91,'stone')
+  if(!detail)return
+  box(x,.141,.815,inside+.22,.087,1.59,0xc6beb1,'stone')
+  for(let j=0;j<=8;j++){
+    const u=x+inside*(j/8-.5)
+    box(u,h/2,.545,j%2?.065:.105,h,.225,sash,'metal')
+    if(j===3||j===5){
+      for(const e of [-1,1])box(u+e*.125,1.44,.719,.048,.78,.091,zinc,'metal')
+    }
+  }
+  face(x,3.26,.839,inside,.086,0xbccccc,'metal')
+  for(const y of [.27,2.53,5.65])face(x,y,.676,inside,.075,0x4e6264,'metal')
+  for(const i of [-3.5,-2.5,2.5,3.5]){
+    const u=x+inside*i/8
+    face(u,1.37,.416,inside/8-.112,1.87,0x527374,'glass')
+    face(u,4.53,.416,inside/8-.112,1.54,0x5a7477,'lit')
+  }
+  for(let k=-6;k<=6;k++)face(x+k*width/13,h+head*.5,d+.012,.026,head,0x272e30)
+  for(const sign of [-1,1]){
+    const u=x+sign*(inside+pier)/2
+    for(let i=1;i<=6;i++)face(u,i*h/7,d+.012,pier,.026,0x2b3437)
+    face(u,top*.5,d+.012,.036,top,0x30383a)
+  }
+  box(x,top+.025,d*.46,width+.14,.085,d*1.25,0x71807f,'metal')
+}
+
+/** Paired ivory gallery bays, coral returns and the open frame above
+ * the eaves in the 2020 East Garden completion photo. The construction
+ * serial number is independent of the present dormitory address. */
 function eastTower(m:Model,b:Building,detail:boolean){
-  const r=b.plan[0],H=b.height,step=(H-.64)/b.floors,plinth=step*2
+  const r=b.plan[0],H=b.height,plinth=eastSixGate.plinth
+  const step=(H-.64-plinth)/(b.floors-2)
+  const coral=0xe69c85,tile=detail?'residenceTile':'mosaic'
   m.prism(b.plan,0,plinth,dark,'stone')
-  m.prism(b.plan,plinth,H-plinth-.12,brick,'mosaic')
+  m.prism(b.plan,plinth,H-plinth-.12,coral,tile)
   m.prism(b.plan,H-.12,.12,0xb2a7a0,'roof')
   r.forEach((a,i)=>{
     const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box,shelf,returnWall}=f
     const front=i===7,wing=i===4,side=i===6
-    if(front)roof(f,H,detail,true)
+    if(front){
+      roof(f,H,detail,true)
+      towerPortal(f,detail)
+    }
     if(detail){
-      box(w*.5,H+.13,-.08,w,.33,.18,brick)
-      box(w*.5,plinth,.11,w+.06,.16,.39,dark,'metal')
+      box(w*.5,H+.13,-.08,w,.33,.18,coral)
+      box(w*.5,plinth,.19,w+.06,.158,.67,dark,'metal')
+      face(w*.5,plinth-.22,.02,w,.22,0x3f4748,'stone')
     }
     if(front||wing){
-      // One service slot slightly off-centre sits behind the dark stone portal.
-      const pairs=front?7:4,span=(w-1.6)/pairs,stair=front?2:1
-      const center=.8+(stair+.5)*span
-      if(front){
-        entry(m,f,detail,center,span+1.20,plinth+.52,0x33363a,'')
-        const post=span*.5+.68
-        for(const dir of [-1,1])box(center+dir*post,plinth*.5+.23,.34,.84,plinth+.48,1.0,0x3a3d40,'stone')
-        box(center,plinth+.25,.34,post*2+.86,.62,1.0,0x3a3d40,'stone')
-        if(detail){
-          for(let j=-3;j<=3;j++)face(center+j*span/7,plinth*.5,.535,.061,plinth-.06,zinc,'metal')
-          face(center,plinth*.51,.558,span,.124,zinc,'metal')
-        }
-      }
+      const pairs=front?7:4,stair=front?2:1
+      const span=front?6.9:(w-1.6)/pairs
+      const roofFrame=(u:number)=>box(u,H+1.3,.093,.54,2.71,.55,coral)
       for(let j=0;j<pairs;j++){
-        const x=.8+(j+.5)*span,voidBay=j===stair
-        const rear=x-(voidBay?span*.13:0)
-        const low=voidBay?plinth:step*.98
-        const broad=span*(voidBay?.64:.76)
-        const mid=(H+low)*.5
-        face(rear,mid,.077,broad,H-low,voidBay?0x924437:0xc9c7bb)
-        if(!voidBay){
-          // The return faces touch the masonry at their backs. The reveals
-          // are visible in oblique views and cast on the glazing behind them.
-          for(const d of [-1,1]){
-            const edge=x+d*broad*.5
-            if(detail)returnWall(edge,low,H,.05,1.02,white)
-            face(edge-d*.118,mid,1.02,.24,H-low,white)
-          }
-          const divider=span*.17
-          face(x,mid,1.03,divider,H-low,cream)
+        const opening=j===stair
+        const pitch=front&&opening?8.97:span
+        const left=front?3.12+j*span+(j>stair?2.07:0):.8+j*span
+        const x=left+pitch*.365
+        const inGate=front&&(opening||j===3)
+        const low=inGate?eastSixGate.top:plinth*.47
+        const mid=(H+low)/2
+        const width=pitch*(opening?.588:.727),half=width*.5
+        const center=opening?left+pitch*.321:x
+        // First floor and the lower pair of windows stop at the portal.
+        if(!inGate){
+          face(x,low*.51,.091,width*.81,low*.60,0x394b4f,'darkGlass')
           if(detail){
-            for(const dir of [-1,1])returnWall(x+dir*divider*.5,low,H,.05,1.03,white)
-            for(let k=-1;k<=1;k++)face(x+k*.29,mid,1.057,.076,H-low,zinc,'metal')
+            for(let l=-2;l<=2;l++)face(x+l*width*.149,low*.51,.119,.061,low*.60,iron,'metal')
+            face(x,low*.51,.135,width*.81,.045,zinc,'metal')
           }
         }
-        for(let k=0;k<b.floors;k++){
-          if(k<2&&front&&voidBay)continue
-          const y=k*step
-          if(!k||voidBay){
-            const u=voidBay?span*.63:span*.46
-            face(rear,y+step*.51,.15,u,step*(voidBay?.69:.47),0x344649,'darkGlass')
-            if(voidBay){
-              face(x+span*.362,y+step*.54,.15,span*.175,step*.45,0x446679,'glass')
-              if(detail){
-                face(rear,y+.39,.29,span*.65,.78,brick)
-                face(rear,y+1.09,.29,span*.65,.087,zinc,'metal')
-              }
-            }
-            continue
+        roofFrame(left-.27)
+        if(opening){
+          // The central slot is much darker than the outer wall but
+          // does not form a solid ribbon of glazing across the façade.
+          face(center,mid,.077,width,H-low,0x86433a,'plaster')
+          const windowX=left+pitch*.839
+          for(let k=2;k<b.floors;k++){
+            const y=plinth+(k-2)*step
+            face(center-width*.23,y+step*.51,.14,width*.455,step*.57,0x392f36,k%5===1?'lit':'darkGlass')
+            face(windowX,y+step*.51,.14,pitch*.163,step*.518,0x455b69,'glass')
+            const band=Math.max(y,low)
+            if(y+step*.19>band)face(center,(y+step*.19+band)/2,.81,width,y+step*.19-band,coral,tile)
+            if(!detail)continue
+            shelf(center,y+step*.19,width,.04,.81,coral)
+            if(y>=low)shelf(center,y,width,.04,.81,0x704037)
+            face(windowX,y+step*.51,.19,.055,step*.52,iron,'metal')
+            if(k%4===1)face(windowX+pitch*.038,y+step*.59,.201,pitch*.073,step*.36,0x8c9a9c,'glass')
+            for(const l of [-1,0,1])face(center-width*.23+l*.52,y+step*.51,.226,.061,step*.57,iron,'metal')
           }
-          const rail=k===1?.52:.93
-          face(x,y+rail*.5,1.018,broad,rail,white)
-          if(detail){
-            shelf(x,y+.10,broad,.06,1.035,white)
-            for(let q=0;q<2;q++)face(x,y+rail+.13+q*.13,1.037,broad,.057,zinc,'metal')
-            for(let q=0;q<6;q++)face(x+(q-2.5)*broad*.143,y+rail+.105,1.043,.046,.246,zinc,'metal')
+          for(const dir of [-1,1]){
+            const px=center+dir*half
+            returnWall(px,low,H,.05,.82,coral)
+            face(px+dir*.173,mid,.82,.35,H-low,coral,tile)
           }
+          box(center,H-.22,.43,width,.52,.87,coral)
+          continue
+        }
+        face(x,mid,.063,width,H-low,0xb6aca1,tile)
+        const divider=span*.192
+        face(x,mid,1.043,divider,H-low,0xe5e5df,tile)
+        for(const d of [-1,1]){
+          const edge=x+d*half
+          face(edge-d*.096,mid,1.024,.196,H-low,white,tile)
+          if(!detail)continue
+          returnWall(edge,low,H,.055,1.024,white)
+          returnWall(x+d*divider*.5,low,H,.055,1.043,cream)
+        }
+        if(detail)for(let k=-3;k<=3;k++)face(x+k*.163,mid,1.066,.035,H-low,0x93999a,'metal')
+        for(let k=inGate?2:1;k<b.floors;k++){
+          const y=k===1?low:plinth+(k-2)*step
+          const h=k===1?plinth-low:step
+          const sill=Math.max(y,low)
+          const rail=k===1?.46:.947
+          const c=k===1?0xbebeb4:white
+          face(x,(sill+y+rail)/2,1.018,width,y+rail-sill,c,tile)
           for(const d of [-1,1]){
-            const cx=x+d*span*.207
+            const cx=x+d*span*.223
             const g=panes[(2*j+3*k+d+1)%panes.length]
-            face(cx,y+step*.511,.137,span*.283,step*.81,g,(j+k+d)%4===0?'lit':'darkGlass')
+            face(cx,y+h*.506,.15,span*.255,h*.834,g,(j+k+d)%4===0?'lit':'darkGlass')
             if(detail){
-              face(cx,y+step*.545,.163,.07,step*.73,iron,'metal')
-              face(cx,y+step*.72,.188,span*.277,.081,iron,'metal')
+              face(cx,y+h*.55,.174,.069,h*.75,iron,'metal')
+              face(cx,y+h*.72,.19,span*.254,.079,iron,'metal')
+              if((j+k+d)%6===1)face(cx+d*.445,y+h*.523,.204,.72,h*.386,0x849293,'glass')
             }
           }
+          if(!detail)continue
+          if(sill===y)shelf(x,y+.106,width,.055,1.025,white)
+          shelf(x,y+rail,width,.055,1.053,cream)
+          if(sill===y)face(x,y+.059,1.05,width,.054,0x888e90,'metal')
+          for(let q=0;q<2;q++)face(x,y+rail+.13+q*.166,1.06,width,.052,zinc,'metal')
+          for(let q=0;q<8;q++)face(x+(q-3.5)*width*.116,y+rail+.15,1.069,.04,.291,zinc,'metal')
+          for(let q=0;q<7;q++)face(x,sill+(q+.46)*(y+h-sill)/7,1.074,divider,.035,0x93999a,'metal')
         }
-        const gap=voidBay?broad*.73:broad
-        box(x-span*.5,H+1.24,.003,.55,2.68,.51,brick)
-        face(x,H-.11,1.02,gap,.66,voidBay?brick:white)
-        if(detail)box(x,H-.031,.50,gap,.18,1.15,voidBay?brick:white)
+        face(x,H-.19,1.02,width,.62,white,tile)
+        if(detail)box(x,H-.031,.50,width,.18,1.14,white)
       }
-      box(w*.5,H+2.59,.003,w+.12,.25,.56,0x9d5449,'metal')
-      box(w-.8,H+1.24,.003,.55,2.68,.51,brick)
+      box(w*.5,H+2.556,.093,w+.08,.228,.56,0xa85c4b,'metal')
+      roofFrame(w-.72)
     }else if(w>6.5){
-      const count=side?1:Math.max(2,Math.round(w/4.18))
-      const span=w/count
+      const count=side?1:Math.max(2,Math.round(w/4.18)),span=w/count
       for(let j=0;j<count;j++){
         const x=side?w*.59:(j+.5)*span
-        if(detail&&j%3===0)box(x-span*.38,H*.5,.17,.136,H,.21,0xb0644f)
+        if(detail&&j%3===0)box(x-span*.38,H*.5,.17,.136,H,.21,0xb77461)
         for(let k=0;k<b.floors;k++){
-          const y=(k+.57)*step,g=panes[(j+k*3)%panes.length]
-          face(x,y,detail?.14:.20,side?1.17:span*.48,1.52,g,(j+k)%6===0?'lit':'darkGlass')
+          const y=k<2?(k+.54)*plinth*.5:plinth+(k-1.43)*step
+          const g=panes[(j+k*3)%panes.length]
+          face(x,y,detail?.141:.2,side?1.17:span*.48,1.52,g,(j+k)%6===0?'lit':'darkGlass')
           if(detail){
-            face(x,y,.16,.06,1.51,iron,'metal')
+            face(x,y,.168,.06,1.51,iron,'metal')
             face(x,y-.81,.18,side?1.29:span*.51,.096,cream)
           }
         }

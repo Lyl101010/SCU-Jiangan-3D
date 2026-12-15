@@ -1,0 +1,77 @@
+import {strict as assert} from 'node:assert'
+import * as T from 'three'
+import type {Campus} from '../src/core/types'
+import {frame} from '../src/model/api'
+import {Batch,release} from '../src/model/batch'
+import {residence} from '../src/model/residence'
+import type {Ground} from '../src/navigation/ground'
+import {OrbitWalls} from '../src/navigation/orbitWalls'
+import type {Materials} from '../src/world/materials'
+
+/** Check the first visible material, including the eaves, rails and
+ * vertical fins. An opening behind a solid wall would fail these rays. */
+export function checkEastTowers(data:Campus,ground:Ground){
+  const walls=new OrbitWalls(data)
+  const ray=new T.Raycaster()
+  ray.far=3.55
+  let openings=0
+  for(const [index,id] of ['w923118807','w923118700','w956998276'].entries()){
+    const b=data.buildings.find(o=>o.id===id)!
+    const r=b.plan[0]
+    const basis=(i:number)=>{
+      const a=r[i],end=r[(i+1)%r.length]
+      return {...frame(a,Math.atan2(a[1]-end[1],end[0]-a[0])),w:Math.hypot(end[0]-a[0],end[1]-a[1])}
+    }
+    const front=basis(index===2?7:3)
+    for(const detail of [false,true]){
+      const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+      const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+      batch.sign=()=>{}
+      residence(batch,b,detail)
+      const group=batch.build('homes-east')
+      group.updateMatrixWorld(true)
+      group.traverse(o=>{
+        if(o instanceof T.Mesh){
+          const g=o.geometry as T.BufferGeometry
+          assert.ok(g.getAttribute('position').array.every(Number.isFinite),id+' position')
+          assert.ok(g.index&&g.index.count%3===0,id+' triangles')
+          if(o instanceof T.InstancedMesh)assert.ok(o.instanceMatrix.array.every(Number.isFinite),id+' transforms')
+        }
+      })
+      const hit=(f:typeof front,u:number,y:number,re=/^(darkGlass|lit)$/)=>{
+        const eye=new T.Vector3(...f.p(u,y,3.5))
+        ray.set(eye,new T.Vector3(...f.p(u,y,0)).sub(eye).normalize())
+        const first=ray.intersectObject(group,true)[0]
+        assert.match(first?.object.name||'',re,[id,detail,u,y].join(' '))
+        openings++
+        return 3.5-first.distance
+      }
+      if(index<2){
+        const end=basis(index?4:2)
+        const u=.195*(front.w-2.46)/5.5+.24
+        for(let k=1;k<17;k++){
+          const step=(b.height-.69-3.88)/16,base=3.88+(k-1)*step
+          hit(front,index?front.w-u:u,base+step*.60)
+          hit(end,index?end.w-3.31:3.31,base+step*.66)
+        }
+      }else{
+        for(let k=2;k<16;k++)hit(front,4.29,6.71+(k-2+.625)*(b.height-.64-6.71)/14)
+        for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,23.12,h,/^darkGlass$/)-.395)<.01)
+        // Avoid the vertical mortar joint on the axis of each stone pier.
+        for(const x of [16.3,28.84]){
+          assert.ok(Math.abs(hit(front,x,1.95,/^stone(-instances)?$/)-1.02)<.01)
+        }
+        for(const x of [15.5,17,22.57,28,29.61]){
+          assert.equal(ground.at(...front.q(x,.9)),null)
+          assert.ok(!walls.clear(front.p(x,1.65,.9)))
+          assert.ok(walls.clear(front.p(x,1.65,2.05)))
+          assert.ok(ground.at(...front.q(x,2.05))!==null)
+        }
+      }
+      release(group)
+      mat.dispose()
+    }
+  }
+  assert.equal(openings,164)
+  console.log('East 4–6 façade rays',openings,'and portal clearances')
+}

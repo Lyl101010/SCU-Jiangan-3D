@@ -110,13 +110,13 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599579626](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579626) | 西园二餐厅 | 交叉核对 M·F·G | -908, 513 | OSM | 3 / 13 | 照片推断·估高 | [专项](src/model/commons.ts) | 餐厅背立面与遮棚 |
 | [w914373394](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w914373394) | 东园三食堂 | 交叉核对 M·F·G | 264, -471 | OSM | 4 / 18 | 校方层数·估高 | [专项](src/model/commons.ts) | 餐厅背立面与遮棚 |
 
-### [东园宿舍](docs/RESIDENCE.md) · 3 个面
+### [东园高层宿舍](docs/RESIDENCE.md) · 3 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w923118700](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118700) | 东园5舍 | 交叉核对 G·M·EN·H | 242, -557 | OSM | 17 / 53.26 | 公开层数·估高 | [专项](src/model/residence.ts) | 层数与阳台差异 |
-| [w923118807](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118807) | 东园4舍 | 交叉核对 G·M·EN·E | 201, -518 | OSM | 17 / 53.26 | 校方层数·估高 | [专项](src/model/residence.ts) | 层数与阳台差异 |
-| [w956998276](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998276) | 东园6舍 | 交叉核对 G·M·EN | 99, -527 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/residence.ts) | 层数与阳台差异 |
+| [w923118700](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118700) | 东园5舍 | 交叉核对 G·M·EN·H | 242, -557 | OSM | 17 / 53.26 | 公开层数·估高 | [专项](src/model/residence.ts) | 侧翼、设备与背立面推断 |
+| [w923118807](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118807) | 东园4舍 | 交叉核对 G·M·EN·E | 201, -518 | OSM | 17 / 53.26 | 校方层数·估高 | [专项](src/model/residence.ts) | 侧翼、设备与背立面推断 |
+| [w956998276](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998276) | 东园6舍 | 交叉核对 G·M·EN | 99, -527 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/residence.ts) | 侧翼、设备与背立面推断 |
 
 ### [西园宿舍](docs/RESIDENCE.md) · 6 个面
 

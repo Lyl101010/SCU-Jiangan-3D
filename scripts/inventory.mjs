@@ -28,7 +28,7 @@ const custom={
   arena:['体育馆','arena','ARENA','西北尖角、背面、环梁进深和估高'],
   aquatic:['游泳馆','aquatic','ARENA','尺寸、位置、背立面与屋面推算'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
-  'homes-east':['东园宿舍','residence','RESIDENCE','层数与阳台差异'],
+  'homes-east':['东园高层宿舍','residence','RESIDENCE','侧翼、设备与背立面推断'],
   'homes-west':['西园宿舍','residence','RESIDENCE','端墙、古树与院门'],
   market:['商业街','market','MARKET','店面布局与连廊净高'],
   scupi:['匹兹堡学院','south','SOUTH','楼体位置、南楼立面'],
