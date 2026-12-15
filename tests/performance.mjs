@@ -8,7 +8,7 @@ const {browser,page,errors}=await open(viewport)
 const info={url:entry,viewport,quality,browser:browser.version()}
 const waitStable=(frame=-1)=>page.waitForFunction(n=>{
   const m=window.__metrics()
-  return m.frames>n&&!m.fast&&!m.flight&&!m.loading&&m.scale===1
+  return m.frames>n&&!m.fast&&!m.flight&&!m.loading&&!m.drawing&&m.scale===1
 },frame,{timeout:95000})
 const summary=()=>page.evaluate(()=>{
   const {frames,mode,quality,triangles,draws,width,height,active,scale,geometry,textures,camera}=window.__metrics()

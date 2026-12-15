@@ -118,6 +118,7 @@ export class Scenery {
   private target?:MotionTarget
   private refinement?:Refinement
   private fast=false
+  private presentedFast=false
   private visitors!:Visitors
   private populated=!matchMedia('(prefers-reduced-motion: reduce)').matches
   quality:Quality='medium'
@@ -314,7 +315,7 @@ export class Scenery {
     this.lastTileCheck=-5
     this.resize()
   }
-  get settling(){return this.resizePending||this.software&&(this.fast||this.preparingUntil>0||!!this.refinement?.active&&this.resolution<1)}
+  get settling(){return this.resizePending||this.software&&(this.presentedFast||this.fast||this.preparingUntil>0||!!this.refinement?.active&&this.resolution<1)}
   get showVisitors(){return this.populated}
   set showVisitors(value:boolean) {
     this.populated=value
@@ -429,11 +430,12 @@ export class Scenery {
     this.detail(t)
     this.grove.tick(cam,this.quality,false,()=>this.changed())
   }
+  private get stagedStart(){return this.software&&this.quality!=='high'}
   /** On a software driver, rendering while each of the neighbouring tiles
    * arrives can block input for multiple seconds. Batch the initial wave,
    * with a short ceiling so a slow connection never blocks the first view. */
   async prime(){
-    if(!this.software)return
+    if(!this.software||this.stagedStart)return
     this.prepare(performance.now()*.001)
     const deadline=performance.now()+500
     while(this.pending&&performance.now()<deadline)await new Promise(requestAnimationFrame)
@@ -454,7 +456,10 @@ export class Scenery {
     const moved=this.lastPose.elements.some((value,i)=>Math.abs(value-camera.matrixWorld.elements[i])>1e-7)||
       Math.abs(camera.projectionMatrix.elements[5]-this.lastProject.elements[5])>1e-6
     if(moved&&this.frames>0)this.lastActive=t
-    const active=this.frames>0&&(moved||t-this.lastActive<.26&&this.lastActive>0)
+    // The same camera, layers and controls as a live gesture. Allow more
+    // pixels for the initial view. Movement immediately takes priority.
+    const opening=this.frames===0&&this.stagedStart
+    const active=opening||this.frames>0&&(moved||t-this.lastActive<.26&&this.lastActive>0)
     if(active){
       const dt=(t-this.lastRender)*1000
       if(this.moving&&dt>5&&dt<500)this.averageTime=.87*this.averageTime+.13*dt
@@ -462,7 +467,8 @@ export class Scenery {
         // draw scale multiplies the resting pixel ratio, including on HiDPI
         const ratio=this.restRatio
         const motionLimit=this.quality==='low'?135000:this.quality==='high'?246000:175000
-        this.drawnQuality=Math.min(.82,Math.sqrt(motionLimit/(innerWidth*innerHeight))/ratio)
+        const limit=opening?536000:motionLimit
+        this.drawnQuality=Math.min(opening?1:.82,Math.sqrt(limit/(innerWidth*innerHeight))/ratio)
       }
       else if(this.watch++%16===0){
         if(this.averageTime>38)this.drawnQuality=Math.max(.61,this.drawnQuality-.12)
@@ -470,6 +476,8 @@ export class Scenery {
       }
     }
     if(this.idleFence)this.checkIdle(t,active)
+    // Let the compositor present the first campus before expensive mirrors.
+    if(!active&&this.frames===1&&this.presentedFast&&!force&&(this.idleFence||t-this.lastIdle<.28))return false
     if(this.refinement?.active){
       if(active||this.dirty||force)this.refinement.cancel()
       else {
@@ -531,7 +539,7 @@ export class Scenery {
     }
     if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
     else this.renderer.render(this.scene,camera)
-    if(this.software&&!active){
+    if(this.software&&(!active||opening)){
       this.checkIdle(t,true)
       const gl=this.renderer.getContext() as WebGL2RenderingContext
       this.idleFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -543,6 +551,7 @@ export class Scenery {
   // Read counters at presentation. A new, unfinished pass may already
   // have reset renderer.info by the time a browser probe reads stats().
   private completeFrame(){
+    this.presentedFast=this.fast
     this.presentedSeason=this.season
     this.presentedWeather=this.weather
     this.lastDraws=this.renderer.info.render.calls
