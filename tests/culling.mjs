@@ -5,21 +5,25 @@ import {writeFile} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL,'requires an isolated VITE_PROFILE=1 build')
 const [tag='runs',spots='home,walk,street@night,qimingDoor,overview',samples='6']=process.argv.slice(2)
-const {browser,page,errors}=await open({width:1280,height:800})
+const sweep=spots==='all'||spots==='portrait'
+const keys=sweep?Object.keys((await import('../src/core/views.ts')).views):spots.split(',')
+const {browser,page,errors}=await open(spots==='portrait'?{width:390,height:844,mobile:true}:{width:1280,height:800})
 page.setDefaultTimeout(100000)
 const result={}
 try{
-  for(const key of spots.split(',')){
-    const [shot,weather='sunny']=key.split('@')
-    const params={quality:'medium',weather,...(shot==='walk'?{mode:'walk'}:{shot})}
-    await page.goto(entry+'?'+new URLSearchParams(params),{waitUntil:'domcontentloaded'})
-    await page.waitForSelector('body[data-ready=campus]')
-    await page.waitForSelector('#loader',{state:'hidden'})
-    await page.waitForFunction(()=>{
-      const m=window.__metrics()
-      return m.frames>0&&!m.loading&&!m.fast&&!m.flight&&!m.drawing
-    })
-    const r=await page.evaluate(samples=>{
+  for(const [i,key] of keys.entries()){
+    if(!sweep||!i){
+      const [shot,weather='sunny']=(sweep?'home':key).split('@')
+      const params={quality:'medium',weather,...(shot==='walk'?{mode:'walk'}:{shot})}
+      await page.goto(entry+'?'+new URLSearchParams(params),{waitUntil:'domcontentloaded'})
+      await page.waitForSelector('body[data-ready=campus]')
+      await page.waitForSelector('#loader',{state:'hidden'})
+      await page.waitForFunction(()=>{
+        const m=window.__metrics()
+        return m.frames>0&&!m.loading&&!m.fast&&!m.flight&&!m.drawing
+      })
+    }
+    const r=await page.evaluate(({samples,cameraName})=>{
       const w=window.profileScene,nav=window.profileNav
       if(!w?.software||!Number.isInteger(samples)||samples<1||samples>40)throw Error('check profile and samples')
       document.body.dataset.ready='probe'
@@ -42,7 +46,10 @@ try{
         for(let i=0;i<ranges.length;i++)distant.ranges[i].runs=(on?ranges:original)[i]
       }
       const t=performance.now()*.001
+      if(cameraName)nav.start(cameraName)
+      // Two named angles can coincide. Force movement on the first call.
       camera.position.x+=.014
+      w.lastActive=t
       frame()
       sync()
       const {width,height}=canvas
@@ -65,6 +72,7 @@ try{
         difference++
         maximum=Math.max(maximum,Math.abs(a[i]-b[i]))
       }
+      if(cameraName)return {width,height,screens,before,after,difference,maximum}
       const ab=[],ba=[]
       const measure=(on,list)=>{
         toggle(on)
@@ -80,12 +88,15 @@ try{
       toggle(true)
       frame()
       return {width,height,screens,before,after,difference,maximum,original:ab,clipped:ba}
-    },Number(samples))
-    console.log(key,JSON.stringify(r))
+    },{samples:Number(samples),cameraName:sweep?key:''})
+    if(!sweep||i%25===0||r.difference)console.log(i+1,key,JSON.stringify(r))
     result[key]=r
-    await writeFile('artifacts/'+tag+'-runs.json',JSON.stringify(result,null,2))
+    if(!sweep||i%25===0||r.difference||i+1===keys.length)
+      await writeFile('artifacts/'+tag+'-runs.json',JSON.stringify(result,null,2))
     assert.equal(r.difference,0,'moving pixels differ at '+key)
     assert.ok(r.after<=r.before)
     assert.deepEqual(errors,[])
   }
+  const sum=k=>Object.values(result).reduce((n,v)=>n+v[k],0)
+  console.log('PASS',keys.length,'moving views',sum('before'),'to',sum('after'),'triangles. RGBA channel differences',sum('difference'))
 }finally{await browser.close()}
