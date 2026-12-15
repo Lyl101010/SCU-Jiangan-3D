@@ -291,10 +291,12 @@ vec3 libraryStone(vec3 rgb,vec3 p,vec3 normalWorld,vec3 wallColor,float wetness,
     vec3 cool=rgb*vec3(.728,1.04,1.43)+vec3(.021,.059,.109)*(.5+.5*facing);
     rgb=mix(rgb,cool,twilight);
   }
-  if(q.x>25.36&&q.y< -19.26&&q.y> -64.12&&abs(normalWorld.y)<.51){
+  bool porch=q.x>33.15&&q.y< -7.79&&q.y> -22.31&&p.y<9.05;
+  if((porch||(q.x>25.36&&q.y< -19.26&&q.y> -64.12))&&abs(normalWorld.y)<.51){
     // The sky remains bright opposite the setting sun. Keep the
     // warm stone piers legible without lifting the dark mullions.
     float stone=smoothstep(.22,.52,wallColor.r);
+    if(porch)stone=max(stone,.86*smoothstep(.12,.29,wallColor.r));
     float reflection=.47+.53*abs(dot(normalWorld.xz,vec2(.719,-.695)));
     rgb+=vec3(.122,.085,.058)*twilight*stone*reflection;
   }

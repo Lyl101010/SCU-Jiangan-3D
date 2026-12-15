@@ -5,7 +5,7 @@ import type {Polygon,Vec} from '../core/types'
 // Shuiming side of the library. Local measurements from SCU 37484.
 // The lane outside the two lamps is terrain, separate from this model.
 type Axes=ReturnType<typeof frame>&{yaw:number}
-const {lamps,slope,porch}=layout
+const {lamps,slope,porch,bed}=layout
 const {inner,outer,edge,cap,rail}=porch
 const half=slope.depth/2
 export const laneLights=({p}:Axes)=>lamps.map(([u,v,h])=>p(u,h,v))
@@ -15,6 +15,7 @@ export function laneBarriers({q}:Axes){
     rect(27.78,43.57,-20.18,-18.96),
     rect(inner,outer,edge,-20.1),
     rect(outer,slope.end,edge-half,edge+half),
+    rect(bed[0],bed[1],bed[2],bed[3]),
     ...lamps.map(([u,v])=>rect(u-.16,u+.16,v-.16,v+.16))
   ]
 }
@@ -26,13 +27,14 @@ export function libraryLane(m:Model,{p,yaw}:Axes,detail:boolean){
   const tube=(a:Vec,b:Vec,r=.056,color=steel)=>m.beam(a,b,r,r,color,'metal')
   const post=(x:number,z:number,a:number,b:number,r=.052)=>tube(p(x,a,z),p(x,b,z),r)
   const middle=(inner+outer)/2
+  const reach=-7.86
   // A short return of the podium ends in a recessed window. A shallow
   // canopy above it continues round the outer corner of the wing.
   slab(inner,outer,0,rail-.084,edge,-19.94,blocks)
   slab(inner-.04,outer+.04,rail-.084,.084,edge-.045,-19.94,light)
   slab(inner,outer,rail,cap-rail-.78,-20.40,-19.58,0x897967)
-  slab(inner,outer,cap-.92,.92,edge,-11.07,0xaa9c8d)
-  slab(inner+.28,outer-.26,cap,.046,edge+.24,-11.29,0x756c60,'roof')
+  slab(inner,outer,cap-.92,.92,edge,reach,0xaa9c8d)
+  slab(inner+.28,outer-.26,cap,.046,edge+.24,reach-.22,0x756c60,'roof')
   slab(inner,inner+.38,rail,cap-rail-.92,edge,-20.4,0xaca08f)
   const a=inner+.4,b=outer-.32,z=-20.49
   const y0=rail+.08,y1=cap-1.02
@@ -55,13 +57,13 @@ export function libraryLane(m:Model,{p,yaw}:Axes,detail:boolean){
       const x=inner+(outer-inner)*j/7
       tube(p(x,cap-.91,edge),p(x,cap,edge),.019,grout)
     }
-    for(let j=0;j<=9;j++){
-      const v=edge+( -11.07-edge)*j/9
+    for(let j=0;j<=12;j++){
+      const v=edge+(reach-edge)*j/12
       tube(p(outer,cap-.91,v),p(outer,cap,v),.019,grout)
     }
     for(const y of [cap-.46,cap-.91]){
       tube(p(inner,y,edge),p(outer,y,edge),.027,grout)
-      tube(p(outer,y,edge),p(outer,y,-11.07),.027,grout)
+      tube(p(outer,y,edge),p(outer,y,reach),.027,grout)
     }
     for(let i=0;i<4;i++){
       const h=.035+i*.836
@@ -84,6 +86,19 @@ export function libraryLane(m:Model,{p,yaw}:Axes,detail:boolean){
   }
   m.quad(p(outer,h(outer),e0),p(outer,h(outer),e1),p(last,h(last),e1),p(last,h(last),e0),light,'stone')
   m.quad(p(last,0,e1),p(last,0,e0),p(last,h(last),e0),p(last,h(last),e1),blocks,'stone')
+  // The green strip along the stone wall is a short bed. Shrub centres
+  // share these dimensions with scripts/landscape.py. Keep its edging
+  // clear of the three routes in checkLibraryGarden.
+  const [lo,hi,side,wall]=bed
+  slab(lo,hi,.015,.216,side,wall,0xa7947c)
+  slab(lo+.075,hi-.075,.231,.021,side+.08,wall-.08,0x594437,'plaster')
+  if(detail){
+    for(let j=1;j<14;j++){
+      const x=lo+j*(hi-lo)/14
+      tube(p(x,.077,side),p(x,.234,side),.018,grout)
+    }
+    slab(lo,hi,.228,.039,side-.009,side+.07,0xb8ad97)
+  }
   // A transverse dark and pale chevron band at the change of pavement.
   slab(last+.11,last+.64,.06,.026,-27.06,e0-.04,0x555651,'metal')
   if(detail)for(let j=0;j<18;j++){

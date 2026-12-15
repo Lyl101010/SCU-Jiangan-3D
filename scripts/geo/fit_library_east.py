@@ -62,10 +62,46 @@ def pose():
     return least_squares(controls,initial,bounds=bounds,loss='soft_l1',f_scale=5.).x
 
 
+def lamp_obstacles(cam):
+    """Approximate the static medium tree cutout at each lamp centre.
+    Used to flag potential obstructions, not as a replacement for renders.
+    """
+    from PIL import Image
+    from math import atan2
+    root=Path(__file__).resolve().parents[2]
+    raw=json.loads((root/'public/data/canopy.json').read_text())
+    lamps=json.loads((root/'data/library-east-garden.json').read_text())['lamps']
+    image=Image.open(root/'public/data/trees.webp').getchannel('A')
+    yaw=atan2(60.63,62.72)
+    aim,right,_,_=basis(cam)
+    direction=aim*np.array([1,0,1])
+    blocked=[]
+    for i,(u,v,y) in enumerate(lamps):
+        ray=np.array([u,y,v])-cam[:3]
+        for x,z,h,k in raw:
+            dx,dz=x+107.5,z-88.225
+            a,b=cos(yaw)*dx-sin(yaw)*dz,sin(yaw)*dx+cos(yaw)*dz
+            if not u<a<cam[0] or abs(b-v)>32:continue
+            foot=np.array([a,0,b])
+            t=((foot-cam[:3])@direction)/(ray@direction)
+            if not 0<t<1:continue
+            d=cam[:3]+ray*t-foot
+            w=h*([.965,.965,.433,1.15,.78,.965][k])
+            s=.5+(d@right)/w
+            r=d[1]/h
+            if 0<s<1 and 0<r<1:
+                px=int((k%4+s)*image.width/4)
+                py=int((k//4+1-r)*image.height/2)
+                alpha=image.getpixel((px,py))/255.
+                if alpha>=.32:blocked.append((i+1,x,z,round(alpha,2)))
+    return blocked
+
+
 if __name__=='__main__':
     cam=pose()
     u,y,v,f,a,b=cam
     print(study['view'],world(u,y,v),world(u+100*cos(a),y+100*tan(b),v+100*sin(a)),round(f,4))
+    print('potential lamp obstructions',lamp_obstacles(cam))
     for p in study['garden']['drain']:
         print('paving',p,on_ground(cam,p).round(2))
     for name,x in study['approximateU'].items():

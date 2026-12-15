@@ -17,7 +17,9 @@ vec3 entryStone(vec3 rgb,vec3 p,float twilight,float night){
     vec3 cool=rgb*vec3(.69,1.03,1.43)+vec3(.018,.055,.105);
     rgb=mix(rgb,cool,twilight);
   }
-  if(q.x>25.36&&q.y< -19.26&&q.y> -64.12&&p.y<28.){
+  if(q.x>33.15&&q.y< -7.79&&q.y> -22.31&&p.y<9.05){
+    rgb+=twilight*vec3(.093,.063,.044);
+  }else if(q.x>25.36&&q.y< -19.26&&q.y> -64.12&&p.y<28.){
     float seams=libraryJoint((p.y-25.69)/.87,.046);
     float a=floor((25.69-p.y)/.87);
     float b=libraryJoint((-q.y-19.33)/1.26+mod(a,2.)*.5,.035);

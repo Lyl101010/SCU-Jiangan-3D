@@ -335,7 +335,7 @@ trees=[
     (60.15, -58.15, 12.84, 1),
     (55.42, -43.53, 11.94, 0),
     (67.81, -48.61, 10.97, 1),
-    (62.27, -32.91, 8.08, 0),
+    (59.75, -35.35, 8.08, 0),
     (66.83, -38.16, 8.64, 0),
 ]
 centre=Point(library_point(51,-43))
@@ -367,6 +367,11 @@ for u0,v0,n,r in [(32.47,-28.86,15,.94),(52.26,-29.27,18,.92),
         if not lawn.contains(pt):continue
         if min(pt.distance(east_garden),pt.distance(paved))<.28+.66*h:continue
         hedges.append([pt.x,pt.y,h,e_rng.randrange(2)])
+# A low bed tight against the wall, only as far as the visible plants.
+lo,hi,side,wall=east_layout['bed']
+for i in range(26):
+    x,z=library_point(lo+.29+(hi-lo-.58)*i/25,(side+wall)*.5+e_rng.uniform(-.045,.045))
+    hedges.append([round(x,2),round(z,2),round(e_rng.uniform(.68,.94),2),e_rng.randrange(2)])
 print('East garden',len(trees),len(hedges)-east_start,round(east_garden.area,2),'m²')
 (OUT/'canopy.json').write_text(encode(canopy))
 cells=defaultdict(lambda:{'plants':[],'lamps':[],'seats':[]})

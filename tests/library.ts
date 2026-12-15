@@ -215,7 +215,7 @@ export function checkLibraryGarden(data:Campus,ground:Ground){
   const size=Math.abs(signedArea(lane[0].plan[0]))
   assert.ok(Math.abs(size-330.48)<.11)
   for(const [x,,z] of libraryLights().filter(v=>v[1]>1))assert.equal(ground.at(x,z),null)
-  for(const [u,v] of [[40,-21.9],[44,-21.94],[51,-22.04],[57.59,-21.77],[32,-20.07]])
+  for(const [u,v] of [[40,-21.9],[44,-21.94],[51,-22.04],[57.59,-21.77],[32,-20.07],[37,-22.68],[47,-22.88]])
     assert.equal(ground.at(...front.q(u,v)),null)
   const entry=tested
   for(const d of [-1.26,0,1.26]){
