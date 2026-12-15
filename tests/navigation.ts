@@ -146,6 +146,16 @@ for(const p of places){
     assert.ok(v.eye[1]>0&&v.eye.every(Number.isFinite)&&v.aim.every(Number.isFinite),p.name)
   }
 }
+// Room for the camera and near foreground above a neighboring roof.
+const adjacent=JSON.parse(readFileSync('public/data/context.json','utf8')) as import('../src/world/neighbor').Adjacent
+for(const group of [views,portraits])for(const [name,{eye:[x,y,z]}] of Object.entries(group)){
+  for(const block of data.buildings){
+    if(block.kind==='tennis')continue // Designed interior gallery views
+    if(y<block.height+.15)assert(!inside([x,z],block.plan),name+' inside '+block.id)
+  }
+  for(const [height,ring] of adjacent.buildings)
+    if(y<height+8)assert(!inside([x,z],[ring]),name+' blocked by neighboring roof')
+}
 for(const key of Object.keys(portraits)){
   assert.equal(frameView(key,1.4),views[key],key)
   assert.deepEqual(frameView(key,.46)?.eye,portraits[key].eye,key)

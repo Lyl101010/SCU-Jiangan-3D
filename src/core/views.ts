@@ -40,12 +40,12 @@ export const views:Record<string,View>={
   researchLink:{eye:[-872.74,1.72,-384.35],aim:[-876.35,5,-396.88],fov:58},
   researchAerial:{eye:[-880.47,74,-303.11],aim:[-865.17,13,-397.15],fov:52},
   hydroLabs:{eye:[-251,46,-411],aim:[-301,5,-487],fov:45},
-  hydroCorner:{eye:[-233,17,-492],aim:[-275,6.5,-478],fov:42},
+  hydroCorner:{eye:[-251.75,19.5,-494],aim:[-274,7,-476],fov:48},
   hydroSide:{eye:[-259,5,-448],aim:[-277,6.7,-472],fov:52},
   westHalls:{eye:[-397,78,-465],aim:[-475,5,-551],fov:46},
   westArches:{eye:[-465,42,-443],aim:[-466,5,-519],fov:37},
   westPortal:{eye:[-441.66,1.71,-533.18],aim:[-446.98,3.1,-531.78],fov:58},
-  westLow:{eye:[-497,3.1,-579],aim:[-520.77,3.1,-552],fov:65},
+  westLow:{eye:[-509.22,2.31,-573.78],aim:[-516.44,3.39,-553],fov:59},
   workshopWarm:{eye:[-297.38,1.72,-375.81],aim:[-304.02,5,-386.48],fov:58},
   workshopYard:{eye:[-303,146,-162],aim:[-325,4,-360],fov:43},
   westWork:{eye:[-872.41,1.715,466.87],aim:[-889.81,4.21,457.12],fov:48},
@@ -169,7 +169,7 @@ export const views:Record<string,View>={
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
   hydroLabs:{eye:[-217,85,-443],aim:[-301,5,-487],fov:58},
-  hydroCorner:{eye:[-222,24,-492],aim:[-273,6.5,-477],fov:59},
+  hydroCorner:{eye:[-237,34,-470],aim:[-273,6.5,-477],fov:67},
   gateDusk:{eye:[552.3,1.49,-339.38],aim:[521.02,9.8,-315.38],fov:68},
   studyLights:{eye:[-43.98,8.3,214.65],aim:[-126.3,18.42,81.37],fov:56},
   bridgeLights:{eye:[-124.39,51,229.44],aim:[-168.71,1,194.42],fov:54},
