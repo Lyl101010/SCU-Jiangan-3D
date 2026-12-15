@@ -217,7 +217,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:.015,
       map:textured?this.texture(key as Fabric):null
     })
-    if(deck||door)m.userData.physicalArea=variant
+    if(deck||door||readingGlass)m.userData.physicalArea=variant
     m.name=key
     if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant

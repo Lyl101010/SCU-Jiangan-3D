@@ -1,4 +1,5 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
+import { libraryGlazing,libraryBays } from './libraryLight'
 import * as T from 'three'
 import type { Materials } from './materials'
 
@@ -13,6 +14,9 @@ varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
 uniform vec3 sunDirection;
+#ifdef READING_ROOM
+  varying vec3 paneNormal;
+#endif
 #ifdef DISTANT_BUILDINGS
   attribute float kind;
   varying float surface;
@@ -34,7 +38,11 @@ void main(){
   #endif
   vec4 world=modelMatrix*p;
   surfacePos=world.xyz;
-  facing=dot(normalize(mat3(modelMatrix)*n),sunDirection);
+  vec3 normalWorld=normalize(mat3(modelMatrix)*n);
+  facing=dot(normalWorld,sunDirection);
+  #ifdef READING_ROOM
+    paneNormal=normalWorld;
+  #endif
   coord=world.xz/vec2(3072.,-2048.)+.5;
   vec4 mvPosition=viewMatrix*world;
   gl_Position=projectionMatrix*mvPosition;
@@ -106,6 +114,13 @@ void main(){
     vec3 light=night*vec3(.81,.467,.15)*warm;
     rgb=rgb*(.18+.15*variation)+light+reflected*(.16+.72*silver)*(.83+.17*variation)*(1.-night*.96);
     rgb*=1.-(.24*edge+.33*frame)*fading;
+    #ifdef READING_ROOM
+      vec3 normalWorld=normalize(paneNormal);
+      vec3 gaze=-view/distanceToEye;
+      vec3 reflectedRay=reflect(gaze,normalWorld);
+      float toward=max(0.,dot(normalize(reflectedRay.xz+vec2(.0001)),normalize(sunDirection.xz)));
+      rgb=libraryWindows(rgb*(1.-night*.32),surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds);
+    #endif
   }
   // LANDMARK_SPILL
   // A light-weight fit of the same filmic response used while at rest.
@@ -134,17 +149,24 @@ export class Motion {
       const name=original.name
       const local=original.userData.physicalArea
       const spill=local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
+      const reading=local==='reading-room'
+      const glass=reading?`
+        uniform sampler2D skyNoise;
+        uniform vec3 sunDirection;
+        varying vec3 paneNormal;
+      `+libraryFrame+libraryGlazing+libraryBays:''
       const shader=spill?spill+fragment.replace('// LANDMARK_SPILL',
-        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':'doorSpill')+'(surfacePos);'):fragment
+        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:{},
+        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
+          ...(reading?{skyNoise:{value:this.m.noise}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })
       this.materials.set(original,item)

@@ -398,8 +398,8 @@ export function longBridge(m: Model, detail: boolean) {
   westApproach(m, detail)
   eastForecourt(m, detail)
 
-  // Stitch posts to the segment ends. At low LOD only the coping and handrail
-  // remain continuous. Never span a walkable connection with a handrail.
+  // Both levels share all rails and post centres. Keep the open crossing
+  // spans aligned with the walking network at every viewing distance.
   function railing(from: number, to: number, offset: number, across = false) {
     const length = to - from, middle = (from + to) / 2
     const bar = (t: number, h: number, w: number, height: number, depth: number,
@@ -422,13 +422,21 @@ export function longBridge(m: Model, detail: boolean) {
         bar(middle, y, length, 0.036, 0.036, railColor)
       }
     } else {
-      bar(middle, 1.24, length, 0.154, 0.128, railColor)
+      bar(middle, 1.275, length, 0.11, 0.116, railColor)
+      const edge=(t:number,y:number)=>across?p(offset,deckY+y,t):p(t,deckY+y,offset)
+      for(const y of [.38,.604,.828,1.052]){
+        m.quad(edge(from,y-.021),edge(to,y-.021),edge(to,y+.021),edge(from,y+.021),railColor,'metal')
+      }
     }
-    const segments = Math.max(1, Math.round(length / (detail ? 2.48 : 26)))
+    const segments = Math.max(1, Math.round(length / 2.48))
     for (let i = 0; i <= segments; i++) {
       const t = from + (0.08 + (length - 0.16) * i / segments)
       if (!detail) {
-        bar(t, 0.71, 0.14, 1.094, 0.162, postColor)
+        // Crossed strips keep the profile from the side and along the rail.
+        const post=(u:number,r:number,h:number)=>across
+          ? p(offset-r,deckY+h,t+u) : p(t+u,deckY+h,offset+r)
+        for(const [u,r] of [[.064,0],[0,.087]])
+          m.quad(post(-u,-r,.168),post(u,r,.168),post(u,r,1.275),post(-u,-r,1.275),postColor,'metal')
         continue
       }
       // Two thin, curved plates cradle the rail. The four round bars remain
@@ -494,7 +502,7 @@ export function longBridge(m: Model, detail: boolean) {
     railing(-inner - 0.13, inner + 0.13, left - 0.12, true)
     railing(-inner - 0.13, inner + 0.13, right + (right ? 0.12 : -0.12), true)
     // The dark upright and cantilever stay on the railing side of the clear path.
-    if (detail && i > 0) {
+    if (i > 0) {
       const pole = left - 0.22
       box(pole, deckY + 2.27, 0, 0.143, 4.54, 0.143, 0x464a4e, 'metal')
       box(pole + 0.13, deckY + 3.02, 0, 0.414, 1.74, 0.26, 0x3b4147, 'metal')
