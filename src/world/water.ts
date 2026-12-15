@@ -3,9 +3,11 @@ import type { Materials } from './materials'
 import type { Area, Quality } from '../core/types'
 import { WaterPlanes,waterHeight,lakeLevel } from '../core/elevation'
 import { mirrorCamera,clipBelow } from './reflections'
+import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
 uniform mat4 mirror;
+uniform vec3 reuseWater;
 uniform float mirrorY;
 varying vec4 screen;
 varying vec3 world;
@@ -14,7 +16,8 @@ void main(){
   world=position;
   // A different-height distant pool shares the same sky direction.
   // This is exact on the primary plane and at infinity on both planes.
-  screen=mirror*vec4(position.x,2.*mirrorY-position.y,position.z,1.);
+  vec2 sampleXZ=position.xz*reuseWater.x+reuseWater.yz;
+  screen=mirror*vec4(sampleXZ.x,2.*mirrorY-position.y,sampleXZ.y,1.);
   vec4 mvPosition=modelViewMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
@@ -34,7 +37,9 @@ vec3 lakeBase(float openWater,float wave,float gloss,float shade){
   return mix(water,sky,gloss*(.43+.57*openWater))*(1.-night*.93)*(.32+.68*shade);
 }`
 const simpleWater=`
-uniform sampler2D noiseMap,shadowMap2D;
+uniform sampler2D noiseMap,shadowMap2D,reflection;
+uniform float reflectAmt,mirrorY;
+varying vec4 screen;
 uniform float night,clock,clouds,rain,twilight;
 uniform vec3 sun;
 varying vec3 world;
@@ -42,11 +47,31 @@ varying vec3 world;
 ${waterColour}
 void main(){
   vec2 pos=world.xz;
-  float horizon=1.-clamp(normalize(cameraPosition-world).y,0.,1.);
+  vec3 eye=cameraPosition-world;
+  float horizon=1.-clamp(normalize(eye).y,0.,1.);
   float gloss=.099+.139*horizon*horizon*horizon;
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,basin.g);
+  float openWater=openness(basin.r);
+  vec3 rgb=lakeBase(openWater,waves.r,gloss,basin.g);
+  // A rotation changes which part of the last reflection lies under
+  // the current view. Fade at the old frustum rather than stretching
+  // its boundary across newly visible parts of the lake.
+  if(reflectAmt>0.&&screen.w>.01&&abs(world.y-mirrorY)<.01){
+    vec2 uv=screen.xy*(.5/screen.w)+.5;
+    vec2 edge=min(uv,1.-uv);
+    float visible=smoothstep(.0,.066,min(edge.x,edge.y));
+    vec2 slope=texture2D(noiseMap,pos*vec2(.009,.016)+clock*vec2(.003,-.004)).rg-.5;
+    slope+=.58*(texture2D(noiseMap,pos*vec2(.021,.043)+clock*vec2(-.008,.006)).gb-.5);
+    slope*=(.39+.61*openWater)*(1.-.42*night);
+    vec2 ripple=slope*vec2(.007,.015)*(1.+rain*1.36);
+    vec3 land=min(texture2D(reflection,clamp(uv+ripple,.001,.999)).rgb,vec3(1.28));
+    float fresnel=.113+.63*pow(horizon,3.54);
+    float sky=smoothstep(.22,.81,land.b+land.r*.3);
+    float fill=mix(.32,.115,openWater*(1.-night));
+    float amt=mix(min(.935,fresnel+fill),fresnel*.43,sky);
+    rgb=mix(rgb,land,reflectAmt*visible*amt*(.41+.59*basin.g));
+  }
   if(twilight>.5){
     vec3 gaze=normalize(world-cameraPosition);
     float hot=pow(clamp(dot(gaze.xz,normalize(sun.xz)),0.,1.),9.);
@@ -146,6 +171,7 @@ export class Lake {
   private mirrorY={value:lakeLevel}
   private cam=new T.PerspectiveCamera()
   private transform=new T.Matrix4()
+  private readonly snapshot=new LakeSnapshot()
   private reflectAmt={value:0}
   private needs=true
   private last=-5
@@ -166,7 +192,7 @@ export class Lake {
     })
     const shader=new T.ShaderMaterial({uniforms:{
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
-      ...m.env,mirrorY:this.mirrorY,mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
+      ...m.env,mirrorY:this.mirrorY,reuseWater:{value:this.snapshot.sample},mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
       shadowMap2D:{value:m.groundMap},reflectAmt:this.reflectAmt
     },vertexShader:vertex,fragmentShader:fragment,fog:true,side:T.FrontSide})
     this.standard=shader
@@ -175,6 +201,12 @@ export class Lake {
     this.mesh.name='明远湖和校园水体'
   }
   changed(){this.needs=true}
+  discard(){
+    this.snapshot.invalidate()
+    this.reflectAmt.value=0
+    this.needs=true
+    this.last=-5
+  }
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
   update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false) {
@@ -182,8 +214,13 @@ export class Lake {
     const h=camera.position.y
     if(quality==='low'||h>560||h<=lakeLevel||
         !this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)){
-      this.reflectAmt.value=0
+      this.discard()
+      return
+    }
+    if(fast){
+      this.reflectAmt.value=this.snapshot.reuse(camera.position,t)
       this.needs=true
+      this.last=-5
       return
     }
     if(moved)this.needs=true
@@ -192,7 +229,7 @@ export class Lake {
     this.rt.setSize(size,Math.max(200,Math.min(820,Math.round(size/camera.aspect))))
     const wl=this.planes.nearest(camera.position.x,camera.position.z)
     if(h<=wl){
-      this.reflectAmt.value=0
+      this.discard()
       return
     }
     this.mirrorY.value=wl
@@ -211,6 +248,7 @@ export class Lake {
       this.mesh.visible=true
     }
     this.reflectAmt.value=1-T.MathUtils.smoothstep(h,230,560)
+    this.snapshot.capture(camera.position,wl,t,this.reflectAmt.value)
     this.last=t;this.needs=false
   }
 }

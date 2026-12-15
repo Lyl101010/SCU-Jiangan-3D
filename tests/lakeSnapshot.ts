@@ -1,0 +1,83 @@
+import {strict as assert} from 'node:assert'
+import * as T from 'three'
+import {LakeSnapshot} from '../src/world/lakeSnapshot'
+import {lakeLevel,poolLevel} from '../src/core/elevation'
+import {Lake} from '../src/world/water'
+import type {Campus} from '../src/core/types'
+import type {Materials} from '../src/world/materials'
+
+// Find the intersection independently of the optimized scale and offset.
+function intersection(eye:T.Vector3,height:number,point:T.Vector3){
+  const mirrored=eye.clone()
+  mirrored.y=2*height-eye.y
+  return new T.Ray(mirrored,point.clone().sub(mirrored).normalize())
+    .intersectPlane(new T.Plane(new T.Vector3(0,1,0),-height),new T.Vector3())!
+}
+
+export function checkLakeSnapshot(data:Campus){
+  const cache=new LakeSnapshot()
+  let checked=0,worst=0
+  const m=new T.Vector3(-273.33,1.96,161.273)
+  assert.equal(cache.reuse(m,0),0)
+  for(const plane of [lakeLevel,poolLevel])for(const h of [1.79,12.45,24.17,132]){
+    const original=m.clone().setY(h)
+    cache.capture(original,plane,1,.92)
+    assert.equal(cache.reuse(original,2),.92)
+    assert.deepEqual(cache.sample.toArray(),[1,0,0])
+    for(const dx of [-.8,0,.65])for(const dy of [-.19,0,.16])for(const dz of [-.4,0,.78]){
+      const shifted=original.clone().add(new T.Vector3(dx,dy,dz))
+      assert.ok(cache.reuse(shifted,3)>.65)
+      for(const [x,z] of [[-138,86],[-197,47],[-78,-411],[315,640]]){
+        const point=new T.Vector3(x,plane+11,z)
+        const a=intersection(original,plane,point)
+        const b=intersection(shifted,plane,point)
+        const {x:scale,y:s,z:t}=cache.sample
+        worst=Math.max(worst,Math.hypot(a.x-b.x*scale-s,a.z-b.z*scale-t))
+        checked++
+      }
+    }
+    assert.ok(cache.reuse(original,14)<.9)
+    assert.equal(cache.reuse(original,19),0)
+  }
+  assert.ok(worst<1e-8)
+  // A teleport across the lake invalidates the old frame permanently.
+  cache.capture(m,lakeLevel,21,1)
+  assert.equal(cache.reuse(new T.Vector3(-103,1.7,208),22),0)
+  assert.equal(cache.reuse(m,23),0)
+  cache.capture(m,lakeLevel,24,1)
+  assert.equal(cache.reuse(m.clone().setY(lakeLevel),25),0)
+
+  const lake=new Lake(data.areas,{env:{}} as unknown as Materials,false)
+  const camera=new T.PerspectiveCamera(46,1.5,.1,4000)
+  camera.position.copy(m)
+  camera.lookAt(-169,12,85)
+  const scene=new T.Scene()
+  scene.add(lake.mesh)
+  let passes=0
+  const driver={
+    getRenderTarget:()=>null,setRenderTarget:()=>{},shadowMap:{needsUpdate:true},
+    render(){assert.equal(lake.mesh.visible,false);passes++}
+  } as unknown as T.WebGLRenderer
+  function render(time:number,fast:boolean,low=false){
+    camera.updateMatrixWorld()
+    const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4()
+      .multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    lake.update(driver,scene,camera,time,low?'low':'medium',true,f,fast)
+    return (lake.mesh.material as T.ShaderMaterial).uniforms.reflectAmt.value as number
+  }
+  assert.equal(render(1,true),0)
+  assert.equal(render(2,false),1)
+  camera.rotateY(.02)
+  assert.equal(render(2.02,true),1)
+  camera.position.x+=.47
+  assert.equal(render(2.05,true),1)
+  assert.equal(passes,1)
+  lake.discard()
+  assert.equal(render(2.07,true),0)
+  assert.equal(render(2.09,false),1)
+  assert.equal(render(2.12,true,true),0)
+  assert.equal(render(2.14,true),0)
+  assert.equal(passes,2)
+  assert.ok(driver.shadowMap.needsUpdate&&lake.mesh.visible)
+  console.log('Reflection reprojection',checked,'intersections, max error',worst.toExponential(2),'m,',passes,'mirror passes')
+}

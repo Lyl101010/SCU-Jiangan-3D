@@ -17,6 +17,7 @@ import {checkMingyuan,checkYiming} from './mingyuan'
 import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
+import {checkLakeSnapshot} from './lakeSnapshot'
 import {checkBridge} from './bridge'
 import {checkGarden} from './garden'
 import {checkWestEntries} from './westEntry'
@@ -45,6 +46,7 @@ import { frame } from '../src/model/api'
 const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 checkDistance(data)
 checkBridge(data)
+checkLakeSnapshot(data)
 checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const ground=new Ground(data,[trees])

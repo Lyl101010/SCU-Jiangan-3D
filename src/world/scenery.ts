@@ -293,6 +293,7 @@ export class Scenery {
     this.dirty=true
   }
   setQuality(level:Quality) {
+    if(this.quality!==level)this.water?.discard()
     this.quality=level
     this.mat?.sampling(this.software&&level!=='high'?1:4)
     this.detailRadius=level==='low'?105:level==='medium'?211:344
@@ -307,7 +308,12 @@ export class Scenery {
     this.visitors.root.visible=value
     this.changed()
   }
-  setWeather(weather:Weather){ this.weather=weather;this.atmosphere?.set(weather);this.changed() }
+  setWeather(weather:Weather){
+    if(this.weather!==weather)this.water?.discard()
+    this.weather=weather
+    this.atmosphere?.set(weather)
+    this.changed()
+  }
   changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed();this.mat?.wet.changed()}
   private detail(t:number){
     if(t-this.lastTileCheck<.15)return
@@ -487,7 +493,7 @@ export class Scenery {
     this.renderer.info.reset()
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
-    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum,this.fast)
+    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast)
     if(refine){
       const w=Math.floor((this.canvas.clientWidth||innerWidth)*ratio)
       this.refinement??=new Refinement(this.renderer)
