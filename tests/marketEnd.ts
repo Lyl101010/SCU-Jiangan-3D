@@ -5,6 +5,7 @@ import {views} from '../src/core/views'
 import type {Campus,Vec} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
+import {parking,portal,postFaces,studioAxis} from '../src/model/marketStudio'
 import {market,marketBarriers,marketHeight,treeWells} from '../src/model/market'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -89,6 +90,55 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       assert.ok(!hit,'arcade '+offset)
       for(let i=0;i<80;i++)assert.ok(ground.at(...side.q(.28+i*(end-.28)/80,offset))!==null)
     }
+    // Compare the shopfront with the independent wide-angle panorama.
+    const edge=shops.find(b=>b.id==='w599589114')!.plan[0]
+    const tx=edge[21][0]-edge[20][0],tz=edge[21][1]-edge[20][1]
+    const angle=Math.atan2(-tz,tx)
+    const axis=studioAxis({...frame(edge[20],angle),w:Math.hypot(tx,tz),yaw:angle})
+    const photo=views.marketStudioPhoto
+    const camera=new T.PerspectiveCamera(photo.fov,1288/864,.05,200)
+    camera.position.fromArray(photo.eye);camera.lookAt(...photo.aim);camera.updateMatrixWorld()
+    const errors:number[]=[]
+    const mark=(v:Vec,x:number,y:number)=>{
+      const point=new T.Vector3(...v).project(camera)
+      errors.push(Math.hypot(644*(point.x+1)-x,432*(1-point.y)-y))
+    }
+    for(const [i,[a,v]] of postFaces.entries()){
+      mark(axis.p(a,.12,v),i?1114:177,i?579:603)
+      mark(axis.p(a,7.82,v),i?1012:265,i?252:242)
+      const x=portal.x+(i?1:-1)*portal.half
+      mark(axis.p(x,.12,portal.face),i?761:578,i?588:590)
+      mark(axis.p(x+(i?.25:-.25),portal.roof,portal.lip),i?753:573,i?121:118)
+    }
+    mark([-758.70,4.63,442.52],809,331)
+    const worst=Math.max(...errors)
+    assert.ok(worst<15,'studio photo '+errors.join(','))
+    for(const dx of [.268,.66,1.046]){
+      const x=portal.x+dx
+      const {hit}=cast(axis.p(x,1.53,4.66),axis.p(x,1.53,-3.8))
+      assert.ok(hit&&hit.distance>6.33&&hit.distance<7.12,'visible flight '+hit?.distance)
+    }
+    for(const [u,v,turn] of parking){
+      const at=frame(axis.q(u,v),axis.yaw+turn)
+      assert.equal(ground.at(...at.q(0,0)),null)
+      for(const z of [-.52,.536]){
+        const [x,y]=at.q(0,z),h=marketHeight(x,y)
+        assert.ok(h>.10&&h<.11)
+        ray.set(new T.Vector3(x,h+.11,y),new T.Vector3(0,-1,0))
+        ray.far=.14
+        const hits=ray.intersectObject(group,true)
+        assert.ok(hits.some(o=>o.object.name==='marketPaving'&&Math.abs(o.point.y-h)<.001))
+        assert.ok(hits.some(o=>o.object.name==='metal-instances'&&Math.abs(o.point.y-h)<.005),'scooter tyre '+JSON.stringify(hits.map(o=>[o.object.name,o.point.y])))
+      }
+    }
+    for(const x of [-.91,-.42,.26,.98]){
+      const a=axis.q(x,8.67),b=axis.q(x,.51)
+      for(const [start,end] of [[a,b],[b,a]]){
+        const p=ground.move(start,end[0]-start[0],end[1]-start[1])
+        assert.ok(Math.hypot(p[0]-end[0],p[1]-end[1])<.01,'studio lane '+x)
+      }
+    }
+    console.log('Studio',errors.length,'marks, max',worst.toFixed(2),'px, four tyres, entrance and stair')
     const path=group.children.find(o=>o.name==='marketPaving')!
     assert.ok(path instanceof T.Mesh)
     const pos=path.geometry.attributes.position,uv=path.geometry.attributes.uv

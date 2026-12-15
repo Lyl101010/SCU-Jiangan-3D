@@ -1,5 +1,6 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import { parking,portal,postFaces,scooter,studio,studioAxis,studioBody } from './marketStudio'
 
 // u follows the eastern leg of the pedestrian street towards Youth Plaza.
 // v crosses it, positive on the south side. The road junction is u = v = 0.
@@ -45,8 +46,8 @@ function tools(m:Model,f:Basis){
 }
 
 // Positions are shared by both detail levels and the walking collision index.
-type ObjectKind='column'|'newel'|'stair'|'lamp'|'studio'
-type Obstacle={f:Basis;x:number;v:number;w:number;d:number;kind:ObjectKind}
+type ObjectKind='column'|'newel'|'stair'|'lamp'|'studio'|'scooter'
+type Obstacle={f:Basis;x:number;v:number;w:number;d:number;kind:ObjectKind;colour?:number}
 const linkX=20.92
 const run=7.52,stairW=1.70
 const landings=[-6.45,4.16]
@@ -57,12 +58,24 @@ function obstacles(edges:Edge[]):Obstacle[] {
   }
   for(const e of edges){
     if(!e.arcade)continue
+    if(e.section===3&&e.index>=19&&e.index<=22){
+      // Bay 22 continues around the western bend, beyond the photograph.
+      if(e.index===22)for(let j=1;j<e.n;j++)add(e,j*e.w/e.n+.38,e.outer-.24,.49,.49,'column')
+      if(e.index===20){
+        // Four posts instead of six across the double-width entrance.
+        const f=studioAxis(e)
+        for(const s of [-1,1])add(f,portal.x+s*portal.half,portal.face-1.153,.462,2.306,'studio')
+        for(const [x,z] of postFaces)add(f,x,z-.245,.49,.49,'column')
+        for(const [x,z,angle,colour] of parking){
+          const yaw=f.yaw+angle
+          list.push({f:{...frame(f.q(x,z),yaw),yaw},x:0,v:0,w:.728,d:1.712,kind:'scooter',colour})
+        }
+      }
+      continue
+    }
     const bay=e.w/e.n
     for(let j=0;j<e.n;j++)add(e,j*bay+.38,e.outer-.24,.49,.49,'column')
     if(e.last)add(e,e.w-.38,e.outer-.24,.49,.49,'column')
-    if(e.section===3&&e.index===20)for(const s of [-1,1]){
-      add(e,e.w/2+s*1.52,.82,.325,2.37,'studio')
-    }
   }
   if(edges.some(e=>e.section===2)){
     for(const [u,v] of [[-3.09,-8.76],[3.12,-8.85],[8.92,-8.94],[14.91,-9.04],[18.14,-6.95]]){
@@ -74,7 +87,7 @@ function obstacles(edges:Edge[]):Obstacle[] {
     }
   }
   if(edges.length){
-    for(const [u,v] of [[-93,-20.7],[-57,-8.5],[-22,5.9],[-11,-6.71],[11,6.95],
+    for(const [u,v] of [[-93,-20.7],[-57,-8.5],[-26.442,4.538],[-11,-6.71],[11,6.95],
       [40,-4.84],[68,3.69],[98,-5.35]])add(street,u,v,.27,.27,'lamp')
   }
   return list
@@ -457,22 +470,6 @@ function orangeReturn(m:Model,e:Edge,detail:boolean) {
   for(let i=0;i<8;i++)box(11.37+i*.881,13.365,1.02,.105,.163,3.26,steel)
 }
 
-function studio(m:Model,e:Edge,detail:boolean){
-  const {box}=tools(m,e)
-  const x=e.w/2
-  for(const s of [-1,1]){
-    for(let j=0;j<4;j++)box(x+s*1.53,7.85+j*.58,2.18,.339,.28,.72,smoke)
-  }
-  box(x,10.37,.04,3.85,.304,5.22,0x77776f,'roof')
-  box(x,8.60,.05,2.77,1.43,.255,0x35444b,'glass')
-  if(detail){
-    for(let i=0;i<5;i++)box(x-1.09+i*.53,8.56,.211,.088,1.62,.13,steel)
-    box(x,7.44,2.03,3.36,.344,.35,white,'plaster')
-    box(x,3.41,1.974,2.79,.94,.213,white,'plaster')
-    m.sign('创意工坊',e.p(x,3.39,2.104),2.07,.527,e.yaw,0x504637)
-  }
-}
-
 function rooftop(m:Model,detail:boolean,section:Section){
   const spots:Record<Section,Vec[]>={
     1:[[83,8.15,12],[106,8.15,22]],
@@ -500,10 +497,11 @@ export function market(m:Model,blocks:Building[],detail:boolean){
     if(!section)continue
     const faces=frontage(b)
     edges.push(...faces)
-    m.prism(b.plan,0,b.height,section===1?0xe0d3bd:tile,'plaster')
+    m.prism(section===3?studioBody(b.plan,faces[20]):b.plan,0,b.height,section===1?0xe0d3bd:tile,'plaster')
     m.prism(b.plan,b.height-.014,.13,0xb0aea8,'roof')
     arcadeSlab(m,faces,detail)
     for(const e of faces){
+      if(section===3&&e.index===20)continue
       if(e.arcade)shops(m,e,detail)
       else backWall(m,e,detail)
     }
@@ -516,13 +514,14 @@ export function market(m:Model,blocks:Building[],detail:boolean){
   pavement(m,detail)
   if(edges.some(e=>e.section===2))link(m,detail)
   for(const a of obstacles(edges)){
-    if(a.kind==='lamp')light(m,a,detail)
+    if(a.kind==='scooter')scooter(m,a.f,marketSurface,a.colour!,detail)
+    else if(a.kind==='lamp')light(m,a,detail)
     else if(a.kind==='stair')steps(m,detail,a.v)
     else{
       const {box}=tools(m,a.f)
-      const h=a.kind==='newel'?3.99:a.kind==='studio'?10.20:8.14
+      const h=a.kind==='newel'?3.99:a.kind==='studio'?8.018:8.14
       box(a.x,h/2,a.v,a.w,h,a.d,white,'plaster')
-      if(detail)box(a.x,.264,a.v,a.w+.044,.317,a.d+.046,smoke,'stone')
+      if(detail&&a.kind!=='studio')box(a.x,.264,a.v,a.w+.044,.317,a.d+.046,smoke,'stone')
     }
   }
 }
