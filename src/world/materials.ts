@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { WetPaving } from './reflections'
+import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
 import { daylight,deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
 import { resource } from '../core/resources'
@@ -202,8 +203,10 @@ export class Materials {
     const readingRoom=owner==='w599647565'
     const door=readingRoom&&['stone','plaster','paving','metal'].includes(key)
     const atrium=readingRoom&&key==='lit'
+    const readingGlass=readingRoom&&['lit','darkGlass','glass'].includes(key)
+    const granite=door&&key!=='metal'
     const market=key==='marketPaving'
-    const variant=deck?'deck':door?'entrance':atrium?'reading-room':market?'market':''
+    const variant=deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -221,8 +224,9 @@ export class Materials {
     if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
     if(deck||door)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
-      shader.fragmentShader=(deck?deckIllumination:libraryFrame+entranceLight)+shader.fragmentShader
+      shader.fragmentShader=(deck?deckIllumination:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain);':''}
         if(night>.001){
           vec3 spill=${deck?'bridgeLights':'doorSpill'}(vCampusPos);
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);
@@ -233,7 +237,7 @@ export class Materials {
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
-      shader.fragmentShader=(atrium?libraryFrame:'')+'uniform sampler2D skyNoise;\n'+shader.fragmentShader
+      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(readingGlass?libraryFrame+libraryGlazing+libraryBays:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -292,6 +296,7 @@ export class Materials {
         lamps=lamps*.51+.66*band*mullion;
         `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
+        ${readingGlass?'outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds);':''}
         #include <opaque_fragment>`)
     }
     this.items.set(cache,m)
