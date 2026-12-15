@@ -18,6 +18,7 @@ import {checkLibrary,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
 import {checkBridge} from './bridge'
+import {checkGarden} from './garden'
 import {checkWestEntries} from './westEntry'
 import { batchId } from '../src/model/registry'
 import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } from '../src/model/westCourts'
@@ -282,7 +283,7 @@ for(const u of [-316,-184,-91,-55,-11]){
   sample(l(u,13.65),false,'rail')
 }
 for(let v=-8.5;v>=-19;v-=.1)sample(l(-288.9,v),true,'north lakeside exit')
-for(const v of [-59,-45,-31,-16,.30,16,31])sample(l(10.94,v),false,'raised flower bed')
+checkGarden(ground)
 sample([-261,84],false,'lake')
 sample([-178.43,323.11],true,'A to B corridor')
 sample([112.02,331.64],true,'office corridor')

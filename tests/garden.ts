@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import * as T from 'three'
+import profile from '../data/forecourt.json'
+import {views} from '../src/core/views'
+import type {Point,Vec} from '../src/core/types'
+import {plots,gardenLamps,gardenStructure} from '../src/model/bridgeBeds'
+import {bridgeFrame,bridgeLamps} from '../src/model/axial'
+import {Batch,release} from '../src/model/batch'
+import type {Materials} from '../src/world/materials'
+import type {Ground} from '../src/navigation/ground'
+
+const study=JSON.parse(readFileSync('data/bridge-garden.json','utf8'))
+const {p,q}=bridgeFrame
+const line=(i:number,t:number,offset=0):Point=>{
+  const sign=i<4?-1:1
+  return q(profile.u+t+offset/Math.SQRT2,profile.stations[i]+sign*(t-offset/Math.SQRT2))
+}
+
+export function checkGarden(ground:Ground){
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+  assert.equal(plots.length,14)
+  let samples=0
+  for(const plot of plots){
+    const t=plot.leg/3
+    assert.equal(ground.at(...q(plot.a+t*plot.dx,plot.b+t*plot.dz)),null,'solid planter')
+  }
+  for(const [i,v] of profile.stations.entries()){
+    assert.equal(ground.at(...line(i,0,.51)),null,'lower edge clearance '+v)
+    assert.equal(ground.at(...line(i,0,-.51)),null,'upper edge clearance '+v)
+    for(const offset of [-.43,0,.43])for(const direction of [-1,1]){
+      let at=line(i,-4*direction,offset)
+      for(let j=0;j<=120;j++){
+        const next=line(i,(-4+j/15)*direction,offset)
+        assert.notEqual(ground.at(...next),null,'diagonal path '+i+' offset '+offset)
+        at=ground.move(at,next[0]-at[0],next[1]-at[1])
+        assert.ok(Math.hypot(at[0]-next[0],at[1]-next[1])<.001,'no sliding')
+        samples++
+      }
+    }
+  }
+  for(const detail of [false,true]){
+    const b=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+    const edges:Vec[][]=[],hedges:Vec[][]=[],lights:Vec[]=[],heads:Vec[]=[]
+    // Record actual calls from the model, not a second reconstruction.
+    const solid=b.prism.bind(b),column=b.cylinder.bind(b)
+    b.prism=(plan,lo,h,c,s)=>{
+      const points:Vec[]=plan[0].map(([x,z])=>[x,lo+h,z])
+      if(c===0xb9a088)edges.push(points)
+      if(c===0x637821)hedges.push(points)
+      solid(plan,lo,h,c,s)
+    }
+    b.cylinder=(pt,r,h,c,s,end,n)=>{
+      if(s==='lit')lights.push(pt)
+      if(c===0xf3e0cb)heads.push([pt[0],pt[1]+h/2,pt[2]])
+      column(pt,r,h,c,s,end,n)
+    }
+    gardenStructure(b,bridgeFrame,Math.atan(.25),detail)
+    assert.equal(edges.length,14)
+    assert.equal(hedges.length,7)
+    assert.equal(heads.length,7)
+    assert.equal(lights.length,7)
+    for(const [i,v] of lights.entries()){
+      const lamp=bridgeLamps()[i]
+      assert.ok(new T.Vector3(...v).distanceTo(new T.Vector3(...lamp))<.001)
+      assert.equal(ground.at(...q(...gardenLamps[i])),null)
+    }
+    const root=b.build('garden')
+    root.updateMatrixWorld()
+    let rays=0
+    for(let i=0;i<7;i++)for(const y of [.14,.459,.547,.75,1.67]){
+      for(const shift of [-.46,0,.46]){
+        const at=(t:number)=>{const [x,z]=line(i,t,shift);return new T.Vector3(x,y,z)}
+        const from=at(-4),delta=at(4).sub(from),len=delta.length()
+        const ray=new T.Raycaster(from,delta.normalize(),0,len)
+        assert.equal(ray.intersectObject(root,true).length,0,'aisle at '+i)
+        rays++
+      }
+    }
+    const errors:number[]=[]
+    for(const [photo,site,marked] of study.visits){
+      const i=4+site
+      const v=views[photo==='1700'?'bridgePhoto':'sun']
+      const [,,,w,h]=study.cameras[photo]
+      const cam=new T.PerspectiveCamera(v.fov,w/h,.1,2000)
+      cam.position.fromArray(v.eye)
+      cam.lookAt(...v.aim)
+      cam.updateMatrixWorld()
+      const points=[...edges[i*2],...edges[i*2+1],...hedges[i],p(gardenLamps[i][0],.63,gardenLamps[i][1]),heads[i]]
+      const keys=[...'abcdefABC','base','head']
+      for(const [name,px] of Object.entries(marked) as [string,Point][]){
+        const point=new T.Vector3(...points[keys.indexOf(name)]).project(cam)
+        errors.push(Math.hypot((1+point.x)*w/2-px[0],(1-point.y)*h/2-px[1]))
+      }
+    }
+    const mean=errors.reduce((a,b)=>a+b,0)/errors.length
+    const peak=Math.max(...errors)
+    console.log('Forecourt',detail?'near':'far',samples,'walk',rays,'rays',errors.length,'marks',mean.toFixed(2),peak.toFixed(2))
+    assert.ok(errors.length===23&&mean<5&&peak<9)
+    release(root)
+  }
+  mat.dispose()
+}

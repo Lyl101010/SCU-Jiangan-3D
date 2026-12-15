@@ -1,3 +1,4 @@
+import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBeds'
 import { lakeLevel } from '../core/elevation'
 import type { Point, Polygon, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
@@ -38,14 +39,12 @@ const links = [-376, -288.35, -201.9, -148.65, -118.45, -78.05, -39.2]
 const halfLink = 3
 // The short northbound footpath meets the bridge on the dry causeway.
 const lakeGate = [-290.8, -287]
-const flowerBeds = [-59, -45, -31, -16, .30, 16, 31]
-const treeBeds = [-57, -45, -34, -22, -11, 11, 22, 34]
 const shoreRuns = [[-34.95, -13.78], [13.78, 27.14]]
-const bedU = 10.94, bedWidth = 6.3, treeU = 17.65, shoreU = -0.14
+const shoreU = -0.14
 const rampWidth = 14.13, rampLength = 2.4, rampY = 0.096
 const lampPosition = (i:number) => -0.24 - 13.4 * i
 export function bridgeLamps(): Vec[] {
-  const lights=flowerBeds.map(v=>bridgeFrame.p(bedU,3.375,v))
+  const lights=gardenLamps.map(([x,z])=>bridgeFrame.p(x,lampLevel,z))
   for(const side of [-1,1])for(let i=0;i<29;i++){
     lights.push(bridgeFrame.p(lampPosition(i),deckY+4.55,side*(outer-.42-.82)))
   }
@@ -65,8 +64,7 @@ export function bridgeHeight(x: number, z: number): number | undefined {
 export function bridgeBlocked(x: number, z: number): boolean {
   const [u, v] = bridgeFrame.local([x, z])
   const a = Math.abs(v)
-  if (Math.abs(u - bedU) <= bedWidth / 2 + 0.31 &&
-      flowerBeds.some(c => Math.abs(v - c) <= bedWidth / 2 + 0.31)) return true
+  if (gardenBlocked(u,v)) return true
   if (Math.abs(u - shoreU) < 0.53 &&
       shoreRuns.some(([lo, hi]) => v >= lo - 0.32 && v <= hi + 0.32)) return true
   if (u < start || u > 0.3 || a > outer + 0.25) return false
@@ -335,46 +333,10 @@ function westApproach(m: Model, detail: boolean) {
 }
 
 /** Forecourt beside the library. Tree pits are flush with the paving. The
- * separate row of high square beds has matching footprints in bridgeBlocked. */
+ * triangular planters share their geometry with bridgeBlocked. */
 function eastForecourt(m: Model, detail: boolean) {
   const box = builder(m, bridgeFrame, bridgeYaw)
-  const { p, q } = bridgeFrame
-  // Stone strip under the beds, including the return towards Qiming A.
-  box(10.92, 0.056, -13.18, 8.73, 0.087, 100.66, 0x94867a, 'paving')
-  for (const v of flowerBeds) {
-    const u = bedU
-    box(u, 0.26, v, bedWidth, 0.435, bedWidth, 0x907663)
-    box(u, 0.49, v, bedWidth - 0.32, 0.098, bedWidth - 0.32, 0x73513d, 'plaster')
-    // Opposing triangular beds separated by a narrow diagonal stone joint.
-    const a = 2.84
-    for (const side of [-1, 1]) {
-      const corner = a * side
-      m.prism([[q(u - corner, v + corner), q(u + corner - side * 0.17, v + corner),
-        q(u - corner, v - corner + side * 0.17)]], 0.52, side > 0 ? 0.265 : 0.208,
-        side > 0 ? 0x6d802e : 0x766240, 'plaster')
-      if (!detail) continue
-      box(u + side * 3.039, 0.49, v, 0.222, 0.148, bedWidth, 0xb29980)
-      box(u, 0.49, v + side * 3.039, 5.86, 0.148, 0.222, 0xb29980)
-    }
-    if (detail) {
-      m.beam(p(u-a,0.666,v-a),p(u+a,0.666,v+a),0.156,0.274,0xa18a72,'stone')
-      // The slender lamps stand above low, clipped planting.
-      m.cylinder(p(u,0.817,v),0.292,0.394,0x7a7065,'metal',0.211,8)
-      m.cylinder(p(u,1.952,v),0.138,2.31,0x626466,'metal',0.101,8)
-      m.cylinder(p(u,3.171,v),0.132,0.251,0x45474a,'metal',0.298,8)
-      m.cylinder(p(u,3.375,v),0.26,0.211,0xffe7b2,'lit',0.283,8)
-      m.cylinder(p(u,3.521,v),0.337,0.159,0x55595a,'metal',0.054,8)
-    } else {
-      box(u,1.938,v,0.222,2.526,0.222,0x666760,'metal')
-      box(u,3.34,v,0.522,0.311,0.522,0xf9d8a8,'lit')
-    }
-  }
-  for (const v of treeBeds) {
-    // The trunks themselves are part of the shared tree layer.
-    if (!detail) continue
-    m.cylinder(p(treeU,0.088,v),1.068,0.081,0xc8b397,'stone',1.063,16)
-    m.cylinder(p(treeU,0.128,v),0.927,0.035,0x6d6145,'plaster',0.924,16)
-  }
+  gardenStructure(m,bridgeFrame,bridgeYaw,detail)
   // The masonry railing follows the short straight stretch of the east bank.
   for (const [lo, hi] of shoreRuns) {
     const length = hi - lo, n = Math.round(length / (detail ? 2.97 : 6.03))

@@ -1,6 +1,7 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import { inside } from '../core/geometry'
-import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
+import { gardenLevel } from '../model/bridgeBeds'
+import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
 import { arenaApron,arenaBarriers } from '../model/arenaPlan'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
@@ -201,6 +202,7 @@ export class Ground {
     // Follow the crown and shallow upper shoulder. Stop above the steep
     // drop to the lake. Keep the higher crossing surfaces independent.
     if(!over&&base===0&&bank<0)return bank<-.24?null:bank
+    if(x> -136&&x< -89&&z>110&&z<231)base=Math.max(base,gardenLevel(...bridgeFrame.local(p)))
     return southLivingHeight(x,z)??Math.max(base,level(x,z,bank))
   }
   nearest([x,z]:Point,max=145):Point|null{

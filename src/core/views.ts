@@ -158,6 +158,10 @@ export const views:Record<string,View>={
   bridgeCycle:{eye:[-131.36,1.75,194.85],aim:[-128.6,1.21,191.1],fov:44},
   plazaWalk:{eye:[-105.25,1.58,129.59],aim:[-108.7,1.18,125.57],fov:44},
   // View matching SCU 1700 and low studies of the sloping banks.
+  bridgeBeds:{eye:[-104.422,1.74,185.712],aim:[-111.851,.98,181.271],fov:57},
+  bridgeLane:{eye:[-116.992,1.71,178.186],aim:[-107.17,1.59,184.079],fov:62},
+  bridgeGarden:{eye:[-101.715,6,190.024],aim:[-113.963,.84,178.14],fov:51},
+  bridgeNorth:{eye:[-118.013,1.71,171.009],aim:[-116.146,.95,165.285],fov:60},
   bridgePhoto:{eye:[-74.8,23.3,198.8],aim:[-237.9,0,166.5],fov:41},
   shoreGrass:{eye:[-182.6,1.79,136.5],aim:[-209,1.9,179],fov:63},
   shoreFront:{eye:[-202,2.33,151],aim:[-209.2,2.64,132.9],fov:57},

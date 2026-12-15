@@ -91,8 +91,9 @@ for i in ids('sport'):
         place(p.x,p.y,uni(7,11.5),pick([0,1,2,4]),5)
 # Trees in individual stone beds along the east end of the bridge.
 from prepare import bridgePoint
-for v in [-57,-45,-34,-22,-11,11,22,34]:
-    x,z=bridgePoint(17.65,v)
+forecourt=json.loads((ROOT/'data/forecourt.json').read_text())
+for v in forecourt['trees']:
+    x,z=bridgePoint(forecourt['treeU'],v)
     place(x,z,uni(3.5,5.3),0,2,True)
 # The tall parallel rows facing the West No.1 dining hall are visible in
 # the university panorama. Keep the paths across Youth Square open.
@@ -293,8 +294,19 @@ for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
 for i in range(29):
     for side in [-12.25,12.25]:
         shade_tree(n,*bridgePoint(-.24-13.4*i,side),5.1,5.1,218)
-for v in [-59,-45,-31,-16,.30,16,31]:
-    shade_tree(n,*bridgePoint(10.94,v),5.9,5.9,216)
+for i,v in enumerate(forecourt['stations']):
+    turn=-1 if i<4 else 1
+    u=forecourt['u']
+    x,z=bridgePoint(u+forecourt['lampU'],v-turn*forecourt['lampV'])
+    shade_tree(n,x,z,5.9,5.9,216)
+    s.line(pixels([(x,z),(x-5.05,z-1.03)]),fill=138,width=1)
+    r=forecourt['width']/2
+    foot=forecourt['centralLimit']-v if i==4 else -r
+    gap=forecourt['gap']/math.sqrt(2)
+    for pts in [[(-r,r),(-r,-r+gap),(r-gap,r)],[(r,foot),(r,r-gap),(foot+gap,foot)]]:
+        footprint=[bridgePoint(u+dx,v+turn*dz) for dx,dz in pts]
+        a.polygon(pixels(footprint),fill=77)
+        s.polygon(pixels(footprint,-.95,-.2),fill=73)
 for b in buildings:
     for ring in b['plan']:n.line(pixels(ring+[ring[0]]),fill=100,width=4,joint='curve')
 # Cast the two long deck ribbons on the river and shoreline.
