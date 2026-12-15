@@ -21,6 +21,21 @@ const level=(z:number)=>green-(green-.44)*(z-209)/(toe-209)
 const circle = (x:number,z:number,r:number,n:number): Ring =>
   Array.from({length:n},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),z+r*Math.sin(2*Math.PI*i/n)])
 
+const high=16.5, studio=12.85, soffit=6.79
+function gardenPlan(detail:boolean){
+  // Two rows of circular openings run through both the structural fascia
+  // and the planted surface. A view from below sees actual sky.
+  const outline: Ring=[[-545.7,101.79],[-529.49,101.79],[-518.75,137.46],
+    [-518.75,209],[-541.75,209],[-541.75,178.03],[-584.43,178.03],
+    [-584.43,144.02],[-545.7,144.02]]
+  const holes: Ring[]=[]
+  for (const x of [-551.7,-544.99]) for (let i=0;i<4;i++) {
+    const z=148.48+7.49*i
+    holes.push(circle(x,z,2.59,detail ? 22:8))
+  }
+  return {outline,holes}
+}
+
 /** Replace the single filled OSM outline with walls, piers and retaining
  * edges. The roof terrace ends at a handrail before the low passage starts.
  * This keeps the open crossing and roof disjoint on a single height map. */
@@ -92,7 +107,6 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   const roof=0xaaa393, grass=0x82994b, lawn=0x79954c, leaf=0x54793e
   const glass=0x718e9c, glassDeep=0x466173, jamb=0x4c626c, frameMetal=0xb6bdba
   const portal=0x555451, ink=0x443f39
-  const high=16.5, studio=12.85, soffit=6.79
   const block = (x0:number,x1:number,z0:number,z1:number,low:number,top:number,
                  color:number,surface:Surface='mosaic') =>
     m.box([(x0+x1)/2,(low+top)/2,(z0+z1)/2],[x1-x0,top-low,z1-z0],color,0,surface)
@@ -260,16 +274,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
       for (let j=0;j<11;j++) block(-545.13,-545.07,z+j*.754,z+j*.754+.053,3.46,4.47,frameMetal,'metal')
     }
   }
-  // Two rows of circular openings run through both the structural fascia
-  // and the planted surface. A view from below sees actual sky.
-  const outline: Ring=[[-545.7,101.79],[-529.49,101.79],[-518.75,137.46],
-    [-518.75,209],[-541.75,209],[-541.75,178.03],[-584.43,178.03],
-    [-584.43,144.02],[-545.7,144.02]]
-  const holes: Ring[]=[]
-  for (const x of [-551.7,-544.99]) for (let i=0;i<4;i++) {
-    const z=148.48+7.49*i
-    holes.push(circle(x,z,2.59,detail ? 22:8))
-  }
+  const {outline,holes}=gardenPlan(detail)
   m.prism([outline,...holes],soffit,deck-soffit,cream,'mosaic')
   m.prism([outline,...holes],deck,.115,grass,'plaster')
   for (let i=0;i<4;i++) {
@@ -435,4 +440,16 @@ export function hanya(m: Model, b: Building, detail: boolean) {
     slope(-521.37,-519.02,209,toe,0xcfc5b2,.049)
     m.sign('COLLEGE of ARTS',[-528.05,level(223.56)+.64,223.56],14.54,1.66,0,0xf8f7ef,'sans-serif')
   }
+}
+
+/** The two-storey gallery has daylight openings and a walk below the garden. */
+export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
+  const [wing,strip,west,corner,stair,wall]=hanyaBarriers()
+  add(wing,0,high)
+  for(const shape of [west,corner,stair])add(shape,0,studio)
+  for(const shape of [strip,wall])add(shape,0,soffit)
+  const {outline,holes}=gardenPlan(true)
+  add([outline,...holes],soffit,green)
+  add([[[-541.75,178.82],[-518.75,178.82],[-518.75,209],[-541.75,209]]],0,soffit)
+  for(let i=0;i<4;i++)add([circle(-548.36,145.14+i*7.51,.62,8)],0,soffit)
 }

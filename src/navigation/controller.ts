@@ -7,6 +7,7 @@ import { inStair } from '../model/libraryTerrace'
 import { shoreHeight } from '../model/shore'
 import { sceneById,station,type Scenic,type Station } from './scenic'
 import { southLivingHeight } from '../model/southLiving'
+import { OrbitWalls } from './orbitWalls'
 import { Ground, eyeLevel } from './ground'
 import { approachPitch } from './landings'
 import { catalog, type Place, stops, visit, walkPoint } from './places'
@@ -51,6 +52,10 @@ export class Navigator {
   private previous?:View
   private speed=0
   private floor=0
+  private readonly walls:OrbitWalls
+  private readonly lastEye=new T.Vector3()
+  private readonly lastAim=new T.Vector3()
+  private readonly lift=new T.Vector3()
   change=()=>{}
   message=(_text:string)=>{}
   pick=(_x:number,_y:number)=>{}
@@ -60,6 +65,7 @@ export class Navigator {
     this.camera=world.camera
     this.places=catalog(world.data)
     this.places.forEach(p=>this.index.set(p.id,p))
+    this.walls=new OrbitWalls(world.data)
     this.ground=new Ground(world.data,world.trees.values())
     const orbit=this.orbit=new OrbitControls(this.camera,world.canvas)
     orbit.screenSpacePanning=false
@@ -211,19 +217,45 @@ export class Navigator {
     }
   }
   clear(){this.selected=null;this.change()}
+  private rememberEye(){
+    this.lastEye.copy(this.camera.position)
+    this.lastAim.copy(this.focus)
+  }
+  private minimum(eye:T.Vector3){
+    const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
+    return (bank??southLivingHeight(eye.x,eye.z)??0)+1.44
+  }
+  private constrainOrbit(){
+    const eye=this.camera.position
+    const minimum=this.minimum(eye)
+    if(eye.y<minimum){eye.y=minimum;this.camera.lookAt(this.focus)}
+    const fraction=this.walls.limit(this.lastEye,eye)
+    if(fraction===1)return
+    // Stop a pan without shortening its arm. When rotating upward against
+    // a wall, allow the vertical component so the camera can clear the eaves.
+    const y=eye.y
+    eye.lerpVectors(this.lastEye,eye,fraction)
+    this.focus.lerpVectors(this.lastAim,this.focus,fraction)
+    if(y>eye.y+.0001){
+      this.lift.set(eye.x,y,eye.z)
+      eye.lerp(this.lift,this.walls.limit(eye,this.lift))
+    }
+    this.camera.lookAt(this.focus)
+  }
   private pose(v:View){
     this.focus.fromArray(v.aim)
     this.camera.position.fromArray(v.eye)
+    this.rememberEye()
     this.camera.fov=v.fov||48
     this.camera.lookAt(this.focus)
     this.camera.updateProjectionMatrix()
     this.world.reframe()
   }
-  private fly(v:View,immediate=false,duration?:number){
+  private fly(v:View,immediate=false,duration?:number,straight=false){
     const dist=this.camera.position.distanceTo(new T.Vector3(...v.eye))
     if(immediate||this.reduced||dist<.18){this.flight=null;this.pose(v);return}
     const time=duration??clamp(.67+dist*.00165,.67,2.17)
-    const rise=Math.min(260,dist*.29)*Math.max(.1,1-Math.min(this.camera.position.y,v.eye[1])/490)
+    const rise=straight?0:Math.min(260,dist*.29)*Math.max(.1,1-Math.min(this.camera.position.y,v.eye[1])/490)
     this.flight={src:this.snapshot,dest:v,time:0,duration:time,rise}
   }
   private view(name:string,ratio=this.camera.aspect){
@@ -338,7 +370,11 @@ export class Navigator {
     this.interrupt()
     const arm=this.camera.position.clone().sub(this.focus)
     arm.setLength(clamp(arm.length()*(sign>0?.71:1.395),6,3700))
-    this.fly({eye:arm.add(this.focus).toArray(),aim:this.focus.toArray(),fov:this.camera.fov},false,.33)
+    arm.add(this.focus)
+    arm.y=Math.max(arm.y,this.minimum(arm))
+    const fraction=this.walls.limit(this.camera.position,arm)
+    arm.lerpVectors(this.camera.position,arm,fraction)
+    this.fly({eye:arm.toArray(),aim:this.focus.toArray(),fov:this.camera.fov},false,.33,true)
   }
   north(){
     if(this.mode==='walk'){this.heading=0;this.pitch=0;return}
@@ -399,6 +435,7 @@ export class Navigator {
     this.camera.position.y+=Math.sin(this.stride)*this.sway*.37
     this.camera.getWorldDirection(forward)
     this.focus.copy(this.camera.position).addScaledVector(forward,12)
+    this.rememberEye()
   }
   private updateHeading(){
     this.camera.getWorldDirection(forward)
@@ -438,12 +475,9 @@ export class Navigator {
         this.camera.position.x+=x;this.camera.position.z+=z
         this.focus.x+=x;this.focus.z+=z
       }
-      const eye=this.camera.position
-      // The low lakeside landing is below the main paths.
-      const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
-      const minimum=(bank??southLivingHeight(eye.x,eye.z)??0)+1.44
-      if(eye.y<minimum){eye.y=minimum;this.camera.lookAt(this.focus)}
+      this.constrainOrbit()
     }
+    this.rememberEye()
     this.updateHeading()
   }
 }

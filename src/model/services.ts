@@ -203,6 +203,20 @@ function courtAxis(b:Building):Axis{
   return {...f,...frame(b.center,f.yaw)}
 }
 
+function courtArch(height:number,t:number){return 6.53+(height-6.53)*.57*(1-t*t)}
+
+/** Approximate the underside of the arch with narrow strips. The room
+ * below the trusses stays open, including the gaps between each screen. */
+export function tennisVolumes(b:Building,add:(p:Polygon,bottom:number,top:number)=>void){
+  const {q}=courtAxis(b)
+  const rect=(l:number,r:number,a:number,c:number):Polygon=>[[q(l,a),q(r,a),q(r,c),q(l,c)]]
+  for(let i=-8;i<8;i++)add(rect(-half,half,i*postZ/8,(i+1)*postZ/8),
+    courtArch(b.height,Math.max(Math.abs(i),Math.abs(i+1))/8)-1.28,b.height)
+  fixtures((kind,x,z,w,d)=>{
+    if(kind==='tower')add(rect(x-w/2,x+w/2,z-d/2,z+d/2),0,6.55)
+  })
+}
+
 type Fixture='screen'|'tower'|'net'|'lamp'|'seat'|'divider'
 function fixtures(add:(name:Fixture,x:number,z:number,w:number,d:number)=>void){
   for(const s of sides){
@@ -359,7 +373,7 @@ function fittings(m:Model,f:Face,detail:boolean){
  * use the same function, so the four bays meet at the steel frames. */
 function canopy(m:Model,f:Face,H:number,detail:boolean){
   const {beam,p,tie}=f,steps=detail?10:6,mid=steps/2,chord=-1.28
-  const arch=(t:number)=>6.53+(H-6.53)*.57*(1-t*t)
+  const arch=(t:number)=>courtArch(H,t)
   const point=(x:number,t:number,h:number):Vec=>[x,arch(t)+h,postZ*t]
   for(let i=-2;i<=2;i++){
     const x=i*pitch

@@ -1,5 +1,5 @@
 import type { Campus, Point, Polygon } from '../core/types'
-import { inside } from '../core/geometry'
+import { inside,touches } from '../core/geometry'
 import { gardenLevel } from '../model/bridgeBeds'
 import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
@@ -53,18 +53,6 @@ type Kind=keyof typeof surfaceHeight
 type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
 const gridWidth=48
 const tile=(x:number,z:number)=>Math.floor(x/gridWidth)+Math.floor(z/gridWidth)*4096
-function touches([x,z]:Point,shape:Polygon,padding=radius){
-  if(inside([x,z],shape))return true
-  if(padding<=0)return false
-  for(const ring of shape)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-    const [x0,z0]=ring[j],[x1,z1]=ring[i]
-    if(x<Math.min(x0,x1)-padding||x>Math.max(x0,x1)+padding||z<Math.min(z0,z1)-padding||z>Math.max(z0,z1)+padding)continue
-    const dx=x1-x0,dz=z1-z0
-    const u=Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz||1)))
-    if((x-x0-dx*u)**2+(z-z0-dz*u)**2<=padding*padding)return true
-  }
-  return false
-}
 function level(x:number,z:number,bank:number) {
   let y=Math.max(energyHeight(x,z),researchHeight(x,z),wenxiangHeight(x,z),librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0,bank)
   const onStairs=(basis:ReturnType<typeof frame>,a:number,b:number,inside:number,outside:number,run:number,rise:number)=>{
@@ -195,7 +183,7 @@ export class Ground {
     for(const e of this.cells.get(index)||[]){
       if(x<e.minX||x>e.maxX||z<e.minZ||z>e.maxZ)continue
       if(e.kind==='building'){
-        if(touches(p,e.shape))return null
+        if(touches(p,e.shape,radius))return null
       }else if(e.kind==='water'){
         if(touches(p,e.shape,.28))water=true
       }else if(inside(p,e.shape)){

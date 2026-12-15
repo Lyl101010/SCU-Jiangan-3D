@@ -74,6 +74,19 @@ export function insideRing([x,z]:Point,ring:Ring) {
 export function inside(p:Point,plan:Polygon) {
   return insideRing(p,plan[0])&&!plan.some((ring,i)=>i>0&&insideRing(p,ring))
 }
+/** Clearance is measured from both the outer walls and courtyard edges. */
+export function touches([x,z]:Point,shape:Polygon,padding:number){
+  if(inside([x,z],shape))return true
+  if(padding<=0)return false
+  for(const ring of shape)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [x0,z0]=ring[j],[x1,z1]=ring[i]
+    if(x<Math.min(x0,x1)-padding||x>Math.max(x0,x1)+padding||z<Math.min(z0,z1)-padding||z>Math.max(z0,z1)+padding)continue
+    const dx=x1-x0,dz=z1-z0
+    const u=Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz||1)))
+    if((x-x0-dx*u)**2+(z-z0-dz*u)**2<=padding*padding)return true
+  }
+  return false
+}
 export function seeded(n:number) {
   return function(){
     n=(Math.imul(1664525,n)+1013904223)>>>0

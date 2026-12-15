@@ -48,7 +48,7 @@ function tools(m:Model,f:Basis){
 // Positions are shared by both detail levels and the walking collision index.
 type ObjectKind='column'|'newel'|'stair'|'lamp'|'studio'|'scooter'
 type Obstacle={f:Basis;x:number;v:number;w:number;d:number;kind:ObjectKind;colour?:number}
-const linkX=20.92
+const linkX=20.92,screenHeight=18.79
 const run=7.52,stairW=1.70
 const landings=[-6.45,4.16]
 function obstacles(edges:Edge[]):Obstacle[] {
@@ -95,9 +95,10 @@ function obstacles(edges:Edge[]):Obstacle[] {
 
 /** Includes only low obstacles. The passage under the second floor is open. */
 export function marketBarriers(blocks:Building[]):Polygon[] {
-  return obstacles(blocks.flatMap(frontage)).map(({f,x,v,w,d})=>[[
-    f.q(x-w/2,v-d/2),f.q(x+w/2,v-d/2),f.q(x+w/2,v+d/2),f.q(x-w/2,v+d/2)
-  ]])
+  return obstacles(blocks.flatMap(frontage)).map(footprint)
+}
+function footprint({f,x,v,w,d}:Pick<Obstacle,'f'|'x'|'v'|'w'|'d'>):Polygon {
+  return [[f.q(x-w/2,v-d/2),f.q(x+w/2,v-d/2),f.q(x+w/2,v+d/2),f.q(x-w/2,v+d/2)]]
 }
 
 // Each cross-section spans the passage including the two covered walks.
@@ -315,7 +316,7 @@ function shops(m:Model,e:Edge,detail:boolean){
 }
 
 /** Offset the outer edge at each bend, keeping adjacent slab joints continuous. */
-function arcadeSlab(m:Model,edges:Edge[],detail:boolean){
+function arcadePlan(edges:Edge[]){
   const body=edges.filter(e=>e.arcade)
   const corner=(i:number,d:number):Point=>{
     const a=body[Math.max(i-1,0)], b=body[Math.min(i,body.length-1)]
@@ -336,6 +337,10 @@ function arcadeSlab(m:Model,edges:Edge[],detail:boolean){
     const e=body[split],x=e.w/2+portal.x
     outline.splice(split+1,0,e.q(x-lip,2.80),e.q(x-lip,.24),e.q(x+lip,.24),e.q(x+lip,2.80))
   }
+  return {body,deck,back,outline,roof,trim,split,lip}
+}
+function arcadeSlab(m:Model,edges:Edge[],detail:boolean){
+  const {body,deck,back,outline,roof,trim,split,lip}=arcadePlan(edges)
   m.prism([[...deck,...back]],3.867,.333,white,'plaster')
   m.prism([[...outline,...back]],7.84,.283,white,'plaster')
   for(let i=0;i<body.length;i++){
@@ -378,9 +383,11 @@ function backWall(m:Model,e:Edge,detail:boolean){
 
 // The third storey above the grocery frontage ends at the west cantilever.
 // The short section beyond it is kept at the height of the inner dining wing.
+function upperPlan(ring:Ring){
+  return [ring[0],ring[1],ring[2],ring[3],ring[4],axis.q(-42.42,-36.38),...ring.slice(17,24)]
+}
 function upperFour(m:Model,b:Building,edges:Edge[],detail:boolean){
-  const ring=b.plan[0]
-  const level=[ring[0],ring[1],ring[2],ring[3],ring[4],axis.q(-42.42,-36.38),...ring.slice(17,24)]
+  const level=upperPlan(b.plan[0])
   m.prism([level],7.98,3.77,tile,'plaster')
   m.prism([level],11.74,.135,0xa5aaa8,'roof')
   for(const e of edges){
@@ -403,7 +410,7 @@ function upperFour(m:Model,b:Building,edges:Edge[],detail:boolean){
  * gallery turns down the street on the next footprint edge. */
 function plazaEnd(m:Model,e:Edge,streetSide:Edge,detail:boolean){
   const {box}=tools(m,e)
-  const w=e.w,x=w/2,h=18.79
+  const w=e.w,x=w/2,h=screenHeight
   const enamel=0xe8e9e4,grout=0xb5b6af,iron=0x444645,oxide=0x85462f
   const panelWidth=w*.59
   // The upper wall is a parapet above the last visible terrace.
@@ -544,5 +551,38 @@ export function market(m:Model,blocks:Building[],detail:boolean){
       box(a.x,h/2,a.v,a.w,h,a.d,white,'plaster')
       if(detail&&a.kind!=='studio')box(a.x,.264,a.v,a.w+.044,.317,a.d+.046,smoke,'stone')
     }
+  }
+}
+
+/** Upper galleries, piers and screens in addition to the four solid cores.
+ * Reuse the bent slab outlines. The alley and the bridge underpass stay open. */
+export function marketVolumes(blocks:Building[],add:(p:Polygon,bottom:number,top:number)=>void){
+  const edges:Edge[]=[]
+  for(const b of blocks){
+    const section=sections[b.id]
+    if(!section)continue
+    const faces=frontage(b)
+    edges.push(...faces)
+    const {deck,back,outline}=arcadePlan(faces)
+    add([[...deck,...back]],3.86,4.99)
+    add([[...outline,...back]],7.84,8.31)
+    if(section===1){
+      const f=faces[16],side=faces[17]
+      add(footprint({f,x:f.w/2,v:0,w:f.w+.18,d:.51}),0,screenHeight)
+      add([[f.q(.016,-.18),side.q(.16,-.006),side.q(side.w+.13,-.006),f.q(.016,-18.37)]],8,14.28)
+    }else if(section===2){
+      add(footprint({f:street,x:linkX,v:-.86,w:3.42,d:18.38}),3.565,5.04)
+    }else if(section===3){
+      const {half,x,roof,lip}=portal
+      add(footprint({f:studioAxis(faces[20]),x,v:lip/2,w:2*half+.4,d:lip}),7.81,roof)
+    }else{
+      add([upperPlan(b.plan[0])],7.98,11.88)
+      for(const f of faces.slice(17,23))
+        add(footprint({f,x:f.w/2,v:f.outer*.46,w:f.w+.15,d:f.outer+.55}),7.98,11.9)
+    }
+  }
+  for(const a of obstacles(edges)){
+    if(a.kind==='column'||a.kind==='studio'||a.kind==='newel')
+      add(footprint(a),0,a.kind==='newel'?3.99:8.14)
   }
 }
