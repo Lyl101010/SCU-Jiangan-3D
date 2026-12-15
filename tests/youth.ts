@@ -8,6 +8,8 @@ import {Batch,release} from '../src/model/batch'
 import {canteen} from '../src/model/commons'
 import {publicPlaces} from '../src/model/landscape'
 import {dining,portals,radius} from '../src/model/youthPlan'
+import {Grove} from '../src/world/grove'
+import {signBed,youthBeds} from '../src/model/youthPlan'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
 
@@ -40,6 +42,38 @@ function project(marks:Record<string,Vec>,joints:Vec[],pillars:Vec[],sides:Vec[]
 }
 
 export function checkYouth(data:Campus,ground:Ground){
+  const atlas=new T.Texture(),groundMap=new T.Texture()
+  const grove=new Grove({groundMap,env:{}} as unknown as Materials,[],()=>0)
+  // Use the real distance and release logic, with the leaf atlas already loaded.
+  Object.assign(grove,{state:'ready',leafAtlas:atlas})
+  const camera=new T.PerspectiveCamera(53,1.5,.1,1100)
+  const visit=(eye:Vec,fast=false)=>{
+    camera.position.fromArray(eye)
+    grove.tick(camera,'medium',fast,()=>{})
+    return grove.root.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>|undefined
+  }
+  assert.equal(visit(views.gate.eye),undefined)
+  const hedge=visit(views.youthWalk.eye)!
+  assert.ok(hedge&&grove.root.children.length===1)
+  let released=0
+  hedge.geometry.addEventListener('dispose',()=>released++)
+  hedge.material.addEventListener('dispose',()=>released++)
+  const shoots=hedge.geometry.index!.count/6
+  assert.ok(shoots>3500&&shoots<11100)
+  assert.equal(visit(views.westCafePhoto.eye),hedge)
+  assert.equal(visit(views.westCafe.eye,true),hedge)
+  assert.equal(grove.root.visible,false)
+  assert.equal(visit(views.westCafe.eye),hedge)
+  assert.equal(grove.root.visible,true)
+  assert.equal(visit(views.gate.eye),undefined)
+  assert.equal(released,2)
+  const again=visit(views.youthWalk.eye)!
+  assert.ok(again&&again!==hedge&&again.geometry.index!.count/6===shoots)
+  assert.equal(visit(views.overview.eye),undefined)
+  console.log('Youth hedge',shoots,'sprays in one mesh, released and rebuilt')
+  atlas.dispose();groundMap.dispose()
+  for(const bed of youthBeds)assert.equal(ground.at(...q(bed.x,bed.v)),null)
+  for(const u of [-37,-34,-29])assert.equal(ground.at(...q(u,signBed.v)),null)
   const cafe=data.buildings.find(b=>b.id==='w599571305')!
   const walk=(a:Point,b:Point)=>{
     for(const [x,z] of [[a,b],[b,a]]){
@@ -64,8 +98,13 @@ export function checkYouth(data:Campus,ground:Ground){
     const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     const box=batch.box.bind(batch),prism=batch.prism.bind(batch),quad=batch.quad.bind(batch)
     const marks:Record<string,Vec>={},pillars:Vec[]=[],joints:Vec[]=[],sides:Vec[]=[]
-    batch.sign=(text,xyz,_,h)=>{
+    let label:Vec[]=[]
+    batch.sign=(text,xyz,w,h,yaw)=>{
       if(text!=='西\n园\n一\n餐\n厅')return
+      const face=frame([xyz[0],xyz[2]],yaw)
+      label=[]
+      for(let i=-2;i<=2;i++)for(let j=-4;j<=4;j++)for(const k of [-1,0,1])
+        label.push(face.p(k*w*.27,xyz[1]+(i+j*.071)*h/5,0))
       marks.first=[xyz[0],xyz[1]+.4*h,xyz[2]]
       marks.last=[xyz[0],xyz[1]-.4*h,xyz[2]]
     }
@@ -129,6 +168,16 @@ export function checkYouth(data:Campus,ground:Ground){
       }
     }
     assert.ok(stairs>=85)
+    const eye=new T.Vector3(...views.westCafePhoto.eye)
+    assert.equal(label.length,135)
+    for(const pt of label){
+      const direction=new T.Vector3(...pt).sub(eye)
+      ray.far=direction.length()-.005
+      ray.set(eye,direction.normalize())
+      const obstacle=ray.intersectObjects(group.children,false)[0]
+      assert.ok(!obstacle,'letter occluded by '+obstacle?.object.name+' at '+pt[1])
+    }
+    ray.far=Infinity
     const glass=group.children.find(o=>o.name==='cafeGlass')
     assert.equal(!!glass,detail)
     if(glass){

@@ -3,6 +3,7 @@ import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
 import { hedgeDistance,terraceLeaves } from './terraceLeaves'
+import { youthLeaves } from './youthLeaves'
 import { swimLeaves } from './swimLeaves'
 import { quayLeaves } from './quayLeaves'
 import {BridgeShrubs} from './bridgeLeaves'
@@ -204,6 +205,8 @@ export class Grove {
   private leafAtlas?:T.Texture
   private hedge?:ReturnType<typeof terraceLeaves>
   private topiary?:ReturnType<typeof swimLeaves>
+  private youth?:ReturnType<typeof youthLeaves>
+  get plazaLeaves(){return !!this.youth}
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
   constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus){
@@ -258,12 +261,13 @@ export class Grove {
       window.dispatchEvent(new Event('tileerror'))
     }
   }
-  private releaseHedge(){
-    if(!this.hedge)return
-    this.hedge.removeFromParent()
-    this.hedge.geometry.dispose()
-    this.hedge.material.dispose()
-    this.hedge=undefined
+  private releaseHedge(slot:'hedge'|'youth'|'topiary'){
+    const mesh=this[slot]
+    if(!mesh)return
+    mesh.removeFromParent()
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+    this[slot]=undefined
   }
   /** The card shader and CPU use a common clipping sphere. It is moved
    * only after walking 1.6 m, and never during a mirrored pass. */
@@ -272,7 +276,9 @@ export class Grove {
     const radius=level==='low'?19:level==='medium'?35:56
     if(fast||y>radius+14){
       if(!fast){
-        this.releaseHedge()
+        this.releaseHedge('hedge')
+        this.releaseHedge('topiary')
+        this.releaseHedge('youth')
         this.banks?.update(cam.position,false)
         this.beds?.update(cam.position,false)
       }
@@ -294,17 +300,17 @@ export class Grove {
       if(shore<72&&!this.hedge){
         this.hedge=terraceLeaves(this.leafAtlas,this.mat)
         this.root.add(this.hedge)
-      }else if(shore>102)this.releaseHedge()
+      }else if(shore>102)this.releaseHedge('hedge')
       const distance=Math.hypot(x-485,z+177)
       if(distance<103&&!this.topiary){
         this.topiary=swimLeaves(this.leafAtlas,this.mat)
         this.root.add(this.topiary)
-      }else if(distance>154&&this.topiary){
-        this.topiary.removeFromParent()
-        this.topiary.geometry.dispose()
-        this.topiary.material.dispose()
-        this.topiary=undefined
-      }
+      }else if(distance>154)this.releaseHedge('topiary')
+      const plaza=Math.hypot(x+621,z-307)
+      if(plaza<114&&!this.youth){
+        this.youth=youthLeaves(this.leafAtlas,this.mat)
+        this.root.add(this.youth)
+      }else if(plaza>149)this.releaseHedge('youth')
     }
     const near:Specimen[]=[]
     for(const item of this.items){

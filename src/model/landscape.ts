@@ -1,6 +1,6 @@
 import type { Campus, Point, Polygon, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import { diningCenter,diningYaw,paving } from './youthPlan'
+import { diningCenter,diningYaw,paving,signBed,youthBeds,type YouthBed } from './youthPlan'
 
 type Zone='south'|'youth'|'canal'|'white'
 type Pass={m?:Model;detail:boolean;obstacles?:Polygon[]}
@@ -140,21 +140,19 @@ function south(pass:Pass,data:Campus){
   }
 }
 
-function clippedBed(pass:Pass,f:Site,x:number,z:number,w:number,d:number,gold:boolean){
-  const {box}=f
-  box(x,.248,z,w,.327,d,0x9f8c78,'stone',true)
-  box(x,.51,z,w-.165,.408,d-.161,gold?0x7a7542:0x526538,'plaster')
+function clippedBed(pass:Pass,f:Site,bed:YouthBed){
+  const {x,v,w,d,top,tint}=bed,{box}=f
+  const face=bed===signBed
+  const y=face?.624:.429
+  box(x,.04+y*.5,v,w,y-.08,d,face?0x929591:0x9f8c78,'stone',true)
+  box(x,.47,v,w-.178,.301,d-.173,0x47512d,'foliage')
+  box(x,(top+.50)/2,v,w-.214,top-.5,d-.242,tint,'foliage')
   if(!pass.detail)return
   for(const s of [-1,1]){
-    box(x,.429,z+s*(d/2-.064),w,.132,.143,limestone)
-    box(x+s*(w/2-.064),.429,z,.137,.132,d-.14,limestone)
-  }
-  // A low clipped hedge with bands of coloured foliage.
-  const n=Math.max(3,Math.floor(w/.47))
-  for(let i=0;i<n;i++){
-    const h=.164+.068*Math.sin(i*4.17+z)
-    box(x-w*.466+(i+.5)*w*.932/n,.663+h*.38,z,w*.932/n+.009,h,d-.292,
-      gold?[0x895a42,0x975944,0x8c733c][i%3]:[0x6e7b43,0x647435,0x617a40][i%3],'plaster')
+    box(x,y,v+s*(d/2-.064),w,.132,.143,face?0xb3b5ae:limestone)
+    box(x+s*(w/2-.064),y,v,.137,.132,d-.14,face?0xb3b5ae:limestone)
+    const n=Math.ceil(w/1.18)
+    for(let i=1;i<n;i++)box(x-w*.5+w*i/n,y/2+.055,v+s*d*.5,.012,y+.105,.047,0x7b756a)
   }
 }
 
@@ -163,6 +161,8 @@ function clippedBed(pass:Pass,f:Site,x:number,z:number,w:number,d:number,gold:bo
 function youth(pass:Pass){
   const {m,detail}=pass, f=at(pass,diningCenter,diningYaw)
   const {p,box}=f
+  for(const bed of youthBeds)clippedBed(pass,f,bed)
+  for(let i=0;i<5;i++)cycad(pass,f,signBed.x+(i-2)*2.11,signBed.v-.18+.222*(i%2),false)
   const x=.68,z=69.15
   box(x,.191,z,4.11,.203,3.26,0x736862,'stone',true)
   box(x,.402,z,3.74,.241,2.926,0x9f8c7c)
@@ -190,7 +190,6 @@ function youth(pass:Pass){
     }
     for(let i=0;i<4;i++){
       const u=s*(10.84+i*.34)
-      clippedBed(pass,f,u,35.3+i*9.88,4.90,1.84,i%2===0)
       if(detail){
         box(u,.117,30.55+i*9.88,6.16,.017,.155,limestone)
         box(u,.117,39.93+i*9.88,6.16,.017,.155,limestone)
@@ -205,7 +204,6 @@ function youth(pass:Pass){
       m?.cylinder(p(pole,4.519,v),.184,.221,0xf2e4c1,'lit',.279,detail?10:5)
       m?.cylinder(p(pole,4.68,v),.359,.179,black,'metal',.069,detail?10:5)
     }
-    clippedBed(pass,f,s*19.24,48.89,1.79,18.23,false)
   }
   // A light, open square frame on the southern margin. Keep the covered walk
   // traversable; only the posts touch the ground.
@@ -334,13 +332,15 @@ function tablet(pass:Pass,f:Site){
 }
 
 /** Cycads in the raised end planters. A frond is a tapered, curved strip. */
-function cycad(pass:Pass,f:Site,x:number,z:number){
+function cycad(pass:Pass,f:Site,x:number,z:number,pot=true){
   const {m,detail}=pass
   const {p,box}=f
-  box(x,.342,z,2.35,.599,1.89,red,'stone',true)
-  box(x,.678,z,2.19,.162,1.76,0x678541,'plaster')
+  if(pot){
+    box(x,.342,z,2.35,.599,1.89,red,'stone',true)
+    box(x,.678,z,2.19,.162,1.76,0x678541,'plaster')
+  }
   if(!m)return
-  if(detail){
+  if(detail&&pot){
     for(const s of [-1,1]){
       box(x,.626,z+s*.904,2.43,.162,.161,sandstone)
       box(x+s*1.169,.626,z,.162,.162,1.75,sandstone)
@@ -349,8 +349,8 @@ function cycad(pass:Pass,f:Site,x:number,z:number){
   m.cylinder(p(x,detail?1.18:.96,z),.198,detail?.917:.49,0x665143,'wood',.149,detail?9:5)
   const count=detail?22:8,steps=detail?5:2
   for(let i=0;i<count;i++){
-    const a=i*2.399963,dx=Math.cos(a),dz=Math.sin(a)
-    const len=i%2?1.08:1.46,base=detail?1.50:1.18
+    const a=i*2.399963+(pot?0:x),dx=Math.cos(a),dz=Math.sin(a)
+    const len=(i%2?1.08:1.46)*(pot?1:.91+.127*Math.sin(i+x)),base=detail?1.50:1.18
     const point=(t:number,side:number):Vec=>{
       const w=side*(.018+.133*Math.sin(t*Math.PI))
       const rise=(i%2?1.36:.94)*t-.98*t*t+.155*Math.sin(t*3.14)
@@ -358,7 +358,12 @@ function cycad(pass:Pass,f:Site,x:number,z:number){
     }
     for(let j=0;j<steps;j++){
       const t=j/steps,u=(j+1)/steps
-      m.quad(point(t,-1),point(t,1),point(u,1),point(u,-1),[0x48622b,0x668344,0x395e32][i%3],'plaster')
+      const tint=(pot?[0x48622b,0x668344,0x395e32]:[0x365322,0x314e26,0x214020])[i%3]
+      m.quad(point(t,-1),point(t,1),point(u,1),point(u,-1),tint,'plaster')
+      if(!pot&&detail&&j>0&&j<steps-1){
+        for(const s of [-1,1])m.quad(point(t,s*.41),point(t+.106,s*1.58),
+          point(t+.137,s*1.44),point(u,s*.58),tint,'foliage')
+      }
     }
   }
 }

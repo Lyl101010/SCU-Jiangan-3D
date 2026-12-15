@@ -449,6 +449,17 @@ for seat in benches:
 assert not relocations,relocations
 assert not plaza_seats,plaza_seats
 
+# Match the planted recesses in the dining hall panorama. Run after the
+# seeded street layout so no other planting or furniture shifts position.
+dining=json.loads((ROOT/'data/youth-grove.json').read_text())
+c,s=math.cos(1.820265),math.sin(1.820265)
+for u,v,h,k in dining['trees']:
+    x,z=round(-658.10+u*c+v*s,1),round(314.68+v*c-u*s,1)
+    point=Point(x,z)
+    assert min(point.distance(g) for g in (paths,water,shells))>2.5,(x,z)
+    assert min(math.hypot(x-a[0],z-a[1]) for a in canopy+lights+benches)>4.5,(x,z)
+    canopy.append([x,z,h,k])
+
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

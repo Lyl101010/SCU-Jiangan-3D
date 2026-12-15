@@ -230,21 +230,41 @@ function westOne(m:Model,b:Building,detail:boolean) {
   m.prism([main],h-.006,.11,0xb2b2ac,'roof')
   m.prism([wing],0,9.48,0xd6d2c8,'plaster')
   m.prism([wing],9.47,.15,0xb8b4aa,'roof')
-  edge(m,main,h+.20,ivory)
+  // Stop the roof coping at the raised white screen. A continuous strip
+  // here would project through the first letter of the vertical inscription.
+  main.forEach(([x,z],i)=>{
+    if(i>=4&&i<=6)return
+    const [a,b]=main[(i+1)%main.length]
+    m.beam([x,h+.20,z],[a,h+.20,b],.24,.34,ivory,'plaster')
+  })
   edge(m,wing,9.72,shell)
   const f=bay(m,diningCenter,diningYaw)
   rotunda(m,detail)
   // The raised screen behind the fan stops at the two lower wings.
   for(const i of [15,16,31]){
     const wall=elevation(m,r[i],r[i===16?31:i+1])
-    wall.box(wall.w/2,15.31,-.31,wall.w+.04,2.63,.617,0xe9e8dd,'plaster')
+    wall.box(wall.w/2,8.535,-.283,wall.w+.04,16.18,.617,0xe9e8dd,'plaster')
     wall.box(wall.w/2,16.63,-.28,wall.w+.13,.128,.756,0xd6d8d3,'metal')
   }
   const sign=elevation(m,r[15],r[16])
-  m.sign('西\n园\n一\n餐\n厅',sign.p(2.23,14.36-2*1.766,.096),1.82,1.766*5,sign.yaw,0xb77d1c,script,0,.28)
+  const label='西\n园\n一\n餐\n厅',middle=14.36-2*1.766
+  if(detail)m.sign(label,sign.p(2.275,middle-.052,.054),1.82,1.766*5,sign.yaw,0x573f2c,script)
+  m.sign(label,sign.p(2.23,middle,.13),1.82,1.766*5,sign.yaw,0xca932b,script,0,.41)
   for(const y of [1.18,3.77,6.62,9.41,12.10]){
-    sign.box(4.56,y,.041,.47,1.85,.13,blue,'glass')
-    if(detail)sign.box(4.56,y,.118,.058,1.88,.07,dark)
+    const h=y>12?.912:y>2?2.25:1.65
+    sign.box(4.56,y,.054,.546,h,.097,0x252a2c,'darkGlass')
+    if(detail){
+      sign.box(4.56,y,.109,.058,h,.055,dark)
+      sign.box(4.56,y-h*.5,.114,.567,.061,.202,0x929690,'stone')
+      for(const s of [-1,1])sign.box(4.56+s*.268,y,.091,.051,h,.122,0xc4c4bd,'stone')
+    }
+  }
+  if(detail){
+    for(const x of [2.02,2.415]){
+      sign.box(x,4.68,.115,.282,.906,.237,0xa6aba6)
+      sign.box(x,4.69,.241,.124,.847,.068,0xd1d6ca)
+    }
+    sign.box(2.01,2.23,.067,.049,4.22,.074,0xa2a6a4)
   }
   sign.box(4.87,.29,.06,9.82,.58,.22,basalt,'stone')
   for(const i of [0,1,34])service(m,r[i],r[(i+1)%r.length],detail,0,h/3,3)

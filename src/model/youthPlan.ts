@@ -59,3 +59,17 @@ export function youthHeight(x:number,z:number) {
   if(s<=.106||Math.abs(s-11.08)<=.106)return .1235
   return s<=paving.width/2?.1125:0
 }
+
+/** Row of clipped bushes, with a dark evergreen mass and lighter new
+ * shoots. The four beds next to each lawn flank the central walkway. */
+export type YouthBed={x:number;v:number;w:number;d:number;top:number;tint:number;tip:number}
+export const youthBeds:YouthBed[]=[]
+for(const s of [-1,1]){
+  for(let i=0;i<4;i++)youthBeds.push({
+    x:s*(10.84+i*.34),v:35.3+i*9.88,w:4.90,d:1.84,top:.82+(i%2?.03:0),
+    tint:i%2?0x475a2d:0x56382d,tip:i%2?0x81973d:0xb34e2e
+  })
+  youthBeds.push({x:s*19.24,v:48.89,w:1.79,d:18.23,top:.79,tint:0x425231,tip:0x87482d})
+}
+export const signBed:YouthBed={x:-32.61,v:14.1,w:10.98,d:2.71,top:.898,tint:0x4a342b,tip:0x954436}
+youthBeds.push(signBed)
