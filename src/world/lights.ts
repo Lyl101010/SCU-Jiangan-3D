@@ -34,10 +34,10 @@ export class Streetlights {
   private mat:T.ShaderMaterial
   private height={value:1}
   readonly crossing:T.Points
-  constructor(private env:Conditions){
+  constructor(private env:Conditions,quay:Vec[]=[]){
     this.mat=new T.ShaderMaterial({uniforms:{heightPx:this.height},vertexShader:vertex,fragmentShader:fragment,
       transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})
-    this.crossing=this.cluster(bridgeLamps())
+    this.crossing=this.cluster([...bridgeLamps(),...quay])
     this.crossing.layers.set(1)
   }
   cluster(lamps:Vec[]){

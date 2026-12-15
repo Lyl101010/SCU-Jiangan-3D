@@ -10,6 +10,20 @@ vec3 teachingPoint(vec3 pos){
   return teachingAxis(pos-vec3(-62.49,0.,197.81));
 }
 `
+export const teachingSpill=/* glsl */`
+vec3 teachingLights(vec3 world){
+  vec3 a=teachingPoint(world);
+  vec2 p=a.xz;
+  float bay=clamp(floor((p.x-7.394)/3.4888),0.,5.);
+  float u=p.x-9.139-bay*3.4888;
+  vec2 d=vec2(u*.53,(p.y+.57)*.318);
+  float light=.57/(1.+dot(d,d));
+  float span=1.-smoothstep(10.4,14.81,abs(p.x-17.86));
+  float front=1.-smoothstep(2.,9.,p.y);
+  float approach=1.-smoothstep(3.,14.,distance(p,vec2(16.11,-2.3)));
+  return vec3(1.02,.714,.346)*(span*front*(.157+light)+.182*approach);
+}
+`
 export const teachingGlass=/* glsl */`
 float qimingBar(float x,float w){
   float fw=clamp(fwidth(x),.001,.49);
@@ -61,6 +75,26 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     result=mix(result,evening,dusk);
     return mix(initial,result,.954);
   }
+  // The rear lobby is visible across the pillars, through a long strip
+  // below the folding slab. A second curtain and soffit sit inside it.
+  if(p.x>136.4&&p.x<163.82&&p.z> -1.67&&p.z< -1.32&&p.y<5.36){
+    vec2 rear=p.xy+tilt*3.24;
+    float grid=qimingBar((rear.x-136.46)/1.82+.5,.028);
+    float head=smoothstep(3.46,3.57,rear.y);
+    float slab=smoothstep(3.92,4.02,p.y);
+    float band=smoothstep(.86,.986,cos((p.y-2.86)*5.287));
+    float line=smoothstep(.923,.991,cos((rear.x+.7)*1.39));
+    float seed=texture2D(skyNoise,vec2(floor(rear.x/1.82),121.)/256.).r;
+    vec3 room=mix(vec3(.054,.111,.112),vec3(.159,.183,.149),seed);
+    room=mix(room,vec3(.293,.259,.181),head);
+    vec3 lights=vec3(.651,.328,.12)*(.31+.58*seed+line*head);
+    room=mix(room,lights,nights);
+    float horizon=smoothstep(-.07,.063,reflectedRay.y);
+    vec3 light=mix(vec3(.129,.188,.196),vec3(.064,.109,.05),horizon);
+    light=mix(light,vec3(.27,.366,.402),smoothstep(.013,.24,reflectedRay.y));
+    vec3 reflected=mix(light,vec3(.54,.282,.086),dusk*.714)*(1.-.956*nights);
+    return (.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
+  }
   // Front doors. Show the shaded interior and layers of the reflection
   // in different planes so walking sideways reveals the second mullions.
   if(p.x>5.56&&p.x<28.44&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
@@ -82,11 +116,15 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
           +vec3(1.,.882,.681)*lamp*(.21+1.18*nights);
     float horizon=smoothstep(-.023,.087,reflectedRay.y);
     vec3 sky=mix(vec3(.111,.245,.377),vec3(.252,.278,.302),cloud);
-    vec3 street=mix(vec3(.162,.114,.078),sky,horizon);
+    float treeLine=texture2D(skyNoise,vec2(reflectedRay.x*.12+reflectedRay.z*.086,.413)).r;
+    vec3 street=mix(vec3(.174,.126,.096),sky,horizon);
     float band=1.-smoothstep(.008,.069,abs(reflectedRay.y-.021));
-    street=mix(street,vec3(.019,.061,.033),band);
+    street=mix(street,mix(vec3(.018,.046,.032),vec3(.084,.141,.074),treeLine),
+               band*(.61+.39*smoothstep(.26,.52,treeLine)));
     street=mix(street,vec3(.234,.241,.234),posts);
-    return inside+street*(.62-.56*nights)+initial*.061;
+    float crossBar=qimingBar((room.y+.18)*.909,.029);
+    inside*=.976-.42*crossBar;
+    return inside+street*(.506-.45*nights)+initial*.061;
   }
   // The narrow corner and stair wells have dark spandrel glass.
   if(p.z> -1.64&&p.x<5.68&&p.y<26.05){

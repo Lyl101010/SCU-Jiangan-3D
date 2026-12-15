@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
+import { quayLeaves } from './quayLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
 import { crownScale, specimenSeed, type Plant } from './planting'
@@ -159,6 +160,7 @@ export class Grove {
   private meshes:T.InstancedMesh[][]=[]
   private state:'waiting'|'loading'|'ready'|'failed'='waiting'
   private lastLevel:Quality|undefined
+  private shrubs?:T.Mesh
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
   constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus){
@@ -170,7 +172,10 @@ export class Grove {
       this.state='loading'
       const [forms,texture]=await Promise.all([loadData<TreeShape[]>('boughs.json'),loadMap('sprays.webp',true)])
       texture.anisotropy=2
-      if(this.data)this.root.add(marsh(this.data,texture,this.mat.env))
+      if(this.data){
+        this.shrubs=quayLeaves(this.data,texture,this.mat.env)
+        this.root.add(this.shrubs,marsh(this.data,texture,this.mat.env))
+      }
       const material=(leaf:boolean)=>new T.ShaderMaterial({
         fog:true,vertexColors:leaf,side:leaf?T.DoubleSide:T.FrontSide,defines:leaf?{LEAF:1}:{},
         vertexShader:vs,fragmentShader:fs,uniforms:{
@@ -218,6 +223,7 @@ export class Grove {
     if(c.w>0&&this.lastLevel===level&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6)return
     this.lastLevel=level
     this.root.visible=true
+    if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
     const near:Specimen[]=[]
     for(const item of this.items){
       const [a,b,h]=item.p

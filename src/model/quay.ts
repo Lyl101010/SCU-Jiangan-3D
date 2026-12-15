@@ -1,5 +1,5 @@
 import { lakeLevel } from '../core/elevation'
-import type { Point, Polygon, Ring, Vec } from '../core/types'
+import type { Campus, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame,type Model,type Surface } from './api'
 
 type Floor=(corners:[Vec,Vec,Vec,Vec],c:number,s:Surface)=>void
@@ -62,6 +62,18 @@ const beds=[
   [1,3,15],[1,18,31],[1,34,47],[1,52,59],
   [2,2,12],[3,2,11],[3,14,24],[4,3,10]
 ]
+const bedZ=-2.826
+export function quayBeds(data:Campus){
+  const ring=data.areas.find(a=>a.id==='r9454822')?.plan[0]
+  if(!ring||ring.length<182)return []
+  const sections=quaySections(ring)
+  return beds.map(([i,a,b])=>({a,b,z:bedZ,i,p:sections[i].local.p}))
+}
+
+export function quayLamps(data:Campus){
+  return quayBeds(data).filter(({i})=>i!==3).map(({a,z,p})=>p(a+1.23,3.594,z))
+}
+
 export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=false){
   if(ring.length<182)return
   const parts=quaySections(ring)
@@ -100,27 +112,32 @@ export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=f
     }
     for(const y of [.461,.759,1.056]){
       const w=y>1?.079:.048
-      if(detail)m.beam(p(0,y,-.057),p(1,y,-.057),w,w,iron)
-      else m.quad(p(0,y-w/2,-.06),p(1,y-w/2,-.06),p(1,y+w/2,-.06),p(0,y+w/2,-.06),iron,'metal')
+      if(detail){
+        const tube=(t:number,k:number)=>{
+          const a=k*Math.PI/4
+          return p(t,y+Math.sin(a)*w*.5,-.057+Math.cos(a)*w*.5)
+        }
+        for(let k=0;k<8;k++)m.quad(tube(0,k),tube(1,k),tube(1,k+1),tube(0,k+1),iron,'metal')
+      }else m.quad(p(0,y-w/2,-.06),p(1,y-w/2,-.06),p(1,y+w/2,-.06),p(0,y+w/2,-.06),iron,'metal')
     }
   }
   if(m)serviceSteps(m,parts[1].local.q(47.5,0),parts[1].yaw,detail)
   for(const [index,a,b] of beds){
     const {local:{p,q},yaw}=parts[index]
-    const w=b-a,center=(a+b)/2,z=-2.826
+    const w=b-a,center=(a+b)/2,z=bedZ
     if(!m){
       obstacle([[q(a,z-.526),q(b,z-.526),q(b,z+.526),q(a,z+.526)]])
       continue
     }
     m.box(p(center,.193,z),[w,.347,1.052],0x897664,yaw)
-    m.box(p(center,.529,z),[w-.154,.466,.88],0x40502c,yaw,'plaster')
+    m.box(p(center,.529,z),[w-.154,.408,.813],0x475b32,yaw,'plaster')
     if(detail){
       const n=Math.ceil(w/.526)
       for(let j=0;j<n;j++){
-        const h=.252+.129*Math.sin(j*5.1+a)+.067*Math.cos(j*.8)
+        const h=.219+.071*Math.sin(j*5.1+a)+.044*Math.cos(j*.8)
         const tint=[0x47612d,0x4a6431,0x516a34,0x496233][j%4]
-        m.cylinder(p(a+.31+j*(w-.62)/(n-1),.691+h*.294,z+.089*Math.sin(j*4)),
-          .494,h,tint,'plaster',.353,6)
+        m.cylinder(p(a+.31+j*(w-.62)/(n-1),.654+h*.238,z+.052*Math.sin(j*4)),
+          .466,h,tint,'plaster',.353,6)
       }
       for(const k of [-1,1])m.box(p(center,.359,z+k*.48),[w,.076,.13],cap,yaw)
     }

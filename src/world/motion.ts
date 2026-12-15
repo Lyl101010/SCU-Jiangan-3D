@@ -1,6 +1,6 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
-import { teachingFrame,teachingGlass } from './qimingLight'
+import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { libraryGlazing,libraryBays } from './libraryLight'
@@ -97,7 +97,11 @@ void main(){
   if(surface<.5){
     vec3 sh=texture2D(ground,coord).rgb;
     float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
-    rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
+    #ifdef KNOWLEDGE_PAVING
+      rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.53,.59,.661),direct);
+    #else
+      rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
+    #endif
     #ifdef OFFICE_PAVING
       rgb*=1.+.29*direct;
     #endif
@@ -168,7 +172,8 @@ export class Motion {
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
-      const spill=local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
+      const knowledge=local==='knowledge-entry'
+      const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
       const reading=local==='reading-room'
       const tower=local==='office-glass'
       const teaching=local==='teaching-glass'
@@ -183,13 +188,13 @@ export class Motion {
         'rgb=yimingFinish(rgb,surfacePos,sunDirection,night,clouds,twilight);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
-        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
+        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
-      const entry=(name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=(knowledge||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:entry?{ENTRY_PAVING:1,...(knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,

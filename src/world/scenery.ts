@@ -25,6 +25,7 @@ import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
 import { Lake } from './water'
 import { Fountain } from './waterside'
+import { quayLamps } from '../model/quay'
 import { Streetlights } from './lights'
 import { northwestLab } from '../model/northwestLabs'
 import { eastService } from '../model/eastServices'
@@ -136,12 +137,13 @@ export class Scenery {
     const [earth,ground,canopy,plants,cells,crowns]=await Promise.all([
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
-    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy))
+    const quayside=quayLamps(this.data)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)
     stage.add(this.grove.root)
-    this.lights=new Streetlights(this.env)
+    this.lights=new Streetlights(this.env,quayside)
     stage.add(this.lights.crossing)
     this.details=new Planting(m,canopy,crowns,this.grove.region,this.lights)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)

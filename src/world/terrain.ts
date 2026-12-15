@@ -43,6 +43,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       square.face(a.plan,.056,0xffffff)
       continue
     }
+    if(a.id==='knowledge'){
+      const pavers=new Triangles()
+      pavers.face(a.plan,y,0xffffff)
+      addMesh(group,pavers,m.floor('knowledgePaving',-2),'知识广场 · 斜铺小砖',true)
+      continue
+    }
     if(a.id==='west-entry-8'||a.id==='west-entry-10'){
       const paving=new Triangles()
       paving.face(a.plan,y,0xffffff)
@@ -59,7 +65,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const g=mats.get(a.layer)!
     const tints:Record<string,number>={
       w599562720:0xd3c7b6,w599562722:0x4a8a73,w599640324:0x648d83,w599640325:0xb65b47,
-      w599640330:0x64968b,w604464166:0xa75e4c,knowledge:0x7e6256,zigzag:0xadaaa4,'grass-circle':0x88a451}
+      w599640330:0x64968b,w604464166:0xa75e4c,zigzag:0xadaaa4,'grass-circle':0x88a451}
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
     g.face(a.plan,y,tint)
     if(a.layer==='bridge'){
