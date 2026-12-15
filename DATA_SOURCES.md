@@ -213,3 +213,8 @@
 
 - 重新查阅 [Amanat Architect 项目图集](https://amanatarchitect.com/project/central-library/)的[临湖侧全貌](https://amanatarchitect.com/wp-content/uploads/2005/04/037-scaled.jpg)、[前侧斜角](https://amanatarchitect.com/wp-content/uploads/2005/04/Jiangan-Library.jpg)和校方[图书馆 1703](https://xcb.scu.edu.cn/info/1029/1703.htm)。第一张左侧可见较高的石色竖块、带斜顶的玻璃面及其上悬窗，右侧是下方有退让的凸窗和带竖窗的石墙。1703 中凸窗呈蓝灰，斜窗与石墙间数间亮灯。观察方向都指向本地横轴正向，与更偏北的[40394](https://www.scu.edu.cn/info/2077/40394.htm)不同。
 - 仅保存[人工读到的 34 组像素位置和两个相机](data/library-west-study.json)。设计方图片宽度按 1,280 读数，校方图片按 1,024。缺失值表示被遮挡或对应关系不可靠。镜头焦距、灯具、表面反光、窗扇开启位置、隐藏部分与施工尺寸无法由这些图片确认。
+
+### 图书馆临湖庭院
+
+- [校方校园航拍](https://gis.scu.edu.cn/)中的江安校区可从长桥上方看到图书馆西南侧。楼前可见低矮绿地、略带红色的内弧、外圈铺装和六处连续的暖色亮点，内侧未见一列高于底层窗的尖顶树。较高的树位于两侧和临水处。[图书馆 1703](https://xcb.scu.edu.cn/info/1029/1703.htm)可见树冠的间断和岸边垂枝。旧照只能确认当时外观。
+- 采用[23 处人工读数](data/library-arc-study.json)和[透视计算](scripts/geo/fit_library_garden.py)。前 15 点位于楼体、石翼和台阶，后 8 点参照桥口、临桥花池和圆形绿地。屏幕 1610×1080 中假定投影中心为 (805,540)，平均误差 4.64、最大 12.35 像素。与 [OSM 步道 604437740](https://www.openstreetmap.org/way/604437740)对位后保留步道中心线。估算两侧铺装、绿地、六处灯的平面位置和低灯高度，不推断亮灯时间、材质品牌或植物品种。

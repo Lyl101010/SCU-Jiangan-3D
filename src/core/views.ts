@@ -154,6 +154,7 @@ export const views:Record<string,View>={
   libraryStep:{eye:[-208.744,2.43,200.113],aim:[-172.948,-1.304,106.739],fov:34.409},
   libraryMirror:{eye:[-273.33,1.96,161.273],aim:[-193.452,3.518,101.111],fov:40.871},
   // Move the inspection eye along the same ray beyond the present-day lamp.
+  libraryAerial:{eye:[-181.376,98.87,197.516],aim:[-128.151,43.305,133.644],fov:88.2676},
   libraryRim:{eye:[-204.95,2.034,190.215],aim:[-172.948,-1.304,106.739],fov:37.35},
   libraryWest:{eye:[-180.645,1.8,106.08],aim:[-161.208,11.04,85.901],fov:63},
   librarySlit:{eye:[-171.14,1.74,86.85],aim:[-179.164,6.83,68.765],fov:63},

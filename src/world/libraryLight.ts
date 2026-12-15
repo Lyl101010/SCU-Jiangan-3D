@@ -131,6 +131,11 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   power+=link?.27:.0;
   vec3 litSky=mix(vec3(.044,.098,.193),vec3(.16,.245,.347),sky);
   litSky=mix(litSky,vec3(.034,.129,.28)*(.55+.66*sky),blue);
+  litSky*=mix(vec3(1.),vec3(1.24,1.36,1.18),blue);
+  // The overcast blue hour photograph shows softer, warm fluorescent
+  // strips on the stairs. Keep the light warm after the sky fades.
+  float lampMix=clamp(night-.49*twilight,0.,1.);
+  lamp*=mix(vec3(1.32,1.105,.965),vec3(1.05,.691,.383),lampMix);
   vec3 bounce=mix(vec3(.011,.023,.044),litSky,twilight);
   vec3 evening=bounce*(.75+.44*cloudlet.g)+lamp*lit*power*(1.-blue*.97);
   vec3 result=mix(day*spread,evening,min(1.,night+.51*twilight));
@@ -212,7 +217,7 @@ vec3 libraryStone(vec3 rgb,vec3 p,vec3 normalWorld,vec3 wallColor,float wetness,
   if(q.y< -19.34&&q.x< -34.5&&abs(normalWorld.y)<.41){
     // The edge facing the lake catches cool skylight as the sun sets.
     float facing=dot(normalWorld.xz,vec2(-.719,.695));
-    vec3 cool=rgb*vec3(.728,1.04,1.43)+vec3(.016,.034,.067)*(.5+.5*facing);
+    vec3 cool=rgb*vec3(.728,1.04,1.43)+vec3(.021,.059,.109)*(.5+.5*facing);
     rgb=mix(rgb,cool,twilight);
   }
   if(q.y< -24.)return rgb;
