@@ -37,6 +37,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
     }
     requestAnimationFrame(frame)
   }
+  await world.prime()
   await new Promise(requestAnimationFrame)
   const t=performance.now()*.001
   world.render(t,nav.focus,true)

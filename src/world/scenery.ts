@@ -37,7 +37,7 @@ import { shoreline } from '../model/shore'
 import { Grove } from './grove'
 import { Atmosphere,sunDir } from './atmosphere'
 import { Visitors } from './visitors'
-import { Motion } from './motion'
+import { Motion, MotionTarget } from './motion'
 
 interface Landmark {
   id:string
@@ -82,11 +82,15 @@ export class Scenery {
   private lastPose=new T.Matrix4()
   private lastTileCheck=-5
   private lastRender=0
+  private lastIdle=0
+  private idleFence:WebGLSync|null=null
+  private preparingUntil=0
   private clock=0
   private detailRadius=280
   private warm=false
   private outside=true
   private motion!:Motion
+  private target?:MotionTarget
   private fast=false
   private visitors!:Visitors
   private populated=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -207,8 +211,8 @@ export class Scenery {
     this.camera.updateProjectionMatrix()
     const limit=this.quality==='low'?.82:this.quality==='medium'?1.28:2.0
     const maxPixels=this.quality==='low'?1010000:this.quality==='medium'?2150000:4000000
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,limit,Math.sqrt(maxPixels/(w*h)))*this.resolution)
-    this.renderer.setSize(w,h,false)
+    const ratio=Math.min(devicePixelRatio,limit,Math.sqrt(maxPixels/(w*h)))*this.resolution
+    this.renderer.setDrawingBufferSize(w,h,ratio)
     if(!shift)this.changed()
     else this.dirty=true
   }
@@ -296,6 +300,38 @@ export class Scenery {
       this.changed()
     }
   }
+  // A WebGL draw returns before a software renderer has finished the pixels.
+  // Start the idle animation delay on completion, not on command submission.
+  // Never wait for this fence in an input handler or the animation loop.
+  private checkIdle(t:number,discard=false){
+    if(!this.idleFence)return
+    const gl=this.renderer.getContext() as WebGL2RenderingContext
+    if(!discard&&gl.clientWaitSync(this.idleFence,0,0)===gl.TIMEOUT_EXPIRED)return
+    gl.deleteSync(this.idleFence)
+    this.idleFence=null
+    this.lastIdle=t
+  }
+  private get pending(){
+    let n=Number(!!this.mat?.pending)+Number(this.outside)+Number(!!this.grove?.pending)
+    for(const v of this.tiles.values())if(v.pending)n++
+    return n
+  }
+  private prepare(t:number){
+    const cam=this.camera
+    cam.updateMatrixWorld()
+    this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+    this.detail(t)
+    this.grove.tick(cam,this.quality,false,()=>this.changed())
+  }
+  /** On a software driver, rendering while each of the neighbouring tiles
+   * arrives can block input for multiple seconds. Batch the initial wave,
+   * with a short ceiling so a slow connection never blocks the first view. */
+  async prime(){
+    if(!this.software)return
+    this.prepare(performance.now()*.001)
+    const deadline=performance.now()+500
+    while(this.pending&&performance.now()<deadline)await new Promise(requestAnimationFrame)
+  }
   render(t:number,focus:T.Vector3,force=false){
     if(!this.warm)return false
     const camera=this.camera
@@ -311,24 +347,39 @@ export class Scenery {
     if(active){
       const dt=(t-this.lastRender)*1000
       if(this.moving&&dt>5&&dt<500)this.averageTime=.87*this.averageTime+.13*dt
-      if(this.software)this.drawnQuality=Math.min(.68,Math.sqrt(175000/(innerWidth*innerHeight)))
+      if(this.software){
+        // draw scale multiplies the resting pixel ratio, including on HiDPI
+        const ratio=this.renderer.getPixelRatio()/this.resolution
+        const motionLimit=this.quality==='low'?135000:this.quality==='high'?246000:175000
+        this.drawnQuality=Math.min(.82,Math.sqrt(motionLimit/(innerWidth*innerHeight))/ratio)
+      }
       else if(this.watch++%16===0){
         if(this.averageTime>38)this.drawnQuality=Math.max(.61,this.drawnQuality-.12)
         if(this.averageTime<22)this.drawnQuality=Math.min(1,this.drawnQuality+.08)
       }
     }
+    if(this.idleFence)this.checkIdle(t,active)
+    if(this.software&&this.moving&&!active){
+      if(!this.preparingUntil){
+        this.motionDetail(false)
+        this.prepare(t)
+        this.preparingUntil=t+.38
+      }
+      if(this.pending&&t<this.preparingUntil)return false
+    }
+    this.preparingUntil=0
     const scale=active?this.drawnQuality:1
     if(Math.abs(this.resolution-scale)>.05){this.resolution=scale;this.resize(true)}
     const wasMoving=this.moving
     this.moving=active
     if(wasMoving&&!active){this.water.changed();this.dirty=true}
-    const fps=this.software?(this.weather==='rain'?6:.65):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
-    if(!this.dirty&&!force&&!moved&&t-this.lastRender<1/fps-.002)return false
+    const fps=this.software?(this.weather==='rain'?.42:.25):this.weather==='rain'?32:this.quality==='high'?28:this.quality==='medium'?20:13
+    const since=t-(this.software&&!active?this.lastIdle:this.lastRender)
+    if(!this.dirty&&!force&&!moved&&(this.idleFence||since<1/fps-.002))return false
     this.motionDetail(active&&this.software)
-    if(!this.fast){
-      this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-      this.detail(t)
-    }
+    this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    if(!this.fast)this.detail(t)
+    if(this.software)this.details.cull(camera,this.cameraFrustum,this.canvas.height,this.fast)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     this.env.clock.value=this.clock
     this.lastPose.copy(camera.matrixWorld)
@@ -340,8 +391,15 @@ export class Scenery {
     this.fountain.tick(camera,this.canvas.height,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
     this.renderer.info.reset()
-    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum)
-    this.renderer.render(this.scene,camera)
+    this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum,this.fast)
+    if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
+    else this.renderer.render(this.scene,camera)
+    if(this.software&&!active){
+      this.checkIdle(t,true)
+      const gl=this.renderer.getContext() as WebGL2RenderingContext
+      this.idleFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+      this.lastIdle=performance.now()*.001
+    }
     this.dirty=false;this.frames++
     return true
   }
@@ -350,8 +408,8 @@ export class Scenery {
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
       draws:info.render.calls,triangles:info.render.triangles,
       nearTrees:this.grove.count,geometry:info.memory.geometries,textures:info.memory.textures,
-      fast:this.fast,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
-      loading:Array.from(this.tiles.values()).filter(v=>v.pending).length+Number(this.mat?.pending||false)+Number(this.outside)+Number(this.grove.pending),
+      fast:this.fast||this.preparingUntil>0,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
+      drawing:!!this.idleFence,loading:this.pending+Number(this.preparingUntil>0),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

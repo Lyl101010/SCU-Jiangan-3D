@@ -82,7 +82,12 @@ void main(){
  vec4 c=top>.5 ? texture2D(crownMap,imageUv) : texture2D(leafMap,imageUv);
  if(c.a<.32) discard;
  gl_FragColor=vec4(c.rgb*shade,1.);
- #include <tonemapping_fragment>
+ #ifdef MOVING
+   vec3 a=gl_FragColor.rgb*.61;
+   gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
+ #else
+   #include <tonemapping_fragment>
+ #endif
  #include <colorspace_fragment>
  #include <fog_fragment>
 }`
@@ -125,8 +130,80 @@ export class Planting {
       if(!buckets.has(key))buckets.set(key,[])
       buckets.get(key)!.push(p)
     }
+    this.trees=group
     for(const bucket of buckets.values())group.add(this.make(bucket))
     return group
+  }
+  // For CPU WebGL, pack the camera's visible crowns into a single instance
+  // buffer. Retain the original spatial batches for normal use and mirrors.
+  private trees?:T.Group
+  private moving?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
+  private stream?:T.InstancedInterleavedBuffer
+  private stems?:Float32Array
+  private createMovingCrowns(){
+    const source=this.trees!.children as T.Mesh<T.InstancedBufferGeometry>[]
+    const count=source.reduce((n,h)=>n+h.geometry.instanceCount,0)
+    const data=this.stems=new Float32Array(count*10)
+    let index=0
+    for(const mesh of source){
+      const {attributes:a,instanceCount:n}=mesh.geometry
+      for(let k=0;k<n;k++){
+        const {stem,profile,pigment}=a
+        const x=stem.getX(k),z=stem.getY(k)
+        data[index++]=x;data[index++]=z;data[index++]=stem.getZ(k);data[index++]=stem.getW(k)
+        data[index++]=profile.getX(k);data[index++]=profile.getY(k)
+        data[index++]=pigment.getX(k);data[index++]=pigment.getY(k);data[index++]=pigment.getZ(k)
+        data[index++]=(specimenSeed(x,z)>>>0)/4294967296
+      }
+    }
+    const g=new T.InstancedBufferGeometry()
+    const stream=this.stream=new T.InstancedInterleavedBuffer(new Float32Array(count*9),9)
+    stream.setUsage(T.DynamicDrawUsage)
+    g.setAttribute('position',source[0].geometry.attributes.position)
+    g.setAttribute('uv',source[0].geometry.attributes.uv)
+    g.setIndex(source[0].geometry.index)
+    for(const [key,width,offset] of [['stem',4,0],['profile',2,4],['pigment',3,6]] as const)
+      g.setAttribute(key,new T.InterleavedBufferAttribute(stream,width,offset))
+    const mat=new T.ShaderMaterial({uniforms:this.material.uniforms,vertexShader:plantVs,
+      fragmentShader:plantFs,defines:{MOVING:1},fog:true,side:T.DoubleSide})
+    this.moving=new T.Mesh(g,mat)
+    this.moving.frustumCulled=false
+    this.moving.name='移动树冠'
+    this.trees!.add(this.moving)
+  }
+  cull(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number,fast:boolean){
+    if(!this.trees||!this.trees.children.length)return
+    if(!fast&&!this.moving)return
+    if(!this.moving)this.createMovingCrowns()
+    const moving=this.moving!
+    for(const el of this.trees.children)el.visible=el===moving?fast:!fast
+    if(!fast)return
+    const p=this.stems!,stream=this.stream!,out=stream.array
+    const c=camera.position,pixels=height*camera.projectionMatrix.elements[5]*.5
+    const eye=Math.max(0,c.y),near=245+eye*.88,far=1260+eye*2.4
+    let n=0
+    next:for(let i=0;i<p.length;i+=10){
+      const x=p[i],z=p[i+1],h=p[i+2],y=p[i+4]+.53*h
+      const dx=x-c.x,dy=y-c.y,dz=z-c.z,d2=dx*dx+dy*dy+dz*dz
+      if(d2>far*far)continue
+      for(let j=0;j<6;j++){
+        const {normal:a,constant:b}=frustum.planes[j]
+        if(x*a.x+y*a.y+z*a.z+b<-.87*h)continue next
+      }
+      // A fixed spatial key keeps one tree's probability independent of
+      // neighbouring trees. Only thin out distant, small screen silhouettes.
+      if(d2>near*near){
+        const d=Math.sqrt(d2)
+        const cover=Math.min(1,(h*pixels/d)*.156+.20)
+        const fade=(d-near)/(far-near)
+        const keep=(1-fade*fade)*cover
+        if(p[i+9]>keep)continue
+      }
+      for(let j=0;j<9;j++)out[n++]=p[i+j]
+    }
+    moving.geometry.instanceCount=n/9
+    stream.clearUpdateRanges()
+    if(n){stream.addUpdateRange(0,n);stream.needsUpdate=true}
   }
   furniture(p:Props,data:Campus,key:string) {
     const b=new Batch(this.mat)

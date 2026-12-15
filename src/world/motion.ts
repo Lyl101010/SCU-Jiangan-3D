@@ -10,6 +10,7 @@ const vertex=/* glsl */`
 varying vec3 tint;
 varying vec2 coord;
 varying float facing;
+varying vec3 surfacePos;
 uniform vec3 sunDirection;
 void main(){
   vec4 p=vec4(position,1.);
@@ -23,6 +24,7 @@ void main(){
     tint*=instanceColor;
   #endif
   vec4 world=modelMatrix*p;
+  surfacePos=world.xyz;
   facing=dot(normalize(mat3(modelMatrix)*n),sunDirection);
   coord=world.xz/vec2(3072.,-2048.)+.5;
   vec4 mvPosition=viewMatrix*world;
@@ -34,6 +36,7 @@ const fragment=/* glsl */`
 varying vec3 tint;
 varying vec2 coord;
 varying float facing;
+varying vec3 surfacePos;
 uniform float night,clouds,rain,surface;
 uniform sampler2D ground;
 void main(){
@@ -47,7 +50,15 @@ void main(){
     rgb+=night*sh.b*vec3(1.,.55,.2);
   }
   if(surface>1.5){
-    rgb+=mix(vec3(.039,.075,.113),vec3(.53,.32,.105)*step(2.5,surface),night);
+    // Closely match the darker ground and blue sky bands on angled glazing.
+    vec3 view=cameraPosition-surfacePos;
+    float sky=smoothstep(-.055,.14,-view.y/max(1.,length(view)));
+    vec2 windowUV=vec2((surfacePos.x-surfacePos.z*.83)*.53,(surfacePos.y-.4)*.236);
+    float edge=smoothstep(.80,.98,fract(windowUV.y));
+    vec3 reflectance=mix(vec3(.012,.026,.022),vec3(.084,.197,.361),sky);
+    float vertical=smoothstep(.83,.99,fract(windowUV.x));
+    float fading=1.-smoothstep(45.,230.,length(view));
+    rgb=rgb*(.34-.11*edge-.09*vertical*fading)+mix(reflectance,vec3(.53,.32,.105)*step(2.5,surface),night);
   }
   // A light-weight fit of the same filmic response used while at rest.
   rgb*=.62;
@@ -89,5 +100,51 @@ export class Motion {
         this.regular.delete(el)
       }
     })
+  }
+}
+
+/** During a camera gesture CPU rasterizers need just one sample per pixel.
+ * Keep the browser's multisampled canvas and the complete resting pass intact. */
+export class MotionTarget {
+  private buffer=new T.WebGLRenderTarget(1,1,{samples:0,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+  private screen=new T.Scene()
+  private eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
+  constructor(){
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
+    const quad=new T.Mesh(g,new T.ShaderMaterial({
+      uniforms:{source:{value:this.buffer.texture}},
+      vertexShader:`
+        varying vec2 tex;
+        void main(){tex=position.xy*.5+.5;gl_Position=vec4(position,1.);}
+      `,
+      fragmentShader:`
+        uniform sampler2D source;
+        varying vec2 tex;
+        void main(){
+          vec2 dx=vec2(1.,0.)/vec2(textureSize(source,0));
+          vec2 dy=vec2(0.,1.)/vec2(textureSize(source,0));
+          vec3 p=texture2D(source,tex).rgb;
+          vec3 a=texture2D(source,tex-dx).rgb;
+          vec3 b=texture2D(source,tex+dx).rgb;
+          vec3 c=texture2D(source,tex-dy).rgb;
+          vec3 d=texture2D(source,tex+dy).rgb;
+          vec3 avg=(a+b+c+d)*.25;
+          // Subtle post-filter only at hard edges, not on lettering/UI.
+          float delta=abs(dot(avg-p,vec3(.23,.69,.08)));
+          gl_FragColor=vec4(mix(p,avg,.52*smoothstep(.015,.125,delta)),1.);
+          #include <colorspace_fragment>
+        }
+      `,depthTest:false,depthWrite:false,toneMapped:false
+    }))
+    quad.frustumCulled=false
+    this.screen.add(quad)
+  }
+  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera){
+    const {width,height}=renderer.domElement
+    this.buffer.setSize(width,height)
+    renderer.setRenderTarget(this.buffer)
+    try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
+    renderer.render(this.screen,this.eye)
   }
 }

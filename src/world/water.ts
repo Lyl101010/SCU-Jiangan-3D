@@ -16,6 +16,27 @@ void main(){
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
 }`
+const simpleWater=`
+uniform sampler2D noiseMap,shadowMap2D;
+uniform float night,clock,clouds,rain;
+varying vec3 world;
+#include <fog_pars_fragment>
+void main(){
+  vec2 pos=world.xz;
+  float horizon=1.-clamp(normalize(cameraPosition-world).y,0.,1.);
+  float gloss=.099+.139*horizon*horizon*horizon;
+  vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
+  float shade=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).g;
+  vec3 body=mix(vec3(.014,.064,.106),vec3(.045,.151,.166),waves.r);
+  body=mix(body,vec3(.102,.213,.242),clouds*.78);
+  vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
+  vec3 rgb=mix(body,sky,gloss)*(1.-night*.93)*(.44+.56*shade);
+  rgb*=.61+(waves.g-.5)*.055;
+  gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`
+
 const fragment=`
 uniform sampler2D reflection, noiseMap, shadowMap2D;
 uniform float clock, night, rain, clouds, reflectAmt;
@@ -87,6 +108,8 @@ export class Lake {
   private needs=true
   private last=-5
   readonly mesh:T.Mesh
+  private standard:T.ShaderMaterial
+  private light:T.ShaderMaterial
   constructor(data:Area[],m:Materials,floatColor:boolean) {
     this.rt=new T.WebGLRenderTarget(512,320,{type:floatColor?T.HalfFloatType:T.UnsignedByteType})
     this.cam.layers.enable(2)
@@ -102,13 +125,16 @@ export class Lake {
       ...m.env,mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
       shadowMap2D:{value:m.groundMap},reflectAmt:this.reflectAmt
     },vertexShader:vertex,fragmentShader:fragment,fog:true,side:T.FrontSide})
+    this.standard=shader
+    this.light=new T.ShaderMaterial({uniforms:shader.uniforms,vertexShader:vertex,fragmentShader:simpleWater,fog:true,side:T.FrontSide})
     this.mesh=new T.Mesh(g.bake(),shader)
     this.mesh.name='明远湖和校园水体'
   }
   changed(){this.needs=true}
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
-  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum) {
+  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false) {
+    this.mesh.material=fast?this.light:this.standard
     const h=camera.position.y
     if(quality==='low'||h>560||h<=wl||
         !this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)){
