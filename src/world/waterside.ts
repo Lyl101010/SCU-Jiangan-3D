@@ -46,19 +46,27 @@ void main(){
   vec4 mv=viewMatrix*vec4(world,1.);
   gl_Position=projectionMatrix*mv;
   float px=heightPx*projectionMatrix[1][1]*jet.w/max(1.,-mv.z);
-  gl_PointSize=clamp(px*jetScale*(.49+.6*jitter.z),1.15,16.);
+  gl_PointSize=clamp(px*jetScale*(.49+.6*jitter.z),1.15,jetScale>1.?7.2:16.);
   opacity=min(1.,px*.79)*mix(.76,.4,phase);
+  if(jetScale>1.)opacity=min(1.,1.37*opacity);
   light=.7+jitter.z*.48;
 }`
 const dropFragment=`
 uniform float night,clouds;
+#ifndef TONE_MAPPING
+  #include <tonemapping_pars_fragment>
+#endif
 varying float opacity,light;
 void main(){
   vec2 xy=2.*gl_PointCoord-1.;
   float alpha=1.-smoothstep(.06,1.,dot(xy,xy));
   vec3 tint=mix(vec3(.76,1.12,1.41)*(1.-clouds*.33),vec3(.22,.66,.92),night);
   gl_FragColor=vec4(light*tint,alpha*opacity);
-  #include <tonemapping_fragment>
+  #ifdef TONE_MAPPING
+    #include <tonemapping_fragment>
+  #else
+    gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
+  #endif
   #include <colorspace_fragment>
 }`
 const foamVertex=`
@@ -144,7 +152,7 @@ export class Fountain {
     if(!this.root.visible)return
     if(!this.root.children.length)this.build()
     this.screen.value=height
-    this.jetScale.value=fast?1.63:1
+    this.jetScale.value=fast?1.27:1
     const count=this.drops.attributes.position.count
     this.drops.setDrawRange(0,fast?Math.ceil(count/3):count)
     this.foam.visible=!fast

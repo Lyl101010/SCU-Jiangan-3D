@@ -5,16 +5,16 @@ import * as T from 'three'
  * changes parallax. Choose one reference height over the water for the
  * trees and windows and fade the reflection as the baseline grows. */
 export class LakeSnapshot {
-  readonly sample=new T.Vector3(1,0,0)
+  private readonly horizon=11
+  readonly sample=new T.Vector4(0,0,0,this.horizon)
   private readonly from=new T.Vector3()
   private surface=0
   private at=-Infinity
   private movingSince=Infinity
   private strength=0
-  private readonly horizon=11
   invalidate(){
     this.at=-Infinity
-    this.sample.set(1,0,0)
+    this.sample.set(0,0,0,this.horizon)
   }
   capture(eye:T.Vector3,water:number,now:number,strength:number){
     this.from.copy(eye)
@@ -22,7 +22,7 @@ export class LakeSnapshot {
     this.at=now
     this.movingSince=Infinity
     this.strength=strength
-    this.sample.set(1,0,0)
+    this.sample.set(0,0,0,this.horizon)
   }
   reuse(eye:T.Vector3,now:number){
     const a=this.from.y-this.surface,b=eye.y-this.surface
@@ -42,12 +42,11 @@ export class LakeSnapshot {
       this.invalidate()
       return 0
     }
-    // Intersect a ray from the current mirror eye with the reference
-    // plane, then intersect that point's old ray with the water plane.
-    // This collapses to q = p * scale + offset in XZ on the GPU.
-    const k=this.horizon/(this.horizon+a)
-    const scale=(b+this.horizon)*a/(b*(a+this.horizon))
-    this.sample.set(scale,dx*k+(1-scale)*eye.x,dz*k+(1-scale)*eye.z)
+    // Intersect the mirrored ray with the reference plane and then the
+    // old ray with the reflected surface. The surface height may differ
+    // from the camera plane when the lake and pools share an aerial view.
+    const k=1/(a+this.horizon)
+    this.sample.set(dx*k,dz*k,(a-b)*k,this.horizon)
     return this.strength*(1-T.MathUtils.smoothstep(travel,.18,1))*
       (1-T.MathUtils.smoothstep(elapsed,9,18))
   }

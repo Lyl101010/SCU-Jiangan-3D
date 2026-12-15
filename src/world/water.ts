@@ -7,7 +7,10 @@ import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
 uniform mat4 mirror;
-uniform vec3 reuseWater;
+#ifdef MOVING_LAKE
+uniform vec4 reuseWater;
+varying float waterCoverage;
+#endif
 uniform float mirrorY;
 varying vec4 screen;
 varying vec3 world;
@@ -16,7 +19,15 @@ void main(){
   world=position;
   // A different-height distant pool shares the same sky direction.
   // This is exact on the primary plane and at infinity on both planes.
-  vec2 sampleXZ=position.xz*reuseWater.x+reuseWater.yz;
+  vec2 sampleXZ=position.xz;
+  #ifdef MOVING_LAKE
+    // Each water polygon has a fixed height. At altitude the mirror
+    // plane can lie between the two. Correct their parallax separately.
+    float height=max(.01,cameraPosition.y-position.y);
+    float gap=position.y-mirrorY;
+    sampleXZ+=(reuseWater.w+gap)*(reuseWater.xy+reuseWater.z*(position.xz-cameraPosition.xz)/height);
+    waterCoverage=1.-smoothstep(.025,.35,abs(gap)/height);
+  #endif
   screen=mirror*vec4(sampleXZ.x,2.*mirrorY-position.y,sampleXZ.y,1.);
   vec4 mvPosition=modelViewMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*mvPosition;
@@ -63,7 +74,10 @@ void main(){
 
 const fragment=`
 uniform sampler2D reflection, noiseMap, shadowMap2D;
-uniform float clock, night, rain, clouds, reflectAmt, twilight, mirrorY;
+uniform float clock, night, rain, clouds, reflectAmt, twilight;
+#ifdef MOVING_LAKE
+varying float waterCoverage;
+#endif
 #if defined(MOVING_LAKE) && !defined(TONE_MAPPING)
   // The offscreen motion target has no implicit tone mapping.
   #include <tonemapping_pars_fragment>
@@ -122,7 +136,8 @@ void main(){
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec3 base=lakeBase(openWater,waves.r,.068+fresnel*.153,shade);
   #ifdef MOVING_LAKE
-    bool canReflect=screen.w>.01&&abs(world.y-mirrorY)<.01&&edged>0.;
+    edged*=waterCoverage;
+    bool canReflect=screen.w>.01&&edged>0.;
   #else
     bool canReflect=true;
   #endif

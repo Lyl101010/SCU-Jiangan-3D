@@ -1,17 +1,17 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import {LakeSnapshot} from '../src/world/lakeSnapshot'
-import {lakeLevel,poolLevel} from '../src/core/elevation'
+import {lakeLevel,poolLevel,WaterPlanes} from '../src/core/elevation'
 import {Lake} from '../src/world/water'
 import type {Campus} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
 
 // Find the intersection independently of the optimized scale and offset.
-function intersection(eye:T.Vector3,height:number,point:T.Vector3){
+function intersection(eye:T.Vector3,height:number,point:T.Vector3,surface:number){
   const mirrored=eye.clone()
   mirrored.y=2*height-eye.y
   return new T.Ray(mirrored,point.clone().sub(mirrored).normalize())
-    .intersectPlane(new T.Plane(new T.Vector3(0,1,0),-height),new T.Vector3())!
+    .intersectPlane(new T.Plane(new T.Vector3(0,1,0),surface-2*height),new T.Vector3())!
 }
 
 export function checkLakeSnapshot(data:Campus){
@@ -19,21 +19,30 @@ export function checkLakeSnapshot(data:Campus){
   let checked=0,worst=0
   const m=new T.Vector3(-273.33,1.96,161.273)
   assert.equal(cache.reuse(m,0),0)
-  for(const plane of [lakeLevel,poolLevel])for(const h of [1.79,12.45,24.17,132]){
+  const planes=new WaterPlanes(data.areas)
+  // The home camera is above the shallow system but sees the deep lake.
+  assert.equal(planes.nearest(-18,271),poolLevel)
+  const between=planes.nearest(-75,271)
+  assert.ok(between>lakeLevel+.01&&between<poolLevel-.01)
+  for(const plane of [lakeLevel,poolLevel,between])for(const h of [1.79,12.45,24.17,132]){
     const original=m.clone().setY(h)
     cache.capture(original,plane,1,.92)
     assert.equal(cache.reuse(original,2),.92)
-    assert.deepEqual(cache.sample.toArray(),[1,0,0])
+    assert.deepEqual(cache.sample.toArray(),[0,0,0,11])
     for(const dx of [-.8,0,.65])for(const dy of [-.19,0,.16])for(const dz of [-.4,0,.78]){
       const shifted=original.clone().add(new T.Vector3(dx,dy,dz))
       assert.ok(cache.reuse(shifted,3)>.65)
       for(const [x,z] of [[-138,86],[-197,47],[-78,-411],[315,640]]){
         const point=new T.Vector3(x,plane+11,z)
-        const a=intersection(original,plane,point)
-        const b=intersection(shifted,plane,point)
-        const {x:scale,y:s,z:t}=cache.sample
-        worst=Math.max(worst,Math.hypot(a.x-b.x*scale-s,a.z-b.z*scale-t))
-        checked++
+        for(const surface of [lakeLevel,poolLevel]){
+          const a=intersection(original,plane,point,surface)
+          const b=intersection(shifted,plane,point,surface)
+          const {x:s,y:t,z:f,w:reference}=cache.sample
+          const d=reference+surface-plane,k=f/(shifted.y-surface)
+          const u=b.x+d*(s+k*(b.x-shifted.x)),v=b.z+d*(t+k*(b.z-shifted.z))
+          worst=Math.max(worst,Math.hypot(a.x-u,a.z-v))
+          checked++
+        }
       }
     }
     assert.ok(cache.reuse(original,14)<.9)

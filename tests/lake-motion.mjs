@@ -4,7 +4,7 @@ import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 
-const [tag='water',shots='libraryMirror@dusk,bridgePhoto,shore@rain,fountain',quality='medium']=process.argv.slice(2)
+const [tag='water',shots='home,libraryMirror@dusk,bridgePhoto,shore@rain,fountain',quality='medium']=process.argv.slice(2)
 assert.ok(!process.env.CAMPUS_URL)
 const {browser,page,errors}=await open({width:1024,height:682})
 try{
