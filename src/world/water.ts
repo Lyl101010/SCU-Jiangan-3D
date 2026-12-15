@@ -18,7 +18,8 @@ void main(){
 }`
 const simpleWater=`
 uniform sampler2D noiseMap,shadowMap2D;
-uniform float night,clock,clouds,rain;
+uniform float night,clock,clouds,rain,twilight;
+uniform vec3 sun;
 varying vec3 world;
 #include <fog_pars_fragment>
 void main(){
@@ -31,6 +32,11 @@ void main(){
   body=mix(body,vec3(.102,.213,.242),clouds*.78);
   vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
   vec3 rgb=mix(body,sky,gloss)*(1.-night*.93)*(.44+.56*shade);
+  if(twilight>.5){
+    vec3 gaze=normalize(world-cameraPosition);
+    float hot=pow(clamp(dot(gaze.xz,normalize(sun.xz)),0.,1.),9.);
+    rgb=rgb*vec3(.92,.81,.72)+hot*vec3(.38,.154,.056)*gloss;
+  }
   rgb*=.61+(waves.g-.5)*.055;
   gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
   #include <colorspace_fragment>
@@ -39,7 +45,8 @@ void main(){
 
 const fragment=`
 uniform sampler2D reflection, noiseMap, shadowMap2D;
-uniform float clock, night, rain, clouds, reflectAmt;
+uniform float clock, night, rain, clouds, reflectAmt, twilight;
+uniform vec3 sun;
 varying vec4 screen;
 varying vec3 world;
 #include <fog_pars_fragment>
@@ -77,7 +84,6 @@ void main(){
   vec3 reflected=texture2D(reflection,duv).rgb;
   float incidence=max(0.,dot(normal,v));
   float fresnel=.113+.63*pow(1.-incidence,3.54);
-  vec3 sun=normalize(vec3(1.03,1.,.21));
   float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
   float waves=texture2D(noiseMap,pos*.00026).g;
   vec3 body=mix(vec3(.014,.064,.106),vec3(.045,.151,.166),waves);
@@ -92,7 +98,14 @@ void main(){
   float reflectionAmt=mix(min(1.,fresnel+.33),fresnel*.52,skyBias);
   base=mix(base,reflected,edged*reflectAmt*reflectionAmt*(.61+.39*shade));
   base+=vec3(.95,1.,1.1)*(.43*n.y+.3*n.x)*.045*fade*(1.-night*.91);
-  base+=vec3(1.,.89,.64)*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
+  vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
+  base+=sunColor*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
+  if(twilight>.5){
+    float band=pow(clamp(dot(normalize(-v.xz+.00001),normalize(sun.xz)),0.,1.),7.);
+    float lightPath=band*exp(-max(0.,v.y-.027)*6.85);
+    float breaks=clamp(.72+n.x*1.43+n.y*.65,0.,1.);
+    base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24+.76*shade);
+  }
   gl_FragColor=vec4(max(vec3(0.),base),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

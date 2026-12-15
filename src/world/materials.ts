@@ -1,16 +1,19 @@
 import * as T from 'three'
+import { daylight,deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
 import { resource } from '../core/resources'
 import type { Surface } from '../model/api'
 
 export interface Conditions {
+  sun:{value:T.Vector3}
+  twilight:{value:number}
   night: {value:number}
   clouds: {value:number}
   rain: {value:number}
   clock: {value:number}
 }
 export function conditions():Conditions {
-  return {night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
+  return {sun:{value:daylight.clone()},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {
   const c=document.createElement('canvas')
@@ -100,7 +103,7 @@ export function campusShader(shader:T.WebGLProgramParametersWithUniforms,env:Con
       wc=instanceMatrix*wc;
     #endif
     vCampusPos=(modelMatrix*wc).xyz;`)
-  shader.fragmentShader=varying+'uniform float night, clouds, rain, clock;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+'uniform float night, clouds, rain, clock, twilight;uniform vec3 sun;\n'+shader.fragmentShader
 }
 export class Materials {
   readonly noise=noiseTexture()
@@ -174,8 +177,16 @@ export class Materials {
     if(!map){map=surfaceMap(kind);map.anisotropy=this.samples;this.maps.set(kind,map)}
     return map
   }
-  use(key:Surface) {
-    const cached=this.items.get(key)
+  use(key:Surface,owner='') {
+    // These two landmark batches have constant lamp positions. Their
+    // lighting functions stay out of the rest of the material cache.
+    const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
+    const readingRoom=owner==='w599647565'
+    const door=readingRoom&&['stone','plaster','paving','metal'].includes(key)
+    const atrium=readingRoom&&key==='lit'
+    const variant=deck?'deck':door?'entrance':atrium?'reading-room':''
+    const cache=key+variant
+    const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
     const textured=!gl&&key!=='metal'
@@ -184,13 +195,24 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:.015,
       map:textured?this.texture(key as Fabric):null
     })
+    if(deck||door)m.userData.physicalArea=variant
     m.name=key
     if(textured)this.layer(m,key as Fabric)
-    m.customProgramCacheKey=()=>gl?key:'solid'
+    m.customProgramCacheKey=()=>(gl?key:'solid')+variant
+    if(deck||door)m.onBeforeCompile=shader=>{
+      campusShader(shader,this.env)
+      shader.fragmentShader=(deck?deckIllumination:libraryFrame+entranceLight)+shader.fragmentShader
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        if(night>.001){
+          vec3 spill=${deck?'bridgeLights':'doorSpill'}(vCampusPos);
+          outgoingLight+=night*spill*(.063+diffuseColor.rgb);
+        }
+        #include <opaque_fragment>`)
+    }
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
-      shader.fragmentShader='uniform sampler2D skyNoise;\n'+shader.fragmentShader
+      shader.fragmentShader=(atrium?libraryFrame:'')+'uniform sampler2D skyNoise;\n'+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -207,7 +229,7 @@ export class Materials {
         float transmittance=smoothstep(.12,.52,diffuseColor.g);
         float silver=${key==='darkGlass'?'.18':'1.'};
         float low=1.-smoothstep(.32,.69,abs(R.y));
-        float facing=max(dot(direction,vec2(.9798,.1998)),0.);
+        float facing=clamp(dot(direction,normalize(sun.xz)),0.,1.);
         float sheen=pow(facing,27.);
         float strip=pow(facing,198.);
         float centre=pow(facing,624.);
@@ -217,6 +239,8 @@ export class Materials {
         vec3 reflected=mix(below,mix(blue,vec3(.284,.348,.398),clouds*.73),sky);
         reflected+=vec3(1.,.966,.879)*(sheen*.41+strip*1.84+centre*2.3)
                    *low*sky*(1.-clouds)*transmittance*silver;
+        reflected+=twilight*sky*exp(-abs(R.y)*5.7)*
+          (vec3(.49,.134,.026)*pow(facing,5.)+vec3(.147,.054,.018));
         vec2 panel=vec2((vCampusPos.x-vCampusPos.z*.83)*.53,
                         (vCampusPos.y-.4)*.236);
         vec2 id=floor(panel);
@@ -231,10 +255,25 @@ export class Materials {
         outgoingLight=rooms+reflected*(.57+.35*rim+.19*transmittance)*(1.-night*.947);
         float lamps=smoothstep(.965,.998,cos(panel.y*6.283185+1.97))*step(.23,rnd);
         vec3 bulb=mix(vec3(1.22,.578,.179),vec3(.88,.782,.558),rnd);
+        ${atrium?`
+        vec2 hall=entranceUV(vCampusPos);
+        // Warmer left reading bays. Slightly cooler doors recessed
+        // behind the stone portico. The upper fixtures form narrow rows.
+        float threshold=step(abs(hall.x),6.6)*step(-7.1,hall.y)*step(vCampusPos.y,6.61);
+        float bay=texture2D(skyNoise,(floor(vec2(hall.x*.396,(vCampusPos.y-.67)*.221))+.5)/256.).g;
+        float band=smoothstep(.74,.963,cos((vCampusPos.y-.9)*1.41));
+        float roomEnergy=(.16+.78*bay)*(.46+band*.41);
+        float mullion=step(.127,fract(.41*hall.x+.2));
+        roomEnergy*=.71+.31*mullion;
+        light=mix(light*roomEnergy,.57+.41*rnd,threshold);
+        bulb=mix(vec3(1.65,.812,.225),vec3(1.22,.967,.613),bay*.78);
+        bulb=mix(bulb,vec3(1.29,1.06,.8),threshold);
+        lamps=lamps*.51+.66*band*mullion;
+        `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
         #include <opaque_fragment>`)
     }
-    this.items.set(key,m)
+    this.items.set(cache,m)
     return m
   }
   floor(kind:Fabric,offset=0) {
@@ -275,7 +314,7 @@ export class Materials {
         float mottling=texture2D(noiseMap,uvWorld*.017).r;
         float leafShade=smoothstep(.12,.53,1.-sh.g)*(1.-smoothstep(.79,.99,1.-sh.g));
         sh.g+=leafShade*(mottling-.43)*.225;
-        float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds);
+        float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-twilight);
         outgoingLight*=ao*mix(vec3(.159,.24,.359),vec3(1.),directShade);
         outgoingLight+=night*sh.b*vec3(1.68,.93,.4)*(.2+diffuseColor.rgb);
         ${grass?'':`

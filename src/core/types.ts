@@ -27,4 +27,4 @@ export interface Campus {
   paint:[number,number,number,number,number][]
 }
 export type Quality = 'low'|'medium'|'high'
-export type Weather = 'sunny'|'overcast'|'rain'|'night'
+export type Weather = 'sunny'|'overcast'|'rain'|'dusk'|'night'

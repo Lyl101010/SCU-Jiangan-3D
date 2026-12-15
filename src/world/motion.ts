@@ -1,3 +1,4 @@
+import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import * as T from 'three'
 import type { Materials } from './materials'
 
@@ -37,15 +38,16 @@ varying vec3 tint;
 varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
-uniform float night,clouds,rain,surface;
+uniform float night,clouds,rain,surface,twilight;
 uniform sampler2D ground;
 void main(){
   float sun=max(gl_FrontFacing?facing:-facing,0.);
   vec3 rgb=tint*(vec3(.329,.366,.404)+sun*vec3(.856,.747,.569)*(1.-clouds*.70));
   rgb*=mix(vec3(1.),vec3(.10,.149,.25),night)*(1.-rain*.25);
+  if(twilight>.5)rgb=tint*(vec3(.145,.159,.222)+sun*vec3(.437,.168,.058));
   if(surface<.5){
     vec3 sh=texture2D(ground,coord).rgb;
-    float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69);
+    float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
     rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
     rgb+=night*sh.b*vec3(1.,.55,.2);
   }
@@ -60,6 +62,7 @@ void main(){
     float fading=1.-smoothstep(45.,230.,length(view));
     rgb=rgb*(.34-.11*edge-.09*vertical*fading)+mix(reflectance,vec3(.53,.32,.105)*step(2.5,surface),night);
   }
+  // LANDMARK_SPILL
   // A light-weight fit of the same filmic response used while at rest.
   rgb*=.62;
   rgb=clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.);
@@ -76,9 +79,13 @@ export class Motion {
     let item=this.materials.get(original)
     if(!item){
       const name=original.name
+      const local=original.userData.physicalArea
+      const spill=local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
+      const shader=spill?spill+fragment.replace('// LANDMARK_SPILL',
+        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='deck'?'bridgeLights':'doorSpill')+'(surfacePos);'):fragment
       const surface=name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       item=new T.ShaderMaterial({
-        vertexShader:vertex,fragmentShader:fragment,vertexColors:true,side:original.side,
+        vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},

@@ -158,13 +158,13 @@ export class Batch implements Model {
       }
       const geo=g.bake()
       if(key==='glass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
-      const material=floor?this.finish.floor(floor):this.finish.use(key)
+      const material=floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
       put(mesh,this.root)
     }
     for(const [key,items] of this.boxes){
-      const mesh=new T.InstancedMesh(sharedBox,this.finish.use(key),items.length)
+      const mesh=new T.InstancedMesh(sharedBox,this.finish.use(key,name),items.length)
       const color=new T.Color()
       for(let i=0;i<items.length;i++){
         mesh.setMatrixAt(i,items[i].mat);mesh.setColorAt(i,color.setHex(items[i].color))

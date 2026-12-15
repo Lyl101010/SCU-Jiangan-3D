@@ -3,7 +3,8 @@ import type { Weather, Quality } from '../core/types'
 import type { Materials } from './materials'
 import { seeded } from '../core/geometry'
 
-export const sunDir=new T.Vector3(1.03,1,.21).normalize()
+import { daylight,moonlight,sundown,twilightSky } from './twilight'
+
 // Use the original sun position and main cloud fields. Only the high-frequency
 // wisps and stars are omitted in the reduced CPU path.
 const nearSkyVS=`
@@ -26,7 +27,8 @@ void main(){
 const nearSkyFS=`
 uniform sampler2D noises;
 uniform vec3 sun;
-uniform float night, clouds, rain, clock;
+uniform float night, clouds, rain, clock, twilight;
+${twilightSky}
 varying vec3 ray,sky;
 void main(){
   vec3 d=normalize(ray);
@@ -43,6 +45,7 @@ void main(){
   vec3 rgb=mix(sky,mix(bank,vec3(.04,.061,.104),night),cloud*smoothstep(.04,.21,h)*.79);
   float disc=smoothstep(.99935,.99973,dot(d,sun));
   rgb+=vec3(3.4,2.63,1.85)*disc*(1.-clouds)*(1.-night);
+  if(twilight>.5)rgb=eveningSky(d,sun,n,detail);
   gl_FragColor=vec4(rgb,1.);
   #include <colorspace_fragment>
 }`
@@ -56,9 +59,10 @@ void main(){
 }`
 const skyFS=`
 uniform sampler2D noises;
-uniform float night, clouds, rain, clock;
+uniform float night, clouds, rain, clock, twilight;
 uniform vec3 sun;
 varying vec3 ray;
+${twilightSky}
 float field(vec2 p) {
   vec3 texA=texture2D(noises,p*.009).rgb;
   vec3 texB=texture2D(noises,p*.021).gbr;
@@ -92,7 +96,7 @@ void main(){
   float moon=smoothstep(.99950,.99965,dot(d,normalize(vec3(-.61,.5,-.71))));
   float rnd=fract(sin(dot(floor(d.xz/max(h,.085)*512.),vec2(39.78,88.81)))*4235.5);
   dusk+=vec3(.75,.89,.98)*(moon+step(.9996,rnd)*smoothstep(.08,.6,h)*.5);
-  gl_FragColor=vec4(mix(sky,dusk,night),1.);
+  gl_FragColor=vec4(twilight>.5?eveningSky(d,sun,n,detail):mix(sky,dusk,night),1.);
   #include <colorspace_fragment>
 }`
 
@@ -111,7 +115,7 @@ export class Atmosphere {
   private range=0
   constructor(private scene:T.Scene,private m:Materials,private renderer:T.WebGLRenderer) {
     this.sky=new T.Mesh(new T.SphereGeometry(4000,32,16),new T.ShaderMaterial({
-      uniforms:{noises:{value:m.noise},sun:{value:sunDir},...m.env},vertexShader:skyVS,fragmentShader:skyFS,
+      uniforms:{noises:{value:m.noise},...m.env},vertexShader:skyVS,fragmentShader:skyFS,
       side:T.BackSide,depthWrite:false,fog:false
     }))
     const sky=this.skyMain=this.sky.material as T.ShaderMaterial
@@ -119,7 +123,7 @@ export class Atmosphere {
       fragmentShader:nearSkyFS,side:T.BackSide,depthWrite:false,fog:false})
     this.sky.frustumCulled=false
     this.sky.renderOrder=1001
-    this.sun.position.copy(sunDir).multiplyScalar(920)
+    this.sun.position.copy(daylight).multiplyScalar(920)
     this.sun.shadow.bias=-.00028
     this.sun.shadow.normalBias=.11
     this.sun.shadow.radius=2
@@ -158,18 +162,21 @@ export class Atmosphere {
     this.set('sunny')
   }
   set(weather:Weather){
-    const e=this.m.env,night=weather==='night',wet=weather==='rain',cloud=weather==='overcast'
+    const e=this.m.env,night=weather==='night',wet=weather==='rain',cloud=weather==='overcast',dusk=weather==='dusk'
     this.weather=weather
-    e.night.value=+night;e.rain.value=+wet;e.clouds.value=wet?1:cloud?.86:0
-    this.hemi.color.setHex(night?0x819ce5:wet?0xb2c5d1:cloud?0xd6e0ee:0xe3edff)
-    this.hemi.groundColor.setHex(night?0x5c659a:0xcac3b1)
-    this.hemi.intensity=night?.72:wet?1.75:cloud?2.11:1.62
-    this.sun.intensity=night?.23:wet?.55:cloud?.85:3.28
-    this.sun.color.setHex(night?0xaabfff:cloud||wet?0xe1eeff:0xffedce)
-    this.fog.color.setHex(night?0x35466a:wet?0xa1b5c3:cloud?0xcbd8e0:0xd8e9f1)
+    e.twilight.value=+dusk
+    e.sun.value.copy(dusk?sundown:night?moonlight:daylight)
+    this.sun.position.copy(this.sun.target.position).addScaledVector(e.sun.value,920)
+    e.night.value=dusk?.49:+night;e.rain.value=+wet;e.clouds.value=wet?1:cloud?.86:0
+    this.hemi.color.setHex(night?0x819ce5:dusk?0x9baacf:wet?0xb2c5d1:cloud?0xd6e0ee:0xe3edff)
+    this.hemi.groundColor.setHex(night?0x5c659a:dusk?0xa48077:0xcac3b1)
+    this.hemi.intensity=night?.72:dusk?.81:wet?1.75:cloud?2.11:1.62
+    this.sun.intensity=night?.23:dusk?1.34:wet?.55:cloud?.85:3.28
+    this.sun.color.setHex(night?0xaabfff:dusk?0xffad64:cloud||wet?0xe1eeff:0xffedce)
+    this.fog.color.setHex(night?0x35466a:dusk?0x946e66:wet?0xa1b5c3:cloud?0xcbd8e0:0xd8e9f1)
     this.scene.background=this.fog.color
     this.rain.visible=wet
-    this.renderer.toneMappingExposure=night?1.08:wet?.89:.965
+    this.renderer.toneMappingExposure=night?1.08:dusk?1.01:wet?.89:.965
     this.dirty=true
   }
   changed(){this.dirty=true}
@@ -198,7 +205,7 @@ export class Atmosphere {
       const step=range*2/res
       const target=this.sun.target.position
       target.set(Math.round(focus.x/step)*step,0,Math.round(focus.z/step)*step)
-      this.sun.position.copy(target).addScaledVector(sunDir,920)
+      this.sun.position.copy(target).addScaledVector(this.m.env.sun.value,920)
       this.sun.target.updateMatrixWorld()
       const cam=this.sun.shadow.camera
       Object.assign(cam,{left:-range,right:range,top:range,bottom:-range,near:5,far:1900})

@@ -42,7 +42,7 @@ import { serviceBlock } from '../model/services'
 import { knowledgePlaza } from '../model/plaza'
 import { shoreline } from '../model/shore'
 import { Grove } from './grove'
-import { Atmosphere,sunDir } from './atmosphere'
+import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
 import { Motion, MotionTarget } from './motion'
 import { Refinement } from './refinement'
@@ -127,7 +127,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const m=this.mat=new Materials(this.env,ground)
-    this.motion=new Motion(m,sunDir)
+    this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)
     stage.add(this.grove.root)

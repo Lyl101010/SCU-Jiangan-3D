@@ -94,12 +94,13 @@ p{line-height:1.73}
 .utilities button+button:before,.vButtons button+button:before{position:absolute;background:var(--line);content:"";width:1px;height:20px;left:0}
 #settings[aria-expanded=true]{background:#f5e6e6;color:var(--scarlet)}
 #weatherPanel,#settingsPanel{top:calc(100% + 11px);right:0}
-#weatherPanel{padding:13px 8px 8px;width:178px}
+#weatherPanel{padding:13px 8px 8px;width:178px;max-height:calc(100dvh - var(--top) - 73px);overflow:auto}
 #weatherPanel .listTitle{padding:0 8px 6px}
 #weatherPanel button,.menuAction,.toggle{display:flex;gap:11px;padding:10px 11px;justify-content:flex-start;width:100%;border-radius:10px;position:relative}
 #weatherPanel button[aria-pressed=true]{color:var(--scarlet);background:#f9eef0}
 #weatherPanel button[aria-pressed=true]:after{content:"";border:solid currentColor;border-width:0 1.8px 1.8px 0;width:5px;height:10px;transform:rotate(45deg);position:absolute;right:17px;top:12px}
 #weatherPanel [data-sky=sunny] svg{color:#e39710}
+[data-sky=dusk] svg{color:#bc572f}
 [data-sky=night] svg{color:#575099}
 [data-sky=rain] svg{color:#397dba}
 #settingsPanel{padding:18px 14px 13px;width:282px;max-height:calc(100dvh - 115px);overflow-y:auto;touch-action:pan-y}

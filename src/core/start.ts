@@ -12,7 +12,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   const quality=q.get('quality') as Quality,weather=q.get('weather') as Weather
   const small=innerWidth<=640&&navigator.hardwareConcurrency<=4
   world.setQuality(['low','medium','high'].includes(quality)?quality:small?'low':'medium')
-  world.setWeather(['sunny','overcast','rain','night'].includes(weather)?weather:'sunny')
+  world.setWeather(['sunny','overcast','rain','dusk','night'].includes(weather)?weather:'sunny')
   await world.init(progress)
   const nav=new Navigator(world)
   const shot=q.get('shot')||''
