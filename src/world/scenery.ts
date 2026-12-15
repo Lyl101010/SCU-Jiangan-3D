@@ -566,7 +566,7 @@ export class Scenery {
       this.dirty=false
       return false
     }
-    if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera,opening)
+    if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
     else this.renderer.render(this.scene,camera)
     if(this.software&&(!active||opening)){
       this.checkIdle(t,true)

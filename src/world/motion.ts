@@ -11,7 +11,6 @@ import { gateLight } from './westLight'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
 import * as T from 'three'
-import { visiblePrograms } from './startup'
 import type { Materials } from './materials'
 
 /** An in-motion path for software rasterizers. It uses the same camera,
@@ -331,20 +330,11 @@ export class MotionTarget {
     quad.frustumCulled=false
     this.screen.add(quad)
   }
-  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,opening=false){
+  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera){
     const {width,height}=renderer.domElement
     this.buffer.setSize(width,height)
-    if(opening)renderer.compile(this.screen,this.eye)
     renderer.setRenderTarget(this.buffer)
-    try{
-      if(opening){
-        scene.updateMatrixWorld()
-        const subset=new T.Group()
-        visiblePrograms(scene,camera,subset)
-        renderer.compile(subset,camera,scene)
-      }
-      renderer.render(scene,camera)
-    }finally{renderer.setRenderTarget(null)}
+    try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
     renderer.render(this.screen,this.eye)
   }
 }

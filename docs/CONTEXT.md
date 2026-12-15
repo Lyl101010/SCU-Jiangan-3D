@@ -88,3 +88,7 @@ python3 scripts/geo/context.py --import-sources context.osm part-00465.parquet W
 | 980194 | 8 | 408e1e0f8bae051d3c334969519a86081eaf651f2a098b284316ae6d7c64e98a |
 | 3040742 | 4 | 906f50ab17c81be673e0369f658102053bd1e0c3562970c12e361f21b34ad535 |
 | 1454446327 | 139,515 | ca1d2b7535056b9e5e8804f4551cdbdfcd1c14e7ea27e837cfd400ce3c06d3cd |
+
+## 软件绘制时的天际线
+
+周边资料通过 [资源加载器](../src/core/resources.ts)低优先级请求。用现有楼面顶点和颜色索引绘制远处轮廓，14 米的高度界限只用于控制移动成本。停下再绘制全部周边楼房、窗格、河渠和道路。隔离构建中断和恢复测试见[首页实测](PERFORMANCE.md#首页先进入停稳后增强)。

@@ -1,22 +1,6 @@
 import * as T from 'three'
 import {mirrorCamera,clipBelow} from './reflections'
 
-export function visiblePrograms(scene:T.Scene,camera:T.PerspectiveCamera,list:T.Group,
-                                skip?:T.Mesh,seen=new Set<string>()){
-  const frustum=new T.Frustum().setFromProjectionMatrix(
-    new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-  scene.traverseVisible(node=>{
-    if(!node.layers.test(camera.layers)||!(node instanceof T.Mesh||node instanceof T.Points||node instanceof T.Line))return
-    if(node===skip)return
-    const m=node.material
-    if(Array.isArray(m)||!m.visible)return
-    const key=m.id+'-'+(node instanceof T.InstancedMesh?node.instanceColor?'tinted':'instanced':node.type)
-    if(seen.has(key)||node.frustumCulled&&!frustum.intersectsObject(node))return
-    seen.add(key)
-    list.children.push(node)
-  })
-}
-
 /** A software driver can stall at every new program's first use. Link just
  * the programs in sight, in interruptible groups, before any long draws.
  * A renderer.compile() traversal does not need to change object parents. */
@@ -32,17 +16,31 @@ export class Startup {
     lake:number|undefined,wet:boolean,water:T.Mesh){
     this.gl=renderer.getContext() as WebGL2RenderingContext
     scene.updateMatrixWorld()
-    visiblePrograms(scene,eye,this.display)
+    const visible=(camera:T.PerspectiveCamera,list:T.Group,seen=new Set<string>())=>{
+      const frustum=new T.Frustum().setFromProjectionMatrix(
+        new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      scene.traverseVisible(node=>{
+        if(!node.layers.test(camera.layers)||!(node instanceof T.Mesh||node instanceof T.Points||node instanceof T.Line))return
+        if(node===water&&camera!==eye)return
+        const m=node.material
+        if(Array.isArray(m)||!m.visible)return
+        const key=m.id+'-'+(node instanceof T.InstancedMesh?node.instanceColor?'tinted':'instanced':node.type)
+        if(seen.has(key)||node.frustumCulled&&!frustum.intersectsObject(node))return
+        seen.add(key)
+        list.children.push(node)
+      })
+    }
+    visible(eye,this.display)
     const seen=new Set<string>()
     this.mirror.layers.enable(2)
     if(wet){
       mirrorCamera(this.mirror,eye,.079)
-      if(clipBelow(this.mirror,.228))visiblePrograms(scene,this.mirror,this.reflection,water,seen)
+      if(clipBelow(this.mirror,.228))visible(this.mirror,this.reflection,seen)
     }
     if(lake!==undefined){
       mirrorCamera(this.mirror,eye,lake)
       clipBelow(this.mirror,lake-.012)
-      visiblePrograms(scene,this.mirror,this.reflection,water,seen)
+      visible(this.mirror,this.reflection,seen)
     }
   }
   step(){
