@@ -12,7 +12,10 @@ import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
-import {plantBase,type Plant} from '../src/world/planting'
+import {lakeTreeParts} from '../src/world/grove'
+import {lakeWidth,lakeCoverage} from '../src/world/libraryGrove'
+import grove from '../data/library-grove.json'
+import {plantBase,crownScale,type Plant} from '../src/world/planting'
 
 /** Compare the indexed, Float32 geometry with the continuous walking
  * surface, the separate clipped base plane, and the plant root heights. */
@@ -74,6 +77,8 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
       if(within([last[0],last[2]],flat))cap++
     }
   }
+  const stand=[...grove.east,...grove.west]
+  const registered=new Set<number>()
   for(const [x,z] of trees){
     const top=shoreHeight(x,z)
     if(top===undefined)continue
@@ -84,6 +89,13 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     if(y<0)belowGrade++
     max=Math.max(max,Math.abs(y-hit.point.y))
     landed++
+    const ix=stand.findIndex(([u,v])=>x===u&&z===v)
+    if(ix>=0){
+      assert.equal(lakeWidth(x,z),stand[ix][4])
+      assert.equal(crownScale(x,z),stand[ix][4])
+      assert.ok(ground.at(x,z)===null,'passable trunk '+[x,z])
+      registered.add(ix)
+    }
   }
   console.log('Bank triangles',cells,'walk',walk,'steep',steep,'clip',cut,turf,'overlap',higher,
     'water and land joints',wet,cap,'trees',landed,belowGrade,'delta',max.toFixed(5))
@@ -94,7 +106,22 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   // Two of the nine are on its lower (negative) side.
   // Three of the seven moved trees are on the high side of the graded
   // bank. The raised lawn and the flat verge are counted separately.
-  assert.ok(max<.001&&landed===218&&belowGrade===70)
+  // The two new groups and broadleaf trees replace 29 old placements,
+  // including 7 trees below grade. Verify the actual changed locations.
+  assert.ok(max<.001&&landed===256&&belowGrade===63)
+  assert.equal(registered.size,44)
+  const template=JSON.parse(readFileSync('public/data/boughs.json','utf8'))[2]
+  const [bark,sprays]=lakeTreeParts(template)
+  bark.computeBoundingBox()
+  sprays.computeBoundingBox()
+  assert.ok(bark.boundingBox!.min.y<0&&bark.boundingBox!.min.y>-.02)
+  const low=sprays.boundingBox!.min.y
+  const clearance=Math.min(...stand.map(p=>low*p[2]))
+  assert.ok(clearance>2.01)
+  assert.ok(lakeCoverage(.5,.04,()=>false)&&!lakeCoverage(.82,.04,()=>true))
+  assert.ok(lakeCoverage(.5,.56,y=>y>.4&&y<.51))
+  sprays.dispose();bark.dispose()
+  console.log('Grove',registered.size,'base checks, lowest leaf',clearance.toFixed(2))
   for(const detail of [false,true]){
     const model=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     const beam=model.beam.bind(model)

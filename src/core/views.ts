@@ -152,6 +152,11 @@ export const views:Record<string,View>={
   studyLights:{eye:[-70.3,2.03,172.12],aim:[-140.9,25.93,74.63],fov:46.8},
   // 37484, then two lower oblique inspections of the same glass.
   libraryNorth:{eye:[-482.825,1.88,-98.407],aim:[-177.779,1.176,37.617],fov:11.03634},
+  libraryGrove:{eye:[-209.275,2.138,12.293],aim:[-161.017,11.65,32.863],fov:63},
+  libraryWalkTrees:{eye:[-170.45,1.715,2.329],aim:[-200.585,7.8,5.743],fov:72},
+  libraryBank:{eye:[-221.997,2.061,45.663],aim:[-197.032,6.1,14.311],fov:63},
+  libraryNeedles:{eye:[-203.335,2.449,12.323],aim:[-190.192,18.6,11.761],fov:67},
+  libraryShore:{eye:[-191.869,1.715,23.451],aim:[-220.037,3.5,6.34],fov:62},
   libraryBack:{eye:[-262.696,47.35,6.812],aim:[-157.199,15.17,42.914],fov:47},
   libraryBackLeft:{eye:[-180.282,1.92,23.725],aim:[-150.862,21.45,25.815],fov:68},
   libraryBackRight:{eye:[-167.645,1.91,19.576],aim:[-175.807,12.4,43.822],fov:69},

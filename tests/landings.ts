@@ -35,6 +35,7 @@ import {family} from '../src/model/registry'
 import {southBlock} from '../src/model/south'
 import {market} from '../src/model/market'
 import {courts} from '../src/model/courts'
+import {lakeCoverage,lakeWidth} from '../src/world/libraryGrove'
 import {plantBase,crownScale} from '../src/world/planting'
 import { research } from '../src/model/research'
 import { workshop } from '../src/model/workshops'
@@ -266,7 +267,8 @@ async function treesInView(rows:Landing[],rays:ReturnType<typeof visibility>,ang
         const txu=.5+(lateral*d+u*r.dz-v*r.dx)/width,ty=(y-base+d*slope/cap)/h
         if(txu<0||txu>=1||ty<0||ty>=1)continue
         const depth=d*Math.sqrt(1+slope*slope)/cap
-        if(depth<distance&&cardAlpha((k%4+txu)/4,(1-Math.floor(k/4)+ty)/2)){
+        const opaque=(v:number)=>cardAlpha((k%4+txu)/4,(1-Math.floor(k/4)+v)/2)
+        if(depth<distance&&(lakeWidth(tx,tz)?lakeCoverage(txu,ty,opaque):opaque(ty))){
           kind='card';distance=depth
         }
       }

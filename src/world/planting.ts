@@ -7,6 +7,7 @@ import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { frame } from '../model/api'
 import { gateFrame } from '../model/axial'
+import { clearFraction, lakeWidth, limeHeight } from './libraryGrove'
 import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
@@ -18,6 +19,7 @@ export function hill(x:number,z:number) {
 // The thin inner avenue in SCU photo 1701 leaves all three arches visible.
 // Only narrow the row in its local planting pits. Keep the trunk height.
 export function crownScale(x:number,z:number){
+  if(x<0)return lakeWidth(x,z)??1
   if(x<495||x>568||z> -280||z< -361)return 1
   const [u,v]=gateFrame.local([x,z])
   if(v< -8.5||v>19)return 1
@@ -35,6 +37,7 @@ attribute vec3 pigment;
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
+varying float raised;
 uniform float clock, night, rain, clouds, twilight;
 uniform vec3 sun;
 uniform vec4 region;
@@ -59,6 +62,7 @@ void main(){
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
+  raised=stem.x<0.&&k==2.&&profile.y<.8?h:0.;
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   float span=mix(h,w,high);
@@ -79,10 +83,31 @@ const plantFs=`
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
+varying float raised;
 uniform sampler2D leafMap, crownMap;
 #include <fog_pars_fragment>
 void main(){
- vec4 c=top>.5 ? texture2D(crownMap,imageUv) : texture2D(leafMap,imageUv);
+ vec2 local=imageUv;
+ bool trunk=false;
+ float light=1.;
+ if(raised>.0&&top<.5){
+   float h=local.y*2.-1.;
+   float u=local.x*4.-2.;
+   float t=(h-${clearFraction})/(1.-${clearFraction});
+   if(t<0.){
+     float d=(u-.5)/(.031-.007*h/${clearFraction});
+     if(abs(d)>1.)discard;
+     light=1.-.57*abs(d+.23);
+     trunk=true;
+   }
+   local.y=.5+clamp(t,.003,.997)*.5;
+ }
+ vec4 c=top>.5 ? texture2D(crownMap,imageUv) : texture2D(leafMap,local);
+ if(trunk){
+   float base=raised*(imageUv.y*2.-1.);
+   vec3 bark=mix(vec3(.541,.553,.539),vec3(.121,.094,.068),smoothstep(${limeHeight}-.048,${limeHeight}+.01,base));
+   c=vec4(bark*light,1.);
+ }
  if(c.a<.32) discard;
  gl_FragColor=vec4(c.rgb*shade,1.);
  #ifdef MOVING
@@ -121,7 +146,7 @@ export class Planting {
     g.setAttribute('pigment',new T.InstancedBufferAttribute(new Float32Array(pigments),3))
     g.setAttribute('profile',new T.InstancedBufferAttribute(new Float32Array(heights),2))
     g.instanceCount=plants.length
-    g.boundingSphere=bounds.expandByScalar(23).getBoundingSphere(new T.Sphere())
+    g.boundingSphere=bounds.expandByScalar(26).getBoundingSphere(new T.Sphere())
     const mesh=new T.Mesh(g,this.material)
     mesh.name='林冠'
     return mesh

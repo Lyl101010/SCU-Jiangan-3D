@@ -8,6 +8,7 @@ import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
+import { lakeLimbs, lakeSprayHeight, lakeWidth, limeHeight } from './libraryGrove'
 import { crownScale, specimenSeed, type Plant } from './planting'
 
 type TreeShape=[number[],number[]]
@@ -49,7 +50,7 @@ function barkGeometry(limbs:number[]){
   return g
 }
 
-function sprays(clusters:number[],species:number){
+function sprays(clusters:number[],species:number,raised=false){
   const xyz:number[]=[],uv:number[]=[],idx:number[]=[],rgb:number[]=[]
   const centre=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),pos=new T.Vector3()
   const rnd=seeded(2578+species),color=new T.Color(foliage[species])
@@ -65,7 +66,7 @@ function sprays(clusters:number[],species:number){
     for(let j=0;j<4;j++){
       const a=Number(j===1||j===2),b=Number(j>=2)
       pos.copy(centre).addScaledVector(u,(a-.5)*w).addScaledVector(v,(b-.5-hang)*h)
-      xyz.push(pos.x,pos.y,pos.z)
+      xyz.push(pos.x,raised?lakeSprayHeight(pos.y):pos.y,pos.z)
       uv.push((cell%4+.012+.976*a)/4,(1-Math.floor(cell/4)+.012+.976*b)/2)
       const lum=(.77+b*.42)*tint
       rgb.push(color.r*lum,color.g*lum,color.b*lum)
@@ -93,11 +94,18 @@ function sprays(clusters:number[],species:number){
   return g
 }
 
+export function lakeTreeParts([limbs,tips]:TreeShape){
+  return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
+}
+
 const vs=`
 #include <fog_pars_vertex>
 varying vec2 vImage;
 varying vec3 vLight;
 varying vec3 coord;
+#ifndef LEAF
+ varying float whiteFoot;
+#endif
 uniform float clock,night,rain,clouds,twilight;
 uniform vec3 sun;
 void main(){
@@ -117,6 +125,7 @@ void main(){
   #else
     float direct=max(0.,dot(normalize(mat3(instanceMatrix)*normal),toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
+    whiteFoot=origin.x<0.&&length(instanceMatrix[0].xyz)<.8*length(instanceMatrix[1].xyz)?1.:0.;
     // Pale lower trunks are visible in the university gate panorama.
     if(distance(origin.xz,vec2(531.,-324.))<51. && relative.y<1.32)
       vLight=vec3(.29,.314,.337)+direct*vec3(.535,.50,.41)*(1.-clouds*.75);
@@ -136,6 +145,9 @@ uniform sampler2D atlas;
 varying vec2 vImage;
 varying vec3 vLight;
 varying vec3 coord;
+#ifndef LEAF
+ varying float whiteFoot;
+#endif
 void main(){
   #ifdef LEAF
     vec4 texel=texture2D(atlas,vImage);
@@ -147,6 +159,8 @@ void main(){
     vec2 rough=texture2D(atlas,cell*vec2(.21,.026)).rg;
     float lichen=texture2D(atlas,cell*.041).r;
     vec3 base=vLight*(.53+rough.r*.41+rough.g*.32+lichen*.35);
+    float white=whiteFoot*(1.-smoothstep(${limeHeight}-.042,${limeHeight}+.014,coord.y+.036*rough.g));
+    base*=mix(vec3(1.),vec3(4.3,5.4,6.6),white);
     base*=.68+.32*smoothstep(0.,.63,coord.y);
   #endif
   gl_FragColor=vec4(base,1.);
@@ -193,10 +207,14 @@ export class Grove {
         }
       })
       const bark=material(false),leaf=material(true)
-      for(const [k,[limbs,tips]] of forms.entries()){
+      // Index six reuses the compact branches without an extra download.
+      for(const [index,[limbs,tips]] of [...forms,forms[2]].entries()){
+        const raised=index===forms.length
+        const k=raised?2:index
+        const [wood,sprigs]=raised?lakeTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,k)]
         const meshes=[
-          new T.InstancedMesh(barkGeometry(limbs),bark,limit),
-          new T.InstancedMesh(sprays(tips,k),leaf,limit)
+          new T.InstancedMesh(wood,bark,limit),
+          new T.InstancedMesh(sprigs,leaf,limit)
         ]
         for(const m of meshes){
           m.count=0;m.layers.set(1)
@@ -269,7 +287,8 @@ export class Grove {
       const [a,b,h,k]=tree.p
       const w=h*crownScale(a,b)
       transform.makeRotationY(tree.angle).scale(scale.set(w,h,w)).setPosition(a,tree.height,b)
-      for(const m of this.meshes[k]){
+      const group=k===2&&lakeWidth(a,b)?this.meshes.length-1:k
+      for(const m of this.meshes[group]){
         m.setMatrixAt(m.count,transform)
         m.setColorAt(m.count++,tree.shade)
       }
