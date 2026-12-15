@@ -11,7 +11,7 @@ const read=()=>page.evaluate(()=>window.__metrics())
 const ready=async (frames,weather)=>{
   await page.waitForFunction(([f,w])=>{
     const m=window.__metrics()
-    return m.weather===w&&m.frames>f&&!m.fast&&!m.drawing&&!m.loading&&!m.flight&&m.scale===1
+    return m.weather===w&&m.presentedWeather===w&&m.frames>f&&!m.fast&&!m.drawing&&!m.loading&&!m.flight&&m.scale===1
   },[frames,weather],{timeout:75000})
 }
 try{
@@ -22,16 +22,31 @@ try{
   await ready(0,'sunny')
   const ref=await read()
   assert.equal(await page.locator('#weatherPanel [data-sky]').count(),5)
+  // Read synchronously after the menu handler but before requestAnimationFrame.
+  // A rain frame can arrive between opening the menu and choosing a new sky.
+  await page.evaluate(()=>{
+    window.addEventListener('click',e=>{
+      if(!e.target.closest?.('[data-sky]'))return
+      const {frames,weather,presentedWeather,drawing,wetAllocated}=window.__metrics()
+      window.__skyClick={frames,weather,presentedWeather,drawing,wetAllocated}
+    })
+  })
   let prior=''
   for(const [i,weather] of list.split(',').entries()){
     const before=await read()
     if(before.weather!==weather){
       await page.click('#weather')
       await page.locator('[data-sky='+weather+']').click()
-      await ready(before.frames,weather)
+      const click=await page.evaluate(()=>window.__skyClick)
+      assert.equal(click.weather,weather)
+      assert.equal(click.presentedWeather,before.weather)
+      assert.equal(click.drawing,true)
+      console.log('queued',click.presentedWeather,'to',click.weather,'frame',click.frames,'reflection',click.wetAllocated)
+      await ready(click.frames,weather)
     }
     const after=await read()
     assert.equal(after.weather,weather)
+    assert.equal(after.presentedWeather,weather)
     const expectWet=weather==='rain'&&after.quality!=='low'&&after.camera[1]>.32&&after.camera[1]<70
     if(expectWet){
       assert.equal(after.wetAllocated,true)

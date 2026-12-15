@@ -118,6 +118,7 @@ export class Scenery {
   private restRatio=1
   private resizePending=false
   frames=0
+  private presentedWeather:Weather|null=null
   private lastDraws=0
   private lastTriangles=0
   constructor(readonly canvas:HTMLCanvasElement, readonly data:Campus) {
@@ -503,6 +504,7 @@ export class Scenery {
   // Read counters at presentation. A new, unfinished pass may already
   // have reset renderer.info by the time a browser probe reads stats().
   private completeFrame(){
+    this.presentedWeather=this.weather
     this.lastDraws=this.renderer.info.render.calls
     this.lastTriangles=this.renderer.info.render.triangles
     this.dirty=false
@@ -511,12 +513,14 @@ export class Scenery {
   stats(){
     const info=this.renderer.info
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
-      draws:this.lastDraws,triangles:this.lastTriangles,
+      presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
       nearTrees:this.grove.count,geometry:info.memory.geometries,textures:info.memory.textures,
       fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
-      drawing:!!this.idleFence||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
+      // A menu click or incoming tile may invalidate the last frame
+      // between animation callbacks, before the next pass has even begun.
+      drawing:this.dirty||!!this.idleFence||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

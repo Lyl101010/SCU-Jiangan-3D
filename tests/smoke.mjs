@@ -12,7 +12,10 @@ const button=async id=>{
 }
 const delay=ms=>page.waitForTimeout(ms)
 const settle=async()=>{
-  await wait(()=>!window.__metrics().flight&&!window.__metrics().loading&&window.__metrics().scale===1)
+  await wait(()=>{
+    const m=window.__metrics()
+    return !m.flight&&!m.loading&&!m.fast&&!m.drawing&&m.presentedWeather===m.weather&&m.scale===1
+  })
   await page.evaluate(()=>new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res(true)))))
 }
 const logged=async label=>{const m=await metrics();console.log(label,m?.mode,m?.weather,m?.quality,m?.camera?.map(v=>+v.toFixed(2)),m?.frames)}

@@ -21,3 +21,5 @@
 维护者在独立生产包运行 `node tests/weather.mjs weather bridgeWalk mobile medium sunny,rain,sunny,rain,sunny`。脚本检查实际菜单、已绘制帧、反射尺寸、静景复用、人群开关、纹理计数、截图像素变化、着色器和网络错误。用 `plazaWalk desktop high` 复查车轮，用 `bridgeWalk desktop low` 复查低档。完整记录见 [PROGRESS.md](../PROGRESS.md)。
 
 [行人](VISITORS.md)共用伞时手肘保持下垂，手心贴近伞柄。运行 `node tests/umbrellas.mjs` 对 17 对同伴、27 名单人沿路线每 0.11 秒抽查一次，每把伞取一圈的标称时间。以头顶高点加水平 10 厘米半径为代理，用最陡倾角、最小内接半径估计余量。该检查针对每人的伞，另有个别行人没有撑伞，且没有模拟相邻两把伞擦碰或风向。
+
+天气菜单的当前选项和画布上一个完整帧的天气分开读取。测试在菜单点击回调结束时记录帧号，此时还不能断言上一帧的反射已经释放。待 `presentedWeather` 与选择一致、帧号前进且绘制不再排队后，检查反射缓冲区及截图。对已切换天气、尚未开始绘制的间隙同样报告 `drawing=true`。
