@@ -28,7 +28,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
     heading:nav.heading,focus:nav.focus.toArray(),fov:nav.camera.fov,flight:!!nav.flight,
     step:nav.step,paused:nav.paused,locked:nav.locked,labels:ui.labels.enabled,
     visits:nav.places.length})})
-  addEventListener('resize',()=>world.resize())
+  addEventListener('resize',()=>nav.resize())
   const frame=(ms:number)=>{
     const t=ms/1000
     if(!document.hidden&&document.body.dataset.ready==='campus'){

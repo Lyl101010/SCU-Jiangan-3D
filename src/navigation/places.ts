@@ -1,5 +1,5 @@
-import type { Building, Campus, Category, Point, Polygon, Ring, Vec } from '../core/types'
-import { views, type View } from '../core/views'
+import type { Building, Campus, Category, Point, Polygon, Ring } from '../core/types'
+import { portraits, views, type View } from '../core/views'
 import { approaches } from './landings'
 import { broadFace } from '../model/facade'
 import { hasCourtGate } from '../model/westCourts'
@@ -185,18 +185,13 @@ export function visit(p:Place,ratio:number):View{
   if(p.view&&views[p.view]){
     const v=views[p.view]
     if(ratio>=1.1)return v
-    if(p.view==='himalaya')return views.himalayaStone
-    if(p.view==='nanoHalls')return views.nanoDoor
-    if(p.view==='mediaStudio'||p.view==='trackOffice')return {...v,fov:67}
-    if(p.view==='westEightGate')return views.westEightPortrait
-    if(p.view==='westTenGate')return views.westTenPortrait
-    if(p.id==='w681334496')return {...v,eye:[63.6,64.5,-81.43],fov:61}
-    const dist=Math.hypot(v.eye[0]-v.aim[0],v.eye[2]-v.aim[2])
-    // For portrait screens, pull back and up instead of stretching or clipping.
-    const k=Math.min(1.86,1.02/ratio)
-    if(['long','r9454822','east','hall','w599647565','w604463312'].includes(p.id)){
-      const eye:Vec=[v.aim[0]+(v.eye[0]-v.aim[0])*k,v.eye[1]+(p.id==='east'?4:dist*.124),v.aim[2]+(v.eye[2]-v.aim[2])*k]
-      return {eye,aim:v.aim,fov:Math.min(67,(v.fov||46)+14)}
+    const narrow=portraits[p.view]
+    if(narrow){
+      // Fit the same horizontal subject on narrow phones without
+      // moving the camera further back. Leave a little context on tablets.
+      const k=Math.min(1.22,Math.max(.84,.46/ratio))
+      const fov=Math.min(77,Math.atan(Math.tan((narrow.fov||54)*Math.PI/360)*k)*360/Math.PI)
+      return {...narrow,fov}
     }
   }
   if(hasCourtGate(p.id)&&p.walk&&p.look){

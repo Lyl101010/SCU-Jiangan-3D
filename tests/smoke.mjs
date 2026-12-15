@@ -83,6 +83,7 @@ try{
     await button('pause');await wait(()=>window.__metrics().paused)
     await button('next');await wait(()=>window.__metrics().step===1)
     await button('prev');await wait(()=>window.__metrics().step===0)
+    await wait(()=>{const m=window.__metrics();return !m.fast&&!m.loading&&!m.flight&&!m.drawing})
     await snap('tour')
     await button('exitTour');await wait(()=>window.__metrics().mode==='aerial')
     await button('reset');await settle()

@@ -106,6 +106,8 @@ export class Scenery {
   quality:Quality='medium'
   weather:Weather='sunny'
   resolution=1
+  private restRatio=1
+  private resizePending=false
   frames=0
   private lastDraws=0
   private lastTriangles=0
@@ -236,27 +238,37 @@ export class Scenery {
       this.dirty=true
     }).catch(()=>window.dispatchEvent(new Event('tileerror'))).finally(()=>{this.outside=false})
   }
-  resize(shift=false){
+  resize(){
     const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
     const limit=this.quality==='low'?.82:this.quality==='medium'?1.28:2.0
     const maxPixels=this.quality==='low'?1010000:this.quality==='medium'?2150000:4000000
-    const ratio=Math.min(devicePixelRatio,limit,Math.sqrt(maxPixels/(w*h)))*this.resolution
-    this.renderer.setDrawingBufferSize(w,h,ratio)
-    if(!shift)this.changed()
-    else this.dirty=true
+    this.restRatio=Math.min(devicePixelRatio,limit,Math.sqrt(maxPixels/(w*h)))
+    this.resizePending=true
+    if(!this.frames)this.resizeBuffer(1)
+    this.changed()
+  }
+  // A canvas resize clears its last image. Defer that write until the
+  // renderer will present pixels during this animation frame.
+  private resizeBuffer(scale:number){
+    this.resolution=scale
+    const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight
+    const ratio=this.restRatio*scale
+    if(this.renderer.getPixelRatio()!==ratio||this.canvas.width!==Math.floor(w*ratio)||
+       this.canvas.height!==Math.floor(h*ratio))this.renderer.setDrawingBufferSize(w,h,ratio)
+    this.resizePending=false
+    this.dirty=true
   }
   setQuality(level:Quality) {
     this.quality=level
     this.mat?.sampling(this.software&&level!=='high'?1:4)
     this.detailRadius=level==='low'?105:level==='medium'?211:344
-    this.resolution=1
     this.moving=false;this.watch=0;this.averageTime=18;this.drawnQuality=1
     this.lastTileCheck=-5
     this.resize()
   }
-  get settling(){return this.software&&(this.fast||this.preparingUntil>0||!!this.refinement?.active&&this.resolution<1)}
+  get settling(){return this.resizePending||this.software&&(this.fast||this.preparingUntil>0||!!this.refinement?.active&&this.resolution<1)}
   get showVisitors(){return this.populated}
   set showVisitors(value:boolean) {
     this.populated=value
@@ -382,7 +394,7 @@ export class Scenery {
       if(this.moving&&dt>5&&dt<500)this.averageTime=.87*this.averageTime+.13*dt
       if(this.software){
         // draw scale multiplies the resting pixel ratio, including on HiDPI
-        const ratio=this.renderer.getPixelRatio()/this.resolution
+        const ratio=this.restRatio
         const motionLimit=this.quality==='low'?135000:this.quality==='high'?246000:175000
         this.drawnQuality=Math.min(.82,Math.sqrt(motionLimit/(innerWidth*innerHeight))/ratio)
       }
@@ -396,7 +408,7 @@ export class Scenery {
       if(active||this.dirty||force)this.refinement.cancel()
       else {
         if(!this.refinement.step(this.scene,camera,()=>{
-          if(this.resolution<1){this.resolution=1;this.resize(true)}
+          if(this.resolution!==1||this.resizePending)this.resizeBuffer(1)
         }))return false
         this.lastIdle=t
         this.completeFrame()
@@ -414,7 +426,8 @@ export class Scenery {
     this.preparingUntil=0
     const refine=this.software&&this.frames>0&&!active&&this.quality!=='high'
     const scale=active?this.drawnQuality:refine?this.resolution:1
-    if(Math.abs(this.resolution-scale)>.05){this.resolution=scale;this.resize(true)}
+    if(!refine&&(this.resizePending||Math.abs(this.resolution-scale)>.05||!active&&this.resolution!==1))
+      this.resizeBuffer(scale)
     const wasMoving=this.moving
     this.moving=active
     if(wasMoving&&!active){this.water.changed();this.dirty=true}
@@ -424,7 +437,9 @@ export class Scenery {
     this.motionDetail(active&&this.software)
     this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     if(!this.fast)this.detail(t)
-    if(this.software)this.details.cull(camera,this.cameraFrustum,this.canvas.height,this.fast)
+    const ratio=this.restRatio
+    const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
+    if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     this.env.clock.value=this.clock
     this.lastPose.copy(camera.matrixWorld)
@@ -432,8 +447,6 @@ export class Scenery {
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
-    const ratio=this.renderer.getPixelRatio()/(refine?this.resolution:1)
-    const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
     this.lights.tick(h,this.fast)
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)

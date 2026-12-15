@@ -69,6 +69,21 @@ export class Navigator {
   }
   get locked(){return document.pointerLockElement===this.world.canvas}
   get homeView(){return this.camera.aspect<.88?views.mobile:views.home}
+  // Reframe only an untouched preset when a phone turns. Keep a freely
+  // positioned camera, walking direction and any active input as they are.
+  resize(){
+    const before=this.camera.aspect
+    this.world.resize()
+    const after=this.camera.aspect
+    if(this.mode==='walk'||(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
+    const prior=this.selected?visit(this.selected,before):before<.88?views.mobile:views.home
+    const matches=(a:number[],b:number[])=>a.every((v,i)=>Math.abs(v-b[i])<.06)
+    const current=this.flight?.dest??this.snapshot
+    if(this.mode!=='tour'&&(!matches(current.aim,prior.aim)||!matches(current.eye,prior.eye)))return
+    this.flight=null
+    this.pose(this.selected?visit(this.selected,after):this.homeView)
+    this.change()
+  }
   get route(){return stops}
   get snapshot():View{
     return {eye:this.camera.position.toArray(),aim:this.focus.toArray(),fov:this.camera.fov}

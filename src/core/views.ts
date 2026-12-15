@@ -3,7 +3,7 @@ export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
   westEightGate:{eye:[-763.74, 1.72, 532.77],aim:[-758.33, 1.91, 531.32],fov:59},
   westTenGate:{eye:[-882.29, 1.73, 388.42],aim:[-952.65, 4.6, 401.35],fov:47},
-  westTenInside:{eye:[-917.8, 2.32, 407.19],aim:[-950.86, 9.3, 409.36],fov:46},
+  westTenInside:{eye:[-919.81,2.32,399.14],aim:[-951.3,9.3,409.24],fov:46},
   westBlue:{eye:[-599.55, 64, 687.43],aim:[-681.97, 12.5, 617.28],fov:49},
   westCourts:{eye:[-716.22, 73, 322.82],aim:[-863.64, 9, 256.52],fov:50},
   westRed:{eye:[-881.1, 111, 252.63],aim:[-972.94, 11, 124.02],fov:55},
@@ -128,7 +128,7 @@ export const views:Record<string,View>={
   eastSix:{eye:[160.45,2.25,-520.29],aim:[110.83,24.78,-526.44],fov:60.31},
   yimingWalk:{eye:[86.23,3,364.73],aim:[100.81,11,322.52],fov:46},
   qiming:{eye:[-40.81,1.5,141.96],aim:[-88.03,23.18,234.24],fov:44.2},
-  mingyuan:{eye:[73,9.4,383],aim:[128,17,344],fov:44},
+  mingyuan:{eye:[59,11.2,397],aim:[125,17,353],fov:48},
   east:{eye:[129,64,-383],aim:[171,19,-533],fov:53},
   west:{eye:[-850,39,635],aim:[-762,10,563],fov:52},
   scupi:{eye:[863.38,1.79,147.86],aim:[858.65,6.5,119.14],fov:55},
@@ -153,4 +153,33 @@ export const views:Record<string,View>={
   street:{eye:[-757.34,1.82,436.67],aim:[-724.72,3.46,413.51],fov:63},
   shops:{eye:[-711.57,2,404.41],aim:[-723.5,3.25,411.77],fov:70},
   gym:{eye:[345,32,-185],aim:[424,9,-93],fov:44}
+}
+
+/** Narrow screens need actual lines of sight. Moving a landscape camera
+ * straight backwards can put it inside a tree or behind another building. */
+export const portraits:Record<string,View>={
+  gate:{eye:[551.16,2.26,-336.40],aim:[521.07,6.73,-315.79],fov:69},
+  canal:{eye:[497,15,-299],aim:[335,.7,-174],fov:54},
+  gym:{eye:[324,55,-220],aim:[414,11,-97],fov:67},
+  east:{eye:[138,47,-421],aim:[196,26,-515],fov:55},
+  shuiming:{eye:[-67.7,4.65,14.8],aim:[-21.7,10.3,-9.2],fov:61},
+  library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
+  bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
+  lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
+  hall:{eye:[-317.03,4.72,276.89],aim:[-188,9,270],fov:51},
+  qiming:{eye:[-40.81,1.5,141.96],aim:[-73.1,13.66,211.78],fov:60},
+  mingyuan:{eye:[59,9.1,397],aim:[125,18.5,353],fov:58},
+  fountain:{eye:[34.1,4.08,433.92],aim:[23.26,2.91,397.61],fov:56},
+  westField:{eye:[-311.42,159.4,683.39],aim:[-394,0,464],fov:57},
+  west:{eye:[-850,39,635],aim:[-798,9.25,598],fov:61},
+  street:{eye:[-757.34,1.82,436.67],aim:[-724.72,4.35,413.51],fov:68},
+  youth:{eye:[-512,56,363],aim:[-625,4,305],fov:62},
+  art:{eye:[-600,85,261],aim:[-551,6,139],fov:62},
+  himalaya:views.himalayaStone,
+  nanoHalls:views.nanoDoor,
+  mediaStudio:{...views.mediaStudio,fov:67},
+  trackOffice:{...views.trackOffice,fov:67},
+  westEightGate:views.westEightPortrait,
+  westTenGate:views.westTenPortrait,
+  innerAnnex:{...views.innerAnnex,eye:[63.6,64.5,-81.43],fov:61}
 }
