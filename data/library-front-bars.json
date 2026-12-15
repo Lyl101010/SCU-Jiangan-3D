@@ -1,0 +1,8 @@
+{
+  "source": "https://xcb.scu.edu.cn/info/1029/1702.htm",
+  "size": [1024,682],
+  "level": 17.4,
+  "notes": "Approximate X positions of uprights at mid-height, in screen pixels. The right wing includes its narrow inner return. Null is obscured by glare. Counts and positions at the inner edges are estimates.",
+  "left": [272,286,300,315,330,345,361,376,391,406,421,435,449,463,476,488,500,510,520,528,535],
+  "right": [597,609,623,636,650,664,678,691,703,null,723,732,741,749,759,768,778,788,798,809,820,830]
+}
