@@ -110,7 +110,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   // including 7 trees below grade. Verify the actual changed locations.
   assert.ok(max<.001&&landed===256&&belowGrade===63)
   assert.equal(registered.size,44)
-  const template=JSON.parse(readFileSync('public/data/boughs.json','utf8'))[2]
+  const template=JSON.parse(readFileSync('public/data/boughs.json','utf8'))[6]
   const [bark,sprays]=lakeTreeParts(template)
   bark.computeBoundingBox()
   sprays.computeBoundingBox()

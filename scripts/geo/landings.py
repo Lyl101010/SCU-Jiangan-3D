@@ -260,7 +260,8 @@ def main():
     fingerprints = {p.name: hashlib.sha256(raw).hexdigest()[:12] for p, raw in zip(files, inputs)}
     scene, trees = json.loads(inputs[0]), np.asarray(json.loads(inputs[1]))
     program = bundle()
-    masks = dict(leaves=alpha('sprays.webp', .49), trees=alpha('trees.webp', .32)) if args.foliage else None
+    masks = dict(leaves=alpha('sprays.webp', .49), trees=alpha('trees.webp', .32),
+                 lake=alpha('lake-trees.webp', .32)) if args.foliage else None
     inspection = probe(program, overrides=overrides, rays=not args.no_rays or args.foliage, foliage=masks)
     if missing := overrides.keys()-{p['id'] for p in inspection['rows']}:
         raise SystemExit(f'No such places: {sorted(missing)}')

@@ -5,6 +5,9 @@ import group from '../../data/library-grove.json'
 const id=(x:number,z:number)=>Math.round(x*10)*100000+Math.round(z*10)
 const widths=new Map([...group.east,...group.west].map(([x,z,,,width])=>[id(x,z),width]))
 export const lakeWidth=(x:number,z:number)=>widths.get(id(x,z))
+// Project the same branch graph into four headings. Stable for moving shots.
+export const lakeView=(x:number,z:number)=>(Math.round(x*10)*3+Math.round(z*10))&3
+export const lakeYaw=(x:number,z:number)=>-1.946+lakeView(x,z)*Math.PI*.5
 export const clearFraction=.134
 export const limeHeight=1.06
 

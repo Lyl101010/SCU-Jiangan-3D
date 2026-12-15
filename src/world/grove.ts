@@ -8,7 +8,7 @@ import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
-import { lakeLimbs, lakeSprayHeight, lakeWidth, limeHeight } from './libraryGrove'
+import { lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
 import { crownScale, specimenSeed, type Plant } from './planting'
 
 type TreeShape=[number[],number[]]
@@ -53,7 +53,7 @@ function barkGeometry(limbs:number[]){
 function sprays(clusters:number[],species:number,raised=false){
   const xyz:number[]=[],uv:number[]=[],idx:number[]=[],rgb:number[]=[]
   const centre=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),pos=new T.Vector3()
-  const rnd=seeded(2578+species),color=new T.Color(foliage[species])
+  const rnd=seeded(2578+species),color=new T.Color(raised?0x6f9048:foliage[species])
   function fan(cell:number,spin:number,pitch:number,w:number,h:number,hang=0){
     const origin=xyz.length/3
     u.set(Math.cos(spin),0,Math.sin(spin))
@@ -90,6 +90,7 @@ function sprays(clusters:number[],species:number,raised=false){
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  g.setAttribute('treeKind',new T.BufferAttribute(new Uint8Array(xyz.length/3).fill(raised?6:species),1))
   g.setIndex(idx)
   return g
 }
@@ -103,7 +104,9 @@ const vs=`
 varying vec2 vImage;
 varying vec3 vLight;
 varying vec3 coord;
-#ifndef LEAF
+#ifdef LEAF
+ attribute float treeKind;
+#else
  varying float whiteFoot;
 #endif
 uniform float clock,night,rain,clouds,twilight;
@@ -121,7 +124,11 @@ void main(){
     float direct=smoothstep(-.59,.87,dot(norm,toSun));
     float cap=clamp(position.y,0.,1.);
     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
-    vLight=color*mix(fill,vec3(.744),clouds)*(.36+cap*cap*.92);
+    if(treeKind==6.){
+      // Skylight also reaches the open lower tiers.
+      fill=mix(vec3(.62,.72,.82),vec3(1.61,1.34,1.11),direct);
+      vLight=color*mix(fill,vec3(.807),clouds)*(.61+cap*cap*.84);
+    }else vLight=color*mix(fill,vec3(.744),clouds)*(.36+cap*cap*.92);
   #else
     float direct=max(0.,dot(normalize(mat3(instanceMatrix)*normal),toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
@@ -207,9 +214,9 @@ export class Grove {
         }
       })
       const bark=material(false),leaf=material(true)
-      // Index six reuses the compact branches without an extra download.
-      for(const [index,[limbs,tips]] of [...forms,forms[2]].entries()){
-        const raised=index===forms.length
+      // The last graph also generates the four distant side views.
+      for(const [index,[limbs,tips]] of forms.entries()){
+        const raised=index===6
         const k=raised?2:index
         const [wood,sprigs]=raised?lakeTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,k)]
         const meshes=[
@@ -227,7 +234,7 @@ export class Grove {
         const [x,z]=p,rand=seeded(specimenSeed(x,z)+1701),s=.81+rand()*.43
         // Give the two framing trees an opening onto Mingyuan Lake.
         const angle=x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832
-        this.items.push({p,height:this.hill(x,z),angle,
+        this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):angle,
           shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0})
       }
       this.state='ready'

@@ -7,7 +7,8 @@ import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { frame } from '../model/api'
 import { gateFrame } from '../model/axial'
-import { clearFraction, lakeWidth, limeHeight } from './libraryGrove'
+import { loadMap } from '../core/assets'
+import { clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
@@ -37,13 +38,13 @@ attribute vec3 pigment;
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
-varying float raised;
+varying vec2 raised;
 uniform float clock, night, rain, clouds, twilight;
 uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
-  float k=stem.w;
+  float k=stem.w>=8.?2.:stem.w;
   float h=stem.z;
   vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
@@ -62,7 +63,7 @@ void main(){
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
-  raised=stem.x<0.&&k==2.&&profile.y<.8?h:0.;
+  raised=stem.w>=8.?vec2(h,stem.w-8.):vec2(0.);
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   float span=mix(h,w,high);
@@ -83,14 +84,17 @@ const plantFs=`
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
-varying float raised;
-uniform sampler2D leafMap, crownMap;
+varying vec2 raised;
+uniform sampler2D leafMap, crownMap, lakeMap;
+uniform float lakeReady;
 #include <fog_pars_fragment>
 void main(){
  vec2 local=imageUv;
  bool trunk=false;
  float light=1.;
- if(raised>.0&&top<.5){
+ bool lakeside=raised.x>.0&&top<.5;
+ bool special=lakeside&&lakeReady>.5;
+ if(lakeside){
    float h=local.y*2.-1.;
    float u=local.x*4.-2.;
    float t=(h-${clearFraction})/(1.-${clearFraction});
@@ -100,11 +104,13 @@ void main(){
      light=1.-.57*abs(d+.23);
      trunk=true;
    }
-   local.y=.5+clamp(t,.003,.997)*.5;
+   float v=clamp(t,.003,.997);
+   if(special)local=vec2((raised.y+clamp(u,.006,.994))*.25,v);
+   else local.y=.5+v*.5;
  }
- vec4 c=top>.5 ? texture2D(crownMap,imageUv) : texture2D(leafMap,local);
+ vec4 c=top>.5 ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) : texture2D(leafMap,local);
  if(trunk){
-   float base=raised*(imageUv.y*2.-1.);
+   float base=raised.x*(imageUv.y*2.-1.);
    vec3 bark=mix(vec3(.541,.553,.539),vec3(.121,.094,.068),smoothstep(${limeHeight}-.048,${limeHeight}+.01,base));
    c=vec4(bark*light,1.);
  }
@@ -121,10 +127,37 @@ void main(){
 }`
 export class Planting {
   private material:T.ShaderMaterial
+  private readonly stand=new T.Sphere(new T.Vector3(-200,11,12),46)
+  private readonly lakeReady={value:0}
+  private readonly lakeMap:{value:T.Texture}
+  private state:'initial'|'loading'|'ready'|'fallback'='initial'
+  get pending(){return this.state==='loading'}
+  get lakeState(){return this.state}
+  detail(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number,changed:()=>void){
+    if(this.state!=='initial'||!frustum.intersectsSphere(this.stand))return
+    const dist=Math.max(1,this.stand.distanceToPoint(camera.position))
+    const size=height*camera.projectionMatrix.elements[5]*10/dist
+    if(size<42)return
+    this.state='loading'
+    void loadMap('lake-trees.webp',true).then(map=>{
+      map.anisotropy=2
+      this.lakeMap.value=map
+      this.lakeReady.value=1
+      this.state='ready'
+      changed()
+    },()=>{
+      // The low resolution conifer and trunk remain visible on failure.
+      this.state='fallback'
+      window.dispatchEvent(new Event('tileerror'))
+      changed()
+    })
+  }
   constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4},private lights:Streetlights){
+    this.lakeMap={value:atlas}
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
-      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,region,leafMap:{value:atlas},crownMap:{value:overhead}},
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,region,leafMap:{value:atlas},crownMap:{value:overhead},
+        lakeReady:this.lakeReady,lakeMap:this.lakeMap},
       fog:true,side:T.DoubleSide})
   }
   /** A spatial bucket fits the ground elevations. Frustum culling happens by bucket. */
@@ -136,7 +169,8 @@ export class Planting {
     const stems:number[]=[],pigments:number[]=[],heights:number[]=[]
     const bounds=new T.Box3()
     for(const [x,z,h,k] of plants){
-      stems.push(x,z,h,k);heights.push(plantBase(x,z),crownScale(x,z))
+      const slot=k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
+      stems.push(x,z,h,slot);heights.push(plantBase(x,z),crownScale(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48
       pigments.push(scale*(.813+random()*.25),scale*.94,scale*(1.01+random()*.27))

@@ -319,6 +319,7 @@ export class Scenery {
     if(t-this.lastTileCheck<.15)return
     this.lastTileCheck=t
     const c=this.camera.position
+    this.details.detail(this.camera,this.cameraFrustum,this.canvas.clientHeight||innerHeight,()=>this.changed())
     if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
     for(const o of this.landmarks) {
       const d=Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
@@ -396,7 +397,7 @@ export class Scenery {
     this.lastIdle=t
   }
   private get pending(){
-    let n=Number(!!this.mat?.pending)+Number(this.outside)+Number(!!this.grove?.pending)
+    let n=Number(!!this.mat?.pending)+Number(this.outside)+Number(!!this.grove?.pending)+Number(!!this.details?.pending)
     for(const v of this.tiles.values())if(v.pending)n++
     return n
   }
@@ -532,7 +533,7 @@ export class Scenery {
       presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
-      nearTrees:this.grove.count,geometry:info.memory.geometries,textures:info.memory.textures,
+      nearTrees:this.grove.count,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
       fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.

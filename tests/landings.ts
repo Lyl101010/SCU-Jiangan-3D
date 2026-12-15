@@ -35,7 +35,7 @@ import {family} from '../src/model/registry'
 import {southBlock} from '../src/model/south'
 import {market} from '../src/model/market'
 import {courts} from '../src/model/courts'
-import {lakeCoverage,lakeWidth} from '../src/world/libraryGrove'
+import {lakeCoverage,lakeView,lakeWidth} from '../src/world/libraryGrove'
 import {plantBase,crownScale} from '../src/world/planting'
 import { research } from '../src/model/research'
 import { workshop } from '../src/model/workshops'
@@ -61,7 +61,7 @@ type Settings={
   routes?:Record<string,Point[]>
   overrides?:Record<string,Partial<Pick<Place,'look'|'walk'>>>
   rays?:boolean
-  foliage?:{leaves:Alpha,trees:Alpha}
+  foliage?:{leaves:Alpha,trees:Alpha,lake:Alpha}
 }
 type Alpha={w:number,h:number,bits:string}
 const options:Settings=(globalThis as {landings?:Settings}).landings??{}
@@ -234,8 +234,8 @@ async function treesInView(rows:Landing[],rays:ReturnType<typeof visibility>,ang
   const {Grove}=await import('../src/world/grove')
   const grove=new Grove({env:{}} as Materials,trees,plantBase)
   await (grove as unknown as {prepare(f:()=>void):Promise<void>}).prepare(()=>{})
-  const {leaves,trees:atlas}=options.foliage!
-  const leafAlpha=alphaLookup(leaves),cardAlpha=alphaLookup(atlas)
+  const {leaves,trees:atlas,lake}=options.foliage!
+  const leafAlpha=alphaLookup(leaves),cardAlpha=alphaLookup(atlas),lakeAlpha=alphaLookup(lake)
   const cam=new T.PerspectiveCamera(),test=new T.Raycaster()
   test.layers.enableAll()
   const result:Record<string,(null|[string,number])[]>={}
@@ -268,7 +268,7 @@ async function treesInView(rows:Landing[],rays:ReturnType<typeof visibility>,ang
         if(txu<0||txu>=1||ty<0||ty>=1)continue
         const depth=d*Math.sqrt(1+slope*slope)/cap
         const opaque=(v:number)=>cardAlpha((k%4+txu)/4,(1-Math.floor(k/4)+v)/2)
-        if(depth<distance&&(lakeWidth(tx,tz)?lakeCoverage(txu,ty,opaque):opaque(ty))){
+        if(depth<distance&&(lakeWidth(tx,tz)?lakeCoverage(txu,ty,v=>lakeAlpha((lakeView(tx,tz)+txu)/4,v)):opaque(ty))){
           kind='card';distance=depth
         }
       }
