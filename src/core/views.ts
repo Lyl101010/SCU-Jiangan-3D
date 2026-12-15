@@ -151,6 +151,10 @@ export const views:Record<string,View>={
   bridgeLights:{eye:[-137.6,33,240.09],aim:[-206.2,.9,205.47],fov:36},
   studyLights:{eye:[-70.3,2.03,172.12],aim:[-140.9,25.93,74.63],fov:46.8},
   // 37484, then two lower oblique inspections of the same glass.
+  libraryNorth:{eye:[-482.722,2.203,-93.353],aim:[-175.941,1.141,38.711],fov:11.134889},
+  libraryBack:{eye:[-262.696,47.35,6.812],aim:[-157.199,15.17,42.914],fov:47},
+  libraryBackLeft:{eye:[-180.282,1.92,23.725],aim:[-150.862,21.45,25.815],fov:68},
+  libraryBackRight:{eye:[-167.645,1.91,19.576],aim:[-175.807,12.4,43.822],fov:69},
   libraryEast:{eye:[-49.97,21.313,-29.699],aim:[-119.751,15.082,41.929],fov:33.2655},
   libraryEastBay:{eye:[-95.153,1.8,18.986],aim:[-116.392,12.05,41.186],fov:55},
   libraryLane:{eye:[-78.376,1.796,25.968],aim:[-98.89,3.29,48.788],fov:61},

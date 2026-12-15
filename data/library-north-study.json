@@ -1,0 +1,25 @@
+{
+  "image": "https://www.scu.edu.cn/info/2077/40394.htm",
+  "size": [1653,1102],
+  "view": "libraryNorth",
+  "shore": [10.6,621],
+  "note": "Screen estimates on a reduced 8267 x 5511 photograph. Each control has local u,y,v in estimated metres, then x,y in pixels. The slit, sill and distant corner are uncertain. The shore distances constrain a feasible viewpoint, not an observed camera position.",
+  "controls": {
+    "fin": [[-5.04,37,-29.22],[1001,29]],
+    "outerJamb": [[-38.39,27,-63.3],[1314,115]],
+    "low": [[-38.49,19.68,-38.83],[1428,265]],
+    "high": [[-38.49,22.18,-56.6],[1352,207]],
+    "end": [[-35.8,26.85,-19.38],[1467,180]],
+    "slot": [[-38.48,25.81,-64.263],[1305,134]],
+    "base": [[-38.4,1.86,-66.42],[1294,537]]
+  },
+  "profile": {
+    "eastPier": [375,166], "eastCurve": [472,160],
+    "eastBay": [562,143], "eastFold": [590,147],
+    "waist": [594,164], "middle": [753,147], "inner": [937,145],
+    "backPeak": [961,92], "backEdge": [1268,111], "jamb": [1275,110]
+  },
+  "upperRightBars": [962,975,990,1006,1022,1039,1056,1073,1091,1109,1128,1146,1165,1184,1203,1221,1238,1254,1268],
+  "upperMiddleBars": [589,605,621,636,650,664,676,687,697,705,713,719,727,738,749,763,777,793,810,827,845,861,876,895,914,933,951],
+  "rim": [[597,115],[614,108],[642,102],[670,98],[698,95],[726,92],[754,90],[782,88],[866,66],[894,58],[922,51],[950,44],[978,37],[992,33],[1020,80],[1046,85],[1072,90],[1098,95]]
+}
