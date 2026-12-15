@@ -8,9 +8,10 @@ import math
 from pathlib import Path
 
 import shapely as sh
-from shapely import Polygon
+from shapely import Polygon, Point
 
 controls = json.loads((Path(__file__).resolve().parents[2]/'data/shore.json').read_text())
+terrace = json.loads((Path(__file__).resolve().parents[2]/'data/library-terrace.json').read_text())
 hard_layers = {'road','path','curb','paving','plaza','bridge','sport'}
 
 
@@ -42,7 +43,18 @@ def samples(ring,lines):
     yield pt(lines[-1][0]),lines[-1][1:],along
 
 
-def section(ring,spec):
+def terrace_width(x,z,dx,dz):
+    """Intersect a bank profile with the back edge of the top stone."""
+    x0,z0,s,c = terrace['axis']
+    norm = math.hypot(s,c)
+    v = ((x-x0)*s+(z-z0)*c)/norm
+    dv = (dx*s+dz*c)/norm
+    back = terrace['front'] + sum(terrace['runs'])
+    assert dv > .84 and v < terrace['front']-.35
+    return (back-v)/dv
+
+
+def section(ring,spec,notch=True):
     # u and v are the original inland limit. Fit the lower grade inside
     # that width. Taper it where it meets a deck, terrace or retaining wall.
     data = list(samples(ring,spec['controls']))
@@ -55,6 +67,9 @@ def section(ring,spec):
         wave = .6*math.sin(.193*along+seed)+.4*math.sin(.398*along+.7*seed)
         taper = min(1.,along/11,(total-along)/11)
         width = min(run*(.428+.044*wave),4.32+.56*wave)*taper
+        first,last = terrace['rows']
+        if notch and seed==terrace['bank'] and first<=len(rows)<=last:
+            width = terrace_width(x,z,dx,dz)
         if spec.get('slot'):
             # The ends run under the inner edge of both decks. No taper.
             width = run*(.854+.034*wave)
@@ -86,7 +101,18 @@ def banks(areas):
     natural = sh.union_all([p for row,p in zip(rows,cuts) if not row.get('slot')])
     slots = [p for row,p in zip(rows,cuts) if row.get('slot')]
     paving = [a for a in areas if a['layer'] in hard_layers]
-    assert 5100 < natural.difference(polygon(lake)).area < 5150
+    # Check the original 12 strips, then prove that the only extra cut is
+    # a shallow extension on land, at the library stair. No ring changed.
+    j = next(i for i,row in enumerate(rows) if row['seed']==terrace['bank'])
+    old = section(rings[controls[j]['ring']],controls[j],False)[1]
+    prior = natural.difference(cuts[j]).union(old)
+    assert 5100 < prior.difference(polygon(lake)).area < 5150
+    notch = cuts[j].difference(old)
+    assert old.difference(cuts[j]).area < .001
+    assert notch.disjoint(polygon(lake))
+    assert 55.38 < notch.area < 55.43 and Point(-205,10).buffer(32).covers(notch)
+    print('Library terrace extra land cut',round(notch.area,3),'m², total',
+          round(natural.difference(polygon(lake)).area,3),'m²')
     assert min(natural.distance(polygon(a)) for a in paving)>1.6
     # Two ramps inside the closed gap overlap only the two deck lips.
     assert len(slots) == 2
