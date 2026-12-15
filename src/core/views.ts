@@ -153,6 +153,11 @@ export const views:Record<string,View>={
   // Design office lake elevation and SCU 1703. Not walking spawns.
   libraryStep:{eye:[-208.744,2.43,200.113],aim:[-172.948,-1.304,106.739],fov:34.409},
   libraryMirror:{eye:[-273.33,1.96,161.273],aim:[-193.452,3.518,101.111],fov:40.871},
+  // Move the inspection eye along the same ray beyond the present-day lamp.
+  libraryRim:{eye:[-204.95,2.034,190.215],aim:[-172.948,-1.304,106.739],fov:37.35},
+  libraryWest:{eye:[-180.645,1.8,106.08],aim:[-161.208,11.04,85.901],fov:63},
+  librarySlit:{eye:[-171.14,1.74,86.85],aim:[-179.164,6.83,68.765],fov:63},
+  libraryArc:{eye:[-171.14,1.74,86.85],aim:[-152.521,9.12,94.888],fov:60},
   libraryCourt:{eye:[-91.02,1.72,105.18],aim:[-108.05,7.45,87.62],fov:68},
   libraryEntry:{eye:[-100.8,1.8,95.15],aim:[-107.5,5.95,88.2],fov:68},
   library:{eye:[-81.73,2.15,153.01],aim:[-125.63,14.81,81.34],fov:38.55},

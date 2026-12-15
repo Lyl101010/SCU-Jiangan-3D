@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import type {Building, Campus, Vec} from '../src/core/types'
+import westStudy from '../data/library-west-study.json'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
 import {signedArea} from '../src/core/geometry'
@@ -18,6 +19,63 @@ camera.position.fromArray(ref.eye)
 camera.lookAt(...ref.aim)
 camera.updateMatrixWorld()
 const V=(x:Vec)=>new T.Vector3(...x)
+
+// Read the baked surface vertices, including shared glass edges. Compare
+// the same anchors in the two photographs, using independent camera data.
+function westPhotos(scene:T.Group){
+  const vertices:T.Vector3[]=[]
+  for(const child of scene.children){
+    if(!(child instanceof T.Mesh)||child instanceof T.InstancedMesh)continue
+    const pos=child.geometry.attributes.position
+    for(let i=0;i<pos.count;i++)
+      vertices.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(child.matrixWorld))
+  }
+  function point(x:number,y:number,z:number){
+    const near=V(front.p(x,y,z))
+    let gap=Infinity,best=near
+    for(const v of vertices){
+      const d=v.distanceToSquared(near)
+      if(d<gap){best=v;gap=d}
+    }
+    assert.ok(gap<.003,'missing library corner '+[x,y,z,Math.sqrt(gap)])
+    return best.clone()
+  }
+  function centre(x:number,y:number,z:number,w:number){
+    return point(x,y,z-w/2).lerp(point(x,y,z+w/2),.5)
+  }
+  const marks:Record<string,T.Vector3>={
+    rod:point(-5.04,39.685,-29.43),post:point(-5.04,37,-29.22),
+    front:point(-35.836,26.85,-19.38),vent:centre(-35.93,24.06,-20.24,.91),
+    face:point(-28.63,24.62,-19.47),glass:point(-28.63,24.62,-16.591),
+    curve0:point(-37.18,25.51,-34.105),curve1:point(-37.18,25.51,-24.218),
+    pivot0:point(-37.18,4.69,-34.105),pivot1:point(-37.18,4.69,-24.218),
+    cut:point(-35.846,23.31,-36.275),
+    near:point(-38.49,19.68,-38.83),low:point(-38.49,1.96,-38.83),lip:point(-35.8,19.68,-37.90),
+    far:point(-38.49,22.18,-56.6),base:point(-38.49,1.96,-56.6),
+    tower:point(-38.39,27,-63.3),tower_left:point(-38.39,27,-66.42),
+    jamb:point(-38.39,0,-63.3),slit:centre(-38.48,25.81,-64.86,1.19),
+    join:point(-30.61,27,-59.06)
+  }
+  for(const [i,spec] of westStudy.sources.entries()){
+    const {eye,aim,fov}=views[spec.view]
+    const [w,h]=spec.size
+    const lens=new T.PerspectiveCamera(fov,w/h,.1,800)
+    lens.position.fromArray(eye)
+    lens.lookAt(...aim)
+    lens.updateMatrixWorld()
+    const dist:number[]=[]
+    for(const [name,pixels] of Object.entries(westStudy.marks)){
+      const click=pixels[i]
+      if(!click)continue
+      const p=marks[name].clone().project(lens)
+      dist.push(Math.hypot((1+p.x)*w/2-click[0],(1-p.y)*h/2-click[1]))
+    }
+    const mean=dist.reduce((a,b)=>a+b,0)/dist.length,max=Math.max(...dist)
+    console.log('Library west',spec.view,dist.length,mean.toFixed(2),max.toFixed(2))
+    assert.equal(dist.length,i?13:21)
+    assert.ok(mean<(i?3:4.8)&&max<(i?6.5:15))
+  }
+}
 
 export function checkLibrary(b:Building){
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
@@ -38,6 +96,7 @@ export function checkLibrary(b:Building){
     library(batch,b,detail)
     const scene=batch.build(b.id)
     scene.updateMatrixWorld(true)
+    westPhotos(scene)
     let triangles=titles.length*2
     const a=new T.Vector3(),c=a.clone(),d=a.clone()
     for(const child of scene.children){

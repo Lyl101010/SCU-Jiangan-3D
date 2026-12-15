@@ -291,6 +291,14 @@ const door=frame([-107.5,88.225],Math.atan2(60.63,62.72))
 sample(door.q(0,1.65),true,'top step',1.5)
 sample(door.q(0,4.2),true,'half steps',.75)
 sample(door.q(0,-4),false,'library closed')
+for(let j=0;j<=106;j++){
+  const z=-68.75+.43*j
+  sample(door.q(-39.24,z),true,'curb beside library west glass')
+}
+for(const z of [-66.3,-65,-63.8,-55,-48,-43,-39.2])
+  sample(door.q(-38.24,z),false,'projecting stone base at the lake')
+for(let j=0;j<=36;j++)
+  sample(door.q(-38.1,-33.8+j*.26),true,'under projecting curved windows')
 sample(door.q(7.59,.97),false,'table below the sunshade')
 for(let i=-12;i<=12;i++)sample(door.q(i*.46,1.25),true,'clear in front of the entrance',1.5)
 for(let i=-30;i<=30;i++)sample(door.q(i*.45,1.98),true,'top landing in front of desk')

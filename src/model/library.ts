@@ -1,4 +1,5 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
+import {westElevation,westLibraryBarriers} from './libraryWest'
 import { frame, type Model, type Surface } from './api'
 
 const sill=1.5, halfWidth=43.575, stairRun=3.6
@@ -14,6 +15,10 @@ let entrance=entranceFrame([-138.86,118.54],[-76.14,57.91])
 const planter: Ring=[[-42.6,6.09],[-26.4,6.09],[-26.4,9.01],[-42.6,9.01]]
 
 /** The planter stands in front of the steps, clear of the principal approach. */
+export function librarySide():Polygon[]{
+  return westLibraryBarriers(entrance)
+}
+
 export function libraryBed(): Polygon {
   return [planter.map(([u,v])=>entrance.q(u,v))]
 }
@@ -237,20 +242,7 @@ export function library(m: Model, b: Building, detail: boolean) {
     [-31.6,-75.2],[-34.7,-71.9],[-36.4,-68.3],[-36.75,-64.9],[-36.6,-61.7]]
   curtain(corner.map(([x,z],i):Station=>[x,z,28.13-2.3*i/8,x+4.1,z+4.5])
     .filter((_,i) => detail || i%2===0),1.86,glass,true,true)
-  box(-33.8,13.01,-59.9,4.22,25.99,4.92,stone)
-  curtain([[-36.3,-61.3,24.8,-35.84,-61.3],[-36.3,-58.4,24.8,-35.84,-58.4]],1.8,glass,false)
-  curtain([[-37.08,-56.3,23.13,-35.63,-56.3],[-37.08,-33.2,20.15,-35.63,-33.2]],1.56,0x9abcce,true,true)
-  // A projecting half-round bay catches the light beyond the southwest
-  // stone jamb. Its wider arc is entirely above the low side terrace.
-  curtain(sample(detail ? 11 : 5,t => {
-    const angle=Math.PI*t, z=-25.535-6.105*Math.cos(angle), sweep=1.21*t**5
-    return [-35.96-3.71*Math.sin(angle)+sweep,z,25.26,-35.55+sweep,z]
-  }),6.62,0x7194aa,false)
-  if (detail) {
-    box(-34.62,15.94,-19.33,.13,18.66,.19,0x364751,'metal')
-    box(-35.9,12.75,-32,.33,22,1.85,0x91afbd,'lit')
-    for (let i=1;i<5;i++) box(-36.09,1.5+i*4.75,-32,.1,.93,1.86,stone)
-  }
+  westElevation(m,entrance,detail)
 
   // The rooftop ring seen in the university's aerial view sits on short posts.
   // A glazed strip runs across its open centre, perpendicular to the entrance axis.
