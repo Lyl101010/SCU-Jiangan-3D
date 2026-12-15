@@ -137,8 +137,8 @@ export const views:Record<string,View>={
   canalWalk:{eye:[257.34,2.91,-113.08],aim:[351.41,1.4,-185.97],fov:55},
   westLane:{eye:[-821.56,9.48,619.32],aim:[-847.59,2.65,576.63],fov:45.17},
   eastLane:{eye:[261.42,4.06,-501.64],aim:[215.51,9.47,-521.44],fov:60.36},
-  home:{eye:[-18,103,271],aim:[-224,5,108],fov:52},
-  mobile:{eye:[-50,228,490],aim:[-175,0,90],fov:60},
+  home:{eye:[-15,66,203],aim:[-204,0,91],fov:55},
+  mobile:{eye:[-130,115,290],aim:[-143,2,106],fov:73},
   westField:{eye:[-325,235,707],aim:[-409,0,486],fov:46},
   eastField:{eye:[595,128,176],aim:[530,0,65],fov:47},
   pools:{eye:[-753,142,251],aim:[-761,0,105],fov:47},
@@ -318,11 +318,29 @@ export const portraits:Record<string,View>={
   innerAnnex:{...views.innerAnnex,eye:[63.6,64.5,-81.43],fov:61}
 }
 
+// Keep the bridge landing below the lake and the library entrance within
+// reach of the centre. Interpolate in metres through a tablet composition.
+const tablet:View={eye:[-85,112,262],aim:[-161,1,92],fov:63}
+export function homeView(ratio:number):View{
+  if(ratio>=1.5)return views.home
+  if(ratio<=.5){
+    if(ratio>=.43)return views.mobile
+    const f=views.mobile.fov!*Math.PI/360
+    return {...views.mobile,fov:Math.min(83,Math.atan(Math.tan(f)*.43/ratio)*360/Math.PI)}
+  }
+  const narrow=ratio<.94
+  const a=narrow?views.mobile:tablet,b=narrow?tablet:views.home
+  const t=narrow?(ratio-.50)/.44:(ratio-.94)/.56
+  const blend=(x:number,y:number)=>x+(y-x)*t
+  const point=(x:Vec,y:Vec):Vec=>[blend(x[0],y[0]),blend(x[1],y[1]),blend(x[2],y[2])]
+  return {eye:point(a.eye,b.eye),aim:point(a.aim,b.aim),fov:blend(a.fov!,b.fov!)}
+}
+
 /** A deep link and a visit from the map should frame the same subject.
  * An unrecognized name is never used as a property lookup. */
 export function frameView(name:string,ratio:number):View|undefined{
   if(!Object.hasOwn(views,name))return
-  if(name==='home')return ratio<.88?views.mobile:views.home
+  if(name==='home')return homeView(ratio)
   if(name==='overview')return ratio<1?
     {eye:[61,3200,640],aim:[-20,0,-6],fov:Math.min(99,2*Math.atan(1280/(3260*ratio))*180/Math.PI)}:views.overview
   if(ratio>=1.1)return views[name]

@@ -40,6 +40,7 @@ import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import { checkNorthOffice } from './northOffice'
+import { checkHome } from './home'
 import { checkFurniture } from './furniture'
 import { checkScenic } from './scenic'
 import { Ground,eyeLevel } from '../src/navigation/ground'
@@ -48,6 +49,7 @@ import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
 import { frame } from '../src/model/api'
 const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
+checkHome(data)
 checkDistance(data)
 checkBridge(data)
 checkLakeSnapshot(data)

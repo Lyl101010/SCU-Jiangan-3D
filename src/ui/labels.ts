@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {aerialAnchors} from './anchors'
 import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
 import { lakeLevel,poolLevel } from '../core/elevation'
@@ -147,10 +148,6 @@ export class Labels {
     const queue=count?[count,...this.objects.filter(o=>o!==count)]:this.objects
     for(const o of queue){
       const {place:p,pin,pos}=o
-      if(p.id==='long'){
-        if(mini)pos.set(-214,3.2,207.38)
-        else pos.set(-275,4.2,222.62)
-      }
       const focused=p===nav.selected
       let ok=false
       const test=()=>{
@@ -188,7 +185,21 @@ export class Labels {
         pin.classList.toggle('current',focused)
         ok=true
       }
-      test()
+      const options=aerialAnchors(p.id,cam.aspect,cam.position.y)
+      if(options){
+        for(const candidate of options){
+          pos.fromArray(candidate)
+          test()
+          if(ok)break
+        }
+      }else{
+        if(p.id==='long'){
+          if(mini)pos.set(-214,3.2,207.38)
+          else pos.set(-275,4.2,222.62)
+        }
+        if(p.id==='r9454822')pos.set(p.point[0],lakeLevel+.07,p.point[1])
+        test()
+      }
       if(ok!==o.last){pin.hidden=!ok;o.last=ok}
     }
   }

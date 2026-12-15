@@ -2,7 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Point } from '../core/types'
 import type { Scenery } from '../world/scenery'
-import { frameView,views,type View } from '../core/views'
+import { frameView,homeView,views,type View } from '../core/views'
 import { inStair } from '../model/libraryTerrace'
 import { shoreHeight } from '../model/shore'
 import { sceneById,station,type Scenic,type Station } from './scenic'
@@ -14,6 +14,10 @@ import { catalog, type Place, stops, visit, walkPoint } from './places'
 export type Mode='aerial'|'walk'|'tour'
 type Flight={src:View;dest:View;time:number;duration:number;rise:number}
 const clamp=T.MathUtils.clamp
+function samePose(a:View,b:View){
+  const close=(u:number[],v:number[])=>u.every((x,i)=>Math.abs(x-v[i])<.06)
+  return close(a.aim,b.aim)&&close(a.eye,b.eye)&&Math.abs((a.fov||48)-(b.fov||48))<.06
+}
 const forward=new T.Vector3()
 const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','ShiftLeft','ShiftRight']
 function isEditable(target:EventTarget|null) {
@@ -74,19 +78,19 @@ export class Navigator {
     return [p.x,p.z]
   }
   get locked(){return document.pointerLockElement===this.world.canvas}
-  get homeView(){return this.camera.aspect<.88?views.mobile:views.home}
+  get homeView(){return homeView(this.camera.aspect)}
   // Reframe only an untouched preset when a phone turns. Keep a freely
   // positioned camera, walking direction and any active input as they are.
   resize(){
     const before=this.camera.aspect
     this.world.resize()
     const after=this.camera.aspect
-    if(this.mode==='walk'||(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
+    if(this.mode==='walk'||Math.abs(before-after)<1e-6)return
+    if((this.selected||this.preset!=='home')&&(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
     const preset=(r:number)=>this.selected?visit(this.selected,r):this.view(this.preset,r)
     const prior=preset(before)
-    const matches=(a:number[],b:number[])=>a.every((v,i)=>Math.abs(v-b[i])<.06)
     const current=this.flight?.dest??this.snapshot
-    if(this.mode!=='tour'&&(!matches(current.aim,prior.aim)||!matches(current.eye,prior.eye)))return
+    if(this.mode!=='tour'&&!samePose(current,prior))return
     this.flight=null
     this.pose(preset(after))
     this.change()
@@ -273,7 +277,7 @@ export class Navigator {
     const spot=this.mode==='aerial'&&!this.flight?station(this.ground,this.preset,this.snapshot):undefined
     if(spot)return this.walk(null,spot.point,spot)
     // The home view and the default walking link open on the long bridge.
-    if(link||Math.hypot(this.focus.x+224,this.focus.z-108)<20)return this.walk(this.index.get('long')!)
+    if(link||samePose(this.flight?.dest??this.snapshot,this.homeView))return this.walk(this.index.get('long')!)
     return this.walk()
   }
   walk(p:Place|null=this.selected,point?:Point,spot?:Station){
@@ -283,7 +287,11 @@ export class Navigator {
     const start=this.ground.nearest(here as Point)
     if(!start){this.message('这里超出了可步行范围，请在校园内重新选点');return false}
     const look:Point=spot?.look??p?.look??p?.point??[start[0]+Math.sin(this.heading)*40,start[1]-Math.cos(this.heading)*40]
-    if(!existing)this.previous=this.flight?.dest??this.snapshot
+    if(!existing){
+      const src=this.flight?.dest??this.snapshot
+      // Recompute an untouched home framing on return after rotation.
+      this.previous=samePose(src,this.homeView)?undefined:src
+    }
     this.resetControls()
     this.mode='walk';this.orbit.enabled=false
     this.selected=null
