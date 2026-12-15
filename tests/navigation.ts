@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkLibrary} from './library'
 import {checkRoofShapes} from './roofShapes'
 import { batchId } from '../src/model/registry'
 import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } from '../src/model/westCourts'
@@ -44,6 +45,7 @@ function sample(p:Point,open:boolean,desc:string,y?:number){
 const buildingIds=new Set(data.buildings.map(b=>b.id))
 assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
+checkLibrary(data.buildings.find(b=>b.id==='w599647565')!)
 assert.equal(buildingIds.size,data.buildings.length)
 assert(!buildingIds.has('e-south-dorm-a'))
 assert.equal(placeId('e-south-dorm-a'),'e-south-dorm-b')
@@ -257,6 +259,9 @@ const door=frame([-107.5,88.225],Math.atan2(60.63,62.72))
 sample(door.q(0,1.65),true,'top step',1.5)
 sample(door.q(0,4.2),true,'half steps',.75)
 sample(door.q(0,-4),false,'library closed')
+sample(door.q(7.59,.97),false,'table below the sunshade')
+for(let i=-12;i<=12;i++)sample(door.q(i*.46,1.25),true,'clear in front of the entrance',1.5)
+for(let i=-30;i<=30;i++)sample(door.q(i*.45,1.98),true,'top landing in front of desk')
 const view=door.q(0,11)
 const end=ground.move(view,-20*Math.sin(.769),-20*Math.cos(.769))
 assert.ok(door.local(end)[1]>=.30,'cannot traverse wall even at low FPS')

@@ -1,0 +1,106 @@
+import {strict as assert} from 'node:assert'
+import * as T from 'three'
+import type {Building, Vec} from '../src/core/types'
+import {views} from '../src/core/views'
+import {frame} from '../src/model/api'
+import {Batch,release} from '../src/model/batch'
+import {library,librarySteps} from '../src/model/library'
+import type {Materials} from '../src/world/materials'
+
+// Reference marks read by eye on SCU's 1024 × 682 exterior photograph.
+// No source image is needed to run this test. See docs/LIBRARY.md.
+const front=frame([-107.5,88.225],Math.atan2(60.63,62.72))
+const ref=views.library
+const camera=new T.PerspectiveCamera(ref.fov,1024/682,.1,600)
+camera.position.fromArray(ref.eye)
+camera.lookAt(...ref.aim)
+camera.updateMatrixWorld()
+const V=(x:Vec)=>new T.Vector3(...x)
+
+export function checkLibrary(b:Building){
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide})
+  for(const detail of [false,true]){
+    const batch=new Batch({use:()=>material} as unknown as Materials)
+    const titles:{text:string,pos:Vec,w:number,h:number}[]=[]
+    batch.sign=(text,pos,w,h)=>{titles.push({text,pos,w,h})}
+    const points:{u:number,v:number,y:number,xyz:Vec}[]=[]
+    const panel=batch.quad.bind(batch)
+    batch.quad=(a,b,c,d,color,surface)=>{
+      panel(a,b,c,d,color,surface)
+      if(surface!=='glass'&&surface!=='lit')return
+      for(const xyz of [a,b,c,d]){
+        const [u,v]=front.local([xyz[0],xyz[2]])
+        if(v<-14&&v>-19.18&&xyz[1]>7)points.push({u,v,y:xyz[1],xyz})
+      }
+    }
+    library(batch,b,detail)
+    const scene=batch.build(b.id)
+    scene.updateMatrixWorld(true)
+    let triangles=titles.length*2
+    const a=new T.Vector3(),c=a.clone(),d=a.clone()
+    for(const child of scene.children){
+      const mesh=child as T.Mesh
+      const g=mesh.geometry,pos=g.attributes.position,norm=g.attributes.normal,idx=g.index!
+      triangles+=idx.count/3*(mesh instanceof T.InstancedMesh?mesh.count:1)
+      for(let i=0;i<pos.count;i++){
+        assert.ok(Number.isFinite(a.fromBufferAttribute(pos,i).lengthSq()))
+        assert.ok(a.fromBufferAttribute(norm,i).lengthSq()>.98,mesh.name+' bad normal '+i)
+      }
+      for(let i=0;i<idx.count;i+=3){
+        a.fromBufferAttribute(pos,idx.getX(i))
+        c.fromBufferAttribute(pos,idx.getX(i+1)).sub(a)
+        d.fromBufferAttribute(pos,idx.getX(i+2)).sub(a)
+        assert.ok(c.cross(d).lengthSq()>1e-16,mesh.name+' degenerate triangle '+i/3)
+      }
+    }
+    assert.equal(titles.length,detail?2:1)
+    const errors:number[]=[]
+    const record=(xyz:Vec,x:number,y:number)=>{
+      const p=V(xyz).project(camera)
+      errors.push(Math.hypot((1+p.x)*512-x,(1-p.y)*341-y))
+    }
+    const pane=(start:number,end:number,reverse:boolean,lower:boolean,x:number,y:number)=>{
+      const list=points.filter(p=>p.u>start&&p.u<end&&p.v>-17.9)
+      const edge=(reverse?Math.max:Math.min)(...list.map(p=>p.u))
+      const strip=list.filter(p=>Math.abs(p.u-edge)<.03)
+      assert.ok(strip.length)
+      const point=strip.sort((a,b)=>lower?a.y-b.y:b.y-a.y)[0]
+      record(point.xyz,x,y)
+    }
+    pane(-31,-4,false,false,275,215)
+    pane(-31,-4,true,false,537,248)
+    pane(-31,-4,false,true,270,389)
+    pane(-2,24,false,false,595,244)
+    pane(-2,24,true,false,827,255)
+    pane(-2,24,true,true,834,409)
+    const sign=titles.at(-1)!
+    assert.equal(sign.text,'图书馆')
+    record(sign.pos,664,399)
+    const ray=new T.Raycaster()
+    const [u,v]=front.local([sign.pos[0],sign.pos[2]])
+    for(const x of [-28,-16,0,16,28])for(const i of [-.48,0,.48])for(const j of [-.43,0,.43]){
+      const from=V(front.p(x,1.72,26))
+      const dir=V(front.p(u+sign.w*i,sign.pos[1]+sign.h*j,v)).sub(from)
+      ray.far=dir.length()-.008
+      ray.set(from,dir.normalize())
+      assert.equal(ray.intersectObject(scene,true).length,0,'obstructed letters')
+    }
+    let off=0
+    for(let i=-8;i<=8;i++)for(let step=0;step<9;step++){
+      const x=i*2.3,z=6-2.05*(x/43.575)**2-.4*(step+.5)
+      const from=V(front.p(x,2.05,z))
+      ray.set(from,new T.Vector3(0,-1,0))
+      ray.far=2.1
+      const hit=ray.intersectObject(scene,true)[0]
+      assert.ok(hit,'missing step')
+      off=Math.max(off,Math.abs(hit.point.y-librarySteps(from.x,from.z)))
+    }
+    const average=errors.reduce((sum,v)=>sum+v,0)/errors.length
+    console.log('Library',detail?'near':'far',triangles,'triangles, stairs',off.toFixed(3),
+      'm, marks',errors.map(e=>e.toFixed(1)).join('/'),'mean',average.toFixed(2),'px')
+    assert.ok(off<.18)
+    assert.ok(average<3&&Math.max(...errors)<6)
+    release(scene)
+  }
+  material.dispose()
+}

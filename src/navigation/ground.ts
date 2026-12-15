@@ -5,7 +5,7 @@ import { frame } from '../model/api'
 import { serviceBarriers } from '../model/services'
 import { wayfindingBarriers } from '../model/wayfinding'
 import { gateGardenBarriers } from '../model/gateGarden'
-import { librarySteps,libraryBed } from '../model/library'
+import { librarySteps,libraryBed,libraryDesk } from '../model/library'
 import { shoreHeight, shoreBarriers } from '../model/shore'
 import { researchBarriers, researchHeight } from '../model/research'
 import { workshopBarriers } from '../model/workshops'
@@ -111,6 +111,7 @@ export class Ground {
     insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')
     insert([[law.q(45.08,1.24),law.q(45.2,1.24),law.q(45.2,3.35),law.q(45.08,3.35)]],'building')
     insert(libraryBed(),'building')
+    insert(libraryDesk(),'building')
     for(const shape of serviceBarriers(data.buildings))insert(shape,'building')
     for(const shape of wayfindingBarriers(data))insert(shape,'building')
     for(const shape of gateGardenBarriers())insert(shape,'building')
