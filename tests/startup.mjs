@@ -52,7 +52,7 @@ try{
       }
     }
   })
-  await page.addInitScript(()=>{
+  await page.addInitScript(observeInput=>{
     const stamp=()=>Math.round(performance.now())
     const marks=window.boot={stages:[],frames:[],gaps:[],hidden:0,firstDone:0,settled:0}
     let last=0,gl,fence
@@ -83,14 +83,18 @@ try{
           marks.hidden=now
         }
         if(marks.hidden&&marks.firstDone&&!m.drawing&&!m.loading&&!m.fast&&!m.flight&&m.scale===1){
-          marks.settled=now
-          return
+          marks.settled||=now
+          if(!observeInput)return
+          if(window.early?.released&&m.frames>window.early.n){
+            marks.afterInput=now
+            return
+          }
         }
       }
       requestAnimationFrame(record)
     }
     requestAnimationFrame(record)
-  })
+  },trial==='input'||trial==='interrupt')
   await page.goto(entry+'?quality='+quality+(extra?'&'+extra:''),{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>window.boot?.firstDone&&window.boot.hidden)
   if(trial==='capture')await page.screenshot({path:'artifacts/'+tag+'-first.png'})
@@ -114,7 +118,10 @@ try{
         return m.frames>s.n+3
       })
     }finally{await page.keyboard.up('ArrowRight')}
-    await page.waitForFunction(()=>{const m=window.__metrics();return !m.fast&&!m.drawing&&!m.loading&&m.scale===1})
+    await page.evaluate(()=>{window.early.released=true})
+    // Keep the observer alive through the first fully restored camera.
+    // A separate Playwright poll can run before the observer on that frame.
+    await page.waitForFunction(()=>window.boot.afterInput>0)
   }else{
     await page.waitForFunction(()=>window.boot.settled>0)
   }
@@ -127,7 +134,8 @@ try{
   })
   assert.deepEqual(errors,[])
   if(trial==='interrupt')assert.ok(info.interrupted&&info.early>=0,'did not observe a turn during enhancement')
-  assert.ok(info.frames.length>0&&info.firstDone>0)
+  assert.ok(info.frames.length>0&&info.firstDone>0&&info.settled>0)
+  if(trial==='input'||trial==='interrupt')assert.ok(info.afterInput>=info.settled)
   if(trial==='unknown')assert.equal(info.software,false)
   if(trial==='unknown'||quality==='high'){
     assert.ok(!info.frames[0].fast&&info.frames[0].scale===1&&info.frames[0].skyline===0)
@@ -135,5 +143,5 @@ try{
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({tag,mode,trial,quality,extra,url:entry,
     browser:browser.version(),viewport,...info},null,2))
   console.log(tag,'submitted',info.submitted,'ready',info.ready,'fence',info.firstDone,'loader gone',info.hidden,
-    'full',info.settled,'first input',info.early,'first frame',info.frames[0].calls,info.frames[0].triangles,'skyline',info.frames[0].skyline)
+    'full',info.settled,'restored',info.afterInput,'first input',info.early,'first frame',info.frames[0].calls,info.frames[0].triangles,'skyline',info.frames[0].skyline)
 }finally{await browser.close()}
