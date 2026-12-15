@@ -19,7 +19,7 @@ const custom={
   library:['图书馆','library','LIBRARY','湖侧背立面、顶环尺寸'],
   qiming:['启明 A 座及报告厅','teaching','TEACHING','悬挑底板、后院'],
   wings:['启明其余三翼','wings','WINGS','院内连廊高差'],
-  mingyuan:['明远楼','teaching','TEACHING','檐口与塔楼凹角'],
+  mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、背面与前场边界'],
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],
   hanya:['艺术学院','hanya','HANYA','坡道、屋面边界'],
   qizhi:['启智楼','labs','LABS','院内廊道与端塔'],

@@ -1,0 +1,138 @@
+import {strict as assert} from 'node:assert'
+import * as T from 'three'
+import study from '../data/mingyuan.json'
+import type {Building,Point,Vec} from '../src/core/types'
+import {views} from '../src/core/views'
+import {frame} from '../src/model/api'
+import {Batch,release} from '../src/model/batch'
+import {mingyuan} from '../src/model/teaching'
+import type {Ground} from '../src/navigation/ground'
+import type {Materials} from '../src/world/materials'
+
+type Part={a:number,b:number,lo:number,hi:number,v:number,w:number,key:string}
+const f=frame([113.62,343.66],Math.atan2(-24.45,18.58))
+const {q,p}=f
+const vector=(xyz:Vec)=>new T.Vector3(...xyz)
+
+/** Collect the actual front corners of the generated walls, stair blocks and
+ * fasciae. No optimizer or Python runtime is used by the regression test. */
+function reprojection(parts:Part[]){
+  const head=(b:Part)=>[p(b.a,b.hi,b.w),p(b.b,b.hi,b.w)]
+  const base=(b:Part)=>[p(b.a,b.lo,b.w),p(b.b,b.lo,b.w)]
+  const span=(u:Part)=>u.b-u.a
+  const roof=parts.filter(b=>span(b)>30&&b.w>0).sort((a,b)=>b.hi-a.hi)[0]
+  const hall=parts.filter(b=>b.key==='glass'&&b.w>-.15&&span(b)>15)[0]
+  const cut=parts.filter(b=>b.a>22&&b.b>29&&b.w>0&&b.hi>22&&b.hi<31&&span(b)>5)
+    .sort((a,b)=>a.hi-b.hi)
+  const cornice=parts.filter(b=>span(b)>29&&b.w>0&&b.hi>21&&b.hi<24).sort((a,b)=>b.hi-a.hi)[0]
+  const bottom=parts.find(b=>b.a>29.8&&b.lo<.01&&b.w>-.01&&b.w<.01)!
+  const edge=parts.filter(b=>b.w>0&&b.lo<1.9&&b.lo>1.65&&b.b>30&&span(b)>12)[0]
+  const shade=parts.filter(b=>b.w>5.7&&b.hi>6.7&&span(b)>12)[0]
+  const doors=parts.filter(b=>b.key==='darkGlass'&&b.w>0&&span(b)>3).sort((a,b)=>a.a-b.a)
+  const stairs=parts.filter(b=>b.key==='paving'&&b.v>3.5&&span(b)>13).sort((a,b)=>a.v-b.v)
+  const landing=parts.find(b=>b.key==='paving'&&b.a<0&&b.b>15&&b.w>3)!
+  assert.equal(stairs.length,11)
+  assert.equal(doors.length,2)
+  assert.equal(cut.length,2)
+  const measured:Record<keyof typeof study.marks,Vec>={
+    topLeft:head(roof)[0],topRight:head(roof)[1],
+    cutTopInner:head(cut[1])[0],cutTopOuter:head(cut[1])[1],
+    cutBaseInner:head(cut[0])[0],cutBaseOuter:head(cut[0])[1],levelSix:head(cornice)[0],
+    lobbyTopLeft:head(hall)[0],lobbyTopRight:head(hall)[1],
+    lobbyLeft:base(hall)[0],lobbyRight:base(hall)[1],baseRight:head(edge)[1],groundRight:base(bottom)[1],
+    canopyLeft:head(shade)[0],canopyRight:head(shade)[1],
+    stairFootLeft:base(stairs[10])[0],stairFootRight:base(stairs[10])[1],
+    stairHeadLeft:head(landing)[0],stairHeadRight:p(stairs[0].b,stairs[0].hi,stairs[0].v),
+    doorOneLeft:head(doors[0])[0],doorOneRight:head(doors[0])[1],
+    doorTwoLeft:head(doors[1])[0],doorTwoRight:head(doors[1])[1],
+  }
+  return study.views.map((name,i)=>{
+    const v=views[name],[w,h]=study.viewport
+    const camera=new T.PerspectiveCamera(v.fov,w/h,.1,800)
+    camera.position.fromArray(v.eye)
+    camera.lookAt(...v.aim)
+    camera.updateMatrixWorld()
+    const errors:number[]=[]
+    for(const key of Object.keys(measured) as (keyof typeof measured)[]){
+      const target=study.marks[key][i]
+      if(!target)continue
+      const xy=vector(measured[key]).project(camera)
+      const distance=Math.hypot(w*.5*(1+xy.x)-target[0],h*.5*(1-xy.y)-target[1])
+      assert.ok(distance<14,name+' '+key+' '+distance+' px')
+      errors.push(distance)
+    }
+    assert.equal(errors.length,[22,7,10][i])
+    const mean=errors.reduce((a,b)=>a+b,0)/errors.length
+    assert.ok(mean<6)
+    return mean.toFixed(2)+'/'+Math.max(...errors).toFixed(2)
+  })
+}
+
+function walk(ground:Ground,scene:T.Group) {
+  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
+  const surface=scene.children.filter(el=>['paving','stone','metal-instances'].includes(el.name))
+  const dist=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+  let worst=0
+  for(const x of [.07,5.02,8.16,10.74,12.51]){
+    const foot=q(x,9.56),door=q(x,.56)
+    let here=foot
+    for(const there of [door,foot]){
+      const got=ground.move(here,there[0]-here[0],there[1]-here[1])
+      assert.ok(dist(got,there)<.001,'blocked '+x)
+      here=got
+    }
+    for(let j=0;j<=148;j++){
+      const z=.56+.05*j
+      const y=ground.at(...q(x,z))
+      assert.ok(y!==null)
+      ray.set(vector(p(x,2.22,z)),down)
+      ray.far=2.24
+      const hit=ray.intersectObjects(surface)[0]
+      if(z<7.96)assert.ok(hit,'missing step')
+      worst=Math.max(worst,Math.abs((hit?.point.y??.056)-y))
+    }
+  }
+  assert.ok(worst<.108,'walk != steps by '+worst+' m')
+  for(const [u,z] of [[-.81,5],[13,7.86],[14,3.66],[15.3,1.2],[14,7],[16.6,8.54],[-5,7.43],[-4.14,8.5]]){
+    assert.equal(ground.at(...q(u,z)),null,'walk through rail or garden')
+  }
+  for(const x of [-14,-10,-6])assert.notEqual(ground.at(...q(x,-6)),null)
+  return worst
+}
+
+export function checkMingyuan(building:Building,ground:Ground){
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide})
+  for(const detail of [false,true]){
+    const model=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
+    const front:Part[]=[]
+    let signs=0
+    model.sign=()=>{signs++}
+    const box=model.box.bind(model)
+    model.box=(at,size,c,yaw=0,key='stone')=>{
+      if(Math.abs(yaw-Math.atan2(-24.45,18.58))<.001){
+        const [x,z]=f.local([at[0],at[2]])
+        front.push({a:x-size[0]/2,b:x+size[0]/2,lo:at[1]-size[1]/2,
+          hi:at[1]+size[1]/2,v:z-size[2]/2,w:z+size[2]/2,key})
+      }
+      box(at,size,c,yaw,key)
+    }
+    mingyuan(model,building,detail)
+    const root=model.build(building.id)
+    root.updateMatrixWorld(true)
+    const shade=root.getObjectByName('skylight') as T.Mesh
+    assert.equal(shade.geometry.index?.count,6)
+    assert.equal(shade.castShadow,false)
+    let triangles=signs*2
+    for(const obj of root.children){
+      const geo=(obj as T.Mesh).geometry
+      triangles+=geo.index!.count/3*(obj instanceof T.InstancedMesh?obj.count:1)
+      const n=geo.attributes.normal
+      for(let i=0;i<n.count;i++)assert.ok(new T.Vector3().fromBufferAttribute(n,i).lengthSq()>.98,obj.name)
+    }
+    const errors=reprojection(front)
+    const off=walk(ground,root)
+    console.log('Mingyuan',detail?'near':'far',triangles,'triangles, steps',off.toFixed(3),'m, 39 marks',errors.join(' '),'px')
+    release(root)
+  }
+  material.dispose()
+}

@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
 
@@ -38,7 +39,7 @@ function site(m: Model, origin: Point, yaw: number) {
     m.beam(p(...a), p(...b), w, h, color, surface)
   return { m, p, q, box, prism, quad, beam, yaw }
 }
-type Site = ReturnType<typeof site>
+export type Site = ReturnType<typeof site>
 
 /** A strip of connected curtain wall, optionally divided into panes. */
 function glazing(s: Site, detail: boolean, x0: number, x1: number, y0: number, y1: number,
@@ -491,11 +492,9 @@ export function qiming(m: Model, b: Building, detail: boolean) {
 const basalt = 0x555051
 const charcoal = 0x403f43
 const windowSilver = 0x92a7ae
-const glazingBlue = 0x548799
 const steel = 0x34424b
 const towerW = 30.71
 const towerD = 29.89
-const lobbyHeight = 1.65
 type FloorLevel = (index:number) => number
 
 /**
@@ -573,8 +572,11 @@ function towerFace(s: Site, side: number, length: number, detail: boolean, level
     const b = side===0 ? length-1.02 : axis(4)-.35
     const y0 = level(6), y1 = level(8)
     box(a,b,y0,y1,-1.22,-1.014,0x70a1b2,'glass')
-    box(a-.02,b+.02,y0-.26,y0,-1.33,.024,basalt)
-    box(a-.02,b+.02,y1-.22,y1,-1.33,.024,0x85403b,'metal')
+    // The glass stops a metre short of the corner. The red soffit and
+    // lower sill turn the exterior corner, spanning the full recess.
+    const u0=side===0?a-.035:1.33,u1=side===0?length+.061:b+.035
+    box(u0,u1,y0-.26,y0,-1.33,.061,basalt)
+    box(u0,u1,y1-.285,y1,-1.33,.061,0x974336,'metal')
     for (let j=0; j<=6; j++) {
       const x = a+(b-a)*j/6
       box(x-.069,x+.069,y0,y1,-1.08,-.765,steel,'metal')
@@ -600,70 +602,6 @@ function towerFace(s: Site, side: number, length: number, detail: boolean, level
     box(.002,length-.002,crown-.1,crown,-.55,.1,0x87817c,'metal')
     // A discreet perimeter gutter where the paving abuts the dark facade.
     box(.04,length-.04,0,.09,-.16,.44,0x595c5b,'paving')
-  }
-}
-
-function towerLobby(s: Site, detail: boolean, level: FloorLevel) {
-  const { box, p, m, beam, yaw } = s
-  // The entrance is offset by half a building width. One threshold shared by
-  // the two doors sits above ten steps, beside the partly exposed lower floor.
-  box(.02,15.43,0,lobbyHeight,-1.3,2.18,0xa49e95,'paving')
-  glazing(s,detail,.032,15.4,1.63,level(2),-.11,16,5,glazingBlue,0x314857)
-  for (const x of [5.02,10.74]) {
-    box(x-1.92,x+1.92,1.66,4.22,-.16,.046,0x324a51,'darkGlass')
-    box(x-1.96,x+1.96,4.17,4.31,-.19,.35,0x64686b,'metal')
-    if (detail) {
-      for (const dx of [-1.9,-.92,0,.92,1.9])
-        box(x+dx-.028,x+dx+.028,1.67,4.19,.012,.106,steel,'metal')
-      for (const dx of [-.24,.24])
-        box(x+dx-.025,x+dx+.025,2.27,3.47,.077,.203,0xdbc99f,'metal')
-      if (x>9) for (const dx of [-.94,.94]) {
-        box(x+dx-.68,x+dx+.68,4.42,4.94,-.083,.05,0x205386,'metal')
-        m.sign(dx<0?'出 口':'入 口',p(x+dx,4.68,.066),1.03,.36,yaw,0xf3f8f4)
-      }
-    }
-  }
-  for (let i=0; i<10; i++) {
-    const z = 2.18+i*.39
-    const y = 1.65-i*.165
-    box(.03,15.38,0,y,z,z+.39,i%2?0xb6b2ac:0xbdbbb3,'paving')
-    if (detail) box(.02,15.39,y-.055,y+.008,z+.364,z+.413,0x888b8c,'stone')
-  }
-  // Steel-framed canopy, fixed to the wall by four diagonal tie rods.
-  box(2.14,14.66,6.22,6.34,-.11,5.35,0x80a9ad,'glass')
-  box(2.14,14.66,6.05,6.27,5.26,5.42,steel,'metal')
-  for (let i=0; i<=8; i++) {
-    const x = 2.24+i*1.54
-    box(x-.09,x+.09,5.92,6.23,-.42,5.47,steel,'metal')
-  }
-  for (const x of [3.78,6.86,9.94,13.02])
-    beam([x,level(2)+.76,-.18],[x,6.21,4.89],.084,.084,0xa5aba9)
-  if (!detail) return
-  for (let i=1; i<=5; i++) {
-    const z = i*.962
-    box(2.14,14.66,6.11,6.37,z-.05,z+.05,steel,'metal')
-  }
-  for (const x of [.18,15.21]) {
-    for (let i=-1; i<=5; i++) {
-      const z = i<0 ? .44 : 2.18+i*.748
-      const y = 1.65-Math.max(0,i)*.307
-      box(x-.037,x+.037,y-.09,y+1.07,z-.037,z+.037,0x919ea2,'metal')
-    }
-    for (const h of [.27,.52,.77,1.04]) {
-      const w = h>1 ? .078 : .039
-      beam([x,1.65+h,.31],[x,1.65+h,2.2],w,w,windowSilver)
-      beam([x,1.65+h,2.2],[x,.07+h,6.03],w,w,windowSilver)
-    }
-  }
-  box(7.12,8.45,2.18,3.93,.03,.143,0x276293,'metal')
-  m.sign('明远楼',p(7.785,3.41,.167),1.11,.374,yaw,0xefeeeb)
-  for (let i=0; i<3; i++) box(7.26,8.33,2.53+i*.179,2.56+i*.179,.141,.16,0x95b7d4,'metal')
-  for (const x of [18.01,23.04,28.07]) {
-    box(x-2.46,x+2.46,.09,.46,.9,2.42,0x777772,'stone')
-    box(x-2.4,x+2.4,.43,1.27,.98,2.34,0x507747,'plaster')
-    box(x-.17,x+.17,.03,.41,2.6,3.01,0x666a67,'metal')
-    box(x-.29,x+.29,.37,.82,2.49,2.91,0xc6c8c1,'metal')
-    box(x-.23,x+.23,.81,.884,2.53,2.87,0xdbd0b0,'lit')
   }
 }
 
@@ -694,9 +632,7 @@ function skyway(s: Site, detail: boolean) {
 
 /** Mingyuan Hall (w604461376). +Z points southwest to Mingyuan Square. */
 export function mingyuan(m: Model, b: Building, detail: boolean) {
-  const o = control(b,[113.62,343.66])
-  const r = control(b,[132.20,368.11])
-  const yaw = Math.atan2(o[1]-r[1],r[0]-o[0])
+  const o = officeOrigin, yaw = officeYaw
   const s = site(m,o,yaw)
   const { box, q } = s
   // Ten complete window rows sit above the raised entrance and exposed low strip.

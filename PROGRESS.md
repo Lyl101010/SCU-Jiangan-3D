@@ -517,3 +517,9 @@
 - 已核对 main 与工作分支的 `653429c` 及 [Actions 49459891545](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/49459891545) 成功结论。正式站 68/68 个文件、4,163,848 字节与云端独立生产包一致。1080 × 810 均衡档八舍、十舍夜间截图分别与生产包哈希一致。正式网址 1136 × 720 低档桌面及 390 × 844 均衡触屏仿真的操作、夜景、地图和刷新通过。
 - 增加[明远楼复查记录](docs/MINGYUAN.md)、三个视角与手工标记。已执行 `python scripts/geo/fit_mingyuan.py` 联合校准，相机 (103.3932,1.7192,361.6022)，竖直视角 97.125°。宽视角只用于复查，默认导览另设构图。
 - 下一步先在未改楼体的提交运行 `node tests/views.mjs towerOld mingyuanPhoto,mingyuanUpper,mingyuanPlaza,mingyuan 970 650 medium`。对照台阶位置、玻璃与矮绿篱，再同步更新实际网格和步行模型。
+
+## 2026-12-15 UTC · 第二十六轮明远楼入口与行走
+
+- 已核对工作分支 `553f7d1`，旧版五张独立生产包截图作为对照。楼梯过短、雨棚偏低、门窗过暗、右侧绿篱贴墙、门前铺地偏黑。
+- [入口](docs/MINGYUAN.md)已建 11 级石阶、双门、玻璃顶和钢梁、侧栏、矮绿篱、灯架与高灯。修复上部凹口外沿，接入楼梯、栏杆和花池通行范围。更新逐栋记录和 D46。两档 39 个点最大差值约 11 像素，5 条通道往返和每档 745 处踏面复查通过。几何、类型、清单检查通过。
+- 下一步在本次提交上运行 `node tests/views.mjs towerSteps mingyuanPhoto,mingyuanPlaza,mingyuanUpper,mingyuan,mingyuanPhoto-night 970 650 medium`。对照原图改善玻璃、窗间石材，再补正门前石板。当前仍有两棵程序树挡住连廊，局部灯、铺地和纹理需复核。

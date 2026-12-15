@@ -52,11 +52,11 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 314 | OSM | 5 / 21.5 | 照片与图示推断·估高 | [专项](src/model/wings.ts) | 院内连廊高差 |
 | [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 351 | OSM | 5 / 21.5 | 照片与图示推断·估高 | [专项](src/model/wings.ts) | 院内连廊高差 |
 
-### [明远楼](docs/TEACHING.md) · 1 个面
+### [明远楼](docs/MINGYUAN.md) · 1 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w604461376](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461376) | 明远楼 | 交叉核对 M·N·EN·O·G | 135, 347 | OSM | 11 / 37.6 | 照片推断·估高 | [专项](src/model/teaching.ts) | 檐口与塔楼凹角 |
+| [w604461376](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461376) | 明远楼 | 交叉核对 M·N·EN·O·G | 135, 347 | OSM | 11 / 37.6 | 照片推断·估高 | [专项](src/model/teaching.ts) | 踏步数、门厅高差、背面与前场边界 |
 
 ### [学院楼及综合楼](docs/COLLEGES.md) · 3 个面
 

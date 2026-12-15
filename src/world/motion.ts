@@ -191,7 +191,7 @@ export class Motion {
     root.traverse(el=>{
       if(el.userData.stationary)el.visible=!active
       if(!(el instanceof T.Mesh))return
-      if(active&&el.material instanceof T.MeshStandardMaterial){
+      if(active&&el.material instanceof T.MeshStandardMaterial&&!el.material.transparent){
         this.regular.set(el,el.material)
         el.material=this.material(el.material)
       }else if(!active&&this.regular.has(el)){

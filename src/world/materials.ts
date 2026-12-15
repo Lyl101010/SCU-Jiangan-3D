@@ -287,6 +287,17 @@ export class Materials {
   use(key:Surface,owner='') {
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
+    if(key==='skylight'){
+      const known=this.items.get(key)
+      if(known)return known
+      const pane=new T.MeshStandardMaterial({
+        name:key,vertexColors:true,side:T.DoubleSide,roughness:.16,metalness:.11,
+        transparent:true,opacity:.54,depthWrite:false
+      })
+      pane.forceSinglePass=true
+      this.items.set(key,pane)
+      return pane
+    }
     const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
     const readingRoom=owner==='w599647565'
     const door=readingRoom&&['stone','plaster','paving','metal'].includes(key)

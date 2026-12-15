@@ -2,6 +2,7 @@ import type { Campus, Point, Polygon } from '../core/types'
 import { inside } from '../core/geometry'
 import { bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
+import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
 import { serviceBarriers } from '../model/services'
 import { wayfindingBarriers } from '../model/wayfinding'
 import { gateGardenBarriers } from '../model/gateGarden'
@@ -37,7 +38,6 @@ const design=frame([-133.49,-170.94],Math.atan2(-.78859115,.61491788))
 const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
 const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
-const office=frame([113.62,343.66],Math.atan2(-.7962,.60503))
 const labs=frame([193.89,222.36],Math.atan2(.611321,.791383))
 const labs2=frame([-37.06,-29.38],Math.atan2(-.800914,.598779))
 const surfaceHeight={water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
@@ -63,7 +63,7 @@ function level(x:number,z:number) {
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
   }
-  onStairs(office,0,15.34,0,6.08,3.9,1.65)
+  y=Math.max(y,mingyuanHeight(x,z))
   onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
   onStairs(labs2,15.7,33.5,0,3.8,1.9,.8)
   onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)
@@ -112,6 +112,7 @@ export class Ground {
     insert([[law.q(45.08,1.24),law.q(45.2,1.24),law.q(45.2,3.35),law.q(45.08,3.35)]],'building')
     insert(libraryBed(),'building')
     insert(libraryDesk(),'building')
+    for(const shape of mingyuanBarriers())insert(shape,'building')
     for(const shape of serviceBarriers(data.buildings))insert(shape,'building')
     for(const shape of wayfindingBarriers(data))insert(shape,'building')
     for(const shape of gateGardenBarriers())insert(shape,'building')

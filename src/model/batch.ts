@@ -172,7 +172,7 @@ export class Batch implements Model {
       const material=floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
-      put(mesh,this.root)
+      put(mesh,this.root,key!=='skylight')
     }
     for(const [key,items] of this.boxes){
       const mesh=new T.InstancedMesh(sharedBox,this.finish.use(key,name),items.length)

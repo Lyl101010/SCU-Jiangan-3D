@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkMingyuan} from './mingyuan'
 import {checkLibrary,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
@@ -52,6 +53,7 @@ const buildingIds=new Set(data.buildings.map(b=>b.id))
 assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
+checkMingyuan(data.buildings.find(b=>b.id==='w604461376')!,ground)
 checkLibrary(data.buildings.find(b=>b.id==='w599647565')!)
 assert.equal(buildingIds.size,data.buildings.length)
 assert(!buildingIds.has('e-south-dorm-a'))
