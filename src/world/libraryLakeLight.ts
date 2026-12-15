@@ -64,6 +64,11 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   float shade=high?.48:middle?.64:low?1.25:1.22;
   float on=.23+.77*smoothstep(.07,.35,state.r);
   vec3 lamp=mix(vec3(1.28,.582,.152),vec3(1.19,.876,.456),state.b);
+  if(low||folded||abs(wall-1.)<.3){
+    float edgeLight=smoothstep(.08,.5,n.x);
+    lamp*=mix(vec3(1.),vec3(1.62,1.03,.48),dusk*(.56+.4*edgeLight));
+    inside+=dusk*edgeLight*(.146+.12*state.b)*(1.-.51*upright);
+  }
   float power=inside*lit*shade*on*(1.-.93*slab);
   vec3 after=mix(vec3(.009,.018,.035),image*vec3(.275,.244,.189)+vec3(.014,.027,.043),dusk);
   vec3 evening=after*(.78+.38*state.g)+lamp*power;
@@ -73,6 +78,10 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
     // their pixel coverage at the true boundaries, including the fold.
     float line=max(libraryJoint(level-.093,.019),libraryJoint(level-.398,.022));
     line=max(line,max(libraryJoint(level-.639,.021),libraryJoint(level,.018)));
+    if(!high&&p.y>head+2.13){
+      float topRail=1.-smoothstep(.025,.079,abs(p.y-25.22));
+      line=low||middle?0.:topRail;
+    }
     float frame=max(libraryJoint(s,.066),line);
     color=mix(color,vec3(.049,.066,.073)*(1.-night*.74),frame*.92);
   #endif

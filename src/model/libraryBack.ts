@@ -9,7 +9,7 @@ type Strip=number[][]
 const {upper,lower,middle,right}=lines
 const stone=0xd8b293,metal=0x455660,dark=0x2d414b,roof=0x776f68
 const sill=1.53,deck=25.79,join=-61.38
-const tip=[7.23,18.91,-81.04]
+const tip=[7.23,18.82,-81.67]
 const jamb=[-37.44,27.55,-68.21]
 const wrap:Ring=[[-37.27,-69.03],[-37.44,-68.21],[-38.39,-66.42],[-37.11,-65.42],[-36.53,-67.56]]
 export function lakeLibraryBarriers({q}:Axes):Polygon[]{
@@ -62,12 +62,26 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
   // Reuse its exact station so it cannot open a slit at grazing angles.
   const fold=[waist[0],26.075,waist[2]]
   const bend=[-21.168,25.25,-78.35]
-  ceiling([eastEnd,...upper,fold])
+  // Fold the coping inward over a short curb. A full-width ramp here
+  // would appear as a triangular wall above the middle glazing.
+  const narrow=Array.from({length:4},(_,j)=>tall.map((x,k)=>x+(fold[k]-x)*j/3))
+  for(let i=1;i<3;i++)narrow[i][2]-=.153
+  const crest=[eastEnd,...upper,...narrow.slice(1)]
+  const curb=crest.map(([x,,z])=>[x,waist[1],z+.58])
+  const toRoof=crest.map(([x,h,z])=>[x,h,z+.58])
+  ceiling(curb)
+  for(let i=1;i<crest.length;i++){
+    m.quad(post(crest[i]),post(crest[i-1]),post(toRoof[i-1]),post(toRoof[i]),metal,'metal')
+    link(toRoof[i],toRoof[i-1],waist[1],0x928377,'stone')
+  }
+  link(fold,toRoof.at(-1)!,waist[1],metal,'metal')
+  link(toRoof[0],eastEnd,waist[1],stone,'stone')
   const footHigh=[high[0],25.27,high[2]]
   ceiling([...middle,bend,footHigh])
   ceiling([...right,jamb])
-  const half=p(waist[0],(waist[1]+deck)*.5,(waist[2]+join)*.5)
-  m.quad(post(fold),post(waist),half,inside(waist),metal,'metal')
+  const lip=curb.at(-1)!
+  m.quad(post(waist),post(lip),p(lip[0],(deck+waist[1])*.5,(join+lip[2])*.5),
+    inside(lip),roof,'roof')
   link(eastEnd,upper[0],sill,stone,'stone')
   link(end,bend,sill,0x567482,'darkGlass')
   link(bend,footHigh,sill,0x58788a,'darkGlass')
@@ -96,7 +110,9 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
     const west=kind==='right',low=kind==='lower'||kind==='return'
     const hue=west?0xb2c6cc:kind==='middle'?0x94aeb8:low?0x8caaba:0x9ab4be
     const [head,pitch]=lakeRows[west?'right':low?'lower':'upper']
+    const trim=west?0x71828a:metal
     const code=-panels[kind]
+    const base=kind==='return'?3.66:sill
     for(let i=0;i<row.length-1;i++){
       const a=row[i],b=row[i+1]
       const x=b[0]-a[0],z=b[2]-a[2],w=Math.hypot(x,z)
@@ -107,25 +123,26 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
       const strip=(y:number,h:number,d:number,color:number,matter:Surface='metal')=>{
         m.quad(at(0,y,d),at(1,y,d),at(1,y+h,d),at(0,y+h,d),color,matter,matter==='darkGlass'?uv():undefined)
       }
-      const bar=(y:number,h:number,c=metal)=>strip(y-h/2,h,.034,c)
+      const bar=(y:number,h:number,c=trim)=>strip(y-h/2,h,.034,c)
       const top=Math.min(a[1],b[1])
-      m.quad(post(a,sill),post(b,sill),post(b),post(a),hue,'lit',uv())
+      m.quad(post(a,base),post(b,base),post(b),post(a),hue,'lit',uv())
       if(detail){
         beam(post(a),post(b),.115,.126,dark)
-        if(i===0||i%5===0)beam(post(a,sill),post(a),.068,.068)
-        else m.quad(at(0,sill,.046),at(.064/w,sill,.046),at(.064/w,a[1],.046),at(0,a[1],.046),metal,'metal')
+        if(i===0||i%5===0)beam(post(a,base),post(a),.068,.068,trim)
+        else m.quad(at(0,base,.046),at(.064/w,base,.046),at(.064/w,a[1],.046),at(0,a[1],.046),trim,'metal')
       }
       // Thin reveals around each floor plate. Keep a continuous dark
       // band in the far mesh so the six floors remain legible.
+      if(detail&&(kind==='upper'||kind==='fold'))bar(25.22,.112,metal)
       for(let k=0;k<6;k++){
         const y=head+pitch*(1-k)
-        if(y-1.56<sill||y>top-.055)continue
-        if(y+.42<top)strip(y,.398,.018,west?0x80939e:0x6c7f88,'darkGlass')
+        if(y-1.56<base||y>top-.055||(!west&&k===0))continue
+        if(k>0&&y+.42<top)strip(y,.398,.018,west?0x80939e:0x6c7f88,'darkGlass')
         if(!detail)continue
         bar(y,.078,dark)
-        if(y+.42<top)bar(y+.402,.081,metal)
-        if(y+1.723<top)bar(y+1.715,.107,metal)
-        bar(y-1.562,.096,metal)
+        if(k>0&&y+.42<top)bar(y+.402,.073)
+        if(y+1.723<top)bar(y+1.715,.095)
+        bar(y-1.562,.087)
         const open=west?lakeOpen[k-1]?.includes(i):
           kind==='fold'?i===1&&k===1:
           low?(k===1&&[6,7,12,13].includes(i)||k===2&&[2,9,11].includes(i)):
@@ -147,10 +164,9 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
         }
       }
     }
-    if(detail)beam(post(row.at(-1)!,sill),post(row.at(-1)!),.09,.09,dark)
+    if(detail)beam(post(row.at(-1)!,base),post(row.at(-1)!),.09,.09,dark)
   }
   // Three narrow lights face back towards the central bay.
-  const narrow=Array.from({length:4},(_,j)=>tall.map((x,k)=>x+(fold[k]-x)*j/3))
   glass(upper,'upper')
   glass(narrow,'fold')
   glass(middle,'middle')
@@ -165,6 +181,13 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
   glass(lower,'lower')
   const flank=[stop,tip,[7.42,18.96,-79.12],[7.66,19.06,-77.18],[7.94,19.17,-75.21],[8.36,19.27,-72.49]]
   glass(flank,'return')
+  // Below the short projecting window stay inside the mapped toe.
+  // The soffit is well above the eye height of the adjacent walk.
+  const toe=[tip[0],3.66,-80.97]
+  const footGlass=flank.map(([u,,v],i)=>i===1?toe:[u,3.66,v])
+  for(let i=1;i<footGlass.length;i++)
+    link(footGlass[i-1],footGlass[i],sill,0x5b7580,'darkGlass')
+  m.quad(post(tip,3.66),post(stop,3.66),post(toe),post(flank[2],3.66),0x927962,'metal')
   // Fold the roof back into the main volume. The last facet has a
   // shallower head, with a solid step between the two levels.
   const inner=(a:number[])=>p(a[0],a[1]-.06,-63.66)

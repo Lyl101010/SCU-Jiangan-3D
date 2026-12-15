@@ -71,6 +71,17 @@ export function libraryRim(m:Model,{p,yaw}:ReturnType<typeof frame>&{yaw:number}
     at(s,s.h,thickness),at(s),stone,'stone')
   cap(crown.at(-1)!,shoulder[0].h)
   cap(cheek[0],returnArc.at(-1)!.h)
+  // The service return is set well inside the free-standing band. In
+  // the east photograph no sky shows through below the upper screen.
+  // Keep the piers and the open light well visible from above.
+  const x=cx+12.1,z=cz+8.70
+  m.box(p(x,26.7,z),[.47,1.91,10.27],0x86796b,yaw,'metal')
+  m.box(p(x-1.69,26.7,z+4.91),[3.36,1.91,.43],inside,yaw,'stone')
+  if(detail){
+    m.box(p(x,27.67,z),[.54,.083,10.32],stone,yaw,'metal')
+    for(let j=0;j<6;j++)
+      m.box(p(x+.242,26.32+.204*j,z),[.076,.075,10.27],0x726353,yaw,'metal')
+  }
   // Looking from Shuiming the lower cheek ends ahead of the peak. The
   // short return between them appears as a separate vertical strip.
   const peak=crown[0],end=cheek.at(-1)!

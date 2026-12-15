@@ -141,11 +141,11 @@ function libraryPhotos(scene:T.Group,detail:boolean){
       ys.push(Math.abs(v+(t-v)*dx-y))
     }
   }
-  const [tipX,tipY]=eastFace([7.23,18.91,-81.04])
+  const [tipX,tipY]=eastFace([7.23,18.82,-81.67])
   const tipError=Math.hypot(tipX-backPhoto.east.tip[0],tipY-backPhoto.east.tip[1])
   console.log('Library back columns',difference.length,column.toFixed(2),peakColumn.toFixed(2),
     'profile max',corner.toFixed(2),'east heights',Math.max(...ys).toFixed(2),'tip',tipError.toFixed(2))
-  assert.ok(corner<6.5&&Math.max(...ys)<5.4&&tipError<11)
+  assert.ok(corner<6.5&&Math.max(...ys)<5.4&&tipError<2.2)
   function centre(x:number,y:number,z:number,w:number){
     return point(x,y,z-w/2).lerp(point(x,y,z+w/2),.5)
   }
@@ -209,6 +209,17 @@ function libraryPhotos(scene:T.Group,detail:boolean){
   const mean=dist.reduce((a,b)=>a+b,0)/dist.length,worst=Math.max(...dist)
   console.log('Library east',dist.length,mean.toFixed(2),worst.toFixed(2),'px')
   assert.ok(dist.length===22&&mean<2.4&&worst<7.5)
+  // Sample rays through the gap below the upper screen in the 37484
+  // view. The piers remain visible but the background must be occluded.
+  const slotRay=new T.Raycaster()
+  let shield=0
+  for(let x=551;x<=677;x+=7)for(const y of [282,284,286]){
+    slotRay.setFromCamera(new T.Vector2(2*x/w-1,1-2*y/h),east)
+    slotRay.far=168
+    assert.ok(slotRay.intersectObject(scene,true).length,'roof light leak '+[x,y])
+    shield++
+  }
+  assert.equal(shield,57)
   const garden=eastStudy.garden
   const lane=[...libraryLights().filter(p=>p[1]>1).map(V),point(34.51,8.97,-21.97),
     point(43.32,8.97,-21.97),point(43.36,3.47,-22.015),point(57.65,.45,-22.24),
