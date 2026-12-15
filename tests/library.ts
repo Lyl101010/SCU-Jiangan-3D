@@ -30,10 +30,18 @@ const V=(x:Vec)=>new T.Vector3(...x)
 function libraryPhotos(scene:T.Group,detail:boolean){
   const vertices:T.Vector3[]=[]
   for(const child of scene.children){
-    if(!(child instanceof T.Mesh)||child instanceof T.InstancedMesh)continue
+    if(!(child instanceof T.Mesh))continue
     const pos=child.geometry.attributes.position
-    for(let i=0;i<pos.count;i++)
-      vertices.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(child.matrixWorld))
+    const n=child instanceof T.InstancedMesh?child.count:1
+    const world=new T.Matrix4()
+    for(let index=0;index<n;index++){
+      if(child instanceof T.InstancedMesh){
+        child.getMatrixAt(index,world)
+        world.premultiply(child.matrixWorld)
+      }else world.copy(child.matrixWorld)
+      for(let i=0;i<pos.count;i++)
+        vertices.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(world))
+    }
   }
   function point(x:number,y:number,z:number){
     const near=V(front.p(x,y,z))
@@ -108,6 +116,18 @@ function libraryPhotos(scene:T.Group,detail:boolean){
   const mean=dist.reduce((a,b)=>a+b,0)/dist.length,worst=Math.max(...dist)
   console.log('Library east',dist.length,mean.toFixed(2),worst.toFixed(2),'px')
   assert.ok(dist.length===22&&mean<2.4&&worst<7.5)
+  const garden=eastStudy.garden
+  const lane=[...libraryLights().filter(p=>p[1]>1).map(V),point(34.51,8.97,-21.97),
+    point(43.32,8.97,-21.97),point(43.36,3.47,-22.015),point(57.65,.45,-22.24),
+    point(57.76,.086,-22.28),point(57.76,.086,-27.06)]
+  const refs=[...garden.lights,...garden.rim,garden.balustrade,garden.tip,...garden.drain]
+  assert.equal(lane.length,refs.length)
+  const marksLane=refs.map(([x,y],i)=>{
+    const q=lane[i].project(east)
+    return Math.hypot((1+q.x)*w/2-x,(1-q.y)*h/2-y)
+  })
+  console.log('Library porch, lamps and paving',marksLane.length,'points',Math.max(...marksLane).toFixed(2),'px')
+  assert.ok(Math.max(...marksLane)<3.5)
   const bands:number[]=[]
   for(const upper of [false,true]){
     const marks=upper?eastStudy.highBands:eastStudy.lowBands
@@ -146,7 +166,7 @@ function libraryPhotos(scene:T.Group,detail:boolean){
 }
 
 export function checkLibraryGarden(data:Campus,ground:Ground){
-  const surf=data.areas.filter(a=>a.layer==='path'&&a.id.startsWith('library-'))
+  const surf=data.areas.filter(a=>a.layer==='path'&&a.id.startsWith('library-')&&a.id!=='library-lane')
   const area=surf.reduce((t,a)=>t+Math.abs(signedArea(a.plan[0]))-
     a.plan.slice(1).reduce((s,r)=>s+Math.abs(signedArea(r)),0),0)
   assert.ok(surf.length===17&&Math.abs(area-498.8)<.15)
@@ -175,7 +195,7 @@ export function checkLibraryGarden(data:Campus,ground:Ground){
     return [.25,.75].map(t=>[a+t*(c-a),b+t*(d-b)])
   }),line.at(-1)!]
   walk(line,true)
-  const lamps=libraryLights()
+  const lamps=libraryLights().filter(p=>p[1]===.98)
   assert.equal(lamps.length,6)
   for(const [x,h,z] of lamps){
     assert.ok(surf.some(a=>inside([x,z],a.plan)))
@@ -190,6 +210,32 @@ export function checkLibraryGarden(data:Campus,ground:Ground){
   }
   for(const [u,v] of [[27.60,-38],[28.21,-54],[26.75,-62]])assert.equal(ground.at(...front.q(u,v)),null)
   console.log('East walkway',tested-before,'samples, all three bases block passage')
+  const lane=data.areas.filter(a=>a.id==='library-lane')
+  assert.equal(lane.length,1)
+  const size=Math.abs(signedArea(lane[0].plan[0]))
+  assert.ok(Math.abs(size-330.48)<.11)
+  for(const [x,,z] of libraryLights().filter(v=>v[1]>1))assert.equal(ground.at(x,z),null)
+  for(const [u,v] of [[40,-21.9],[44,-21.94],[51,-22.04],[57.59,-21.77],[32,-20.07]])
+    assert.equal(ground.at(...front.q(u,v)),null)
+  const entry=tested
+  for(const d of [-1.26,0,1.26]){
+    walk([[31.19,-24.73+d],[75.53,-24.73+d]],true)
+    const start=front.q(29.3,-24.73+d),end=front.q(77.7,-24.73+d)
+    const out=ground.move(start,end[0]-start[0],end[1]-start[1])
+    const back=ground.move(out,start[0]-out[0],start[1]-out[1])
+    assert.ok(Math.hypot(out[0]-end[0],out[1]-end[1])<.001)
+    assert.ok(Math.hypot(back[0]-start[0],back[1]-start[1])<.001)
+    for(let j=0;j<=440;j++){
+      const q=front.q(29.3+.11*j,-24.73+d)
+      const y=ground.at(...q)
+      assert.ok(y!==null&&y>=0&&y<=.1)
+      if(j>25&&j<416)assert.ok(inside(q,lane[0].plan))
+    }
+  }
+  for(const view of [views.libraryLane,views.libraryLaneBack,views.libraryWing,views.libraryEastPark,
+                     views.libraryEastLow,views.libraryEastBay])
+    assert.notEqual(ground.at(view.eye[0],view.eye[2]),null)
+  console.log('Library side lane',size.toFixed(2),'m²,',tested-entry,'paving, 1323 crossing samples')
 
 }
 

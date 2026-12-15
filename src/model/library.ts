@@ -1,5 +1,6 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import {wingBays,wingSashes,wingStation} from './librarySashes'
+import {libraryLane,laneBarriers,laneLights} from './libraryLane'
 import {eastElevation,eastLibraryBarriers} from './libraryEast'
 import {gardenBeacons,westElevation,westLibraryBarriers} from './libraryWest'
 import { frame, type Model, type Surface } from './api'
@@ -16,9 +17,9 @@ function entranceFrame(left: Point, right: Point) {
 let entrance=entranceFrame([-138.86,118.54],[-76.14,57.91])
 const planter: Ring=[[-42.6,6.09],[-26.4,6.09],[-26.4,9.01],[-42.6,9.01]]
 
-export const libraryLights=()=>gardenBeacons(entrance)
+export const libraryLights=()=>[...gardenBeacons(entrance),...laneLights(entrance)]
 export function librarySide():Polygon[]{
-  return [...westLibraryBarriers(entrance),...eastLibraryBarriers(entrance)]
+  return [...westLibraryBarriers(entrance),...eastLibraryBarriers(entrance),...laneBarriers(entrance)]
 }
 
 /** The planter stands in front of the steps, clear of the principal approach. */
@@ -221,6 +222,7 @@ export function library(m: Model, b: Building, detail: boolean) {
   }
 
   eastElevation(m,entrance,detail)
+  libraryLane(m,entrance,detail)
 
   // The lakeside has a high, sinuous corner and a separate, sloping glazed bay.
   curtain(sample(detail ? 7 : 3,t => {

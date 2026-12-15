@@ -7,7 +7,8 @@ export const eastReadingRoom=/* glsl */`
 vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
                  float facing,float cloud,float night,float dusk,float band){
   float z=-p.z;
-  bool slit=z<21.29||z>59.29;
+  bool porch=p.x>33.16&&z<22.21;
+  bool slit=!porch&&(z<21.29||z>59.29);
   bool low=p.x>26.52&&z<41.17&&z>26.04;
   bool high=z>47.33&&z<58.59&&p.x>26.18;
   bool inset=!low&&!high&&!slit;
@@ -62,7 +63,8 @@ vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
   float on=slit?.02:inset?(p.y>19.66?.89:.018):1.;
   if(low&&p.y>18.91)on=.024;
   if(high&&p.y>27.18)on=.054;
-  if(high)on*=p.y<6.?.53:1.18;
+  if(high)on*=p.y<6.?.53:1.32;
+  if(porch)on=.86;
   float glow=(.28+.34*ceiling+.15*back+.21*floorLight+.32*desk+
      .93*tube*ceiling+.15*shade+.39*(1.-smoothstep(.18,.51,h)));
   glow*=(1.-.59*post-.23*louver)*(.69+.53*state.r);
