@@ -1,6 +1,7 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
+import { poolFrame,poolGlazing,poolMaterials } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { libraryGlazing,libraryBays } from './libraryLight'
@@ -18,7 +19,7 @@ varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
 uniform vec3 sunDirection;
-#if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS)
+#if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS)
   varying vec3 paneNormal;
 #endif
 #ifdef DISTANT_BUILDINGS
@@ -44,7 +45,7 @@ void main(){
   surfacePos=world.xyz;
   vec3 normalWorld=normalize(mat3(modelMatrix)*n);
   facing=dot(normalWorld,sunDirection);
-  #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS)
+  #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS)
     paneNormal=normalWorld;
   #endif
   coord=world.xz/vec2(3072.,-2048.)+.5;
@@ -132,11 +133,13 @@ void main(){
     vec3 light=night*vec3(.81,.467,.15)*warm;
     rgb=rgb*(.18+.15*variation)+light+reflected*(.16+.72*silver)*(.83+.17*variation)*(1.-night*.96);
     rgb*=1.-(.24*edge+.33*frame)*fading;
-    #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS)
+    #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS)
       vec3 normalWorld=normalize(paneNormal);
       vec3 gaze=-view/distanceToEye;
       vec3 reflectedRay=reflect(gaze,normalWorld);
-      #ifdef TEACHING_GLASS
+      #ifdef POOL_GLASS
+        rgb=poolPane(rgb,surfacePos,gaze,reflectedRay,night,clouds,twilight);
+      #elif defined(TEACHING_GLASS)
         rgb=teachingPane(rgb,surfacePos,gaze,reflectedRay,sunDirection,night,clouds,twilight);
       #elif defined(OFFICE_GLASS)
         rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight);
@@ -177,13 +180,16 @@ export class Motion {
       const reading=local==='reading-room'
       const tower=local==='office-glass'
       const teaching=local==='teaching-glass'
-      const glass=reading||tower||teaching?`
+      const pool=local==='pool-glass'
+      const glass=reading||tower||teaching||pool?`
         uniform sampler2D skyNoise;
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
-      `+(teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryBays):''
+      `+(pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryBays):''
       const shader=local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='pool'||local==='pool-bed'?poolFrame+poolMaterials+fragment.replace('// LANDMARK_SPILL',
+        'rgb=poolFinish(rgb,surfacePos,tint,night,clouds,twilight,'+(local==='pool-bed'?'1.':'0.')+');'):
         local==='yiming'?'uniform vec3 sunDirection;\n'+yimingLight+fragment.replace('// LANDMARK_SPILL',
         'rgb=yimingFinish(rgb,surfacePos,sunDirection,night,clouds,twilight);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
@@ -194,13 +200,13 @@ export class Motion {
       const entry=(name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:entry?{ENTRY_PAVING:1,...(knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
-          ...(reading||tower||teaching?{skyNoise:{value:this.m.noise}}:{}),
+          ...(reading||tower||teaching||pool?{skyNoise:{value:this.m.noise}}:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}

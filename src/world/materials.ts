@@ -2,6 +2,7 @@ import * as T from 'three'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
+import { poolFrame,poolGlazing,poolMaterials } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { WetPaving } from './reflections'
@@ -431,6 +432,9 @@ export class Materials {
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
     const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
+    const pool=owner==='w1174250744'
+    const poolPane=pool&&['glass','lit','darkGlass'].includes(key)
+    const poolGreen=pool&&key==='grass'
     const classroom=owner==='w604436540'&&(key==='paving'||key==='stone')
     const teaching=owner==='w604436540'&&['glass','lit','darkGlass'].includes(key)
     const office=owner==='w604461376'
@@ -444,7 +448,7 @@ export class Materials {
     const market=key==='marketPaving'
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
-    const variant=classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const variant=poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -455,11 +459,18 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key as Fabric):null
     })
-    if(classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
     if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
+    if(pool&&!poolPane)m.onBeforeCompile=shader=>{
+      campusShader(shader,this.env)
+      shader.fragmentShader=poolFrame+poolMaterials+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight=poolFinish(outgoingLight,vCampusPos,vColor.rgb,night,clouds,twilight,${poolGreen?'1.':'0.'});
+        #include <opaque_fragment>`)
+      if(key==='stone'||key==='paving')this.wet.attach(shader)
+    }
     if(opal||court)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       if(court)shader.fragmentShader=gateLight+shader.fragmentShader
@@ -488,7 +499,7 @@ export class Materials {
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
       if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
-      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
+      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -547,6 +558,7 @@ export class Materials {
         lamps=lamps*.51+.66*band*mullion;
         `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
+        ${poolPane?'outgoingLight=poolPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight);':''}
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight);':''}
         ${readingGlass?'outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds);':''}

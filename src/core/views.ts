@@ -204,6 +204,8 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  swimming:{eye:[438,1.73,-191.3],aim:[474,12,-191.2],fov:60},
+  swimWalk:{eye:[464.5,1.78,-147.5],aim:[484.6,5.51,-159.6],fov:61},
   hydroLabs:{eye:[-217,85,-443],aim:[-301,5,-487],fov:58},
   hydroCorner:{eye:[-225,39,-465],aim:[-273,6.5,-477],fov:68},
   lowVault:{eye:[-970,114,-201],aim:[-1102,3,-242],fov:58},

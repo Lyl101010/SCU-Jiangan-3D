@@ -39,6 +39,13 @@ export function quayLeaves(data:Campus,atlas:T.Texture,m:Materials){
       }
     }
   }
+  return hedgeMesh({position,uv,color,indices},atlas,m,'报告厅下的临水绿篱')
+}
+
+export function hedgeMesh(
+  {position,uv,color,indices}:{position:number[],uv:number[],color:number[],indices:number[]},
+  atlas:T.Texture,m:Materials,name:string
+) {
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(position,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -78,6 +85,6 @@ export function quayLeaves(data:Campus,atlas:T.Texture,m:Materials){
       }`})
   const mesh=new T.Mesh(geometry,mat)
   mesh.layers.set(1)
-  mesh.name='报告厅下的临水绿篱'
+  mesh.name=name
   return mesh
 }

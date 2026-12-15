@@ -1,4 +1,4 @@
-import type { Building,Point,Vec } from '../core/types'
+import type { Building } from '../core/types'
 import { frame,type Model,type Surface } from './api'
 import { floor,lower,terrace,roof,entry,entranceTop,piers,pierWidth,pierEdge,
   swimFrame,swimYaw,sideStair } from './swimPlan'
@@ -61,7 +61,8 @@ function mouldings(m:Model,side:number,h:number,detail:boolean){
   panel(x,base-.112,td-.12,span,.068,.065,chalk)
   // Smooth the departure of the stair-side rail from the long return.
   const a=side===3?start:start+.75,b=side===2?end:end-.75
-  panel((a+b)/2,deck+.50,td-.75,b-a,1,.049,0xa8bbc0,'glass')
+  const line=td-.75
+  m.quad(p(a,deck,line),p(b,deck,line),p(b,rail,line),p(a,rail,line),0x99bcc3,'skylight')
   panel((a+b)/2,rail,td-.75,b-a+.07,.069,.097,steel)
   if(detail){
     const n=Math.round((b-a)/1.16)
@@ -96,8 +97,7 @@ function blades(m:Model,side:number,h:number,detail:boolean){
   const piece=(x:number,start:number,end:number,depth:number,c:number,width=.147)=>{
     if(end-start>.025)panel(x,(start+end)/2,d+depth/2,width,end-start,depth,c)
   }
-  // A thin rail keeps the silhouette after the transparent slots merge
-  // to subpixel widths in the aerial mesh.
+  // Horizontal joints remain visible behind the gaps in the near mesh.
   if(detail){
     for(const y of [8.06,9.96,11.82,13.5,15.46])
       panel(0,y,d+.03,2*w,.041,.066,0x3a535e)
@@ -107,7 +107,7 @@ function blades(m:Model,side:number,h:number,detail:boolean){
     const x=-w+spacing*(i+.65),t=side===3?1-i/(n-1):i/(n-1)
     const color=oxide[(i+side)%oxide.length]
     if(!detail){
-      if(i%2===0)piece(x+.33,deck,top,.74,color,.35)
+      piece(x,deck,top,.67,color,.168)
       continue
     }
     let bottom=deck

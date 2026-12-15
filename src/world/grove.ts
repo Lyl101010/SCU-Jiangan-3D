@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
+import { swimLeaves } from './swimLeaves'
 import { quayLeaves } from './quayLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
@@ -161,6 +162,8 @@ export class Grove {
   private state:'waiting'|'loading'|'ready'|'failed'='waiting'
   private lastLevel:Quality|undefined
   private shrubs?:T.Mesh
+  private leafAtlas?:T.Texture
+  private topiary?:ReturnType<typeof swimLeaves>
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
   constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus){
@@ -173,6 +176,7 @@ export class Grove {
       const [forms,texture]=await Promise.all([loadData<TreeShape[]>('boughs.json'),loadMap('sprays.webp',true)])
       texture.anisotropy=2
       if(this.data){
+        this.leafAtlas=texture
         this.shrubs=quayLeaves(this.data,texture,this.mat)
         this.root.add(this.shrubs,marsh(this.data,texture,this.mat.env))
       }
@@ -224,6 +228,18 @@ export class Grove {
     this.lastLevel=level
     this.root.visible=true
     if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
+    if(this.leafAtlas){
+      const distance=Math.hypot(x-485,z+177)
+      if(distance<103&&!this.topiary){
+        this.topiary=swimLeaves(this.leafAtlas,this.mat)
+        this.root.add(this.topiary)
+      }else if(distance>154&&this.topiary){
+        this.topiary.removeFromParent()
+        this.topiary.geometry.dispose()
+        this.topiary.material.dispose()
+        this.topiary=undefined
+      }
+    }
     const near:Specimen[]=[]
     for(const item of this.items){
       const [a,b,h]=item.p
