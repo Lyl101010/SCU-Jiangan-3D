@@ -1,4 +1,5 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
+import { officeGlass,officeLocal } from './mingyuanLight'
 import { gateLight } from './westLight'
 import { libraryGlazing,libraryBays } from './libraryLight'
 import * as T from 'three'
@@ -15,7 +16,7 @@ varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
 uniform vec3 sunDirection;
-#ifdef READING_ROOM
+#if defined(READING_ROOM) || defined(OFFICE_GLASS)
   varying vec3 paneNormal;
 #endif
 #ifdef DISTANT_BUILDINGS
@@ -41,7 +42,7 @@ void main(){
   surfacePos=world.xyz;
   vec3 normalWorld=normalize(mat3(modelMatrix)*n);
   facing=dot(normalWorld,sunDirection);
-  #ifdef READING_ROOM
+  #if defined(READING_ROOM) || defined(OFFICE_GLASS)
     paneNormal=normalWorld;
   #endif
   coord=world.xz/vec2(3072.,-2048.)+.5;
@@ -122,12 +123,16 @@ void main(){
     vec3 light=night*vec3(.81,.467,.15)*warm;
     rgb=rgb*(.18+.15*variation)+light+reflected*(.16+.72*silver)*(.83+.17*variation)*(1.-night*.96);
     rgb*=1.-(.24*edge+.33*frame)*fading;
-    #ifdef READING_ROOM
+    #if defined(READING_ROOM) || defined(OFFICE_GLASS)
       vec3 normalWorld=normalize(paneNormal);
       vec3 gaze=-view/distanceToEye;
       vec3 reflectedRay=reflect(gaze,normalWorld);
+      #ifdef OFFICE_GLASS
+        rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight);
+      #else
       float toward=max(0.,dot(normalize(reflectedRay.xz+vec2(.0001)),normalize(sunDirection.xz)));
       rgb=libraryWindows(rgb*(1.-night*.32),surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds);
+      #endif
     #endif
   }
   // LANDMARK_SPILL
@@ -158,11 +163,12 @@ export class Motion {
       const local=original.userData.physicalArea
       const spill=local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
       const reading=local==='reading-room'
-      const glass=reading?`
+      const tower=local==='office-glass'
+      const glass=reading||tower?`
         uniform sampler2D skyNoise;
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
-      `+libraryFrame+libraryGlazing+libraryBays:''
+      `+(tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryBays):''
       const shader=local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
@@ -173,13 +179,14 @@ export class Motion {
       const entry=name.startsWith('floor-residencePaving')&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:entry?{RESIDENCE_PAVING:1}:{},
+        defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:entry?{RESIDENCE_PAVING:1}:{},
         vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
-          ...(reading?{skyNoise:{value:this.m.noise}}:{}),
+          ...(reading||tower?{skyNoise:{value:this.m.noise}}:{}),
+          ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })

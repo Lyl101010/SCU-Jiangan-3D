@@ -74,7 +74,7 @@ function steps(s:Site,detail:boolean) {
   box(l,wing,0,lobbyHeight,-.17,start,0xbab8b2,'paving')
   for(let i=0;i<count;i++){
     const v0=start+i*run,v1=v0+run,y=lobbyHeight-i*rise
-    box(l,r,0,y,v0,v1,[0xbeb9ae,0xc9c7bc,0xb9b8ae,0xc2bdb5][i%4],'paving')
+    box(l,r,0,y,v0,v1,[0x9cabbc,0xb4b9c1,0x929fad,0xa2aabb][i%4],'paving')
     if(!detail)continue
     // Veins of darker stone below the rounded lip, with joints continuing
     // across the vertical faces. Each row is a single collision-free strip.
@@ -113,7 +113,7 @@ function canopy(s:Site,detail:boolean,anchor:number){
       box(x-.123,x+.123,h-.42,h-.018,depth-.242,depth-.174,0x506973,'metal')
     }
     if(i%2){
-      beam([x,anchor,-.24],[x,h,depth-.54],.063,.063,0xd9d8cd)
+      beam([x,anchor,-.24],[x,h,depth-.54],.091,.091,0xe2e8ef)
       if(detail){
         beam([x,h+.38,depth-1.28],[x,h+.012,depth-.54],.097,.097,0x9aa9a9)
         box(x-.147,x+.147,anchor-.17,anchor+.19,-.36,.068,0x878b87,'metal')
@@ -177,7 +177,7 @@ function lobby(s:Site,detail:boolean,top:number){
 export function towerLobby(s:Site,detail:boolean,level:(i:number)=>number) {
   steps(s,detail)
   lobby(s,detail,level(2))
-  canopy(s,detail,level(2)+.76)
+  canopy(s,detail,level(2)+1.86)
   border(s,detail)
   lighting(s,detail)
 }
@@ -189,7 +189,7 @@ function border(s:Site,detail:boolean) {
   const [a,b,v,w]=hedge
   box(a,b,.006,.214,v,w,0xbcbbb1)
   box(a+.04,b-.04,.207,.229,v+.045,w-.045,0x54473b)
-  box(a+.14,b-.14,.228,1.07,v+.176,w-.156,0x486633,'plaster')
+  box(a+.14,b-.14,.228,1.07,v+.176,w-.156,0x577849,'plaster')
   box(rimU,l,.012,.119,rimV-.114,rimV+.114,0x969589)
   for(const h of [.207,.971,1.105])beam([rimU,h,rimV],[l,h,rimV],.058,.058,railMetal)
   for(let i=0;i<=13;i++){
@@ -206,7 +206,7 @@ function border(s:Site,detail:boolean) {
     box(x-.012,x+.012,.076,.213,w-.047,w+.003,0x838174)
   }
   const r=seeded(36041)
-  const foliage=[0x546f2c,0x617f35,0x47622a,0x779243,0x87a742,0x485f2a,0x56702d]
+  const foliage=[0x688945,0x79994e,0x627f42,0x8ca754,0xa3bf59,0x586c3b,0x688743]
   for(let i=0;i<104;i++){
     const u=a+.158+i*(b-a-.316)/104
     for(let j=0;j<10;j++){

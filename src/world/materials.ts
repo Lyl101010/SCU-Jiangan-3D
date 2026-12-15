@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { officeGlass,officeLocal } from './mingyuanLight'
 import { gateLight } from './westLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
@@ -216,7 +217,7 @@ export class Materials {
   readonly wet=new WetPaving(this.noise)
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture){}
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture){}
   private samples=4
   sampling(n:number){
     if(n===this.samples)return
@@ -299,6 +300,8 @@ export class Materials {
       return pane
     }
     const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
+    const office=owner==='w604461376'
+    const towerGlass=office&&['glass','lit','darkGlass'].includes(key)
     const readingRoom=owner==='w599647565'
     const door=readingRoom&&['stone','plaster','paving','metal'].includes(key)
     const atrium=readingRoom&&key==='lit'
@@ -307,7 +310,7 @@ export class Materials {
     const market=key==='marketPaving'
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
-    const variant=opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const variant=towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -318,7 +321,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:.015,
       map:textured?this.texture(key as Fabric):null
     })
-    if(deck||door||readingGlass||court||opal)m.userData.physicalArea=variant
+    if(deck||door||readingGlass||towerGlass||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
@@ -350,7 +353,8 @@ export class Materials {
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.uniforms.skyNoise={value:this.noise}
-      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(readingGlass?libraryFrame+libraryGlazing+libraryBays:'')+shader.fragmentShader
+      if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
+      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -409,6 +413,7 @@ export class Materials {
         lamps=lamps*.51+.66*band*mullion;
         `:''}
         outgoingLight+=night*bulb*light*(1.+lamps*1.37)*floorBand;
+        ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight);':''}
         ${readingGlass?'outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds);':''}
         #include <opaque_fragment>`)
     }

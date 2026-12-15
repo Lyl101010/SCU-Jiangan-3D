@@ -489,7 +489,7 @@ export function qiming(m: Model, b: Building, detail: boolean) {
   classroomBridge(s,detail)
 }
 
-const basalt = 0x555051
+const basalt = 0x707d90
 const charcoal = 0x403f43
 const windowSilver = 0x92a7ae
 const steel = 0x34424b
@@ -522,7 +522,7 @@ function towerFace(s: Site, side: number, length: number, detail: boolean, level
     const x = axis(i)
     const pier = (lo: number, hi: number) => {
       const from = Math.max(.008,x-.438), to = Math.min(length-.008,x+.438)
-      box(from,to,lo,hi,-1.23,0,i%3===1 ? 0x585356 : basalt)
+      box(from,to,lo,hi,-1.23,0,i%3===1 ? 0x748192 : basalt)
     }
     let lo: number|undefined
     for (let j=-1; j<=10; j++) {
@@ -539,7 +539,7 @@ function towerFace(s: Site, side: number, length: number, detail: boolean, level
     const left = axis(i0), right = axis(i1)
     const base = j===-1 ? 0 : y+.37
     if (detail) {
-      box(left,right,h-.16,h+.018,-1.25,.024,0x4f4a4a)
+      box(left,right,h-.16,h+.018,-1.25,.024,0x687788)
       if (j!==-1) box(left,right,y+.012,base,-1.27,.037,basalt)
     } else {
       box(left,right,h-.16,h+(j<9 ? .37 : .018),-1.27,.037,basalt)
@@ -552,15 +552,14 @@ function towerFace(s: Site, side: number, length: number, detail: boolean, level
         const panes = [0x638099,0x657e8c,0x6f828d,0x82a3af,0x52768a,0x647887,0x7d9096,0x69899e,0x536674]
         box(x-module/2+.36,x+module/2-.36,base,h-.158,-.53,-.215,panes[k],k===3||k===6?'lit':'glass')
         if (j===-1) continue
-        if ((i+j+side)%3!==0)
-          box(x-.028,x+.028,y+1.44,h-.16,-.239,-.169,0x5f6970,'metal')
-        if (k%2===0)
-          box(x-.56,x+.56,y+.41,y+1.4,-.204,-.145,0x508395,'glass')
+        if ((i+j+side)%4!==0)
+          box(x-.021,x+.021,y+1.43,h-.22,-.243,-.169,0x97a6b3,'metal')
+        box(x-.015,x+.015,y+.373,y+1.372,-.234,-.153,0x698496,'metal')
       }
       if (j!==-1) {
-        box(left,right,y+1.38,y+1.47,-.27,-.092,0x313540,'metal')
-        box(left,right,h-.94,h-.884,-.266,-.14,0x657379,'metal')
-        box(left,right,h-.38,h-.16,-.31,-.081,0x38393c,'metal')
+        box(left,right,y+1.365,y+1.444,-.27,-.092,0x536879,'metal')
+        box(left,right,h-.94,h-.895,-.266,-.14,0x8496a5,'metal')
+        box(left,right,h-.346,h-.16,-.31,-.081,0x4d545d,'metal')
       }
     } else {
       box(left,right,base,h-.15,-.66,-.185,j%2 ? 0x758c99 : 0x6a8392,'glass')
@@ -579,10 +578,10 @@ function towerFace(s: Site, side: number, length: number, detail: boolean, level
     box(u0,u1,y1-.285,y1,-1.33,.061,0x974336,'metal')
     for (let j=0; j<=6; j++) {
       const x = a+(b-a)*j/6
-      box(x-.069,x+.069,y0,y1,-1.08,-.765,steel,'metal')
+      box(x-.045,x+.045,y0,y1,-1.08,-.765,0x677d8e,'metal')
     }
     if (detail) for (const y of [y0+1.15,level(7)-.27,level(7)+1.04,y1-1.09])
-      box(a,b,y,y+.087,-1.08,-.93,steel,'metal')
+      box(a,b,y,y+.063,-1.08,-.93,0x576f84,'metal')
   }
   if (side===1 || side===2) {
     const a = side===1 ? axis(10)+.34 : .36

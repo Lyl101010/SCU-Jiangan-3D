@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Building, Campus, Polygon, Quality, Weather, Vec, Point } from '../core/types'
 import { loadMap, loadData } from '../core/assets'
+import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { terrain } from './terrain'
 import { neighborhood, type Adjacent } from './neighbor'
@@ -134,7 +135,7 @@ export class Scenery {
     const [earth,ground,canopy,plants,cells,crowns]=await Promise.all([
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
-    const m=this.mat=new Materials(this.env,ground)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy))
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)
