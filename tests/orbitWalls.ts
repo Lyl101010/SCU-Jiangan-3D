@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import type {Campus,Point} from '../src/core/types'
-import {views,frameView} from '../src/core/views'
-import {OrbitWalls} from '../src/navigation/orbitWalls'
-import {catalog,visit} from '../src/navigation/places'
+import {views,frameView,homeView,type View} from '../src/core/views'
+import {OrbitWalls,arcHeight} from '../src/navigation/orbitWalls'
+import {catalog,visit,stops} from '../src/navigation/places'
 import {qimingFrame} from '../src/model/qimingArcade'
 import {swimFrame} from '../src/model/swimPlan'
 
@@ -21,6 +21,43 @@ export function checkOrbitWalls(data:Campus){
       total++
     }
   }
+  let arcs=0,cuts=0
+  const checkArc=(a:Vector3,b:Vector3,name:string)=>{
+    const path=walls.arc(a,b)
+    if(!path){cuts++;return}
+    const p=new Vector3()
+    for(let i=1;i<160;i++){
+      const u=i/160,k=u*u*(3-2*u)
+      p.lerpVectors(a,b,k)
+      p.y+=arcHeight(path,k)
+      assert(walls.clear(p.toArray()),name+' flight through '+p.toArray().join(','))
+    }
+    arcs++
+  }
+  const north=(v:View,name:string)=>{
+    const a=new Vector3(...v.eye),aim=new Vector3(...v.aim)
+    const b=walls.north(a,aim)
+    assert(walls.clear(b),name+' north destination')
+    assert(b[0]===aim.x&&b[2]>aim.z)
+    checkArc(a,new Vector3(...b),name+' north')
+  }
+  for(const ratio of [1288/864,390/844]){
+    const start=new Vector3(...homeView(ratio).eye)
+    for(const [name,v] of Object.entries(views))north(frameView(name,ratio)??v,name)
+    for(const p of places){
+      const preset=visit(p,ratio)
+      north(preset,p.id)
+      checkArc(start,new Vector3(...preset.eye),p.id)
+    }
+    let last=start
+    for(const id of stops){
+      const next=new Vector3(...visit(places.find(p=>p.id===id)!,ratio).eye)
+      checkArc(last,next,'tour '+id)
+      last=next
+    }
+  }
+  assert.equal(cuts,6,'only the covered court and pool positions need instant cuts')
+  console.log('Camera transitions:',arcs,'arcs,',cuts,'direct cuts')
   const from=new Vector3(...views.street.eye),aim=new Vector3(...views.street.aim)
   const across=aim.clone().sub(from).setY(0).normalize().cross(new Vector3(0,1,0))
   for(const [side,stop] of [[1,8.766],[-1,11.348]]){
@@ -34,9 +71,17 @@ export function checkOrbitWalls(data:Campus){
     const short=from.clone()
     for(let i=0;i<240;i++){
       const step=short.clone().addScaledVector(across,side*.277)
-      short.lerp(step,walls.limit(short,step))
+      walls.move(short,step)
+      short.copy(step)
     }
     assert(short.distanceTo(touch)<.002,'collision depends on framerate')
+    for(const k of [.16,.3,.64]){
+      const zoom=touch.clone().addScaledVector(aim.clone().sub(from),k)
+      walls.move(touch,zoom,false,true)
+      assert(zoom.distanceTo(touch)>5,'zoom trapped against oblique wall')
+      assert(walls.clear(zoom.toArray()),'slide through next obstacle')
+      assert.equal(walls.limit(touch,zoom),1,'zoom chord clips a corner')
+    }
     const inside=from.clone().addScaledVector(across,side*14)
     assert(!walls.clear(inside.toArray()))
     assert(walls.limit(inside.clone().setY(80),inside)<1,'vertical descent through roof')

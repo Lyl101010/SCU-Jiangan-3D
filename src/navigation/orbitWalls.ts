@@ -1,5 +1,5 @@
-import type { Vector3 } from 'three'
-import type { Campus, Polygon } from '../core/types'
+import { Vector3 } from 'three'
+import type { Campus, Polygon, Vec } from '../core/types'
 import { touches } from '../core/geometry'
 import { arenaBarriers,drum,gymRow,parkedBikes } from '../model/arenaPlan'
 import { piers,swimBarriers,terrace } from '../model/swimPlan'
@@ -19,12 +19,35 @@ function contains(w:Wall,x:number,y:number,z:number){
   return y>=w.low&&y<=w.high&&x>=w.left&&x<=w.right&&z>=w.rear&&z<=w.front&&touches([x,z],w.shape,gap)
 }
 
+/** Estimate the inward contact normal at the last safe point, including
+ * the rounded ends of short piers. A vertical hit belongs to a slab. */
+function normalAt(w:Wall,x:number,y:number,z:number,n:Vector3){
+  if(y>w.high||y<w.low){n.set(0,y>w.high?-1:1,0);return}
+  let best=Infinity
+  for(const ring of w.shape)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [a,b]=ring[j],[r,s]=ring[i]
+    const dx=r-a,dz=s-b
+    const k=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+    const u=a+k*dx-x,v=b+k*dz-z,d=u*u+v*v
+    if(d<best){best=d;n.set(u,0,v)}
+  }
+  n.normalize()
+}
+
+export type Arc={rise:number;lift:number}
+export function arcHeight(path:Arc,k:number){
+  const s=4*k*(1-k)
+  return s*path.rise+Math.sqrt(s)*path.lift
+}
+
 /** Manual orbit, dolly and pan are allowed off the footpaths, over water
  * and above roofs. Keep only structural volumes, independent of mesh LOD.
  * The lower walls of a portico need not match its upper storeys. */
 export class OrbitWalls {
   private walls:Wall[]=[]
   private highest=0
+  private normal=new Vector3()
+  private contact=new Vector3()
   constructor({buildings}:Campus){
     const add=(shape:Polygon,bottom:number,top:number)=>{
       const x=shape[0].map(p=>p[0]),z=shape[0].map(p=>p[1])
@@ -71,9 +94,48 @@ export class OrbitWalls {
   clear([x,y,z]:readonly number[]){
     return y>this.highest||!this.walls.some(w=>contains(w,x,y,z))
   }
+  /** Keep the north-facing azimuth even when its normal resting point is
+   * on the other side of a roof. Raise only an obstructed destination. */
+  north(eye:Vector3,target:Vector3):Vec{
+    const d=Math.max(22,Math.min(3600,eye.distanceTo(target)))
+    const h=Math.max(.52*d,eye.y-target.y)
+    const x=target.x,z=target.z+Math.sqrt(Math.max(1,d*d-h*h))
+    let y=target.y+h
+    if(!this.clear([x,y,z])){
+      for(const w of this.walls)if(w.high>y&&contains(w,x,w.high,z))y=w.high+2
+    }
+    return [x,y,z]
+  }
+  /** Plan the height once per transition. Retain the original sightline
+   * whenever possible. An extra half ellipse rises more steeply near the
+   * two ends than the default parabola. Under a canopy use a direct cut. */
+  arc(from:Vector3,to:Vector3):Arc|null{
+    const d=from.distanceTo(to)
+    const rise=Math.min(260,d*.29)*Math.max(.1,1-Math.min(from.y,to.y)/490)
+    const path={rise,lift:0}
+    if(Math.min(from.y,to.y)>this.highest)return path
+    const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
+    const steps=Math.max(2,Math.ceil(Math.hypot(dx,dz)/.24))
+    const left=Math.min(from.x,to.x),right=Math.max(from.x,to.x)
+    const rear=Math.min(from.z,to.z),front=Math.max(from.z,to.z)
+    const near=this.walls.filter(w=>w.left<=right&&w.right>=left&&w.front>=rear&&w.rear<=front)
+    for(let i=0;i<=steps;i++){
+      const k=i/steps,s=4*k*(1-k)
+      const base=from.y+k*dy+rise*s
+      if(base>this.highest)continue
+      const x=from.x+k*dx,z=from.z+k*dz
+      for(const w of near){
+        if(w.high<base||!contains(w,x,w.high,z))continue
+        if(s===0)return null
+        path.lift=Math.max(path.lift,(w.high+1.5-base)/Math.sqrt(s))
+        if(path.lift>Math.max(45,d*.66))return null
+      }
+    }
+    return path
+  }
   /** Return the safe fraction of the entire pending move. Controls can
    * dispatch several updates between rendered frames on slower devices. */
-  limit(from:Vector3,to:Vector3){
+  limit(from:Vector3,to:Vector3,normal?:Vector3){
     const bottom=Math.min(from.y,to.y)
     if(bottom>this.highest||from.equals(to))return 1
     const top=Math.max(from.y,to.y)
@@ -98,11 +160,29 @@ export class OrbitWalls {
           if(hit(mid))high=mid
           else low=mid
         }
+        if(normal)normalAt(w,from.x+dx*low,from.y+dy*low,from.z+dz*low,normal)
         end=low
         if(end===0)return 0
         break
       }
     }
     return end
+  }
+  /** Slide a glancing movement along the wall and check the resulting
+   * segment as well. A near-perpendicular pan should stay put at contact.
+   * Button dolly animates a single straight line, so check its chord too. */
+  move(from:Vector3,to:Vector3,allowLift=false,straight=false){
+    const {normal,contact}=this
+    const fraction=this.limit(from,to,normal)
+    if(fraction===1)return 1
+    contact.lerpVectors(from,to,fraction)
+    to.sub(contact)
+    const depth=to.dot(normal)
+    if(depth*depth<.78*to.lengthSq())to.addScaledVector(normal,-depth)
+    else to.set(0,allowLift&&normal.y===0?Math.max(0,to.y):0,0)
+    to.add(contact)
+    to.lerpVectors(contact,to,this.limit(contact,to))
+    if(straight)to.lerpVectors(from,to,this.limit(from,to))
+    return fraction
   }
 }

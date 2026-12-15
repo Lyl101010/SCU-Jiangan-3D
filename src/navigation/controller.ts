@@ -7,13 +7,13 @@ import { inStair } from '../model/libraryTerrace'
 import { shoreHeight } from '../model/shore'
 import { sceneById,station,type Scenic,type Station } from './scenic'
 import { southLivingHeight } from '../model/southLiving'
-import { OrbitWalls } from './orbitWalls'
+import { OrbitWalls,arcHeight,type Arc } from './orbitWalls'
 import { Ground, eyeLevel } from './ground'
 import { approachPitch } from './landings'
 import { catalog, type Place, stops, visit, walkPoint } from './places'
 
 export type Mode='aerial'|'walk'|'tour'
-type Flight={src:View;dest:View;time:number;duration:number;rise:number}
+type Flight={src:View;dest:View;time:number;duration:number;path:Arc}
 const clamp=T.MathUtils.clamp
 function samePose(a:View,b:View){
   const close=(u:number[],v:number[])=>u.every((x,i)=>Math.abs(x-v[i])<.06)
@@ -55,7 +55,7 @@ export class Navigator {
   private readonly walls:OrbitWalls
   private readonly lastEye=new T.Vector3()
   private readonly lastAim=new T.Vector3()
-  private readonly lift=new T.Vector3()
+  private readonly delta=new T.Vector3()
   change=()=>{}
   message=(_text:string)=>{}
   pick=(_x:number,_y:number)=>{}
@@ -229,17 +229,15 @@ export class Navigator {
     const eye=this.camera.position
     const minimum=this.minimum(eye)
     if(eye.y<minimum){eye.y=minimum;this.camera.lookAt(this.focus)}
-    const fraction=this.walls.limit(this.lastEye,eye)
+    const arm=eye.distanceTo(this.focus)
+    const rotate=Math.abs(arm-this.lastEye.distanceTo(this.lastAim))<.001
+    const pan=rotate&&this.delta.subVectors(eye,this.lastEye).sub(this.focus).add(this.lastAim).lengthSq()<1e-8
+    const fraction=this.walls.move(this.lastEye,eye,rotate)
     if(fraction===1)return
-    // Stop a pan without shortening its arm. When rotating upward against
-    // a wall, allow the vertical component so the camera can clear the eaves.
-    const y=eye.y
-    eye.lerpVectors(this.lastEye,eye,fraction)
-    this.focus.lerpVectors(this.lastAim,this.focus,fraction)
-    if(y>eye.y+.0001){
-      this.lift.set(eye.x,y,eye.z)
-      eye.lerp(this.lift,this.walls.limit(eye,this.lift))
-    }
+    // For pure panning the focal point follows the accepted displacement.
+    // A dolly or orbit keeps the pivot fixed.
+    if(pan)this.focus.copy(this.lastAim).add(this.delta.subVectors(eye,this.lastEye))
+    else this.focus.lerpVectors(this.lastAim,this.focus,fraction)
     this.camera.lookAt(this.focus)
   }
   private pose(v:View){
@@ -252,11 +250,11 @@ export class Navigator {
     this.world.reframe()
   }
   private fly(v:View,immediate=false,duration?:number,straight=false){
-    const dist=this.camera.position.distanceTo(new T.Vector3(...v.eye))
-    if(immediate||this.reduced||dist<.18){this.flight=null;this.pose(v);return}
+    const end=new T.Vector3(...v.eye),dist=this.camera.position.distanceTo(end)
+    const path=immediate||this.reduced||dist<.18?null:straight?{rise:0,lift:0}:this.walls.arc(this.camera.position,end)
+    if(!path){this.flight=null;this.pose(v);return}
     const time=duration??clamp(.67+dist*.00165,.67,2.17)
-    const rise=straight?0:Math.min(260,dist*.29)*Math.max(.1,1-Math.min(this.camera.position.y,v.eye[1])/490)
-    this.flight={src:this.snapshot,dest:v,time:0,duration:time,rise}
+    this.flight={src:this.snapshot,dest:v,time:0,duration:time,path}
   }
   private view(name:string,ratio=this.camera.aspect){
     return frameView(name,ratio)??views[name]
@@ -372,17 +370,13 @@ export class Navigator {
     arm.setLength(clamp(arm.length()*(sign>0?.71:1.395),6,3700))
     arm.add(this.focus)
     arm.y=Math.max(arm.y,this.minimum(arm))
-    const fraction=this.walls.limit(this.camera.position,arm)
-    arm.lerpVectors(this.camera.position,arm,fraction)
+    this.walls.move(this.camera.position,arm,false,true)
     this.fly({eye:arm.toArray(),aim:this.focus.toArray(),fov:this.camera.fov},false,.33,true)
   }
   north(){
     if(this.mode==='walk'){this.heading=0;this.pitch=0;return}
     this.interrupt()
-    const arm=this.camera.position.clone().sub(this.focus)
-    const d=clamp(arm.length(),22,3600)
-    const h=Math.max(.52*d,arm.y)
-    this.fly({eye:[this.focus.x,this.focus.y+h,this.focus.z+Math.sqrt(Math.max(1,d*d-h*h))],
+    this.fly({eye:this.walls.north(this.camera.position,this.focus),
       aim:this.focus.toArray(),fov:this.camera.fov},false,.54)
   }
   private updateFlight(dt:number){
@@ -393,10 +387,10 @@ export class Navigator {
     const source=f.src,dest=f.dest
     this.focus.fromArray(source.aim).lerp(new T.Vector3(...dest.aim),k)
     this.camera.position.fromArray(source.eye).lerp(new T.Vector3(...dest.eye),k)
-    this.camera.position.y+=4*k*(1-k)*f.rise
+    this.camera.position.y+=arcHeight(f.path,k)
     this.camera.fov=T.MathUtils.lerp(source.fov||48,dest.fov||48,k)
     this.camera.lookAt(this.focus)
-    if(u>=1){this.pose(dest);this.flight=null;this.change()}
+    if(u>=1||!this.walls.clear(this.camera.position.toArray())){this.pose(dest);this.flight=null;this.change()}
   }
   private intent():Point{
     const key=(a:string,b:string)=>Number(this.keys.has(a)||this.keys.has(b))
