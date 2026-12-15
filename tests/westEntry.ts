@@ -48,6 +48,13 @@ export function checkWestEntries(data:Campus){
     westCourt(b,data.buildings.find(a=>a.id===id)!,true)
     const root=b.build(id)
     root.updateMatrixWorld(true)
+    const unit=root.getObjectByName('fanPanel')
+    assert.ok(unit instanceof T.Mesh)
+    const uv=unit.geometry.attributes.uv
+    for(let i=0;i<uv.count;i+=4){
+      assert.ok(Math.abs(uv.getX(i+1)-uv.getX(i)-.84)<.0001)
+      assert.ok(Math.abs(uv.getY(i+2)-uv.getY(i)-.53)<.0001)
+    }
     for(const u of [-1.42,-.5,0,.5,1.42]){
       const a=new T.Vector3(...f.p(u,1.68,3.9))
       const direction=new T.Vector3(...f.p(u,1.68,-3.6)).sub(a).normalize()

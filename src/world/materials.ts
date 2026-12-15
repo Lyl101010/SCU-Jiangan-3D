@@ -41,11 +41,52 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  if(fabric==='fanPanel'){
+    // One face of the 84 x 53 cm outdoor unit. Draw in millimetres so
+    // the rim and grille stay circular on a non-square face.
+    const tex=repeatTexture(256,1,(c,n)=>{
+      c.scale(n/840,n/530)
+      const enamel=c.createLinearGradient(0,0,0,530)
+      enamel.addColorStop(0,'#fffefa');enamel.addColorStop(1,'#e4e4df')
+      c.fillStyle=enamel;c.fillRect(0,0,840,530)
+      c.lineWidth=5;c.strokeStyle='#aaa9a2';c.strokeRect(8,8,824,514)
+      c.fillStyle='#999994';c.fillRect(578,0,5,530)
+      c.fillStyle='#a8bdc3';c.fillRect(625,68,145,54)
+      c.fillStyle='#d4d4ce'
+      for(let i=0;i<4;i++)c.fillRect(625,285+i*22,118,9)
+      const disc=(x:number,y:number,r:number,color:string)=>{
+        c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()
+      }
+      for(const x of [25,562,812])for(const y of [25,505])disc(x,y,7,'#777875')
+      c.translate(306,265)
+      disc(0,0,233,'#b5b6b4')
+      disc(0,0,225,'#eff0ee')
+      disc(0,0,214,'#31363a')
+      for(let i=0;i<5;i++){
+        c.rotate(2*Math.PI/5)
+        c.beginPath();c.moveTo(-17,1)
+        c.bezierCurveTo(-54,-45,-111,-168,-73,-184)
+        c.bezierCurveTo(51,-233,84,-109,24,0)
+        c.closePath();c.fillStyle='#575e61';c.fill()
+      }
+      disc(0,0,45,'#45494d')
+      c.strokeStyle='#c0c4c1';c.lineWidth=6
+      for(let i=-9;i<=9;i++){
+        const y=i*22,w=Math.sqrt(215*215-y*y)
+        c.beginPath();c.moveTo(-w,y);c.lineTo(w,y);c.stroke()
+      }
+      c.fillStyle='#b4baba';c.fillRect(-6,-216,12,432)
+      disc(0,0,35,'#888d8e')
+      disc(0,0,27,'#b5b7b4')
+    })
+    tex.repeat.set(1/.84,1/.53)
+    return tex
+  }
   if(fabric==='residenceTile'){
     // The green and apricot wing walls have little square ceramic tiles.
     // Keep grout shallow so the facade reads as a continuous wall at range.

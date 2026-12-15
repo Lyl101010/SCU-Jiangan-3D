@@ -152,7 +152,7 @@ function portico(f:Wall,x:number,w:number,c:Colors){
 function condenser(f:Wall,x:number,y:number,focus:boolean){
   const {face,slab,side}=f
   const w=.84,h=.53,d=.43
-  face(x,y,d,w,h,0xd5d4c8,'metal')
+  face(x,y,d,w,h,0xd5d4c8,focus?'fanPanel':'metal')
   side(x-w/2,y-h/2,y+h/2,.02,d,steel,focus?'metal':'mosaic')
   side(x+w/2,y-h/2,y+h/2,d,.02,steel,focus?'metal':'mosaic')
   slab(x-.46,x+.46,y-h/2,.01,d+.02,iron)
@@ -161,31 +161,16 @@ function condenser(f:Wall,x:number,y:number,focus:boolean){
     face(x-.105,y,d+.012,.39,.39,0x687173,'metal')
     return
   }
-  // Small air-conditioning units are especially apparent on the long
-  // walls of courts 8 and 10. Segment the fan to keep its face circular
-  // when viewed from the gate, and return the louvres down both sides.
   const {model,p}=f
-  const u=x-.112,r=.207
-  const rim=(i:number,z:number)=>p(u+r*Math.cos(i*Math.PI/7),y+r*Math.sin(i*Math.PI/7),z)
-  for(let j=0;j<6;j++){
-    const a=j+.5,b=j+1.5
-    model.quad(rim(a,d+.016),rim(b,d+.016),rim(-b,d+.016),rim(-a,d+.016),0x434b4b,'metal')
-  }
   for(const k of sides){
-    side(x+k*.424,y-.15,y+.152,.069,.351,0x959b98,'metal')
-    for(let i=0;i<6;i++)side(x+k*.43,y-.143,y+.143,.08+i*.045,.098+i*.045,0x545b5b,'metal')
-    const at=x+k*.296
-    model.beam(p(at,y-.55,.022),p(at,y-.28,.362),.035,.036,0x777570)
-    face(at,y-.398,.025,.057,.382,iron,'metal')
+    side(x+k*.424,y-.15,y+.152,.069,.351,0x878d89,'metal')
+    if(y<9)for(let i=0;i<6;i++)side(x+k*.43,y-.143,y+.143,.08+i*.045,.098+i*.045,0x545b5b,'metal')
+    const a=x+k*.296
+    // Two sides of an angle bracket. Both project back to the wall.
+    model.quad(p(a,y-.551,0),p(a,y-.28,.362),p(a,y-.28,.319),p(a,y-.515,0),0x797771,'metal')
+    model.quad(p(a-.021,y-.551,0),p(a+.021,y-.551,0),p(a+.021,y-.28,.362),p(a-.021,y-.28,.362),0x8b8982,'metal')
+    face(a,y-.398,.025,.057,.382,iron,'metal')
   }
-  for(let k=-4;k<=4;k++){
-    const t=k*.045
-    face(u,y+t,d+.023,2*Math.sqrt(r*r-t*t),.015,steel,'metal')
-  }
-  face(u,y,d+.029,.025,.405,0xa7a69d,'metal')
-  face(u,y,d+.035,.078,.079,0x7c8384,'metal')
-  face(x+.161,y,d+.008,.009,h,0x9b9993,'metal')
-  face(x+.275,y+.12,d+.02,.144,.058,0x8a9da0,'metal')
 }
 
 // Complete the shallow box around each sash. The aprons and steel rails
@@ -202,6 +187,18 @@ function casing(f:Wall,x:number,y:number,w:number,h:number,key:number,slim:boole
     const len=(split-lo-.06)*(1-.034*(key%3))
     face(center,split-.031-len/2,.088,width,len,linen[key%6],'plaster')
     face(center-sign*(width/2-.043),split-.031-len/2,.093,.024,len,0x737c7a,'plaster')
+  }
+  // The top four storeys keep the projecting edges and soffits. At
+  // pavement level their 2 cm beads are subpixel in most views.
+  if(y>7){
+    face(x,split,.119,w,.059,0x969d9c,'metal')
+    if(!slim)face(x,(split+lo)*.5,.126,.065,split-lo,0xb3babe,'metal')
+    face(x,hi+.049,.15,w+.18,.105,ivory)
+    face(x,lo-.049,.205,w+.18,.105,0xc7c4b7)
+    slab(a-.09,b+.09,lo-.101,0,.205,0x757773)
+    slab(a-.09,b+.09,hi,0,.15,0x838681)
+    for(const k of sides)face(x+w*.5*k,y,.116,.043,h,0xb9bdb6,'metal')
+    return
   }
   const shadow=0x737771
   side(a,lo,hi,0,.151,shadow)
@@ -445,8 +442,9 @@ function riser(f:Wall,s:Storeys,x:number,double=false){
   if(double)box(x-.118,h*.5,.09,.046,h,.062,0xa1a499,'metal')
   for(let k=0;k<s.floors;k++){
     const y=(k+.45)*s.step
-    box(x,y,.096,.046,.057,.194,stone,'metal')
-    model.cylinder(p(x,y,.143),.071,.045,0x87847c,'metal',.071,8)
+    if(k<2)box(x,y,.096,.046,.057,.194,stone,'metal')
+    if(k<2)model.cylinder(p(x,y,.143),.071,.045,0x87847c,'metal',.071,8)
+    else face(x,y,.211,.14,.056,0x87847c,'metal')
     face(x,y+.168,.208,.135,.074,0xd3d5cd,'metal')
   }
   model.beam(p(x,h-.012,.144),p(x,h+.19,0),.109,.107,metal)
