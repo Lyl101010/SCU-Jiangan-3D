@@ -5,7 +5,14 @@ import edge from '../../data/library-grove-edges.json'
 // the near mesh and the moving/far cards see the same individual widths.
 const id=(x:number,z:number)=>Math.round(x*10)*100000+Math.round(z*10)
 const widths=new Map([...group.east,...group.west].map(([x,z,,,width])=>[id(x,z),width]))
-const oval=new Map(edge.broadleaf.filter(row=>row.length>4).map(([x,z,,,width])=>[id(x,z),width]))
+const wide=edge.broadleaf.filter(row=>row.length>4)
+const oval=new Map(wide.map(([x,z,,,width])=>[id(x,z),width]))
+const headings=new Map(wide.map(([x,z],i)=>[id(x,z),i%3]))
+export const broadView=(x:number,z:number)=>headings.get(id(x,z))
+export const broadYaw=(x:number,z:number)=>-1.946+(broadView(x,z)??0)*Math.PI*2/3
+// Four cypress views above three broadleaf views in one optional atlas.
+// The origin used by the texture unit is the bottom left corner.
+export const broadHeight=256/(576+256)
 export const broadWidth=(x:number,z:number)=>oval.get(id(x,z))
 export const lakeWidth=(x:number,z:number)=>widths.get(id(x,z))
 // Project the same branch graph into four headings. Stable for moving shots.

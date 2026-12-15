@@ -139,7 +139,7 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
   assert.equal(ground.at(...q(east,slope)),null,'side edge')
   for(const k of ['libraryStepBank','libraryStepView','libraryStepUp','libraryHalfway',
     'libraryRetaining','libraryLookout','libraryRearSlope','libraryDeck','libraryShore','libraryBankRear',
-    'libraryGrove','libraryNeedles','libraryFans','libraryWalkTrees','libraryBank']){
+    'libraryGrove','libraryNeedles','libraryFans','libraryWalkTrees','libraryBank','libraryBroad','libraryBroadLow']){
     const [x,y,z]=views[k].eye,foot=ground.at(x,z)
     assert.ok(foot!==null&&Math.abs(y-foot-1.64)<.003,'camera landing '+k)
   }

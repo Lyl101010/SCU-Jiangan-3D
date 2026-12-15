@@ -54,7 +54,7 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   float golden=autumn*(1.-smoothstep(.03,.62,cloud))*(1.-smoothstep(.05,.4,night));
   // The exposed upper bend catches more of the pale sky. Keep the
   // recessed return cool and let the tree rings shade its lower panes.
-  vec3 pearl=air*vec3(1.26,1.01,.93)+vec3(.274,.119,.067)*(.6+.78*field.g);
+  vec3 pearl=air*vec3(1.43,1.09,.949)+vec3(.465,.243,.137)*(.6+.78*field.g);
   float skyWindow=(high?1.:folded?.82:middle?.27:.39)*(1.-.73*ripple);
   air=mix(air,pearl,golden*skyWindow);
   vec3 ground=mix(vec3(.029,.067,.067),vec3(.154,.245,.263),field.g);

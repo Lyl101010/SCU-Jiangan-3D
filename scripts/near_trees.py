@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 import json, random
 import numpy as np
 from trees import OUT, Crown, WIDTH
-from lake_trees import LakeCypress
+from lake_trees import LakeCypress, LakeBroadleaf
 
 def boughs(k, tree=None):
     if tree is None:tree=Crown(k)
@@ -96,7 +96,7 @@ def sprites(size=192):
     atlas.save(OUT/'sprays.webp',quality=85,method=6,alpha_quality=85)
 
 if __name__=='__main__':
-    species=[boughs(k) for k in range(6)]+[boughs(2,LakeCypress())]
+    species=[boughs(k) for k in range(6)]+[boughs(2,LakeCypress()),boughs(1,LakeBroadleaf())]
     (OUT/'boughs.json').write_text(json.dumps(species,separators=(',',':')))
     print('limbs, sprays',[(len(x)//8,len(y)//4) for x,y in species])
     sprites()

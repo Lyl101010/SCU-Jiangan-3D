@@ -152,6 +152,8 @@ export const views:Record<string,View>={
   studyLights:{eye:[-70.3,2.03,172.12],aim:[-140.9,25.93,74.63],fov:46.8},
   // 40394 across Mingyuan Lake, followed by the two groves and terraces.
   libraryNorth:{eye:[-482.825,1.88,-98.407],aim:[-177.779,1.176,37.617],fov:11.03634},
+  libraryBroad:{eye:[-198.2,1.715,51],aim:[-217.5,5.43,51.6],fov:62},
+  libraryBroadLow:{eye:[-214.1,2.549,46],aim:[-220,5.33,58],fov:69},
   libraryGrove:{eye:[-209.275,1.929,12.293],aim:[-161.017,11.65,32.863],fov:63},
   libraryWalkTrees:{eye:[-170.45,1.715,2.329],aim:[-200.585,7.8,5.743],fov:72},
   libraryBank:{eye:[-221.997,2.061,45.663],aim:[-197.032,6.1,14.311],fov:63},

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {terraceFrame} from '../model/libraryTerrace'
 import {crownScale,plantBase,type Plant} from './planting'
-import {lakeWidth,clearFraction,limeHeight} from './libraryGrove'
+import {lakeWidth,lakeView,broadView,broadHeight,clearFraction,limeHeight} from './libraryGrove'
 
 // Tree positions in metres relative to a point inside the curved glass.
 // Three radii keep the closer crowns from sliding across the distant ones
@@ -31,8 +31,10 @@ export function reflectionTrees(plants:Plant[]){
   return result.sort((a,b)=>b.d-a.d)
 }
 
-export function lakeTrees(plants:Plant[],atlas:T.Texture){
-  const canvas=document.createElement('canvas')
+export function lakeTrees(plants:Plant[],atlas:T.Texture,detail?:T.Texture,target?:T.Texture){
+  const canvas=(target?.image as HTMLCanvasElement|undefined)??document.createElement('canvas')
+  const grove=detail?.image as HTMLImageElement|undefined
+  const low=grove?Math.round(grove.height*broadHeight):0
   canvas.width=width
   canvas.height=panel*radii.length
   const ctx=canvas.getContext('2d')!
@@ -59,12 +61,18 @@ export function lakeTrees(plants:Plant[],atlas:T.Texture){
           ctx.fillStyle='#c0c0b8'
           ctx.fillRect(u-trunk*.5,y-base,trunk,base)
         }
-        ctx.drawImage(image,(k%4)*t,Math.floor(k/4)*t,t,t,u-w/2,y-h,w,h-dy)
+        const side=broadView(s.x,s.z)
+        if(grove&&s.special)
+          ctx.drawImage(grove,lakeView(s.x,s.z)*grove.width/4,0,grove.width/4,grove.height-low,u-w/2,y-h,w,h-dy)
+        else if(grove&&side!==undefined)
+          ctx.drawImage(grove,side*low,grove.height-low,low,low,u-w/2,y-h,w,h)
+        else ctx.drawImage(image,(k%4)*t,Math.floor(k/4)*t,t,t,u-w/2,y-h,w,h-dy)
       }
     }
     ctx.restore()
   }
-  const texture=new T.CanvasTexture(canvas)
+  const texture=target??new T.CanvasTexture(canvas)
+  texture.needsUpdate=true
   texture.name='图书馆弧窗 · 校园树影'
   texture.wrapS=T.RepeatWrapping
   texture.colorSpace=T.SRGBColorSpace

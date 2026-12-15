@@ -10,7 +10,7 @@ import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
 import { autumnColour } from './foliage'
-import { lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
+import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
 import { crownScale, specimenSeed, type Plant } from './planting'
 
 type TreeShape=[number[],number[]]
@@ -97,6 +97,9 @@ function sprays(clusters:number[],species:number,raised=false){
   return g
 }
 
+export function broadTreeParts([limbs,tips]:TreeShape){
+  return [barkGeometry(limbs),sprays(tips,1)]
+}
 export function lakeTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
 }
@@ -224,11 +227,10 @@ export class Grove {
         }
       })
       const bark=material(false),leaf=material(true)
-      // The last graph also generates the four distant side views.
+      // The last two graphs share the silhouettes in lake-trees.webp.
       for(const [index,[limbs,tips]] of forms.entries()){
-        const raised=index===6
-        const k=raised?2:index
-        const [wood,sprigs]=raised?lakeTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,k)]
+        const [wood,sprigs]=index===6?lakeTreeParts([limbs,tips]):index===7?
+          broadTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,index)]
         const meshes=[
           new T.InstancedMesh(wood,bark,limit),
           new T.InstancedMesh(sprigs,leaf,limit)
@@ -244,7 +246,7 @@ export class Grove {
         const [x,z]=p,rand=seeded(specimenSeed(x,z)+1701),s=.81+rand()*.43
         // Give the two framing trees an opening onto Mingyuan Lake.
         const angle=x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832
-        this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):angle,
+        this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
           shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0})
       }
       this.state='ready'
@@ -316,7 +318,7 @@ export class Grove {
       const [a,b,h,k]=tree.p
       const w=h*crownScale(a,b)
       transform.makeRotationY(tree.angle).scale(scale.set(w,h,w)).setPosition(a,tree.height,b)
-      const group=k===2&&lakeWidth(a,b)?this.meshes.length-1:k
+      const group=k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
       for(const m of this.meshes[group]){
         m.setMatrixAt(m.count,transform)
         m.setColorAt(m.count++,tree.shade)

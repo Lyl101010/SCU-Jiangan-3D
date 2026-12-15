@@ -406,11 +406,17 @@ export class Materials {
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
   private lakeMap?:T.Texture
-  get libraryPlanting(){return this.lakeMap??=this.projectLake()}
+  private lakeAtlas?:T.Texture
+  get libraryPlanting(){return this.lakeMap??=this.projectLake(this.lakeAtlas)}
+  setLakeAtlas(atlas:T.Texture){
+    this.lakeAtlas=atlas
+    // Keep all glass and in-motion uniforms bound to the same texture.
+    if(this.lakeMap)this.projectLake(atlas,this.lakeMap)
+  }
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private projectArena:()=>T.Texture,private projectLake:()=>T.Texture,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4

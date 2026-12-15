@@ -143,7 +143,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
-    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),()=>arenaTrees(plants,canopy),()=>lakeTrees(plants,canopy),quayside)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)

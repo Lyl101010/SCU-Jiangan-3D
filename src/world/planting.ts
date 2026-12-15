@@ -9,7 +9,7 @@ import { frame } from '../model/api'
 import { gateFrame } from '../model/axial'
 import { loadMap } from '../core/assets'
 import { autumnColour } from './foliage'
-import { broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
+import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
@@ -47,7 +47,9 @@ uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
-  float k=stem.w>=8.?2.:stem.w;
+  bool broad=stem.w>=12.;
+  bool tower=stem.w>=8.&&!broad;
+  float k=broad?1.:tower?2.:stem.w;
   float h=stem.z;
   vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
@@ -66,8 +68,8 @@ void main(){
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
-  raised=stem.w>=8.?vec2(h,stem.w-8.):vec2(k==1.&&profile.y>1.1?-h:0.,0.);
-  autumnLeaf=fallPalette(stem.xy,stem.w>=8.?6.:(k<6.?k:7.));
+  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.);
+  autumnLeaf=fallPalette(stem.xy,tower?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   float span=mix(h,w,high);
@@ -98,7 +100,8 @@ void main(){
  bool trunk=false;
  float light=1.;
  bool lakeside=raised.x>.0&&top<.5;
- bool special=lakeside&&lakeReady>.5;
+ bool broad=raised.x<0.&&top<.5;
+ bool special=(lakeside||broad)&&lakeReady>.5;
  if(lakeside){
    float h=local.y*2.-1.;
    float u=local.x*4.-2.;
@@ -110,19 +113,26 @@ void main(){
      trunk=true;
    }
    float v=clamp(t,.003,.997);
-   if(special)local=vec2((raised.y+clamp(u,.006,.994))*.25,v);
+   if(special)local=vec2((raised.y+clamp(u,.006,.994))*.25,mix(${broadHeight},1.,v));
    else local.y=.5+v*.5;
+ }
+ if(special&&broad){
+   vec2 uv=clamp(vec2(imageUv.x*4.-1.,imageUv.y*2.-1.),.005,.995);
+   local=vec2((raised.y+uv.x)/3.,uv.y*${broadHeight});
  }
  vec4 c=top>.5 ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) : texture2D(leafMap,local);
  if(trunk){
    float base=raised.x*(imageUv.y*2.-1.);
    vec3 bark=mix(vec3(.541,.553,.539),vec3(.121,.094,.068),smoothstep(${limeHeight}-.048,${limeHeight}+.01,base));
-   c=vec4(bark*light,1.);
+   c=vec4(bark*light*(.59+.41*smoothstep(0.,.61,base)),1.);
  }
  if(c.a<.32) discard;
  if(raised.x<0.){
-   float white=top>.5?0.:1.-smoothstep(${limeHeight}-.06,${limeHeight},(imageUv.y*2.-1.)*(-raised.x));
-   c.rgb=mix(c.rgb*vec3(.30,.43,.56),vec3(.54,.55,.53),white);
+   float base=(imageUv.y*2.-1.)*(-raised.x);
+   float white=top>.5?0.:1.-smoothstep(${limeHeight}-.06,${limeHeight},base);
+   if(!special)c.rgb*=vec3(.30,.43,.56);
+   float foot=.61+.39*smoothstep(0.,.57,base);
+   c.rgb=mix(c.rgb,vec3(.54,.55,.53)*foot,white);
  }
  if(autumnLeaf.a>0.&&!trunk){
    float leaf=smoothstep(.0,.017,c.g-c.r);
@@ -156,10 +166,11 @@ export class Planting {
       map.anisotropy=2
       this.lakeMap.value=map
       this.lakeReady.value=1
+      this.mat.setLakeAtlas(map)
       this.state='ready'
       changed()
     },()=>{
-      // The low resolution conifer and trunk remain visible on failure.
+      // Existing conifer and broadleaf silhouettes remain on failure.
       this.state='fallback'
       window.dispatchEvent(new Event('tileerror'))
       changed()
@@ -182,7 +193,8 @@ export class Planting {
     const stems:number[]=[],pigments:number[]=[],heights:number[]=[]
     const bounds=new T.Box3()
     for(const [x,z,h,k] of plants){
-      const slot=k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
+      const side=k===1?broadView(x,z):undefined
+      const slot=side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
       stems.push(x,z,h,slot);heights.push(plantBase(x,z),crownScale(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48

@@ -18,8 +18,8 @@ import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
-import {lakeTreeParts} from '../src/world/grove'
-import {broadWidth,lakeWidth,lakeCoverage} from '../src/world/libraryGrove'
+import {broadTreeParts,lakeTreeParts} from '../src/world/grove'
+import {broadView,broadWidth,lakeWidth,lakeCoverage} from '../src/world/libraryGrove'
 import grove from '../data/library-grove.json'
 import edge from '../data/library-grove-edges.json'
 import {plantBase,crownScale,type Plant} from '../src/world/planting'
@@ -140,8 +140,18 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     assert.ok(s.span>0&&s.span<.15&&s.ground> -5&&s.ground+s.height<32)
   }
   console.log('Reflected tree directions',reflected.length)
-  const template=JSON.parse(readFileSync('public/data/boughs.json','utf8'))[6]
-  const [bark,sprays]=lakeTreeParts(template)
+  const forms=JSON.parse(readFileSync('public/data/boughs.json','utf8'))
+  const [trunk,crown]=broadTreeParts(forms[7])
+  const wide=stand.filter(p=>p[3]===1)
+  assert.deepEqual(wide.map(([x,z])=>broadView(x,z)),[0,1,2])
+  trunk.computeBoundingBox()
+  crown.computeBoundingBox()
+  const wideLow=Math.min(...wide.map(p=>crown.boundingBox!.min.y*p[2]))
+  console.log('Spread crowns',wide.length,'min height',wideLow.toFixed(3))
+  assert.ok(wideLow>2.01&&wideLow<3.5)
+  assert.ok(trunk.boundingBox!.min.y<0&&trunk.boundingBox!.min.y>-.03)
+  trunk.dispose();crown.dispose()
+  const [bark,sprays]=lakeTreeParts(forms[6])
   bark.computeBoundingBox()
   sprays.computeBoundingBox()
   assert.ok(bark.boundingBox!.min.y<0&&bark.boundingBox!.min.y>-.02)

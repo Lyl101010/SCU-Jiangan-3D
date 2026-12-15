@@ -12,8 +12,8 @@ vec4 fallPalette(vec2 positionXZ,float species){
   if(species==6.){
     // The denser stand to the northeast is darker in the autumn view.
     float light=smoothstep(6.,22.,positionXZ.y);
-    float amber=.23+.29*u+.41*light;
-    vec3 col=mix(vec3(4.81,1.53,.55),vec3(5.22,2.07,.69),v);
+    float amber=.246+.293*u+.431*light;
+    vec3 col=mix(vec3(4.81,1.64,.606),vec3(5.21,2.24,.78),v);
     col*=mix(vec3(.86,.96,1.13),vec3(1.12,1.04,.83),light);
     return vec4(col*amber,mix(.63,.99,smoothstep(.04,.27,u)));
   }
@@ -29,5 +29,5 @@ export const turfColour=/* glsl */`
 uniform float autumn;
 vec3 turf(vec3 colour,float moisture){
   vec3 dry=vec3(colour.r*1.087+colour.g*.645,colour.g*.741,colour.b*1.223+colour.g*.047);
-  return mix(colour,dry,autumn*clamp(1.11-.642*moisture,.17,1.));
+  return mix(colour,dry,autumn*clamp(.926-.75*moisture,.18,.872));
 }`
