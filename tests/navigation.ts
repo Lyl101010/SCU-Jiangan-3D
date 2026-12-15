@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
 import {checkMingyuan,checkYiming} from './mingyuan'
@@ -55,6 +56,7 @@ const buildingIds=new Set(data.buildings.map(b=>b.id))
 assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
+checkAquatic(data,ground)
 checkMingyuan(data,ground)
 checkQiming(data,ground)
 checkQuay(data,ground)
