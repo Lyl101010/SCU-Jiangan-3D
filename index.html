@@ -81,6 +81,7 @@
         <button id="names" class="toggle" role="switch" aria-checked="true"><i data-icon="MapPin"></i>地点名称<span></span></button>
         <button id="visitors" class="toggle" role="switch" aria-checked="true"><i data-icon="Bike"></i>行人与自行车<span></span></button>
         <button id="miniSwitch" class="toggle" role="switch" aria-checked="true"><i data-icon="Map"></i>小地图<span></span></button>
+        <button id="takePhoto" class="menuAction" aria-keyshortcuts="H"><i data-icon="Camera"></i>取景拍照<kbd>H</kbd></button>
         <button id="guide" class="menuAction"><i data-icon="CircleHelp"></i>操作指南<i data-icon="ChevronRight"></i></button>
         <button id="sources" class="menuAction"><i data-icon="Info"></i>数据与说明<i data-icon="ChevronRight"></i></button>
       </section>
@@ -131,6 +132,10 @@
         <button id="scenic" aria-haspopup="dialog" aria-controls="gallery"><i data-icon="Images"></i>风景</button>
       </nav>
     </div>
+    <div id="cameraBar" role="group" aria-label="取景工具" hidden>
+      <button id="shutter" aria-label="拍照" title="拍照" aria-keyshortcuts="Space"><i data-icon="Camera"></i><span>拍照</span></button>
+      <button id="leavePhoto" aria-label="退出取景" title="退出取景" aria-keyshortcuts="H Escape"><i data-icon="X"></i></button>
+    </div>
     <div id="stick" aria-label="虚拟摇杆" hidden><span></span></div>
     <div id="reticle" hidden></div>
     <div id="toast" role="status" hidden></div>
@@ -139,6 +144,15 @@
     </footer>
     <div id="fallbackNote" class="floating" hidden>当前使用二维地图</div>
   </div>
+  <dialog id="printPhoto" aria-labelledby="photoTitle">
+    <div class="dialogHeader"><h2 id="photoTitle">校园留影</h2><button class="unfilled" data-close aria-label="关闭照片"><i data-icon="X"></i></button></div>
+    <img id="printImage" alt="刚拍下的江安校区三维校园画面">
+    <div class="photoOptions">
+      <span id="photoSize"></span>
+      <button class="secondary" data-close>继续取景</button>
+      <a class="primary" id="downloadPhoto" download="江安漫游.png"><i data-icon="Download"></i>保存照片</a>
+    </div>
+  </dialog>
   <dialog id="gallery" aria-labelledby="galleryTitle">
     <div class="dialogHeader"><h2 id="galleryTitle">校园风景</h2><button class="unfilled" data-close aria-label="关闭校园风景"><i data-icon="X"></i></button></div>
     <div id="sceneGrid"></div>
@@ -163,6 +177,7 @@
       <section><i data-icon="Search"></i><div><h3>找地点</h3><p>点击楼体或标签查看详情。按 / 搜索楼名、别名或道路，再按回车前往。也可以展开左下角的地图选点。</p></div></section>
       <section><i data-icon="Footprints"></i><div><h3>步行</h3><p>用 W A S D 或方向键行走，按住 Shift 快走。拖动转向，单击画面锁定鼠标，按 Esc 释放，按 E 查询正前方。手机用左下角摇杆移动，右手拖动画面转向。</p></div></section>
       <section><i data-icon="Images"></i><div><h3>风景</h3><p>选一张图直接到达取景处。按左右键换景，点链接图标分享当前的天气和季节。点步行可从附近出发，水面和空中的镜头从长桥起步。</p></div></section>
+      <section><i data-icon="Camera"></i><div><h3>取景拍照</h3><p>在显示设置里点「取景拍照」，也可按 H。拖动画面调整方向，点「拍照」或按空格预览。照片只在浏览器中生成。点叉号、按 Esc 或再按 H 恢复界面。</p></div></section>
       <section><i data-icon="Leaf"></i><div><h3>天气与季节</h3><p>点右上角的天气图标切换昼夜、雨晴和树木的夏绿或秋色。地点链接会带上所选天气和季节。树色按照片估算。</p></div></section>
       <section><i data-icon="Route"></i><div><h3>巡游</h3><p>自动经过 <span id="stationCount"></span> 个站点。按空格暂停或继续，也可以切换站点，或拖动画面自行浏览。</p></div></section>
     </div>

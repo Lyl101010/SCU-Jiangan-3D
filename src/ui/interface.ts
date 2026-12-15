@@ -1,5 +1,6 @@
 import type { Weather,Quality } from '../core/types'
 import { Atlas, MapPanel, bindPlan } from './map'
+import { PhotoMode } from './photo'
 import { Gallery } from './gallery'
 import { Labels } from './labels'
 import { all,Finder,get,icon,info,initUI,modal,notify,onclick,weatherText } from './components'
@@ -23,6 +24,7 @@ export class Interface {
   readonly finder:Finder
   readonly labels:Labels
   readonly gallery:Gallery
+  readonly photo:PhotoMode
   readonly atlas:Atlas
   readonly mini:MapPanel
   readonly plan:MapPanel
@@ -48,11 +50,18 @@ export class Interface {
     get('stationCount').textContent=String(nav.route.length)
     nav.onTourComplete=()=>notify('已走完全部 '+nav.route.length+' 站，回到明远湖畔')
     nav.pick=(x,y)=>{
-      if(this.open||this.finder.open||nav.mode==='tour')return
+      if(nav.framing||this.open||this.finder.open||nav.mode==='tour')return
       const p=this.labels.pick(x,y)
       if(p)nav.select(p,false)
       else nav.clear()
     }
+    this.photo=new PhotoMode(nav,()=>{
+      this.panels()
+      if(this.finder.open)this.finder.hide()
+    },()=>{
+      this.draw()
+      this.labels.draw(performance.now()/1000)
+    })
     this.finder=new Finder(nav.places,p=>nav.select(p),()=>{
       if(nav.locked)document.exitPointerLock()
       if(nav.mode==='tour')nav.interrupt()
@@ -226,6 +235,10 @@ export class Interface {
   }
   frame(t:number,render:boolean){
     const nav=this.nav
+    if(nav.framing){
+      if(render)this.photo.frame()
+      return
+    }
     if(render||t>this.watch+.3){
       this.watch=t
       get('needle').style.transform='rotate('+(-nav.heading)+'rad)'

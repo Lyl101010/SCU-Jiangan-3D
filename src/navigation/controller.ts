@@ -33,6 +33,7 @@ export class Navigator {
   readonly camera:T.PerspectiveCamera
   mode:Mode='aerial'
   paused=false
+  framing=false
   selected:Place|null=null
   step=0
   dwell=0
@@ -136,6 +137,7 @@ export class Navigator {
       const p=this.pointer
       this.pointer=undefined
       if(!p||p.id!==e.pointerId||p.progress>=6||e.button!==0)return
+      if(this.framing)return
       if(this.mode==='walk'&&e.pointerType==='mouse'){this.lock();return}
       this.pick(e.clientX,e.clientY)
     })
