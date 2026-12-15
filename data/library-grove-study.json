@@ -1,0 +1,41 @@
+{
+  "note": "Screen estimates. A tree base or crown cannot be traced to the same stem in the other photograph. Match the groups and heights, not individual tree identities. Eaves and corners are the coordinates already estimated for the library and Qiming.",
+  "autumn": {
+    "source": "https://www.scu.edu.cn/info/2077/40394.htm",
+    "size":[1653,1102],
+    "peaks":[
+      [[173,168],[191,180],[208,189],[246,158],[265,170],[318,130],[353,160],[396,160],[445,137],[476,168],[508,146]],
+      [[740,196],[772,170],[805,155],[835,178],[884,174],[901,165],[969,123]]
+    ],
+    "bases":[
+      [178,190,207,227,248,285,320,357,367,396,427,445,475,487,502],
+      [742,774,780,807,832,846,861,883,891,904,911,924,948,972]
+    ],
+    "shore":[[258,618],[533,620],[635,622],[812,623],[1130,619],[1310,619]],
+    "lowerSteps":[[341,580],[653,578],[837,580],[848,602],[650,606],[342,605]],
+    "upperSteps":[[548,534],[667,536],[692,563],[551,564]],
+    "hedge":[[505,565],[650,564],[650,578],[508,580]]
+  },
+  "winter": {
+    "source":"https://www.scu.edu.cn/info/2077/40421.htm",
+    "size":[8267,5511],
+    "marks":{
+      "rod":[2962,2663],"fin":[2962,2719],"eastJamb":[2223,2854],
+      "eastCurve":[2436,2863],"eastBay":[2661,2853],"eastFold":[2681,2856],
+      "waist":[2681,2881],"inner":[3166,2888],"step":[3119,2862],
+      "peak":[3293,2832],"end":[3562,2869],"west":[3603,2872],
+      "tail":[5288,3071],"last":[5288,3192],"endFoot":[5288,3395],
+      "redEnd":[5220,3240],"split":[4354,3191],"hall":[5440,3208],
+      "bottom":[5443,3310],"far":[5768,3211],"farBase":[5766,3311],"upstream":[5380,3207]
+    },
+    "bases":[
+      [2448,2467,2492,2513,2545,2588,2603,2643,2675,2701,2716,2730,2744,2761,2782,2795,2821,2853,2882,2891,2911,2927,2948,2979,3002,3037,3050,3069,3089,3108],
+      [3414,3438,3458,3479,3492,3510,3522,3541,3562]
+    ]
+  },
+  "summer":{
+    "source":"https://www.scu.edu.cn/info/1935/35780.htm",
+    "size":[1000,667],
+    "note":"Two tall conical groups, central stair opening and low spreading trees in front of the high wing. Reference for the summer appearance and for a separate cross-check."
+  }
+}
