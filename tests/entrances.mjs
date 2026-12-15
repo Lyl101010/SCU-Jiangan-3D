@@ -12,6 +12,8 @@ const cases=[
   ['westTenGate',246,336,'w599573411'],
   ['civil',512,466,'w599652567'],
   ['mechanics',512,458,'w337931367'],
+  ['northernInner',285,428,'e-security-n'],
+  ['northernLane',226,321,'e-security-s'],
   ['innerWorkshop',512,432,'w599652561'],
   ['energyDoor',512,340,'w599534386'],
   ['parcelDoor',512,350,'w950228545'],
