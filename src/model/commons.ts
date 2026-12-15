@@ -154,6 +154,31 @@ function westOne(m:Model,b:Building,detail:boolean) {
   sign.box(4.87,.29,.06,9.82,.58,.22,basalt,'stone')
   for(const i of [0,1,34])service(m,r[i],r[(i+1)%r.length],detail,0,h/3,3)
   for(const i of [2,4,6,7,10])service(m,r[i],r[i+1],detail,0,4.51,2)
+  // The northern blind court is bounded by the lower wing. Extend its
+  // side-wall bay spacing around the return. The opaque plinth remains
+  // continuous, so this is not read as an entrance to the shopping street.
+  const end=elevation(m,r[8],r[9]), mid=end.w/2
+  end.box(mid,.45,.052,end.w-.05,.88,.116,basalt,'stone')
+  end.box(mid,4.42,.078,end.w-.035,.42,.174,shell,'plaster')
+  for(const x of [-1,1]){
+    ribbon(end,detail,mid+x*2.23,2.33,.051,3.89,2.65,1,blue)
+    ribbon(end,detail,mid+x*2.23,6.83,.051,3.89,2.32,1,blue)
+    if(detail){
+      end.box(mid+x*2.23,1.01,.117,4.07,.13,.29,ivory,'stone')
+      end.box(mid+x*2.23,3.79,.133,4.06,.18,.32,ivory,'plaster')
+      end.box(mid+x*2.23,8.13,.131,4.06,.18,.31,ivory,'plaster')
+    }
+  }
+  if(detail){
+    for(const x of [.51,mid,end.w-.51]){
+      end.box(x,4.58,.117,.45,9.11,.264,ivory,'plaster')
+      end.box(x,.48,.142,.486,.91,.281,basalt,'stone')
+    }
+    for(const x of [.18,end.w-.18]){
+      end.box(x,4.64,.11,.109,9.23,.117,0x9d9e95)
+      for(const y of [.72,3.22,5.59,7.96])end.box(x,y,.123,.148,.077,.16,basalt)
+    }
+  }
   const side=elevation(m,r[33],r[34])
   side.box(side.w/2,6.7,.033,side.w,13.45,.13,0xc16e48,'brick')
   for(let i=0;i<3;i++)ribbon(side,detail,side.w/2,2.47+4.18*i,.167,side.w-3.3,2.43,3)

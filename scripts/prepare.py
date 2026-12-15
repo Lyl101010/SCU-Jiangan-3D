@@ -355,6 +355,11 @@ square_lawn=geoms['w920925179']
 plaza=unary_union(plazas).difference(water.buffer(.016,quad_segs=1).union(clear)).difference(asphalt).difference(square_lawn)
 # Paving around the blocks and both sides of arterial roads.
 paved=unary_union([geom.buffer(3.4 if geom.area>2800 else 1.8,quad_segs=2) for geom in (geoms[i] for i in structure_ids)])
+# Fill thin leftover lawns between the two former road approaches and
+# the adjoining arcades. Keep this outside the modelled through-routes.
+for approach in ways:
+    if approach['id'] in (MARKET+'-court-n', MARKET+'-court-s'):
+        paved=paved.union(strip(approach['path'],approach['width']+3.2))
 paved=paved.union(asphalt.buffer(2.1,quad_segs=2)).difference(water).difference(shells).difference(asphalt).difference(plaza).difference(path).difference(square_lawn)
 # A last trim AFTER simplification prevents straightened curves from clipping
 # into corners. Leave a narrow tolerance for centimetre-grid quantisation.
