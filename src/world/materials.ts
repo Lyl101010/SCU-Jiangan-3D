@@ -7,6 +7,7 @@ import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { turfColour } from './foliage'
+import { contactLight,contactLimit } from './contact'
 import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
@@ -18,6 +19,8 @@ import type { Surface } from '../model/api'
 export interface Conditions {
   sun:{value:T.Vector3}
   edgeBulb:{value:T.Vector3}
+  mounts:{value:T.Vector4[]}
+  mountCount:{value:number}
   autumn:{value:number}
   twilight:{value:number}
   night: {value:number}
@@ -26,7 +29,8 @@ export interface Conditions {
   clock: {value:number}
 }
 export function conditions():Conditions {
-  return {sun:{value:daylight.clone()},edgeBulb:{value:new T.Vector3()},autumn:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
+  return {sun:{value:daylight.clone()},edgeBulb:{value:new T.Vector3()},
+    mounts:{value:Array.from({length:contactLimit},()=>new T.Vector4())},mountCount:{value:0},autumn:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {
   const c=document.createElement('canvas')
@@ -687,7 +691,7 @@ export class Materials {
       campusShader(s,this.env)
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      s.fragmentShader=(grass?turfColour:'')+(arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=contactLight+(grass?turfColour:'')+(arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -728,6 +732,7 @@ export class Materials {
           float glint=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           outgoingLight+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
         `}
+        outgoingLight*=groundContact(vCampusPos);
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)
     }

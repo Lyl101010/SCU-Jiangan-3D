@@ -415,6 +415,7 @@ print('Library terrace shrubs removed',len(clashing))
 # seat along its bench axis and toward the walk. Keep the seeded positions
 # of other furniture, lamps and trees. Tests check both edges of the back.
 relocations={
+    (660.44,93.77):(3.62,.885), # Pair the seats along the same kerb.
     (-839.2,30.39):(2,0), # Leave the media centre entrance clear.
     (-117.87,201.9):(-12,0.64),
     (-443.81,-551.3):(0,0.64),

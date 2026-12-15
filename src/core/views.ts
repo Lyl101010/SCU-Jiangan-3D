@@ -60,6 +60,7 @@ export const views:Record<string,View>={
   lowNotch:{eye:[-875,19,-445],aim:[-907.2,3.34,-463.2],fov:53},
   westPair:{eye:[-1036,27,386],aim:[-1044,2.24,426],fov:51},
   westHipped:{eye:[-934,19,-78],aim:[-950,1.74,-58.91],fov:59},
+  eastSeats:{eye:[667.01,1.69,98.93],aim:[662.38,.91,93.4],fov:59},
   northernRows:{eye:[-911.46,28.95,-4.59],aim:[-943.1,3.88,-30.55],fov:44},
   northernLane:{eye:[-917.55,1.715,-35.95],aim:[-949.18,3.48,-29.03],fov:61},
   northernInner:{eye:[-946.12,1.715,-29.72],aim:[-936.21,3.17,-31.57],fov:72},

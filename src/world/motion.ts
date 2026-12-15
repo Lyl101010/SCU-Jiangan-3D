@@ -5,6 +5,7 @@ import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { turfColour } from './foliage'
+import { contactLight } from './contact'
 import { terraceLight } from './terraceLight'
 import { gateLight } from './westLight'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
@@ -195,6 +196,7 @@ void main(){
     #endif
   }
   // LANDMARK_SPILL
+  // GROUND_CONTACT
   // A light-weight fit of the same filmic response used while at rest.
   rgb*=.62;
   rgb=clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.);
@@ -259,7 +261,8 @@ export class Motion {
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
         defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
-        vertexShader:vertex,fragmentShader:shader,vertexColors:true,side:original.side,
+        vertexShader:vertex,vertexColors:true,side:original.side,
+        fragmentShader:surface<.5?contactLight+shader.replace('// GROUND_CONTACT','rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},

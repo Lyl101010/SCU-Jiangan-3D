@@ -422,10 +422,11 @@ if __name__ == '__main__':
     if args.navigation:
         files += [ROOT / 'src' / f'{k}.ts' for k in (
             'navigation/ground', 'core/geometry', 'world/terrain', 'world/planting',
-            'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
+            'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
             'model/market', 'model/api', 'model/library', 'model/wings',
             'model/hydraulics', 'model/westHalls', 'model/westCourts')]
-        files += [ROOT / 'scripts' / 'west_gardens.py', ROOT / 'scripts' / 'geo' / 'streets.py',
+        files += [ROOT / 'data' / 'street-furniture.json',
+                  ROOT / 'scripts' / 'west_gardens.py', ROOT / 'scripts' / 'geo' / 'streets.py',
                   ROOT / 'data' / 'geo' / 'campus.geojson']
     digests = [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
     print('检查版本', ' '.join(f'{f.name} {h[:12]}' for f, h in zip(files[:2], digests)))

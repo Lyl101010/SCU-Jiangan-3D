@@ -24,7 +24,7 @@ export function checkFurniture(soil:Ground,ground:Ground){
       for(let i=0;i<=12;i++)test(...q((i/6-1)*(benchHalf+.12),v))
     for(const t of [-.86,0,.86])assert.equal(ground.at(...q(t,0)),null)
     const start=q(0,1)
-    if(ground.at(...start)===null)continue
+    assert.notEqual(ground.at(...start),null,'no space in front of '+[x,z])
     const finish=ground.move(start,2*(x-start[0]),2*(z-start[1]))
     assert.ok(local(finish)[1]>.54,'walked through a bench')
     attempts++
@@ -37,7 +37,7 @@ export function checkFurniture(soil:Ground,ground:Ground){
   checkInstances()
   assert.equal(seats.length,482)
   assert.equal(lamps.length,146)
-  assert.ok(attempts>470)
+  assert.equal(attempts,seats.length)
   console.log('Ground below street furniture',seats.length,'seats',lamps.length,'lamps',points,'probes, max rise',maximum.toFixed(3),attempts,'approaches')
 }
 

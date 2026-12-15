@@ -2,7 +2,7 @@ import * as T from 'three'
 import type {Quality} from '../core/types'
 import {frame} from '../model/api'
 import {type Fixture,seats,lamps,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
-import type {Materials} from './materials'
+import type {Conditions,Materials} from './materials'
 import type {Streetlights} from './lights'
 
 // The same small indexed templates are used at all walking speeds. Their
@@ -130,7 +130,8 @@ function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean){
     const matrix=new T.Matrix4().makeRotationY(yaw).setPosition(x,0,z)
     const bounds=mesh.geometry.boundingSphere!.clone().applyMatrix4(matrix)
     const bulb=lamp?frame([x,z],yaw).p(.84,6.01,0):undefined
-    return {matrix,bounds,bulb}
+    const mount=new T.Vector4(x,z,lamp?0:Math.cos(yaw),lamp?0:-Math.sin(yaw))
+    return {matrix,bounds,bulb,mount,d2:0}
   })
   function select(eye:T.Vector3,frustum:T.Frustum,range:number,points?:T.Points){
     let n=0
@@ -154,7 +155,7 @@ function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean){
       if(n)bulbs.needsUpdate=true
     }
   }
-  return {mesh,select}
+  return {mesh,select,entries}
 }
 
 export class StreetFurniture{
@@ -162,11 +163,16 @@ export class StreetFurniture{
   private readonly chairs
   private readonly poles
   private readonly glow
+  private readonly fixtures
+  private readonly near:{d2:number,mount:T.Vector4}[]=[]
+  private env:Conditions
   constructor(m:Materials,lights:Streetlights){
     const mat=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,fog:true,
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,groundMap:{value:m.groundMap}}})
+    this.env=m.env
     this.chairs=group(seats,mat,false)
     this.poles=group(lamps,mat,true)
+    this.fixtures=[...this.chairs.entries,...this.poles.entries]
     this.glow=lights.cluster(lamps.map(()=>[0,0,0]))
     this.glow.layers.set(1)
     this.glow.frustumCulled=false
@@ -176,6 +182,16 @@ export class StreetFurniture{
     const r=fast?48:q==='low'?91:q==='medium'?156:212
     this.chairs.select(camera.position,frustum,r)
     this.poles.select(camera.position,frustum,fast?104:r*1.64,this.glow)
+    const {mounts,mountCount}=this.env
+    this.near.length=0
+    if(camera.position.y<19)for(const item of this.fixtures){
+      const {x,y}=item.mount
+      item.d2=(camera.position.x-x)**2+(camera.position.z-y)**2
+      if(item.d2<20**2)this.near.push(item)
+    }
+    this.near.sort((a,b)=>a.d2-b.d2)
+    mountCount.value=Math.min(this.near.length,mounts.value.length)
+    for(let i=0;i<mountCount.value;i++)mounts.value[i].copy(this.near[i].mount)
   }
   get count(){
     return {seats:this.chairs.mesh.count,lamps:this.poles.mesh.count}
