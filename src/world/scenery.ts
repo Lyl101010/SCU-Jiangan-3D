@@ -32,6 +32,9 @@ import { mechanics } from '../model/mechanics'
 import { energy } from '../model/energy'
 import { mailSite } from '../model/mail'
 import { westCourt } from '../model/westCourts'
+import { northHall } from '../model/northHalls'
+import { recreation } from '../model/recreation'
+import { eastSite } from '../model/eastSites'
 import { eastResidence } from '../model/eastResidences'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
@@ -104,6 +107,8 @@ export class Scenery {
   weather:Weather='sunny'
   resolution=1
   frames=0
+  private lastDraws=0
+  private lastTriangles=0
   constructor(readonly canvas:HTMLCanvasElement, readonly data:Campus) {
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
     const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
@@ -182,6 +187,9 @@ export class Scenery {
       'mechanics':[49,mechanics],
       'energy':[58,energy],
       'mail':[39,mailSite],
+      'north-halls':[55,northHall],
+      'recreation':[52,recreation],
+      'east-sites':[68,eastSite],
       'east-residences':[73,eastResidence],
       'south-living':[63,southLiving],wenxiang:[64,wenxiang],tennis:[62,serviceBlock],clinic:[64,serviceBlock],
       hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],
@@ -391,7 +399,7 @@ export class Scenery {
           if(this.resolution<1){this.resolution=1;this.resize(true)}
         }))return false
         this.lastIdle=t
-        this.dirty=false;this.frames++
+        this.completeFrame()
         return true
       }
     }
@@ -446,13 +454,21 @@ export class Scenery {
       this.idleFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
       this.lastIdle=performance.now()*.001
     }
-    this.dirty=false;this.frames++
+    this.completeFrame()
     return true
+  }
+  // Read counters at presentation. A new, unfinished pass may already
+  // have reset renderer.info by the time a browser probe reads stats().
+  private completeFrame(){
+    this.lastDraws=this.renderer.info.render.calls
+    this.lastTriangles=this.renderer.info.render.triangles
+    this.dirty=false
+    this.frames++
   }
   stats(){
     const info=this.renderer.info
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
-      draws:info.render.calls,triangles:info.render.triangles,
+      draws:this.lastDraws,triangles:this.lastTriangles,
       nearTrees:this.grove.count,geometry:info.memory.geometries,textures:info.memory.textures,
       fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       drawing:!!this.idleFence||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),

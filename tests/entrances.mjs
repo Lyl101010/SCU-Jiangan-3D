@@ -6,6 +6,8 @@ import {open,entry} from './browser.mjs'
 const {browser,page,errors}=await open({width:1024,height:668})
 const [name='doors',quality='low',only='']=process.argv.slice(2)
 const cases=[
+  ['westEightGate',222,322,'w599579631'],
+  ['westTenGate',246,336,'w599573411'],
   ['civil',512,466,'w599652567'],
   ['mechanics',512,458,'w337931367'],
   ['innerWorkshop',512,432,'w599652561'],

@@ -104,6 +104,8 @@ for f in ov['features']:
     label = {'name': name} if name else {}
     if key == 'nw-research':
         label.update(minFloors=10, roofEstimate=46.2)
+    if key == 'nw-annex':
+        label.update(roofEstimate=9.4)
     if key == 'nw-c':
         label.update(roofEstimate=21.0)
     if key == 'engineering':

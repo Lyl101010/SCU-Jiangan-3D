@@ -104,7 +104,7 @@ for u in (19,42,51,60,69,78,85,107,116,136,145,154,178):
         place(x,z,uni(8.5,12.5),2,4,True)
 # Reinforce road edges. Do not place props in the roadway or inside towers.
 for way in ways:
-    if way['bridge'] or way['side']:continue
+    if way['bridge'] or way['side'] and way['id']!='w1490039901':continue
     line=LineString(way['path'])
     w=way['width']*.5
     if line.length<22:continue
@@ -180,6 +180,10 @@ for u,v,h,t in [(-1.9,9.8,6.1,0),(3.1,12.7,6.4,4),(8.5,14.2,5.3,1),
                  (33.6,13.5,6.3,0),(39.2,12.2,6.6,3),(45.3,10.2,5.1,1),
                  (49.4,15.2,7.6,3),(53.7,10.1,5.5,0)]:
     place(-773.98+ec*u+es*v,-386.22-es*u+ec*v,h,t,3.8)
+# Keep the dormitory and the transverse axis visible from the No. 10 gate.
+for item in canopy:
+    if item[:2]==[-930.9,402.2] and check(lawn,-930.9,407.4):
+        item[1]=407.4
 # The West No. 2 courtyard photograph shows smaller trees among the blocks.
 for p in canopy:
     dx,dz=p[0]+810,p[1]-575

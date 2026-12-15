@@ -53,3 +53,9 @@ OSM 的 885、886、887 原记录均带“纳米医学技术实验楼”。校�
 | 白蓝楼东侧入口 | −951.78, 1.72, −228.18 | −964.40, 3.85, −231.29 | 47° |
 
 校方图仅用于目视核对。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 与 [Overture Maps](https://docs.overturemaps.org/attribution/)，地理数据库遵循 ODbL 1.0。补面含 [Qian Shi 等 2023](https://doi.org/10.5281/zenodo.8174931) 的 CC BY 4.0 数据。Contains modified Copernicus Sentinel data 2023–2026. 许可及限制见[资料说明](../DATA_SOURCES.md)。
+
+## 支路宽度和路面
+
+- [w1490039901](https://www.openstreetmap.org/way/1490039901) 同时标有住宅道路、机动车禁行、步行及自行车可通行。中线到材料实验室的轮廓最近约 3.13 米。这里采用 5 米宽的步行骑行铺装，保留原始标签和约 254 米的路线。树列继续沿该路排布。
+- [w604464169](https://www.openstreetmap.org/way/604464169) 在西南低厅和东北侧楼之间转弯，到 885、886 两处的中心线净距分别约 3.95、3.79 米。8.8 米的默认铺面在裁切前会嵌进墙内，现按 6 米的支路表现。上述两条路均不画机动车中心线。宽度是为适应底图而作的估计，未测量实际路宽。
+- [共用路面参数](../scripts/geo/streets.py)同时供场景生成、净距检查使用。[地面脚本](../scripts/prepare.py)另为门口和支路之间补画短步道，均为模型假设。

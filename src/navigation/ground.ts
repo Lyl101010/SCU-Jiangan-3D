@@ -14,6 +14,9 @@ import { mechanicsBarriers } from '../model/mechanics'
 import { energyBarriers, energyHeight } from '../model/energy'
 import { mailBarriers } from '../model/mail'
 import { westCourtBarriers } from '../model/westCourts'
+import { northHallBarriers } from '../model/northHalls'
+import { recreationBarriers } from '../model/recreation'
+import { eastSiteBarriers } from '../model/eastSites'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
@@ -94,6 +97,7 @@ export class Ground {
     }
     for(const b of data.buildings){
       if(b.id==='w604433537')continue // Keep the passage beneath the connecting gallery open.
+      if(b.id==='w599640332')continue // recessed wall and individual piers below
       if(b.id==='w599562724'){insert(b.plan,'sport');continue}
       if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
       // Only the two cantilever corners are above open water. Leave the
@@ -117,6 +121,9 @@ export class Ground {
     for(const shape of energyBarriers(data.buildings))insert(shape,'building')
     for(const shape of mailBarriers(data.buildings))insert(shape,'building')
     for(const shape of westCourtBarriers(data.buildings))insert(shape,'building')
+    for(const shape of northHallBarriers(data.buildings))insert(shape,'building')
+    for(const shape of recreationBarriers(data.buildings))insert(shape,'building')
+    for(const shape of eastSiteBarriers(data.buildings))insert(shape,'building')
     for(const shape of eastResidenceBarriers(data.buildings))insert(shape,'building')
     for(const shape of southLivingBarriers(data.buildings))insert(shape,'building')
     for(const shape of wenxiangBarriers(data.buildings))insert(shape,'building')

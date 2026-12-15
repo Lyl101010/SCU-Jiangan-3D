@@ -25,6 +25,10 @@ export interface Place {
 }
 type Info={body:string;label?:string;view?:string;walk?:Point;look?:Point;rank?:number}
 const facts:Record<string,Info>={
+  'e-nw-annex':{body:'校方位置图将纳米楼标在支路东北侧。公开地图的同名建筑在路对面，导览仅确认楼群，单栋用途和门位待核。',view:'nanoHalls',label:'纳米楼一带',rank:54},
+  w599562714:{body:'西区游泳池北面，工作室沿路展开。红色端墙和浅坡顶依据学院照片，门位与层数为估计。',view:'mediaStudio',rank:53},
+  w599640332:{body:'二号运动场西北角。蓝色分段屋檐下，沿着白色方柱可以走过一段有遮蔽的门廊。',view:'trackOffice',rank:55},
+  w923747041:{body:'东园餐厅东侧。两处深色山墙错开，庭院内有刻着中心名称的景石和金属格栅。景石位置与屋脊高度为估算。',label:'喜马拉雅研究中心',view:'himalaya',rank:63},
   w599652567:{body:'土木结构实验室在明远大道旁。长窗后是高大的结构实验厅，西侧附房按局部两层表现。门位为推断。',rank:62,view:'civil'},
   w337931367:{body:'从院内小路可以看到基础力学实验室的两排窗，正对面是土木结构实验室。',rank:48,view:'mechanics'},
   w599652561:{body:'车间内院东侧的长条楼，北端紧邻热工和钳工车间。楼名沿用公开地图，校图在此标为综合楼。',view:'innerWorkshop'},
@@ -52,7 +56,7 @@ const facts:Record<string,Info>={
   w1174250744:{body:'游泳馆位于江安体育馆东北，外立面有连续竖向格栅。轮廓依据公开场地范围与实景估算。',view:'swimming',walk:[467,-135],look:[481,-146],rank:69},
   w604434193:{body:'翰雅楼是艺术学院所在的楼群。沿临河通廊可以看到美术馆的高窗，向南绕到坡脚，还能走上种着草的屋顶。',view:'art',walk:[-567,185],look:[-541,179],rank:80},
   r12537516:{body:'建筑与环境学院所在的筑景楼。门前两段宽石阶通向钢棚下的入口，回廊环绕中庭。',view:'designEntry',walk:[-132.55,-133.95],look:[-116.62,-146.37],rank:80},
-  w681334496:{body:'水明楼内院的独立低楼，暂无可靠名称。鸟瞰可见弧形外墙，步行起点设在院外，方便继续漫游。地图编号为 w681334496。',view:'innerAnnex',rank:0},
+  w681334496:{body:'水明楼东院的弧形低翼，与主楼相连，未见独立楼名。鸟瞰可见弧形外墙，步行起点设在院外，方便继续漫游。地图编号为 w681334496。',view:'innerAnnex',rank:0},
   w604433537:{body:'文襄楼二区。灰砖外墙与浅色窗楣围出庭院，沿横廊可以穿到另一侧。',rank:75,view:'wenCourt'},
   w604433538:{body:'文襄楼一区。楼体由高低不同的两段组成，最高处按公开地图的七层记录建模。',rank:73,view:'wen'},
   w604433540:{body:'文襄楼群北侧的外国语学院。窗格、入口与院内支路依据校方图像推断。',rank:72,view:'wenEast'},
@@ -181,6 +185,9 @@ export function visit(p:Place,ratio:number):View{
   if(p.view&&views[p.view]){
     const v=views[p.view]
     if(ratio>=1.1)return v
+    if(p.view==='himalaya')return views.himalayaStone
+    if(p.view==='nanoHalls')return views.nanoDoor
+    if(p.view==='mediaStudio'||p.view==='trackOffice')return {...v,fov:67}
     if(p.view==='westEightGate')return views.westEightPortrait
     if(p.view==='westTenGate')return views.westTenPortrait
     if(p.id==='w681334496')return {...v,eye:[63.6,64.5,-81.43],fov:61}

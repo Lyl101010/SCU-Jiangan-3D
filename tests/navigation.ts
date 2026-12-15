@@ -9,6 +9,9 @@ import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
 import { batchId } from '../src/model/registry'
 import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } from '../src/model/westCourts'
+import { northHallBarriers } from '../src/model/northHalls'
+import { recreationBarriers } from '../src/model/recreation'
+import { eastSiteBarriers } from '../src/model/eastSites'
 import { eastResidenceBarriers } from '../src/model/eastResidences'
 import { southLivingBarriers } from '../src/model/southLiving'
 import { wenxiangBarriers } from '../src/model/wenxiang'
@@ -63,6 +66,32 @@ for(const p of portals){
   assert(Math.hypot(finish[0]-a[0]-r*dx,finish[1]-a[1]-r*dz)<.02,p.name+' obstructed gateway')
   sample(finish,true,p.name+' inside gate')
 }
+for(const alias of ['纳米医学技术实验楼','纳米楼','纳米医学实验楼'])
+  assert.equal(search(places,alias)[0]?.id,'e-nw-annex')
+assert.equal(search(places,'二号运动场办公楼','体育运动')[0]?.id,'w599640332')
+assert.equal(search(places,'喜马拉雅研究中心')[0]?.id,'w923747041')
+for(const [id,width,side] of [['w1490039901',5,true],['w604464169',6,false]] as const){
+  const street=data.ways.find(w=>w.id===id)!
+  assert.equal(street.width,width)
+  assert.equal(street.side,side)
+}
+const track=frame([-464.78,392.85],Math.atan2(9.83,27.45))
+const piers=[8.023,11.524,13.951,16.356,20.768,23.376,25.985,28.862]
+const pass=(p:Point,q:Point,name:string)=>{
+  const end=ground.move(p,q[0]-p[0],q[1]-p[1])
+  assert.ok(Math.hypot(end[0]-q[0],end[1]-q[1])<.02,name+' '+end)
+}
+for(const [j,x] of piers.entries()){
+  sample(track.q(x,-.27),false,'sports pier')
+  if(j>0){
+    const mid=(x+piers[j-1])/2
+    pass(track.q(mid,4.5),track.q(mid,-1.54),'sports porch bay')
+  }
+}
+pass(track.q(8.9,-1.54),track.q(29,-1.54),'sports gallery')
+pass(track.q(29,-1.54),track.q(8.9,-1.54),'sports gallery reverse')
+const courtApproach:Point[]=[[441.71,-515.35],[424.77,-501.72],[436.15,-487.58],[418.76,-473.59]]
+for(let j=1;j<courtApproach.length;j++)pass(courtApproach[j-1],courtApproach[j],'culture centre')
 const researchMain=places.find(p=>p.id==='e-nw-research')!
 assert.ok(researchMain.aliases.includes('网安学院')&&researchMain.aliases.includes('网络空间安全学院'))
 assert.ok(researchMain.rank>places.find(p=>p.id==='w914372357')!.rank)
@@ -185,6 +214,9 @@ for(const stairs of [true,false]){
 }
 for(const poly of mailBarriers(data.buildings))sample(poly[0][0],false,'mail entrance')
 for(const poly of westCourtBarriers(data.buildings))sample(poly[0][0],false,'west-courts entrance')
+for(const poly of northHallBarriers(data.buildings))sample(poly[0][0],false,'north-halls entrance')
+for(const poly of recreationBarriers(data.buildings))sample(poly[0][0],false,'recreation entrance')
+for(const poly of eastSiteBarriers(data.buildings))sample(poly[0][0],false,'east-sites entrance')
 for(const poly of eastResidenceBarriers(data.buildings))sample(poly[0][0],false,'east residence entrance')
 for(const poly of southLivingBarriers(data.buildings))sample(poly[0][0],false,'sunken terrace guard')
 for(const poly of wenxiangBarriers(data.buildings))sample(poly[0][0],false,'courtyard pillar')

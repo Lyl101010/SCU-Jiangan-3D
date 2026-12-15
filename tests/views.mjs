@@ -10,6 +10,7 @@ try{
     await page.waitForFunction(()=>{const m=window.__metrics();return !m.loading&&!m.drawing&&!m.fast&&m.frames>0},null,{timeout:60000})
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
     const perf=await page.evaluate(()=>window.__metrics())
+    if(!(perf.draws>0&&perf.triangles>0))throw Error('No completed geometry for '+name)
     await page.screenshot({path:'artifacts/'+series+'-'+name+'.png',timeout:45000})
     console.log(name,perf.draws,perf.triangles,perf.frames,'frames')
   }

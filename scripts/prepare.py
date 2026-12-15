@@ -8,6 +8,7 @@ import shapely as sh
 from shapely import affinity as af
 from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
+from geo.streets import surface_spec
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'public'/'data'
@@ -44,6 +45,9 @@ campus=geoms['w342761481']
 special={
     'w599652567':('lab',2,12.4),'w337931367':('lab',2,9.4),'w599652561':('lab',2,8.85),
     'w950228545':('shop',1,4.85),'w950230939':('shop',1,4.6),'w599652893':('shop',2,10.8),
+    'w599534382':('lab',1,9.0),'w599534383':('lab',1,6.3),
+    'w599537885':('lab',1,8.4),'w599537886':('lab',1,8.4),'w599537887':('lab',1,5.8),
+    'w599562714':('lab',2,12.5),'w599640332':('lab',2,9.8),'w923747041':('lab',2,9.8),
     'w599534386':('lab',5,21.5),
     'w337931363':('lab',2,12.0),'w337931369':('lab',2,12.0),
     'w337931371':('lab',2,12.5),'w914372357':('lab',3,14.0),
@@ -95,6 +99,10 @@ def building(i,g,t):
     if i in ('w599652567','w337931367'):evidence='校方资料与图示·估高'
     if i in ('w599652561','w950230939','w599652893'):evidence='图示推断·估高'
     if i=='w599534386':evidence='照片推断·估高'
+    if i in ('w599534382','w599534383','w599537885','w599537886','w599537887'):evidence='图示与楼影推断·估高'
+    if i=='e-nw-annex':evidence='楼群候选·轮廓与高度估算'
+    if i in ('w599562714','w599640332','w923747041'):evidence='照片与图示推断·估高'
+    if i=='w599640332':category='体育运动'
     if i=='e-nw-c':evidence='扩建候选·轮廓与高度估算'
     if 'designRidge' in t:evidence='方案屋脊·层数估算'
     if 'minFloors' in t:evidence=f"校方至少{t['minFloors']}层·估高"
@@ -164,6 +172,16 @@ if 'e-south-bridge' in geoms:emit('e-south-bridge','bridge',geoms['e-south-bridg
 def apron(x,z,c,s,lo,hi,back,front):
     return Polygon([(x+u*c+v*s,z-u*s+v*c) for u,v in [(lo,back),(hi,back),(hi,front),(lo,front)]])
 plazas=[
+        # Estimated forecourts, clipped to keep the original wall outlines.
+        apron(-464.78,392.85,.94145447,.33714016,-.6,30.1,-.025,6.32),
+        apron(-464.78,392.85,.94145447,.33714016,6.2,20.15,5.93,11.12),
+        strip([(-838.23,31.27),(-839.61,20.16)],4.25),
+        Polygon([(-965.45,-226.40),(-952.97,-223.33),(-950.58,-233.04),(-963.06,-236.11)]),
+        strip([[-847.17, -458.52], [-846.06, -451.01]],5),
+        strip([[-852.62, -510.38], [-861.33, -508.63]],3.2),
+        strip([[-1043.75, -147.52], [-1046.19, -138.36]],4.2),
+        strip([[-997.67, -138.07], [-999.57, -130.42]],4.2),
+        strip([[-1020.91, -144.87], [-1023.19, -135.67]],3.5),
         # Approximate entrances to three teaching labs, clipped against
         # the mapped building outlines and road edges below.
         apron(-486.58,-255.65,.79038912,.61260512,16.02,20.40,-.05,20.12),
@@ -218,11 +236,8 @@ road_decks=[geoms[i] for i in ids('bridge')+ids('dam')]
 drives=[];footways=[]
 for i in ids('road'):
     if i in bridge_ids or i=='e-south-bridge':continue
-    t=tags[i];role=t['highway']
-    side=role in ('footway','path','steps','pedestrian','cycleway')
-    width={'primary':13,'secondary':11,'tertiary':12.4,'unclassified':7,'service':5,
-           'footway':3.2,'pedestrian':5.2,'path':3,'living_street':6.4}.get(role,8.8)
-    if i in ('w484339152','w484339161','w484339153','w604437738','w604437739'):width=11
+    t=tags[i]
+    width,side=surface_spec(i,t)
     for g in parts(geoms[i],1):
         isbridge=t.get('bridge')=='yes'
         ways.append(dict(id=i,name=official.get(i,{}).get('name',''),path=list(map(xy,g.coords)),width=width,bridge=isbridge,side=side))
@@ -285,6 +300,16 @@ west_courts={
 }
 court_walks=unary_union([strip(coords,2.8) for coords in west_courts.values()])
 assert campus.covers(court_walks) and court_walks.disjoint(water) and court_walks.disjoint(shells)
+# Additional proposed garden paths connect the four low halls and the
+# centre's open-sided courtyard to the existing network.
+site_walks=unary_union([
+    strip([(-954.69,-228.90),(-954.84,-185.21)],3.4),
+    strip([(-1046.19,-138.36),(-1030.8,-136.5),(-1023.19,-135.67),
+           (-999.57,-130.42),(-983,-127.9),(-977,-126),(-965.96,-145.63)],3.2),
+    strip([(441.71,-515.35),(424.77,-501.72),(436.15,-487.58),(418.76,-473.59)],2.8)
+])
+assert campus.covers(site_walks) and site_walks.disjoint(water)
+court_walks=court_walks.union(site_walks.difference(shells))
 # Any open stream crossing receives a short deck, never the road texture alone.
 road_decks.append(unary_union(drives+footways).intersection(stream).buffer(.9))
 deck=unary_union(road_decks).difference(shells)
