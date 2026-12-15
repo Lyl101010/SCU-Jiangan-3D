@@ -296,7 +296,7 @@ vec3 libraryStone(vec3 rgb,vec3 p,vec3 normalWorld,vec3 wallColor,float wetness,
     // warm stone piers legible without lifting the dark mullions.
     float stone=smoothstep(.22,.52,wallColor.r);
     float reflection=.47+.53*abs(dot(normalWorld.xz,vec2(.719,-.695)));
-    rgb+=vec3(.092,.055,.042)*twilight*stone*reflection;
+    rgb+=vec3(.122,.085,.058)*twilight*stone*reflection;
   }
   if(q.y< -24.)return rgb;
   vec2 tex=vec2(q.x+.19*q.y,p.y+.32*q.y);

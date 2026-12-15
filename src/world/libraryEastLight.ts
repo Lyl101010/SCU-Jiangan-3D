@@ -49,11 +49,12 @@ vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
   vec3 day=.86*image+.19*min(rgb,vec3(.64))+
     vec3(.064,.067,.063)*(.33+.58*ceiling+desk*.42+.41*shade+.33*tube);
   day*=1.-.18*post-.12*louver;
-  vec3 ambient=mix(vec3(.009,.018,.033),vec3(.036,.069,.109)+image*.31,dusk);
+  vec3 ambient=mix(vec3(.009,.018,.033),vec3(.028,.042,.049)+image*vec3(.23,.17,.121),dusk);
   ambient*=.85+.34*state.g;
+  if(slit)ambient*=vec3(1.39,1.34,1.28);
   if(band>.5){
     day=mix(day,vec3(.051,.099,.139)+.29*image,.64);
-    ambient*=.65+.38*sky;
+    ambient=ambient*(.77+.22*sky)+vec3(.039,.037,.023)*dusk;
     return mix(day,ambient,clamp(night+.51*dusk,0.,1.))*edge;
   }
   // Between the projections the stone-framed windows remain in shade
@@ -61,12 +62,13 @@ vec3 eastWindows(vec3 rgb,vec3 p,vec3 ray,vec3 n,vec3 reflected,
   float on=slit?.02:inset?(p.y>19.66?.89:.018):1.;
   if(low&&p.y>18.91)on=.024;
   if(high&&p.y>27.18)on=.054;
-  if(high&&p.y<6.)on*=.46;
+  if(high)on*=p.y<6.?.53:1.18;
   float glow=(.28+.34*ceiling+.15*back+.21*floorLight+.32*desk+
      .93*tube*ceiling+.15*shade+.39*(1.-smoothstep(.18,.51,h)));
   glow*=(1.-.59*post-.23*louver)*(.69+.53*state.r);
   glow*=1.-.53*stripe-.21*frame;
-  vec3 lamp=mix(vec3(1.09,.571,.137),vec3(1.21,.815,.41),state.z);
+  vec3 lamp=mix(vec3(1.21,.51,.068),vec3(1.275,.731,.216),state.z);
+  if(inset)lamp*=vec3(.87,1.,1.46);
   vec3 evening=ambient+lamp*(glow*on);
   vec3 result=edge*mix(day,evening,clamp(night+.51*dusk,0.,1.));
   #ifdef READING_ROOM

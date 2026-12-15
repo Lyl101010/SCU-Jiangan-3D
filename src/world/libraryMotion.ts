@@ -22,7 +22,7 @@ vec3 entryStone(vec3 rgb,vec3 p,float twilight,float night){
     float a=floor((25.69-p.y)/.87);
     float b=libraryJoint((-q.y-19.33)/1.26+mod(a,2.)*.5,.035);
     float joints=max(seams,b)*(1.-smoothstep(72.,151.,distance(p,cameraPosition)));
-    rgb=(rgb+twilight*vec3(.081,.05,.037))*(1.-.42*joints);
+    rgb=(rgb+twilight*vec3(.109,.077,.053))*(1.-.42*joints);
   }
   if(courses.y>=0.)return mix(rgb,rgb*vec3(1.26,1.05,1.41)+vec3(.004,.0,.007),night);
   float layer=-courses.y;
