@@ -28,6 +28,9 @@ import { Streetlights } from './lights'
 import { research } from '../model/research'
 import { workshop } from '../model/workshops'
 import { artsCenter } from '../model/artsCenter'
+import { mechanics } from '../model/mechanics'
+import { energy } from '../model/energy'
+import { mailSite } from '../model/mail'
 import { eastResidence } from '../model/eastResidences'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
@@ -161,6 +164,9 @@ export class Scenery {
       'research':[59,research],
       'workshops':[57,workshop],
       'arts-center':[78,artsCenter],
+      'mechanics':[49,mechanics],
+      'energy':[58,energy],
+      'mail':[39,mailSite],
       'east-residences':[73,eastResidence],
       'south-living':[63,southLiving],wenxiang:[64,wenxiang],tennis:[62,serviceBlock],clinic:[64,serviceBlock],
       hanya:[109,hanya],colleges:[71,colleges],library:[56,library],wings:[53,teachingWing],

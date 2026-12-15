@@ -123,6 +123,8 @@ export function broadFace(b:Building,prefer?:number){
   return best
 }
 function palette(b:Building):[number,number,number,number] {
+  if(b.id==='e-west-services')return [7,10,0x597f9d,4.4]
+  if(b.id==='e-west-a'||b.id==='e-west-b')return [7,10,b.id==='e-west-a'?0x8b9ea9:0x959da1,4.4]
   switch(b.kind) {
     case 'east': return [4,13,0xaca99e,3.75]
     case 'dorm': return [3,14,0xbdaca1,3.65]

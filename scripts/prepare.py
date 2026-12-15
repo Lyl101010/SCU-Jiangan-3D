@@ -42,6 +42,9 @@ campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
 special={
+    'w599652567':('lab',2,12.4),'w337931367':('lab',2,9.4),'w599652561':('lab',2,8.85),
+    'w950228545':('shop',1,4.85),'w950230939':('shop',1,4.6),'w599652893':('shop',2,10.8),
+    'w599534386':('lab',5,21.5),
     'w337931363':('lab',2,12.0),'w337931369':('lab',2,12.0),
     'w337931371':('lab',2,12.5),'w914372357':('lab',3,14.0),
     'w599647565':('library',6,37.0),'w604436540':('qiming',6,26.0),
@@ -89,6 +92,10 @@ def building(i,g,t):
     if i in ('w923118807','w914373394'):evidence='校方层数·估高'
     if i=='w599647565':evidence='设计方层数·估高'
     if i.startswith('e-') or i=='w1174250744':evidence='轮廓与高度估算'
+    if i in ('w599652567','w337931367'):evidence='校方资料与图示·估高'
+    if i in ('w599652561','w950230939','w599652893'):evidence='图示推断·估高'
+    if i=='w599534386':evidence='照片推断·估高'
+    if i=='e-nw-c':evidence='扩建候选·轮廓与高度估算'
     if 'designRidge' in t:evidence='方案屋脊·层数估算'
     if 'minFloors' in t:evidence=f"校方至少{t['minFloors']}层·估高"
     aliases=list(dict.fromkeys(a for a in meta.get('aliases',[])+[raw_name,meta.get('group','')] if a and a!=name and a!='体院馆'))
@@ -157,6 +164,20 @@ if 'e-south-bridge' in geoms:emit('e-south-bridge','bridge',geoms['e-south-bridg
 def apron(x,z,c,s,lo,hi,back,front):
     return Polygon([(x+u*c+v*s,z-u*s+v*c) for u,v in [(lo,back),(hi,back),(hi,front),(lo,front)]])
 plazas=[
+        # Approximate entrances to three teaching labs, clipped against
+        # the mapped building outlines and road edges below.
+        apron(-486.58,-255.65,.79038912,.61260512,16.02,20.40,-.05,20.12),
+        apron(-502.05,-300.27,.80153430,.59794880,23.05,29.24,-.05,4.2),
+        apron(-281.93,-403.35,.60780856,-.79408360,25.16,32.82,-.05,5.1),
+        strip([(-267.0,-378.26),(-295.16,-378.68)],3.3),
+        # Mailroom and riverside lodge.
+        apron(-332.93,564.35,-.96673801,-.25576868,-15.55,15.72,-.05,9.92),
+        apron(-629.29,-256.67,.98244444,.18655542,-8.35,8.55,-.05,7.95),
+        strip([(-635.42,-251.43),(-641.32,-250.32),(-646.17,-244.74)],3.25),
+        # Energy institute, with a separate west landing on the candidate wing.
+        Polygon([(-772.98,-386.31),(-771.07,-376.60),(-743.60,-381.99),(-745.50,-391.71)]),
+        strip([(-759.92,-379.81),(-755.08,-355.14)],3.6),
+        Polygon([(-746.39,-443.12),(-752.23,-442.32),(-749.93,-425.48),(-744.09,-426.28)]),
         # Training centre and the offset shopfronts on the west pedestrian street.
         apron(-390.08,-310.49,.61131262,-.79138921,10.45,19.70,-.05,22.9),
         apron(-946.54,475.30,.97111544,.23861013,.2,50.38,-.05,9.15),

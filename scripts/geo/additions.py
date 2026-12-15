@@ -79,7 +79,7 @@ review = {
     '346c64d9': ('north-workshop', 2, ''),
     '3591c8bb': ('nw-a', 1, ''),
     'de4d839b': ('nw-b', 1, ''),
-    'f65a92ec': ('nw-c', 3, ''),
+    'f65a92ec': ('nw-c', 5, ''),
     'b49584d2': ('east-services', 2, '东园学生服务中心'),
     '25faa470': ('nw-research', 10, '多学科交叉研究创新大楼'),
     'eb78c545': ('engineering', 2, '卓越工程师教学训练中心'),
@@ -104,6 +104,8 @@ for f in ov['features']:
     label = {'name': name} if name else {}
     if key == 'nw-research':
         label.update(minFloors=10, roofEstimate=46.2)
+    if key == 'nw-c':
+        label.update(roofEstimate=21.0)
     if key == 'engineering':
         label.update(designRidge=15.0)
     kind = 'shop' if key in {'east-services', 'west-services', 'west-a', 'west-b'} else 'lab'

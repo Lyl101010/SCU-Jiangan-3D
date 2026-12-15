@@ -4,6 +4,9 @@ import { bridgeFrame,gateFrame } from '../src/model/axial'
 import { researchBarriers } from '../src/model/research'
 import { workshopBarriers } from '../src/model/workshops'
 import { artsCenterBarriers } from '../src/model/artsCenter'
+import { mechanicsBarriers } from '../src/model/mechanics'
+import { energyBarriers } from '../src/model/energy'
+import { mailBarriers } from '../src/model/mail'
 import { eastResidenceBarriers } from '../src/model/eastResidences'
 import { southLivingBarriers } from '../src/model/southLiving'
 import { wenxiangBarriers } from '../src/model/wenxiang'
@@ -144,6 +147,26 @@ for(const u of [-12,0,11])for(const v of [-5,0,5]){
 for(const poly of researchBarriers(data.buildings))sample(poly[0][0],false,'research entrance')
 for(const poly of workshopBarriers(data.buildings))sample(poly[0][0],false,'workshops entrance')
 for(const poly of artsCenterBarriers(data.buildings))sample(poly[0][0],false,'arts-center entrance')
+for(const poly of mechanicsBarriers(data.buildings))sample(poly[0][0],false,'mechanics entrance')
+for(const poly of energyBarriers(data.buildings))sample(poly[0][0],false,'energy entrance')
+// Both ways up to the institute must reach the same unbroken landing.
+const institute=frame([-773.98,-386.22],Math.atan2(11.29,57.53))
+for(const stairs of [true,false]){
+  const at=(k:number)=>stairs?institute.q(12.56,6.4-k*.05):institute.q(25.2-k*.10,1.12)
+  let pos=at(0)
+  let height=ground.at(...pos)!
+  for(let i=1;i<=100;i++){
+    const goal=at(i)
+    pos=ground.move(pos,goal[0]-pos[0],goal[1]-pos[1],height)
+    assert.ok(Math.hypot(pos[0]-goal[0],pos[1]-goal[1])<.002,'energy institute entry '+i)
+    const next=ground.at(...pos,height)
+    assert.ok(next!==null&&Math.abs(next-height)<(stairs?.19:.06),'step or ramp at '+i+' in '+pos)
+    height=next
+    sample(pos,true,'energy institute')
+  }
+  sample(pos,true,'energy platform',.67)
+}
+for(const poly of mailBarriers(data.buildings))sample(poly[0][0],false,'mail entrance')
 for(const poly of eastResidenceBarriers(data.buildings))sample(poly[0][0],false,'east residence entrance')
 for(const poly of southLivingBarriers(data.buildings))sample(poly[0][0],false,'sunken terrace guard')
 for(const poly of wenxiangBarriers(data.buildings))sample(poly[0][0],false,'courtyard pillar')

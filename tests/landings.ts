@@ -34,6 +34,9 @@ import {plantBase,crownScale} from '../src/world/planting'
 import { research } from '../src/model/research'
 import { workshop } from '../src/model/workshops'
 import { artsCenter } from '../src/model/artsCenter'
+import { mechanics } from '../src/model/mechanics'
+import { energy } from '../src/model/energy'
+import { mailSite } from '../src/model/mail'
 import {eastResidence} from '../src/model/eastResidences'
 import {southLiving} from '../src/model/southLiving'
 import {wenxiang} from '../src/model/wenxiang'
@@ -159,6 +162,9 @@ function visibility(rows:Landing[]){
     'research':research,
     'workshops':workshop,
     'arts-center':artsCenter,
+    'mechanics':mechanics,
+    'energy':energy,
+    'mail':mailSite,
     'east-residences':eastResidence,wenxiang,'south-living':southLiving,scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}
   for(const b of data.buildings){
     const kind=family(b)

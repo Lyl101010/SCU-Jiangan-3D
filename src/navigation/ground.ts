@@ -10,6 +10,9 @@ import { shoreHeight, shoreBarriers } from '../model/shore'
 import { researchBarriers, researchHeight } from '../model/research'
 import { workshopBarriers } from '../model/workshops'
 import { artsCenterBarriers } from '../model/artsCenter'
+import { mechanicsBarriers } from '../model/mechanics'
+import { energyBarriers, energyHeight } from '../model/energy'
+import { mailBarriers } from '../model/mail'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
@@ -49,7 +52,7 @@ function touches([x,z]:Point,shape:Polygon,padding=radius){
   return false
 }
 function level(x:number,z:number) {
-  let y=Math.max(researchHeight(x,z),wenxiangHeight(x,z),librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0,shoreHeight(x,z)??0)
+  let y=Math.max(energyHeight(x,z),researchHeight(x,z),wenxiangHeight(x,z),librarySteps(x,z),hill(x,z),hanyaHeight(x,z)??0,shoreHeight(x,z)??0)
   const onStairs=(basis:ReturnType<typeof frame>,a:number,b:number,inside:number,outside:number,run:number,rise:number)=>{
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
@@ -109,6 +112,9 @@ export class Ground {
     for(const shape of researchBarriers(data.buildings))insert(shape,'building')
     for(const shape of workshopBarriers(data.buildings))insert(shape,'building')
     for(const shape of artsCenterBarriers(data.buildings))insert(shape,'building')
+    for(const shape of mechanicsBarriers(data.buildings))insert(shape,'building')
+    for(const shape of energyBarriers(data.buildings))insert(shape,'building')
+    for(const shape of mailBarriers(data.buildings))insert(shape,'building')
     for(const shape of eastResidenceBarriers(data.buildings))insert(shape,'building')
     for(const shape of southLivingBarriers(data.buildings))insert(shape,'building')
     for(const shape of wenxiangBarriers(data.buildings))insert(shape,'building')

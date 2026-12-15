@@ -7,8 +7,8 @@
 | 范围 | 记录 | 解释 |
 |---|---:|---|
 | 建筑面 | 144 | 同一楼群可含多个面。同一面也可能包含连体建筑。 |
-| 专项模型 | 61 | 单体或成组编写，结合实景、平面和局部估计。 |
-| 通用模型 | 83 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
+| 专项模型 | 69 | 单体或成组编写，结合实景、平面和局部估计。 |
+| 通用模型 | 75 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
 | 名称交叉核对 | 77 | 可用资料能对应名称，不能据此断言高度已实测。 |
 | 仅核至楼群 | 22 | 分栋对应关系仍有不确定性。 |
 | 位置或名称推断 | 21 | 查阅补绘与命名依据。 |
@@ -153,6 +153,29 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [e-art-center](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-art-center) | 多学科交叉融合平台及艺术教育中心 | 推断 | 593, -251 | 补绘 S2+SCU | 14 / 56 | 卫星估高·层数估算 | [专项](src/model/artsCenter.ts) | 轮廓、楼体边缘、主体层数和入口 |
 
+### [土木与基础力学](docs/MECHANICS.md) · 3 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [w337931367](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w337931367) | 基础力学实验室 | 交叉核对 M | -487, -324 | OSM | 2 / 9.4 | 校方资料与图示·估高 | [专项](src/model/mechanics.ts) | 实验厅、附房层高和图示门位 |
+| [w599652561](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652561) | 工程基础实验中心 | 推断 | -258, -385 | OSM | 2 / 8.85 | 图示推断·估高 | [专项](src/model/mechanics.ts) | 实验厅、附房层高和图示门位 |
+| [w599652567](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652567) | 土木结构实验室 | 交叉核对 M·G | -468, -286 | OSM | 2 / 12.4 | 校方资料与图示·估高 | [专项](src/model/mechanics.ts) | 实验厅、附房层高和图示门位 |
+
+### [驿站、收发室与迎宾楼](docs/MAIL.md) · 3 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [w599652893](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652893) | 迎宾楼 | 推断 G | -631, -265 | OSM | 2 / 10.8 | 图示推断·估高 | [专项](src/model/mail.ts) | 窗格、屋面和入口朝向 |
+| [w950228545](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w950228545) | 菜鸟驿站 | 推断 | -381, 578 | OSM | 1 / 4.85 | 公开层数·估高 | [专项](src/model/mail.ts) | 窗格、屋面和入口朝向 |
+| [w950230939](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w950230939) | 收发室 | 推断 | -333, 566 | OSM | 1 / 4.6 | 图示推断·估高 | [专项](src/model/mail.ts) | 窗格、屋面和入口朝向 |
+
+### [新能源院与北侧候选楼](docs/ENERGY.md) · 2 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [w599534386](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534386) | 新能源与低碳技术研究院 | 交叉核对 M·O·G | -747, -402 | OSM | 5 / 21.5 | 照片推断·估高 | [专项](src/model/energy.ts) | 扩建楼对应关系和门前细部 |
+| [e-nw-c](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-c) | 未命名建筑 | 未命名 | -733, -435 | 补绘 Overture+S2+SCU | 5 / 21 | 扩建候选·轮廓与高度估算 | [专项](src/model/energy.ts) | 用途与名称、轮廓、扩建楼对应关系和门前细部 |
+
 ### [多学科交叉研究创新大楼](docs/RESEARCH.md) · 2 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
@@ -213,7 +236,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599562724](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562724) | 瑞升网球训练中心 | 交叉核对 G | -708, 35 | OSM | 1 / 16.5 | 照片推断·估高 | [专项](src/model/services.ts) | 顶棚高度与出入口 |
 
-### [普通建筑](docs/CAMPUS_MAP.md) · 83 个面
+### [普通建筑](docs/CAMPUS_MAP.md) · 75 个面
 
 #### 生活服务
 
@@ -258,8 +281,6 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599628790](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628790) | 西园3舍 | 交叉核对 M·EN·O·G | -715, 649 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599628792](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628792) | 西园1舍 | 交叉核对 M·EN·O·G | -898, 658 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599628793](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628793) | 西园1舍 | 交叉核对 M·EN·O·G | -881, 690 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w950228545](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w950228545) | 菜鸟驿站 | 推断 | -381, 578 | OSM | 1 / 4.85 | 公开层数·估高 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w950230939](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w950230939) | 收发室 | 推断 | -333, 566 | OSM | 2 / 8.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |
 | [e-west-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-a) | 未命名建筑 | 未命名 | -1058, 429 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-west-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-b) | 未命名建筑 | 未命名 | -1036, 426 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
@@ -270,12 +291,10 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
 | [w1054316582](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w1054316582) | 网安靶场 | 推断 | -965, -405 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w337931367](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w337931367) | 基础力学实验室 | 交叉核对 M | -487, -324 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599534382](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534382) | 未命名建筑 | 未命名 | -850, -474 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599534383](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534383) | 未命名建筑 | 未命名 | -844, -511 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599534384](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534384) | 未命名建筑 | 未命名 | -761, -498 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599534385](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534385) | 实验动物中心 | 交叉核对 G | -778, -449 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599534386](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534386) | 新能源与低碳技术研究院 | 交叉核对 M·O·G | -747, -402 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599534387](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534387) | 未命名建筑 | 未命名 | -745, -463 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599535946](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599535946) | 未命名建筑 | 未命名 | -621, -419 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599535947](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599535947) | 材料实验室 | 推断 | -611, -377 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
@@ -290,12 +309,9 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599537887](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537887) | 纳米医学技术实验楼 | 仅楼群 G | -1017, -163 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599562714](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562714) | 艺术与媒介分中心 | 推断 G | -835, 10 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599640332](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599640332) | 体育学院管理用房 | 仅楼群 M·G | -459, 371 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599652561](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652561) | 工程基础实验中心 | 推断 | -258, -385 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w599652563](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652563) | 未命名建筑 | 未命名 | -315, -522 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599652564](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652564) | 未命名建筑 | 未命名 | -317, -499 | OSM | 4 / 16.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w599652565](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652565) | 水利水电学院实验办公基地 | 推断 | -273, -476 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599652567](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652567) | 土木结构实验室 | 交叉核对 M·G | -468, -286 | OSM | 5 / 20.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599652893](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652893) | 迎宾楼 | 推断 G | -631, -265 | OSM | 2 / 8.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [w681334496](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w681334496) | 未命名建筑 | 未命名 | 95, -105 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、入口、立面、屋顶及高度 |
 | [w923747041](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923747041) | 喜马拉雅文化及宗教研究中心 | 交叉核对 M·G | 405, -472 | OSM | 5 / 20.85 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
 | [e-east-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-annex) | 未命名建筑 | 未命名 | 377, 254 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
@@ -303,7 +319,6 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [e-nw-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-a) | 未命名建筑 | 未命名 | -911, -486 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-nw-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-annex) | 未命名建筑 | 未命名 | -997, -239 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-nw-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-b) | 未命名建筑 | 未命名 | -906, -465 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-nw-c](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-c) | 未命名建筑 | 未命名 | -733, -435 | 补绘 Overture+S2+SCU | 3 / 12.85 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-nw-hall](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-hall) | 未命名建筑 | 未命名 | -1117, -243 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 
 #### 行政办公

@@ -1,6 +1,17 @@
 import type { Vec } from './types'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
+  civilLabs:{eye:[-436,54,-226],aim:[-478,5,-306],fov:43},
+  civil:{eye:[-461.56,1.71,-255.56],aim:[-472.19,4.91,-266.80],fov:59},
+  mechanics:{eye:[-476.11,1.69,-305.9],aim:[-481.08,3.77,-315.91],fov:58},
+  innerWorkshop:{eye:[-280.71,1.71,-378.73],aim:[-264.31,3.83,-380.33],fov:52},
+  parcels:{eye:[-404.89,28,541.17],aim:[-381.16,2.3,577.99],fov:50},
+  mail:{eye:[-336.33,15,539.39],aim:[-332.93,1.8,564.35],fov:49},
+  lodge:{eye:[-644.74,17,-241.52],aim:[-630.46,3.75,-263.42],fov:48},
+  energy:{eye:[-779.56,2.05,-362.71],aim:[-762.2,11,-388.53],fov:56},
+  energyDoor:{eye:[-757.42,1.72,-367.05],aim:[-761.66,4.12,-388.64],fov:29},
+  energyCourt:{eye:[-759,2,-443],aim:[-745,9.8,-433],fov:69},
+  energyAerial:{eye:[-674,93,-364],aim:[-748,8,-430],fov:53},
   artsCampus:{eye:[573.92,84,-367.4],aim:[587.79,24,-247.63],fov:51},
   artsFront:{eye:[558.31,3.25,-286.76],aim:[566.73,5.9,-275.58],fov:58},
   artsDoor:{eye:[559.51,1.71,-285.16],aim:[566.73,5.43,-275.58],fov:61},
