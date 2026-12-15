@@ -383,15 +383,19 @@ terracotta=court.intersection(apron).difference(shells.buffer(.03,quad_segs=1))
 assert terracotta.disjoint(path.union(asphalt).union(water)) and 765<terracotta.area<935
 emit('east-lab-court','plaza',terracotta)
 emit('curb','curb',paved.difference(terracotta.buffer(.022,quad_segs=1)))
-emit('drive','road',asphalt)
-# w484339154 is a walkable line on Knowledge Square, not a light stripe
-# across the actual stone pattern. Keep the full way in the navigation data.
 # Partition at the material boundary, so the old narrow walkway never
 # competes at almost the same depth with the new grey brick fields.
-for n,region in entry_stones.items():
-    entry=region.intersection(path)
-    assert 80<entry.area<210 and entry.disjoint(asphalt.buffer(-.01))
+entries={n:sh.set_precision(region.intersection(path),.01) for n,region in entry_stones.items()}
+# Node the road too. Rounding only the ends of the new tiled edge put a
+# sliver of the approach about 2 mm onto the old, uninterrupted road edge.
+drive_surface=sh.set_precision(asphalt,.01).difference(entries[8])
+assert drive_surface.boundary.intersection(entries[8].boundary).length>6.9
+emit('drive','road',drive_surface)
+for n,entry in entries.items():
+    assert 80<entry.area<210 and entry.intersection(drive_surface).area<1e-6
     emit('west-entry-'+str(n),'path',entry)
+# w484339154 is a walkable line on Knowledge Square, not a light stripe
+# across the actual stone pattern. Keep the full way in the navigation data.
 emit('path','path',path.difference(entry_footprints).difference(bridgeRect(15.3,85,-6.2,-1.4)))
 # From the school's oblique 35705 photo, the narrow zigzags run nearly
 # parallel to the bridge. Trace in the deck frame, then clip before display.
