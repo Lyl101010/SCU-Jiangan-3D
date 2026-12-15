@@ -160,3 +160,8 @@
 - 楼角沿用 [OSM 604461376](https://www.openstreetmap.org/way/604461376)，路轴沿用 [OSM 604463300](https://www.openstreetmap.org/way/604463300)。门前铺地的材质分界、地下设施、窗帘和灯具没有实测。
 
 - 明远楼门前石板的[间距与圆盖位置推算](docs/MINGYUAN.md)使用同一全景，未引入新底图。程序树纹理、窗帘、灯具、夜景、门前铺面起止边界与接缝是视觉近似。保留原道路和斑马线，移除与前场冲突的程序生成物。
+
+### 易明楼楼层与横带
+
+- [校史中的江安综合楼](https://www.scu.edu.cn/info/1892/35112.htm) · [校内办公目录](https://www.scu.edu.cn/info/1852/33293.htm) · [B 座 308](https://www.scu.edu.cn/info/1202/2858.htm) · [综合楼 C-407](https://www.scu.edu.cn/info/1182/2128.htm)。只使用建筑名称、座号、楼层线索，未保存个人信息。
+- [横带复查](docs/COLLEGES.md)沿用明远楼全景，按 [OSM 604461377](https://www.openstreetmap.org/way/604461377) 边线和已有相机估计间距。五层完整立面与底部矮带按外观推断，不能确认整组建筑的房间或实际标高。
