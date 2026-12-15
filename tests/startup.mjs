@@ -57,7 +57,7 @@ try{
       if(m?.frames){
         if(m.frames!==marks.frames.at(-1)?.n){
           marks.frames.push({n:m.frames,at:now,fast:m.fast,scale:m.scale,width:m.width,height:m.height,
-            calls:m.draws,triangles:m.triangles,heap:performance.memory?.usedJSHeapSize})
+            calls:m.draws,triangles:m.triangles,skyline:m.skyline,heap:performance.memory?.usedJSHeapSize})
         }
         if(!marks.firstDone){
           if(!fence){
@@ -123,5 +123,5 @@ try{
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({tag,mode,trial,quality,extra,url:entry,
     browser:browser.version(),viewport,...info},null,2))
   console.log(tag,'submitted',info.submitted,'ready',info.ready,'fence',info.firstDone,'loader gone',info.hidden,
-    'full',info.settled,'first input',info.early,'first frame',info.frames[0].calls,info.frames[0].triangles)
+    'full',info.settled,'first input',info.early,'first frame',info.frames[0].calls,info.frames[0].triangles,'skyline',info.frames[0].skyline)
 }finally{await browser.close()}

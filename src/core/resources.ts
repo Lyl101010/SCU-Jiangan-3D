@@ -9,8 +9,8 @@ export function resource(path:string){
   return url.href
 }
 
-async function fetchData<T>(file:string,signal?:AbortSignal):Promise<T>{
-  const r=await fetch(resource('data/'+file),{signal})
+async function fetchData<T>(file:string,signal?:AbortSignal,priority:RequestPriority='auto'):Promise<T>{
+  const r=await fetch(resource('data/'+file),{signal,priority})
   if(!r.ok)throw new Error(file+' 加载失败 ('+r.status+')')
   return r.json()
 }
@@ -28,8 +28,10 @@ export function warmBase(){
     link.href=resource('data/'+image)
     document.head.append(link)
   }
-  for(const file of ['earth.json','cells.json','canopy.json']){
-    const pending=fetchData(file)
+  // A soft horizon is visible in the opening views. Fetch its optional
+  // building data behind the main scene assets. Never wait for it at start.
+  for(const file of ['earth.json','cells.json','canopy.json','context.json']){
+    const pending=fetchData(file,undefined,file==='context.json'?'low':'auto')
     startup.set(file,pending)
     // The loader handles this rejection once the scene code arrives.
     void pending.catch(()=>{})

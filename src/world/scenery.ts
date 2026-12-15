@@ -136,6 +136,7 @@ export class Scenery {
   private presentedSeason:Season|null=null
   private lastDraws=0
   private lastTriangles=0
+  private lastSkyline=0
   constructor(readonly canvas:HTMLCanvasElement, readonly data:Campus) {
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
     const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
@@ -151,8 +152,6 @@ export class Scenery {
     const [earth,ground,canopy,plants,cells,crowns]=await Promise.all([
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
-    const surroundings=loadData<Adjacent>('context.json')
-    void surroundings.catch(()=>{}) // handled after the foreground is ready
     const quayside=quayLamps(this.data)
     const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),quayside)
     this.motion=new Motion(m,this.env.sun.value)
@@ -282,7 +281,7 @@ export class Scenery {
     this.setQuality(this.quality)
     this.setWeather(this.weather)
     // Context is independent of the foreground and never blocks first paint.
-    void surroundings.then(json=>{
+    void loadData<Adjacent>('context.json').then(json=>{
       const skyline=this.software?new Skyline():undefined
       const neighbors=neighborhood(json,m,skyline)
       if(skyline){stage.add(skyline.mesh);this.skyline=skyline}
@@ -585,6 +584,7 @@ export class Scenery {
     this.presentedFast=this.fast
     this.presentedSeason=this.season
     this.presentedWeather=this.weather
+    this.lastSkyline=this.skyline?.mesh.visible?this.skyline.mesh.geometry.drawRange.count/3:0
     this.lastDraws=this.renderer.info.render.calls
     this.lastTriangles=this.renderer.info.render.triangles
     this.dirty=false
@@ -597,7 +597,7 @@ export class Scenery {
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
       furniture:this.furniture.count,nearTrees:this.grove.count,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
-      fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
+      skyline:this.lastSkyline,fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.
       drawing:this.dirty||!!this.idleFence||!!this.startup||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
