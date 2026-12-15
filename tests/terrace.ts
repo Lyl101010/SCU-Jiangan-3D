@@ -7,6 +7,7 @@ import {Batch,release} from '../src/model/batch'
 import {benches,front,hedge,inStair,last,left,libraryStair,right,stairs,terraceFrame} from '../src/model/libraryTerrace'
 import {views} from '../src/core/views'
 import {sideFlights,centreFlight,upperSection as upper,shoulder,libraryUpper,tallPalm} from '../src/model/libraryUpper'
+import {shoulderBeds} from '../src/model/terraceBeds'
 import {vergeRoot,vergeSprays} from '../src/model/terraceTree'
 import {shoreHeight} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
@@ -80,6 +81,13 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
     for(const step of stairs.slice(0,5))assert.equal(ground.at(...q(u,step.v+.15)),null)
   assert.ok(Math.abs(shoreHeight(tallPalm[0],tallPalm[2])!-tallPalm[1])<.001)
   assert.equal(ground.at(tallPalm[0],tallPalm[2]),null,'palm stem')
+  const planted=shoulderBeds(shoreHeight)
+  assert.ok(planted.length>350)
+  for(const [x,y,z,h] of planted){
+    const [u]=terraceFrame.local([x,z])
+    assert.ok(Math.abs(u-upper.mid)>upper.pathWidth/2+.8*h)
+    assert.ok(h>0&&Math.abs(shoreHeight(x,z)!-y)<.0001)
+  }
   const {start,wall,mid,slope,landing,lawn,toe,west,east,second,grassEnd}=upper
   for(const detail of [false,true]){
     const m=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
@@ -130,7 +138,8 @@ export function checkTerrace(data:Campus,ground:Ground,soil:T.Mesh){
   assert.equal(ground.at(...q(mid,wall)),null,'retaining wall')
   assert.equal(ground.at(...q(east,slope)),null,'side edge')
   for(const k of ['libraryStepBank','libraryStepView','libraryStepUp','libraryHalfway',
-    'libraryRetaining','libraryLookout','libraryRearSlope','libraryDeck','libraryShore','libraryBankRear']){
+    'libraryRetaining','libraryLookout','libraryRearSlope','libraryDeck','libraryShore','libraryBankRear',
+    'libraryGrove','libraryNeedles','libraryWalkTrees','libraryBank']){
     const [x,y,z]=views[k].eye,foot=ground.at(x,z)
     assert.ok(foot!==null&&Math.abs(y-foot-1.64)<.003,'camera landing '+k)
   }

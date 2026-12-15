@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {shoreSlopes} from '../model/shore'
+import {shoulderBeds} from '../model/terraceBeds'
+import {shoreHeight,shoreSlopes} from '../model/shore'
 import type {BankStrip} from '../model/bankSurface'
 import {vergeSprays} from '../model/terraceTree'
 import {bankPlants} from '../model/bankPlants'
@@ -108,7 +109,7 @@ function patch(strip:BankStrip,material:T.ShaderMaterial){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   const spots=bankPlants(strip)
-  if(strip.profile.seed===1)spots.push(...vergeSprays)
+  if(strip.profile.seed===1)spots.push(...vergeSprays,...shoulderBeds(shoreHeight))
   const n=g.instanceCount=spots.length
   const sizes=new Float32Array(4*n),axes=new Float32Array(3*n),color=new Float32Array(3*n)
   const box=new T.Box3(),p=new T.Vector3()

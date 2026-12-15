@@ -150,12 +150,12 @@ export const views:Record<string,View>={
   gateDusk:{eye:[543.73,1.49,-332.67],aim:[520.93,9.84,-315.45],fov:49.7},
   bridgeLights:{eye:[-137.6,33,240.09],aim:[-206.2,.9,205.47],fov:36},
   studyLights:{eye:[-70.3,2.03,172.12],aim:[-140.9,25.93,74.63],fov:46.8},
-  // 37484, then two lower oblique inspections of the same glass.
+  // 40394 across Mingyuan Lake, followed by the two groves and terraces.
   libraryNorth:{eye:[-482.825,1.88,-98.407],aim:[-177.779,1.176,37.617],fov:11.03634},
-  libraryGrove:{eye:[-209.275,2.138,12.293],aim:[-161.017,11.65,32.863],fov:63},
+  libraryGrove:{eye:[-209.275,1.929,12.293],aim:[-161.017,11.65,32.863],fov:63},
   libraryWalkTrees:{eye:[-170.45,1.715,2.329],aim:[-200.585,7.8,5.743],fov:72},
   libraryBank:{eye:[-221.997,2.061,45.663],aim:[-197.032,6.1,14.311],fov:63},
-  libraryNeedles:{eye:[-203.335,2.449,12.323],aim:[-190.192,18.6,11.761],fov:67},
+  libraryNeedles:{eye:[-203.335,3.31,12.323],aim:[-190.192,18.6,11.761],fov:67},
   libraryStepBank:{eye:[-208.326,.643,3.031],aim:[-213.244,1.01,9.051],fov:62},
   libraryStepUp:{eye:[-213.271,.643,8.131],aim:[-180.602,9.2,36.775],fov:58},
   libraryStepView:{eye:[-216.501,1.689,15.537],aim:[-211.627,-.54,5.846],fov:65},

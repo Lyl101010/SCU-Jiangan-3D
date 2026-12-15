@@ -1,4 +1,5 @@
 import {seeded} from '../core/geometry'
+import {shoulder} from './libraryUpper'
 import {inStair} from './libraryTerrace'
 import type {BankPlant} from './bankPlants'
 import type {BankStrip} from './bankSurface'
@@ -44,4 +45,23 @@ export function terraceBeds({profile,sections}:BankStrip,plants:BankPlant[]){
       if(!inStair(x,z,.13+h*.55))plants.push([x,y,z,h,rand()*Math.PI,0,0,cell,hue,kind])
     }
   }
+}
+
+/** Lower ornamental drifts soften the return to the grass. The exact
+ * triangle heights include the original shoulder wherever it comes up
+ * through the outside corners of the added ground. */
+export function shoulderBeds(height:(x:number,z:number)=>number|undefined){
+  const spots:BankPlant[]=[]
+  const rand=seeded(51668)
+  for(const side of [-1,1])for(let i=0;i<292;i++){
+    const t=rand(),s=rand(),[x,,z]=shoulder(side,t,s)
+    const y=height(x,z)
+    if(y===undefined)continue
+    const mass=Math.cos(12*t+2*s+side)+.67*Math.sin(18*s+t)+.64*Math.cos(18*t-7*s)
+    const shrub=(s>.446&&t<.32||s>.61&&mass>.61)&&t<.84
+    const h=shrub?.32+.12*mass+.38*rand():.105+.264*rand()
+    if(s*4.1<h*.82+.125||s>.852&&shrub||t>.93)continue
+    spots.push([x,y,z,h,rand()*Math.PI,0,0,shrub?Math.floor(rand()*3):6,rand(),shrub?1:0])
+  }
+  return spots
 }
