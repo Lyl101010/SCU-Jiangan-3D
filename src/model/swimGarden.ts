@@ -38,7 +38,7 @@ export function swimGarden(m:Model,detail:boolean) {
   for(const [a,b,c,d] of swimBeds){
     const x=(a+b)/2,v=(c+d)/2,w=b-a,l=d-c
     m.box(p(x,.143,v),[w,.16,l],0xbcbeb5,swimYaw,'stone')
-    m.box(p(x,.226,v),[w-.184,.033,l-.184],0x828742,swimYaw,'grass')
+    m.box(p(x,.226,v),[w-.184,.033,l-.184],0x828742,swimYaw,'foliage')
     if(detail){
       for(let i=0;i<Math.floor(w);i++){
         const u=a+(b-a)*(i+.5)/Math.floor(w)
@@ -48,7 +48,7 @@ export function swimGarden(m:Model,detail:boolean) {
   }
   for(const [i,[a,b,c,d]] of hedges.entries()){
     const h=hedgeHeight(i)-.23
-    m.box(p((a+b)/2,.23+h*.5,(c+d)/2),[b-a,h,d-c],hedgeTint(i),swimYaw,'grass')
+    m.box(p((a+b)/2,.23+h*.5,(c+d)/2),[b-a,h,d-c],hedgeTint(i),swimYaw,'foliage')
   }
   for(const {x,v,r,h,base,tint,tree} of swimCrowns){
     if(tree){
@@ -67,7 +67,7 @@ export function swimGarden(m:Model,detail:boolean) {
       })
       if(previous.length)for(let j=0;j<count;j++){
         const k=(j+1)%count
-        m.quad(previous[j],ring[j],ring[k],previous[k],tint,'grass')
+        m.quad(previous[j],ring[j],ring[k],previous[k],tint,'foliage')
       }
       previous=ring
     }

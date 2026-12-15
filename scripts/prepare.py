@@ -466,7 +466,11 @@ for g in parts(sh.set_precision(squares,.01)):
     if g.area<=.15:continue
     if g.intersects(office_front):
         pads.append(g)
+    elif g.covers(Point(468.89,-150.64)):
+        assert swim_plaza.buffer(.03).covers(g)
+        areas.append(dict(id='swim-apron',layer='plaza',plan=plan(g)))
     else:areas.append(dict(id='square',layer='plaza',plan=plan(g)))
+assert sum(a['id']=='swim-apron' for a in areas)==1
 assert len(pads)==3
 stone_front=sh.union_all(pads).difference(stone_drive).difference(bitumen)
 assert stone_front.geom_type=='Polygon' and 780<stone_front.area<921

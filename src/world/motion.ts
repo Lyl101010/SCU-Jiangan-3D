@@ -1,7 +1,7 @@
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
-import { poolFrame,poolGlazing,poolMaterials } from './swimLight'
+import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { libraryGlazing,libraryBays } from './libraryLight'
@@ -175,7 +175,7 @@ export class Motion {
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
-      const knowledge=local==='knowledge-entry'
+      const knowledge=local==='knowledge-entry'||local==='swim-entry'
       const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
       const reading=local==='reading-room'
       const tower=local==='office-glass'
@@ -188,6 +188,8 @@ export class Motion {
       `+(pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryBays):''
       const shader=local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='swim-entry'?poolFrame+poolApron+fragment.replace('// LANDMARK_SPILL',
+        'rgb=poolGround(rgb,surfacePos,night);'):
         local==='pool'||local==='pool-bed'?poolFrame+poolMaterials+fragment.replace('// LANDMARK_SPILL',
         'rgb=poolFinish(rgb,surfacePos,tint,night,clouds,twilight,'+(local==='pool-bed'?'1.':'0.')+');'):
         local==='yiming'?'uniform vec3 sunDirection;\n'+yimingLight+fragment.replace('// LANDMARK_SPILL',
@@ -197,7 +199,7 @@ export class Motion {
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
-      const entry=(name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=(name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry)entry.updateMatrix()
       item=new T.ShaderMaterial({
         defines:tiles?{DECK_TILES:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:pool?{POOL_GLASS:1}:entry?{ENTRY_PAVING:1,...(knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},

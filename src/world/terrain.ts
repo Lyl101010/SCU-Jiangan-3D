@@ -43,6 +43,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       square.face(a.plan,.056,0xffffff)
       continue
     }
+    if(a.id==='swim-apron'){
+      const slabs=new Triangles()
+      slabs.face(a.plan,y,0xffffff)
+      addMesh(group,slabs,m.floor('swimPaving',-2),'游泳馆 · 门前广场',true)
+      continue
+    }
     if(a.id==='knowledge'){
       const pavers=new Triangles()
       pavers.face(a.plan,y,0xffffff)

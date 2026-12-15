@@ -2,7 +2,7 @@ import * as T from 'three'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
-import { poolFrame,poolGlazing,poolMaterials } from './swimLight'
+import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { gateLight } from './westLight'
 import { WetPaving } from './reflections'
@@ -47,11 +47,11 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
-  const sizes:Record<Fabric,number>={knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='fanPanel'){
     // One face of the 84 x 53 cm outdoor unit. Draw in millimetres so
     // the rim and grille stay circular on a non-square face.
@@ -91,6 +91,32 @@ function surfaceMap(fabric:Fabric):T.Texture {
       disc(0,0,27,'#b5b7b4')
     })
     tex.repeat.set(1/.84,1/.53)
+    return tex
+  }
+  if(fabric==='swimPaving'){
+    const scale=sizes.swimPaving
+    const tex=repeatTexture(512,1/scale,(ctx,n)=>{
+      const w=n/3
+      ctx.fillStyle='#8f8b81'
+      ctx.fillRect(0,0,n,n)
+      for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+        const value=Math.round(209+12*rng())
+        ctx.fillStyle='rgb('+(value+3)+','+value+','+(value-8)+')'
+        ctx.fillRect(i*w+.57,j*w+.57,w-1.14,w-1.14)
+        ctx.fillStyle='rgba(62,49,45,.093)'
+        ctx.fillRect(i*w,j*w+.94,w,1.46)
+        ctx.fillRect(i*w+.94,j*w,1.46,w)
+      }
+      const image=ctx.getImageData(0,0,n,n)
+      for(let k=0;k<image.data.length;k+=4){
+        const v=26*(rng()+rng()-1)-(rng()<.055?36*rng():0)
+        for(let j=0;j<3;j++)image.data[k+j]+=v
+      }
+      ctx.putImageData(image,0,0)
+    })
+    const s=Math.sin(-.938),c=Math.cos(-.938)
+    tex.rotation=.938
+    tex.offset.set((-178.39*s-507.2*c-1.77)/scale%1,(-507.2*s+178.39*c-33.86)/scale%1)
     return tex
   }
   if(fabric==='knowledgePaving'){
@@ -306,7 +332,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
   })
 }
 const relief:Partial<Record<Fabric,[string,number,number,number]>>={
-  knowledgePaving:['Concrete034',.47,.42,.214],
+  swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
   ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
@@ -434,7 +460,7 @@ export class Materials {
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
     const pool=owner==='w1174250744'
     const poolPane=pool&&['glass','lit','darkGlass'].includes(key)
-    const poolGreen=pool&&key==='grass'
+    const poolGreen=pool&&key==='foliage'
     const classroom=owner==='w604436540'&&(key==='paving'||key==='stone')
     const teaching=owner==='w604436540'&&['glass','lit','darkGlass'].includes(key)
     const office=owner==='w604461376'
@@ -457,11 +483,11 @@ export class Materials {
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
-      map:textured?this.texture(key as Fabric):null
+      map:textured?this.texture(key==='foliage'?'grass':key as Fabric):null
     })
     if(pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
-    if(textured)this.layer(m,key as Fabric)
+    if(textured&&key!=='foliage')this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
     if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
     if(pool&&!poolPane)m.onBeforeCompile=shader=>{
@@ -581,7 +607,7 @@ export class Materials {
     const cache='floor-'+kind+offset
     const existing=this.items.get(cache)
     if(existing)return existing
-    const knowledge=kind==='knowledgePaving'
+    const knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
     const grass=kind==='grass',court=kind==='residencePaving',square=kind==='officePaving'
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.FrontSide,map:this.texture(kind),roughness:grass?.99:.85,
@@ -592,12 +618,13 @@ export class Materials {
     if(court)m.userData.physicalArea='courtyard'
     if(square)m.userData.physicalArea='office-entry'
     if(knowledge)m.userData.physicalArea='knowledge-entry'
-    m.customProgramCacheKey=()=>grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    if(swim)m.userData.physicalArea='swim-entry'
+    m.customProgramCacheKey=()=>swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      s.fragmentShader=(knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -615,12 +642,13 @@ export class Materials {
         #include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.12+.19*detail,rain*${grass?'.35':'1.'});`)
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-        float ao=${knowledge?'.484+.516*sh.r':'.25+.75*sh.r*sh.r'};
+        float ao=${swim||knowledge?'.484+.516*sh.r':'.25+.75*sh.r*sh.r'};
         float mottling=texture2D(noiseMap,uvWorld*.017).r;
         float leafShade=smoothstep(.12,.53,1.-sh.g)*(1.-smoothstep(.79,.99,1.-sh.g));
         sh.g+=leafShade*(mottling-.43)*.225;
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-twilight);
-        outgoingLight*=ao*mix(${knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
+        outgoingLight*=ao*mix(${swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
+        ${swim?'outgoingLight=poolGround(outgoingLight,vCampusPos,night);':''}
         ${knowledge?'if(night>.001)outgoingLight+=night*teachingLights(vCampusPos)*(.09+diffuseColor.rgb);':''}
         ${square?'if(night>.001)outgoingLight+=night*officeLights(vCampusPos)*(.035+diffuseColor.rgb);':''}
         ${court?'if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);':''}

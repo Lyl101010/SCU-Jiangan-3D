@@ -20,17 +20,35 @@ vec3 poolLight(vec3 p){
 }
 `
 
+// The forecourt includes the grey concrete outside the entrance and a
+// darker service strip along the west. Approximate contact at the kerbs.
+export const poolApron=/* glsl */`
+vec3 poolGround(vec3 rgb,vec3 pos,float nights){
+  vec3 p=poolLocal(pos);
+  float west=smoothstep(41.92,42.08,-p.x)*(1.-smoothstep(34.1,35.41,p.z));
+  float right=1.-smoothstep(10.89,11.59,abs(p.x-21.41));
+  float left=1.-smoothstep(12.92,13.47,abs(p.x+21.96));
+  float bed=left+right;
+  float shade=1.-.39*bed*(1.-smoothstep(.02,.78,abs(p.z-34.15)));
+  float shadow=1.-smoothstep(33.,34.45,p.z);
+  float entry=1.-smoothstep(4.9,5.6,abs(p.x-1.77));
+  shade*=1.-shadow*entry*.43;
+  vec3 lit=rgb*shade*mix(vec3(1.),vec3(.342,.352,.351),west);
+  return lit+nights*poolLight(p)*vec3(.31,.299,.29);
+}
+`
+
 export const poolMaterials=/* glsl */`
 vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk,float vegetation){
   vec3 p=poolLocal(pos);
   float day=(1.-nights)*(1.-.7*dusk);
   vec3 spill=poolLight(p)*nights;
   if(vegetation>.5){
-    // The grass map modulates the surface. Restore leaf reflectance in
-    // places where multiplying by a second dark green would lose it.
+    // Crown surfaces sample only their leaf colour and texture. Keep
+    // ground occlusion on the paving below the canopy.
     float above=smoothstep(.18,1.59,p.y);
-    vec3 bounce=paint*(.43+.29*above+.126*cloud);
-    return rgb*.69+bounce*day+paint*(spill*1.61+nights*.138);
+    vec3 bounce=paint*(.245+.157*above+.085*cloud);
+    return rgb*.61+bounce*day+paint*(spill*1.61+nights*.154);
   }
   float under=(1.-smoothstep(4.51,5.23,p.y))*smoothstep(-40.,-34.6,p.x);
   float west=1.-smoothstep(-32.41,-28.9,p.x);
@@ -47,7 +65,7 @@ vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
   float strip=.5+.5*cos(p.y*1.52+.42*p.z);
   float rim=step(15.9,p.y)+step(4.92,p.y)*(1.-step(6.48,p.y));
   float glow=smoothstep(8.,14.2,p.y)*(1.-smoothstep(14.9,17.9,p.y));
-  vec3 diffuse=paint*vec3(.953,1.,1.06)*(.059+rim*.153+red*(.216+.04*strip));
+  vec3 diffuse=paint*vec3(.953,1.,1.06)*(.059+rim*.153+red*(.136+.04*strip))+red*vec3(.005,.01,.015);
   vec3 frameLight=paint*(.088*rim+red*glow*(.13+.03*strip)+.061*edge)*vec3(1.,.86,.736);
   vec3 finish=(rgb+day*diffuse)*(1.-shelter*.38)*(1.-.52*contact);
   return finish+nights*frameLight+spill*(.039+paint)*(.76+.16*stone);
@@ -94,12 +112,27 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
     float opacity=(1.-smoothstep(1.5,1.99,canopy+.31*(f-.68)))*smoothstep(1.33,1.74,s.y+.16*f);
     opacity+=.61*(1.-smoothstep(.068,.169,crown))*(1.-smoothstep(1.38,1.71,s.y));
     float horizon=1.-smoothstep(.013,.116,abs(r.y));
-    float outer=texture2D(skyNoise,r.xz*.76+r.y*.16).r;
+    float outer=texture2D(skyNoise,r.xy*vec2(.27,.205)).r;
+    // The stadium and the planting across the forecourt occupy the low
+    // band. Their lower edge, pavement and sky have distinct parallax.
+    float skyline=.072+.105*max(0.,1.-abs(r.x+.11));
+    float roof=smoothstep(.77,.89,r.z)*(1.-smoothstep(skyline-.006,skyline+.008,r.y));
+    float onWall=roof*smoothstep(-.025,-.007,r.y);
+    float pole=1.-smoothstep(.011,.036,abs(fract(r.x*7.8)-.5));
+    float court=1.-smoothstep(-.04,-.009,r.y);
+    reflected=mix(reflected,day*vec3(.083,.108,.14)*(.83+.33*outer+.35*pole),onWall*.78);
+    reflected=mix(reflected,day*vec3(.126,.149,.162),.31*court);
     vec3 leaf=vec3(.014,.044,.028)*(.43+f*.73);
     reflected=mix(reflected,leaf*day,clamp(opacity*.84+.39*horizon*outer,0.,.94));
-    reflected+=vec3(.124,.159,.17)*day*shade*(.27+.66*outer)*(1.-opacity*.82);
+    reflected+=vec3(.094,.129,.141)*day*shade*(.29+.17*outer)*(1.-opacity*.82);
   }
   float door=front?1.-smoothstep(4.12,4.29,abs(p.x-1.77)):1.-smoothstep(1.9,2.11,abs(p.z-22.37));
+  reflected*=1.-.61*door;
+  float inner=fract(depth*.469);
+  float divider=1.-smoothstep(.018,.048,abs(inner-.5));
+  float beam=1.-smoothstep(.035,.109,abs(band-2.76));
+  float below=1.-smoothstep(.26,.52,band);
+  interior+=door*(.041*divider+.037*beam+.026*below)*vec3(.906,.969,1.);
   vec3 glow=vec3(.489,.308,.143)*(.31+door*.69);
   glow*=.73+.18*sin(floor(depth*1.36)*13.915)+.09*ceiling;
   return reflected*(.74+.26*shade)+interior*(.31+.65*day)+nights*glow*(1.-.59*backPost);
