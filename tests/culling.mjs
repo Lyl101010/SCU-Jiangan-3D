@@ -6,7 +6,7 @@ import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL,'requires an isolated VITE_PROFILE=1 build')
 const [tag='runs',spots='home,walk,street@night,qimingDoor,overview',samples='6']=process.argv.slice(2)
 const sweep=spots==='all'||spots==='portrait'
-const keys=sweep?Object.keys((await import('../src/core/views.ts')).views):spots.split(',')
+const keys=sweep?(process.argv[5]?.split(',')??Object.keys((await import('../src/core/views.ts')).views)):spots.split(',')
 const {browser,page,errors}=await open(spots==='portrait'?{width:390,height:844,mobile:true}:{width:1280,height:800})
 page.setDefaultTimeout(100000)
 const result={}
@@ -72,7 +72,31 @@ try{
         difference++
         maximum=Math.max(maximum,Math.abs(a[i]-b[i]))
       }
-      if(cameraName)return {width,height,screens,before,after,difference,maximum}
+      if(cameraName){
+        const row={width,height,screens,before,after,difference,maximum}
+        if(!difference)return row
+        // Distinguish time variance, frustum clipping and occlusion.
+        const diff=img=>img.reduce((n,x,i)=>n+Number(x!==a[i]),0)
+        const affected=[]
+        for(let i=0;i<a.length&&affected.length<6;i+=4){
+          if(a[i]===b[i]&&a[i+1]===b[i+1]&&a[i+2]===b[i+2]&&a[i+3]===b[i+3])continue
+          affected.push([i/4%width,height-Math.floor(i/4/width)-1,...a.slice(i,i+3),...b.slice(i,i+3)])
+        }
+        toggle(false)
+        const repeat=diff(read())
+        toggle(true)
+        distant.cover.select=()=>{distant.cover.count=0}
+        const noCover=diff(read())
+        toggle(false)
+        w.surfaces=surfaces
+        const surfacesOnly=diff(read())
+        toggle(false)
+        distant.cover.select=select
+        for(let i=0;i<ranges.length;i++)distant.ranges[i].runs=ranges[i]
+        const buildingsOnly=diff(read())
+        toggle(true)
+        return {...row,repeat,noCover,surfacesOnly,buildingsOnly,affected}
+      }
       const ab=[],ba=[]
       const measure=(on,list)=>{
         toggle(on)
@@ -93,10 +117,11 @@ try{
     result[key]=r
     if(!sweep||i%25===0||r.difference||i+1===keys.length)
       await writeFile('artifacts/'+tag+'-runs.json',JSON.stringify(result,null,2))
-    assert.equal(r.difference,0,'moving pixels differ at '+key)
+    if(!sweep)assert.equal(r.difference,0,'moving pixels differ at '+key)
     assert.ok(r.after<=r.before)
     assert.deepEqual(errors,[])
   }
   const sum=k=>Object.values(result).reduce((n,v)=>n+v[k],0)
+  assert.equal(sum('difference'),0,'different channels across the sweep')
   console.log('PASS',keys.length,'moving views',sum('before'),'to',sum('after'),'triangles. RGBA channel differences',sum('difference'))
 }finally{await browser.close()}
