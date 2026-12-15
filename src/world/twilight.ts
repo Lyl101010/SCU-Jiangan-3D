@@ -2,6 +2,7 @@
  * of sunlight. Coordinates use X east and Z south. The sky, surface
  * highlights and fast path share the same winter-facing sun. */
 import * as T from 'three'
+import {gardenLamps} from '../model/bridgeBeds'
 export const daylight=new T.Vector3(1.03,1,.21).normalize()
 export const sundown=new T.Vector3(-.862,.054,.504).normalize()
 export const moonlight=new T.Vector3(-.61,.50,-.71).normalize()
@@ -36,6 +37,8 @@ vec3 eveningSky(vec3 viewDir,vec3 sunDir,float field,float detail){
 /** Tight pools below the slanted luminaires. Model positions from axial.ts
  * use a local frame rotated by atan(0.25). Affect the two decks, inlaid
  * squares and rails of the bridge, never the lake between them. */
+const gardenV=gardenLamps.map(([,z])=>'abs(uv.y-('+z.toFixed(3)+'))')
+  .reduce((a,b)=>'min('+a+','+b+')')
 export const deckIllumination=/* glsl */`
 vec2 bridgeUV(vec3 p){
   vec2 d=p.xz-vec2(-121.7,184.3);
@@ -43,6 +46,14 @@ vec2 bridgeUV(vec3 p){
 }
 vec3 bridgeLights(vec3 p){
   vec2 uv=bridgeUV(p);
+  if(uv.x>2.5){
+    // In the garden a much lower, diffuse fixture lights the raised
+    // stone and foliage around each mast. The plaza floor uses the bake.
+    vec2 delta=vec2(uv.x-${gardenLamps[0][0].toFixed(3)},${gardenV});
+    float spread=dot(delta,delta);
+    float fall=smoothstep(2.5,6.,uv.x)*(1.-smoothstep(2.3,4.9,p.y));
+    return vec3(.69,.396,.143)*fall*(.75*exp(-.121*spread)+.21*exp(-.032*spread));
+  }
   float lamp=-.24-13.4*clamp(floor((-uv.x-.24)/13.4+.5),0.,28.);
   float x=uv.x-lamp;
   float z=abs(uv.y)-10.17;

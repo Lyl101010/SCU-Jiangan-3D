@@ -4,6 +4,7 @@ import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
 import { swimLeaves } from './swimLeaves'
 import { quayLeaves } from './quayLeaves'
+import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
@@ -162,6 +163,7 @@ export class Grove {
   private meshes:T.InstancedMesh[][]=[]
   private state:'waiting'|'loading'|'ready'|'failed'='waiting'
   private lastLevel:Quality|undefined
+  private beds?:BridgeShrubs
   private banks?:BankLeaves
   private shrubs?:T.Mesh
   private leafAtlas?:T.Texture
@@ -180,6 +182,7 @@ export class Grove {
       if(this.data){
         this.leafAtlas=texture
         this.shrubs=quayLeaves(this.data,texture,this.mat)
+        this.beds=new BridgeShrubs(this.root,texture,this.mat)
         this.banks=new BankLeaves(this.data,texture,this.mat)
         this.root.add(this.banks.root,this.shrubs,marsh(this.data,texture,this.mat.env))
       }
@@ -222,7 +225,10 @@ export class Grove {
     const {x,y,z}=cam.position,c=this.region.value
     const radius=level==='low'?19:level==='medium'?35:56
     if(fast||y>radius+14){
-      if(!fast)this.banks?.update(cam.position,false)
+      if(!fast){
+        this.banks?.update(cam.position,false)
+        this.beds?.update(cam.position,false)
+      }
       this.root.visible=false;c.w=0
       return
     }
@@ -232,6 +238,7 @@ export class Grove {
     this.lastLevel=level
     this.root.visible=true
     this.banks?.update(cam.position,true)
+    this.beds?.update(cam.position,true)
     if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
     if(this.leafAtlas){
       const distance=Math.hypot(x-485,z+177)

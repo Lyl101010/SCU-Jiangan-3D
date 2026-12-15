@@ -491,7 +491,7 @@ export class Materials {
       return pane
     }
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
-    const deck=owner==='long'&&(key==='mosaic'||key==='paving'||key==='metal')
+    const deck=owner==='long'&&['mosaic','paving','metal','stone','foliage'].includes(key)
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
     const arenaPane=owner==='w573621755'&&['glass','lit','darkGlass'].includes(key)
     const arenaSkin=owner==='w573621755'&&key==='metal'
@@ -525,7 +525,7 @@ export class Materials {
     if(arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,key as Fabric)
-    m.customProgramCacheKey=()=>(gl?key:'solid')+variant
+    m.customProgramCacheKey=()=>(gl||deck&&key==='foliage'?key:'solid')+variant
     if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
     if(arenaSkin)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
@@ -562,7 +562,7 @@ export class Materials {
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);
         }
         #include <opaque_fragment>`)
-      this.wet.attach(shader)
+      if(key!=='foliage')this.wet.attach(shader)
     }
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)

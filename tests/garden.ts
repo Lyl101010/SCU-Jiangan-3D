@@ -6,6 +6,8 @@ import {views} from '../src/core/views'
 import type {Point,Vec} from '../src/core/types'
 import {plots,gardenLamps,gardenStructure} from '../src/model/bridgeBeds'
 import {bridgeFrame,bridgeLamps} from '../src/model/axial'
+import {BridgeShrubs} from '../src/world/bridgeLeaves'
+import {bedShoots} from '../src/model/bedShoots'
 import {Batch,release} from '../src/model/batch'
 import type {Materials} from '../src/world/materials'
 import type {Ground} from '../src/navigation/ground'
@@ -99,5 +101,33 @@ export function checkGarden(ground:Ground){
     assert.ok(errors.length===23&&mean<5&&peak<9)
     release(root)
   }
+  let total=0
+  for(const plot of plots)bedShoots(plot,(x,y,z,w)=>{
+    assert.equal(ground.at(...q(x,z)),null,'clipped foliage within planter')
+    const aisle=Math.abs((x-profile.u)-(z-plot.v)*plot.turn)/Math.SQRT2
+    assert.ok(aisle-w/Math.SQRT2-.03>profile.gap*.5,'tips clear of diagonal')
+    assert.ok(y>=.58&&y-w*.5>.39)
+    total++
+  })
+  const group=new T.Group()
+  const foliage=new BridgeShrubs(group,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
+  const close=new T.Vector3(...views.bridgePhoto.eye)
+  const far=new T.Vector3(...views.shore.eye)
+  foliage.update(far,true)
+  assert.equal(group.children.length,0)
+  foliage.update(close,true)
+  const hedge=group.children[0] as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
+  assert.equal(hedge.geometry.instanceCount,total)
+  let freed=0
+  hedge.geometry.addEventListener('dispose',()=>freed++)
+  hedge.material.addEventListener('dispose',()=>freed++)
+  foliage.update(close,false)
+  assert.equal(hedge.visible,false)
+  foliage.update(close,true)
+  assert.equal(group.children[0],hedge)
+  foliage.update(far,false)
+  assert.equal(group.children.length,0)
+  assert.equal(freed,2)
+  console.log('Forecourt shoots',total,'one draw, released geometry and material')
   mat.dispose()
 }
