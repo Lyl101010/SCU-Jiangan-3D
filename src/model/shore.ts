@@ -148,12 +148,13 @@ function steps(site: View) {
   const rim = sites.data.areas.find(a => a.id === 'r9454822')!.plan[0]
   for (let i = 195; i < 201; i++) {
     const a = rim[i], b = rim[i+1]
-    m.beam(vertex(a,-.154),vertex(b,-.154),.25,.414,0x7c7869,'stone')
+    const coping=lakeLevel+.187
+    m.beam(vertex(a,coping-.21),vertex(b,coping-.21),.256,.421,0x7c7869,'stone')
     if (!detail) continue
     const n = Math.ceil(length(a,b)/1.58)
     for (let j = 0; j < n; j++) {
       const left = between(a,b,(j+.008)/n), right = between(a,b,(j+.992)/n)
-      m.beam(vertex(left,.059),vertex(right,.059),.28,.054,j%3 ? 0xaea188 : 0x9d9687,'stone')
+      m.beam(vertex(left,coping+.025),vertex(right,coping+.025),.28,.054,j%3 ? 0xaea188 : 0x9d9687,'stone')
     }
   }
 }

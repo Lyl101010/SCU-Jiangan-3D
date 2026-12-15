@@ -5,7 +5,9 @@ import {inside} from '../src/core/geometry'
 import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
 import {bankMesh} from '../src/model/bankSurface'
-import {shoreSlopes,shoreHeight} from '../src/model/shore'
+import type {Materials} from '../src/world/materials'
+import {Batch,release} from '../src/model/batch'
+import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
 import {plantBase,type Plant} from '../src/world/planting'
 
@@ -79,7 +81,28 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(cells,8688)
   assert.equal(higher,0)
   assert.ok(wet===350&&cap===350&&steep>3200&&walk>4700&&cut>2800)
-  assert.ok(max<.001&&landed>=210&&belowGrade>60)
+  // The open lawn in the two bridge views excludes the former tree row.
+  assert.ok(max<.001&&landed===206&&belowGrade===68)
+  for(const detail of [false,true]){
+    const model=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+    const beam=model.beam.bind(model)
+    let visible=0
+    model.beam=(a,b,w,h,c,s)=>{
+      if(c===0x7c7869){
+        visible++
+        for(const t of [.06,.5,.94]){
+          const x=a[0]+t*(b[0]-a[0]),z=a[2]+t*(b[2]-a[2])
+          const floor=shoreHeight(x,z)!
+          assert.ok(a[1]-h/2<lakeLevel&&floor<a[1]+h/2&&floor>lakeLevel-.012,
+            'stone lip clear of soil '+floor)
+        }
+      }
+      beam(a,b,w,h,c,s)
+    }
+    shoreline(model,data,detail,'library')
+    assert.equal(visible,6)
+    release(model.build('shore-library'))
+  }
   for(const m of slopes)m.geometry.dispose()
   mat.dispose()
 }

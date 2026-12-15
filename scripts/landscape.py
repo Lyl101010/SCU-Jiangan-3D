@@ -193,6 +193,19 @@ for p in canopy:
     dx,dz=p[0]+810,p[1]-575
     if -48<dx*.970296-dz*.241922<-15 and -25<dz*.970296+dx*.241922<47:
         p[2]=min(p[2],4.8)
+# 1700 and 35705 show an open meadow below the library staircase.
+# Keep the advancing bank visible in both views, retaining the trees
+# behind the stairs. Do this after the campus-wide seeded placements.
+meadow=Polygon([(-219.,107.),(-205.,99.),(-188.,104.),(-183.4,126.),(-146.,132.4),(-134.,137.),(-134.,149.),(-211.,152.)])
+removed=[p for p in canopy if check(meadow,*p[:2])]
+assert len(removed)==16
+canopy[:]=[p for p in canopy if not check(meadow,*p[:2])]
+for p in canopy:
+    if p[:2]==[-143.8,131.1]:
+        p[2:]=[12.83,2]
+for x,z,h,k in [(-182.5,108.4,9.1,0),(-177.4,119.3,6.2,5),(-148.4,129.2,13.5,2)]:
+    place(x,z,h,k,3.1)
+assert not any(check(meadow,*p[:2]) for p in canopy)
 # Small shrubs and furniture close to the camera, served by cell.
 # Seed each cluster by the parent tree location. Removing one tree for
 # a doorway must not reshuffle every district or invalidate the whole cache.
