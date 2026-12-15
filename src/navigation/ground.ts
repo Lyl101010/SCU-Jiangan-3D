@@ -26,6 +26,7 @@ import { recreationBarriers } from '../model/recreation'
 import { eastSiteBarriers } from '../model/eastSites'
 import { hydraulicsBarriers } from '../model/hydraulics'
 import { westHallBarriers } from '../model/westHalls'
+import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
@@ -48,7 +49,7 @@ const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
 const labs=frame([193.89,222.36],Math.atan2(.611321,.791383))
 const labs2=frame([-37.06,-29.38],Math.atan2(-.800914,.598779))
-const surfaceHeight={covered:.094,water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
+const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
 type Kind=keyof typeof surfaceHeight
 type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
 const gridWidth=48
@@ -112,6 +113,13 @@ export class Ground {
         continue
       }
       insert(b.plan,'building')
+      const door=residenceDoor(b)
+      if(door){
+        if(door.panel)insert(door.panel,'building')
+        if(door.facade)insert(door.facade,'building')
+        insert(door.first,door.tower?'towerLow':'stepLow')
+        insert(door.second,door.tower?'towerHigh':'stepHigh')
+      }
       if(b.id==='w604461377')for(const fins of yimingBarriers(b))insert(fins,'building')
     }
     insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')

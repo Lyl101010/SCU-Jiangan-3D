@@ -1,0 +1,62 @@
+/** Enter through public walk links. Walk to each closed door, check the
+ * camera remains outside the actual projected hardware, then back away. */
+import {strict as assert} from 'node:assert'
+import {readFileSync} from 'node:fs'
+import {open,entry} from './browser.mjs'
+
+const [tag='eastWalk',which='4,5,6',weather='sunny',quality='medium']=process.argv.slice(2)
+const {buildings}=JSON.parse(readFileSync('public/data/layout.json','utf8'))
+const {page,browser,errors}=await open({width:1024,height:668})
+page.setDefaultTimeout(85000)
+const stable=()=>page.waitForFunction(()=>{
+  const m=window.__metrics()
+  return m.mode==='walk'&&!m.loading&&!m.drawing&&!m.fast&&!m.flight&&m.scale===1
+})
+const capture=async name=>{
+  await stable()
+  await page.screenshot({path:'artifacts/'+tag+'-'+name+'.png'})
+  return page.evaluate(()=>window.__metrics())
+}
+async function move(key,plane,threshold){
+  await page.keyboard.down('Shift')
+  await page.keyboard.down(key)
+  try{
+    await page.waitForFunction(([[a,b,nx,nz],h,advance])=>{
+      const [x,,z]=window.__metrics().camera
+      const d=(x-a)*nx+(z-b)*nz
+      return advance?d<h:d>h
+    },[plane,threshold,key==='w'])
+  }finally{
+    await page.keyboard.up(key)
+    await page.keyboard.up('Shift')
+  }
+}
+try{
+  for(const n of which.split(',')){
+    const id=({4:'w923118807',5:'w923118700',6:'w956998276'})[n]
+    const tower=n==='6',i=tower?7:3
+    const r=buildings.find(b=>b.id===id).plan[0]
+    const [[a,b],[u,v]]=r.slice(i,i+2)
+    const w=Math.hypot(u-a,v-b),nx=(b-v)/w,nz=(u-a)/w
+    const distance=([x,,z])=>(x-a)*nx+(z-b)*nz
+    const plane=[a,b,nx,nz]
+    await page.goto(entry+'?mode=walk&place='+id+'&quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded'})
+    await page.waitForSelector('body[data-ready=campus]')
+    await page.waitForSelector('#loader',{state:'hidden'})
+    const start=await capture(n+'-front')
+    assert.equal(start.weather,weather)
+    assert.ok(distance(start.camera)>5)
+    const edge=tower?1.02:.57
+    await move('w',plane,edge+.42)
+    const at=await capture(n+'-step')
+    const gap=distance(at.camera)-edge
+    assert.ok(gap>.302&&gap<.44,n+' clearance '+gap)
+    assert.ok(Math.abs(at.camera[1]-(tower?1.8245:1.854))<.06,n+' stair height '+at.camera[1])
+    await move('s',plane,3.35)
+    const back=await capture(n+'-return')
+    assert.ok(distance(back.camera)>3.2&&back.camera[1]<1.78)
+    console.log('PASS East',n,weather,'clearance',gap.toFixed(3),'m, eye levels',
+      [start,at,back].map(m=>m.camera[1]),'frames',back.frames-start.frames)
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}

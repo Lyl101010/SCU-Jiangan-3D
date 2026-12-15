@@ -4,6 +4,7 @@ import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {residence} from '../src/model/residence'
+import {residenceDoor} from '../src/model/residencePlan'
 import type {Ground} from '../src/navigation/ground'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Materials} from '../src/world/materials'
@@ -72,6 +73,27 @@ export function checkEastTowers(data:Campus,ground:Ground){
       mat.dispose()
     }
   }
+  let entrances=0
+  for(const b of data.buildings){
+    const entry=residenceDoor(b)
+    if(!entry)continue
+    const {f,x,tower}=entry
+    const start=f.q(x,3.9),wall=f.q(x,0)
+    const stop=ground.move(start,wall[0]-start[0],wall[1]-start[1])
+    const [,v]=f.local(stop)
+    const limit=tower?1.02:.57
+    assert.ok(v>=limit+.314&&v<limit+.41,b.id+' door stop '+v)
+    assert.equal(ground.at(...stop),tower?.1845:.214)
+    assert.equal(ground.at(...f.q(x,tower?1.78:1.38)),tower?.11:.15)
+    assert.ok(!walls.clear(f.p(x,1.6,limit+.23)))
+    assert.ok(walls.clear(f.p(x,1.74,1.75)))
+    if(!tower){
+      assert.ok(!walls.clear(f.p(x,3.03,1.75)))
+      assert.ok(walls.clear(f.p(x,4.1,1.75)))
+    }
+    entrances++
+  }
+  assert.equal(entrances,9)
   assert.equal(openings,164)
   console.log('East 4–6 façade rays',openings,'and portal clearances')
 }

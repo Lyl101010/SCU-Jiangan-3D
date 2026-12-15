@@ -10,6 +10,7 @@ import { hydraulicsBarriers } from '../model/hydraulics'
 import { recreationBarriers } from '../model/recreation'
 import { wenxiangBarriers } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
+import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers,eastSixGate } from '../model/eastResidences'
 import { marketVolumes } from '../model/market'
 
@@ -83,7 +84,12 @@ export class OrbitWalls {
         add(plan,4.02,10.49)
       }else{
         add(plan,0,height)
-        if(id==='w956998276')add(eastResidenceBarriers([b])[0],0,eastSixGate.top)
+        const gate=residenceDoor(b)
+        if(gate?.tower)add(eastResidenceBarriers([b])[0],0,eastSixGate.top)
+        if(gate?.panel)add(gate.panel,0,gate.facade?3.88:3.14)
+        if(gate?.canopy)add(gate.canopy,2.91,3.09)
+        if(gate?.eave)add(gate.eave,3.62,3.88)
+        if(gate?.facade)add(gate.facade,0,height)
         if(id==='w599571305'){
           const [rotunda,...doors]=diningBarriers()
           add(rotunda,0,height)

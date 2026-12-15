@@ -26,6 +26,8 @@ const cases=[
   ['westCafe',512,375,'w599571305'],
   ['westCafePhoto',512,366,'w599571305'],
   ['eastPorch',530,363,'w573626727'],
+  ['eastLane',333,306,'w923118807'],
+  ['eastSix',512,373,'w956998276'],
   ['engineering',512,374,'e-engineering']
 ]
 try{

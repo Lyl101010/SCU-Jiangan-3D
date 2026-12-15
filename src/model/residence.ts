@@ -2,20 +2,7 @@ import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { eastSixGate } from './eastResidences'
 
-/** West compounds 2, 6 and 7 surround the axis in the 2008 courtyard view.
- * East 4/5 and 6 belong to two different generations of high-rise design.
- * Edge numbers refer to the clockwise rings archived with this project. */
-type Wing={front:number; roof:number; gallery:number[]; blank?:number; end?:number}
-const west:Record<string,Wing>={
-  w599579627:{front:5,roof:6,gallery:[1,3],end:5},
-  w599579628:{front:5,roof:3,gallery:[3],blank:4},
-  w599579629:{front:11,roof:1,gallery:[1,10],blank:0},
-  w599579630:{front:7,roof:1,gallery:[1,6],end:7},
-  w599628789:{front:4,roof:2,gallery:[2]},
-  w599628791:{front:11,roof:1,gallery:[1,3]}
-}
-const oldEast=['w923118807','w923118700']
-const newEast='w956998276'
+import {west,oldEast,newEast,westBays,shortEnd,pairDoor,entranceStep,type Wing} from './residencePlan'
 export function isResidence(b:Building){
   return Object.hasOwn(west,b.id)||oldEast.includes(b.id)||b.id===newEast
 }
@@ -61,7 +48,7 @@ function entry(m:Model,f:Face,detail:boolean,u:number,w:number,h:number,frameCol
   }
   for(const y of [1.27,2.47,h>4?3.81:2.84])face(u,y,.444,width,.084,iron,'metal')
   for(const dir of [-1,1])box(u+.12*dir,1.33,.54,.042,.72,.054,zinc,'metal')
-  for(let j=0;j<2;j++)box(u,.099+.064*j,.81-j*.16,w+.36-j*.21,.102,1.52-.32*j,0xb5ada1,'stone')
+  for(const t of entranceStep)box(u,t.y,t.z,w+t.extra,t.h,t.d,0xb5ada1,'stone')
   if(name)m.sign(name,p(u,h*.95,.49),2.13,.34,yaw,0x763e2f)
 }
 
@@ -82,17 +69,9 @@ function roof(f:Face,h:number,detail:boolean,tall=false){
  * ends facing one another. Partition the original footprint along its two
  * parallel long edges, so the ground-level perimeter remains unchanged. */
 function shortWing(m:Model,b:Building,detail:boolean){
-  const six=b.id==='w599579628'
-  if(!six&&b.id!=='w599579629')return b.plan[0]
-  const r=b.plan[0].slice(),i=six?4:0,j=i+1
-  const left=r[i],right=r[j],d=six?11.65:10.64
-  const cut=([x,z]:Point,[u,v]:Point):Point=>{
-    const k=d/Math.hypot(u-x,v-z)
-    return [x+(u-x)*k,z+(v-z)*k]
-  }
-  r[i]=cut(left,r[(i-1+r.length)%r.length])
-  r[j]=cut(right,r[j+1])
-  const a=[r[i],left,right,r[j]],H=six?4.36:7.28
+  const end=shortEnd(b)
+  if(!end)return b.plan[0]
+  const {r,a,H,six}=end
   m.prism([a],0,3.26,0x788e80,'mosaic')
   m.prism([a],3.26,H-3.56,0xb0c0ac,'mosaic')
   m.prism([a],H-.3,.18,cream,'plaster')
@@ -140,8 +119,7 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
       for(let k=.26;k<w;k+=3.93)face(k,H+.30,-.083,.07,.43,iron,'metal')
     }
     if(w<6.05||wing.blank===i)return
-    const gallery=wing.gallery.includes(i),count=end?3:b.id==='w599579627'&&i===6?4:Math.max(2,Math.round(w/(gallery?3.97:3.65)))
-    const span=w/count,door=Math.floor(count*.5)
+    const {gallery,count,span,door,x:doorX,width:doorWidth}=westBays(b,i,w,wing)
     if(detail&&w>9){
       const x=end?(b.id==='w599579627'?w-.38:.38):.26
       box(x,(H-.9)*.5,.115,.146,H-.81,.151,zinc,'metal')
@@ -166,9 +144,9 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
       shelf(x,H,u,-1.04,-.07,cream)
     }
     if(main){
-      entry(m,f,detail,(door+.5)*span,Math.min(span*1.33,5.58),3.14,cream,'')
+      entry(m,f,detail,doorX,doorWidth,3.14,cream,'')
       if(detail&&namePlate(b.id)){
-        const x=(door+.5)*span
+        const x=doorX
         box(x,3.28,1.915,2.18,.453,.17,cream)
         m.sign(b.name,f.p(x,3.28,2.02),1.68,.32,f.yaw,0x773f37)
       }
@@ -226,7 +204,7 @@ function inward(m:Model,f:Face,b:Building,detail:boolean,ground:number,step:numb
   const u=(v:number)=>second?w-v:v
   const silk=0xe2a098,frame=0x65575a
   const door=w*.5
-  entry(m,f,detail,door,6.57,ground,brick,b.name)
+  entry(m,f,detail,door,pairDoor.width,ground,brick,b.name)
   box(door,ground-.09,.55,w,.146,1.22,0x58585b,'metal')
   if(detail){
     face(door,ground-.05,1.171,w,.04,0xc5b7ac,'metal')
@@ -298,7 +276,7 @@ function inward(m:Model,f:Face,b:Building,detail:boolean,ground:number,step:numb
 }
 
 function eastPair(m:Model,b:Building,detail:boolean){
-  const r=b.plan[0],H=b.height,n=b.floors,ground=3.88,step=(H-.69-ground)/(n-1)
+  const r=b.plan[0],H=b.height,n=b.floors,ground=pairDoor.height,step=(H-.69-ground)/(n-1)
   const cut=19.32,second=b.id===oldEast[1]
   const tile=detail?'residenceTile':'mosaic'
   m.prism(b.plan,0,cut,brick,tile)
