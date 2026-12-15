@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
@@ -57,6 +58,7 @@ assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
 checkAquatic(data,ground)
+checkArena(data,ground)
 checkMingyuan(data,ground)
 checkQiming(data,ground)
 checkQuay(data,ground)

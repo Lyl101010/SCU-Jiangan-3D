@@ -4,8 +4,8 @@ import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 
 const [tag='officeWalk',weather='sunny',quality='medium',site='mingyuan']=process.argv.slice(2)
-const qiming=site==='qiming',swim=site==='swim'
-const place=swim?'w1174250744':qiming?'w604436540':'w604461376'
+const qiming=site==='qiming',swim=site==='swim',gym=site==='gym'
+const place=gym?'w573621755':swim?'w1174250744':qiming?'w604436540':'w604461376'
 const {page,browser,errors}=await open({width:1072,height:710})
 const stable=()=>page.waitForFunction(()=>{
   const m=window.__metrics()
@@ -35,20 +35,26 @@ try{
   assert.equal(begin.weather,weather)
   assert.ok(Math.abs(begin.camera[1]-1.69)<.04)
   await capture('square')
-  const reached=await move('w',swim?()=>{
+  const reached=await move('w',gym?()=>{
+    const [x,,z]=window.__metrics().camera
+    return (x-424.1457)*Math.sin(-2.43728)+(z+93.3143)*Math.cos(-2.43728)<47.83
+  }:swim?()=>{
     const [x,y,z]=window.__metrics().camera
     return y>2.19&&(x-507.2)*Math.sin(-.938)+(z+178.39)*Math.cos(-.938)<30.74
   }:qiming?()=>window.__metrics().camera[1]>2.05:()=>window.__metrics().camera[1]>3.492)
-  assert.ok(Math.abs(reached.camera[1]-(swim?2.23:qiming?2.08:3.55))<.06)
+  assert.ok(Math.abs(reached.camera[1]-(gym?1.734:swim?2.23:qiming?2.08:3.55))<.06)
   const [x,y,z]=reached.camera
-  const [ox,oz,ux,uz]=swim?[507.2,-178.39,Math.cos(-.938),-Math.sin(-.938)]:qiming?[-62.49,197.81,-110.65,79.89]:[113.62,343.66,18.58,24.45]
+  const [ox,oz,ux,uz]=gym?[424.1457,-93.3143,Math.cos(-2.43728),-Math.sin(-2.43728)]:swim?[507.2,-178.39,Math.cos(-.938),-Math.sin(-.938)]:qiming?[-62.49,197.81,-110.65,79.89]:[113.62,343.66,18.58,24.45]
   const d=Math.hypot(ux,uz)
   const u=((x-ox)*ux+(z-oz)*uz)/d
   const v=((z-oz)*ux-(x-ox)*uz)/d
-  assert.ok(swim?Math.abs(u+.28)<.05&&v>30&&v<=30.75:qiming?Math.abs(u-16.1164)<.04&&v>=-2.54&&v< -1.18:
+  assert.ok(gym?Math.abs(u-4.05)<.05&&v>=46.95&&v<47.84:swim?Math.abs(u+.28)<.05&&v>30&&v<=30.75:qiming?Math.abs(u-16.1164)<.04&&v>=-2.54&&v< -1.18:
     u>9.8&&u<12.7&&v>.28&&v<3.97,'missed entrance '+u+' '+v)
   await capture('doors')
-  const end=await move('s',()=>window.__metrics().camera[1]<1.743)
+  const end=await move('s',gym?()=>{
+    const [x,,z]=window.__metrics().camera
+    return (x-424.1457)*Math.sin(-2.43728)+(z+93.3143)*Math.cos(-2.43728)>57
+  }:()=>window.__metrics().camera[1]<1.743)
   assert.ok(Math.abs(end.camera[1]-1.71)<.04)
   await capture('return')
   assert.deepEqual(errors,[])
