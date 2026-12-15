@@ -81,6 +81,7 @@ function controller(){
   Object.assign(nav,{
     camera:new T.PerspectiveCamera(69,16/9,.15,5200),ground,mode:'walk',
     orbit:{target:new T.Vector3(),update(){}},keys:new Set(),motion:[0,0],
+    lastEye:new T.Vector3(),lastAim:new T.Vector3(),
     heading:0,speed:0,reduced:true,change(){},message(){}
   })
   return nav
