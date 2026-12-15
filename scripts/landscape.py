@@ -621,5 +621,17 @@ for row in [[(-355,130),(-351,130),(-336,130)],[(-229,185),(-225,185),(-210,185)
     edge,mid,lake=[openness(*pt) for pt in row]
     assert edge<mid<lake and lake>232,(row,edge,mid,lake)
     print('Bank / inlet / open water',edge,mid,lake)
-texture=Image.merge('RGB',(ao,sun.filter(ImageFilter.GaussianBlur(.62)),lam.filter(ImageFilter.GaussianBlur(5.0))))
+# Use actual model fixtures, in centimetres. A narrower lobe avoids
+# smearing the covered walks across the pedestrian street and the walls.
+market_light=json.loads((ROOT/'data/market-lights.json').read_text())
+assert (len(market_light['lamps']),len(market_light['arcade']))==(8,54)
+strip=Image.new('L',(W,H),0)
+spots=ImageDraw.Draw(strip)
+for x,z in market_light['arcade']:
+    shade_tree(spots,x*.01,z*.01,2.04,2.04,178)
+for x,z in market_light['lamps']:
+    shade_tree(spots,x*.01,z*.01,3.47,3.47,211)
+    shade_tree(n,x*.01,z*.01,4.36,4.36,194)
+lam=ImageChops.lighter(lam.filter(ImageFilter.GaussianBlur(5.0)),strip.filter(ImageFilter.GaussianBlur(1.93)))
+texture=Image.merge('RGB',(ao,sun.filter(ImageFilter.GaussianBlur(.62)),lam))
 texture.save(OUT/'ground.webp',quality=83,method=6)

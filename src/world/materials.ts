@@ -332,7 +332,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
     return tex
   }
   if(fabric==='marketPaving'){
-    return repeatTexture(512,.25,(ctx,n)=>{
+    const tex=repeatTexture(512,.25,(ctx,n)=>{
       ctx.fillStyle='#9e9284'
       ctx.fillRect(0,0,n,n)
       const w=n/12,h=n/24
@@ -343,6 +343,8 @@ function surfaceMap(fabric:Fabric):T.Texture {
         ctx.fillRect((j-(i%2)*.5)*w,i*h,w-1,h-1)
       }
     })
+    tex.rotation=-.605
+    return tex
   }
   return repeatTexture(grass?512:256,1/sizes[fabric],(ctx,n)=>{
     ctx.fillStyle='#efefef'
@@ -550,11 +552,10 @@ export class Materials {
     const atrium=readingRoom&&key==='lit'
     const readingGlass=readingRoom&&['lit','darkGlass','glass'].includes(key)
     const granite=door&&key!=='metal'
-    const market=key==='marketPaving'
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
     const cafe=(owner==='w599571305'||owner==='youth')&&['metal','stone','plaster','foliage'].includes(key)
-    const variant=cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':market?'market':''
+    const variant=cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -587,7 +588,6 @@ export class Materials {
         #include <opaque_fragment>`)
       if(key==='stone')this.wet.attach(s)
     }
-    if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
     if(arenaSkin)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.fragmentShader=arenaFrame+arenaMetal+shader.fragmentShader.replace('#include <opaque_fragment>',`

@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert'
+import {readFileSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
 import {views} from '../src/core/views'
 import type {Campus,Vec} from '../src/core/types'
@@ -29,8 +30,18 @@ export function checkMarketEnd(data:Campus,ground:Ground){
     const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     batch.sign=()=>{}
     const box=batch.box.bind(batch),coords:Vec[]=[]
+    // Capture actual luminaires for the offline ground bake. The data
+    // never enter the runtime bundle and cannot drift without a test failure.
+    const lamps:number[][]=[],arcade:number[][]=[]
+    const point=([x,,z]:Vec)=>[Math.round(x*100),Math.round(z*100)]
+    const cylinder=batch.cylinder.bind(batch)
+    batch.cylinder=(pos,r,h,c,s,t,n)=>{
+      if(s==='lit')lamps.push(point(pos))
+      cylinder(pos,r,h,c,s,t,n)
+    }
     let high=0
     batch.box=(pos,size,c,yaw,s)=>{
+      if(s==='lit'&&pos[1]<4)arcade.push(point(pos))
       if(c===0x222326&&size[1]===4.55){
         const screen=frame([pos[0],pos[2]],yaw!)
         for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)
@@ -40,6 +51,14 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       box(pos,size,c,yaw,s)
     }
     market(batch,shops,detail)
+    assert.equal(lamps.length,8)
+    if(detail){
+      assert.ok(arcade.length>36)
+      const src='data/market-lights.json',sample={lamps,arcade}
+      if(process.argv.includes('--write-market-lights'))writeFileSync(src,JSON.stringify(sample)+'\n')
+      assert.deepEqual(sample,JSON.parse(readFileSync(src,'utf8')),'run npm test -- --write-market-lights and rebake')
+      console.log('Market lights',lamps.length,'poles',arcade.length,'under cover')
+    }
     const group=batch.build('market')
     group.updateMatrixWorld(true)
     assert.ok(high>18&&high<19.5&&coords.length===45,'screen dimensions')
@@ -71,7 +90,12 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       for(let i=0;i<80;i++)assert.ok(ground.at(...side.q(.28+i*(end-.28)/80,offset))!==null)
     }
     const path=group.children.find(o=>o.name==='marketPaving')!
-    assert.ok(path)
+    assert.ok(path instanceof T.Mesh)
+    const pos=path.geometry.attributes.position,uv=path.geometry.attributes.uv
+    for(let i=0;i<pos.count;i++){
+      assert.equal(pos.getX(i),uv.getX(i))
+      assert.equal(pos.getZ(i),uv.getY(i))
+    }
     const street=frame([-739.53,423.75],.605)
     let streetSamples=0
     for(let i=-155;i<126;i++){
