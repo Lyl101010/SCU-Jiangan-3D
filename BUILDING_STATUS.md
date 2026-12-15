@@ -7,8 +7,8 @@
 | 范围 | 记录 | 解释 |
 |---|---:|---|
 | 建筑面 | 144 | 同一楼群可含多个面。同一面也可能包含连体建筑。 |
-| 专项模型 | 69 | 单体或成组编写，结合实景、平面和局部估计。 |
-| 通用模型 | 75 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
+| 专项模型 | 108 | 单体或成组编写，结合实景、平面和局部估计。 |
+| 通用模型 | 36 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
 | 名称交叉核对 | 77 | 可用资料能对应名称，不能据此断言高度已实测。 |
 | 仅核至楼群 | 22 | 分栋对应关系仍有不确定性。 |
 | 位置或名称推断 | 21 | 查阅补绘与命名依据。 |
@@ -153,6 +153,50 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [e-art-center](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-art-center) | 多学科交叉融合平台及艺术教育中心 | 推断 | 593, -251 | 补绘 S2+SCU | 14 / 56 | 卫星估高·层数估算 | [专项](src/model/artsCenter.ts) | 轮廓、楼体边缘、主体层数和入口 |
 
+### [西园其余十九组](docs/WEST_COURTS.md) · 39 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [r12871433](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r12871433) | 西园22舍 | 交叉核对 M·EN·O·G | -925, 19 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [r12871433.1](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r12871433.1) | 西园22舍 | 交叉核对 M·EN·O·G | -966, 45 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [r12871433.2](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r12871433.2) | 西园22舍 | 交叉核对 M·EN·O·G | -917, 72 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599537888](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537888) | 西园21舍 | 交叉核对 M·EN·O·G | -1059, -36 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599537889](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537889) | 西园21舍 | 交叉核对 M·EN·O·G | -1061, 0 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599537890](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537890) | 西园20舍 | 交叉核对 M·EN·O·G | -1049, 57 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599537891](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537891) | 西园20舍 | 交叉核对 M·EN·O·G | -1032, 100 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599538916](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538916) | 西园17舍 | 交叉核对 M·EN·O·G | -1026, 154 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599538917](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538917) | 西园17舍 | 交叉核对 M·EN·O·G | -1014, 200 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599538918](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538918) | 西园16舍 | 交叉核对 M·EN·O·G | -931, 133 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599538919](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538919) | 西园16舍 | 交叉核对 M·EN·O·G | -920, 180 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567592](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567592) | 西园18舍 | 交叉核对 M·EN·O·G | -979, 243 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567593](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567593) | 西园18舍 | 交叉核对 M·EN·O·G | -982, 282 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567594](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567594) | 西园19舍 | 交叉核对 M·EN·O·G | -966, 316 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567595](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567595) | 西园19舍 | 交叉核对 M·EN·O·G | -966, 355 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567596](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567596) | 西园15舍 | 交叉核对 M·EN·O·G | -866, 256 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567597](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567597) | 西园15舍 | 交叉核对 M·EN·O·G | -856, 303 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567598](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567598) | 西园14舍 | 交叉核对 M·EN·O·G | -786, 224 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599567599](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567599) | 西园14舍 | 交叉核对 M·EN·O·G | -772, 257 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599571303](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571303) | 西园13舍 | 交叉核对 M·EN·O·G | -699, 202 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599571304](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571304) | 西园13舍 | 交叉核对 M·EN·O·G | -684, 234 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599573411](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573411) | 西园10舍 | 交叉核对 M·EN·O·G | -932, 392 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599573412](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573412) | 西园10舍 | 交叉核对 M·EN·O·G | -913, 423 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599579631](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631) | 西园8舍 | 交叉核对 M·EN·O·G | -746, 489 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599579632](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579632) | 西园8舍 | 交叉核对 M·EN·O·G | -721, 522 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599579633](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579633) | 西园9舍 | 交叉核对 M·EN·O·G | -673, 436 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599579634](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579634) | 西园9舍 | 交叉核对 M·EN·O·G | -646, 461 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599579635](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579635) | 西园12舍 | 交叉核对 M·EN·O·G | -751, 305 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599579636](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579636) | 西园12舍 | 交叉核对 M·EN·O·G | -745, 345 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599580372](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599580372) | 西园11舍 | 交叉核对 M·EN·O·G | -836, 371 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599580375](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599580375) | 西园11舍 | 交叉核对 M·EN·O·G | -813, 397 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599592152](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599592152) | 西园5舍 | 交叉核对 M·EN·O·G | -631, 519 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599592154](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599592154) | 西园5舍 | 交叉核对 M·EN·O·G | -643, 557 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599597909](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599597909) | 西园4舍 | 交叉核对 M·EN·O·G | -623, 593 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599597910](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599597910) | 西园4舍 | 交叉核对 M·EN·O·G | -621, 627 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599628788](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628788) | 西园3舍 | 交叉核对 M·EN·O·G | -731, 617 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599628790](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628790) | 西园3舍 | 交叉核对 M·EN·O·G | -715, 649 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599628792](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628792) | 西园1舍 | 交叉核对 M·EN·O·G | -898, 658 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+| [w599628793](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628793) | 西园1舍 | 交叉核对 M·EN·O·G | -881, 690 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/westCourts.ts) | 院门、栏杆与各翼阳台排列 |
+
 ### [土木与基础力学](docs/MECHANICS.md) · 3 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
@@ -236,55 +280,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599562724](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562724) | 瑞升网球训练中心 | 交叉核对 G | -708, 35 | OSM | 1 / 16.5 | 照片推断·估高 | [专项](src/model/services.ts) | 顶棚高度与出入口 |
 
-### [普通建筑](docs/CAMPUS_MAP.md) · 75 个面
-
-#### 生活服务
-
-| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
-|---|---|---|---|---|---|---|---|---|
-| [r12871433](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r12871433) | 西园22舍 | 交叉核对 M·EN·O·G | -925, 19 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [r12871433.1](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r12871433.1) | 西园22舍 | 交叉核对 M·EN·O·G | -966, 45 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [r12871433.2](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r12871433.2) | 西园22舍 | 交叉核对 M·EN·O·G | -917, 72 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599537888](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537888) | 西园21舍 | 交叉核对 M·EN·O·G | -1059, -36 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599537889](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537889) | 西园21舍 | 交叉核对 M·EN·O·G | -1061, 0 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599537890](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537890) | 西园20舍 | 交叉核对 M·EN·O·G | -1049, 57 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599537891](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537891) | 西园20舍 | 交叉核对 M·EN·O·G | -1032, 100 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599538916](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538916) | 西园17舍 | 交叉核对 M·EN·O·G | -1026, 154 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599538917](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538917) | 西园17舍 | 交叉核对 M·EN·O·G | -1014, 200 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599538918](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538918) | 西园16舍 | 交叉核对 M·EN·O·G | -931, 133 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599538919](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599538919) | 西园16舍 | 交叉核对 M·EN·O·G | -920, 180 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567592](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567592) | 西园18舍 | 交叉核对 M·EN·O·G | -979, 243 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567593](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567593) | 西园18舍 | 交叉核对 M·EN·O·G | -982, 282 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567594](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567594) | 西园19舍 | 交叉核对 M·EN·O·G | -966, 316 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567595](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567595) | 西园19舍 | 交叉核对 M·EN·O·G | -966, 355 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567596](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567596) | 西园15舍 | 交叉核对 M·EN·O·G | -866, 256 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567597](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567597) | 西园15舍 | 交叉核对 M·EN·O·G | -856, 303 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567598](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567598) | 西园14舍 | 交叉核对 M·EN·O·G | -786, 224 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599567599](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599567599) | 西园14舍 | 交叉核对 M·EN·O·G | -772, 257 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599571303](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571303) | 西园13舍 | 交叉核对 M·EN·O·G | -699, 202 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599571304](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571304) | 西园13舍 | 交叉核对 M·EN·O·G | -684, 234 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599573411](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573411) | 西园10舍 | 交叉核对 M·EN·O·G | -932, 392 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599573412](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599573412) | 西园10舍 | 交叉核对 M·EN·O·G | -913, 423 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599579631](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631) | 西园8舍 | 交叉核对 M·EN·O·G | -746, 489 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599579632](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579632) | 西园8舍 | 交叉核对 M·EN·O·G | -721, 522 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599579633](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579633) | 西园9舍 | 交叉核对 M·EN·O·G | -673, 436 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599579634](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579634) | 西园9舍 | 交叉核对 M·EN·O·G | -646, 461 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599579635](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579635) | 西园12舍 | 交叉核对 M·EN·O·G | -751, 305 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599579636](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579636) | 西园12舍 | 交叉核对 M·EN·O·G | -745, 345 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599580372](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599580372) | 西园11舍 | 交叉核对 M·EN·O·G | -836, 371 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599580375](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599580375) | 西园11舍 | 交叉核对 M·EN·O·G | -813, 397 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599592152](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599592152) | 西园5舍 | 交叉核对 M·EN·O·G | -631, 519 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599592154](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599592154) | 西园5舍 | 交叉核对 M·EN·O·G | -643, 557 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599597909](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599597909) | 西园4舍 | 交叉核对 M·EN·O·G | -623, 593 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599597910](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599597910) | 西园4舍 | 交叉核对 M·EN·O·G | -621, 627 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599628788](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628788) | 西园3舍 | 交叉核对 M·EN·O·G | -731, 617 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599628790](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628790) | 西园3舍 | 交叉核对 M·EN·O·G | -715, 649 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599628792](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628792) | 西园1舍 | 交叉核对 M·EN·O·G | -898, 658 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [w599628793](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628793) | 西园1舍 | 交叉核对 M·EN·O·G | -881, 690 | OSM | 6 / 20.1 | 层高估算 | [通用](src/model/facade.ts) | 入口、立面、屋顶及高度 |
-| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |
-| [e-west-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-a) | 未命名建筑 | 未命名 | -1058, 429 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-west-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-b) | 未命名建筑 | 未命名 | -1036, 426 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
-| [e-west-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-services) | 未命名建筑 | 未命名 | -950, -58 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
+### [普通建筑](docs/CAMPUS_MAP.md) · 36 个面
 
 #### 教学科研
 
@@ -320,6 +316,15 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [e-nw-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-annex) | 未命名建筑 | 未命名 | -997, -239 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-nw-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-b) | 未命名建筑 | 未命名 | -906, -465 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 | [e-nw-hall](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-hall) | 未命名建筑 | 未命名 | -1117, -243 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
+
+#### 生活服务
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、入口、立面、屋顶及高度 |
+| [e-west-a](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-a) | 未命名建筑 | 未命名 | -1058, 429 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
+| [e-west-b](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-b) | 未命名建筑 | 未命名 | -1036, 426 | 补绘 Overture+S2+SCU | 1 / 4.75 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
+| [e-west-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-west-services) | 未命名建筑 | 未命名 | -950, -58 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、入口、立面、屋顶及高度 |
 
 #### 行政办公
 

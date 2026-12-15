@@ -13,6 +13,7 @@ import { artsCenterBarriers } from '../model/artsCenter'
 import { mechanicsBarriers } from '../model/mechanics'
 import { energyBarriers, energyHeight } from '../model/energy'
 import { mailBarriers } from '../model/mail'
+import { westCourtBarriers } from '../model/westCourts'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
@@ -115,6 +116,7 @@ export class Ground {
     for(const shape of mechanicsBarriers(data.buildings))insert(shape,'building')
     for(const shape of energyBarriers(data.buildings))insert(shape,'building')
     for(const shape of mailBarriers(data.buildings))insert(shape,'building')
+    for(const shape of westCourtBarriers(data.buildings))insert(shape,'building')
     for(const shape of eastResidenceBarriers(data.buildings))insert(shape,'building')
     for(const shape of southLivingBarriers(data.buildings))insert(shape,'building')
     for(const shape of wenxiangBarriers(data.buildings))insert(shape,'building')

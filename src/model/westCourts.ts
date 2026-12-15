@@ -453,6 +453,7 @@ const gates:Record<string,Gate>={
   w599537888:[[-1027.2,-17.56], 1,4.36,4.02],
   r12871433:[[-950.82,65.33],-1,8.02,8.03,1.61,-1.62]
 }
+export function hasCourtGate(id:string){return Object.hasOwn(gates,id)}
 const darkBrick=0x555451,black=0x272e34
 const numerals=['','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一','二十二']
 

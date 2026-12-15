@@ -4,7 +4,8 @@ import type { Place } from '../navigation/places'
 import { inside, Triangles } from '../core/geometry'
 import { bridgeHeight, gateFrame } from '../model/axial'
 import { southLivingHeight } from '../model/southLiving'
-import { family } from '../model/registry'
+import { batchId } from '../model/registry'
+import { westCourtGateOwner } from '../model/westCourts'
 import { frame } from '../model/api'
 import type { Point } from '../core/types'
 const lecture=frame([-62.49,197.81],Math.atan2(197.81-277.70,-173.14+62.49))
@@ -36,8 +37,8 @@ export class Labels {
     for(const p of nav.places){
       if(p.block){
         if(!this.basic.has(p.id)){
-          const group=family(p.block)
-          if(['homes-east','homes-west','market','scupi','idmr'].includes(group)){
+          const group=batchId(p.block)
+          if(group){
             if(!this.groups.has(group))this.groups.set(group,[])
             this.groups.get(group)!.push(p)
           }
@@ -75,6 +76,10 @@ export class Labels {
       // Pick the actual block inside a group of merged dorms or shops.
       // For a sign or balcony outside the footprint, use the closest one.
       const inPlan=group.find(m=>m.shape&&inside(p,m.shape))
+      if(!inPlan&&id.startsWith('west-court-')){
+        const owner=westCourtGateOwner(group[0].id,p)
+        if(owner)return this.nav.index.get(owner)
+      }
       const d=(m:Place)=>Math.hypot(x-m.point[0],z-m.point[1])
       return inPlan??group.reduce((a,b)=>d(a)<d(b)?a:b)
     }

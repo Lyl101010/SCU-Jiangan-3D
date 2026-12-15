@@ -1,6 +1,15 @@
 import type { Vec } from './types'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
+  westEightGate:{eye:[-763.74, 1.72, 532.77],aim:[-758.33, 1.91, 531.32],fov:59},
+  westTenGate:{eye:[-882.29, 1.73, 388.42],aim:[-952.65, 4.6, 401.35],fov:47},
+  westTenInside:{eye:[-917.8, 2.32, 407.19],aim:[-950.86, 9.3, 409.36],fov:46},
+  westBlue:{eye:[-599.55, 64, 687.43],aim:[-681.97, 12.5, 617.28],fov:49},
+  westCourts:{eye:[-716.22, 73, 322.82],aim:[-863.64, 9, 256.52],fov:50},
+  westRed:{eye:[-881.1, 111, 252.63],aim:[-972.94, 11, 124.02],fov:55},
+  westTwentyTwo:{eye:[-849.47, 69, 90.15],aim:[-938.94, 8, 51.65],fov:51},
+  westEightPortrait:{eye:[-764.404, 1.6, 531.346],aim:[-758.691, 1.73, 530.282],fov:46},
+  westTenPortrait:{eye:[-884.436, 1.62, 389.112],aim:[-951.492, 8.25, 408.48],fov:25},
   civilLabs:{eye:[-427,67,-233],aim:[-477,3,-300],fov:55},
   civil:{eye:[-461.56,1.71,-255.56],aim:[-472.19,4.91,-266.80],fov:59},
   mechanics:{eye:[-476.11,1.69,-305.9],aim:[-481.08,3.77,-315.91],fov:58},

@@ -4,8 +4,13 @@ import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 
 const {browser,page,errors}=await open({width:1024,height:668})
-const [name='doors',quality='low']=process.argv.slice(2)
+const [name='doors',quality='low',only='']=process.argv.slice(2)
 const cases=[
+  ['civil',512,466,'w599652567'],
+  ['mechanics',512,458,'w337931367'],
+  ['innerWorkshop',512,432,'w599652561'],
+  ['energyDoor',512,340,'w599534386'],
+  ['parcelDoor',512,350,'w950228545'],
   ['southBack',512,466,'e-south-canteen'],
   ['southSteps',496,393,'e-south-canteen'],
   ['researchEntry',507,375,'e-nw-research'],
@@ -14,7 +19,9 @@ const cases=[
   ['engineering',512,374,'e-engineering']
 ]
 try{
-  for(const [view,x,y,expected] of cases){
+  const selected=only?only.split(',').map(view=>cases.find(c=>c[0]===view)):cases
+  assert.ok(selected.every(Boolean),'unknown test camera')
+  for(const [view,x,y,expected] of selected){
     await page.goto(entry+'?shot='+view+'&quality='+quality,{waitUntil:'domcontentloaded',timeout:80000})
     await page.waitForSelector('body[data-ready=campus]',{timeout:80000})
     await page.waitForSelector('#loader',{state:'hidden',timeout:80000})

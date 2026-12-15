@@ -4,6 +4,7 @@ import { isWorkshop } from './workshops'
 import { isMechanics } from './mechanics'
 import { isEnergy } from './energy'
 import { isMailSite } from './mail'
+import { isWestCourt, westCourtGroup } from './westCourts'
 import { isEastResidence } from './eastResidences'
 import { isSouthLiving } from './southLiving'
 import { isWenxiang } from './wenxiang'
@@ -21,6 +22,7 @@ export function family(b:Building){
   if(isMechanics(b))return 'mechanics'
   if(isEnergy(b))return 'energy'
   if(isMailSite(b))return 'mail'
+  if(isWestCourt(b))return 'west-courts'
   if(isEastResidence(b))return 'east-residences'
   if(isSouthLiving(b))return 'south-living'
   if(isWenxiang(b))return 'wenxiang'
@@ -43,3 +45,11 @@ export function family(b:Building){
   }
 }
 export type Family=ReturnType<typeof family>
+
+/** A single visible object may contain several named or unnamed wings. */
+export function batchId(b:Building){
+  const kind=family(b)
+  if(kind==='west-courts')return westCourtGroup(b.id)
+  if(['homes-east','homes-west','market','scupi','idmr'].includes(kind))return kind
+  return ''
+}

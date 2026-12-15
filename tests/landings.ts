@@ -37,6 +37,7 @@ import { artsCenter } from '../src/model/artsCenter'
 import { mechanics } from '../src/model/mechanics'
 import { energy } from '../src/model/energy'
 import { mailSite } from '../src/model/mail'
+import { westCourt } from '../src/model/westCourts'
 import {eastResidence} from '../src/model/eastResidences'
 import {southLiving} from '../src/model/southLiving'
 import {wenxiang} from '../src/model/wenxiang'
@@ -165,6 +166,7 @@ function visibility(rows:Landing[]){
     'mechanics':mechanics,
     'energy':energy,
     'mail':mailSite,
+    'west-courts':westCourt,
     'east-residences':eastResidence,wenxiang,'south-living':southLiving,scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}
   for(const b of data.buildings){
     const kind=family(b)

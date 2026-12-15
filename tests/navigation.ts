@@ -7,6 +7,8 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import { batchId } from '../src/model/registry'
+import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } from '../src/model/westCourts'
 import { eastResidenceBarriers } from '../src/model/eastResidences'
 import { southLivingBarriers } from '../src/model/southLiving'
 import { wenxiangBarriers } from '../src/model/wenxiang'
@@ -16,7 +18,7 @@ import { serviceBarriers } from '../src/model/services'
 import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
-import { catalog, walkPoint, stops, visit, placeId } from '../src/navigation/places'
+import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import { Ground } from '../src/navigation/ground'
 import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
@@ -46,6 +48,21 @@ assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')
 for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
+const portals=places.filter(p=>hasCourtGate(p.id))
+assert.equal(portals.length,19)
+assert.equal(new Set(portals.map(p=>batchId(p.block!))).size,19)
+for(const p of portals){
+  const n=westCourtNumber(p.id)
+  for(const alias of [p.name,...p.aliases.filter(a=>/^西园[一二三四五六七八九十]+舍$/.test(a))])
+    assert.equal(search(places,alias)[0]?.id,p.id,alias+' gate search')
+  const a=walkPoint(p),b=p.look!
+  for(const wing of places.filter(w=>westCourtNumber(w.id)===n))
+    assert.equal(westCourtGateOwner(wing.id,b),p.id,p.name+' gate pickup')
+  const dx=b[0]-a[0],dz=b[1]-a[1],r=1+2.8/Math.hypot(dx,dz)
+  const finish=ground.move(a,r*dx,r*dz,0)
+  assert(Math.hypot(finish[0]-a[0]-r*dx,finish[1]-a[1]-r*dz)<.02,p.name+' obstructed gateway')
+  sample(finish,true,p.name+' inside gate')
+}
 const researchMain=places.find(p=>p.id==='e-nw-research')!
 assert.ok(researchMain.aliases.includes('网安学院')&&researchMain.aliases.includes('网络空间安全学院'))
 assert.ok(researchMain.rank>places.find(p=>p.id==='w914372357')!.rank)
@@ -167,6 +184,7 @@ for(const stairs of [true,false]){
   sample(pos,true,'energy platform',.67)
 }
 for(const poly of mailBarriers(data.buildings))sample(poly[0][0],false,'mail entrance')
+for(const poly of westCourtBarriers(data.buildings))sample(poly[0][0],false,'west-courts entrance')
 for(const poly of eastResidenceBarriers(data.buildings))sample(poly[0][0],false,'east residence entrance')
 for(const poly of southLivingBarriers(data.buildings))sample(poly[0][0],false,'sunken terrace guard')
 for(const poly of wenxiangBarriers(data.buildings))sample(poly[0][0],false,'courtyard pillar')

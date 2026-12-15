@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 from prepare import (ROOT,sh,OUT,encode,xy,ids,geoms,campus,shells,water,stream,ways,bridgeRect,
-                     buildings,asphalt,plaza,path,paved,deck,disk,rect)
+                     buildings,asphalt,plaza,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
 vegetation=np.asarray(Image.open(ROOT/'data/geo/vegetation/weights.png'),dtype=float)/255
@@ -27,7 +27,7 @@ canopy=[];lights=[];hedges=[];benches=[]
 spacing=defaultdict(list)
 woods=unary_union([geoms[i] for i in ['w681334505','w681334506','w681334507','w599647564','w953475816']])
 courts=unary_union([geoms[i] for i in ids('sport')])
-paths=unary_union([asphalt,path,deck])
+paths=unary_union([asphalt,base_walks,deck])
 banned=unary_union([shells.buffer(2.2),water.buffer(1.3),paths.buffer(1.2),plaza,courts.buffer(1.2),
                    geoms['e-south-bridge'].buffer(7.6),rect(37.42,458.06,48,14,14.036),
                    rect(40.08,468.74,29,4,14.036),rect(-556,182,98,12),
@@ -162,6 +162,15 @@ for _ in range(7600):
     if math.sin(x*.021)*math.cos(z*.04)+1.6*(green(x,z)-.46)<.15:continue
     if check(banned,x,z):continue
     place(x,z,uni(8,15),pick([0,0,1,2,4,5]),6,True)
+# Local paths must not change the seeded sequence in other districts.
+# First generate the same candidates, then clear these courtyard approaches.
+approach_clearance=court_walks.buffer(1.2)
+sh.prepare(approach_clearance)
+canopy[:]=[p for p in canopy if not check(approach_clearance,*p[:2])]
+hedges[:]=[p for p in hedges if not check(approach_clearance,*p[:2])]
+lawn=lawn.difference(approach_clearance)
+paths=paths.union(court_walks)
+sh.prepare(lawn);sh.prepare(paths)
 # Short ornamental trees and willows in front of the energy institute.
 # Keep both the stair axis and the ramp exit clear. Match the south wall
 # frame in src/model/energy.ts, without consuming any layout RNG draws.

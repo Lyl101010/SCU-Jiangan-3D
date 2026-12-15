@@ -2,6 +2,7 @@ import type { Building, Campus, Category, Point, Polygon, Ring, Vec } from '../c
 import { views, type View } from '../core/views'
 import { approaches } from './landings'
 import { broadFace } from '../model/facade'
+import { hasCourtGate } from '../model/westCourts'
 import { family } from '../model/registry'
 import { frame } from '../model/api'
 import { bridgeFrame, gateFrame } from '../model/axial'
@@ -67,6 +68,8 @@ const facts:Record<string,Info>={
   'e-art-center':{body:'多学科交叉融合平台及艺术教育中心。主楼高度依据不同季节的影子估算，入口和附楼轮廓仍待核实。',view:'artsCampus',walk:[559.51,-285.16],look:[566.73,-275.58],rank:68},
   'e-nw-research':{view:'research',body:'多学科交叉研究创新大楼。校方资料提及十楼，屋顶和入口高度为估算。',walk:[-840.73,-382.35],look:[-843.35,-396.1],rank:61},
   w956998276:{body:'东园高层公寓。橙白相间的阳台与两层深色基座参照同类宿舍推断。',view:'eastSix',walk:[126.22,-527.64],look:[118.18,-528.9],rank:68},
+  w599579631:{body:'沿院墙可见西园八舍的门牌和球形灯。院门参照校方照片，宿舍楼背面和门位为估计。',rank:58,view:'westEightGate'},
+  w599573411:{body:'从西园十舍院门望向内院，阳台和楼梯间交替排列。门厅参考带楼号的校方照片，楼间细节为推断。',rank:57,view:'westTenGate'},
   w599579627:{body:'西园六舍的宿舍组团，几栋楼之间围出开放的绿地与步道。',view:'westLane',walk:[-854.32,586.48],look:[-855.72,580.96],rank:66},
   w599579629:{body:'西园七舍的宿舍组团，可从二舍一侧往北看成排的浅色宿舍楼。',view:'westLane',walk:[-807.67,564.65],look:[-804.86,575.29],rank:66},
   w923118807:{body:'东园北部的学生生活区。高层宿舍的阳台和竖向色带沿立面重复。',view:'east',walk:[222.24,-536.86],look:[212.29,-528.5],rank:79},
@@ -86,7 +89,9 @@ export function placeId(key:string|null){
   return key==='e-south-dorm-a'?'e-south-dorm-b':key??''
 }
 function buildingPlace(b:Building):Place{
-  const item=facts[b.id]
+  const item=facts[b.id]??(hasCourtGate(b.id)?{
+    body:'西园围合式宿舍。楼群以地图轮廓为准，院门位置与细节依据庭院缺口、附近道路和同类宿舍推断。',rank:46
+  }:undefined)
   const rank=item?.rank??(b.name?b.certainty==='crosscheck'?43:b.certainty==='group'?29:22:0)
   return {id:b.id,name:b.name||'未命名建筑',category:b.category,aliases:b.aliases,point:b.center,
     shape:b.plan,y:b.height,block:b,...item,rank}
@@ -148,7 +153,7 @@ export function catalog(data:Campus){
     if(approaches[p.id])Object.assign(p,approaches[p.id])
     // Use the same exterior wall as walkPoint. The centre of a bent or
     // elongated footprint may be well outside the opening field of view.
-    if(p.rank>0&&p.block&&!p.walk&&!p.look&&family(p.block)==='facade'){
+    if(p.rank>0&&p.block&&!p.walk&&!p.look&&['facade','west-courts'].includes(family(p.block))){
       const face=broadFace(p.block)
       if(face.w>10)p.look=face.center
     }
@@ -176,6 +181,8 @@ export function visit(p:Place,ratio:number):View{
   if(p.view&&views[p.view]){
     const v=views[p.view]
     if(ratio>=1.1)return v
+    if(p.view==='westEightGate')return views.westEightPortrait
+    if(p.view==='westTenGate')return views.westTenPortrait
     if(p.id==='w681334496')return {...v,eye:[63.6,64.5,-81.43],fov:61}
     const dist=Math.hypot(v.eye[0]-v.aim[0],v.eye[2]-v.aim[2])
     // For portrait screens, pull back and up instead of stretching or clipping.
@@ -184,6 +191,9 @@ export function visit(p:Place,ratio:number):View{
       const eye:Vec=[v.aim[0]+(v.eye[0]-v.aim[0])*k,v.eye[1]+(p.id==='east'?4:dist*.124),v.aim[2]+(v.eye[2]-v.aim[2])*k]
       return {eye,aim:v.aim,fov:Math.min(67,(v.fov||46)+14)}
     }
+  }
+  if(hasCourtGate(p.id)&&p.walk&&p.look){
+    return {eye:[p.walk[0],3.6,p.walk[1]],aim:[p.look[0],3.8,p.look[1]],fov:ratio<1?65:53}
   }
   const [x,z]=p.point
   const r=Math.max(24,...(p.shape?.[0].map(([px,pz])=>Math.hypot(px-x,pz-z))||[52]))

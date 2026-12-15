@@ -18,7 +18,7 @@ import { qiming, mingyuan } from '../model/teaching'
 import { teachingWing } from '../model/wings'
 import { residence } from '../model/residence'
 import { southBlock } from '../model/south'
-import { family, type Family } from '../model/registry'
+import { batchId, family, type Family } from '../model/registry'
 import { publicPlaces } from '../model/landscape'
 import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
@@ -31,6 +31,7 @@ import { artsCenter } from '../model/artsCenter'
 import { mechanics } from '../model/mechanics'
 import { energy } from '../model/energy'
 import { mailSite } from '../model/mail'
+import { westCourt } from '../model/westCourts'
 import { eastResidence } from '../model/eastResidences'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
@@ -159,6 +160,20 @@ export class Scenery {
       const blocks=members(group)
       special(group,group==='scupi'?[916,133]:[717,-385],88,
         (g,d)=>blocks.forEach(b=>southBlock(g,b,d)))
+    }
+    // Each courtyard is one loadable unit. A number on a common gate
+    // and its two or three wings enter the scene at the same distance.
+    const courts=new Map<string,Building[]>()
+    for(const b of members('west-courts')){
+      const id=batchId(b)
+      if(!courts.has(id))courts.set(id,[])
+      courts.get(id)!.push(b)
+    }
+    for(const [id,group] of courts){
+      const x=group.reduce((a,b)=>a+b.center[0],0)/group.length
+      const z=group.reduce((a,b)=>a+b.center[1],0)/group.length
+      const radius=Math.max(...group.flatMap(b=>b.plan[0].map(([u,v])=>Math.hypot(x-u,z-v))))+3
+      special(id,[x,z],radius,(g,d)=>group.forEach(b=>westCourt(g,b,d)))
     }
     const singles={
       'research':[59,research],
