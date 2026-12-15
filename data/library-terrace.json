@@ -1,0 +1,14 @@
+{
+  "bank": 1,
+  "axis": [-107.5,88.225,60.63,62.72],
+  "front": -132.32,
+  "left": -8.82,
+  "right": -31.55,
+  "runs": [0.3,0.3,1.05,0.31,0.31,0.31,0.31,0.31,0.31],
+  "rise": 0.18,
+  "top": 0.083,
+  "hedge": [-25.12,-16.18,-127.54,0.76],
+  "benches": [-11.72,-29.18],
+  "rows": [52,59],
+  "note": "Design estimates in the library frame, in metres. The two sides are named from the opposite bank looking at the library. Not an as-built or measured stair."
+}
