@@ -1,4 +1,5 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
+import {wingBays,wingSashes,wingStation} from './librarySashes'
 import {gardenBeacons,westElevation,westLibraryBarriers} from './libraryWest'
 import { frame, type Model, type Surface } from './api'
 
@@ -145,11 +146,12 @@ export function library(m: Model, b: Building, detail: boolean) {
         m.quad(surfacePoint(a,base,.056),surfacePoint(c,base,.056),
           surfacePoint(c,top + (high-top)*c,.056),surfacePoint(a,top + (high-top)*a,.056),
           mullion,'metal')
-        const vent=front && base>9 && [2,4,10].includes(i)
-        if (major && ((i*5+j)%6===1 || vent) && length/count>1.05) {
+        if(front&&major&&base>9){
+          if(!j)wingSashes(m,middleX< -3.4?0:1,i,length,surfacePoint)
+        }else if (major && (i*5+j)%6===1 && length/count>1.05) {
           // A few outward-tilted top-hung vents visible from the plaza.
           const e = (j + 1) / count
-          const y = vent ? 11.81:12.0 + (i % 3) * 4.75
+          const y = 12.0 + (i % 3) * 4.75
           if (y <= base || y + 1.5 > Math.min(top,high)) continue
           m.quad(surfacePoint(a,y,.3),surfacePoint(e,y,.3),surfacePoint(e,y+1.43,.07),
             surfacePoint(a,y+1.43,.07),0x7198ae,'glass')
@@ -201,7 +203,8 @@ export function library(m: Model, b: Building, detail: boolean) {
     28.16 + 1.53*t-.36*Math.sin(2*Math.PI*t),-15.42+18.68*t,-19.63]), 7.45,0xa8c2d0,true,true)
   for (const side of [-1,1]) {
     const [x0,x1] = side < 0 ? [-28.63,-6.24] : [-.845,21.94]
-    curtain(sample(detail ? 16 : 6, t => {
+    curtain(sample(detail ? wingBays[side<0?0:1] : 6, s => {
+      const t=detail?wingStation(s):s
       const x = x0 + t*(x1-x0)
       const theta = (side < 0 ? t : 1-t)*Math.PI*2
       const z = -16.18 - 1.43*Math.sin(theta+.12) - .24*Math.cos(theta)

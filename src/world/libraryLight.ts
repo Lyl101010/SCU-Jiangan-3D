@@ -1,3 +1,5 @@
+import {stationShift,wingBays} from '../model/librarySashes'
+
 /** Thin glazing and shallow visual depth only. There is no walkable
  * interior or image of a real reader behind the glass. Units are metres
  * in the local frame of the library. See docs/LIBRARY.md. */
@@ -156,12 +158,36 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
     return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band);
   }
   float y=local.y;
-  if(local.z<-19.2||local.z>-13.5||abs(face.y)>.124||face.z<.61||y<7.42||y>30.)
+  if(local.z<-19.2||local.z>-13.43||abs(face.y)>.39||face.z<.61||y<7.42||y>30.)
     return rgb;
+  if(face.y>.073){
+    // On an open light the normal pitches up with the bottom edge.
+    // From above, it still catches blue sky while the flat glass next
+    // to it reflects trees and warm paving across the forecourt.
+    float up=smoothstep(.036,.47,reflected.y);
+    float open=smoothstep(.089,.267,face.y);
+    float highEye=1.-smoothstep(-.041,.156,r.y);
+    float viewSky=up*(.33+.67*max(open,highEye));
+    vec3 tint=mix(vec3(.147,.258,.356),vec3(.017,.101,.283),viewSky);
+    tint=mix(tint,vec3(.147,.218,.269),cloud*.83);
+    tint*=.77+.42*haze;
+    tint+=vec3(.096,.12,.113)*pow(max(alignSun,0.),12.)*(1.-cloud)*(1.-highEye);
+    vec3 slate=mix(min(rgb,vec3(.82)),tint,.43+.49*viewSky);
+    slate+=vec3(.015,.065,.135)*twilight;
+    return mix(slate,rgb*.72+vec3(.02,.033,.064),nightMix);
+  }
   bool central=local.z< -18.;
   float side=step(-3.4,local.x);
-  float bays=central?7.:16.;
+  float bays=central?7.:mix(${wingBays[0]}.,${wingBays[1]}.,side);
   float u=central?(local.x+15.42)/18.68:mix((local.x+28.63)/22.39,(local.x+.845)/22.785,side);
+  if(!central){
+    // Two fixed-point steps undo the station shift along the bow.
+    float base=u;
+    for(int j=0;j<2;j++){
+      float angle=u*3.14159265;
+      u=base-${stationShift[0]}*sin(angle)*sin(angle)-(${stationShift[1]})*sin(2.*angle);
+    }
+  }
   float level=(y-1.5)/4.75;
   float fy=fract(level);
   vec2 id=floor(vec2(u*bays,level));
@@ -197,7 +223,13 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   silk*=lightSpread*(1.-edge*.66);
   silk+=sky*day*vec3(.074,.047,.016)*(.16+.84*state.z);
   vec3 daylight=mix(rgb,silk,.49+.18*day);
-  daylight*=.93+.14*recess-.21*edge-.091*cornice;
+  float downward=1.-smoothstep(-.063,.027,reflected.y);
+  vec3 courtyard=mix(vec3(.052,.046,.037),vec3(.075,.102,.086),state.g);
+  courtyard*=.61+.73*state.r+.17*state.b;
+  courtyard+=vec3(.072,.066,.05)*inside;
+  courtyard=mix(courtyard,vec3(.074,.109,.146),cloud*.62);
+  daylight=mix(daylight,courtyard+min(vec3(.48),rgb)*.092,downward*.88);
+  daylight*=.93+.14*recess-.21*edge-.091*cornice-.28*vertical*downward;
   // A continuous dark slab and upright piers break the glowing bands.
   vec3 gold=rgb*vec3(1.07,.88,.58)*(.33+.91*inside);
   gold*=1.-.42*vertical-.17*edge;

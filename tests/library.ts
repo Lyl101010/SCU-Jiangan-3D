@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import type {Building, Campus, Vec} from '../src/core/types'
+import frontBars from '../data/library-front-bars.json'
 import westGarden from '../data/library-arc.json'
 import type {Ground} from '../src/navigation/ground'
 import westStudy from '../data/library-west-study.json'
@@ -127,16 +128,52 @@ export function checkLibrary(b:Building){
     const titles:{text:string,pos:Vec,w:number,h:number}[]=[]
     batch.sign=(text,pos,w,h)=>{titles.push({text,pos,w,h})}
     const points:{u:number,v:number,y:number,xyz:Vec}[]=[]
+    const runs=[new Map<number,Vec>(),new Map<number,Vec>()]
+    const open=[0,0,0]
     const panel=batch.quad.bind(batch)
     batch.quad=(a,b,c,d,color,surface)=>{
       panel(a,b,c,d,color,surface)
       if(surface!=='glass'&&surface!=='lit')return
+      if(a[1]<frontBars.level&&d[1]>frontBars.level&&d[1]-a[1]>3){
+        for(const xyz of [a,b]){
+          const [x,z]=front.local([xyz[0],xyz[2]])
+          if(z> -17.94&&z< -14)runs[x< -3.4?0:1].set(Math.round(x*100),[xyz[0],frontBars.level,xyz[2]])
+        }
+      }
+      // The defined colour is for inclined glass, including the atrium
+      // and rear. Restrict the measurements to the two front wings.
+      if(color===0x7198ae){
+        const [,z]=front.local([d[0],d[2]])
+        if(z> -17.91&&z< -14){
+          const row=Math.round((d[1]-13.36)/4.75)
+          assert.ok(row>=0&&row<3&&Math.abs(d[1]-13.36-4.75*row)<.002)
+          const side=V(a).sub(V(d))
+          assert.ok(Math.abs(side.length()-1.64)<.001)
+          assert.ok(Math.hypot(side.x,side.z)>.15&&Math.hypot(side.x,side.z)<.57)
+          open[row]++
+        }
+      }
       for(const xyz of [a,b,c,d]){
         const [u,v]=front.local([xyz[0],xyz[2]])
         if(v<-14&&v>-19.18&&xyz[1]>7)points.push({u,v,y:xyz[1],xyz})
       }
     }
     library(batch,b,detail)
+    if(detail){
+      const dx:number[]=[]
+      for(const [i,bars] of [frontBars.left,frontBars.right].entries()){
+        const pos=[...runs[i]].sort(([a],[b])=>a-b)
+        assert.equal(pos.length,bars.length)
+        for(const [j,target] of bars.entries()){
+          if(target===null)continue
+          dx.push(Math.abs((1+V(pos[j][1]).project(camera).x)*512-target))
+        }
+      }
+      const mean=dx.reduce((t,x)=>t+x,0)/dx.length,max=Math.max(...dx)
+      console.log('Library uprights',dx.length,'mean/max',mean.toFixed(2),max.toFixed(2),'px, sash rows',open)
+      assert.ok(mean<1.8&&max<4.8)
+      assert.deepEqual(open,[6,16,18])
+    }else assert.deepEqual(open,[0,0,0])
     const scene=batch.build(b.id)
     scene.updateMatrixWorld(true)
     westPhotos(scene)

@@ -161,6 +161,8 @@ export const views:Record<string,View>={
   libraryWest:{eye:[-180.645,1.8,106.08],aim:[-161.208,11.04,85.901],fov:63},
   librarySlit:{eye:[-171.14,1.74,86.85],aim:[-179.164,6.83,68.765],fov:63},
   libraryArc:{eye:[-171.14,1.74,86.85],aim:[-152.521,9.12,94.888],fov:60},
+  librarySashes:{eye:[-119.416,2.22,121.58],aim:[-129.129,18.22,87.144],fov:38},
+  librarySashesHigh:{eye:[-87.469,21.76,149.809],aim:[-121.954,17.8,81.474],fov:27},
   libraryCourt:{eye:[-91.02,1.72,105.18],aim:[-108.05,7.45,87.62],fov:68},
   libraryEntry:{eye:[-100.8,1.8,95.15],aim:[-107.5,5.95,88.2],fov:68},
   library:{eye:[-81.73,2.15,153.01],aim:[-125.63,14.81,81.34],fov:38.55},

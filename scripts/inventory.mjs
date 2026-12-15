@@ -16,7 +16,7 @@ const raw=Object.fromEntries((await json('data/geo/campus.geojson')).features.ma
 const extra=Object.fromEntries((await json('data/geo/additions.geojson')).features.map(b=>[b.id,b.properties]))
 const group=(items,key)=>Object.groupBy(items,b=>b[key])
 const custom={
-  library:['图书馆','library','LIBRARY','临湖斜窗与弧窗按双图估算，背面曲率和顶环尺寸待核'],
+  library:['图书馆','library','LIBRARY','正面竖框与临湖斜窗按图复核，开启角度、背面曲率和顶环尺寸估计'],
   qiming:['启明 A 座及报告厅','teaching','TEACHING','门前三级高差、后院、悬挑底板与柱距'],
   wings:['启明其余三翼','wings','WINGS','院内连廊高差'],
   mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、背面与前场边界'],
