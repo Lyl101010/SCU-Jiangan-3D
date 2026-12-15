@@ -681,7 +681,11 @@ export class Materials {
         ${grass?`
         float broad=texture2D(noiseMap,uvWorld*.000059+vec2(.15,.673)).b;
         diffuseColor.rgb *= mix(vec3(.42,.61,.55),vec3(1.41,1.32,.97),detail*.71+broad*.29);
-        diffuseColor.rgb *= .83+texture2D(noiseMap,uvWorld*.003).a*.21;`:`
+        vec4 fleck=texture2D(noiseMap,uvWorld*.003);
+        diffuseColor.rgb *= .83+fleck.a*.21;
+        float bank=1.-smoothstep(-.55,.026,vCampusPos.y);
+        float clump=smoothstep(.48,.74,fleck.g*.64+fleck.b*.25+detail*.11);
+        diffuseColor.rgb *= mix(vec3(1.),mix(vec3(1.1,1.04,.91),vec3(.41,.64,.57),clump),bank);`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`

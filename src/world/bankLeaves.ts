@@ -37,8 +37,11 @@ void main(){
   vec2 cell=vec2(mod(shade.x,4.),1.-floor(shade.x/4.));
   imageUv=(cell+uv*.968+.016)/vec2(4.,2.);
   float distanceToEye=distance(base,cameraPosition);
-  float reach=clamp(57.+h*136.,67.,154.);
-  coverage=(1.-smoothstep(reach*.54,reach,distanceToEye))*smoothstep(.24,.84,distanceToEye);
+  // At the height of the bridge photo, a 60 cm clump is still several
+  // pixels tall at 145 m. Preserve its silhouette as the atlas mips shrink.
+  float reach=clamp(78.+h*222.,93.,189.);
+  coverage=(1.-smoothstep(reach*.705,reach,distanceToEye))*smoothstep(.24,.84,distanceToEye);
+  coverage*=1.+.235*smoothstep(20.,98.,distanceToEye);
   vec2 occlusion=texture2D(shadow,base.xz/vec2(3072.,-2048.)+.5).rg;
   vec3 N=normalize(vec3(-inclination.x,1.,-inclination.y));
   float direct=max(0.,dot(N,sun))*.69+.31;
@@ -103,6 +106,7 @@ function patch(strip:BankStrip,material:T.ShaderMaterial){
   return mesh
 }
 
+const showRadius=191,retireRadius=241
 type Reach={strip:BankStrip,bounds:T.Box3,mesh?:ReturnType<typeof patch>}
 
 /** The first tier contains only terrain colours. Request no additional
@@ -126,15 +130,15 @@ export class BankLeaves {
     this.root.visible=enabled
     for(const r of this.reaches){
       const d=r.bounds.distanceToPoint(eye)
-      if(enabled&&d<136&&!r.mesh){
+      if(enabled&&d<showRadius&&!r.mesh){
         r.mesh=patch(r.strip,this.material)
         this.root.add(r.mesh)
-      }else if(r.mesh&&d>186){
+      }else if(r.mesh&&d>retireRadius){
         r.mesh.geometry.dispose()
         r.mesh.removeFromParent()
         r.mesh=undefined
       }
-      if(r.mesh)r.mesh.visible=d<136
+      if(r.mesh)r.mesh.visible=d<showRadius
     }
   }
 }
