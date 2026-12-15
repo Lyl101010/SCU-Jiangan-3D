@@ -13,8 +13,9 @@ import {Batch,release} from '../src/model/batch'
 import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
 import {lakeTreeParts} from '../src/world/grove'
-import {lakeWidth,lakeCoverage} from '../src/world/libraryGrove'
+import {broadWidth,lakeWidth,lakeCoverage} from '../src/world/libraryGrove'
 import grove from '../data/library-grove.json'
+import edge from '../data/library-grove-edges.json'
 import {plantBase,crownScale,type Plant} from '../src/world/planting'
 
 /** Compare the indexed, Float32 geometry with the continuous walking
@@ -77,7 +78,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
       if(within([last[0],last[2]],flat))cap++
     }
   }
-  const stand=[...grove.east,...grove.west]
+  const stand=[...grove.east,...grove.west,...edge.broadleaf.filter(p=>p.length>4)]
   const registered=new Set<number>()
   for(const [x,z] of trees){
     const top=shoreHeight(x,z)
@@ -91,7 +92,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     landed++
     const ix=stand.findIndex(([u,v])=>x===u&&z===v)
     if(ix>=0){
-      assert.equal(lakeWidth(x,z),stand[ix][4])
+      assert.equal(stand[ix][3]===2?lakeWidth(x,z):broadWidth(x,z),stand[ix][4])
       assert.equal(crownScale(x,z),stand[ix][4])
       assert.ok(ground.at(x,z)===null,'passable trunk '+[x,z])
       registered.add(ix)
@@ -107,16 +108,17 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   // Three of the seven moved trees are on the high side of the graded
   // bank. The raised lawn and the flat verge are counted separately.
   // The two new groups and broadleaf trees replace 29 old placements,
-  // including 7 trees below grade. Verify the actual changed locations.
-  assert.ok(max<.001&&landed===256&&belowGrade===63)
-  assert.equal(registered.size,44)
+  // including 7 trees below grade. Three broad crowns on the crest
+  // replace seven more trees, none of them below grade.
+  assert.ok(max<.001&&landed===252&&belowGrade===63)
+  assert.equal(registered.size,47)
   const template=JSON.parse(readFileSync('public/data/boughs.json','utf8'))[6]
   const [bark,sprays]=lakeTreeParts(template)
   bark.computeBoundingBox()
   sprays.computeBoundingBox()
   assert.ok(bark.boundingBox!.min.y<0&&bark.boundingBox!.min.y>-.02)
   const low=sprays.boundingBox!.min.y
-  const clearance=Math.min(...stand.map(p=>low*p[2]))
+  const clearance=Math.min(...stand.filter(p=>p[3]===2).map(p=>low*p[2]))
   assert.ok(clearance>2.01)
   assert.ok(lakeCoverage(.5,.04,()=>false)&&!lakeCoverage(.82,.04,()=>true))
   assert.ok(lakeCoverage(.5,.56,y=>y>.4&&y<.51))

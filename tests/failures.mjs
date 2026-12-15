@@ -34,6 +34,24 @@ try{
   assert.ok(!await page.isVisible('#walkHere'))
   assert.deepEqual(errors,[])
   console.log('PASS unavailable WebGL2, selected location preserved on the 2D plan')
+  const needles=/\/data\/lake-trees\.webp(?:\?.*)?$/
+  await page.route(needles,missing)
+  await go('?shot=overview&quality=low')
+  await ready()
+  await page.waitForFunction(()=>window.__metrics().frames&&!window.__metrics().loading)
+  assert.equal(await page.evaluate(()=>window.__metrics().lakeTrees),'initial')
+  assert.deepEqual(errors,[])
+  await go('?shot=libraryNorth&season=autumn&quality=low')
+  await ready()
+  await page.waitForFunction(()=>{
+    const m=window.__metrics()
+    return window.nearIssues>0&&m.lakeTrees==='fallback'&&!m.loading&&!m.drawing&&m.frames>0
+  })
+  assert.ok(errors.some(e=>e.includes('lake-trees.webp')&&e.includes('404')))
+  assert.ok(errors.every(e=>e.includes('404')),errors.join('\\n'))
+  await page.unroute(needles,missing)
+  errors.length=0
+  console.log('PASS deferred lake trees and fallback crowns after an optional texture error')
   await page.route(failure,missing)
   await go(at)
   await checkError(/没有加载完整/)

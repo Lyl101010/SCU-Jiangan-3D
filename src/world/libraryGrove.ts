@@ -1,9 +1,12 @@
 import group from '../../data/library-grove.json'
+import edge from '../../data/library-grove-edges.json'
 
 // The registry is keyed only by the rounded planting positions, so both
 // the near mesh and the moving/far cards see the same individual widths.
 const id=(x:number,z:number)=>Math.round(x*10)*100000+Math.round(z*10)
 const widths=new Map([...group.east,...group.west].map(([x,z,,,width])=>[id(x,z),width]))
+const oval=new Map(edge.broadleaf.filter(row=>row.length>4).map(([x,z,,,width])=>[id(x,z),width]))
+export const broadWidth=(x:number,z:number)=>oval.get(id(x,z))
 export const lakeWidth=(x:number,z:number)=>widths.get(id(x,z))
 // Project the same branch graph into four headings. Stable for moving shots.
 export const lakeView=(x:number,z:number)=>(Math.round(x*10)*3+Math.round(z*10))&3

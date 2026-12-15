@@ -10,8 +10,10 @@ vec4 fallPalette(vec2 positionXZ,float species){
   float v=mod(dot(key,vec2(29.,31.)),137.)/137.;
   float u=mod(dot(key,vec2(-19.,23.)),103.)/103.;
   if(species==6.){
-    float amber=.54+.43*u+.29*smoothstep(8.,24.,positionXZ.y);
-    vec3 col=mix(vec3(5.6,1.22,.38),vec3(5.9,2.36,.91),v);
+    // The denser stand to the northeast is darker in the autumn view.
+    float light=smoothstep(6.,22.,positionXZ.y);
+    float amber=.25+.34*u+.49*light;
+    vec3 col=mix(vec3(5.13,1.35,.43),vec3(5.65,2.47,.98),v);
     return vec4(col*amber,mix(.18,.99,smoothstep(.05,.19,u)));
   }
   if(species==4.)return vec4(1.64+u*.32,1.04,.19,.78+.21*v);

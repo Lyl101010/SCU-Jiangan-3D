@@ -144,7 +144,10 @@ void main(){
   if(reflectAmt>0.&&canReflect){
     // Spread the reflection predominantly along the screen-space vertical
     // at grazing angles. Keep a crisp core to retain lamps and window lights.
-    vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade),.001,.999);
+    // A low eye sees a much longer band of surface at grazing angles.
+    // Retain the reflected dark shoreline and damp the horizontal blur.
+    float low=(1.-smoothstep(.022,.197,v.y))*(1.-rain*.88);
+    vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade)*(vec2(1.)-vec2(.45,.14)*low),.001,.999);
     #ifdef MOVING_LAKE
     vec3 reflected=texture2D(reflection,duv).rgb;
     #else
@@ -156,7 +159,10 @@ void main(){
     float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
     float fill=mix(.32,.115,openWater*(1.-night));
     float reflectionAmt=mix(min(.935,fresnel+fill),fresnel*.43,skyBias);
-    base=mix(base,reflected,edged*reflectAmt*reflectionAmt*(.41+.59*shade));
+    float power=reflectionAmt*(.41+.59*shade);
+    float horizon=mix(.977,.78,skyBias*smoothstep(-.09,.15,reflected.b-reflected.r*.53));
+    power=mix(power,horizon,low*(1.-night*.77));
+    base=mix(base,reflected,edged*reflectAmt*power);
   }
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
   base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(.49+.51*shade);

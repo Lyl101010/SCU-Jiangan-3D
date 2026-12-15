@@ -128,6 +128,8 @@ void main(){
     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
     vec4 autumnLeaf=fallPalette(origin.xz,treeKind);
     vec3 leaf=mix(color,autumnLeaf.rgb*color.g,autumnLeaf.a);
+    if(treeKind==1.&&length(instanceMatrix[0].xyz)>1.1*length(instanceMatrix[1].xyz))
+      leaf*=vec3(.30,.43,.56);
     if(treeKind==6.){
       // Skylight also reaches the open lower tiers.
       fill=mix(vec3(.62,.72,.82),vec3(1.61,1.34,1.11),direct);
@@ -136,7 +138,8 @@ void main(){
   #else
     float direct=max(0.,dot(normalize(mat3(instanceMatrix)*normal),toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
-    whiteFoot=origin.x<0.&&length(instanceMatrix[0].xyz)<.8*length(instanceMatrix[1].xyz)?1.:0.;
+    float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
+    whiteFoot=origin.x<0.&&(aspect<.8||aspect>1.1)?1.:0.;
     // Pale lower trunks are visible in the university gate panorama.
     if(distance(origin.xz,vec2(531.,-324.))<51. && relative.y<1.32)
       vLight=vec3(.29,.314,.337)+direct*vec3(.535,.50,.41)*(1.-clouds*.75);

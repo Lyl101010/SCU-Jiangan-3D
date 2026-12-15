@@ -9,7 +9,7 @@ import { frame } from '../model/api'
 import { gateFrame } from '../model/axial'
 import { loadMap } from '../core/assets'
 import { autumnColour } from './foliage'
-import { clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
+import { broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
@@ -21,7 +21,7 @@ export function hill(x:number,z:number) {
 // The thin inner avenue in SCU photo 1701 leaves all three arches visible.
 // Only narrow the row in its local planting pits. Keep the trunk height.
 export function crownScale(x:number,z:number){
-  if(x<0)return lakeWidth(x,z)??1
+  if(x<0)return lakeWidth(x,z)??broadWidth(x,z)??1
   if(x<495||x>568||z> -280||z< -361)return 1
   const [u,v]=gateFrame.local([x,z])
   if(v< -8.5||v>19)return 1
@@ -66,7 +66,7 @@ void main(){
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
-  raised=stem.w>=8.?vec2(h,stem.w-8.):vec2(0.);
+  raised=stem.w>=8.?vec2(h,stem.w-8.):vec2(k==1.&&profile.y>1.1?-h:0.,0.);
   autumnLeaf=fallPalette(stem.xy,stem.w>=8.?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
@@ -120,6 +120,10 @@ void main(){
    c=vec4(bark*light,1.);
  }
  if(c.a<.32) discard;
+ if(raised.x<0.){
+   float white=top>.5?0.:1.-smoothstep(${limeHeight}-.06,${limeHeight},(imageUv.y*2.-1.)*(-raised.x));
+   c.rgb=mix(c.rgb*vec3(.30,.43,.56),vec3(.54,.55,.53),white);
+ }
  if(autumnLeaf.a>0.&&!trunk){
    float leaf=smoothstep(.0,.017,c.g-c.r);
    c.rgb=mix(c.rgb,autumnLeaf.rgb*c.g,autumnLeaf.a*leaf);
