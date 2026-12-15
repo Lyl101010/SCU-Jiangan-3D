@@ -556,7 +556,7 @@ export class Materials {
       campusShader(shader,this.env)
       shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination:forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain);':''}
+        ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);':''}
         if(night>.001){
           vec3 spill=${classroom?'teachingLights':quay?'quayLights':deck?'bridgeLights':forecourt?'officeLights':'doorSpill'}(vCampusPos);
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);
@@ -632,7 +632,7 @@ export class Materials {
         ${poolPane?'outgoingLight=poolPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight);':''}
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight);':''}
-        ${readingGlass?'outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds);':''}
+        ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'});`:''}
         #include <opaque_fragment>`)
     }
     if(louvers){

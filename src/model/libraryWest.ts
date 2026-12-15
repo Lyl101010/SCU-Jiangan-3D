@@ -77,6 +77,16 @@ export function westElevation(m:Model,axes:Frame,detail:boolean){
       for(const v of [z,z+1.09])bead(p(back,y,v),p(back,cap,v))
     }
   }
+  // The opposite end of the sloping head also meets a narrow lit link.
+  // It is easy to miss below the trees in the view along the bridge.
+  for(let j=0;j<5;j++){
+    const y=1.03+4.57*j
+    panel(back,-59.46,far-.28,y,y+3.89,0x88a6bc,'lit')
+    if(detail){
+      bead(p(back,y,-58.29),p(back,y+3.89,-58.29))
+      bead(p(back,y+2.05,-59.46),p(back,y+2.05,far-.28))
+    }
+  }
   panel(back,first-.12,-30.41,.51,4.51,0x70909e,'darkGlass')
   box(-35.91,2.32,-28.15,.35,4.64,3.22,0x5d747d,'darkGlass')
   if(detail){

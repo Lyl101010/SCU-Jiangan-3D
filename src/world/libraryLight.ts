@@ -72,14 +72,84 @@ vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk){
  * Intersect a refracted view ray with the next slab or a shallow back
  * plane. Horizontal coordinates follow the entrance, not the world grid. */
 export const libraryBays=/* glsl */`
+// The blue bay beside the terrace has no large luminous room behind it.
+// Shift the ceiling and columns with the view inside the reading room,
+// and use the exterior reflection angle for the separate skyline layer.
+vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
+                 float facing,float cloud,float night,float twilight,float band){
+  bool bend=p.z< -66.3;
+  bool slit=(!bend&&p.z< -63.)||p.z> -21.;
+  bool roundBay=p.z> -34.14&&p.z< -24.19&&p.x< -37.;
+  bool link=(p.z> -36.4&&p.z< -33.8&&p.x> -36.)||
+            (p.z> -59.5&&p.z< -56.88&&p.x> -36.);
+  float paneWidth=roundBay?.9887:1.269;
+  float sill=roundBay?4.69:link?.92:bend?1.5:4.01;
+  float s=bend?(p.z+80.3-(p.x+18.9)*.52)*.73:(p.z+(roundBay?34.105:56.60))/paneWidth;
+  float layer=(p.y-sill)/(bend?4.75:4.57);
+  float h=fract(layer);
+  vec2 id=floor(vec2(s,layer));
+  vec3 state=texture2D(skyNoise,(id+vec2(153.5,96.5))/256.).rgb;
+  float spread=.76+.42*state.r;
+  float blue=slit?.79:roundBay?1.:0.;
+  vec2 tangent=vec2(n.z,-n.x);
+  float inward=max(.27,-dot(n,view));
+  vec2 slope=vec2(dot(tangent,view.xz),view.y)/inward;
+  // The observer can see through to a single back screen. Horizontal
+  // bands have no fictitious rooms or lamps behind the floor plates.
+  float depth=min(6.7,max(.0,(.924-h)*4.57)/max(.025,slope.y));
+  float u=s*paneWidth+depth*slope.x;
+  float y=h+depth*slope.y/4.57;
+  float ceiling=smoothstep(.84,.924,y);
+  float beam=repeatedRail(u*.209+.12,.071);
+  float fin=repeatedRail(u*.73,.037);
+  float tube=repeatedRail(depth*.44+.15,.075)*(1.-repeatedRail(u*.32,.105))*ceiling;
+  float line=repeatedRail(layer,.055);
+  float jamb=repeatedRail(s,.026);
+  float fixture=step(.18,state.y)*smoothstep(.52,.57,y)*(1.-smoothstep(.75,.83,y));
+  float returnShade=(1.-smoothstep(.02,.34,h))*.18;
+  // At a distance the reflected shoreline is a band below the cool sky.
+  // As the pane pitches away, the profile glides across the mullions.
+  float az=dot(reflected.xz,vec2(-.716,.698));
+  vec3 cloudlet=texture2D(skyNoise,vec2(az*.31+.35,reflected.y*.26+.57)).rgb;
+  float sky=smoothstep(-.12,.16,reflected.y+.085*(cloudlet.g-.52));
+  float sunLobe=pow(max(.0,facing),32.)*(1.-cloud)*(1.-night)*sky;
+  float lake=1.-smoothstep(-.39,-.016,reflected.y);
+  vec3 shade=mix(vec3(.036,.071,.085),vec3(.123,.185,.226),lake);
+  vec3 air=mix(vec3(.173,.295,.397),vec3(.036,.148,.333),smoothstep(.13,.86,reflected.y));
+  air=mix(air,vec3(.248,.309,.35),cloud*.85);
+  vec3 outside=mix(shade,air,sky)*(.77+.49*cloudlet.r);
+  outside+=sunLobe*vec3(.234,.226,.202);
+  outside=mix(outside,outside*vec3(.45,.78,1.08),blue*(1.-.52*cloud));
+  vec3 day=outside*(.69+.21*inward)+min(rgb,vec3(.68))*.193;
+  day+=vec3(.052,.052,.045)*(.38+ceiling*.64+.97*tube+.31*fixture)*(1.-.47*beam-.25*fin);
+  // Amber strips in the reading rooms leave the glazing above them cool.
+  vec3 lamp=mix(vec3(1.,.846,.67),vec3(.94,.91,.79),state.b);
+  float lit=link?1.15:bend?.84:.74;
+  float power=(.235+.49*ceiling+.82*tube+.126*fixture)*spread;
+  power*=1.-.51*beam-.21*fin;
+  power*=1.-.77*band-.47*line;
+  power+=link?.27:.0;
+  vec3 litSky=mix(vec3(.044,.098,.193),vec3(.16,.245,.347),sky);
+  litSky=mix(litSky,vec3(.034,.129,.28)*(.55+.66*sky),blue);
+  vec3 bounce=mix(vec3(.011,.023,.044),litSky,twilight);
+  vec3 evening=bounce*(.75+.44*cloudlet.g)+lamp*lit*power*(1.-blue*.97);
+  vec3 result=mix(day*spread,evening,min(1.,night+.51*twilight));
+  return result*(1.-.21*line-.14*jamb-returnShade-.22*band);
+}
+
 vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
-                    float alignSun,float haze,float nightMix,float cloud){
+                    float alignSun,float haze,float nightMix,float cloud,float twilight,float band){
   vec2 uv=entranceUV(world);
   vec3 local=vec3(uv.x,world.y,uv.y);
   vec3 r=toHall(gaze);
   vec3 face=toHall(n);
   if(local.z>-5.32&&local.z<-5.09&&abs(local.x)<6.48&&local.y<6.62&&face.z>.9)
     return libraryFoyer(rgb,local,r,reflected,nightMix);
+  if(abs(face.y)<.21&&local.y>.42&&local.z< -19.31&&
+     ((local.x< -35.6&&local.z> -66.43&&local.z< -19.46&&local.x> -40.7)||
+       (local.x< -18.79&&local.z<= -66.3))){
+    return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band);
+  }
   float y=local.y;
   if(local.z<-19.2||local.z>-13.5||abs(face.y)>.124||face.z<.61||y<7.42||y>30.)
     return rgb;
@@ -135,10 +205,17 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
  * already exist in the model. Fade their contrast once they are much
  * smaller than a pixel so the tiny dark gaps do not flicker on approach. */
 export const libraryMasonry=/* glsl */`
-vec3 libraryStone(vec3 rgb,vec3 p,vec3 normalWorld,vec3 wallColor,float wetness){
+vec3 libraryStone(vec3 rgb,vec3 p,vec3 normalWorld,vec3 wallColor,float wetness,float twilight){
   vec2 q=entranceUV(p);
   float dist=length(p-cameraPosition);
-  if(q.y< -24.||p.y>28.||dist>430.)return rgb;
+  if(p.y>28.||dist>430.)return rgb;
+  if(q.y< -19.34&&q.x< -34.5&&abs(normalWorld.y)<.41){
+    // The edge facing the lake catches cool skylight as the sun sets.
+    float facing=dot(normalWorld.xz,vec2(-.719,.695));
+    vec3 cool=rgb*vec3(.728,1.04,1.43)+vec3(.016,.034,.067)*(.5+.5*facing);
+    rgb=mix(rgb,cool,twilight);
+  }
+  if(q.y< -24.)return rgb;
   vec2 tex=vec2(q.x+.19*q.y,p.y+.32*q.y);
   vec3 grit=texture2D(wetNoise,tex*.63).rgb-.5;
   vec2 body=texture2D(wetNoise,tex*.019).ga-.5;

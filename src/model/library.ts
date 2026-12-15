@@ -561,6 +561,12 @@ export function library(m: Model, b: Building, detail: boolean) {
   box(-30.96,6.72,-11.49,26.74,.075,14.86,0x958b83,'roof')
   box(-30.96,6.87,-3.82,27.29,.37,.27,coping)
   box(-44.52,6.87,-11.46,.28,.36,15.47,coping)
+  // West return of the terrace. The exposed end faces the lake.
+  box(-43.99,.76,-12.69,.94,1.49,13.61,granite)
+  m.quad(p(-44.16,1.51,-19.42),p(-44.16,1.51,-6.61),p(-44.16,5.62,-6.61),
+    p(-44.16,5.62,-19.42),0x7894a3,'glass')
+  for(let i=0;i<=8;i++)box(-44.19,3.57,-19.42+1.6*i,.091,4.12,.074,trim,'metal')
+  for(const y of [1.68,4.68,5.56])box(-44.22,y,-13.025,.086,.074,12.77,trim,'metal')
   for (let x=-41.9;x<-19;x+=1.72) box(x,3.58,-6.51,.071,4.19,.122,trim,'metal')
   for (const y of [4.31,5.58]) box(-31.35,y,-6.53,23.92,.094,.126,trim,'metal')
   for (let i=0;i<5;i++) {
@@ -578,6 +584,6 @@ export function library(m: Model, b: Building, detail: boolean) {
       m.beam(p(a[0],y,a[1]),p(c[0],y,c[1]),w,w,0xb9c4c0,'metal')
     }
   }
-  rail([-44.39,-16.16],[-44.39,-1.4],10)
+  rail([-44.39,-19.21],[-44.39,-1.4],12)
   rail([-44.39,-1.4],[-19.74,-1.4],16,true)
 }

@@ -150,7 +150,7 @@ void main(){
         rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight);
       #else
       float toward=max(0.,dot(normalize(reflectedRay.xz+vec2(.0001)),normalize(sunDirection.xz)));
-      rgb=libraryWindows(rgb*(1.-night*.32),surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds);
+      rgb=libraryWindows(rgb*(1.-night*.32),surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds,twilight,step(2.11,surface)*(1.-step(2.5,surface)));
       #endif
     #endif
   }
@@ -207,7 +207,8 @@ export class Motion {
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
-      const surface=name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
+      // A separate value below 2.5 marks non-emissive spandrels.
+      const surface=reading&&name==='darkGlass'?2.25:name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
       const entry=(name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry)entry.updateMatrix()
