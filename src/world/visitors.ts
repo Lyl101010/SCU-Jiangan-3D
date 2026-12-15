@@ -164,14 +164,16 @@ class Tailor {
     this.dye.push(c)
     this.shade.push(k)
   }
-  loft(j:Joint,c:Dye,rows:Section[],n:number,k=1) {
+  loft(j:Joint,c:Dye,rows:Section[],n:number,k=1,flutes=0) {
     const start=this.joint.length,end=start+(rows.length-1)*n
     for(let i=0;i<rows.length;i++) {
       const [y,x,rx,rz,z=0]=rows[i]
       const shade=k*(.88+.12*i/(rows.length-1))
       for(let l=0;l<n;l++) {
         const t=tau*l/n
-        this.vertex(j,c,shade,x+rx*cos(t),y,z+rz*sin(t))
+        // Tight fabric bows between the ribs, more at the rim than the hub.
+        const span=flutes?(1-cos(t*flutes))*.5*rx:0
+        this.vertex(j,c,shade*(1-.13*span),x+(rx-.082*span)*cos(t),y+.048*span,z+(rz-.082*span)*sin(t))
         if(i===0)continue
         const a=start+(i-1)*n+l,b=start+(i-1)*n+(l+1)%n
         this.faces.push(a,a+n,b+n,a,b+n,b)
@@ -447,20 +449,24 @@ function bicycle(f:Tailor) {
   f.oval(j,Dye.Sole,.467,.778,0,.041,.039,.034)
 }
 
+const pairCover={radius:.823,lip:.887,rise:.255}
+const singleCover={radius:.503,lip:.782,rise:.226}
 function umbrella(f:Tailor,shared:boolean) {
   const j=Joint.Sunshade,c=Dye.Parasol
-  const radius=shared?.823:.503,lip=shared?.926:.762,rise=shared?.255:.226
+  const {radius,lip,rise}=shared?pairCover:singleCover
   const y=lip+rise,mid=lip+.75*rise,w=radius*.574
   f.rod(j,metal,[0,-.11,0],[0,y+.024,0],.0085)
   // Start underneath the crown, follow its concave underside to the tips
   // and fold back to the top. A closed, flat bottom would cover the ribs.
   f.loft(j,c,[[y-.016,0,.031,.031],[mid-.012,0,w,w],[lip-.005,0,radius-.007,radius-.007],
-    [lip,0,radius,radius],[lip+.049,0,.97*radius,.97*radius],[mid,0,w,w],[y,0,.031,.031]],10)
+    [lip,0,radius,radius],[lip+.049,0,.97*radius,.97*radius],[mid,0,w,w],[y,0,.031,.031]],f.near?40:f.mid?20:10,1,10)
   if(!f.near)return
   f.rod(j,ink,[0,y-.012,0],[0,y+.041,0],.013)
   f.rod(j,ink,[0,-.108,0],[0,.014,0],.018)
+  f.oval(j,Dye.Skin,.004,.009,-.018,.022,.022,.014)
   for(let i=0;i<10;i++){
     const x=radius*cos(i*tau/10),z=radius*sin(i*tau/10)
+    f.rod(j,metal,[x*.974,lip+.009,z*.974],[x*1.012,lip-.005,z*1.012],.006,.79,4)
     f.rod(j,c,[x,lip,z],[x*.574,mid+.003,z*.574],.004,.75)
     f.rod(j,c,[x*.574,mid+.003,z*.574],[0,y+.005,0],.004,.75)
     if(shared)f.rod(j,metal,[0,lip-.074,0],[x*.57,mid-.022,z*.57],.004,.64,3)
@@ -611,6 +617,24 @@ class Pose {
     const s=this.scale
     this.local.makeRotationFromEuler(this.angles.set(roll,-yaw,pitch,'YXZ')).setPosition(x*s,y*s,z*s)
     this.bones[j].multiplyMatrices(this.root,this.local)
+  }
+  private readonly closedHand=new T.Vector3(1.11,.59,1.22)
+  // A raised umbrella needs a low elbow. Solve on the circle where the
+  // shoulder and wrist spheres intersect, choosing a downward pole with
+  // a small outward component to clear the jacket.
+  hold(x:number,y:number,z:number,h:number,side:number){
+    const wx=.258,wy=h-.017,wz=side
+    const dx=wx-x,dy=wy-y,dz=wz-z
+    const d=hypot(dx,dy,dz),u=dx/d,v=dy/d,w=dz/d
+    const a=(shoulder*shoulder-forearm*forearm+d*d)/(2*d)
+    const dot=-v+.21*w
+    const b=sqrt(max(0,shoulder*shoulder-a*a)/(1+.21*.21-dot*dot))
+    const along=a-dot*b
+    const ex=x+along*u,ey=y+along*v-b,ez=z+along*w+.21*b
+    this.place(Joint.RightUpper,x,y,z,Math.asin(clamp((ex-x)/shoulder,-1,1)),0,Math.atan2(z-ez,y-ey))
+    this.place(Joint.RightLower,ex,ey,ez,Math.asin(clamp((wx-ex)/forearm,-1,1)),0,Math.atan2(ez-wz,ey-wy))
+    this.place(Joint.RightHand,wx,wy,wz,2.032)
+    this.bones[Joint.RightHand].scale(this.closedHand)
   }
   // Solve a two-link chain in the vertical plane through the target. The
   // elbow bends towards the back and the knee towards the front.
@@ -887,7 +911,7 @@ export class Visitors {
     const shared=shade&&a.glance===1
     const gripZ=shared?.362:.19
     const gripY=shared?max(pelvis+.285,2.044/s-.897):pelvis+.227
-    if(shade)pose.place(Joint.Sunshade,.29,gripY,gripZ,shared?.151:.172,0,shared?.082:-.122)
+    if(shade)pose.place(Joint.Sunshade,.29,gripY,gripZ,shared?.125:.158,0,shared?.074:-.105)
     for(let i=0;i<2;i++) {
       const k=i===0?-1:1,f=this.feet[i]
       const leg=Joint.LeftThigh+i*3
@@ -898,8 +922,7 @@ export class Visitors {
       const arm=Joint.LeftUpper+i*3
       const x=-.451*sin(tilt)-.184*yaw*k,y=pelvis+.446+.005*k*swing,z=sway+k*.187
       if(shade&&i===1) {
-        pose.reach(arm,x,y,z,.29,gripY+.009,gripZ,false)
-        pose.place(arm+2,.29,gripY+.005,gripZ)
+        pose.hold(x,y,z,gripY,gripZ)
         continue
       }
       const upper=-.162+.314*k*cos(cycle-.11)

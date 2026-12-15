@@ -33,7 +33,7 @@
 |---|---|---|
 | 调查 | R05–R08 | [资料及许可](DATA_SOURCES.md)、[三个参考项目](docs/RELATED_PROJECTS.md)、[名称核验](docs/CAMPUS_MAP.md)、[照片索引](docs/PHOTO_REFERENCES.md)已建立。只对新增缺口继续调查。 |
 | 白模 | R08–R10 | [OSM 核验](docs/OSM.md)、地理源文件、处理脚本、可访问的[白模基线](https://lyl101010.github.io/SCU-Jiangan-3D/?white=1)。改动后重测投影和孔洞。 |
-| 环境 | R12–R14、R17 | 已有五种天气和时段、树木、草地、烘焙及实时阴影、湖面反射、[岸线](docs/SHORE.md)与分区载入。已加临水植物、喷泉、灯罩光晕和[雨天路面反光](src/world/reflections.ts)，继续按校方资料检查天空、水色、雨波与暗部。 |
+| 环境 | R12–R14、R17 | 已有五种天气和时段、树木、草地、烘焙及实时阴影、湖面反射、[岸线](docs/SHORE.md)与分区载入。已加临水植物、喷泉、灯罩光晕和[雨天路面反光](docs/RAIN.md)，继续按校方资料检查天空、水色、雨波与暗部。 |
 | 建筑 | R10–R12 | [逐栋状态](BUILDING_STATUS.md)由场景注册逻辑生成。已单独处理地标、部分宿舍、学院、室内网球馆和校医院。按照片复查入口、顶棚和步行通行，文襄楼七个面、南区三处宿舍、食堂与下沉广场已接入。新增东园五栋宿舍、实验车间、科研楼和艺术教育中心。西园按院落逐组核验。复查北侧实验楼的实景和用途。仅在资料支持时细化，保护底图中无名建筑的空名。 |
 | 漫游与性能 | R15–R19 | [导航回归](tests/navigation.ts)、[浏览器测试](tests/smoke.mjs)、[深入交互](tests/interaction.mjs)、[中断恢复](tests/failures.mjs)、[完整巡游](tests/tour.mjs)、[性能脚本](tests/performance.mjs)已纳入回归。增加[楼门和下沉广场拾取](tests/entrances.mjs)。先在独立副本改善运动时的植被和着色，再用正式站复测传输、帧率和资源释放。 |
 | 验收与部署 | R01–R04、R18–R19、R25–R27 | [正式站点](https://lyl101010.github.io/SCU-Jiangan-3D/)已发布。最新实现仍需复测打包体积、线上交互和资源，整理截图、性能和已知误差后交付。 |
