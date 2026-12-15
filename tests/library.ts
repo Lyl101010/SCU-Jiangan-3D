@@ -4,6 +4,9 @@ import type {Building, Campus, Vec} from '../src/core/types'
 import frontBars from '../data/library-front-bars.json'
 import westGarden from '../data/library-arc.json'
 import type {Ground} from '../src/navigation/ground'
+import {rimSections} from '../src/model/libraryRim'
+import frontRim from '../data/library-rim-study.json'
+import northStudy from '../data/library-north-study.json'
 import {eastRows} from '../src/model/libraryEast'
 import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
@@ -53,6 +56,41 @@ function libraryPhotos(scene:T.Group,detail:boolean){
     assert.ok(gap<.003,'missing library corner '+[x,y,z,Math.sqrt(gap)])
     return best.clone()
   }
+  // Measure the top boundary of the actual panels, excluding fixtures,
+  // the lightning rod and the separate square cap. Require the panel
+  // vertices in the finished meshes, even at the low detail level.
+  const outer=rimSections.flat().map(q=>point(q.x,q.h,q.z))
+  const maps=[
+    [views.library,frontRim.front,3.26,8.1],
+    [views.libraryEast,frontRim.east,4.93,12.5],
+    [views.libraryMirror,frontRim.west,2.76,12.8],
+    [views.libraryNorth,{size:northStudy.size,top:northStudy.rim},8.87,18.65]
+  ] as const
+  const scores:string[]=[]
+  for(const [view,spec,limit,ceiling] of maps){
+    const [w,h]=spec.size
+    const cam=new T.PerspectiveCamera(view.fov,w/h,.1,900)
+    cam.position.fromArray(view.eye)
+    cam.lookAt(...view.aim)
+    cam.updateMatrixWorld()
+    const line=outer.map(p=>{
+      const q=p.clone().project(cam)
+      return [(q.x+1)*w/2,(1-q.y)*h/2]
+    })
+    const error=spec.top.map(([x,y])=>{
+      let top=Infinity
+      for(let i=1;i<line.length;i++){
+        const [x0,y0]=line[i-1],[x1,y1]=line[i]
+        const u=(x-x0)/(x1-x0)
+        if(u>=0&&u<=1)top=Math.min(top,y0+u*(y1-y0))
+      }
+      return Math.abs(top-y)
+    })
+    const mean=error.reduce((s,e)=>s+e,0)/error.length,peak=Math.max(...error)
+    scores.push(mean.toFixed(2)+'/'+peak.toFixed(2))
+    assert.ok(mean<=limit&&peak<=ceiling,'roof '+scores.join(' '))
+  }
+  console.log('Rim at 70 points, mean/max px front east west north',scores.join(' '))
   function centre(x:number,y:number,z:number,w:number){
     return point(x,y,z-w/2).lerp(point(x,y,z+w/2),.5)
   }

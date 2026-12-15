@@ -1,5 +1,6 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import {wingBays,wingSashes,wingStation} from './librarySashes'
+import {libraryRim,ringCentre} from './libraryRim'
 import {libraryLane,laneBarriers,laneLights} from './libraryLane'
 import {eastElevation,eastLibraryBarriers} from './libraryEast'
 import {gardenBeacons,westElevation,westLibraryBarriers} from './libraryWest'
@@ -242,39 +243,8 @@ export function library(m: Model, b: Building, detail: boolean) {
 
   // The rooftop ring seen in the university's aerial view sits on short posts.
   // A glazed strip runs across its open centre, perpendicular to the entrance axis.
-  const cx=-5.04, cz=-46.86, rimDepth=17.64, peak=37, shoulder=34.68
-  const rim=(angle:number, h:number, inset=0) =>
-    p(cx+(20.6-inset)*Math.sin(angle),h,cz+(rimDepth-inset)*Math.cos(angle))
-  const steps = detail ? 22 : 10
-  for (const dir of [-1,1]) {
-    // The shorter left cheek stands nearly vertical at its outer end.
-    // The right side continues as a broader, uninterrupted arc.
-    const capHeight = (t: number) => dir<0
-      ? t>.232?28.55:shoulder-2.13*(t/.232)**1.05
-      : 28.55+(peak-28.55)*Math.max(0,1-(2.49*t)**1.31)
-    const stop=detail?5:2
-    const sweep=(i:number)=>dir>0?i/steps:i<=stop?.224*i/stop:.234+.766*(i-stop-1)/(steps-stop-1)
-    for (let i=0;i<steps;i++) {
-      const a = sweep(i), c = sweep(i+1)
-      const A = a*dir*Math.PI, C = c*dir*Math.PI, high = capHeight(a), low = capHeight(c)
-      const one = rim(A,high), two = rim(C,low), from=rim(A,27.14), to=rim(C,27.14)
-      m.quad(from,to,two,one,pale,'stone')
-      m.quad(one,two,rim(C,low,.46),rim(A,high,.46),coping,'metal')
-      if ((i>0 || dir>0)&&(dir>0||i!==stop)) m.cylinder(rim(A,26.47,.24),.23,1.44,coping,'stone',.21,6)
-      if (detail) {
-        m.quad(rim(C,27.14,.46),rim(A,27.14,.46),rim(A,high,.46),rim(C,low,.46),stone,'stone')
-        if (i>0 || dir>0) m.beam(one,from,.055,.055,0xa18e75,'metal')
-        m.beam(from,to,.15,.12,0xab997d,'metal')
-        for (const y of [30.27,32.58,34.89]) {
-          if (y>=low-.08) continue
-          m.beam(rim(A,y,-.02),rim(C,y,-.02),.04,.052,0x998770,'metal')
-        }
-        if (i===0 && dir>0) m.quad(rim(A,shoulder,.46),rim(A,shoulder),one,rim(A,high,.46),stone,'stone')
-      }
-    }
-  }
-  m.cylinder(rim(Math.PI,26.47,.24),.23,1.44,coping,'stone',.21,6)
-  m.cylinder(p(cx,peak+1.24,cz+rimDepth-.21),.062,2.89,mullion,'metal',.031,8)
+  const {cx,cz}=ringCentre
+  libraryRim(m,entrance,detail)
   box(cx,26.2,cz,22.55,1.24,9.15,0x455a63,'metal')
   box(cx,26.84,cz,22.08,.18,8.72,0x577d95,'glass')
   for (const side of [-1,1]) {
