@@ -10,7 +10,9 @@ export const radius=25.7,chord=8.73,bays=37
 export const halfArc=Math.acos(chord/radius),bayAngle=2*halfArc/bays
 export const portals=[-12,-6,0,6,12].map(i=>i*bayAngle)
 export const displays=[3,9].map(i=>i*bayAngle)
-export const noticeRow={u:-55.64,first:33.24,pitch:5.34,total:7}
+// Leave the diagonal path around the eastern end of the arcade open,
+// including both walking lanes 0.91 m to either side of the centre.
+export const noticeRow={u:-55.64,first:38.18,pitch:5.34,total:7}
 export const yellowCycles=[
   [-31.57,16.94,1.44,0xf4aa20],[-30.14,16.07,1.66,0xf2b434]
 ]

@@ -92,6 +92,11 @@ export function checkYouth(data:Campus,ground:Ground){
     }
   }
   for(const u of [line-1,line+1,-49.31])walk(q(u,30),q(u,74))
+  // Keep the first display clear of the turn towards the southern exit.
+  // Same curve and offsets as via-youth in scripts/geo/audit.py.
+  for(const s of [-1,0,1]){
+    walk([-615+s*.72151,358-s*.58816],[-610+s*.82732,362-s*.50351])
+  }
   walk(q(-58,22),q(-23,22))
   for(const side of [-1,1]){
     for(const x of [3.9,4.65,5.4])walk(q(side*x,28),q(side*x,103))
