@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Materials } from './materials'
 import type { Area, Quality } from '../core/types'
+import { mirrorCamera } from './reflections'
 import { Triangles } from '../core/geometry'
 export const waterLevel=-.6
 const wl=waterLevel
@@ -159,18 +160,7 @@ export class Lake {
     if(!this.needs||t-this.last<(quality==='high'?.061:.14))return
     const size=quality==='high'?768:448
     this.rt.setSize(size,Math.max(200,Math.min(820,Math.round(size/camera.aspect))))
-    this.cam.position.set(camera.position.x,2*wl-camera.position.y,camera.position.z)
-    const f=camera.getWorldDirection(new T.Vector3())
-    f.y=-f.y
-    this.cam.up.set(0,-1,0)
-    this.cam.lookAt(f.add(this.cam.position))
-    // See slightly past the viewport so the wave offsets sample real
-    // reflected geometry even along the edge of a stationary frame.
-    const matrix=this.cam.projectionMatrix.copy(camera.projectionMatrix)
-    matrix.elements[0]*=.906
-    matrix.elements[5]*=.906
-    this.cam.projectionMatrixInverse.copy(matrix).invert()
-    this.cam.updateMatrixWorld()
+    mirrorCamera(this.cam,camera,wl)
     this.transform.multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse)
     const saved=renderer.getRenderTarget(),shadows=renderer.shadowMap.needsUpdate
     renderer.shadowMap.needsUpdate=false

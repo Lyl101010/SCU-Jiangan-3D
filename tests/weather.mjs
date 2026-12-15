@@ -32,6 +32,16 @@ try{
     }
     const after=await read()
     assert.equal(after.weather,weather)
+    const expectWet=weather==='rain'&&after.quality!=='low'&&after.camera[1]>.32&&after.camera[1]<70
+    if(expectWet){
+      assert.equal(after.wetAllocated,true)
+      assert.ok(after.wetPasses>before.wetPasses&&after.wetReflection,shot+' wet surface')
+      const max=after.quality==='high'?544:352
+      assert.equal(Math.max(...after.wetReflection),max)
+    }else{
+      assert.equal(after.wetReflection,null)
+      if(weather!=='rain'||after.quality==='low')assert.equal(after.wetAllocated,false)
+    }
     assert.ok(after.draws>0&&after.triangles>1000)
     assert.ok(after.camera.every((v,k)=>Math.abs(v-ref.camera[k])<.02))
     assert.equal(await page.locator('[data-sky='+weather+']').getAttribute('aria-pressed'),'true')
@@ -43,6 +53,6 @@ try{
     assert.notEqual(digest,prior,'no change to the scene at '+weather)
     prior=digest
     assert.deepEqual(errors,[])
-    console.log('PASS',shot,weather,png.length,after.frames,after.triangles)
+    console.log('PASS',shot,weather,png.length,after.frames,after.triangles,after.textures,after.wetReflection,after.wetPasses)
   }
 }finally{await browser.close()}

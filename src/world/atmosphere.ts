@@ -171,6 +171,8 @@ export class Atmosphere {
         }`
     }))
     this.rain.frustumCulled=false
+    // Streaks are local to the observer and do not appear a second time in reflections.
+    this.rain.layers.set(1)
     scene.add(this.rain)
     this.set('sunny')
   }

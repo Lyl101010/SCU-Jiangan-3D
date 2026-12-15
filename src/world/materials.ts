@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { WetPaving } from './reflections'
 import { daylight,deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
 import { resource } from '../core/resources'
@@ -123,6 +124,7 @@ export function campusShader(shader:T.WebGLProgramParametersWithUniforms,env:Con
 }
 export class Materials {
   readonly noise=noiseTexture()
+  readonly wet=new WetPaving(this.noise)
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
   constructor(readonly env:Conditions,readonly groundMap:T.Texture){}
@@ -200,7 +202,8 @@ export class Materials {
     const readingRoom=owner==='w599647565'
     const door=readingRoom&&['stone','plaster','paving','metal'].includes(key)
     const atrium=readingRoom&&key==='lit'
-    const variant=deck?'deck':door?'entrance':atrium?'reading-room':''
+    const market=key==='marketPaving'
+    const variant=deck?'deck':door?'entrance':atrium?'reading-room':market?'market':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -215,6 +218,7 @@ export class Materials {
     m.name=key
     if(textured)this.layer(m,key as Fabric)
     m.customProgramCacheKey=()=>(gl?key:'solid')+variant
+    if(market)m.onBeforeCompile=shader=>{campusShader(shader,this.env);this.wet.attach(shader)}
     if(deck||door)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.fragmentShader=(deck?deckIllumination:libraryFrame+entranceLight)+shader.fragmentShader
@@ -224,6 +228,7 @@ export class Materials {
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);
         }
         #include <opaque_fragment>`)
+      this.wet.attach(shader)
     }
     if(gl)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
@@ -340,6 +345,7 @@ export class Materials {
           outgoingLight+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
         `}
         #include <opaque_fragment>`)
+      if(!grass)this.wet.attach(s)
     }
     this.items.set(cache,m)
     return m

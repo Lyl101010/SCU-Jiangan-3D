@@ -286,7 +286,7 @@ export class Scenery {
     this.changed()
   }
   setWeather(weather:Weather){ this.weather=weather;this.atmosphere?.set(weather);this.changed() }
-  changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed()}
+  changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed();this.mat?.wet.changed()}
   private detail(t:number){
     if(t-this.lastTileCheck<.15)return
     this.lastTileCheck=t
@@ -461,6 +461,7 @@ export class Scenery {
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
     this.renderer.info.reset()
+    this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.water.update(this.renderer,this.scene,camera,t,this.fast?'low':this.quality,moved,this.cameraFrustum,this.fast)
     if(refine){
       const w=Math.floor((this.canvas.clientWidth||innerWidth)*ratio)
@@ -492,6 +493,7 @@ export class Scenery {
     const info=this.renderer.info
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
       draws:this.lastDraws,triangles:this.lastTriangles,
+      wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
       nearTrees:this.grove.count,geometry:info.memory.geometries,textures:info.memory.textures,
       fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       drawing:!!this.idleFence||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
