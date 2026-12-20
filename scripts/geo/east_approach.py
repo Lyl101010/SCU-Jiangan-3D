@@ -175,6 +175,20 @@ def check():
     points = match(inner[a], outer[b], roof['pairs'])
     print('roof u v height ray gap, m', points.round(2))
     assert points[:, 3].max() < .25 and np.ptp(points[:, 2]) < .24
+    # The sightline between two trunks is the useful check. A tree tip
+    # need not be directly above its root, especially in the widest view.
+    plan = json.loads((root/'data/arch-garden.json').read_text())
+    roots = np.asarray(plan['wells'])[:, :3]
+    for target, count, bound in [('feet', 24, 9.), ('tips', 3, 26.)]:
+        errors = []
+        for name, row in survey['garden'][target].items():
+            view = inner.get(name) or outer[name]
+            points = roots[[i for i, *_ in row]]
+            if target == 'feet':
+                points[:, 2] = .295
+            errors.extend(np.linalg.norm(view.screen(points)-np.asarray(row)[:, 1:], axis=1))
+        print(target, len(errors), 'median/max px', np.round([np.median(errors), max(errors)], 2))
+        assert len(errors) == count and max(errors) < bound
     for name in ['frame', 'outside', 'faceClose', 'return', 'wxGable']:
         view = inner.get(name) or outer[name]
         report(name, view.turn @ basis, view.focal)
