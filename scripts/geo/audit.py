@@ -134,7 +134,7 @@ PROBE = r"""
 import {readFileSync} from 'node:fs'
 import {MeshBasicMaterial} from 'three'
 import {Ground} from './src/navigation/ground'
-import {inside} from './src/core/geometry'
+import {inside,Triangles} from './src/core/geometry'
 import {frame} from './src/model/api'
 import {bridgeFrame,gateFrame,gatePiers} from './src/model/axial'
 import {Batch} from './src/model/batch'
@@ -291,7 +291,17 @@ if(node){
     markings.push(triangle)
   }
 }
-process.stdout.write(JSON.stringify({gardens,routeCheck,hits,archivedHits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
+const earth=JSON.parse(readFileSync('public/data/earth.json','utf8'))
+const plans=[...data.areas,...data.buildings].map(a=>a.plan).concat(earth)
+const surfaces=plans.map(plan=>{
+  const g=new Triangles()
+  g.face(plan,.079,0xffffff)
+  const buffer=g.bake()
+  const v=buffer.getAttribute('position')
+  const points=Array.from({length:v.count},(_,i)=>[v.getX(i),v.getZ(i)])
+  return [points,Array.from(buffer.index.array)]
+})
+process.stdout.write(JSON.stringify({surfaces,gardens,routeCheck,hits,archivedHits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
 """
 
 
@@ -332,6 +342,31 @@ def street_checks():
     return archived, probes
 
 
+def surface_check(surfaces):
+    """Use the exact Float32 buffer positions, including all interior rings."""
+    data = json.loads((DATA / 'layout.json').read_bytes())
+    plans = [(a['id'], a['plan']) for a in data['areas'] + data['buildings']]
+    plans.extend(('earth', plan) for plan in json.loads((DATA / 'earth.json').read_bytes()))
+    assert len(plans) == len(surfaces)
+    worst = np.zeros(3)
+    count = 0
+    for (name, plan), (positions, indices) in zip(plans, surfaces, strict=True):
+        rings = [np.array(r, dtype=np.float32).astype(float) for r in plan]
+        target = sh.Polygon(rings[0], rings[1:])
+        assert target.is_valid and np.array_equal(np.concatenate(rings), positions), name
+        vertices = np.asarray(positions)[np.array(indices).reshape(-1, 3)]
+        triangles = sh.polygons(vertices)
+        areas = sh.area(triangles)
+        cover = sh.union_all(triangles[areas > 1e-11])
+        errors = np.array([cover.difference(target).area, target.difference(cover).area,
+                           max(0., areas.sum() - cover.area)])
+        assert max(errors) < .001, (name, errors)
+        worst = np.maximum(worst, errors)
+        count += len(triangles)
+    print(f"实际浮点地面网格 {len(plans)} 面、{count} 个三角形，单面最大越界、漏面、"
+          f"重复面积分别为 {worst[0]:.7f}、{worst[1]:.7f}、{worst[2]:.7f} 平方米。")
+
+
 def navigation(objects, layers):
     command = [ROOT / 'node_modules' / '.bin' / 'esbuild', '--bundle', '--loader=ts',
                '--platform=node', '--format=esm', '--log-level=error']
@@ -347,6 +382,7 @@ def navigation(objects, layers):
     process = subprocess.run(['node', '--input-type=module'], input=bundle.stdout,
                              cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
     result = json.loads(process.stdout)
+    surface_check(result['surfaces'])
     g = result['gardens']
     print(f"西园院门与院内 {g['legs']} 段，含新增 {g['extra']} 段。中心 {g['centre']} 点，"
           f"两侧 {g['edges']} 点，拦截 {g['blocked']} 点。往返终点偏差最大 {g['worst']:.5f} 米。")
@@ -425,7 +461,7 @@ if __name__ == '__main__':
             'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
             'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings',
             'model/hydraulics', 'model/westHalls', 'model/westCourts')]
-        files += [ROOT / 'data' / 'street-furniture.json',
+        files += [DATA / 'earth.json', ROOT / 'data' / 'street-furniture.json',
                   ROOT / 'scripts' / 'west_gardens.py', ROOT / 'scripts' / 'geo' / 'streets.py',
                   ROOT / 'data' / 'geo' / 'campus.geojson']
     digests = [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]

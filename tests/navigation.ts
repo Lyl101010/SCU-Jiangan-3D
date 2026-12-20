@@ -16,6 +16,7 @@ import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
+import {checkSurfaces} from './surfaces'
 import {checkCycleShade} from './cycleShade'
 import {checkShuiming,checkShuimingGarden} from './shuiming'
 import {checkMingyuan,checkYiming} from './mingyuan'
@@ -60,6 +61,7 @@ import type { Campus,Point } from '../src/core/types'
 import { frame } from '../src/model/api'
 const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 checkHome(data)
+checkSurfaces(data)
 checkVisitorShade(data)
 checkDistance(data)
 checkBridge(data)

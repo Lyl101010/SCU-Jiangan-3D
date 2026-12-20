@@ -3,6 +3,35 @@ import type { Point, Polygon, Ring, Vec } from './types'
 import { inside } from './polygon'
 export { inside, insideRing } from './polygon'
 
+/** A thin strip with several holes can admit a bad bridge in Earcut.
+ * Keep the original vertices and indices. If the area check fails, change
+ * only the axes used to choose diagonals, retaining the winding. */
+function triangulate(points:T.Vector2[][]){
+  let faces=T.ShapeUtils.triangulateShape(points[0],points.slice(1))
+  if(points.length<2)return faces
+  const flat=points.flat()
+  const expected=points.reduce((a,r,i)=>a+(i?-1:1)*Math.abs(T.ShapeUtils.area(r)),0)
+  const error=(indices:number[][])=>{
+    let area=0
+    for(const [i,j,k] of indices){
+      const a=flat[i],b=flat[j],c=flat[k]
+      area+=Math.abs((b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y))
+    }
+    return Math.abs(area*.5-expected)
+  }
+  const tolerance=1e-8+Math.abs(expected)*1e-10
+  let delta=error(faces)
+  if(delta<=tolerance)return faces
+  for(const [c,s] of [[0,1],[-1,0],[0,-1],[1,1],[-1,1]]){
+    const rotated=points.map(r=>r.map(({x,y})=>new T.Vector2(c*x-s*y,s*x+c*y)))
+    const next=T.ShapeUtils.triangulateShape(rotated[0],rotated.slice(1))
+    const candidate=error(next)
+    if(candidate<delta){faces=next;delta=candidate}
+    if(delta<=tolerance)break
+  }
+  return faces
+}
+
 /** Shared packed triangle buffer. Separate walls, reveal edges and roofs
  * can share a draw while preserving per-vertex sRGB input colours. */
 export class Triangles {
@@ -28,7 +57,7 @@ export class Triangles {
   }
   face(plan:Polygon,y:number,c:number,invert=false) {
     const points=plan.map(r=>r.map(([x,z])=>new T.Vector2(x,z)))
-    const triangles=T.ShapeUtils.triangulateShape(points[0],points.slice(1))
+    const triangles=triangulate(points)
     const i=this.positions.length/3
     for(const ring of points)for(const {x,y:z} of ring)this.vertex(x,y,z,x,z,c)
     // Earcut returns counterclockwise triangles in XZ, whose normal points down.
