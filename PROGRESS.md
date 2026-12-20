@@ -2103,3 +2103,8 @@
 
 - `e4709e2` 后加入 13 处绿灯、7 处临水椅、一个小牌及碰撞，树冠灯位和光晕共用坐标。原河名标在道路上，已向南移回河心。步行入口落在北岸步道，两岸均保持通行。树根高程、椅前净距、灯罩和光心、地图标签以及朝前约 18 米的路线通过局部检查。
 - 下一步 `npm test`、`python scripts/geo/landings.py --foliage --strict`，复查 `riverEntry,riverSeat,riverLamp,riverWillows,whiteAcross` 及夜景。检查椅脚、低柱封口、枝条是否挡路，补低绿篱，实走正式入口。
+
+## 2026-12-20 UTC · 河边入口实走准备
+
+- `ea32bc2` 的 `npm test` 与落点、枝叶严格检查通过。176 处原位进入、前进四米和接路都通过。共有 152 个有名条目，搜索同名合并后显示 118 个名称。前四幅日间复拍在检查灯杆、长椅和垂柳位置。
+- 新增 `node tests/riverWalk.mjs riverSteps sunny medium search`。从搜索“河边步道”或步行直达网址进入，实际按 Shift 和 W 行进，再向河心按 D，按实际弯道检查沿岸距离、视点高度和报错。先在隔离包验证。
