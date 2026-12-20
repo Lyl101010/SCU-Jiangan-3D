@@ -1,3 +1,4 @@
+import {hillPaving} from './hillLight'
 import {whiteLight} from './whiteLight'
 import { labLight } from './labLight'
 import {southGlass,southLight} from './southLight'
@@ -255,6 +256,8 @@ export class Motion {
         local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
           vec3 opening=portalCoordinates(surfacePos);
           if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):
+        local==='hill-paving'?hillPaving+fragment.replace('// LANDMARK_SPILL',
+          'rgb=hillFinish(rgb,tint,surfacePos,tint,night,rain,clouds,twilight);'):
         local==='white-stone'?whiteLight+fragment.replace('// LANDMARK_SPILL',
           'rgb=whiteFinish(rgb,tint,surfacePos,texture2D(ground,coord).b,night);'):
         local==='south-stone'?southLight+fragment.replace('// LANDMARK_SPILL',
@@ -302,6 +305,7 @@ export class Motion {
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(cycles?this.m.parking(local):{}),
+          ...(local==='hill-paving'?{hillNoise:{value:this.m.noise},hillShade:{value:this.m.groundMap}}:{}),
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting}}:{}),

@@ -651,6 +651,7 @@ export class Materials {
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
     if(hillPath){
+      m.userData.physicalArea=variant
       m.polygonOffset=true
       m.polygonOffsetFactor=-.064
       m.polygonOffsetUnits=-3
@@ -944,6 +945,7 @@ export class Materials {
         float clump=smoothstep(.48,.74,fleck.g*.64+fleck.b*.25+detail*.11);
         diffuseColor.rgb *= mix(vec3(1.),mix(vec3(1.1,1.04,.91),vec3(.41,.64,.57),clump),bank);
         diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);
+        diffuseColor.rgb=knollGrass(diffuseColor.rgb,uvWorld,noiseMap);
         diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-twilight)*(1.-.88*clouds));`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)

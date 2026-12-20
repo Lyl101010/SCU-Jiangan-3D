@@ -19,13 +19,18 @@ export function checkBankCanopy(data:Campus){
   const shade=meadowShade(data)
   const {width,height,data:bytes}=shade.image
   assert.equal(bytes!.length,width*height*2)
-  const cover=[0,0]
-  for(let i=0;i<bytes!.length;i++)if(bytes![i]){
-    cover[i%2]++
-    const u=(i>>1)%width,v=Math.floor((i>>1)/width)
-    assert.ok(u>0&&u<width-1&&v>0&&v<height-1,'unbuffered meadow edge')
+  const counts:number[][]=[]
+  for(const half of [0,1]){
+    const cover=[0,0]
+    const area=width*height/2
+    for(let i=half*area*2;i<(half+1)*area*2;i++)if(bytes![i]){
+      cover[i%2]++
+      const u=(i>>1)%width,v=Math.floor((i>>1)/width)%(height/2)
+      assert.ok(u>0&&u<width-1&&v>0&&v<height/2-1,'unbuffered meadow edge')
+    }
+    counts.push(cover)
+    assert.ok(cover[0]>10000&&cover[1]>cover[0]&&cover[1]<area*.28)
   }
-  assert.ok(cover[0]>10000&&cover[1]>cover[0]&&cover[1]<width*height*.28)
   shade.dispose()
   const atlas=new T.Texture()
   const palette=new Planting({env:{}} as unknown as Materials,atlas,atlas,{value:new T.Vector4()})
@@ -64,5 +69,5 @@ export function checkBankCanopy(data:Campus){
   update(views.overview)
   patch.material.dispose()
   atlas.dispose()
-  console.log('Aerial bank',samples.length,'roots, shade samples',cover.join('/'),'released and rebuilt')
+  console.log('Aerial bank',samples.length,'roots, shade samples',counts.map(c=>c.join('/')),'released and rebuilt')
 }

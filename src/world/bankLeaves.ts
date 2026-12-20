@@ -68,6 +68,12 @@ void main(){
     grass=mix(vec3(.029,.07,.013),vec3(.216,.308,.048),shade.y);
     if(shade.z>5.5)grass*=vec3(.62,.66,.79);
     grass=mix(grass,grass*vec3(1.36,.813,.91),autumn*.69);
+    if(shade.z>6.5){
+      // Short grass on the sunny knoll. Vary the tips and keep the roots
+      // close to the colour of the grass field underneath.
+      grass=mix(vec3(.124,.214,.065),vec3(.296,.429,.107),shade.y);
+      grass*=mix(vec3(1.),vec3(1.42,.88,.65),autumn*.671);
+    }
   }else if(shade.z>3.5){
     vec3 green=mix(vec3(.116,.226,.062),vec3(.33,.46,.107),shade.y);
     grass=mix(green,vec3(.636,.473,.119),autumn*shade.y*.67);
