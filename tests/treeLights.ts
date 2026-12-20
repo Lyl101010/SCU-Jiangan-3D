@@ -72,15 +72,26 @@ export function checkTreeLights(data:Campus,trees:Plant[]){
     new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   palette.cull(camera,frustum,640,true)
   const stream=(forest.children.at(-1) as T.Mesh).geometry.attributes.nightBulbs
+  // Match each Float32 stem to its original position. Some planting pits
+  // are placed in centimetres, so rounding to decimetres can move a lamp
+  // into another eighth-metre bin even though the two render paths agree.
+  const coord=(x:number,z:number)=>Math.fround(x)+','+Math.fround(z)
+  const source=new Map(trees.map(p=>[coord(p[0],p[1]),p]))
+  assert.equal(source.size,trees.length)
   let k=0
   for(const obj of forest.children.slice(0,-1)){
     const {stem,nightBulbs}= (obj as T.Mesh).geometry.attributes
     for(let i=0;i<stem.count;i++){
       const p=[nightBulbs.getX(i),nightBulbs.getY(i)]
-      assert.deepEqual(p,lighting.at(Math.round(stem.getX(i)*10)/10,Math.round(stem.getY(i)*10)/10))
+      const key=coord(stem.getX(i),stem.getY(i))
+      const tree=source.get(key)
+      assert.ok(tree,'Unexpected or duplicate rendered tree '+key)
+      source.delete(key)
+      assert.deepEqual(p,lighting.at(tree[0],tree[1]))
       for(let j=0;j<4;j++,k++)assert.deepEqual([stream.getX(k),stream.getY(k)],p)
     }
   }
+  assert.equal(source.size,0)
   assert.equal(k,4*trees.length)
   console.log('Lamp pools',bulbs.length,'bulbs',lit,'trees',pairs,'pairs',k,'vertices',maxError.toFixed(4),'m')
 }
