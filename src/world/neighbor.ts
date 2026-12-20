@@ -5,6 +5,8 @@ import { campusShader,type Materials } from './materials'
 
 export type Adjacent={
   buildings:[number,Ring][]
+  levels?:Record<number,number>
+  roofs?:Record<number,[number,Ring[]]>
   roads:[number,Ring][]
   water:Polygon[]
   woods:Ring[]
@@ -60,6 +62,16 @@ export class Skyline {
   }
 }
 
+/** The four dark rooflines in the gate photos. Raise the inside of a
+ * triangulated strip around each crest. Neighbourhood heights already
+ * include the roof, so the eaves must end below the stated top. */
+function roofline(blocks:Triangles,base:Ring,top:number,[rise,peaks]:[number,Ring[]]){
+  const offset=blocks.positions.length
+  blocks.face([base,...peaks],top-rise,0x46505b)
+  for(let i=offset+base.length*3;i<blocks.positions.length;i+=3)blocks.positions[i+1]=top
+  for(const ring of peaks)blocks.face([ring],top,0x616467)
+}
+
 /** Actual simplified context, deliberately softer than the mapped campus.
  * One packed batch for the outlying buildings, one for the ground features.
  * These surfaces are excluded from picking, mirror and shadow passes. */
@@ -84,10 +96,15 @@ export function neighborhood(data:Adjacent,m:Materials,skyline?:Skyline){
   }
   const roofs=[0xa7a7a3,0xbabab3,0x9ea5a9,0x969898,0xa4968c]
   const walls=[0xb7b7af,0xdbd4c5,0xbeccc9,0xe3ded5,0x9fa9ad,0xcdc1b0]
-  for(const [h,ring] of data.buildings){
-    const color=walls[Math.floor(rand()*walls.length)]
+  for(const [index,[h,ring]] of data.buildings.entries()){
+    const wall=walls[Math.floor(rand()*walls.length)]
+    const flat=roofs[Math.floor(rand()*roofs.length)]
     const first=blocks.indices.length
-    blocks.solid([ring],-.24,h,color,roofs[Math.floor(rand()*roofs.length)])
+    const roof=data.roofs?.[index]
+    if(roof){
+      roofline(blocks,ring,h,roof)
+      blocks.sides([ring],-.24,h-roof[0],index%2?0xc5ae8e:0xd3c0a3)
+    }else blocks.solid([ring],-.24,h,wall,flat)
     skyline?.record(ring,h,first,blocks.indices.length)
   }
   const city=new T.MeshLambertMaterial({vertexColors:true,side:T.FrontSide})
@@ -96,7 +113,7 @@ export function neighborhood(data:Adjacent,m:Materials,skyline?:Skyline){
     s.vertexShader='varying vec2 grid;varying float wall;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       grid=vec2(uv.x*.313,position.y*.319);
-      wall=1.-abs(normal.y);`)
+      wall=1.-step(.001,abs(normal.y));`)
     s.fragmentShader='varying vec2 grid;varying float wall;\n'+s.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 p=abs(fract(grid)-.5);

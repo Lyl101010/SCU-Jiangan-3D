@@ -361,6 +361,9 @@ def convert(snapshot, layers):
     tree = sh.STRtree(shapes)
     keep = set()
     buildings, building_sources = [], []
+    levels, roofs = {}, {}
+    gate = json.loads((DATA/'context'/'gate.json').read_bytes())
+    corrections = {gid:(old,new) for gid,old,new in gate['heights']}
     quality = Counter()
     grid = snapshot['heightGrid']
     for i in sorted(range(len(shapes)), key=lambda j: (not candidates[j][0], -shapes[j].area)):
@@ -381,6 +384,15 @@ def convert(snapshot, layers):
             bounded = max(h / 2, min(2 * h, sample))
             h = round(.65 * h + .35 * bounded)
             basis = 'estimate+WSF'
+        # Both panorama directions bound the tops of four untagged
+        # blocks. Never key on their current order in an export.
+        gid = snapshot['buildings'][index][0]
+        if gid in corrections:
+            old,new = corrections.pop(gid)
+            assert h == old and basis == 'estimate+WSF' and not (height or floors)
+            assert not g.interiors and 12 <= new < h
+            h = new
+            basis += '+photo'
         quality[basis] += 1
         for wing in decompose(g):
             ring = as_points(wing.exterior.coords[:-1], 1)
@@ -389,8 +401,23 @@ def convert(snapshot, layers):
                 # can yield a collinear Earcut triangle after quantisation.
                 start = ring.index(min(ring))
                 ring = ring[start:] + ring[:start]
+            if floors:
+                assert 1 <= floors <= 40
+                levels[len(buildings)] = floors
+            if basis.endswith('+photo'):
+                # A short, dark hipped roof seen above the gate. Inset
+                # contours are schematic. Preserve the published outline.
+                base = sh.Polygon(ring)
+                inset = base.buffer(-4.55, join_style='mitre')
+                peaks = [as_points(p.exterior.coords[:-1],2)
+                         for p in components(inset) if p.area>3.]
+                assert peaks and sh.Polygon(ring,peaks).is_valid
+                assert all(base.contains(sh.Polygon(p)) for p in peaks)
+                roofs[len(buildings)] = [2.15,peaks]
             buildings.append([h, ring])
             building_sources.append([index, basis])
+    assert not corrections and len(roofs)==len(gate['heights'])
+    print('Recorded levels:',len(levels),'sloped rooftops:',len(roofs))
     print('Building sources and heights:', dict(quality))
     print('Exclusions:', dict(rejected))
     provenance = {
@@ -401,7 +428,8 @@ def convert(snapshot, layers):
         'water': 'OSM water polygons and estimated open channel widths',
         'woods': 'OSM green areas, including parks, clipped to exclude waterways and roads'
     }
-    return dict(buildings=buildings, roads=roads, water=water, woods=vegetation), provenance
+    return dict(buildings=buildings, roads=roads, water=water, woods=vegetation,
+                levels=levels,roofs=roofs), provenance
 
 
 def estimate_height(g, kind, height, floors, use, narrow, widths):

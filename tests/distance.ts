@@ -8,6 +8,7 @@ import { MovingSurfaces,FrustumRuns,IndexStream } from '../src/world/frustumRuns
 import { DistantBuildings } from '../src/world/distance'
 import { westCourt } from '../src/model/westCourts'
 import { library } from '../src/model/library'
+import {signedArea} from '../src/core/geometry'
 import type { Campus } from '../src/core/types'
 
 export function checkDistance(data:Campus){
@@ -58,6 +59,39 @@ function skylineCheck(){
   const m={env:conditions()} as Materials
   const skyline=new Skyline(),city=neighborhood(data,m,skyline)
   const rest=(city.children[0] as T.Mesh).geometry
+  const roofMap=data.roofs!,levels=data.levels!
+  assert.equal(Object.keys(roofMap).length,4)
+  assert.equal(Object.keys(levels).length,184)
+  let v=0,caps=0
+  const xyz=rest.attributes.position,triangles=rest.index!
+  for(const [i,[h,ring]] of data.buildings.entries()){
+    const roof=roofMap[i]
+    const crest=roof?.[1].reduce((n,r)=>n+r.length,0)??0
+    const start=v,end=v+ring.length+2*crest
+    if(roof){
+      assert(!levels[i],'never override public levels')
+      let area=0,slope=0
+      for(let j=0;j<triangles.count;j+=3){
+        const a=triangles.getX(j)
+        if(a<start||a>=end)continue
+        const b=triangles.getX(j+1),c=triangles.getX(j+2)
+        assert([a,b,c].every(k=>k>=start&&k<end))
+        const cross=(xyz.getZ(b)-xyz.getZ(a))*(xyz.getX(c)-xyz.getX(a))-
+          (xyz.getX(b)-xyz.getX(a))*(xyz.getZ(c)-xyz.getZ(a))
+        assert(cross>0,'upward roof faces only')
+        const heights=[a,b,c].map(k=>xyz.getY(k))
+        assert(heights.every(y=>Math.abs(y-h)<.001||Math.abs(y-h+roof[0])<.001))
+        area+=cross/2
+        if(Math.max(...heights)-Math.min(...heights)>1)slope+=cross/2
+      }
+      assert(Math.abs(area-Math.abs(signedArea(ring)))<.03,'roof holes or overlaps')
+      assert(slope>area*.48,'must retain the pitched border')
+      caps+=roof[1].length
+    }
+    v=end+4*ring.length
+  }
+  assert.equal(v,xyz.count)
+  assert.equal(caps,9)
   const mesh=skyline.mesh,geometry=mesh.geometry
   assert.equal(geometry.attributes.position,rest.attributes.position)
   assert.equal(geometry.attributes.color,rest.attributes.color)
