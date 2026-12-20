@@ -13,6 +13,8 @@ import { wenxiangBarriers } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
 import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers,eastSixGate } from '../model/eastResidences'
+import { eastGateVolumes } from '../model/axial'
+import { southVolumes } from '../model/landscape'
 import { marketVolumes } from '../model/market'
 
 type Wall={shape:Polygon;left:number;right:number;rear:number;front:number;low:number;high:number}
@@ -51,7 +53,8 @@ export class OrbitWalls {
   private highest=0
   private normal=new Vector3()
   private contact=new Vector3()
-  constructor({buildings}:Campus){
+  constructor(data:Campus){
+    const {buildings}=data
     const add=(shape:Polygon,bottom:number,top:number)=>{
       const x=shape[0].map(p=>p[0]),z=shape[0].map(p=>p[1])
       this.walls.push({shape,left:Math.min(...x)-gap,right:Math.max(...x)+gap,
@@ -100,6 +103,8 @@ export class OrbitWalls {
       }
     }
     marketVolumes(buildings,add)
+    eastGateVolumes(add)
+    southVolumes(data,add)
   }
   clear([x,y,z]:readonly number[]){
     return y>this.highest||!this.walls.some(w=>contains(w,x,y,z))

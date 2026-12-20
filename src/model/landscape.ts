@@ -1,6 +1,6 @@
 import type { Campus, Polygon, Vec } from '../core/types'
 import type {Model} from './api'
-import {at,type Pass,type Site} from './placeFrame'
+import {at,type Pass,type Site,type Volume} from './placeFrame'
 import {southOrigin,southYaw} from './southGatePlan'
 import {southFront} from './southGate'
 import { apron,apronLevel,diningCenter,diningYaw,noticeRow,paving,signBed,yellowCycles,youthBeds,type YouthBed } from './youthPlan'
@@ -20,6 +20,7 @@ function south(pass:Pass,data:Campus){
 
   // The exterior inscription is separate from the two deep portal walls.
   box(0,.23,11,26.31,.368,2.03,0x7e604f,'stone',true)
+  site.volume(0,11,26.02,1.85,.34,1.831)
   box(0,1.031,11,25.79,1.389,1.63,red)
   box(0,1.754,11,26.02,.153,1.85,sandstone)
   m?.sign('四川大学',p(0,1.062,11.856),6.58,1.325,yaw,0xf0cd89,script)
@@ -361,6 +362,10 @@ function canal(pass:Pass,data:Campus){
 }
 
 const places:Record<Zone,(pass:Pass,data:Campus)=>void>={south,youth,canal,white}
+
+export function southVolumes(data:Campus,volume:Volume){
+  south({detail:false,volume},data)
+}
 
 /** Build a complete replacement for one zone only. */
 export function publicPlaces(m:Model,data:Campus,detail:boolean,zone:Zone){

@@ -12,11 +12,11 @@ const trim=0x858883
 
 /** Seven courses on the exterior, a shaded return inside. Leaving joints
  * open to a recessed stone core makes the verticals visible in side light. */
-function opening({m,detail}:Pass,{box,p,barrier}:Site,x:number){
+function opening({m,detail}:Pass,{box,p,barrier,volume}:Site,x:number){
   const half=2.155
   for(const k of [-1,1]){
     const u=x+k*1.176
-    barrier(u,0,.744,2*half)
+    barrier(u,0,.744,2*half,6.284)
     if(!m)continue
     box(u,3.125,0,.713,6.184,4.276,detail?0x716a60:grey)
     const outer=u+k*.372,inner=u-k*.372
@@ -40,6 +40,7 @@ function opening({m,detail}:Pass,{box,p,barrier}:Site,x:number){
       m.quad(p(inner,3.706,a),p(inner,3.706,b),p(inner,5.457,b),p(inner,5.457,a),0x6c6053)
     }
   }
+  volume(x,0,1.61,4.352,3.60,6.284)
   if(!m)return
   // A recess across the stone head. The opening remains open to the other
   // side, including the narrow strip beneath the lamp.
@@ -69,7 +70,7 @@ function glassHouse({detail,m}:Pass,f:Site,s:number){
   const {box,p,barrier}=f
   const a=15.39,b=33.49
   const x=(a+b)/2,w=b-a
-  barrier(s*x,.175,w,5.15)
+  barrier(s*x,.175,w,5.15,5.71)
   if(!m)return
   box(s*x,5.284,.175,w,.802,5.11,sand)
   box(s*x,5.682,.175,w+.022,.056,5.159,0x89857c,'roof')
@@ -113,7 +114,7 @@ function glassHouse({detail,m}:Pass,f:Site,s:number){
   }
 }
 
-function outboard({m,detail}:Pass,{box,barrier}:Site,s:number){
+function outboard({m,detail}:Pass,{box,barrier,volume}:Site,s:number){
   // Low end wings visible from beyond the fountain. The openings are
   // left unobstructed on the campus side. Walk limits follow the boundary.
   for(const [u,width,height] of [[37.62,5.72,5.37],[46.413,5.624,5.86]]){
@@ -126,6 +127,7 @@ function outboard({m,detail}:Pass,{box,barrier}:Site,s:number){
         box(x,i*height/6,2.614,leg-.002,.018,.052,0x928d82,'metal')
       }
     }
+    volume(s*u,.336,width+.075,4.61,height-1.111,height+.086)
     box(s*u,height-.496,.336,width-2*leg,.99,4.51,sand)
     box(s*u,height+.026,.336,width+.075,.12,4.61,0xada69c,'roof')
     if(m){
@@ -134,19 +136,19 @@ function outboard({m,detail}:Pass,{box,barrier}:Site,s:number){
     }
   }
   for(const [x,w] of [[34.12,1.24],[42.03,3.08]]){
-    barrier(s*x,.12,w,.5)
+    barrier(s*x,.12,w,.5,1.337)
     box(s*x,.401,.12,w,.762,.5,0x797267)
     box(s*x,1.052,.12,w,.569,.48,0x4a6534,'foliage')
   }
 }
 
-function passage({detail}:Pass,{box,beam,barrier}:Site,s:number){
+function passage({detail}:Pass,{box,beam,barrier,volume}:Site,s:number){
   const tint=0x999c94
   for(const u of [11.47,14.03]){
     box(s*u,.52,-.59,.235,.964,1.065,tint,'metal',true)
     const dir=u>12?1:-1
     const a=u+dir*.127,b=u+dir*.71
-    barrier(s*(a+b)*.5,-.62,.59,.06)
+    barrier(s*(a+b)*.5,-.62,.59,.06,.97)
     if(!detail)continue
     box(s*u,1.016,-.59,.247,.077,1.08,0x4a504f,'metal')
     box(s*u,1.058,-.887,.136,.026,.27,0x274651,'glass')
@@ -158,6 +160,7 @@ function passage({detail}:Pass,{box,beam,barrier}:Site,s:number){
   }
   // The dark, thin shelter is on the right in the campus panorama.
   if(s<0){
+    volume(s*13,-.702,4.894,3.87,3.438,3.748)
     box(s*12.997,3.671,-.709,4.87,.154,3.72,0x353d41,'metal')
     for(const d of [-1,1])box(s*13,3.578,-.702+1.864*d,4.894,.178,.135,0x343638,'metal')
     for(const u of [10.688,15.286])box(s*u,1.85,-1.993,.16,3.618,.158,shade,'metal',true)
@@ -222,6 +225,8 @@ export function southFront(pass:Pass,site:Site){
   const {box}=site
   box(0,.153,0,14.89,.238,4.35,0x867d73,'stone',true)
   box(0,.285,0,14.8,.147,4.22,0x657c3d,'foliage')
+  site.volume(0,-1.715,14.665,.757,.264,.895)
+  site.volume(0,1.413,14.72,1.115,.302,1.846)
   if(!pass.m)return
   hedgeLeaves(pass,site,0,-1.715,14.665,.757,.264,.847,false)
   hedgeLeaves(pass,site,0,1.413,14.72,1.115,.302,1.788,true)

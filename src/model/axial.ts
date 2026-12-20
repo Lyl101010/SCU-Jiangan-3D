@@ -1,12 +1,16 @@
+import {at,type Volume} from './placeFrame'
 import {medianCore,medians} from './median'
 import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBeds'
 import { lakeLevel } from '../core/elevation'
 import type { Point, Polygon, Vec } from '../core/types'
 import type { Model, Surface } from './api'
-import { gateFrame, bridgeFrame, gateYaw, bridgeYaw } from './axialPlan'
+import { eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw } from './axialPlan'
 export { eastGateCenter, gateFrame, bridgeFrame } from './axialPlan'
 
 const piers = [[-10.4, -9.02], [-4.86, -2.08], [2.08, 4.86], [9.02, 10.4]]
+const spring = 4.84, shoulder = 8.24, halfDepth = 2.08
+const openings=[-6.94,0,6.94]
+const archRise=(u:number)=>u===0?2.08:1.83
 const plinthLip = 0.18
 const plinthDepth = 2.35
 const bookU = 18.64, bookV = -1.24, bookWidth = 10.48, bookDepth = 2.22
@@ -15,6 +19,31 @@ export const gatePiers: Polygon[] = piers.map(([l, r]) => [[
   gateFrame.q(l - plinthLip, -plinthDepth), gateFrame.q(r + plinthLip, -plinthDepth),
   gateFrame.q(r + plinthLip, plinthDepth), gateFrame.q(l - plinthLip, plinthDepth),
 ]])
+
+/** Cover the east arch with the same sixteen chords as the distant
+ * mesh. The lower end of each chord keeps both tessellations clear.
+ * A single slab at spring height would block the view up the tunnel. */
+export function eastGateVolumes(add:Volume){
+  const {volume}=at({detail:false,volume:add},eastGateCenter,gateYaw)
+  for(const pier of gatePiers)add(pier,0,shoulder)
+  for(const center of openings){
+    const rise=archRise(center)
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/16,b=(i+1)*Math.PI/16
+      const left=center-2.08*Math.cos(a),right=center-2.08*Math.cos(b)
+      const bottom=spring+rise*Math.min(Math.sin(a),Math.sin(b))
+      volume((left+right)*.5,0,right-left,2*halfDepth+.106,bottom,shoulder)
+    }
+  }
+  volume(0,0,19.96,4.34,shoulder,9.743)
+  volume(0,0,7.65,4.69,8.38,10.72)
+  volume(0,0,1.56,4.24,10.54,12.09)
+  for(const s of [-1,1]){
+    volume(3.47*s,0,.73,4.58,8.38,11.603)
+    volume(9.55*s,0,.49,4.58,8.38,10.553)
+    volume(bookU*s,bookV,bookWidth,bookDepth,0,1.543)
+  }
+}
 
 /** Pedestrian centre test with 28 cm of clearance around the stone bases. */
 export function gateBlocked(x: number, z: number) {
@@ -82,8 +111,7 @@ export function eastGate(m: Model, detail: boolean) {
   const { p } = gateFrame
   const brick = 0xb8a89b, archStone = 0xb29e83, archInner = 0xdacbbb
   const trim = 0x92725d, dark = 0x674d40, sandstone = 0xa8896d
-  const base = 1.48, spring = 4.84, shoulder = 8.24
-  const halfDepth = 2.08
+  const base = 1.48
 
   // Stone footing, tapered outside piers and vertical inside piers.
   for (const [left, right] of piers) {
@@ -112,9 +140,9 @@ export function eastGate(m: Model, detail: boolean) {
 
   // Each arch is an actual tunnel. A row of curved soffit quads connects the
   // two stone spandrels. The span stays clear from the ground up to the spring.
-  for (const center of [-6.94, 0, 6.94]) {
+  for (const center of openings) {
     const crest = center === 0 ? 7.8 : 7.53
-    const rise = center === 0 ? 2.08 : 1.83
+    const rise = archRise(center)
     const arc = (t: number, r = 0): Point =>
       [center - (2.08 + r) * Math.cos(t), spring + (rise + r) * Math.sin(t)]
     const n = detail ? 48 : 16

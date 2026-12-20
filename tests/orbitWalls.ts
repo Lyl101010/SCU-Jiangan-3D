@@ -4,6 +4,8 @@ import type {Campus,Point} from '../src/core/types'
 import {views,frameView,homeView,type View} from '../src/core/views'
 import {OrbitWalls,arcHeight} from '../src/navigation/orbitWalls'
 import {catalog,visit,stops} from '../src/navigation/places'
+import {gateFrame} from '../src/model/axialPlan'
+import {southGate} from '../src/model/southGatePlan'
 import {qizhiFront} from '../src/model/qizhiPlan'
 import {qimingFrame} from '../src/model/qimingArcade'
 import {swimFrame} from '../src/model/swimPlan'
@@ -93,6 +95,37 @@ export function checkOrbitWalls(data:Campus){
   const pass=([x,z]:Point,[u,v]:Point,h:number)=>{
     assert(walls.clear([x,h,z]))
     assert.equal(walls.limit(new Vector3(x,h,z),new Vector3(u,h,v)),1,'blocked passage '+[x,z,u,v])
+  }
+  // Gate portals are independent of the 146 building footprints. Walk
+  // through in both directions, then try the arch and the roof from above.
+  const opening=(site:typeof gateFrame,u:number,v:number,ceiling:number,roof:number)=>{
+    pass(site.q(u,-5),site.q(u,5),1.73)
+    pass(site.q(u,5),site.q(u,-5),1.73)
+    const eye=new Vector3(...site.p(u,1.73,v)),sky=eye.clone().setY(26)
+    const up=eye.clone().lerp(sky,walls.limit(eye,sky))
+    const down=sky.clone().lerp(eye,walls.limit(sky,eye))
+    assert(Math.abs(up.y-ceiling)<.005,'lintel at '+u+' '+up.y)
+    assert(Math.abs(down.y-roof)<.005,'cap at '+u+' '+down.y)
+    assert(walls.clear(up.toArray())&&walls.clear(down.toArray()))
+    assert.equal(walls.arc(eye,sky),null,'no flight through a roof')
+    for(const side of [-1,1])assert(walls.limit(eye,new Vector3(...site.p(u+side*5,1.73,v)))<.45)
+  }
+  for(const sign of [-1,1]){
+    opening(southGate,sign*9.02,0,3.08,6.804)
+    opening(southGate,sign*37.62,.336,3.739,5.976)
+    opening(southGate,sign*46.413,.336,4.229,6.466)
+    assert(!walls.clear(southGate.p(sign*24,3,1)),'side glazing')
+    assert(!walls.clear(gateFrame.p(sign*18,1,-1.25)),'inscribed stone')
+  }
+  pass(southGate.q(12.75,-5),southGate.q(12.75,5),1.73)
+  pass(southGate.q(-12.75,5),southGate.q(-12.75,-5),1.73)
+  assert(!walls.clear(southGate.p(-12.75,3.55,0))&&walls.clear(southGate.p(12.75,3.55,0)))
+  assert(!walls.clear(southGate.p(0,1.6,11)),'south plaque')
+  for(const u of [-6.94,0,6.94]){
+    const high=u===0?6.242:6.011
+    opening(gateFrame,u,0,high,u===0?12.61:10.263)
+    pass(gateFrame.q(u,-5),gateFrame.q(u,5),high-.06)
+    assert(!walls.clear(gateFrame.p(u+.88,high-.06,0)),'vault curves down')
   }
   const {q,p}=qizhiFront
   pass(q(103.1,88),q(103.1,66.04),3.14)
