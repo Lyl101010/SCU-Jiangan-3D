@@ -3,7 +3,7 @@ import {createElement, type IconNode, Search, X, ChevronDown, ChevronRight, Slid
   Route, Layers, Map, MapPin, Info, CircleHelp, RotateCcw, Pause, Play, SkipBack, SkipForward,
   TreePine, Leaf, LibraryBig, School, Building2, Landmark, Volleyball, Bike, LocateFixed, Link2, Images, ChevronLeft, Camera, Download} from 'lucide'
 import type { Category,Weather } from '../core/types'
-import {categories,popular,search,type Place} from '../navigation/places'
+import {categories,popular,search,type Place} from '../navigation/directory'
 
 export const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as T
 export const all=<T extends HTMLElement=HTMLButtonElement>(query:string)=>Array.from(document.querySelectorAll<T>(query))

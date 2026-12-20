@@ -256,9 +256,10 @@ def main():
         raise SystemExit('Use a mapping of id to {walk?: [x,z], look?: [x,z]}')
     files = [DATA/'layout.json', DATA/'canopy.json', ROOT/'data/street-furniture.json',
              ROOT/'src/model/streetFurniture.ts', ROOT/'src/model/marketStudio.ts',
+             ROOT/'src/model/axialPlan.ts', ROOT/'src/model/westGatePlan.ts', ROOT/'src/core/polygon.ts',
              ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts',
              ROOT/'src/model/residencePlan.ts', ROOT/'src/model/eastResidences.ts'] + [
-        ROOT/'src/navigation'/name for name in ('places.ts', 'landings.ts', 'ground.ts', 'controller.ts')]
+        ROOT/'src/navigation'/name for name in ('directory.ts', 'places.ts', 'landings.ts', 'ground.ts', 'controller.ts')]
     inputs = [p.read_bytes() for p in files]
     fingerprints = {p.name: hashlib.sha256(raw).hexdigest()[:12] for p, raw in zip(files, inputs)}
     scene, trees = json.loads(inputs[0]), np.asarray(json.loads(inputs[1]))

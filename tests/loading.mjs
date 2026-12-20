@@ -7,15 +7,27 @@ import {strict as assert} from 'node:assert'
 const {page,browser,errors}=await open({width:896,height:584})
 page.setDefaultTimeout(75000)
 const files=[]
+const scripts=new Set()
 const root=new URL(entry)
 page.on('request',req=>{
   const u=new URL(req.url())
   if(u.origin===root.origin&&u.pathname.startsWith(root.pathname)){
     const file=u.pathname.slice(root.pathname.length)
+    if(file.endsWith('.js'))scripts.add(file)
     if(/^(data|materials)\//.test(file))files.push([file,u.searchParams.get('v')])
   }
 })
 const validate=async name=>{
+  if(name==='fallback'){
+    assert.ok(scripts.size>0,'no script requests captured')
+    let bytes=0
+    for(const file of scripts){
+      assert.match(file,/^assets\/[\w.-]+\.js$/)
+      bytes+=(await readFile('dist/'+file)).byteLength
+    }
+    assert.ok(bytes<112*1024,'2D scripts unexpectedly large: '+bytes)
+    console.log('PASS map scripts',scripts.size,bytes,'decoded bytes')
+  }
   for(const [file,digest] of files){
     assert(!file.includes('..'))
     const data=await readFile('dist/'+file)
@@ -35,6 +47,7 @@ const validate=async name=>{
 }
 async function stage(query,name){
   files.length=0
+  scripts.clear()
   await page.goto(entry+query,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready='+name+']')
   await page.waitForSelector('#loader',{state:'hidden'})

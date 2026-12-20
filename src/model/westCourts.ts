@@ -1,6 +1,8 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { inside } from '../core/geometry'
 import { frame, type Model, type Surface } from './api'
+import { gates, type Gate } from './westGatePlan'
+export { hasCourtGate } from './westGatePlan'
 
 /** The source has separate footprints for opposite wings. The first wing
  * owns the shared gate. Only the marked parts of the outer wall have
@@ -567,31 +569,6 @@ function wingBody(m:Model,b:Building,wing:Wing,detail:boolean){
   }
 }
 
-// Estimated opening centre, side and two wall ties in gate-local metres.
-// A few gaps are staggered. Their fences follow the corner, not the road.
-type Gate=[origin:Point,outward:1|-1,left:number,right:number,leftOffset?:number,rightOffset?:number]
-const gates:Record<string,Gate>={
-  w599628792:[[-858.85,658.02], 1,8.2,6.2],
-  w599628788:[[-689.12,620.82], 1,5.56,11.71],
-  w599597909:[[-656.01,610.19],-1,5.47,5.54],
-  w599592152:[[-675.79,539.09],-1,4.51,7.5,-5.34,5.34],
-  w599579631:[[-758.43,531.33],-1,4.35,7.31],
-  w599579633:[[-690.7,468.99],-1,7.05,3.29,0,-1.01],
-  w599573411:[[-892.05,390.98], 1,5.29,5.53,.57],
-  w599580372:[[-860.27,400.95],-1,3.22,3.18],
-  w599579635:[[-779.94,330.97],-1,5.35,5.41],
-  w599571303:[[-722.28,232.81],-1,3.61,3.57],
-  w599567598:[[-749.29,223.26], 1,6.32,6],
-  w599567596:[[-827.28,280.02], 1,4.66,4.38],
-  w599538918:[[-891.38,159.14], 1,5.64,4.72],
-  w599538916:[[-986.98,177.88], 1,7.65,3.23],
-  w599567592:[[-930.24,259.33], 1,3.88,3.59],
-  w599567594:[[-915.13,331.91], 1,4.62,5.20],
-  w599537890:[[-1005.95,78.42], 1,5.40,4.13],
-  w599537888:[[-1027.2,-17.56], 1,4.36,4.02],
-  r12871433:[[-950.82,65.33],-1,8.02,8.03,1.61,-1.62]
-}
-export function hasCourtGate(id:string){return Object.hasOwn(gates,id)}
 const gateBrick=0x787571,darkBrick=0x555451,black=0x272e34
 const numerals=['','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一','二十二']
 

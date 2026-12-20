@@ -2,14 +2,9 @@ import {medianCore,medians} from './median'
 import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBeds'
 import { lakeLevel } from '../core/elevation'
 import type { Point, Polygon, Vec } from '../core/types'
-import { frame, type Model, type Surface } from './api'
-
-// The two axial landmarks are built in metres, directly in the campus frame.
-const gateYaw = Math.PI / 2 + Math.atan(0.7675)
-export const eastGateCenter: Point = frame([513.88, -309.9], gateYaw).q(0, 9)
-export const gateFrame = frame(eastGateCenter, gateYaw)
-const bridgeYaw = Math.atan(0.25)
-export const bridgeFrame = frame([-121.7, 184.3], bridgeYaw)
+import type { Model, Surface } from './api'
+import { gateFrame, bridgeFrame, gateYaw, bridgeYaw } from './axialPlan'
+export { eastGateCenter, gateFrame, bridgeFrame } from './axialPlan'
 
 const piers = [[-10.4, -9.02], [-4.86, -2.08], [2.08, 4.86], [9.02, 10.4]]
 const plinthLip = 0.18

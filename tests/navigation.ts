@@ -41,6 +41,7 @@ import { serviceBarriers } from '../src/model/services'
 import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
+import { directory } from '../src/navigation/directory'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import {checkEastTowers} from './eastTowers'
 import { checkNorthOffice } from './northOffice'
@@ -109,6 +110,9 @@ assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')
 for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
+// Only the walkthrough needs overrides for where to stand and where to look.
+const visibleFields=({walk,look,...rest}:typeof places[number])=>rest
+assert.deepEqual(directory(data).map(visibleFields),places.map(visibleFields),'map and walkthrough directory')
 for(const key of ['易明楼A座','综合教学楼 B 座','综合楼C座'])assert.equal(search(places,key)[0]?.id,'w604461377')
 const portals=places.filter(p=>hasCourtGate(p.id))
 assert.equal(portals.length,19)

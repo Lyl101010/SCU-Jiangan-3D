@@ -1,5 +1,7 @@
 import * as T from 'three'
 import type { Point, Polygon, Ring, Vec } from './types'
+import { inside } from './polygon'
+export { inside, insideRing } from './polygon'
 
 /** Shared packed triangle buffer. Separate walls, reveal edges and roofs
  * can share a draw while preserving per-vertex sRGB input colours. */
@@ -62,17 +64,6 @@ export function signedArea(ring:Ring){
   let sum=0
   for(let i=0,j=ring.length-1;i<ring.length;j=i++)sum+=(ring[j][0]*ring[i][1]-ring[i][0]*ring[j][1])
   return sum/2
-}
-export function insideRing([x,z]:Point,ring:Ring) {
-  let inside=false
-  for(let i=0,j=ring.length-1;i<ring.length;j=i++) {
-    const [a,b]=ring[i],[d,e]=ring[j]
-    if((b>z)!==(e>z)&&x<((d-a)*(z-b)/(e-b)+a))inside=!inside
-  }
-  return inside
-}
-export function inside(p:Point,plan:Polygon) {
-  return insideRing(p,plan[0])&&!plan.some((ring,i)=>i>0&&insideRing(p,ring))
 }
 /** Clearance is measured from both the outer walls and courtyard edges. */
 export function touches([x,z]:Point,shape:Polygon,padding:number){

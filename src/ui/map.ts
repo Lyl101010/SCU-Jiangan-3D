@@ -1,6 +1,6 @@
 import type { Campus, Point, Polygon } from '../core/types'
-import type { Place } from '../navigation/places'
-import { inside } from '../core/geometry'
+import type { Place } from '../navigation/directory'
+import { inside } from '../core/polygon'
 
 const extent=[2580,1670]
 const mapColors:Record<string,string>={

@@ -1,6 +1,6 @@
 import { Atlas, MapPanel, bindPlan } from '../ui/map'
 import { get, onclick, initUI, Finder, info } from '../ui/components'
-import { catalog,placeId,type Place } from '../navigation/places'
+import { directory,placeId,type Place } from '../navigation/directory'
 import type { Campus, Point } from './types'
 
 /** Locally drawn 2D tour for disabled or unavailable WebGL 2. It uses the
@@ -8,7 +8,7 @@ import type { Campus, Point } from './types'
 export function fallback(canvas:HTMLCanvasElement,data:Campus){
   initUI(data.buildings.length)
   const plan=new MapPanel(canvas,new Atlas(data))
-  const places=catalog(data)
+  const places=directory(data)
   let selected:Place|null=null
   const draw=()=>plan.draw(null,0,places,selected)
   const choose=(p:Place|null,center=false)=>{
