@@ -76,7 +76,7 @@
 
 | 模型 | 远景三角形 | 近景三角形 | 近景网格对象 |
 | --- | ---: | ---: | ---: |
-| 三拱牌坊、两侧石刻及前庭 | 1,688 | 15,700 | 10 |
+| 三拱牌坊、两侧石刻及前庭（2026-12-20 复核） | 1,794 | 18,146 | 7 |
 | 长桥、两岸引道及东端花池 | 4,160 | 33,864 | 10 |
 
 地理数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，遵循 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。校方图片与底图没有作为网站资源打包。
