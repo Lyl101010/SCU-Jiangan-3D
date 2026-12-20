@@ -14,6 +14,7 @@ import {canalSurfaces} from '../model/canalSurface'
 import { riverMeshes } from '../model/riverSurface'
 import { shoreSlopes } from '../model/shore'
 import { hill } from './planting'
+import {paving as entryLevel} from '../../data/east-entrance.json'
 import {hillLawn,hillPavers} from '../model/hillSurface'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
@@ -55,6 +56,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     addMesh(group,bankMesh(strip),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
   }
   const square=new Triangles(),east=new Triangles(),qizhi=new Triangles(),south=new Triangles()
+  const entry=new Triangles()
   const eastFront=frame([227.48,-508.93],Math.atan2(37.90,-31.85))
   const towerFront=frame([130.08,-513.96],Math.atan2(41.34,-32.93))
   const mats=new Map<string,Triangles>()
@@ -80,6 +82,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     if(a.id==='east-return'){
       if(!mats.has('road'))mats.set('road',new Triangles())
       mats.get('road')!.face(a.plan,.045,0x686e75)
+      continue
+    }
+    if(a.id==='east-entrance'||a.id==='east-sidewalk'){
+      entry.face(a.plan,entryLevel,0xc6b9a6)
       continue
     }
     if(a.id==='mingyuan-apron'||a.id==='mingyuan-drive'){
@@ -157,6 +163,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       g.face(a.plan,-.42,0x65696a,true)
     }
   }
+  addMesh(group,entry,m.floor('paving',-2),'东大门 · 门前铺地',true)
   addMesh(group,east,m.floor('residencePaving',-5),'东园 · 楼间石板与花池边',true)
   addMesh(group,qizhi,m.floor('labPaving',-2),'启智楼 · 侧院人字砖',true)
   addMesh(group,south,m.floor('southPaving',-2),'南大门 · 广场和横向车道',true)

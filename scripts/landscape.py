@@ -477,6 +477,8 @@ from geo.canal_garden import planting as canal_planting, shadows as canal_shadow
 canal_planting(canopy,hedges,paths,campus,water,shells)
 from geo.arch_garden import planting as arch_planting
 spread.update(arch_planting(canopy,lights,benches,arch_slots,paths,shells,water,plaza))
+from geo.entrance_apron import planting as entrance_planting
+entrance_planting(canopy,benches,lights,campus,shells,water)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

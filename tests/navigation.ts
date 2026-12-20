@@ -63,6 +63,7 @@ import {checkEastTowers} from './eastTowers'
 import { checkNorthOffice } from './northOffice'
 import { checkVisitorShade } from './visitorShade'
 import { checkHome } from './home'
+import {checkEastApron} from './eastEntrance'
 import {checkWenWater} from './wenWater'
 import {checkLaw} from './law'
 import { checkFurniture } from './furniture'
@@ -88,6 +89,7 @@ const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)
 checkLaw(data,ground)
 checkWenWater(data,ground)
+checkEastApron(data,ground)
 checkArchGarden(ground,trees)
 checkOrbitWalls(data)
 checkFootSlide(ground)
