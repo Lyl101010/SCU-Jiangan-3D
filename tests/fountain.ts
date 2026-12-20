@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
-import {lakeLevel,poolLevel} from '../src/core/elevation'
+import {lakeLevel,poolLevel,canalWater} from '../src/core/elevation'
 import {Fountain,selectSpray} from '../src/world/waterside'
 import type {Campus} from '../src/core/types'
 import type {Conditions} from '../src/world/materials'
@@ -57,6 +57,9 @@ export function checkFountain(data:Campus){
   assert(!mirror.layers.test(foam.layers))
   assert.equal(render(mirror),297)
   assert.equal(render(camera),0)
+  selectSpray(mirror,canalWater)
+  assert(!mirror.layers.test(drops.layers),'axis must not reflect spray')
+  selectSpray(mirror,poolLevel)
   selectSpray(mirror,lakeLevel)
   assert(!mirror.layers.test(drops.layers),'lake retains pool spray')
   selectSpray(mirror,poolLevel)

@@ -79,7 +79,11 @@ void main(){
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
-  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,hillAvenue(stem.xy)||canalAvenue(stem.xy)?h/whiteLine:0.);
+  // Use the original local height. Species 4 and 5 use the lower
+  // half of the texture atlas, where a global UV would paint the crown.
+  float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy))?
+    max(.0001,uv.y*h/whiteLine):0.;
+  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
   autumnLeaf=fallPalette(stem.xy,tower?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
@@ -159,7 +163,7 @@ void main(){
    c.rgb=mix(c.rgb,vec3(.54,.55,.53)*foot,white);
  }
  if(raised.x==0.&&raised.y>0.&&top<.5){
-   float foot=(imageUv.y*2.-1.)*raised.y;
+   float foot=raised.y;
    float lime=1.-smoothstep(.96,1.01,foot);
    c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
  }
