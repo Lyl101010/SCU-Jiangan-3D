@@ -3,6 +3,7 @@ import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
 import { bridgeFrame } from '../model/axialPlan'
 import { VisitorShade } from './visitorShade'
+import { qimingFrame,qimingYaw } from '../model/qimingArcade'
 import { plazaHeight } from '../model/plaza'
 import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
 import type { Materials } from './materials'
@@ -538,10 +539,13 @@ function position(at:Location,a:Student,t:number) {
   const p=a.course
   let d=a.lead+t*p.speed+(a.ride?1.21:.41)*sin(.231*t+a.tempo)
   if(a.ride) {
-    const centre=mod(d,p.lap*.5)-p.length-PI*p.radius*.5
-    const radius=p.bridge?9:17
-    if(abs(centre)<radius*2) {
-      const k=centre/(radius*2)
+    // Keep the whole slowdown continuous across the seam after each turn.
+    // A modulo at the start of the straight used to skip the acceleration.
+    const half=p.lap*.5,apex=p.length+PI*p.radius*.5
+    const centre=mod(d-apex+half*.5,half)-half*.5
+    const reach=min(p.bridge?18:34,half*.5)
+    if(abs(centre)<reach) {
+      const k=centre/reach
       d-=centre*(p.bridge?.498:.21)*(1-k*k)**3
     }
   }
@@ -571,6 +575,15 @@ function bridgeCadence(a:Student) {
   }
   a.phase=mod(.0195+p.start/a.stride-shift+(a.phase<.5?0:.5),1)
 }
+
+// SCU 34851: one line of students near the entrance, another crossing
+// the plaza. Stay parallel to the path by the bridge-end flower beds.
+const crossing=(radius:number,speed:number)=>
+  footway(bridgeX,bridgeAngle-PI/2,-41.25,10,-66.4,radius,speed)
+const qimingRoutes=[
+  footway(qimingFrame.q(0,0),qimingYaw,-1.46,24.2,6.59,2.78,1.22),
+  crossing(2.08,1.39),crossing(4.45,3.24)
+]
 
 function visitors() {
   const people:Student[]=[],walk:Patterns[]=[],cycles:Patterns[]=[]
@@ -613,6 +626,10 @@ function visitors() {
   // From the steps out to the bridge, along both sides of the flagpole.
   // Keep the older paths first so their clothing and timing stay unchanged.
   add(footway(diningCenter,diningYaw-PI/2,33,95,0,4.65,1.31),[2,-17,36,54,-70,89,113,-133],false,[2,4,6])
+  // Riders round the outside of the second row.
+  add(qimingRoutes[0],[3,-10,19,26,-34,45,-52,62],false,[2,3,6])
+  add(qimingRoutes[1],[-10,21,31,-48,59,69,-78,89,103,116],false,[1,2,5,6,9])
+  add(qimingRoutes[2],[14,65,108],true)
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }
@@ -735,7 +752,7 @@ function update(b:T.BufferAttribute,n:number) {
   b.needsUpdate=true
 }
 
-function wheels(material:T.Material) {
+function wheels(material:T.Material,count:number) {
   const f=new Tailor(1),j=Joint.Cycle
   f.ring(wheelR-.022,.022,ink)
   f.ring(wheelR-.046,.009,metal)
@@ -754,7 +771,7 @@ function wheels(material:T.Material) {
   for(let i=0;i<form.dye.length;i++)
     rgb.setHex(form.dye[i]===ink?0x282b2b:form.dye[i]===metal?0xb2babe:0xedaa42).toArray(color,3*i)
   g.setAttribute('color',new T.BufferAttribute(color,3))
-  const mesh=new T.InstancedMesh(g,material,20)
+  const mesh=new T.InstancedMesh(g,material,count)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.name='自行车轮组'
   mesh.count=0
@@ -833,7 +850,7 @@ export class Visitors {
     const textile=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,metalness:.02})
     textile.name='织物与皮肤'
     this.figures=new Figures(textile)
-    this.tyres=wheels(textile)
+    this.tyres=wheels(textile,2*this.people.filter(a=>a.ride).length)
     this.root.name='长桥、知识广场和青春广场的同学'
     this.root.add(this.figures.mesh,this.tyres,this.contacts)
     // The camera enables layer 1. Exclude the moving extras from the cached
@@ -842,7 +859,7 @@ export class Visitors {
     // Share the dynamic geometry and wheel transforms. No second pose,
     // upload or pedestrian simulation for the rain-only reflection.
     const bodies=new T.Mesh(this.figures.mesh.geometry,this.movingMaterial)
-    this.reflectedWheels=new T.InstancedMesh(this.tyres.geometry,this.movingMaterial,20)
+    this.reflectedWheels=new T.InstancedMesh(this.tyres.geometry,this.movingMaterial,this.tyres.instanceMatrix.count)
     bodies.frustumCulled=this.reflectedWheels.frustumCulled=false
     this.reflectedWheels.instanceMatrix=this.tyres.instanceMatrix
     this.mirrorFoot.scene.add(bodies,this.reflectedWheels)
@@ -958,19 +975,44 @@ export class Visitors {
     }
   }
 
-  /** Height of the wheel contact tangent while passing the raised edge of
-   * the deck. Before the hub clears the lip it still rolls on the upper edge. */
-  private contact(x:number,z:number,bridge:boolean,r:number) {
+  /** Height of the tangent under a turning tyre. Keep the analytical
+   * abutment contact and the small tread grid on the bridge. */
+  private contact(x:number,z:number,bridge:boolean,r:number,lean:number,offset:number) {
     const {c,s}=this.at
-    let floor=this.paving.height(x,z,bridge)
     if(bridge) {
       const u=(x-bridgeX[0])*bc-(z-bridgeX[1])*bs
+      let floor=this.paving.height(x,z,true)
       if(u>0&&u<r)floor=max(floor,.18+sqrt(r*r-u*u)-r)
+      for(let i=1;i<=6;i++){
+        const a=r*sin(i*.082),rise=r*(1-cos(i*.082))
+        floor=max(floor,this.paving.height(x-a*c,z-a*s,true)-rise,
+          this.paving.height(x+a*c,z+a*s,true)-rise)
+      }
+      return floor
     }
-    for(let i=1;i<=6;i++) {
+    // Banking moves the two contact patches sideways by different amounts
+    // when one wheel sits on a raised border. Measure along that tilted arc.
+    const tilt=sin(lean),up=cos(lean)
+    const sample=(ahead:number,rise:number)=>{
+      const shift=(offset+rise)*tilt
+      return this.paving.height(x+ahead*c-shift*s,z+ahead*s+shift*c,false)
+    }
+    let floor=sample(0,0)
+    for(let sign=-1;sign<=1;sign+=2)for(let i=1;i<=6;i++){
       const a=r*sin(i*.082),rise=r*(1-cos(i*.082))
-      floor=max(floor,this.paving.height(x-a*c,z-a*s,bridge)-rise,
-        this.paving.height(x+a*c,z+a*s,bridge)-rise)
+      const top=sample(sign*a,rise)
+      if(top<=floor)continue
+      // Only subdivide a band edge. Even if this sample clears the
+      // paving, the previous interval can still cut through the lip.
+      const previous=(i-1)*.082
+      if(top-r*(1-cos(previous))*up<=floor)continue
+      let lo=r*sin(previous),hi=a
+      for(let j=0;j<7;j++){
+        const mid=.5*(lo+hi)
+        if(sample(sign*mid,r-sqrt(r*r-mid*mid))>=top)hi=mid
+        else lo=mid
+      }
+      floor=max(floor,top-(r-sqrt(r*r-hi*hi))*up)
     }
     return floor
   }
@@ -980,12 +1022,13 @@ export class Visitors {
     const s=a.scale,ax=axle*s,r=wheelR*s,bridge=a.course.bridge
     const lean=bank(a,at)
     let pitch=0,rear=0,front=0
-    for(let i=0;i<2;i++) {
-      const reach=ax*cos(pitch)
-      rear=this.contact(at.x-reach*at.c,at.z-reach*at.s,bridge,r)
-      front=this.contact(at.x+reach*at.c,at.z+reach*at.s,bridge,r)
+    for(let i=0;i<(bridge?2:3);i++) {
+      const reach=ax*cos(pitch),offset=r*(cos(pitch)-1),rise=ax*sin(pitch)
+      rear=this.contact(at.x-reach*at.c,at.z-reach*at.s,bridge,r,lean,offset-rise)
+      front=this.contact(at.x+reach*at.c,at.z+reach*at.s,bridge,r,lean,offset+rise)
+      const last=pitch
       pitch=Math.asin(clamp((front-rear)/(ax*2*cos(lean)),-.31,.31))
-      if(abs(pitch)<.014)break
+      if(bridge?abs(pitch)<.014:abs(pitch-last)<.0001)break
     }
     // Pitch around the line joining the hubs, not around an axle at road level.
     const base=(front+rear)*.5+r*(1-cos(pitch))*cos(lean)

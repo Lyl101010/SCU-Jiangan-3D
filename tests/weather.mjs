@@ -48,7 +48,7 @@ try{
     assert.equal(after.weather,weather)
     assert.equal(after.presentedWeather,weather)
     if(weather!=='sunny'||quality==='low')assert.equal(after.sunPatches,0,'no direct silhouette')
-    if(i===0&&weather==='sunny'&&quality!=='low'&&['bridgeCycle','bridgeWalk','plazaWalk','youthWalk'].includes(shot))
+    if(i===0&&weather==='sunny'&&quality!=='low'&&['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','qimingDoor'].includes(shot))
       assert.ok(after.sunPatches>0,'missing direct shadows on pedestrians')
     const expectWet=weather==='rain'&&after.quality!=='low'&&after.camera[1]>.32&&after.camera[1]<70
     if(expectWet){
@@ -56,7 +56,7 @@ try{
       assert.ok(after.wetPasses>before.wetPasses&&after.wetReflection,shot+' wet surface')
       const max=after.quality==='high'?544:352
       assert.equal(Math.max(...after.wetReflection),max)
-      if(['bridgeWalk','bridgeCycle','plazaWalk','youthWalk','westCafe'].includes(shot)){
+      if(['bridgeWalk','bridgeCycle','plazaWalk','youthWalk','westCafe','qimingDoor'].includes(shot)){
         assert.equal(Math.max(...after.wetMotion),Math.round(max*.68))
         await ready(after.frames,weather)
         const next=await read()

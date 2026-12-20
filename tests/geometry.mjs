@@ -10,3 +10,4 @@ for(const file of Object.keys(flat.metafile.inputs)){
 await mkdir('artifacts',{recursive:true})
 await build({entryPoints:['tests/navigation.ts'],platform:'node',format:'esm',external:['three'],bundle:true,outfile:'artifacts/navigation.mjs'})
 await import('../artifacts/navigation.mjs')
+await import('./bikeMotion.mjs')

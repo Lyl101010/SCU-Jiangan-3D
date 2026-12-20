@@ -73,7 +73,7 @@ export function checkVisitorShade(data:Campus){
       if(!frames++)target!.addEventListener('dispose',()=>disposed++)
     }
   } as unknown as T.WebGLRenderer
-  for(const id of ['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe']){
+  for(const id of ['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe','qimingDoor','qiming']){
     set(id)
     for(let i=0;i<32;i++){
       actors.tick(camera,i?i*7.84:.18,'high',false)

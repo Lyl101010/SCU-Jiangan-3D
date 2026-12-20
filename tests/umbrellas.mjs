@@ -1,17 +1,9 @@
 /** Sample one lap per rain umbrella. Expose the rig in the test bundle
  * only. No browser hook or debug API in the production application. */
-import {build} from 'esbuild'
-import {mkdir,readFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 import {Vector3,PerspectiveCamera} from 'three'
-await mkdir('artifacts',{recursive:true})
-const source=await readFile('src/world/visitors.ts','utf8')
-await build({
-  stdin:{contents:source+'\nexport {Joint,position,forearm,pairCover,singleCover,diningCenter}\nexport {Ground} from "../navigation/ground"\nexport {views,portraits} from "../core/views"',resolveDir:process.cwd()+'/src/world',loader:'ts'},
-  external:['three'],bundle:true,platform:'node',format:'esm',outfile:'artifacts/pose-source.mjs'
-})
-const {Visitors,Joint,position,forearm,pairCover,singleCover,diningCenter,Ground,views,portraits}=await import('../artifacts/pose-source.mjs')
-const data=JSON.parse(await readFile('public/data/layout.json','utf8'))
+import {Visitors,Joint,position,forearm,pairCover,singleCover,diningCenter,
+  views,portraits,data,groundWithTrees} from './peopleRig.mjs'
 const env={night:{value:0},rain:{value:0},clouds:{value:0}}
 const crowd=new Visitors({env},data)
 const {people,pose,at}=crowd
@@ -58,7 +50,7 @@ for(const pair of [true,false]){
 
 // Check a full lap at the west end. Read sole vertices out of the
 // real garment mesh and transform them with the actual ankle matrix.
-const ground=new Ground(data,[JSON.parse(await readFile('public/data/canopy.json','utf8'))])
+const ground=await groundWithTrees()
 let clearance=Infinity,contact=0,poses=0,surfaces=0,spacing=Infinity,others=Infinity
 const west=people.filter(a=>a.course.x===diningCenter[0])
 assert.equal(west.length,11)
@@ -110,7 +102,7 @@ assert.ok(spacing>.85&&others>4&&clearance>-.0001&&contact<.0001)
 // Verify visible students against a per-person reference with no route culling.
 const centre=crowd.centre.clone()
 let frames=0,peak=0
-for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch']){
+for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch','qiming','qimingDoor']){
   for(const phone of [false,true]){
     const view=phone&&portraits[id]||views[id]
     const camera=new PerspectiveCamera(view.fov??53,phone?390/844:16/9,.05,2220)
@@ -138,6 +130,8 @@ for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch
       assert.equal(crowd.figures.count>0,count>0)
       assert.ok(crowd.contacts.count>=count&&crowd.contacts.count<=3*count)
       assert.ok(crowd.figures.count<crowd.figures.capacity)
+      assert.ok(crowd.tyres.count<=crowd.tyres.instanceMatrix.count)
+      assert.equal(crowd.reflectedWheels.instanceMatrix,crowd.tyres.instanceMatrix)
       peak=Math.max(peak,crowd.figures.count)
       frames++
     }
