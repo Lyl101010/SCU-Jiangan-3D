@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import study from '../data/west-cafe.json'
-import {views} from '../src/core/views'
+import {frameView,views} from '../src/core/views'
+import type {Plant} from '../src/world/planting'
 import type {Campus,Point,Vec} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
@@ -42,7 +43,7 @@ function project(marks:Record<string,Vec>,joints:Vec[],pillars:Vec[],sides:Vec[]
   return d.length+' marks '+mean.toFixed(2)+'/'+max.toFixed(2)+' px, edge '+side.map(x=>x.toFixed(1)).join('/')
 }
 
-export function checkYouth(data:Campus,ground:Ground){
+export function checkYouth(data:Campus,ground:Ground,trees:Plant[]){
   checkHedgeVisits()
   for(const bed of youthBeds)assert.equal(ground.at(...q(bed.x,bed.v)),null)
   for(const u of [-37,-34,-29])assert.equal(ground.at(...q(u,signBed.v)),null)
@@ -188,14 +189,39 @@ export function checkYouth(data:Campus,ground:Ground){
           'wheel gap '+JSON.stringify(hits.slice(0,12).map(h=>[h.object.name,h.point.y])))
       }
     }
-    const eye=new T.Vector3(...views.westCafePhoto.eye)
     assert.equal(label.length,135)
-    for(const pt of label){
-      const direction=new T.Vector3(...pt).sub(eye)
-      ray.far=direction.length()-.005
-      ray.set(eye,direction.normalize())
-      const obstacle=ray.intersectObjects(group.children,false)[0]
-      assert.ok(!obstacle,'letter occluded by '+obstacle?.object.name+' at '+pt[1])
+    const narrow=frameView('westCafe',.46)!
+    for(const view of [views.westCafePhoto,narrow]){
+      const eye=new T.Vector3(...view.eye)
+      for(const pt of label){
+        const direction=new T.Vector3(...pt).sub(eye)
+        ray.far=direction.length()-.005
+        ray.set(eye,direction.normalize())
+        const obstacle=ray.intersectObjects(group.children,false)[0]
+        assert.ok(!obstacle,'letter occluded by '+obstacle?.object.name+' at '+pt[1])
+      }
+    }
+    // A clear line through the building geometry alone can still pass
+    // through a canopy. Keep the full inscription away from the tree row.
+    const [ex,,ez]=narrow.eye
+    const nearby=trees.filter(([x,z])=>Math.hypot(x-ex,z-ez)<64)
+    for(const [u,,v] of label){
+      const dx=u-ex,dz=v-ez
+      for(const [x,z,h] of nearby){
+        const t=((x-ex)*dx+(z-ez)*dz)/(dx*dx+dz*dz)
+        if(t>0&&t<1)assert.ok(Math.hypot(x-ex-t*dx,z-ez-t*dz)>.4*h,'tree in front of cafe lettering')
+      }
+    }
+    for(const ratio of [.38,.46,.6,.94,1.09]){
+      const view=frameView('westCafe',ratio)!
+      const camera=new T.PerspectiveCamera(view.fov,ratio,.05,500)
+      camera.position.set(...view.eye)
+      camera.lookAt(...view.aim)
+      camera.updateMatrixWorld()
+      for(const pt of label){
+        const {x,y,z}=new T.Vector3(...pt).project(camera)
+        assert.ok(Math.abs(x)<.85&&Math.abs(y)<.7&&Math.abs(z)<1,'cafe inscription cropped at '+ratio)
+      }
     }
     ray.far=Infinity
     const glass=group.children.find(o=>o.name==='cafeGlass')

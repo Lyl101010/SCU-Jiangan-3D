@@ -475,7 +475,8 @@ export const portraits:Record<string,View>={
   westField:{eye:[-311.42,159.4,683.39],aim:[-394,0,464],fov:57},
   west:{eye:[-871.4,53,603.2],aim:[-806,9.25,648],fov:62},
   street:{eye:views.street.eye,aim:[-726.49,4.21,428.18],fov:64},
-  westCafe:{eye:[-600.315,1.92,299.964],aim:[-632.1,6.41,323.08],fov:75},
+  // Frame both the raised inscription and two entrances between the tree rows.
+  westCafe:{eye:[-611.38,1.93,295.55],aim:[-632.65,6.95,316.70],fov:75},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-610.5,5.68,303.12],fov:60},
   marketStudio:{eye:[-761.09,2.06,431.84],aim:[-754.93,4.57,445.58],fov:75},
   marketEnd:{eye:[-614.30,2.05,345.83],aim:[-627.19,8.47,369.96],fov:72},
