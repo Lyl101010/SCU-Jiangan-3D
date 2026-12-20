@@ -81,8 +81,10 @@ export function info(place:Place|null){
     else if(b.id==='w604433995')labels.push('主体约 6 层，附楼约 3 层')
     else if(b.evidence.includes('现状待核'))labels.push('现状待核实')
     else if(b.kind==='art')labels.push('主体约 2 至 4 层')
+    else if(b.kind==='law')labels.push('约 5 至 7 层（照片估算）')
     else if(!['arena','aquatic'].includes(b.kind))labels.push('约 '+b.floors+' 层')
-    if(!b.evidence.startsWith('卫星估高'))labels.push('模型高约 '+Math.round(b.height)+' 米')
+    if(b.kind==='law')labels.push('临水两段檐高约 21 米和 29 米')
+    else if(!b.evidence.startsWith('卫星估高'))labels.push('模型高约 '+Math.round(b.height)+' 米')
     if(b.id.startsWith('e-')||b.kind==='aquatic')labels.push('轮廓估算')
   }
   let body=place.body

@@ -44,6 +44,7 @@ import { marketBarriers,marketHeight } from '../model/market'
 import { courtBarriers } from '../model/courts'
 import { teachingBarriers } from '../model/wings'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
+import {lawBarriers,lawHeight} from '../model/lawPlan'
 import { publicBarriers } from '../model/landscape'
 import { hanyaBarriers,hanyaHeight } from '../model/hanya'
 import { furnitureObstacles } from '../model/streetFurniture'
@@ -53,7 +54,6 @@ export const eyeLevel=1.64
 const radius=.315
 const ramp=frame([738.5,94.5],Math.atan2(-59,45))
 const design=frame([-133.49,-170.94],Math.atan2(-.78859115,.61491788))
-const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
 const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
 const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,river:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
@@ -73,9 +73,7 @@ function level(x:number,z:number,bank:number) {
   if(a>=94.4&&a<=117.2&&b>=64.92&&b<=76.8)y=Math.max(y,1.5)
   onStairs(shuimingFront,15.7,33.5,0,3.8,1.9,.8)
   onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)
-  onStairs(law,43,58.2,0,4.19,3.04,1.32)
-  const [lu,lv]=law.local([x,z])
-  if(lu>=30&&lu<=45.2&&lv>=1.15&&lv<=3.13)y=Math.max(y,1.32*step((lu-30)/13))
+  y=Math.max(y,lawHeight(x,z))
   const [u,v]=design.local([x,z])
   if(u>=25.05&&u<=(v>7.11?34.45:32.4)&&v>=0&&v<=13.57)
     y=Math.max(y,2.1*(step((13.57-v)/4.76)+step((7.11-v)/4.76)))
@@ -119,6 +117,7 @@ export class Ground {
       }
       if(b.kind==='qizhi'){for(const shape of qizhiBarriers(b))insert(shape,'building');continue}
       if(b.kind==='aquatic'){for(const shape of swimBarriers())insert(shape,'building');continue}
+      if(b.kind==='law'){for(const shape of lawBarriers(b))insert(shape,'building');continue}
       if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
       // The theatre projects over open water. The colonnade has a recessed
       // ground floor and independent piers, unlike the roof outline on OSM.
@@ -136,8 +135,6 @@ export class Ground {
       }
       if(b.id==='w604461377')for(const fins of yimingBarriers(b))insert(fins,'building')
     }
-    insert([[law.q(42.9,3.13),law.q(45.2,3.13),law.q(45.2,3.55),law.q(42.9,3.55)]],'building')
-    insert([[law.q(45.08,1.24),law.q(45.2,1.24),law.q(45.2,3.35),law.q(45.08,3.35)]],'building')
     for(const shape of librarySide())insert(shape,'building')
     insert(libraryBed(),'building')
     insert(libraryDesk(),'building')

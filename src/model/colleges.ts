@@ -1,6 +1,9 @@
+import {lawRing,lawSpec,lawTreads} from './lawPlan'
+import {lawWing} from './lawWing'
+import {ordered,span,move,panes,type Plane} from './collegeWall'
 import { frame } from './api'
-import type { Model, Surface } from './api'
-import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
+import type { Model } from './api'
+import type { Building, Polygon, Vec } from '../core/types'
 
 const chalk = 0xe9e6dc
 const cream = 0xded8c8
@@ -16,53 +19,6 @@ const brass = 0xe6c88a
 const metalTrim = 0x637379
 const darkSteel = 0x2f373e
 const sillColor = 0x929b9e
-
-/** The anchor pair keeps vertex indices stable across ring rotations/reversals. */
-function ordered(r:Ring,first:Point,next:Point):Ring {
-  const d = (a:Point,b:Point) => (a[0]-b[0])**2+(a[1]-b[1])**2
-  const start = r.reduce((k,v,i)=>d(v,first)<d(r[k],first) ? i : k,0)
-  const at = (i:number) => r[(start+i+r.length)%r.length]
-  const direction = d(at(1),next)<d(at(-1),next) ? 1 : -1
-  return r.map((_,i)=>at(i*direction))
-}
-
-/** X runs along an elevation, Z points outward towards the viewer. */
-function plane(m:Model,detail:boolean,o:Point,yaw:number) {
-  const {p,q} = frame(o,yaw)
-  const box = (x0:number,x1:number,y0:number,y1:number,z0:number,z1:number,c:number,k:Surface='stone') =>
-    m.box(p((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),[x1-x0,y1-y0,z1-z0],c,yaw,k)
-  const beam = (a:Vec,b:Vec,d:number,h:number,c=silver,k:Surface='metal') =>
-    m.beam(p(...a),p(...b),d,h,c,k)
-  const quad = (a:Vec,b:Vec,c:Vec,d:Vec,color:number,k:Surface='stone') =>
-    m.quad(p(...a),p(...b),p(...c),p(...d),color,k)
-  const post = (x:number,z:number,y0:number,y1:number,r:number,c:number,k:Surface='metal') =>
-    m.cylinder(p(x,(y0+y1)/2,z),r,y1-y0,c,k,r,detail?20:10)
-  const sign = (text:string,x:number,y:number,z:number,w:number,h:number,c:number) => {
-    if (detail) m.sign(text,p(x,y,z),w,h,yaw,c)
-  }
-  return { m,detail,yaw,p,q,box,beam,quad,post,sign }
-}
-type Plane = ReturnType<typeof plane>
-function span(m:Model,detail:boolean,a:Point,b:Point) {
-  return {...plane(m,detail,a,Math.atan2(a[1]-b[1],b[0]-a[0])),w:Math.hypot(a[0]-b[0],a[1]-b[1])}
-}
-function move(f:Plane,x:number,z:number,angle=0) {
-  return plane(f.m,f.detail,f.q(x,z),f.yaw+angle)
-}
-
-function panes(f:Plane,l:number,r:number,y0:number,y1:number,z:number,nx:number,ny:number,
-  color=glass,frameColor=iron) {
-  const {box,detail} = f
-  box(l,r,y0,y1,z-.16,z,color,'glass')
-  if (detail) for (let i=0;i<=nx;i++) {
-    const x = l+(r-l)*i/nx
-    box(x-.043,x+.043,y0,y1,z-.03,z+.077,frameColor,'metal')
-  }
-  for (let j=1;j<ny;j++) {
-    const y = y0+(y1-y0)*j/ny
-    box(l,r,y-.071,y+.071,z-.026,z+.082,frameColor,'metal')
-  }
-}
 
 function entry(f:Plane,l:number,r:number,y:number,z:number,pairs:number) {
   const {box,detail} = f
@@ -113,8 +69,8 @@ function balustrade(f:Plane,a:Vec,b:Vec,n:number) {
 function range(f:Plane,w:number,h:number,levels:number,n:number,style:'law'|'office'|'studio'|'court') {
   const {box,detail} = f
   const law = style==='law', studio=style==='studio', office=style==='office'
-  const finish = law ? 0x806a61 : studio ? cream : office ? 0xaaa69d : stone
-  const trim = law ? 0x725f58 : studio ? 0xe7e1d2 : chalk
+  const finish = law ? 0x767579 : studio ? cream : office ? 0xaaa69d : stone
+  const trim = law ? 0x66666b : studio ? 0xe7e1d2 : chalk
   const depth = office ? .82 : studio ? .45 : law ? .33 : .22
   const bay = w/n, floor = (h-.26)/levels
   const base = law ? 1.18 : studio ? .93 : .83
@@ -494,8 +450,8 @@ function zhujing(m:Model,b:Building,detail:boolean) {
 }
 
 const ashlar = 0xe4e1d8
-const firedBrick = 0x695f5d
-const darkBrick = 0x5d5555
+const firedBrick = 0x6d7179
+const darkBrick = 0x5d646e
 
 /** A run of paired windows between brick piers below a recessed loggia.
  * The top gallery occupies the setback in the upper footprint. */
@@ -582,18 +538,32 @@ function lawPier(f:Plane,h:number) {
     const y=i*h/5
     box(67.07,76.18,y-.29,y+.08,-1.35,-.16,i===1 ? 0x76433e : darkBrick,'brick')
     if(detail) {
-      box(69.38,73.46,y+.43,y+2.48,.28,.348,0x554d4d,'brick')
+      box(69.38,73.46,y+.43,y+2.48,.28,.348,0x565c64,'brick')
       box(69.31,73.53,y+2.44,y+2.62,.29,.49,darkBrick,'brick')
     }
   }
 }
 
-/** Eight stair treads, with a sloping approach along the stone plinth.
- * The lip and guard turn onto the first 2.2 metres of the landing. */
+/** The ramp meets a protected turn at the left. The opposite end has
+ * a second approach wrapping around the east corner of each tread. */
 function lawStair(f:Plane) {
   const {box,quad,detail}=f
-  box(43,58.2,0,1.32,-3.9,1.15,stone,'paving')
-  steps(f,45.2,58.2,0,1.32,1.15,4.19,8,stone,0xaaa9a3)
+  const {left,right,inner,rise,count,outside}=lawSpec.flight
+  box(43,right,0,rise,-3.9,inner,stone,'paving')
+  const tread=(outside-inner)/count
+  for(const {top,base,outer,end} of lawTreads){
+    box(left,end,base,top-.052,.63,outer,0xa6a6a5,'stone')
+    box(left-.016,end+.034,top-.052,top,.628,outer+.03,0xc5c4bf,'paving')
+    box(left,end+.03,top-.089,top-.047,outer-.015,outer+.008,0x777674,'metal')
+    if(detail){
+      box(left,end-.08,top-.02,top+.007,outer-.061,outer-.032,0x9b9893,'metal')
+      box(end-.056,end-.018,top-.013,top+.008,.696,outer-.059,0x9b9893,'metal')
+      for(let u=left+1.24;u<end-.145;u+=1.24){
+        box(u-.012,u+.012,top-.023,top+.004,outer-tread+.016,outer-.058,0x8d8b85,'metal')
+        box(u-.012,u+.012,base,top-.086,outer-.015,outer+.008,0x878482,'metal')
+      }
+    }
+  }
   box(43,45.2,0,1.32,1.15,3.13,stone,'paving')
   steps(f,43,45.2,0,.495,3.13,4.19,3,stone,0xaaa9a3)
   quad([30,.018,3.13],[43,1.32,3.13],[43,1.32,1.15],[30,.018,1.15],stone,'paving')
@@ -605,20 +575,11 @@ function lawStair(f:Plane) {
   box(42.86,45.23,1.86,1.94,3.08,3.6,concrete)
   // Riders turn towards the door before reaching the drop to the stair.
   balustrade(f,[45.14,1.32,1.24],[45.14,1.32,3.35],2)
-  if(detail) {
-    for(let i=1;i<=7;i++){
-      const x=45.2+i*1.624
-      for(let j=0;j<8;j++){
-        const y=1.322-j*.165,z=1.15+j*.38
-        box(x-.013,x+.013,y-.014,y+.007,z,z+.317,0x96938c)
-      }
-    }
-  }
 }
 
 function lawLobby(f:Plane,h:number) {
   const {box,beam,detail}=f
-  const gray=0x786e68
+  const gray=0x70737a
   panes(f,43.03,58.16,1.31,h-2.23,-3.71,10,6,0x3b566d,darkSteel)
   // A full-depth screen and the sheltered glass door sit behind the facade.
   for(const x of [46.18,54.03]) {
@@ -638,7 +599,7 @@ function lawLobby(f:Plane,h:number) {
   box(46.99,54.2,6.24,6.325,-3.23,1.12,0x739099,'glass')
   box(46.93,54.26,6.12,6.43,1.04,1.26,sillColor,'metal')
   box(42.84,58.41,h-1.11,h,-.11,.86,darkBrick,'brick')
-  box(42.92,58.32,h-2.67,h,-6.1,-3.42,0x6b6560,'brick')
+  box(42.92,58.32,h-2.67,h,-6.1,-3.42,0x676974,'brick')
   const count=detail?29:11
   for(let i=0;i<count;i++) {
     const x=43.25+14.7*i/(count-1)
@@ -692,22 +653,29 @@ function lawRoof(f:Plane,x0:number,x1:number,z0:number,z1:number,y:number,rise:n
 }
 
 function law(m:Model,b:Building,detail:boolean) {
-  const r=ordered(b.plan[0],[300.67,-319.42],[256.57,-285.57])
+  const r=lawRing(b)
   const side=(i:number)=>span(m,detail,r[i],r[(i+1)%r.length])
-  const f=side(5),h=b.height
+  const f=side(5),east=side(6),h=lawSpec.entrance
   const {q,box}=f
   const end=[q(58.2,-3.85),q(58.2,0),q(67.07,0),q(67.07,-1.34),q(f.w,-1.34),...r.slice(7)]
   const lower=[...r.slice(0,6),q(43,0),q(43,-3.85),...end]
   const upper=[...r.slice(0,6),q(.5,0),q(.5,-1.91),q(42.5,-1.91),
     q(42.5,0),q(43,0),q(43,-3.85),...end]
   m.prism([lower],0,h-4.36,firedBrick,'brick')
-  m.prism([upper],h-4.36,4.18,firedBrick,'brick')
-  m.prism([upper],h-.18,.18,slate,'roof')
+  const e=east.q,deck=lawSpec.low.height-.17
+  // Use the same footprint below the cornice. Above it, separate the
+  // sleeve around the porch from the two pitched waterfront blocks.
+  const cap=[...upper.slice(0,upper.length-r.length+7),e(9.48,0),e(9.48,-17.2),e(17.5,-17.2),...r.slice(9)]
+  m.prism([upper],h-4.36,deck-h+4.19,firedBrick,'brick')
+  m.prism([upper],deck-.17,.17,slate,'roof')
+  m.prism([cap],deck,h-deck-.18,firedBrick,'brick')
+  m.prism([cap],h-.18,.18,slate,'roof')
   lawGallery(f,h)
   lawPier(f,h)
   lawLobby(f,h)
-  for(const i of [0,4,6,7,8,9,10,14,15]) {
-    const g=i===6 ? span(m,detail,q(f.w,-1.34),r[7]) : side(i)
+  lawWing(east,r)
+  for(const i of [0,4,9,10,14,15]) {
+    const g=side(i)
     range(g,g.w,h,5,Math.max(3,Math.round(g.w/4.5)),'law')
   }
   // Windows and horizontal louvers mark the inset stairwell in the west arm.
@@ -724,8 +692,7 @@ function law(m:Model,b:Building,detail:boolean) {
       box(x-.11,x+.11,5.75,h,-3.88,.41,firedBrick,'brick')
     }
   }
-  const north=side(0),south=side(4),east=side(6)
-  lawRoof(east,5.67,east.w+.52,-22.28,.51,h+.095,2.78)
+  const north=side(0),south=side(4)
   lawRoof(north,-.53,north.w+.06,-23.69,.59,h+.075,2.82)
   lawRoof(south,-.13,south.w-5.67,-19.62,.59,h+.067,2.55)
   lawRoof(f,9.54,66.15,-17.92,-4.26,h+.05,2.22,false)

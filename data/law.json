@@ -1,0 +1,12 @@
+{
+  "id":"w604433535",
+  "entrance":22.5,
+  "low":{"left":9.75,"right":65.88,"first":12.07,"last":63.97,"height":21.4,"over":2.65,"ridge":26.37},
+  "high":{"left":70.15,"right":133.08,"first":78.1,"last":129.02,"height":28.8,"over":3.18,"ridge":34.05},
+  "ridgeDepth":8.12,
+  "setback":1.66,
+  "back":19.84,
+  "ledge":{"left":77.4,"height":23.64,"over":3.85},
+  "tower":{"left":133.08,"height":31.28,"depth":6.95},
+  "flight":{"left":45.2,"right":58.87,"turn":62.63,"inner":1.15,"outside":4.19,"rise":1.32,"count":9}
+}
