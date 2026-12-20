@@ -88,6 +88,10 @@ try{
     assert.equal(stats.error,0)
     assert.equal(stats.repeat,0)
     assert.ok(stats.visible>100)
+    if(sample==='across'||sample==='post'){
+      assert.ok(stats.covered>400,'control did not place enough people behind rails')
+      assert.ok(stats.disagree<stats.covered*.01,'rail failed to cover an actor')
+    }
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

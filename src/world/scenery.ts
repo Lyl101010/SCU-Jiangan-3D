@@ -116,6 +116,8 @@ export class Scenery {
   private lastIdle=0
   private fullAt=0
   private actorAt=0
+  private stageAt=0
+  private actorFence=false
   private peopleFrames=0
   private idleFence:WebGLSync|null=null
   private preparingUntil=0
@@ -482,6 +484,15 @@ export class Scenery {
     const deadline=performance.now()+500
     while(this.pending&&performance.now()<deadline)await new Promise(requestAnimationFrame)
   }
+  private animateVisitors(t:number){
+    if(t-this.actorAt<1/12-.002)return
+    this.clock+=Math.min(.18,t-this.actorAt)
+    this.actorAt=this.lastRender=t
+    this.visitors.tick(this.camera,this.clock,this.quality,false)
+    this.visitors.drawShade(this.renderer,this.camera)
+    this.refinement!.present(this.scene,this.camera)
+    this.peopleFrames++
+  }
   render(t:number,focus:T.Vector3,force=false){
     if(!this.warm)return false
     const camera=this.camera
@@ -529,12 +540,13 @@ export class Scenery {
       this.startup=undefined
       this.dirty=true
     }
+    let refresh=false
     if(this.refinement?.active){
       if(active||this.dirty||force)this.refinement.cancel()
       else {
         if(!this.refinement.step(this.scene,camera,()=>{
           if(this.resolution!==1||this.resizePending)this.resizeBuffer(1)
-        }))return false
+        },()=>this.animateVisitors(t)))return false
         this.fullAt=this.actorAt=this.lastIdle=t
         this.completeFrame()
         return true
@@ -545,19 +557,18 @@ export class Scenery {
     // any additional actor update can be submitted.
     if(this.refinement?.reusable){
       if(active||force||this.dirty||this.resizePending||this.pending||!this.populated||
-        !this.lastProject.equals(camera.projectionMatrix)||t-this.fullAt>=5){
+        !this.lastProject.equals(camera.projectionMatrix)){
         this.refinement.reusable=false
         if(!active)this.dirty=true
+      }else if(t-this.fullAt>=5){
+        if(this.idleFence)return false
+        refresh=this.dirty=true
+        this.refinement.reusable=false
       }else{
         if(this.idleFence||t-this.actorAt<1/12-.002)return false
-        this.clock+=Math.min(.18,t-this.actorAt)
-        this.actorAt=this.lastRender=t
         this.renderer.info.reset()
-        this.visitors.tick(camera,this.clock,this.quality,false)
-        this.visitors.drawShade(this.renderer,camera)
-        this.refinement.present(this.scene,camera)
-        this.peopleFrames++
-        this.waitForDisplay()
+        this.animateVisitors(t)
+        this.waitForDisplay(true)
         return true
       }
     }
@@ -592,7 +603,10 @@ export class Scenery {
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
     this.skyline?.tick(this.cameraFrustum,this.fast,this.mat)
     this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
-    this.env.clock.value=this.clock
+    // Waving leaves and ripples must advance from the last campus draw,
+    // without jumping several seconds when just the walkers were animated.
+    this.env.clock.value+=Math.min(.18,Math.max(0,t-this.stageAt))
+    this.stageAt=this.actorAt=t
     this.lastPose.copy(camera.matrixWorld)
     this.lastProject.copy(camera.projectionMatrix)
     this.lastRender=t
@@ -621,7 +635,7 @@ export class Scenery {
     if(refine){
       const w=Math.floor((this.canvas.clientWidth||innerWidth)*ratio)
       this.refinement??=new Refinement(this.renderer)
-      this.refinement.begin(this.scene,camera,w,h,live?this.visitors.root:undefined)
+      this.refinement.begin(this.scene,camera,w,h,live?this.visitors.root:undefined,refresh)
       this.dirty=false
       return false
     }
@@ -634,10 +648,11 @@ export class Scenery {
     this.completeFrame()
     return true
   }
-  private waitForDisplay(){
+  private waitForDisplay(actor=false){
     const t=performance.now()*.001
     this.checkIdle(t,true)
     const gl=this.renderer.getContext() as WebGL2RenderingContext
+    this.actorFence=actor
     this.idleFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     this.lastIdle=t
   }
@@ -665,7 +680,8 @@ export class Scenery {
       skyline:this.lastSkyline,fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.
-      drawing:this.dirty||!!this.idleFence||!!this.startup||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
+      updatingPeople:!!this.idleFence&&this.actorFence,
+      drawing:this.dirty||!!this.idleFence&&!this.actorFence||!!this.startup||!!this.refinement?.active,loading:this.pending+Number(this.preparingUntil>0),
       camera:this.camera.position.toArray(),width:this.canvas.width,height:this.canvas.height}
   }
 }

@@ -5,8 +5,8 @@ import * as T from 'three'
  * Allocate an ordinary RGBA8 attachment and leave the colour bytes unchanged. */
 class DisplayBuffer extends T.WebGLRenderTarget {
   readonly isXRRenderTarget=true
-  constructor(){
-    super(1,1,{internalFormat:'RGBA8',colorSpace:T.SRGBColorSpace,samples:4,resolveDepthBuffer:false,
+  constructor(samples=4){
+    super(1,1,{internalFormat:'RGBA8',colorSpace:T.SRGBColorSpace,samples,resolveDepthBuffer:false,
       minFilter:T.NearestFilter,magFilter:T.NearestFilter})
   }
 }
@@ -17,6 +17,9 @@ interface Layer {node:T.Object3D;mask:number;phase:number}
  * rasterizer. Do not resize or clear the displayed canvas until it is ready. */
 export class Refinement {
   private buffer=new DisplayBuffer()
+  private previous?:DisplayBuffer
+  private renewedPhase=-1
+  private renewing=false
   private output=new T.Scene()
   private view=new T.OrthographicCamera(-1,1,1,-1,0,1)
   private layers:Layer[]=[]
@@ -58,18 +61,42 @@ export class Refinement {
   }
   // Resolve depth only while there are nearby actors. As the camera and
   // projection are identical, a depth sample belongs to the same pixel.
+  private source(target:DisplayBuffer){
+    this.composite.uniforms.source.value=target.texture
+    this.composite.uniforms.wallDepth.value=target.depthTexture
+  }
   private backdrop(people?:T.Group) {
     this.people=people
     if(!!people===!!this.buffer.depthTexture)return
     this.buffer.dispose()
     this.buffer.depthTexture=people?new T.DepthTexture(this.buffer.width,this.buffer.height,T.UnsignedIntType):null
     this.buffer.resolveDepthBuffer=!!people
-    this.composite.uniforms.wallDepth.value=this.buffer.depthTexture
+    this.source(this.buffer)
     this.screen.material=people?this.composite:this.plain
   }
+  private dropPrevious(){
+    this.previous?.dispose()
+    this.previous=undefined
+  }
   release(){
-    this.reusable=false
+    this.cancel()
     this.backdrop()
+    this.dropPrevious()
+  }
+  // Keep only one sample per pixel of the last finished background, never
+  // another multisampled campus. The depth and colour share the same grid.
+  private copyPrevious(width:number,height:number){
+    const target=this.previous??=new DisplayBuffer(0)
+    target.setSize(width,height)
+    target.depthTexture??=new T.DepthTexture(width,height,T.UnsignedIntType)
+    const saved=this.renderer.getRenderTarget()
+    try{
+      this.renderer.setRenderTarget(target)
+      this.renderer.render(this.output,this.view)
+    }finally{
+      this.renderer.setRenderTarget(saved)
+    }
+    this.source(target)
   }
   present(scene:T.Scene,camera:T.PerspectiveCamera){
     const renderer=this.renderer,actors=this.people
@@ -120,26 +147,32 @@ export class Refinement {
     if(this.sync)this.gl.deleteSync(this.sync)
     this.sync=null
     this.layers.length=0
-    this.active=false
+    this.source(this.buffer)
+    this.renewing=this.active=false
   }
-  begin(scene:T.Scene,camera:T.PerspectiveCamera,width:number,height:number,actors?:T.Group){
+  begin(scene:T.Scene,camera:T.PerspectiveCamera,width:number,height:number,actors?:T.Group,refresh=false){
+    this.renewing=!!actors&&refresh&&this.people===actors&&
+      width===this.buffer.width&&height===this.buffer.height&&width*height<=1100000
+    this.renewedPhase=-1
     this.reusable=false
     this.backdrop(actors)
+    if(this.renewing)this.copyPrevious(width,height)
+    else if(!actors||this.previous?.width!==width||this.previous.height!==height)this.dropPrevious()
     this.active=true
     this.phase=0
     this.buffer.setSize(width,height)
     // The first pass includes every caster, keeping the normal shadow update.
     scene.traverseVisible(node=>{
-      if(!node.layers.test(camera.layers)||!('geometry' in node))return
+      if(node.parent===actors||!node.layers.test(camera.layers)||!('geometry' in node))return
       const mat=(node as T.Mesh).material as T.Material
-      const phase=node.parent===actors?4:node.castShadow?0:mat.transparent||node.renderOrder>=1000?3:
+      const phase=node.castShadow?0:mat.transparent||node.renderOrder>=1000?3:
         mat.name.startsWith('floor-')?2:
         mat instanceof T.ShaderMaterial||mat instanceof T.MeshLambertMaterial?1:0
       this.layers.push({node,phase,mask:node.layers.mask})
     })
     this.fence()
   }
-  step(scene:T.Scene,camera:T.PerspectiveCamera,resize:()=>void){
+  step(scene:T.Scene,camera:T.PerspectiveCamera,resize:()=>void,animate?:()=>void){
     if(this.sync){
       if(this.gl.clientWaitSync(this.sync,0,0)===this.gl.TIMEOUT_EXPIRED)return false
       this.gl.deleteSync(this.sync);this.sync=null
@@ -147,12 +180,26 @@ export class Refinement {
     const renderer=this.renderer
     if(this.phase===4){
       resize()
+      this.source(this.buffer)
       this.present(scene,camera)
       this.cancel()
       this.reusable=!!this.people
       return true
     }
+    if(this.renewing&&animate&&this.renewedPhase!==this.phase){
+      this.renewedPhase=this.phase
+      // The animation is a separate presentation, not part of the costs
+      // reported for the next completed campus frame.
+      const counts={...renderer.info.render}
+      animate()
+      const {calls,triangles,points,lines}=counts
+      Object.assign(renderer.info.render,{calls,triangles,points,lines})
+      this.fence()
+      return false
+    }
     const bg=scene.background,auto=renderer.autoClear
+    const actors=this.people,visible=actors?.visible
+    if(actors)actors.visible=false
     if(this.phase>0){scene.background=null;renderer.autoClear=false}
     for(const {node,phase} of this.layers)if(phase!==this.phase)node.layers.mask=0
     try{
@@ -161,6 +208,7 @@ export class Refinement {
     }finally{
       renderer.setRenderTarget(null)
       renderer.autoClear=auto;scene.background=bg
+      if(actors)actors.visible=!!visible
       for(const {node,mask} of this.layers)node.layers.mask=mask
     }
     this.phase++
