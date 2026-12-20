@@ -31,6 +31,8 @@ try{
   await ready('fallback')
   assert.equal(await page.textContent('#placeTitle'),'江安图书馆')
   assert.ok(await page.isVisible('#fallbackNote'))
+  assert.ok(!await page.isVisible('#openCampus'))
+  assert.match(await page.textContent('#fallbackNote'),/三维暂不可用/)
   assert.ok(!await page.isVisible('#walkHere'))
   assert.deepEqual(errors,[])
   console.log('PASS unavailable WebGL2, selected location preserved on the 2D plan')
@@ -103,6 +105,9 @@ try{
   await page.click('#flat')
   await ready('fallback')
   assert.equal(await page.textContent('#placeTitle'),'明远楼')
+  const link=new URL(await page.getAttribute('#openCampus','href'))
+  assert.equal(link.searchParams.get('place'),'w604461376')
+  assert.ok(!link.searchParams.has('flat'))
   assert.deepEqual(errors,[])
   console.log('PASS clean retry, WebGL context loss, recovery with flat map')
 }catch(error){

@@ -16,6 +16,21 @@ function stamp(dir:string){
 export default defineConfig(({command})=>({
   define:{__CAMPUS_FILES__:JSON.stringify(command==='build'?stamp('public'):{})},
   base: './',
-  build: { target: 'es2020', chunkSizeWarningLimit: 680, assetsInlineLimit: 2048 },
+  build: {
+    target: 'es2020', chunkSizeWarningLimit: 680, assetsInlineLimit: 2048,
+    rollupOptions: {output: {
+      // Page controls and weather change independently of the much larger
+      // modelling code. Keep the coordinate helpers shared with the 2D map
+      // out of this chunk, and the facade shader with the renderer.
+      onlyExplicitManualChunks: false,
+      manualChunks(id){
+        if(id.includes('/node_modules/three/'))return 'three'
+        if(id.endsWith('/src/core/polygon.ts'))return 'plan'
+        if(id.endsWith('/src/core/geometry.ts'))return 'geometry'
+        if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
+        return /\/(api|arenaPlan|swimPlan|axialPlan|westGatePlan|qimingArcade)\.ts$/.test(id)?'plan':'buildings'
+      },
+    }},
+  },
   server: { host: '0.0.0.0' }
 }))

@@ -4,7 +4,7 @@
 
 SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University’s Jiang’an Campus in Chengdu.
 
-从明远湖和长桥上空开始。点一栋楼可看名称和介绍，点「步行」走到附近，也可打开小地图去别处。网站由 GitHub Pages 静态托管，访问者直接用浏览器打开即可。手机上可选择「流畅」画质。设备无法创建 WebGL 2 上下文时，可使用[二维校园图](https://lyl101010.github.io/SCU-Jiangan-3D/?flat)。
+从明远湖和长桥上空开始。点一栋楼可看名称和介绍，点「步行」走到附近，也可打开小地图去别处。网站由 GitHub Pages 静态托管，访问者直接用浏览器打开即可。手机上可选择「流畅」画质。设备无法创建 WebGL 2 上下文时，可使用[二维校园图](https://lyl101010.github.io/SCU-Jiangan-3D/?flat)。也可以先用二维地图查找地点，再点右上角的「进入三维」。自动回退到二维的设备会提示三维暂不可用。
 
 ## 从这里开始逛
 

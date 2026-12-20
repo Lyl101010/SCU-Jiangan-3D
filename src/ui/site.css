@@ -193,6 +193,8 @@ dialog::backdrop{background:#11202652;backdrop-filter:blur(4px)}
 #plan{width:100%;height:100%;display:block;cursor:crosshair}
 .atlasBottom{padding:14px 23px;font-size:13px;color:var(--soft)}
 .atlasBottom button{min-height:36px;font-size:13px}
+#openCampus{top:var(--top);right:var(--right);display:flex;gap:7px;align-items:center;justify-content:center;height:46px;padding:0 15px;font-weight:600}
+#openCampus svg{width:18px;height:18px}
 #fallbackNote{left:50%;transform:translateX(-50%);bottom:var(--bottom);padding:10px 16px;font-size:13px;white-space:nowrap}
 [data-ready=fallback] #tools>[id], [data-ready=fallback] #topRight, [data-ready=fallback] #centerDock,
 [data-ready=fallback] #smallMap,[data-ready=fallback] #mini,[data-ready=fallback] #walkHere{display:none}
@@ -240,6 +242,7 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
   #home strong{font-size:17px;letter-spacing:.1em}
   #home small{font-size:9px;letter-spacing:.04em}
   #home>span{gap:1px}
+  #openCampus{top:calc(var(--top) + 2px);font-size:13px;padding:0 11px;gap:5px}
   #topRight{gap:7px;top:calc(var(--top) + 2px)}
   .weatherKey,.utilities{height:44px;border-radius:14px}
   .weatherKey{gap:6px;font-size:13px;padding:0 10px}
@@ -251,7 +254,7 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
   #magnify{width:21px;color:var(--ink)}
   #top.searchOpen{width:calc(100vw - var(--left) - var(--right))}
   .searchOpen #brand{padding:6px 13px}
-  .searchOpen #home,.searchOpen .separator,.searchOpen+#topRight{display:none}
+  .searchOpen #home,.searchOpen .separator,.searchOpen+#topRight,.searchOpen~#openCampus{display:none}
   .searchOpen #searchBox{width:100%;gap:11px}
   .searchOpen #query{display:block;flex:1;width:0;font-size:16px}
   #searchPanel{max-height:min(62dvh,470px)}
