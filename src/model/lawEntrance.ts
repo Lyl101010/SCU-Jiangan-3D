@@ -1,6 +1,7 @@
 import {parkedCycle} from './arenaCycles'
 import type {Plane} from './collegeWall'
-import {lawCycles} from './lawPlan'
+import {lawCycles,lawSpec} from './lawPlan'
+import {entrances} from './foyerPlan'
 import {palms,type Palm} from './palms'
 import type {Vec} from '../core/types'
 
@@ -29,9 +30,25 @@ export function lawBed(f:Plane){
 /** Use a dark reveal in each small vent. The rain shield and paired
  * handles sit forward of the glazing and behind the suspended canopy. */
 export function lawHardware(f:Plane){
-  if(!f.detail)return
-  const {box}=f
+  const {box,m,p}=f
   const iron=0x38454c,dull=0x616769,steel=0xc2c4bb
+  const {left,right,glass:z,frame,lintel,lamps,depth}=lawSpec.porch
+  const half=(right-left)/2,pane=8*entrances.indexOf(lawSpec.id)+half
+  m.quad(p(left,frame,z),p(right,frame,z),p(right,lintel,z),p(left,lintel,z),
+    0x3a5862,'foyerGlass',[-half,pane,half,pane])
+  for(const x of lamps){
+    box(x-.459,x+.459,6.05,6.238,depth-.137,depth+.137,iron,'metal')
+    box(x-.422,x+.422,6.023,6.056,depth-.112,depth+.112,0xffe7c3,'opal')
+  }
+  if(!f.detail){
+    const width=(right-left)/6
+    for(let i=0;i<=6;i++){
+      const x=left+i*width
+      box(x-.042,x+.042,frame,lintel,-2.553,-2.45,dull,'metal')
+    }
+    box(left,right,3.647,3.737,-2.557,-2.44,dull,'metal')
+    return
+  }
   for(let i=0;i<6;i++){
     const x=47.54+i*1.22
     for(const u of [x-.285,x+.285])box(u-.024,u+.024,10.89,11.66,-1.02,-.939,dull,'metal')
@@ -45,12 +62,10 @@ export function lawHardware(f:Plane){
   for(let i=0;i<6;i++){
     const l=47.16+bay*i
     box(l+.023,l+bay-.023,1.331,1.472,-2.58,-2.447,dull,'metal')
-    box(l+.052,l+bay-.05,1.548,3.566,-2.553,-2.522,i%3?0x385868:0x416070,'glass')
-    box(l+.057,l+bay-.052,3.69,4.061,-2.544,-2.525,0x3c6078,'glass')
     const u=i%2?l+.133:l+bay-.133
     f.post(u,-2.408,2.042,2.982,.021,steel)
     for(const y of [2.15,2.883]){
-      box(u-.031,u+.031,y-.032,y+.032,-2.544,-2.502,dull,'metal')
+      box(u-.031,u+.031,y-.032,y+.032,-2.544,-2.48,dull,'metal')
       box(u-.013,u+.013,y-.014,y+.014,-2.507,-2.408,steel,'metal')
     }
     for(const y of [2.056,2.957])f.post(u,-2.408,y,y+.011,.0221,dull)

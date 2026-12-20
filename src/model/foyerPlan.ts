@@ -1,0 +1,16 @@
+import {doorOrder,residenceDoor} from './residencePlan'
+import {lawFront,lawSpec} from './lawPlan'
+import type {Building} from '../core/types'
+
+// Preserve the existing residence texture rows. A row describes the
+// outside of a closed door. The room is only an optical approximation.
+export const entrances=[...doorOrder,lawSpec.id]
+export function lobbyPane(b:Building){
+  if(b.id===lawSpec.id){
+    const {left,right,frame,lintel,glass}=lawSpec.porch
+    return {f:lawFront,x:(left+right)/2,width:right-left,depth:glass,
+      sill:frame,height:lintel-frame,radius:96,spread:1.16}
+  }
+  const {f,x,width,tower}=residenceDoor(b)!
+  return {f,x,width,depth:tower?.395:.39,sill:.14,height:3.21,radius:54,spread:5}
+}

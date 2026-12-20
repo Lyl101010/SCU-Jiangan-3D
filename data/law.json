@@ -8,5 +8,7 @@
   "back":19.84,
   "ledge":{"left":77.4,"height":23.64,"over":3.85},
   "tower":{"left":133.08,"height":31.28,"depth":6.95},
+  "porch":{"origin":[213.35,-250.68],"along":[0.61269282,0.79032114],"left":47.16,"right":54.03,
+           "glass":-2.494,"frame":1.354,"lintel":4.07,"lamps":[48.32,50.595,52.87],"depth":0.39},
   "flight":{"left":45.2,"right":58.87,"turn":62.63,"inner":1.15,"outside":4.19,"rise":1.32,"count":9}
 }

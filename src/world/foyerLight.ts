@@ -1,4 +1,4 @@
-import {stemCount,wallCount} from './foyerView'
+import {stemCount,wallCount,sillIndex} from './foyerView'
 
 /** Exterior doors only. A single opaque surface retains the depth of the
  * closed door and avoids a transparent sorting pass. The virtual vestibule
@@ -15,8 +15,9 @@ vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,floa
   float halfWidth=mod(doorway.y,8.);
   float doubleHeight=step(4.,halfWidth);
   float upper=step(3.2,p.y)*doubleHeight;
-  float base=mix(.14,3.23,upper);
-  float height=mix(3.21,2.83,upper);
+  vec2 fascia=texelFetch(foyerView,ivec2(${sillIndex},row),0).xy;
+  float base=mix(fascia.x,3.23,upper);
+  float height=mix(fascia.y,2.83,upper);
   vec2 o=vec2(doorway.x,p.y-base);
   vec2 lateral=vec2(normalW.z,-normalW.x);
   float face=max(.038,-dot(eye,normalW));
@@ -117,7 +118,7 @@ vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,floa
   }
   float angle=clamp(1.-face,0.,1.);
   float reflectance=.286+.606*angle*angle*angle;
-  float frost=1.-smoothstep(.042,.048,abs(p.y-1.21));
+  float frost=1.-smoothstep(.042,.048,abs(p.y-fascia.x-1.07));
   vec3 colour=mix(room*vec3(.68,.92,.94),outdoor,reflectance);
   return mix(colour,vec3(.34,.426,.419)*(1.-.74*night),frost*.59);
 }

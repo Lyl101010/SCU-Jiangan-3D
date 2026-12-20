@@ -5,7 +5,8 @@ import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {residence} from '../src/model/residence'
-import {foyerView,stemCount,wallCount} from '../src/world/foyerView'
+import {lawSpec,lawFront} from '../src/model/lawPlan'
+import {foyerView,stemCount,wallCount,sillIndex} from '../src/world/foyerView'
 import type {Plant} from '../src/world/planting'
 import {doorOrder,residenceDoor,entryLamps} from '../src/model/residencePlan'
 import type {Ground} from '../src/navigation/ground'
@@ -16,10 +17,26 @@ import type {Materials} from '../src/world/materials'
  * vertical fins. An opening behind a solid wall would fail these rays. */
 export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   const view=foyerView(data,trees)
-  assert.equal(view.image.height,9)
+  assert.equal(view.image.height,10)
   const records=view.image.data
-  assert.equal(records.byteLength,2592)
+  assert.equal(records.byteLength,3040)
+  for(let i=0;i<10;i++){
+    const k=4*(i*view.image.width+sillIndex)
+    assert.ok(Math.abs(records[k]-(i===9?lawSpec.porch.frame:.14))<.001)
+    if(i<9)assert.ok(Math.abs(records[k+1]-3.21)<.001)
+  }
+  const front=4*9*view.image.width
+  const {left,right,glass}=lawSpec.porch
+  let centre=false
+  for(let i=0;i<stemCount;i++){
+    const k=front+4*i
+    if(Math.abs(records[k])<1.2&&records[k+1]>55)centre=true
+    assert.ok(records[k+1]>.7&&records[k+2]>1,'tree in front of the law door')
+    const [x,z]=lawFront.q((left+right)/2+records[k],glass+records[k+1])
+    assert.ok(trees.some(([a,b,h])=>Math.hypot(x-a,z-b,records[k+2]-h)<.001))
+  }
   assert.ok(records.every(Number.isFinite))
+  assert.ok(centre,'tree across the lawn in the glass')
   for(const [id,other] of [['w923118807','w923118700'],['w923118700','w923118807']]){
     const base=doorOrder.indexOf(id)*view.image.width*4
     const facing=data.buildings.find(b=>b.id===other)!.plan[0]

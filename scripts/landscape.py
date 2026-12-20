@@ -690,6 +690,14 @@ foyer_lights=json.loads((ROOT/'data/residence-lights.json').read_text())
 assert len(foyer_lights)==18
 for x,z in foyer_lights:
     shade_tree(spots,x*.01,z*.01,2.83,2.83,205)
+# Three lights just below the law entrance awning. Keep the same
+# origin as the door mesh. The shallow pool reaches the bottom step.
+porch=law['porch']
+dx,dz=porch['along']
+for u in porch['lamps']:
+    x=porch['origin'][0]+u*dx-porch['depth']*dz
+    z=porch['origin'][1]+u*dz+porch['depth']*dx
+    shade_tree(spots,x,z,4.31,4.31,187)
 for x,z in market_light['arcade']:
     shade_tree(spots,x*.01,z*.01,2.04,2.04,178)
 for x,z in market_light['lamps']:

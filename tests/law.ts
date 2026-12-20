@@ -113,6 +113,22 @@ export function checkLaw(data:Campus,ground:Ground){
     }
     const height=(p:Vec)=>hit(p).point.y
     const near=(x:number,y:number,t=.004)=>assert.ok(Math.abs(x-y)<t,x+' vs '+y)
+    const back=new T.Vector3(...a.p(0,0,0)).sub(new T.Vector3(...a.p(0,0,1))).normalize()
+    for(let i=0;i<6;i++){
+      const x=47.16+(i+.5)*(54.03-47.16)/6
+      for(const y of [2.16,3.84]){
+        const glass=hit(a.p(x,y,1),back)
+        assert.equal(glass.object.name,'foyerGlass')
+        near(glass.distance,1-spec.porch.glass)
+        near(glass.uv!.x,x-50.595)
+        near(glass.uv!.y,8*9+3.435)
+      }
+    }
+    for(const x of spec.porch.lamps){
+      const lamp=hit(a.p(x,4,spec.porch.depth),new T.Vector3(0,1,0))
+      assert.match(lamp.object.name,/^opal/)
+      near(lamp.point.y,6.023)
+    }
     for(const s of [low,high]){
       const span=s.last-s.first,n=s===high?4:3,base=4.95
       const floor=((n===4?20.56:16.44)-base)/n

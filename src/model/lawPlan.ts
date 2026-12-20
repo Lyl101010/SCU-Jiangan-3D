@@ -4,8 +4,9 @@ import {ordered} from './collegeWall'
 import spec from '../../data/law.json'
 
 export const lawSpec=spec
-const lawYaw=Math.atan2(-.79032114,.61269282)
-export const lawFront=frame([213.35,-250.68],lawYaw)
+const {along,origin}=spec.porch
+const lawYaw=Math.atan2(-along[1],along[0])
+export const lawFront=frame([origin[0],origin[1]],lawYaw)
 export const lawCycles=[
   {origin:lawFront.q(24.71,1.893),level:.08,yaw:lawYaw-1.36,color:0xe65636},
   {origin:lawFront.q(28.655,1.398),level:.07,yaw:lawYaw-1.474,color:0xe6ac31}
