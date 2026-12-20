@@ -119,6 +119,8 @@ export function palms(pass:Pass,sites:Palm[]){
   if(m instanceof Batch)for(const [i,items] of sets.entries()){
     if(!items.length)continue
     const shape=detail?i===3?featherLeaf():fanLeaf(i):distantFrond(i===3)
-    m.instances(shape,'foliage','palms',items,i===3?'羽状叶':'扇状叶 '+i)
+    const label=i===3?'羽状叶':'扇状叶 '+i
+    if(detail)m.instances(shape,'foliage','palms',items,label)
+    else m.packed(shape,'foliage','palms',items,label)
   }
 }

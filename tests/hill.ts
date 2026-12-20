@@ -178,7 +178,9 @@ function checkCrown(data:Campus,ground:Ground){
           assert(p.y>hillGround(p.x,p.z)+.1,'Leaf below ground')
           assert(Math.abs(i)>1.02||d>0.18||d< -1.334||p.y>5.12,'Frond and stone overlap')
         }
-        leaves++
+        assert.equal(obj instanceof T.InstancedMesh,detail)
+        if(!detail)assert.equal(a.count%32,0)
+        leaves+=detail?1:a.count/32
       }
     }
     // Four detailed groups at rest, two cut-down meshes in motion.
@@ -203,7 +205,7 @@ function checkCrown(data:Campus,ground:Ground){
       const [hit]=ray.intersectObject(group,true)
       assert(hit?.object===rock&&hit.point.distanceTo(target)<.01,'Blocked inscription')
     }
-    console.log('Bugaoshan',detail?'detailed':'far',triangles,'triangles, leaf instances',leaves,'tufts',beds.length)
+    console.log('Bugaoshan',detail?'detailed':'far',triangles,'triangles, fronds',leaves,'tufts',beds.length)
     release(group)
   }
   mat.dispose()

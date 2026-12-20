@@ -191,6 +191,41 @@ export class Batch implements Model {
     mesh.position.fromArray(pos);mesh.rotation.y=yaw;mesh.rotateX(-tilt)
     this.root.add(mesh)
   }
+  /** Very small motifs lose more time in per-instance setup on software
+   * rasterizers than they save in vertex memory. Expand only those motifs.
+   * Preserve the indexed seams, wind UV and the product of the two tints. */
+  packed(g:T.BufferGeometry,key:Surface,name:string,items:Item[],label:string){
+    if(!items.length)return
+    const {position,uv,normal,color}=g.attributes,index=g.index!
+    const count=items.length*position.count
+    const p=new Float32Array(3*count),n=new Float32Array(3*count)
+    const c=new Float32Array(3*count),t=new Float32Array(2*count)
+    const idx=new (count<65535?Uint16Array:Uint32Array)(index.count*items.length)
+    const tmp=new T.Vector3(),axis=new T.Matrix3(),tint=new T.Color()
+    for(const [j,item] of items.entries()){
+      const start=j*position.count
+      axis.getNormalMatrix(item.mat)
+      tint.setHex(item.color)
+      for(let k=0;k<position.count;k++){
+        const off=(start+k)*3
+        tmp.fromBufferAttribute(position,k).applyMatrix4(item.mat).toArray(p,off)
+        tmp.fromBufferAttribute(normal,k).applyNormalMatrix(axis).toArray(n,off)
+        c[off]=tint.r*color.getX(k);c[off+1]=tint.g*color.getY(k);c[off+2]=tint.b*color.getZ(k)
+      }
+      t.set(uv.array,2*start)
+      for(let i=0;i<index.count;i++)idx[j*index.count+i]=start+index.getX(i)
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.BufferAttribute(p,3))
+    geo.setAttribute('normal',new T.BufferAttribute(n,3))
+    geo.setAttribute('color',new T.BufferAttribute(c,3))
+    geo.setAttribute('uv',new T.BufferAttribute(t,2))
+    geo.setIndex(new T.BufferAttribute(idx,1))
+    geo.computeBoundingSphere()
+    const mesh=new T.Mesh(geo,this.finish.use(key,name))
+    mesh.name=label
+    put(mesh,this.root)
+  }
   instances(g:T.BufferGeometry,key:Surface,name:string,items:Item[],label:string){
     if(!items.length)return
     const mesh=new T.InstancedMesh(g,this.finish.use(key,name),items.length)

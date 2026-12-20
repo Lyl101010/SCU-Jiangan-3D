@@ -16,6 +16,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 | 校门与教学楼 | [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) |
 | 南门和实验楼 | [南门](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=southGateWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) |
 | 沿河走走 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [从河畔起步](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w291753949&mode=walk) |
+| 不高山 | [题字石和扇叶林](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=hillWalk) · [从白石桥北侧步道上坡](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w681334505&mode=walk) |
 | 学生生活区 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) · [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westCafe) · [商业街](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=street&weather=night) |
 | 运动场馆 | [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) · [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [网球场内](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=tennisInside) |
 
@@ -29,7 +30,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 以江安校区边界为范围，保留建筑内院、道路步道、湖岸、水道、绿地与运动场。146 个建筑面中，140 个采用单体或组团专项模型，6 个使用通用生成规则。一个面可能有多栋连接的楼，楼群也可能横跨多个面。名称方面，76 个交叉核对，25 个只核至楼群，21 个仍有推断，24 个保留空名。详见[逐栋清单](BUILDING_STATUS.md)和[地理数据核验](docs/OSM.md)。
 
-- [江安图书馆](docs/LIBRARY.md)、[长桥与东门](docs/AXIAL.md)、[明远湖岸](docs/SHORE.md)、[白石桥与江安河](docs/RIVER.md)、[知识广场](docs/PLAZA.md)
+- [江安图书馆](docs/LIBRARY.md)、[长桥与东门](docs/AXIAL.md)、[明远湖岸](docs/SHORE.md)、[白石桥与江安河](docs/RIVER.md)、[不高山](docs/HILL.md)、[知识广场](docs/PLAZA.md)
 - [明远楼](docs/MINGYUAN.md)、[启明楼](docs/TEACHING.md)、[启智楼与水明楼](docs/LABS.md)、[文襄楼](docs/WENXIANG.md)、[艺术教育中心](docs/ARTS_CENTER.md)
 - [东园](docs/EAST_RESIDENCES.md)、[西园](docs/WEST_COURTS.md)、[生活区与食堂](docs/SOUTH_LIVING.md)、[商业街](docs/MARKET.md)、[场地](docs/COURTS.md)、[体育馆与游泳馆](docs/ARENA.md)
 
