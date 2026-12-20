@@ -141,7 +141,7 @@ export function eastGate(m: Model, detail: boolean) {
     if (detail) {
       // The middle arch has a taller carved field. The two outside fields
       // carry broader scrolls tapering towards the spring line. Model the
-      // relief with two chamfered strips meeting at a raised ridge.
+      // relief as a carved band with two bevels and a narrow centre.
       box(center, crest-.023, halfDepth+.021, 4.23, .071, .106, dark)
       box(center, crest-.08, halfDepth+.042, 4.18, .039, .117, sandstone)
       for (const side of [-1,1]) {
@@ -150,12 +150,16 @@ export function eastGate(m: Model, detail: boolean) {
             const [x,y] = path[i]
             const a = path[Math.max(0,i-1)], b = path[Math.min(path.length-1,i+1)]
             const dx = b[0]-a[0], dy = b[1]-a[1]
-            const w = k*width/Math.hypot(dx,dy)
-            return p(center+side*(x-dy*w),crest-y-dx*w,halfDepth+(k===0 ? depth : .012))
+            const taper=path.length>=12?Math.min(1,.19+(path.length-1-i)*.235):1
+            const w = k*width*taper/Math.hypot(dx,dy)
+            return p(center+side*(x-dy*w),crest-y-dx*w,
+              halfDepth+(Math.abs(k)<.5 ? .013+(depth-.013)*taper : .009))
           }
           for (let j = 1; j < path.length; ++j) {
-            m.quad(point(j-1,-1),point(j,-1),point(j,0),point(j-1,0),0x846e56)
-            m.quad(point(j-1,0),point(j,0),point(j,1),point(j-1,1),0xc2ac8d)
+            const ridge=.245
+            m.quad(point(j-1,-1),point(j,-1),point(j,-ridge),point(j-1,-ridge),0x958064)
+            m.quad(point(j-1,-ridge),point(j,-ridge),point(j,ridge),point(j-1,ridge),0xb29c82)
+            m.quad(point(j-1,ridge),point(j,ridge),point(j,1),point(j-1,1),0xb9a483)
           }
         }
         const curl = (x: number, y: number, radius: number, start: number, spin: number,
@@ -170,9 +174,9 @@ export function eastGate(m: Model, detail: boolean) {
         const inner = center===0
         carve([[.02,.55],[.2,.64],[.45,.628],[.71,.553],[.93,.384],[1.16,.267],
           [1.42,.247],[1.68,.312],[1.842,.464]],.062)
-        curl(1.586,.694,.414,-2.55,7.21,.068,17)
-        curl(.483,.385,.238,.77,-6.67,.052,13)
-        curl(1.812,1.254,.221,-1.751,6.07,.046,11)
+        curl(1.586,.694,.414,-2.55,7.21,.068,33)
+        curl(.483,.385,.238,.77,-6.67,.052,24)
+        curl(1.812,1.254,.221,-1.751,6.07,.046,20)
         carve([[1.036,.338],[1.023,.546],[1.079,.773],[1.247,.919],
           [1.533,1.017],[1.711,1.098]],.056)
         carve([[1.727,1.444],[1.872,1.536],[1.939,1.68],[1.927,1.846]],.038)

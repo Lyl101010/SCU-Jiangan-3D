@@ -25,26 +25,39 @@ float portalShade(vec3 q){
 export const portalSurface=/* glsl */`
 uniform sampler2D portalGrain;
 uniform float isGateBrick;
-vec3 portalStone(vec3 rgb,vec3 pos,vec3 pigment,float darkness,float cover){
+vec3 portalStone(vec3 rgb,vec3 pos,vec3 pigment,vec2 lining,float darkness,float cover){
   vec3 q=portalCoordinates(pos);
   float a=abs(q.x),y=q.y,v=abs(q.z);
   if(a>10.71||v>2.39||y<.04)return rgb;
   // All frequencies use the same metric frame on both sides of a seam.
-  vec2 st=vec2(q.x+.656*q.z,y+.23*q.z);
+  vec2 st=vec2(q.x+q.z,y);
+  // The front projection collapses near the crown. Unroll that surface
+  // instead, using the arc distance and depth stored by the gate builder.
+  float opening=min(a,abs(a-6.94));
+  bool vault=opening<2.081&&v<2.079&&y>=4.839&&y<6.922;
+  if(vault)st=lining;
   vec3 cloud=texture2D(portalGrain,st*.0052).rgb;
   vec3 speck=texture2D(portalGrain,st*.029+cloud.rb*.0032).rgb;
   vec3 grain=texture2D(portalGrain,st*.123).rgb;
-  vec2 drift=vec2(st.x*.024,st.y*.0021)+speck.gb*.0012;
+  vec2 drift=vec2(st.x*.053,st.y*.007)+speck.gb*.0016;
   float streak=texture2D(portalGrain,drift).r;
   float damp=smoothstep(.4,.81,.57*cloud.g+.43*speck.r);
   float roof=smoothstep(8.15,8.47,y);
   float base=1.-smoothstep(1.19,1.6,y);
   float trim=max(base,roof);
   float fall=1.-smoothstep(0.,1.63,max(0.,8.321-y));
-  float stain=smoothstep(.48,.86,streak)*(trim*.25+.19*fall+.073*damp);
-  float colour=1.+.17*(cloud.b-.5)+.25*(speck.g-.5)+.26*(grain.b-.5);
-  float age=1.-(.12+.18*trim)*damp-stain;
-  vec3 blush=mix(vec3(1.018,.989,1.034),vec3(1.015,.881,.829),cloud.r);
+  // Water collects under the cap, at the sides of the plaque and where
+  // the two rows of smaller tablets meet the end posts.
+  float sides=1.-smoothstep(.015,.23,min(abs(a-2.75),abs(a-3.15)));
+  float rim=1.-smoothstep(.01,.154,min(abs(y-9.05),abs(y-10.14)));
+  float drip=1.-smoothstep(.02,.21,abs(a-3.79));
+  float seams=max(sides,rim*(1.-smoothstep(2.64,2.93,a)));
+  seams=max(seams*(1.-smoothstep(.62,1.11,abs(y-9.6))),drip*fall);
+  float stain=smoothstep(.38,.86,streak)*(.054*trim+.142*fall+.17*seams);
+  float textureScale=vault?.56:1.;
+  float colour=1.+(.129*(cloud.b-.5)+.19*(speck.g-.5)+.245*(grain.b-.5))*textureScale;
+  float age=1.-(.091+.085*trim)*damp-stain-.061*seams;
+  vec3 blush=mix(vec3(1.018,.989,1.034),vec3(.955,.828,.861),cloud.r);
   vec3 finish=mix(vec3(1.),blush,trim);
   finish*=mix(vec3(1.),vec3(.993,.944,.991),isGateBrick);
   vec3 surface=rgb*finish*colour*age*portalShade(q);

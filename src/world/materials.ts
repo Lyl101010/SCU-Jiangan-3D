@@ -616,8 +616,9 @@ export class Materials {
       campusShader(shader,this.env)
       shader.uniforms.portalGrain={value:this.noise}
       shader.uniforms.isGateBrick={value:Number(key==='brick')}
+      // Restore model metres from the lining's 3 m plaster map below.
       shader.fragmentShader=portalFrame+portalSurface+shader.fragmentShader.replace('#include <opaque_fragment>',`
-        outgoingLight=portalStone(outgoingLight,vCampusPos,diffuseColor.rgb,night,clouds);
+        outgoingLight=portalStone(outgoingLight,vCampusPos,diffuseColor.rgb,vMapUv*3.,night,clouds);
         #include <opaque_fragment>`)
     }
     if(terrace)m.onBeforeCompile=shader=>{
