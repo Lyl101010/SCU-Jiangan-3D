@@ -1833,3 +1833,8 @@
 
 - `36131f6` 的独立快构建约 5.03 MB。启智楼院内、近景和正门复拍确认 3 个圆池的石面不再被底座切开。开工前保存原始截图。使用干净安装最终复测 `npm test`、构建与 `node scripts/verify.mjs`，针对同一提交快进 main。完成后逐个回读线上文件，正式版复测两端交互。
 - 按[夜景计划](PROJECT_PLAN.md#夜间树冠和地面的明暗)接续。先在相同独立构建保留 `qizhiPath-night,qizhiLane-night,shuimingFront-night,westEightGate-night,bridgeWalk-night,libraryStepView-night`，高清 970 × 508。原地面灯光为独立低频光斑，叶片仅湖畔的一盏灯有局部补光，近处路灯下过暗。下一步复用模型灯位，检查树木与两盏最近灯的位置，保持开销与画面对比可测。
+
+## 2026-12-20 UTC · 夜景树木的灯位
+
+- `edececc` 已核对并推送到 main。干净安装通过，入口摘要 `a71356c3eb02`。发布进展查看 `gh run view 50593363225`，随后用同一构建的 `node scripts/check-site.mjs` 以及正式站桌面和触屏检查验证。六处原版夜景已保存在云端。
+- [按实际灯位补光](src/world/treeLight.ts)的候选版在全部 8,688 个树点上逐点比较。275 处灯位，597 个树点在搜索半径内，其中 73 个可取第二盏。最大三维编码误差 0.0856 米，34,752 个移动顶点与静态实例一致。检查昼夜变化前先用普通构建 `node tests/views.mjs shadeAfter qizhiPath-night,qizhiLane-night,shuimingFront-night,westEightGate-night,bridgeWalk-night,libraryStepView-night 970 508 high`。对比树梢、低处枝条与离灯较远的物体。

@@ -6,6 +6,7 @@ import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { gateFrame } from '../model/axial'
 import { loadMap } from '../core/assets'
+import { canopyLamps,type TreeLights } from './treeLight'
 import { autumnColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { shoreHeight } from '../model/shore'
@@ -30,7 +31,7 @@ export function specimenSeed(x:number,z:number){
   return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
 }
 export function plantBase(x:number,z:number){return shoreHeight(x,z)??hill(x,z)}
-const plantVs=`
+const plantVs=canopyLamps+`
 ${autumnColour}
 attribute vec4 stem;
 attribute vec2 profile;
@@ -81,6 +82,14 @@ void main(){
   shade=pigment*mix(fill,.99,high)*(1.-.39*clouds);
   vec3 canopy=mix(vec3(1.),vec3(.049,.077,.155),night);
   if(twilight>.5)canopy=vec3(.126,.118,.167)+vec3(.149,.034,.007)*y*(.54+position.x*flank);
+  if(night>.01&&nightBulbs.x>.5){
+    // Billboard corners are outside the crown. Sample at a representative
+    // point in the leaves or lower stem rather than at the transparent edge.
+    vec2 offsetXZ=(loc.xz-base.xz)*mix(.18,.48,y);
+    vec3 samplePoint=vec3(offsetXZ.x,base.y+h*mix(.25,.694,y),offsetXZ.y);
+    vec3 n=normalize(vec3(offsetXZ.x,y-.51,offsetXZ.y)+.52*fwd);
+    canopy+=night*treeSpill(samplePoint,n)*.87;
+  }
   shade*=canopy;
   #include <fog_vertex>
 }`
@@ -179,7 +188,7 @@ export class Planting {
       changed()
     })
   }
-  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4}){
+  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4},private lamps?:TreeLights){
     this.lakeMap={value:atlas}
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
@@ -194,8 +203,11 @@ export class Planting {
     g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2))
     g.setIndex([0,1,2,0,2,3])
     const stems:number[]=[],pigments:number[]=[],heights:number[]=[]
+    const bulbs=new T.InstancedBufferAttribute(new Float32Array(plants.length*2),2)
+    g.setAttribute('nightBulbs',bulbs)
     const bounds=new T.Box3()
     for(const [x,z,h,k] of plants){
+      if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
       const slot=side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
       stems.push(x,z,h,slot);heights.push(plantBase(x,z),crownScale(x,z))
@@ -235,11 +247,11 @@ export class Planting {
     const source=this.trees!.children as T.Mesh<T.InstancedBufferGeometry>[]
     const count=source.reduce((n,h)=>n+h.geometry.instanceCount,0)
     const data=this.stems=new Float32Array(count*5)
-    const vertices=new Float32Array(count*4*14)
+    const vertices=new Float32Array(count*4*16)
     let index=0,v=0
     for(const mesh of source){
       const {attributes:a,instanceCount:n}=mesh.geometry
-      const {stem,profile,pigment,position,uv}=a
+      const {stem,profile,pigment,position,uv,nightBulbs}=a
       for(let k=0;k<n;k++){
         const x=stem.getX(k),z=stem.getY(k),h=stem.getZ(k),y=profile.getX(k)
         data[index++]=x;data[index++]=z;data[index++]=h;data[index++]=y
@@ -250,15 +262,16 @@ export class Planting {
           vertices[v++]=pigment.getX(k);vertices[v++]=pigment.getY(k);vertices[v++]=pigment.getZ(k)
           vertices[v++]=position.getX(j);vertices[v++]=position.getY(j);vertices[v++]=position.getZ(j)
           vertices[v++]=uv.getX(j);vertices[v++]=uv.getY(j)
+          vertices[v++]=nightBulbs.getX(k);vertices[v++]=nightBulbs.getY(k)
         }
       }
     }
     const g=new T.BufferGeometry()
-    const packed=new T.InterleavedBuffer(vertices,14)
+    const packed=new T.InterleavedBuffer(vertices,16)
     const Index=count*4>=65535?Uint32Array:Uint16Array
     this.stream=new T.BufferAttribute(new Index(count*6),1).setUsage(T.DynamicDrawUsage)
     g.setIndex(this.stream)
-    for(const [key,width,offset] of [['stem',4,0],['profile',2,4],['pigment',3,6],['position',3,9],['uv',2,12]] as const)
+    for(const [key,width,offset] of [['stem',4,0],['profile',2,4],['pigment',3,6],['position',3,9],['uv',2,12],['nightBulbs',2,14]] as const)
       g.setAttribute(key,new T.InterleavedBufferAttribute(packed,width,offset))
     const mat=new T.ShaderMaterial({uniforms:this.material.uniforms,vertexShader:plantVs,
       fragmentShader:plantFs,defines:{MOVING:1},fog:true,side:T.DoubleSide})

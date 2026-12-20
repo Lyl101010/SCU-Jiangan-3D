@@ -17,6 +17,7 @@ import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
 import { market } from '../model/market'
 import { canteen } from '../model/commons'
+import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
 import { qizhi, shuiming, shuimingArc } from '../model/labs'
 import { arena } from '../model/arena'
@@ -170,7 +171,8 @@ export class Scenery {
     const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
-    this.grove=new Grove(m,plants,plantBase,this.data)
+    const lighting=new TreeLights(outdoorBulbs(this.data))
+    this.grove=new Grove(m,plants,plantBase,this.data,lighting)
     stage.add(this.grove.root)
     // Bake the terrain height index before resolving the lamp on the slope.
     shoreSlopes(this.data)
@@ -179,7 +181,7 @@ export class Scenery {
     this.lights=new Streetlights(this.env,[...quayside,bulb])
     this.furniture=new StreetFurniture(m,this.lights)
     stage.add(this.lights.crossing,this.furniture.root)
-    this.details=new Planting(m,canopy,crowns,this.grove.region)
+    this.details=new Planting(m,canopy,crowns,this.grove.region,lighting)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
     this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'))
     this.fountain=new Fountain(this.data,this.env)

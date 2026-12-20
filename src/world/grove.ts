@@ -10,6 +10,7 @@ import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
 import type { Materials } from './materials'
+import { canopyLamps,type TreeLights } from './treeLight'
 import { hedgeSpill } from './terraceLight'
 import { autumnColour } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
@@ -106,7 +107,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
 }
 
-const vs=hedgeSpill+`
+const vs=hedgeSpill+canopyLamps+`
 ${autumnColour}
 #include <fog_pars_vertex>
 varying vec2 vImage;
@@ -142,7 +143,8 @@ void main(){
       vLight=leaf*mix(fill,vec3(.807),clouds)*(.61+cap*cap*.84);
     }else vLight=leaf*mix(fill,vec3(.744),clouds)*(.36+cap*cap*.92);
   #else
-    float direct=max(0.,dot(normalize(mat3(instanceMatrix)*normal),toSun));
+    vec3 norm=normalize(mat3(instanceMatrix)*normal);
+    float direct=max(0.,dot(norm,toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
     float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
     whiteFoot=origin.x<0.&&(aspect<.8||aspect>1.1)?1.:0.;
@@ -152,8 +154,17 @@ void main(){
   #endif
   vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
   if(twilight>.5)canopy=vec3(.103,.102,.155)+vec3(.235,.059,.013)*direct*direct;
-  if(night>.01)canopy+=night*edgeLight(local)*.83;
-  vLight*=instanceColor*canopy;
+  if(night>.01){
+    vec3 offsets=vec3(local.x-origin.x,local.y,local.z-origin.z);
+    vec3 spill=treeSpill(offsets,norm);
+    #ifdef LEAF
+      // Reuse the leaf colour without tinting the lamp by the sun angle.
+      vLight=vLight*(canopy+night*edgeLight(local)*.83)+night*leaf*spill*.96;
+    #else
+      vLight=vLight*(canopy+night*edgeLight(local)*.83)+night*vec3(.157,.124,.093)*spill;
+    #endif
+  }else vLight*=canopy;
+  vLight*=instanceColor;
   coord=relative;
   vImage=uv;
   vec4 mvPosition=viewMatrix*vec4(local,1.);
@@ -209,7 +220,7 @@ export class Grove {
   get plazaLeaves(){return !!this.youth}
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
-  constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus){
+  constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus,private lamps?:TreeLights){
     this.root.name='近处枝叶'
     this.root.visible=false
   }
@@ -241,6 +252,8 @@ export class Grove {
           new T.InstancedMesh(sprigs,leaf,limit)
         ]
         for(const m of meshes){
+          const bulbs=new T.InstancedBufferAttribute(new Float32Array(limit*2),2)
+          m.geometry.setAttribute('nightBulbs',bulbs.setUsage(T.DynamicDrawUsage))
           m.count=0;m.layers.set(1)
           m.instanceMatrix.setUsage(T.DynamicDrawUsage)
           this.root.add(m)
@@ -330,7 +343,9 @@ export class Grove {
       const w=h*crownScale(a,b)
       transform.makeRotationY(tree.angle).scale(scale.set(w,h,w)).setPosition(a,tree.height,b)
       const group=k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
+      const bulbs=this.lamps?.at(a,b)
       for(const m of this.meshes[group]){
+        if(bulbs)m.geometry.attributes.nightBulbs.setXY(m.count,...bulbs)
         m.setMatrixAt(m.count,transform)
         m.setColorAt(m.count++,tree.shade)
       }
@@ -338,6 +353,7 @@ export class Grove {
     for(const parts of this.meshes)for(const m of parts){
       m.visible=!!m.count
       if(!m.count)continue
+      m.geometry.attributes.nightBulbs.needsUpdate=true
       m.instanceMatrix.needsUpdate=true
       m.instanceColor!.needsUpdate=true
       m.computeBoundingSphere()
