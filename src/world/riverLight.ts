@@ -52,7 +52,7 @@ vec3 riverFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float rain,float clou
   vec2 aa=px*density;
   float joint=stoneJoint(tile,aa,group<1.5?.029:.06);
   vec2 cell=floor(tile);
-  float patch=texture2D(riverNoise,(cell+.5)/256.).b;
+  float blockTone=texture2D(riverNoise,(cell+.5)/256.).b;
   if(group>2.5){
     // Two small recesses per block, with a sunlit lower lip. Suppress
     // them when one screen pixel would span the opening.
@@ -68,7 +68,7 @@ vec3 riverFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float rain,float clou
   }else if(group<1.5){
     dark+=.51*exp(-contact*14.)+.14*exp(-contact*3.2);
   }
-  dark+=decay*(.425*joint+.158*(patch-.5)+.268*(grain.g-.5));
+  dark+=decay*(.425*joint+.158*(blockTone-.5)+.268*(grain.g-.5));
   float mottling=.81+.21*broken.r+.146*broken.a;
   float cover=1.-(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-dusk);
   rgb*=mix(vec3(.235,.306,.414),vec3(1.),cover);
