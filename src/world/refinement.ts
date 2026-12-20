@@ -94,6 +94,23 @@ export class Refinement {
       for(const light of lights)light.layers.disable(3)
     }
   }
+  /** The first close view is already rendered as a single scene. Keep its
+   * background at that point, before the first input or idle animation. */
+  first(scene:T.Scene,camera:T.PerspectiveCamera,width:number,height:number,actors:T.Group){
+    this.backdrop(actors)
+    this.buffer.setSize(width,height)
+    const saved=this.renderer.getRenderTarget(),visible=actors.visible
+    try{
+      actors.visible=false
+      this.renderer.setRenderTarget(this.buffer)
+      this.renderer.render(scene,camera)
+    }finally{
+      this.renderer.setRenderTarget(saved)
+      actors.visible=visible
+    }
+    this.present(scene,camera)
+    this.reusable=true
+  }
   private fence(){
     this.sync=this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     this.gl.flush()

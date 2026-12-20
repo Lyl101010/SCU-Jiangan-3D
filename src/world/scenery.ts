@@ -452,6 +452,9 @@ export class Scenery {
     gl.deleteSync(this.idleFence)
     this.idleFence=null
     this.lastIdle=t
+    if(this.frames===1&&!this.peopleFrames&&this.refinement?.reusable){
+      this.fullAt=this.actorAt=t
+    }
   }
   private get pending(){
     let n=Number(!!this.mat?.pending)+Number(this.outside)+Number(!!this.grove?.pending)+Number(!!this.details?.pending)
@@ -613,16 +616,20 @@ export class Scenery {
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
     this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast)
+    const live=this.software&&!active&&this.quality!=='high'&&this.populated&&
+      this.visitors.nearby&&this.weather!=='rain'&&!this.pending
     if(refine){
       const w=Math.floor((this.canvas.clientWidth||innerWidth)*ratio)
       this.refinement??=new Refinement(this.renderer)
-      const live=this.populated&&this.visitors.nearby&&this.weather!=='rain'&&!this.pending
       this.refinement.begin(this.scene,camera,w,h,live?this.visitors.root:undefined)
       this.dirty=false
       return false
     }
     if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
-    else this.renderer.render(this.scene,camera)
+    else if(!this.frames&&live){
+      this.refinement??=new Refinement(this.renderer)
+      this.refinement.first(this.scene,camera,this.canvas.width,this.canvas.height,this.visitors.root)
+    }else this.renderer.render(this.scene,camera)
     if(this.software&&(!active||opening))this.waitForDisplay()
     this.completeFrame()
     return true
