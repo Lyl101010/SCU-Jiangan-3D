@@ -260,7 +260,7 @@ def main():
              ROOT/'src/model/axialPlan.ts', ROOT/'src/model/westGatePlan.ts', ROOT/'src/core/polygon.ts',
              ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts',
              ROOT/'src/core/grades.ts', ROOT/'src/model/riverPlan.ts', ROOT/'src/model/riverSurface.ts',
-             ROOT/'src/model/riverRail.ts', ROOT/'src/model/riverBeds.ts', ROOT/'src/model/riverGarden.ts', ROOT/'data/river-garden.json',
+             ROOT/'src/model/riverRail.ts', ROOT/'src/model/riverBeds.ts', ROOT/'src/world/grove.ts', ROOT/'src/model/riverGarden.ts', ROOT/'data/river-garden.json',
              ROOT/'src/model/whiteBridge.ts', ROOT/'src/model/whitePlan.ts', ROOT/'data/white-bridge.json',
              ROOT/'src/model/shuimingPlan.ts', ROOT/'src/model/qizhiPlan.ts',
              ROOT/'data/shuiming-garden.json', ROOT/'data/qizhi-garden.json',
@@ -279,7 +279,7 @@ def main():
     if any(p.read_bytes() != raw for p, raw in zip(files, inputs)):
         raise SystemExit('Inputs changed during review. Please run the checks again.')
     if args.json:
-        print(json.dumps(dict(sources=fingerprints, rows=rows, lake=inspection['lake'], north=inspection['north']),
+        print(json.dumps(dict(sources=fingerprints, rows=rows, lake=inspection['lake'], north=inspection['north'],river=inspection['river']),
                          ensure_ascii=False, allow_nan=False))
     else:
         print('检查指纹', fingerprints)
@@ -289,7 +289,11 @@ def main():
                   f"中心 {sample['central']}/9。")
         if north:=inspection['north']:
             print(f"图书馆对岸机位高 {north['height']:.2f} 米，70 米内枝叶遮挡 {north['blocked']}/{north['total']}。")
+        for name,probe_row in inspection['river'].items():
+            print(f"江安河 {name} 近处枝叶遮挡 {probe_row['blocked']}/{probe_row['total']}。")
     north=inspection['north']
+    if args.strict and any(s['blocked'] for s in inspection['river'].values()):
+        raise SystemExit('Review the two river walks and lamp sightlines.')
     if args.strict and north and (north['blocked'] or not 1.5<north['height']<1.85):
         raise SystemExit('Recheck telephoto camera height and willow sightline.')
     if args.strict and any(r['shift'] > .001 or r['len'] <= .5 or r['access'] is None

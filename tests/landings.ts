@@ -15,7 +15,8 @@ import {frame} from '../src/model/api'
 import {Batch} from '../src/model/batch'
 import {bridgeFrame, eastGate, longBridge} from '../src/model/axial'
 import {gateGarden} from '../src/model/gateGarden'
-import {riverside} from '../src/model/riverGarden'
+import {riverBulbs,riverside} from '../src/model/riverGarden'
+import {riverSite,along} from '../src/model/riverPlan'
 import {riverMeshes} from '../src/model/riverSurface'
 import {bankMesh} from '../src/model/bankSurface'
 import {shoreline,shoreSlopes} from '../src/model/shore'
@@ -340,6 +341,35 @@ async function northStudy(row:Landing){
   return {height:eye[1]-foot,total:samples.length,blocked:samples.filter(Boolean).length}
 }
 
+// Look at two lamp globes from named viewpoints and along the usable
+// pavement. Restrict each ray to its own target on the near shore.
+async function riverStudy(row:Landing){
+  const bulbs=riverBulbs(data),rows:Landing[]=[],limits:Record<string,[string,number][]>={}
+  const ray=(id:string,eye:number[],target:number[])=>{
+    const start:Point=[eye[0],eye[2]],look:Point=[target[0],target[2]]
+    const len=dist(start,look),dx=(look[0]-start[0])/len,dz=(look[1]-start[1])/len
+    const pitch=Math.atan2(target[1]-eye[1],len)
+    rows.push({...row,id,start,look,len,dx,dz,pitch,y:eye[1]-eyeLevel})
+    limits[id]=[['',Math.hypot(len,target[1]-eye[1])]]
+  }
+  for(const [j,id] of [[1,'riverEntry'],[7,'riverLamp']] as const){
+    const eye=views[id].eye,[x,y,z]=bulbs[j]
+    const yaw=Math.atan2(x-eye[0],z-eye[2])
+    const f=frame([x,z],yaw)
+    for(let k=-3;k<=3;k++)for(let h=-2;h<=2;h++)
+      ray(id+k+'_'+h,eye,f.p(k*.039,y+h*.04,0))
+  }
+  for(const {walk,north} of riverSite(data).banks)for(let s=1;s+3<walk.length;s+=2){
+    const [x,z]=along(walk,s,4.5).p,[x1,z1]=along(walk,s+3,4.5).p
+    ray((north?'N':'S')+s,[x,.825,z],[x1,.825,z1])
+  }
+  const hits=await treesInView(rows,limits,[0])
+  return Object.fromEntries(['riverEntry','riverLamp','N','S'].map(id=>{
+    const ids=Object.keys(hits).filter(k=>k.startsWith(id))
+    return [id,{total:ids.length,blocked:ids.filter(k=>!!hits[k][0]).length}]
+  }))
+}
+
 async function inspect(){
   const rows=places.map(measure)
   // Use the actual indexed ground shapes, including the gallery stair walls,
@@ -366,6 +396,7 @@ async function inspect(){
   const foliage=options.foliage?await treesInView(rows,rays):{}
   const lake=options.foliage?await lakeStudy(rows):[]
   const north=options.foliage?await northStudy(rows[0]):null
-  return {rows,walls:[...walls],bridgeExits,rays,foliage,lake,north}
+  const river=options.foliage?await riverStudy(rows[0]):{}
+  return {rows,walls:[...walls],bridgeExits,rays,foliage,lake,north,river}
 }
 process.stdout.write(JSON.stringify(options.routes?replay(options.routes):await inspect()))

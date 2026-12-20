@@ -258,7 +258,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   for(const m of river){
     const g=m.geometry
     const stems=g.getAttribute('rootSize')
-    assert(stems.count===g.instanceCount&&stems.count>1800&&stems.count<2700)
+    assert(stems.count===g.instanceCount&&stems.count>3000&&stems.count<5800)
     for(const v of stems.array)assert(Number.isFinite(v))
     g.addEventListener('dispose',()=>cleared++)
   }

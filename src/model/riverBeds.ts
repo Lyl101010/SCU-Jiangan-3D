@@ -59,15 +59,17 @@ export function riverSprays(data:Campus,reach:Reach):BankPlant[]{
     for(const post of w.posts)if(Math.hypot(x-post.p[0],z-post.p[1])<11.2){local=true;break}
     if(!local)continue
     const {q}=frame([x,z],yaw),base=level(grid,[x,z])
-    const n=Math.ceil(36*d*r+18),hue=[.29,.92,.47,.74,.56][i%5]
+    const n=Math.ceil(79*d*r+43*(r+d)*h),hue=[.31,.854,.46,.72,.56][i%5]
     for(let j=0;j<n;j++){
-      const a=j*2.399963,v=.15+.85*rnd()
-      const span=extent(v)*(.94+.09*rnd())
+      // The broad top needs more cover than an equal-height sampling
+      // would give it. Step down the sides with a golden-angle turn.
+      const a=j*2.399963,v=.09+.91*Math.sqrt((j+rnd())/n)
+      const span=extent(v)*(.933+.091*rnd())
       const p=q(span*r*Math.cos(a),-span*d*Math.sin(a))
       const floor=level(grid,p)
-      const size=.137+(.22-.122*v)*rnd()
+      const size=.289-.086*v+.207*rnd()
       const y=Math.max(floor-.016,floor*(1-v)+(base+h)*v-size*.61)
-      plants.push([p[0],y,p[1],size,a-yaw+.76*rnd(),0,0,Math.floor(3*rnd()),hue,5])
+      plants.push([p[0],y,p[1],size,a-yaw+.76*rnd(),0,0,Math.floor(3*rnd()),hue*(.25+.74*v),5])
     }
   }
   // Small groups well behind the walkway, leaving the field open.
@@ -92,7 +94,7 @@ export function riverSprays(data:Campus,reach:Reach):BankPlant[]{
       const {p,yaw}=along(w,s+(rnd()-.5)*.69,6+r)
       const [x,z]=p
       plants.push([x,-.821-.47*r,z,.094+.31*rnd(),-yaw+.3*(rnd()-.5),0,0,
-        rnd()<.74?Math.floor(3*rnd()):7,.4+rnd()*.52,5])
+        rnd()<.74?Math.floor(3*rnd()):7,.27+rnd()*.54,6])
     }
   }
   return plants

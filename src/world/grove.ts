@@ -263,7 +263,10 @@ export class Grove {
       for(const p of this.plants){
         const [x,z]=p,rand=seeded(specimenSeed(x,z)+1701),s=.81+rand()*.43
         // Give the two framing trees an opening onto Mingyuan Lake.
-        const angle=x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832
+        // Turn the hanging side of two river willows off the walkway
+        // without moving the roots or shrinking either canopy.
+        const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
+        const angle=x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
         this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
           shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0})
       }

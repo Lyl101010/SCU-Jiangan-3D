@@ -64,7 +64,8 @@ void main(){
   // Reeds and the strip at the waterline turn straw-coloured. Darker
   // clumps on both sides of the steps stay green in the autumn photo.
   if(shade.z>4.5){
-    grass=mix(vec3(.093,.213,.029),vec3(.434,.568,.082),shade.y);
+    grass=mix(vec3(.029,.07,.013),vec3(.216,.308,.048),shade.y);
+    if(shade.z>5.5)grass*=vec3(.62,.66,.79);
     grass=mix(grass,grass*vec3(1.36,.813,.91),autumn*.69);
   }else if(shade.z>3.5){
     vec3 green=mix(vec3(.116,.226,.062),vec3(.33,.46,.107),shade.y);
