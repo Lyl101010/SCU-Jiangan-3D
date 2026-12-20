@@ -11,13 +11,13 @@ export type Palm={root:Vec;h:number;r:number;feather:boolean;seed:number}
 const frond=[0x659239,0x769847,0x548335,0x597d32,0x47732a]
 const old=[0x857431,0x8b713c,0x967342,0x7b6a2e]
 const leaves=[0x366538,0x406b36,0x4f752f,0x4e793f,0x305d31]
-const bark=[0x836547,0x816444,0x8d6845,0x765338]
+const bark=[0x785f43,0x735c42,0x74583e,0x715741]
 const scales=[0x533a28,0x503b26,0x5d3c24,0x60472b]
 const tau=2*Math.PI
 function stem(pass:Pass,plant:Palm){
   const {root:[x,y,z],h,r,feather,seed}=plant
-  const rand=seeded(seed),radius=feather?.142+r*.031:.103+r*.038
-  const a=rand()*tau,lean=h*(.022+.137*rand())
+  const rand=seeded(seed),radius=feather?.124+r*.027:.076+r*.031
+  const a=rand()*tau,lean=h*(.036+.182*rand())
   const dx=lean*Math.cos(a),dz=lean*Math.sin(a)
   const bend=(t:number)=>t*(1.584-.584*t)
   const point=(t:number,r:number,angle:number):Point=>[
@@ -36,7 +36,7 @@ function stem(pass:Pass,plant:Palm){
   }
   const {m,detail}=pass
   if(m){
-    const rings=detail?Math.round(h/(feather?.138:.31)):3,count=detail?11:6
+    const rings=detail?Math.round(h/(feather?.138:.31)):3,count=detail?12:6
     const c=feather?scales:bark
     let last:Vec[]=[]
     for(let i=0;i<=rings;i++){
@@ -50,6 +50,11 @@ function stem(pass:Pass,plant:Palm){
         m.quad(last[j],last[k],row[k],row[j],c[(j+seed+i)%4],'wood',[j/count,h*(i-1)/rings,(j+1)/count,h*t])
       }
       last=row
+    }
+    const crown:Vec=[x+dx,y+h+.014,z+dz]
+    for(let i=0;i<count;i+=2){
+      const a=last[i],b=last[(i+1)%count],d=last[(i+2)%count]
+      m.quad(crown,a,b,d,c[0],'wood')
     }
   }
   return [x+dx,y+h,z+dz] as Vec
@@ -80,7 +85,7 @@ export function palms(pass:Pass,sites:Palm[]){
     if(!m)continue
     const {seed,r,feather}=plant
     const rand=seeded(7919*seed)
-    const n=feather?29:26+seed%6
+    const n=feather?24:25+seed%6
     const phase=rand()*tau
     for(let j=0;j<n;j++){
       // New leaves emerge upward in the middle of the crown. The
@@ -88,12 +93,12 @@ export function palms(pass:Pass,sites:Palm[]){
       const y=(j+rand())/n
       const origin:Vec=[tip[0],tip[1]-(feather?.273:.588)*(1-y)+.088,tip[2]]
       const azimuth=phase+2.399963*j+.13*(rand()-.5)
-      const angle=feather?-.547+y*1.35:-.688+1.94*y
+      const angle=feather?-.547+y*1.35:-.837+2.223*y
       const pitch=angle+.188*(rand()-.5)
-      const twist=(feather?.533:.938)*(rand()-.5)
-      const size=(feather?1.37:1)*r*(.853+.254*rand())*(1-.273*Math.pow(y,5))
-      const width=.738+.414*rand()
-      const colours=feather?leaves:y<.19?old:frond
+      const twist=(feather?.692:1.284)*(rand()-.5)
+      const size=(feather?1.278:1.13)*r*(.833+.298*rand())*(1-.273*Math.pow(y,5))
+      const width=.847+.427*rand()
+      const colours=feather?leaves:y<.143&&Math.sin(seed*3+j*5.416)>.05?old:frond
       const tint=new T.Color(colours[Math.floor(rand()*colours.length)])
       tint.multiplyScalar((.45+.636*y)*(.772+.582*rand()))
       const variant=feather?3:Math.floor(rand()*3)

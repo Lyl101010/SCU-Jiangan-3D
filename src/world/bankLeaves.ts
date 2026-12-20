@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {shoulderBeds} from '../model/terraceBeds'
 import {shoreHeight,shoreSlopes} from '../model/shore'
+import {hillBeds} from '../model/hillBeds'
 import {riverSprays} from '../model/riverBeds'
 import {riverSite} from '../model/riverPlan'
 import {vergeSprays} from '../model/terraceTree'
@@ -161,6 +162,10 @@ export class BankLeaves {
       const name='江安河 · '+(bank.north?'北':'南')+'岸绿篱和护岸植物'
       this.reaches.push({bounds,name,samples:()=>riverSprays(data,bank)})
     }
+    this.reaches.push({
+      name:'不高山 · 草坪和林下植物',samples:hillBeds,
+      bounds:new T.Box3(new T.Vector3(-634,-.1,-112),new T.Vector3(-602,2,-75))
+    })
     this.material=new T.ShaderMaterial({fog:true,vertexShader,fragmentShader,side:T.DoubleSide,
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,shadow:{value:m.groundMap},atlas:{value:atlas}}})
     this.root.name='河湖自然岸 · 地被植物'

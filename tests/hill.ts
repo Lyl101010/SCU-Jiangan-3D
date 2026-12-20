@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
+import * as T from 'three'
+import {Batch,release} from '../src/model/batch'
+import {catalog} from '../src/navigation/places'
+import {hillBeds} from '../src/model/hillBeds'
+import type {Materials} from '../src/world/materials'
 import type {Campus,Point} from '../src/core/types'
 import {views} from '../src/core/views'
 import {inside} from '../src/core/polygon'
 import {frame,type Model} from '../src/model/api'
-import {hillGarden,hillBulb} from '../src/model/hillGarden'
+import {hillGarden,hillBulb,hillPalms} from '../src/model/hillGarden'
 import {hillFrame,hillGround,hillYaw,hillSlope,hillSpec as spec,hillWalk,startU,endU} from '../src/model/hillPlan'
 import {hillLawn,hillPavers} from '../src/model/hillSurface'
 import {whiteWalks,whiteFrame} from '../src/model/whitePlan'
@@ -81,6 +86,7 @@ export function checkHill(data:Campus,ground:Ground,trees:Plant[]){
     }
   }
   checkStone(ground)
+  checkCrown(data,ground)
   for(const name of ['hillWalk','hillCarving','hillPhoto','hillStone','hillNorth','hillSouth','hillEast']){
     const [x,y,z]=views[name].eye
     assert.ok(Math.abs(y-ground.at(x,z)!-1.64)<.001)
@@ -130,4 +136,74 @@ function checkStone(ground:Ground){
     assert(Math.abs(peak-cutoff-expectedHeight)<.02)
     assert(stone>1.49&&stone<1.68)
   }
+}
+
+function checkCrown(data:Campus,ground:Ground){
+  const place=catalog(data).find(p=>p.id==='w681334505')!
+  const [x,y,z]=views.hillWalk.eye,eye=new T.Vector3(x,y,z)
+  const [u,v,r]=spec.stem
+  const f=frame(q(u,v),hillYaw+r)
+  assert.deepEqual(place.walk,[x,z])
+  assert(dist(place.look!,f.q(0,0))<.001)
+  for(const {root:[x,y,z]} of hillPalms()){
+    assert.equal(ground.at(x,z),null)
+    assert(Math.abs(y-hillGround(x,z))<.0001)
+  }
+  const beds=hillBeds()
+  for(const [x,y,z,,,dx,dz] of beds){
+    assert(Math.abs(y-hillGround(x,z))<.012&&Math.hypot(dx,dz)<.27)
+  }
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+  for(const detail of [false,true]){
+    const batch=new Batch({use:()=>mat} as unknown as Materials)
+    hillGarden(batch,detail)
+    const group=batch.build('hill')
+    group.updateMatrixWorld()
+    const rock=group.getObjectByName('plaster') as T.Mesh
+    assert(rock)
+    let leaves=0,triangles=0
+    const matrix=new T.Matrix4(),point=new T.Vector3()
+    for(const obj of group.children as T.Mesh[]){
+      const g=obj.geometry
+      const total=obj instanceof T.InstancedMesh?obj.count:1
+      triangles+=g.index!.count/3*total
+      if(!['扇状叶','羽状叶','foliage'].some(k=>obj.name.startsWith(k)))continue
+      const a=g.getAttribute('position')
+      matrix.identity()
+      for(let j=0;j<total;j++){
+        if(obj instanceof T.InstancedMesh)obj.getMatrixAt(j,matrix)
+        for(let k=0;k<a.count;k++){
+          const p=point.fromBufferAttribute(a,k).applyMatrix4(matrix)
+          const [i,d]=f.local([p.x,p.z])
+          assert(p.y>hillGround(p.x,p.z)+.1,'Leaf below ground')
+          assert(Math.abs(i)>1.02||d>0.18||d< -1.334||p.y>5.12,'Frond and stone overlap')
+        }
+        leaves++
+      }
+    }
+    assert(triangles<(detail?180000:5400))
+    assert(detail?leaves>=700:leaves===1)
+    const a=rock.geometry.getAttribute('position'),col=rock.geometry.getAttribute('color')
+    const index=rock.geometry.index!,ray=new T.Raycaster()
+    for(const mid of [1.02,2.03,3.115]){
+      let best=Infinity
+      const target=new T.Vector3(),b=new T.Vector3()
+      for(let i=0;i<index.count;i+=3){
+        const n=index.getX(i)
+        if(col.getY(n)>.066||col.getX(n)<.47)continue
+        b.set(0,0,0)
+        for(let j=0;j<3;j++)b.add(point.fromBufferAttribute(a,index.getX(i+j)))
+        b.multiplyScalar(1/3)
+        const dist=Math.abs(b.y-hillSlope(u,v)-mid)
+        if(dist<best){target.copy(b);best=dist}
+      }
+      assert(best<.16)
+      ray.set(eye,point.copy(target).sub(eye).normalize())
+      const [hit]=ray.intersectObject(group,true)
+      assert(hit?.object===rock&&hit.point.distanceTo(target)<.01,'Blocked inscription')
+    }
+    console.log('Bugaoshan',detail?'detailed':'far',triangles,'triangles, leaf instances',leaves,'tufts',beds.length)
+    release(group)
+  }
+  mat.dispose()
 }

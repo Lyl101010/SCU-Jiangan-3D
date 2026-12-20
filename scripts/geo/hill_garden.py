@@ -45,7 +45,12 @@ def relocate(canopy,hedges,lights,paths,campus):
         return 14<u<21 and -15<v< -8
     before = len(hedges)
     hedges[:] = [p for p in hedges if not in_bed(p)]
-    assert before-len(hedges)==6
+    removed=before-len(hedges)
+    assert removed==6
+    for u,v,h,k in spec['understory']:
+        centre = point(u,v)
+        assert campus.covers(Point(centre)) and Point(centre).distance(paths)>h*.45
+        hedges.append([*centre,h,k])
     for key in ('stem','slab','palms','cycads'):
         for uv in ([spec[key]] if key in ('stem','slab') else spec[key]):
             p = Point(point(*uv[:2]))
@@ -54,8 +59,8 @@ def relocate(canopy,hedges,lights,paths,campus):
     outline = Polygon([point(u0,-v0),point(u1,-v0),point(u1,-v1+.86*(u1-30)),
                        point(30,-v1),point(u0,-v1)])
     assert outline.distance(paths)>.05
-    print('Hill entrance',len(masked),'trees,',before-len(hedges),'shrubs removed,',
-          len(spec['lamps']),'lamps moved, slope clearance',round(outline.distance(paths),2))
+    print('Hill entrance',len(masked),'trees,',removed,'shrubs removed,',
+          len(spec['understory']),'new shrubs,',len(spec['lamps']),'lamps moved, slope clearance',round(outline.distance(paths),2))
 
 
 def shadows(ao,sun,lamps,spots,pixels,ell):
