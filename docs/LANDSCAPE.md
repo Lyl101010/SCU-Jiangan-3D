@@ -116,3 +116,9 @@ node tests/views.mjs south southGatePhoto,southSquarePhoto,southPortal,southGlas
 | 近处门房 4 个屋角 | 两轴合成 | 2.56 | 4.61 |
 | 远处 4 条玻璃边 | 横向 | 2.21 | 4.18 |
 | 两端 14 条边线 | 横向 | 1.47 | 4.17 |
+
+### 南门游览
+
+- [南门外观](https://lyl101010.github.io/SCU-Jiangan-3D/?place=n8825322620)在宽屏中可见两端框架与明远广场纵深。竖屏以题名和门洞为主。题名字体和校外铺装为示意。
+- [南门步行](https://lyl101010.github.io/SCU-Jiangan-3D/?place=n8825322620&mode=walk&weather=night)对准从校园看去的右侧石门洞。相机中心距校界约 24.5 米。之前正对绿篱，窄屏看不到门洞。从地图、搜索和链接进入共用同一站位。原中轴机位仍可在宽屏以 `?shot=southGateWalk` 对照。
+- 近景及移动均保留每侧 11 排百叶和 6 根外立柱。拍摄视角可见门内的内凹横梁、窗前窄立框、顶棚与绿篱。夜间冷暖灯色、分格深浅和光斑按场景模拟，未取得实际照明设计或现状数据。
