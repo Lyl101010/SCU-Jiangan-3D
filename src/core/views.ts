@@ -145,7 +145,14 @@ export const views:Record<string,View>={
   roundel:{eye:[-90.4,2.1,105.9],aim:[-96.8,.4,99.3],fov:50},
   southGateWalk:{eye:[32.33,1.7,437.69],aim:[37.42,2.77,458.06],fov:58},
   // SCU panorama study. The visitor approach uses a narrower angle.
-  whitePhoto:{eye:[-601.324,1.845,-33.18],aim:[-588.634,1.425,-54.716],fov:91.379},
+  whitePhoto:{eye:[-603.848,1.845,-24.332],aim:[-592.787,1.673,-46.751],fov:72.716},
+  whiteRight:{eye:[-603.848,1.845,-24.332],aim:[-581.16,-5.096,-32.21],fov:72.716},
+  whiteAcross:{eye:[-603.848,1.845,-24.332],aim:[-581.464,-6.379,-16.827],fov:72.716},
+  whiteBack:{eye:[-603.848,1.845,-24.332],aim:[-611.992,-2.251,-1.053],fov:72.716},
+  whiteNorth:{eye:[-603.848,1.845,-24.332],aim:[-593.644,1.218,-47.146],fov:72.716},
+  whiteWest:{eye:[-603.848,1.845,-24.332],aim:[-626.991,.266,-15.009],fov:72.716},
+  whiteTrees:{eye:[-603.848,1.845,-24.332],aim:[-614.945,6.605,-46.222],fov:72.716},
+  whiteReturn:{eye:[-603.848,1.845,-24.332],aim:[-610.907,-.349,-.449],fov:72.716},
   whiteWalk:{eye:[-610.356,1.865,-1.813],aim:[-596.741,2.083,-53.747],fov:62},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-630.92,4.64,307.96],fov:60.5},
   // Two SCU panorama comparisons. See scripts/geo/fit_market.py.

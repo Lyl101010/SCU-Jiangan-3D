@@ -6,7 +6,7 @@ import {views} from '../src/core/views'
 import {inside} from '../src/core/polygon'
 import {Batch,release} from '../src/model/batch'
 import {publicPlaces} from '../src/model/landscape'
-import {whiteFrame as f,whitePlan as plan,whiteLength as length,whiteSpan,whiteWalks,whiteBulbs} from '../src/model/whitePlan'
+import {whiteFrame as f,whitePlan as plan,whiteLength as length,whiteSpan,whitePost,whiteWalks,whiteBulbs} from '../src/model/whitePlan'
 import {catalog} from '../src/navigation/places'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -34,7 +34,7 @@ export function checkWhiteBridge(data:Campus,ground:Ground){
   assert(Math.hypot(pos[0]-a,pos[1]-b)<.004,'walkway obstructed')
   for(const [u,v] of plan.lamps)assert.equal(ground.at(...f.q(u,v)),null)
   for(const rail of plan.rail)for(let i=0;i<=plan.posts;i++){
-    const u=.185+i*whiteSpan
+    const u=whitePost(i)
     assert.equal(ground.at(...f.q(u,rail)),null)
     if(i<plan.posts)assert.equal(ground.at(...f.q(u+whiteSpan/2,rail)),null)
   }
@@ -85,21 +85,48 @@ export function checkWhiteBridge(data:Campus,ground:Ground){
       assert.equal(hit.length,1,'missing or overlapping walking surface '+[x,z])
       assert(Math.abs(hit[0].point.y-y)<.0051,'height mismatch '+[x,z])
     }
-    const {eye,aim,fov}=views.whitePhoto
-    const [w,h]=study.viewport,camera=new T.PerspectiveCamera(fov,w/h,.05,500)
-    camera.position.fromArray(eye)
-    camera.lookAt(...aim)
-    camera.updateMatrixWorld()
-    const anchors=study.eastCaps.map((_,i)=>
-      new T.Vector3(...f.p(.185+(plan.posts-25+i)*whiteSpan,1.676,plan.rail[1])))
-    const errors=closestSurfaces(root,anchors,.002).map((point,i)=>{
-      const p=point.project(camera)
-      return Math.hypot((1+p.x)*w/2-study.eastCaps[i][0],(1-p.y)*h/2-study.eastCaps[i][1])
-    })
-    const mean=errors.reduce((a,b)=>a+b,0)/errors.length
-    assert(mean<2.5&&Math.max(...errors)<5,'cap error '+errors)
+    // Use the browser's optical axis. The website keeps the horizon
+    // level, so account for the panorama's small roll only in this test.
+    const [w,h]=study.viewport
+    const caps=closestSurfaces(root,plan.rail.flatMap(v=>Array.from({length:plan.posts+1},
+      (_,i)=>new T.Vector3(...f.p(whitePost(i),plan.top,v)))),.002)
+    const gaps:number[]=[],withheld:number[]=[]
+    const poses:[keyof typeof study.rotations,string,number][]=[
+      ['original','whitePhoto',.026084],['northeast','whiteRight',.0258872],
+      ['east','whiteAcross',-.0122801],['south','whiteBack',-.0352515],
+      ['north','whiteNorth',.029616],['southwest','whiteWest',-.0261254],
+      ['northwest','whiteTrees',.0445061],['check','whiteReturn',-.0353849]
+    ]
+    for(const [name,view,roll] of poses){
+      const {eye,aim,fov}=views[view],camera=new T.PerspectiveCamera(fov,w/h,.05,500)
+      camera.position.fromArray(eye)
+      camera.lookAt(...aim)
+      camera.rotateZ(roll)
+      camera.updateMatrixWorld()
+      const row:{first:number,step:number,east?:number[][],west?:number[][]}=study.rotations[name]
+      let index=0
+      for(const side of ['east','west'] as const){
+        const points=side==='east'&&name==='original'?study.eastCaps:row[side]
+        points?.forEach(([x,y],i)=>{
+          const k=side==='east'?plan.posts+1+plan.posts-23+row.first+i*row.step:
+            row.step>0?plan.posts-i:i
+          const p=caps[k].clone().project(camera)
+          assert(p.z<1&&p.z> -1,'invisible cap '+k)
+          const error=Math.hypot((1+p.x)*w/2-x,(1-p.y)*h/2-y)
+          if(name!=='check')gaps.push(error)
+          else if(![0,3,8,13].includes(index))withheld.push(error)
+          index++
+        })
+      }
+    }
+    const mean=(e:number[])=>e.reduce((a,b)=>a+b,0)/e.length
+    const range=(e:number[])=>[e.length,mean(e).toFixed(2),Math.max(...e).toFixed(2)]
     console.log('White bridge',detail?'near':'far',samples.length,'rays, step',step.toFixed(4),
-      'm, 16 caps mean/max px',mean.toFixed(2),Math.max(...errors).toFixed(2))
+      'm, caps n/mean/max px',range(gaps),'held out',range(withheld))
+    assert.equal(gaps.length,109)
+    assert.equal(withheld.length,10)
+    assert(mean(gaps)<2.1&&Math.max(...gaps)<6.6)
+    assert(mean(withheld)<2.2&&Math.max(...withheld)<4.1)
     release(root)
   }
   mat.dispose()

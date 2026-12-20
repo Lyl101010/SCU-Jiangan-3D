@@ -8,7 +8,8 @@ const dx=spec.end[0]-spec.start[0],dz=spec.end[1]-spec.start[1]
 export const whiteLength=Math.hypot(dx,dz)
 export const whiteYaw=Math.atan2(-dz,dx)
 export const whiteFrame=frame(whiteOrigin,whiteYaw)
-export const whiteSpan=(whiteLength-.37)/spec.posts
+export const whiteSpan=(whiteLength-2*spec.inset)/spec.posts
+export const whitePost=(i:number)=>spec.inset+i*whiteSpan
 
 // Both the walking surface and the top/side meshes use these sections.
 // In each pair of sections the grade varies only along the bridge.

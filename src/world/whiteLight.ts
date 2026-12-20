@@ -10,7 +10,7 @@ vec2 whiteCoordinates(vec3 p){
 }
 
 float whitePost(float u){
-  return abs(fract((u-.185)/${whiteSpan.toFixed(8)}+.5)-.5)*${whiteSpan.toFixed(8)};
+  return abs(fract((u-${plan.inset})/${whiteSpan.toFixed(8)}+.5)-.5)*${whiteSpan.toFixed(8)};
 }
 
 vec3 whiteFinish(vec3 rgb,vec3 colour,vec3 p,float lamps,float evening){
@@ -24,7 +24,7 @@ vec3 whiteFinish(vec3 rgb,vec3 colour,vec3 p,float lamps,float evening){
     shadow=.23*foot+.24*post*foot;
   }else{
     // Dark seam beneath the handrail and above the plinth.
-    shadow=.22*exp(-abs(p.y-.407)*16.)+.14*exp(-abs(p.y-1.017)*21.);
+    shadow=.22*exp(-abs(p.y-.47)*16.)+.14*exp(-abs(p.y-1.083)*21.);
     shadow+=.171*post*(1.-smoothstep(.082,.124,side));
   }
   rgb*=1.-shadow;
@@ -91,10 +91,10 @@ vec3 whiteSurface(vec3 rgb,vec3 colour,vec3 p,float wet){
     rgb*=1.054+.11*(smoke.g-.5)+.074*(grit.b-.5)+.16*(fine.b-.5);
     // Shallow paired loops around the round stone caps. The ornament
     // is an approximation rather than a traced inscription.
-    if(detail>.001&&p.y>1.361&&p.y<1.649){
+    if(detail>.001&&p.y>1.448&&p.y<1.708){
       vec2 a=vec2(whitePost(uv.x),v);
       float turn=atan(a.x,max(.0001,a.y))/1.5707963;
-      vec2 loop=vec2((turn-.5)*1.14,fract((p.y-1.36)/.097)-.5);
+      vec2 loop=vec2((turn-.5)*1.14,fract((p.y-1.445)/.089)-.5);
       float ring=length(loop);
       float shade=exp(-76.*abs(ring-.305))-exp(-63.*abs(ring-.246));
       rgb*=1.+detail*.24*shade;

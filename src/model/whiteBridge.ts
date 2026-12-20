@@ -1,6 +1,6 @@
 import type {Campus,Vec} from '../core/types'
 import {at,type Pass,type Site} from './placeFrame'
-import {whiteWalks,whiteOrigin,whiteYaw,whiteLength as length,whitePlan as plan,whiteSpan as span} from './whitePlan'
+import {whiteWalks,whiteOrigin,whiteYaw,whiteLength as length,whitePlan as plan,whiteSpan as span,whitePost} from './whitePlan'
 
 const stone=0xf4ede7,under=0xd7cabc,handrail=0xfaf3ec
 const steel=0x9da6a7,dark=0x373d41,lit=0xffebc3
@@ -75,35 +75,47 @@ function pavement({m,detail}:Pass,f:Site){
 
 function parapet({m,detail}:Pass,f:Site,z:number){
   const {box,barrier,p}=f
-  const mid=length/2,s=Math.sign(z)
-  barrier(mid,z,length,.574,1.312)
+  const mid=length/2,s=Math.sign(z),run=length-2*plan.inset
+  barrier(mid,z,length,.574,1.417)
   if(!m)return
-  box(mid,.24,z,length,.23,.574,stone,'plaster')
-  box(mid,.671,z,length,.632,.144,stone,'plaster')
-  box(mid,1.20,z,length,.169,.172,handrail,'plaster')
+  box(mid,(.125+plan.coping)/2,z,length,plan.coping-.125,.574,stone,'plaster')
+  box(mid,.748,z,run,.634,.144,stone,'plaster')
+  box(mid,1.316,z,run,.163,.192,handrail,'plaster')
   if(detail){
-    box(mid,.391,z,length,.072,.278,under,'plaster')
-    box(mid,.442,z,length,.046,.219,handrail,'plaster')
-    box(mid,.97,z,length,.068,.198,handrail,'plaster')
-    box(mid,1.123,z,length,.047,.186,under,'plaster')
+    box(mid,.465,z,run,.068,.269,under,'plaster')
+    box(mid,.514,z,run,.041,.214,handrail,'plaster')
+    box(mid,1.046,z,run,.057,.18,handrail,'plaster')
+    box(mid,1.231,z,run,.038,.205,under,'plaster')
+  }
+  // The far railing drops in steps before the approach walkway turns.
+  for(const side of [-1,1])for(let j=0;j<4;j++){
+    const w=plan.inset/4,u=(j+.5)*w,h=.144+.208*j
+    const x=side<0?u:length-u
+    box(x,plan.coping+h/2,z,w,h,.212,stone,'plaster')
+    if(detail)box(x,plan.coping+h+.028,z,w,.056,.248,handrail,'plaster')
   }
   for(let i=0;i<=plan.posts;i++){
-    const x=.185+i*span
-    box(x,.846,z,.184,.982,.236,handrail,'plaster')
+    const x=whitePost(i)
+    box(x,.921,z,.206,.98,.223,handrail,'plaster')
     if(detail){
-      box(x,.421,z,.217,.132,.266,stone,'plaster')
-      box(x,1.294,z,.219,.107,.26,stone,'plaster')
-      m.cylinder(p(x,1.51,z),.101,.329,stone,'plaster',.099,10)
-      m.cylinder(p(x,1.665,z),.101,.022,handrail,'plaster',.085,10)
-    }else box(x,1.506,z,.165,.338,.18,stone,'plaster')
+      box(x,.492,z,.241,.119,.264,stone,'plaster')
+      box(x,1.398,z,.246,.074,.262,stone,'plaster')
+      m.cylinder(p(x,1.575,z),.102,.28,stone,'plaster',.101,12)
+      m.cylinder(p(x,plan.top-.009,z),.103,.018,handrail,'plaster',.093,12)
+    }else box(x,(plan.top+1.411)/2,z,.192,plan.top-1.411,.194,stone,'plaster')
     if(i===plan.posts)continue
     const c=x+span/2
-    box(c,1.056,z,.095,.141,.122,stone,'plaster')
+    for(const off of [-.54,0,.54]){
+      // Scalloped shoulders visible through the gap in the stonework.
+      box(c+off,1.148,z,.115,.19,.119,stone,'plaster')
+      if(detail){
+        box(c+off,1.191,z,.174,.079,.146,handrail,'plaster')
+        box(c+off,1.144,z,.15,.054,.132,stone,'plaster')
+      }
+    }
     if(!detail)continue
-    // Recessed frame and narrow highlight across the inner face.
-    box(c,.702,z-s*.076,span-.232,.446,.021,under,'plaster')
-    box(c,.703,z-s*.089,span-.267,.414,.012,stone,'plaster')
-    box(c,1.021,z,.132,.039,.139,handrail,'plaster')
+    box(c,.778,z-s*.076,span-.25,.442,.021,under,'plaster')
+    box(c,.778,z-s*.089,span-.288,.403,.012,stone,'plaster')
   }
 }
 
