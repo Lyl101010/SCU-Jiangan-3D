@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import {Vector3} from 'three'
+import {PerspectiveCamera,Vector3} from 'three'
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import type {Campus,Point} from '../src/core/types'
 import {views,frameView,homeView,type View} from '../src/core/views'
-import {OrbitWalls,arcHeight} from '../src/navigation/orbitWalls'
+import {OrbitWalls,arcHeight,orbitRange,orbitMinimum} from '../src/navigation/orbitWalls'
 import {catalog,visit,stops} from '../src/navigation/places'
 import {gateFrame} from '../src/model/axialPlan'
+import {shoreSlopes} from '../src/model/shore'
 import {southGate} from '../src/model/southGatePlan'
 import {qizhiFront} from '../src/model/qizhiPlan'
 import {qimingFrame} from '../src/model/qimingArcade'
@@ -13,14 +15,27 @@ import {swimFrame} from '../src/model/swimPlan'
 export function checkOrbitWalls(data:Campus){
   const walls=new OrbitWalls(data)
   const places=catalog(data)
+  shoreSlopes(data) // Initialise the stair heights when this test runs alone.
+  const camera=new PerspectiveCamera()
+  const controls=new OrbitControls(camera)
+  Object.assign(controls,orbitRange)
+  const initial=(name:string,{eye,aim}:View)=>{
+    camera.position.fromArray(eye)
+    controls.target.fromArray(aim)
+    camera.lookAt(controls.target)
+    controls.update()
+    assert(camera.position.distanceTo(new Vector3(...eye))<.00001,name+' orbit clamped')
+    assert(camera.position.y+.00001>=orbitMinimum(camera.position),name+' below camera floor')
+    assert(walls.clear(eye),name+' in wall')
+  }
   let total=0
   for(const ratio of [1288/864,390/844,844/390,1.018,.562]){
     for(const [name,v] of Object.entries(views)){
-      assert.ok(walls.clear((frameView(name,ratio)??v).eye),name+' in wall at '+ratio)
+      initial(name+' at '+ratio,frameView(name,ratio)??v)
       total++
     }
     for(const p of places){
-      assert.ok(walls.clear(visit(p,ratio).eye),p.id+' visit in wall at '+ratio)
+      initial(p.id+' visit at '+ratio,visit(p,ratio))
       total++
     }
   }

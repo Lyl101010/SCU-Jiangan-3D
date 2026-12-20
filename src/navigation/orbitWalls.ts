@@ -16,6 +16,17 @@ import { eastResidenceBarriers,eastSixGate } from '../model/eastResidences'
 import { eastGateVolumes } from '../model/axial'
 import { southVolumes } from '../model/landscape'
 import { marketVolumes } from '../model/market'
+import { inStair } from '../model/libraryTerrace'
+import { shoreHeight } from '../model/shore'
+import { southLivingHeight } from '../model/southLiving'
+
+/** Starting a view also runs OrbitControls.update(). All presets must fit
+ * this range, including the two stepped areas below campus level. */
+export const orbitRange={minDistance:4,maxDistance:3750,minPolarAngle:.02,maxPolarAngle:Math.PI*.85}
+export function orbitMinimum(eye:Vector3){
+  const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
+  return (bank??southLivingHeight(eye.x,eye.z)??0)+1.44
+}
 
 type Wall={shape:Polygon;left:number;right:number;rear:number;front:number;low:number;high:number}
 const gap=.52

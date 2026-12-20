@@ -3,11 +3,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Point } from '../core/types'
 import type { Scenery } from '../world/scenery'
 import { frameView,homeView,views,type View } from '../core/views'
-import { inStair } from '../model/libraryTerrace'
-import { shoreHeight } from '../model/shore'
 import { sceneById,station,type Scenic,type Station } from './scenic'
-import { southLivingHeight } from '../model/southLiving'
-import { OrbitWalls,arcHeight,type Arc } from './orbitWalls'
+import { OrbitWalls,arcHeight,orbitMinimum,orbitRange,type Arc } from './orbitWalls'
 import { Ground, eyeLevel } from './ground'
 import { approachPitch } from './landings'
 import { catalog, type Place, stops, visit, walkPoint } from './places'
@@ -72,10 +69,7 @@ export class Navigator {
     orbit.screenSpacePanning=false
     orbit.enableDamping=true;orbit.dampingFactor=.139
     orbit.rotateSpeed=.65;orbit.panSpeed=1.06
-    orbit.minDistance=5.5
-    orbit.maxDistance=3750
-    orbit.maxPolarAngle=Math.PI*.85
-    orbit.minPolarAngle=.02
+    Object.assign(orbit,orbitRange)
     orbit.addEventListener('start',()=>this.interrupt())
     this.bind()
   }
@@ -223,13 +217,9 @@ export class Navigator {
     this.lastEye.copy(this.camera.position)
     this.lastAim.copy(this.focus)
   }
-  private minimum(eye:T.Vector3){
-    const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
-    return (bank??southLivingHeight(eye.x,eye.z)??0)+1.44
-  }
   private constrainOrbit(){
     const eye=this.camera.position
-    const minimum=this.minimum(eye)
+    const minimum=orbitMinimum(eye)
     if(eye.y<minimum){eye.y=minimum;this.camera.lookAt(this.focus)}
     const arm=eye.distanceTo(this.focus)
     const rotate=Math.abs(arm-this.lastEye.distanceTo(this.lastAim))<.001
@@ -369,9 +359,9 @@ export class Navigator {
     if(this.mode==='walk'){this.camera.fov=clamp(this.camera.fov-sign*8,40,82);return}
     this.interrupt()
     const arm=this.camera.position.clone().sub(this.focus)
-    arm.setLength(clamp(arm.length()*(sign>0?.71:1.395),6,3700))
+    arm.setLength(clamp(arm.length()*(sign>0?.71:1.395),this.orbit.minDistance,this.orbit.maxDistance))
     arm.add(this.focus)
-    arm.y=Math.max(arm.y,this.minimum(arm))
+    arm.y=Math.max(arm.y,orbitMinimum(arm))
     this.walls.move(this.camera.position,arm,false,true)
     this.fly({eye:arm.toArray(),aim:this.focus.toArray(),fov:this.camera.fov},false,.33,true)
   }
