@@ -47,5 +47,37 @@ def inspect():
         print(d,*[round(np.median(g),2) for g in (water,base,top-base,gaps)],sep=',')
 
 
+def both_banks():
+    """Keep the published deck in place. Test what the side rays imply."""
+    from bridge_views import solve as multi, camera, candidate
+    q = multi(candidate)
+    p = camera(q,candidate,'east')
+    base = a+east*p[1]+along*(end-p[0])
+    areas = json.loads((root/'public/data/layout.json').read_text())['areas']
+    ring = next(m['plan'][0] for m in areas if m['id']=='w291753949')
+    print('multi-view estimate at the near bank, with +u north and +v east')
+    print('bank,level,median u,median v,median inward from map')
+    for side,indices in [('wn',(15,25)),('ws',(93,99))]:
+        # Only the portion within about 45 m of bridge centre. At the far
+        # bend a few pixels vertically move the hit by several metres.
+        marks = np.array(data['riverView'][side][:5])
+        border = sh.LineString(ring[slice(*indices)])
+        rays = np.column_stack([(marks-centre)/p[5],np.ones(len(marks))]) @ basis(p).T
+        for y in (-2.1,-3.1,-4.1):
+            uv = (y-p[2])/rays[:,1:2]*rays[:,[2,0]]
+            pts = base+uv[:,:1]*along+uv[:,1:]*east
+            d = sh.distance(border,sh.points(pts))*np.where(sh.contains_xy(sh.Polygon(ring),*pts.T),1,-1)
+            u,v = np.median(uv,axis=0)+[end-p[0],p[1]]
+            print(side,y,*np.round([u,v,np.median(d)],2),sep=',')
+    print('spacing if post feet are 1.3 m above assumed water level')
+    for side in ('n','s'):
+        marks = np.array(data['riverView'][side])
+        marks = marks[:4] if side=='n' else marks[:6]
+        rays = np.column_stack([(marks[:,[0,2]]-centre)/p[5],np.ones(len(marks))]) @ basis(p).T
+        pos = (-.8-p[2])/rays[:,1:2]*rays[:,[2,0]]
+        print(side,np.linalg.norm(np.diff(pos,axis=0),axis=1).round(2))
+
+
 if __name__=='__main__':
     inspect()
+    both_banks()
