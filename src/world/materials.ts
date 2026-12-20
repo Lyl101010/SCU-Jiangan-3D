@@ -13,6 +13,7 @@ import { gateLight } from './westLight'
 import { portalFrame,portalSurface } from './gateMasonry'
 import { turfColour } from './foliage'
 import { contactLight,contactLimit } from './contact'
+import { cycleMap,cycleShade } from './cycleShade'
 import { meadowLight } from './meadowLight'
 import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
@@ -430,6 +431,12 @@ export class Materials {
   readonly wet=new WetPaving(this.noise)
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
+  private parked=new Map<string,ReturnType<typeof cycleMap>>()
+  parking(site:string){
+    let row=this.parked.get(site)
+    if(!row){row=cycleMap(site);this.parked.set(site,row)}
+    return row
+  }
   private lakeMap?:T.Texture
   private lakeAtlas?:T.Texture
   get libraryPlanting(){return this.lakeMap??=this.projectLake(this.lakeAtlas)}
@@ -778,6 +785,7 @@ export class Materials {
     })
     m.name=cache
     this.layer(m,kind)
+    const cycles=square||youth||arena
     if(youth)m.userData.physicalArea='cafe-entry'
     if(court)m.userData.physicalArea='courtyard'
     if(square)m.userData.physicalArea='office-entry'
@@ -787,10 +795,11 @@ export class Materials {
     m.customProgramCacheKey=()=>market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
+      if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
       if(grass)s.uniforms.meadow={value:this.meadowMap??=this.projectMeadow()}
-      s.fragmentShader=contactLight+(grass?turfColour+meadowLight:'')+(youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=contactLight+(cycles?cycleShade:'')+(grass?turfColour+meadowLight:'')+(youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -833,6 +842,7 @@ export class Materials {
           float glint=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           outgoingLight+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
         `}
+        ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-twilight)*(1.-clouds));':''}
         outgoingLight*=groundContact(vCampusPos);
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)

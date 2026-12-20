@@ -8,6 +8,7 @@ import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingLight } from './yimingLight'
 import { turfColour } from './foliage'
 import { contactLight } from './contact'
+import { cycleShade,rows } from './cycleShade'
 import { terraceLight } from './terraceLight'
 import { foyerSpill } from './foyerLight'
 import { gateLight } from './westLight'
@@ -279,13 +280,17 @@ export class Motion {
       const tiles=local==='deck'&&name==='paving'
       const entry=(name==='floor-paving0'||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
+      const cycles=surface===0&&rows[local]
+      const ground=cycles?cycleShade+contactLight:contactLight
+      const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-twilight)*(1.-clouds));':''
       item=new T.ShaderMaterial({
         defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
-        fragmentShader:surface<.5?contactLight+shader.replace('// GROUND_CONTACT','rgb*=groundContact(surfacePos);'):shader,
+        fragmentShader:surface<.5?ground+shader.replace('// GROUND_CONTACT',shade+'rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
+          ...(cycles?this.m.parking(local):{}),
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting}}:{}),

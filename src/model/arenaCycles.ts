@@ -9,7 +9,7 @@ export function arenaCycles(m:Model,detail:boolean){
 
 // Local z points towards the front wheel. The hosting landmark owns
 // the metal instances, floor elevation and parking clearance.
-export function parkedCycle(m:Model,detail:boolean,origin:Point,level:number,yaw:number,color:number){
+export function parkedCycle(m:Pick<Model,'box'|'beam'>,detail:boolean,origin:Point,level:number,yaw:number,color:number){
   const rubber=0x202029,chrome=0xbccbd4
   const at=frame(origin,yaw)
   const p=(x:number,y:number,z:number)=>at.p(x,level+y,z)
