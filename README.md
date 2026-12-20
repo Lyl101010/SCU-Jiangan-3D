@@ -14,12 +14,14 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 | --- | --- |
 | 明远湖与图书馆 | [湖畔秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [水边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) |
 | 校门与教学楼 | [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) |
+| 南门和实验楼 | [南门](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=southGateWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) |
+| 沿河走走 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [从河畔起步](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w291753949&mode=walk) |
 | 学生生活区 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) · [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westCafe) · [商业街](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=street&weather=night) |
 | 运动场馆 | [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) · [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [网球场内](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=tennisInside) |
 
 - **鸟瞰**　鼠标拖动旋转，右键拖动平移，滚轮缩放。手机用单指旋转，双指平移或捏合。点击校徽回到起点。
 - **步行**　WASD 或方向键行走，按住 Shift 快走。拖动转向，单击锁定鼠标，Esc 释放，E 查询正前方。手机用左下角摇杆移动，另一只手拖动转向。
-- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在放大的地图上选点。176 个导览地点包含道路、景点及部分未命名建筑。[17 站巡游](src/navigation/directory.ts)支持暂停和切站。[16 张风景卡](docs/SCENIC.md)可切换和分享。
+- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在放大的地图上选点。176 个导览地点包含道路、景点及部分未命名建筑。[17 站巡游](src/navigation/directory.ts)支持暂停和切站。[20 张风景卡](docs/SCENIC.md)可切换和分享。
 - **取景拍照**　在显示设置中点「取景拍照」或按 H。调整角度后点「拍照」或按空格，预览满意再保存。用叉号、Esc 或 H 恢复界面。照片由浏览器生成，详见[取景说明](docs/SCENIC.md#取景拍照)。
 - **光线和画质**　支持晴天、阴天、雨天、黄昏、夜间，夏秋两种植被配色及流畅、均衡、高清三档。移动期间可暂时降低分辨率和反射细节。画面静止后恢复细节需要时间。
 
@@ -27,7 +29,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 以江安校区边界为范围，保留建筑内院、道路步道、湖岸、水道、绿地与运动场。146 个建筑面中，140 个采用单体或组团专项模型，6 个使用通用生成规则。一个面可能有多栋连接的楼，楼群也可能横跨多个面。名称方面，76 个交叉核对，25 个只核至楼群，21 个仍有推断，24 个保留空名。详见[逐栋清单](BUILDING_STATUS.md)和[地理数据核验](docs/OSM.md)。
 
-- [江安图书馆](docs/LIBRARY.md)、[长桥与东门](docs/AXIAL.md)、[明远湖岸](docs/SHORE.md)、[知识广场](docs/PLAZA.md)
+- [江安图书馆](docs/LIBRARY.md)、[长桥与东门](docs/AXIAL.md)、[明远湖岸](docs/SHORE.md)、[白石桥与江安河](docs/RIVER.md)、[知识广场](docs/PLAZA.md)
 - [明远楼](docs/MINGYUAN.md)、[启明楼](docs/TEACHING.md)、[启智楼与水明楼](docs/LABS.md)、[文襄楼](docs/WENXIANG.md)、[艺术教育中心](docs/ARTS_CENTER.md)
 - [东园](docs/EAST_RESIDENCES.md)、[西园](docs/WEST_COURTS.md)、[生活区与食堂](docs/SOUTH_LIVING.md)、[商业街](docs/MARKET.md)、[场地](docs/COURTS.md)、[体育馆与游泳馆](docs/ARENA.md)
 

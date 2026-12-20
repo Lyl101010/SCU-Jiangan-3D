@@ -14,5 +14,9 @@
   {"id":"eastPorch","title":"东园一舍","weather":"sunny","season":"summer"},
   {"id":"westEightGate","title":"西园八舍","weather":"night","season":"summer"},
   {"id":"swimming","title":"未来游泳馆","weather":"sunny","season":"summer"},
-  {"id":"gymPhoto","title":"江安体育馆","weather":"sunny","season":"summer"}
+  {"id":"gymPhoto","title":"江安体育馆","weather":"sunny","season":"summer"},
+  {"id":"riverEntry","title":"江安河畔","weather":"sunny","season":"summer"},
+  {"id":"whiteWalk","title":"白石桥暮色","place":"白石桥","weather":"dusk","season":"summer"},
+  {"id":"shuimingFront","title":"水明楼","weather":"sunny","season":"summer"},
+  {"id":"qizhiPath","title":"启智楼夜径","place":"启智楼","weather":"night","season":"summer"}
 ]

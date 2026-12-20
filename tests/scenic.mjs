@@ -131,6 +131,30 @@ try{
     await page.waitForFunction(f=>Math.abs(window.__metrics().fov-f)<.05,lake.fov)
     await settled('libraryNorth')
   }
+  if(survey==='banks'){
+    for(const id of ['riverEntry','whiteWalk','shuimingFront','qizhiPath']){
+      const card=cards.find(c=>c.id===id)
+      assert.ok(card)
+      await press('#sceneTitle')
+      await press('[data-scene-id='+id+']')
+      const view=await settled(id)
+      assert.equal(view.weather,card.weather)
+      assert.equal(await page.textContent('#sceneTitle'),card.title)
+      await controls()
+      await snap(id)
+      await press('#walk')
+      const walk=await settled('','walk')
+      for(const k of [0,2])near(view.camera[k],walk.camera[k])
+      near(view.heading,walk.heading)
+      assert.equal(walk.weather,view.weather)
+      await press('#aerial')
+      await settled(id)
+      console.log('PASS from scenic',id,walk.camera)
+    }
+    await press('#sceneTitle')
+    await press('[data-scene-id=libraryNorth]')
+    await settled('libraryNorth')
+  }
   if(survey==='all'){
     for(const [i,card] of cards.entries()){
       if(i)await press('#sceneNext')

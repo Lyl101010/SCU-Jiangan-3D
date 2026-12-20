@@ -1,8 +1,10 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [16 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [20 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
+
+[江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath)
 
 ## 相机与步行
 
@@ -48,3 +50,7 @@ node tests/scenic.mjs phone-scenic mobile all
 
 - [下载回归](../tests/photo.mjs)核对导出尺寸、像素变化、SHA-256、手动保存、旋转、偏好和临时地址释放。运行示例为 `node tests/photo.mjs desk desktop aerial`、`node tests/photo.mjs phone phone walk` 和 `node tests/photo.mjs tour landscape tour`。
 - [异常回归](../tests/photo-recovery.mjs)仅允许本地隔离生产包。检查快捷键、写入失败重试、取消后的迟到回调、WebGL 中断后的二维入口。测试图集使用 [guide-photos](../scripts/guide-photos.mjs) 按真实 URL 获取整页截图或实际下载的 PNG，并生成同尺寸 WebP 用于说明文档。
+
+## 河岸和实验楼
+
+在 `aef3647` 的生产包中绘制末四张卡。江安河畔的入口能看到河道转弯，沿白石桥红色步道可朝桥北走，水明楼从开敞的入口广场看向门厅，启智楼夜径沿两排树池和路灯穿过连廊。后四张共 48,476 字节，整组 20 张为 246,132 字节。站点初始状态不创建卡片。用 `node tests/scenic.mjs riverPhone mobile banks` 检查手机视口模拟下的选卡、步行、朝向和返回。
