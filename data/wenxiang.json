@@ -7,6 +7,12 @@
     "ledge":{"left":5.93,"right":62.34,"height":23.86,"over":3.65},
     "tower":{"left":0,"width":4.83,"height":32.94,"depth":6.55}
   },
+  "side":{
+    "id":"w604433541","height":22.5,"ridge":28.16,
+    "left":-1.24,"right":45.3,"over":2.34,
+    "back":15.34,"ridgeDepth":7.98,"setback":1.52,
+    "first":0.6,"last":43.4,"wall":18.17
+  },
   "short":{
     "id":"w604433542","height":25.68,"ridge":29.92,
     "left":-1.52,"right":49.35,"over":4.41,
