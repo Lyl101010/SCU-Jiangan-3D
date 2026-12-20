@@ -210,8 +210,27 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   assert.deepEqual(groups,[12338,329,227,484])
   const grass=new BankLeaves(data,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
   const near=new T.Vector3(-182.6,1.79,136.5)
-  const origin=new T.Vector3(521,1.75,-310)
+  // The east gate now contains the last three sets of tree wells.
+  // Go above the campus to check the empty state independently of new planting.
+  const origin=new T.Vector3(521,410,-310)
   grass.update(origin,true)
+  assert.equal(grass.root.children.length,0)
+  grass.update(new T.Vector3(521,1.75,-310),true)
+  const wells=grass.root.children.map(m=>m.name)
+  assert.ok(wells.includes('长廊 · 树池草 canal-arch'))
+  assert.ok(wells.every(name=>name.startsWith('长廊 · 树池草')))
+  grass.update(new T.Vector3(...views.canalLamp.eye),true)
+  const canal=grass.root.children as T.Mesh<T.InstancedBufferGeometry>[]
+  assert.ok(canal.some(m=>m.name==='历史文化长廊 · 桥上绿篱'))
+  let disposed=0
+  for(const m of canal){
+    const g=m.geometry
+    assert(g.getAttribute('rootSize').count===g.instanceCount&&g.instanceCount>0)
+    g.addEventListener('dispose',()=>disposed++)
+  }
+  const buffers=canal.length
+  grass.update(origin,false)
+  assert.equal(disposed,buffers)
   assert.equal(grass.root.children.length,0)
   grass.update(near,true)
   const group=grass.root.children.length
