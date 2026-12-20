@@ -22,7 +22,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|
 | [东门与长桥](docs/AXIAL.md) | 三拱门、[入口前庭](docs/GATE_GARDEN.md)、两幅桥面、横接与护栏 | 桥板标高、外侧书形石刻题字 |
 | [明远湖](docs/SHORE.md) | 水域和内环、草坡、石级、观景平台 | 岸坡断面与平台精确位置 |
-| [公共空间](docs/LANDSCAPE.md) | 南门、白石桥、景观水道、青春广场与[示意喷泉](docs/WATERSIDE.md) | 现状铺地、喷头位置和高度 |
+| [公共空间](docs/LANDSCAPE.md) | 南门、[白石桥与江安河](docs/RIVER.md)、[不高山](docs/HILL.md)、[景观水道](docs/CANAL.md)、青春广场与[示意喷泉](docs/WATERSIDE.md) | 现状铺地、喷头位置和高度 |
 | [知识广场](docs/PLAZA.md) | 环岛、石带、入口圆纹 | 铺装范围与接缝 |
 | [校园路牌](docs/WAYFINDING.md) | 路名和导览方向牌 | 牌位、方向和版面为推断 |
 | [运动场](docs/COURTS.md) | 球场、跑道、设备和标线 | 场地设备与数量 |
