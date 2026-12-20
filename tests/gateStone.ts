@@ -5,6 +5,61 @@ import {gateFrame,eastGate} from '../src/model/axial'
 import {Batch,release} from '../src/model/batch'
 import {brickCourse,brickPitch} from '../src/model/gateCourses'
 import type {Materials} from '../src/world/materials'
+import {views,frameView} from '../src/core/views'
+import photo from '../data/east-gate.json'
+
+function checkPhoto(root:T.Group){
+  const [width,height]=photo.viewport
+  const view=views.gate
+  const lens=new T.PerspectiveCamera(view.fov,width/height,.1,4800)
+  lens.position.fromArray(view.eye)
+  lens.lookAt(...view.aim)
+  lens.updateMatrixWorld()
+  const surfaces:T.BufferGeometry[]=[]
+  root.traverse(o=>{
+    if(o instanceof T.Mesh&&!(o instanceof T.InstancedMesh))surfaces.push(o.geometry)
+  })
+  const face=new T.Triangle(),near=new T.Vector3()
+  // Some marked points lie between two vertices on a cap or a plinth.
+  // Check both the location of the mesh and the in-frame placement.
+  const offsets:number[]=[]
+  const errors=photo.marks.map(([[u,y,v],[a,b]])=>{
+    const p=new T.Vector3(...gateFrame.p(u,y,v))
+    let nearest=Infinity
+    for(const g of surfaces){
+      const index=g.getIndex()!
+      for(let i=0;i<index.count;i+=3){
+        face.setFromAttributeAndIndices(g.attributes.position,index.getX(i),index.getX(i+1),index.getX(i+2))
+        nearest=Math.min(nearest,face.closestPointToPoint(p,near).distanceToSquared(p))
+      }
+    }
+    offsets.push(Math.sqrt(nearest))
+    p.project(lens)
+    return Math.hypot(width*.5*(1+p.x)-a,height*.5*(1-p.y)-b)
+  })
+  const mean=errors.reduce((sum,e)=>sum+e,0)/errors.length
+  console.log('East gate photo',errors.length,mean.toFixed(2),Math.max(...errors).toFixed(2),
+    'px, closest surface max',Math.max(...offsets).toFixed(4))
+  assert.equal(errors.length,27)
+  assert.ok(mean<3.5&&Math.max(...errors)<11)
+  assert.ok(Math.max(...offsets)<.06)
+  // The six characters and the dark inset rim should fit even on portrait.
+  for(const ratio of [.32,.38,390/844,.56,.74,1,1.099,1.1,1.5,1.78]){
+    for(const [key,w,y,z] of [['gatePanel',2.81,9.6,2.36],['gateArch',2.08,4.84,2.08],
+      ['gateRelief',2.08,7.7,2.08]] as const){
+      const v=frameView(key,ratio)??views[key]
+      const camera=new T.PerspectiveCamera(v.fov,ratio,.1,4800)
+      camera.position.fromArray(v.eye)
+      camera.lookAt(...v.aim)
+      camera.updateMatrixWorld()
+      for(const side of [-1,1]){
+        const q=new T.Vector3(...gateFrame.p(side*w,y,z)).project(camera)
+        assert.ok(Math.abs(q.x)<.96&&Math.abs(q.y)<.9&&q.z<1,
+          key+' aspect '+ratio+' x='+q.x.toFixed(3)+' y='+q.y.toFixed(3))
+      }
+    }
+  }
+}
 
 export function checkGateStone(){
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
@@ -14,6 +69,7 @@ export function checkGateStone(){
     eastGate(m,near)
     const root=m.build('east')
     root.updateMatrixWorld()
+    if(near)checkPhoto(root)
     const brick=root.getObjectByName('brick') as T.Mesh
     const {position:p,normal:n,uv}=brick.geometry.attributes
     let courses=0,faces=0

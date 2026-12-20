@@ -45,7 +45,7 @@ vec3 portalStone(vec3 rgb,vec3 pos,vec3 pigment,vec2 lining,float darkness,float
   float roof=smoothstep(8.15,8.47,y);
   float base=1.-smoothstep(1.19,1.6,y);
   float trim=max(base,roof);
-  float fall=1.-smoothstep(0.,1.63,max(0.,8.321-y));
+  float fall=(1.-smoothstep(0.,1.63,8.321-y))*(1.-smoothstep(8.29,8.41,y));
   // Water collects under the cap, at the sides of the plaque and where
   // the two rows of smaller tablets meet the end posts.
   float sides=1.-smoothstep(.015,.23,min(abs(a-2.75),abs(a-3.15)));
@@ -53,7 +53,7 @@ vec3 portalStone(vec3 rgb,vec3 pos,vec3 pigment,vec2 lining,float darkness,float
   float drip=1.-smoothstep(.02,.21,abs(a-3.79));
   float seams=max(sides,rim*(1.-smoothstep(2.64,2.93,a)));
   seams=max(seams*(1.-smoothstep(.62,1.11,abs(y-9.6))),drip*fall);
-  float stain=smoothstep(.38,.86,streak)*(.054*trim+.142*fall+.17*seams);
+  float stain=smoothstep(.38,.86,streak)*(.034*trim+.138*fall+.132*seams);
   float textureScale=vault?.56:1.;
   float colour=1.+(.129*(cloud.b-.5)+.19*(speck.g-.5)+.245*(grain.b-.5))*textureScale;
   float age=1.-(.091+.085*trim)*damp-stain-.061*seams;
