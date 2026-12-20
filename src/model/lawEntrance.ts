@@ -48,7 +48,12 @@ export function lawHardware(f:Plane){
     box(l+.052,l+bay-.05,1.548,3.566,-2.553,-2.522,i%3?0x385868:0x416070,'glass')
     box(l+.057,l+bay-.052,3.69,4.061,-2.544,-2.525,0x3c6078,'glass')
     const u=i%2?l+.133:l+bay-.133
-    for(const y of [2.15,2.911])box(u-.035,u+.035,y-.036,y+.037,-2.544,-2.352,steel,'metal')
+    f.post(u,-2.408,2.042,2.982,.021,steel)
+    for(const y of [2.15,2.883]){
+      box(u-.031,u+.031,y-.032,y+.032,-2.544,-2.502,dull,'metal')
+      box(u-.013,u+.013,y-.014,y+.014,-2.507,-2.408,steel,'metal')
+    }
+    for(const y of [2.056,2.957])f.post(u,-2.408,y,y+.011,.0221,dull)
   }
   box(47.07,54.12,1.316,1.354,-2.61,-2.26,0x8a8984,'metal')
   box(47.21,53.99,4.866,4.92,-2.783,-2.544,iron,'metal')

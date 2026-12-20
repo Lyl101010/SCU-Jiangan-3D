@@ -48,9 +48,23 @@ const drive=async(forward,until)=>{
 
 try{
   page.setDefaultTimeout(75000)
-  await page.goto(entry+'?place='+id+'&quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded'})
+  const first=mobile?'shot=lawPhoto':'shot=lawThresh'
+  await page.goto(entry+'?'+first+'&quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
   await page.waitForSelector('#loader',{state:'hidden'})
+  await stop()
+  if(!mobile){
+    await tap('north')
+    await stop()
+    const [x,y,z]=await page.evaluate(()=>window.__metrics().camera)
+    assert.ok(Math.abs(x-247.9482)<.01&&Math.abs(y-14.31)<.01&&z> -195)
+    console.log('Porch north',x,y,z)
+  }
+  await tap('magnify')
+  await page.fill('#query','法学院')
+  await page.waitForFunction(()=>document.querySelector('#match-0')?.textContent.includes('文襄楼·法学院'))
+  if(mobile)await tap('match-0')
+  else await page.keyboard.press('Enter')
   await page.waitForSelector('#info')
   await stop()
   assert.equal(await page.textContent('#placeTitle'),'文襄楼·法学院')

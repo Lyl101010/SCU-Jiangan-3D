@@ -21,7 +21,7 @@ const metalTrim = 0x637379
 const darkSteel = 0x2f373e
 const sillColor = 0x929b9e
 
-function entry(f:Plane,l:number,r:number,y:number,z:number,pairs:number) {
+function entry(f:Plane,l:number,r:number,y:number,z:number,pairs:number,handles=true) {
   const {box,detail} = f
   box(l,r,y,y+2.79,z-.23,z,0x31454f,'darkGlass')
   box(l-.08,r+.08,y+2.73,y+3.06,z-.15,z+.18,iron,'metal')
@@ -30,7 +30,7 @@ function entry(f:Plane,l:number,r:number,y:number,z:number,pairs:number) {
   for (let i=0;i<=2*pairs;i++) {
     const x = l+(r-l)*i/(2*pairs)
     box(x-.042,x+.042,y,y+2.79,z-.013,z+.09,metalTrim,'metal')
-    if (i%2) for (const d of [-.133,.133])
+    if (handles&&i%2) for (const d of [-.133,.133])
       box(x+d-.019,x+d+.019,y+.73,y+1.65,z+.05,z+.205,silver,'metal')
   }
 }
@@ -600,7 +600,7 @@ function lawLobby(f:Plane,h:number) {
     box(x-.266,x+.266,10.94,11.62,-1.08,-.984,0x344754,'darkGlass')
     if(detail)box(x-.28,x+.28,10.87,10.98,-1.08,-.826,sillColor,'metal')
   }
-  entry(f,47.16,54.03,1.327,-2.54,3)
+  entry(f,47.16,54.03,1.327,-2.54,3,false)
   panes(f,47.13,54.05,4.34,8.61,-2.71,6,4,0x354d5b,iron)
   // A suspended glass awning and the separate slats high over the entrance.
   box(46.99,54.2,6.24,6.325,-3.23,1.12,0x739099,'glass')

@@ -10,6 +10,7 @@ import {shoreSlopes} from '../src/model/shore'
 import {southGate} from '../src/model/southGatePlan'
 import {qizhiFront} from '../src/model/qizhiPlan'
 import {qimingFrame} from '../src/model/qimingArcade'
+import {lawFront} from '../src/model/lawPlan'
 import {swimFrame} from '../src/model/swimPlan'
 
 export function checkOrbitWalls(data:Campus){
@@ -74,6 +75,25 @@ export function checkOrbitWalls(data:Campus){
       checkArc(last,next,'tour '+id)
       last=next
     }
+  }
+  const under=new Vector3(...views.lawThresh.eye)
+  assert.equal(orbitMinimum(under,data),1.32+1.44)
+  const before=new Vector3(...lawFront.p(50.6,2.96,-1.63))
+  assert.ok(walls.clear(before.toArray())&&walls.limit(under,before)===1,'recess before glass')
+  assert.ok(walls.limit(before,new Vector3(...lawFront.p(50.6,3,-3.72)))<.2)
+  assert.ok(walls.limit(before,before.clone().setY(7))<.7,'awnings stop upward pan')
+  const out=new Vector3(...walls.north(under,new Vector3(...views.lawThresh.aim)))
+  const lift=walls.arc(under,out),land=walls.arc(out,under)
+  assert.ok(lift?.shelter&&land?.shelter,'glass awning should permit a level exit and return')
+  assert.ok(lift.shelter.start>.14&&lift.shelter.start<.20)
+  assert.equal(1-lift.shelter.start,land.shelter.end)
+  for(let i=0;i<=400;i++){
+    const k=i/400
+    const p=under.clone().lerp(out,k)
+    p.y+=arcHeight(lift,k)
+    if(k<=lift.shelter.start)assert.ok(Math.abs(p.y-under.y)<1e-6)
+    assert.ok(walls.clear(p.toArray()),'blocked law awning exit')
+    assert.ok(Math.abs(arcHeight(lift,k)-arcHeight(land,1-k))<1e-6,'reversible approach')
   }
   const covered=['tennis','tennisInside','swimPorch','qizhiPorch'].map(name=>name+' north')
   assert.deepEqual(cuts.sort(),[...covered,...covered].sort(),'only cut when the canopy blocks an upward flight')

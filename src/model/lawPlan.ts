@@ -56,8 +56,15 @@ export function lawBarriers(b:Building){
 type Add=(p:Polygon,bottom:number,top:number)=>void
 export function lawVolumes(b:Building,add:Add){
   const {q,length}=lawWater(b)
-  for(const p of lawBarriers(b))add(p,0,2)
-  add(b.plan,2,spec.entrance)
+  const [wall,...details]=lawBarriers(b),front=lawFront.q
+  for(const p of details)add(p,0,2)
+  // The facade is recessed all the way to the upper sunshades, but
+  // the two masonry jambs, the glass doors and the lintel come forward.
+  add(wall,0,spec.entrance)
+  for(const x of [46.18,54.03])add(quad(front,x,x+.98,-3.88,-1.03),2,12.59)
+  add(quad(front,47.15,54.04,-3.76,-2.45),2,8.59)
+  add(quad(front,46.11,55.08,-3.89,-.89),8.59,12.78)
+  add(quad(front,42.84,58.41,-3.72,.86),spec.entrance-1.11,spec.entrance)
   add(quad(q,high.left+spec.setback,length,-21.83,.56),low.height,high.height)
   add(quad(q,tower.left,length,-tower.depth,.54),high.height,tower.height)
   add(quad(q,ledge.left,high.right,-.2,ledge.over),ledge.height-.48,ledge.height+.21)

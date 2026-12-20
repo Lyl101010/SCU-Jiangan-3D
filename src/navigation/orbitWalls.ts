@@ -12,7 +12,7 @@ import { qimingBarriers } from '../model/qimingArcade'
 import { hanyaVolumes } from '../model/hanya'
 import { hydraulicsBarriers } from '../model/hydraulics'
 import { recreationBarriers } from '../model/recreation'
-import { lawVolumes } from '../model/lawPlan'
+import { lawHeight,lawVolumes } from '../model/lawPlan'
 import { wenxiangBarriers } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
 import { residenceDoor } from '../model/residencePlan'
@@ -35,7 +35,7 @@ export function orbitMinimum(eye:Vector3,data:Campus){
   // paving. Leave the pedestrian eye height and other roads unchanged.
   if(eye.y<1.45&&canalSite(data).some(c=>touches([eye.x,eye.z],c.plan,.04)))return 1.25
   const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
-  return (bank??southLivingHeight(eye.x,eye.z)??0)+1.44
+  return (bank??southLivingHeight(eye.x,eye.z)??lawHeight(eye.x,eye.z))+1.44
 }
 
 type Wall={shape:Polygon;left:number;right:number;rear:number;front:number;low:number;high:number}
@@ -60,10 +60,23 @@ function normalAt(w:Wall,x:number,y:number,z:number,n:Vector3){
   n.normalize()
 }
 
-export type Arc={rise:number;lift:number}
+type Shelter={start:number;end:number;dy:number}
+export type Arc={rise:number;lift:number;shelter?:Shelter}
+
+/** Keep travelling horizontally below a shallow canopy. Ease the
+ * change of vertical velocity at the eave, including on the way back. */
+function vertical(k:number,s?:Shelter){
+  if(!s)return k
+  const t=Math.max(0,Math.min(1,(k-s.start)/(s.end-s.start)))
+  const ease=(x:number)=>x*x*(10-25*x)
+  if(s.start>0&&t<.2)return ease(t)
+  if(s.end<1&&t>.8)return 1-ease(1-t)
+  return t
+}
 export function arcHeight(path:Arc,k:number){
-  const s=4*k*(1-k)
-  return s*path.rise+Math.sqrt(s)*path.lift
+  const t=vertical(k,path.shelter)
+  const s=4*t*(1-t)
+  return (t-k)*(path.shelter?.dy??0)+s*path.rise+Math.sqrt(s)*path.lift
 }
 
 /** Manual orbit, dolly and pan are allowed off the footpaths, over water
@@ -145,25 +158,37 @@ export class OrbitWalls {
   }
   /** Plan the height once per transition. Retain the original sightline
    * whenever possible. An extra half ellipse rises more steeply near the
-   * two ends than the default parabola. Under a canopy use a direct cut. */
+   * two ends than the default parabola. Allow a level approach to a short
+   * awning. Keep a direct cut for deep roofs or obstructed approaches. */
   arc(from:Vector3,to:Vector3):Arc|null{
     const d=from.distanceTo(to)
     const rise=Math.min(260,d*.29)*Math.max(.1,1-Math.min(from.y,to.y)/490)
-    const path={rise,lift:0}
+    const path:Arc={rise,lift:0}
     if(Math.min(from.y,to.y)>this.highest)return path
     const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
     const steps=Math.max(2,Math.ceil(Math.hypot(dx,dz)/.24))
     const left=Math.min(from.x,to.x),right=Math.max(from.x,to.x)
     const rear=Math.min(from.z,to.z),front=Math.max(from.z,to.z)
     const near=this.walls.filter(w=>w.left<=right&&w.right>=left&&w.front>=rear&&w.rear<=front)
-    for(let i=0;i<=steps;i++){
-      const k=i/steps,s=4*k*(1-k)
-      const base=from.y+k*dy+rise*s
+    const open=(eye:Vector3,dir:number)=>{
+      for(let i=0;i<=Math.min(25,steps*.25);i++){
+        const k=i*dir/steps,x=eye.x+dx*k,z=eye.z+dz*k
+        if(!near.some(w=>w.high>=eye.y&&contains(w,x,w.high,z)))return i/steps
+        if(near.some(w=>contains(w,x,eye.y,z)))break
+      }
+      return -1
+    }
+    const start=open(from,1),finish=open(to,-1)
+    if(start<0||finish<0)return null
+    if(start||finish)path.shelter={start,end:1-finish,dy}
+    for(let i=1;i<steps;i++){
+      const k=i/steps,t=vertical(k,path.shelter),s=4*t*(1-t)
+      if(s<=0)continue
+      const base=from.y+t*dy+rise*s
       if(base>this.highest)continue
       const x=from.x+k*dx,z=from.z+k*dz
       for(const w of near){
         if(w.high<base||!contains(w,x,w.high,z))continue
-        if(s===0)return null
         path.lift=Math.max(path.lift,(w.high+1.5-base)/Math.sqrt(s))
         if(path.lift>Math.max(45,d*.66))return null
       }
