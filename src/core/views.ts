@@ -457,7 +457,7 @@ export const portraits:Record<string,View>={
   shuiming:{eye:[-52.2,4.45,12.78],aim:[-22.45,10.3,-9.54],fov:64},
   // Keep the foot of the portal and a strip of water in a narrow frame.
   shuimingFront:{eye:views.shuimingFront.eye,aim:[-23.972,11.2,-8.45],fov:53.5},
-  cultureWalk:{eye:[397.1088,1.71,-220.4063],aim:[409.6952,-1.325,-235.9493],fov:75},
+  cultureWalk:{eye:views.cultureWalk.eye,aim:[410.4503,-1.325,-235.754],fov:75},
   canalWest:{eye:views.canalWest.eye,aim:[96.121,-1.292,-5.59],fov:74},
   canalHedge:{eye:views.canalHedge.eye,aim:views.canalHedge.aim,fov:69},
   hillWalk:{eye:views.hillWalk.eye,aim:[-615.23,2.61,-100.07],fov:47},
