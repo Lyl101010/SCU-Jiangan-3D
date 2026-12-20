@@ -1,13 +1,13 @@
 import {Triangles} from '../core/geometry'
 import {insideRing} from '../core/polygon'
 import type {Area,Campus,Point,Polygon,Vec} from '../core/types'
-import {poolLevel} from '../core/elevation'
+import {canalWater} from '../core/elevation'
 import {canalAxis,canalSite,seatZ,blocks,run,rise,deckTop} from './canalPlan'
 
 type Pool=ReturnType<typeof canalSite>[number]
 const height=([x,z]:Point,y:number):Vec=>[x,y,z]
 const pavement=0xd9c6ac
-const channelFloor=poolLevel-.08
+const channelFloor=canalWater-.08
 
 // Use one draw for horizontal faces, risers and wet stone. Metric UVs are
 // separated into 128 m bands for the different stone finishes.
@@ -53,7 +53,7 @@ function stair(g:Triangles,pool:Pool){
     // The narrow transverse strips are visible in the aerial, but we
     // have no level survey or evidence for a path. Keep them impassable.
     const [a,b]=pool.sides.map(s=>s.shore(u,2*run))
-    const h=poolLevel+.074
+    const h=canalWater+.052
     const plan:Polygon=[[a,b,pool.sides[1].shore(u+.222,2*run),pool.sides[0].shore(u+.222,2*run)]]
     tile(g,plan,h,0x8c8070,2,canalAxis.local)
     wall(g,a,b,h,channelFloor,0x645647)

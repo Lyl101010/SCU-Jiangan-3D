@@ -3,12 +3,25 @@ import type { Area, Point } from './types'
 
 /** Relative to nominal paving grade, not bathymetry. See docs/SHORE.md.
  * The long northern channel touches Mingyuan Lake and the western river.
- * Separate ornamental pools have no evidence for this change. */
+ * The axial canal is shallower. Its water almost reaches the second
+ * tread in the ground panoramas. The fountain pools keep their own datum. */
 export const lakeLevel = -2.1
 export const poolLevel = -.6
+export const canalWater = -.318
+export const poolIds=['w953475819','w604526845']
 export function waterHeight(a:Area){
+  if(poolIds.includes(a.id))return canalWater
   return a.id==='r9454822'||a.id==='w291753949'||
     (a.id==='streams'&&a.plan[0].some(([x])=>x< -200))?lakeLevel:poolLevel
+}
+
+// Distances are squared. Use a single mirror near each basin, with a
+// smooth blend only far enough away to see several at comparable scale.
+function blend(a:number,b:number,h:number,k:number){
+  if(b>=4*a)return h
+  if(a>=4*b)return k
+  const t=(Math.sqrt(a/b)-.5)/1.5
+  return h+(k-h)*t*t*(3-2*t)
 }
 
 /** Choose one reflection camera for the closer water system. Interpolate
@@ -25,10 +38,10 @@ export class WaterPlanes {
   }
   nearest(x:number,z:number){
     const pt:Point=[x,z]
-    let deep=Infinity,shallow=Infinity
+    let deep=Infinity,shallow=Infinity,axial=Infinity
     for(const {shape,level,loX,loZ,hiX,hiZ} of this.areas){
       const dx=Math.max(loX-x,x-hiX,0),dz=Math.max(loZ-z,z-hiZ,0)
-      let best=level===lakeLevel?deep:shallow
+      let best=level===lakeLevel?deep:level===canalWater?axial:shallow
       if(dx*dx+dz*dz>=best)continue
       if(!dx&&!dz&&inside(pt,shape))return level
       for(const ring of shape)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
@@ -39,11 +52,10 @@ export class WaterPlanes {
         best=Math.min(best,px*px+pz*pz)
       }
       if(level===lakeLevel)deep=best
+      else if(level===canalWater)axial=best
       else shallow=best
     }
-    if(shallow>=4*deep)return lakeLevel
-    if(deep>=4*shallow)return poolLevel
-    const f=(Math.sqrt(deep/shallow)-.5)/1.5
-    return lakeLevel+(poolLevel-lakeLevel)*f*f*(3-2*f)
+    const high=blend(shallow,axial,poolLevel,canalWater)
+    return blend(deep,Math.min(shallow,axial),lakeLevel,high)
   }
 }

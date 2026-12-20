@@ -1,13 +1,13 @@
 import * as T from 'three'
 import type { Materials } from './materials'
 import type { Area, Quality } from '../core/types'
-import { WaterPlanes,waterHeight,lakeLevel } from '../core/elevation'
+import { WaterPlanes,waterHeight,lakeLevel,canalWater } from '../core/elevation'
 import { mirrorCamera,clipBelow } from './reflections'
 import {selectSpray} from './waterside'
 import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
-varying float silt;
+varying float silt,canal;
 uniform mat4 mirror;
 #ifdef MOVING_LAKE
 uniform vec4 reuseWater;
@@ -20,12 +20,13 @@ varying vec3 world;
 void main(){
   world=position;
   silt=1.-color.r;
+  canal=1.-color.g;
   // A different-height distant pool shares the same sky direction.
-  // This is exact on the primary plane and at infinity on both planes.
+  // This is exact on the primary plane and at infinity on all planes.
   vec2 sampleXZ=position.xz;
   #ifdef MOVING_LAKE
     // Each water polygon has a fixed height. At altitude the mirror
-    // plane can lie between the two. Correct their parallax separately.
+    // plane can lie between levels. Correct their parallax separately.
     float height=max(.01,cameraPosition.y-position.y);
     float gap=position.y-mirrorY;
     sampleXZ+=(reuseWater.w+gap)*(reuseWater.xy+reuseWater.z*(position.xz-cameraPosition.xz)/height);
@@ -39,7 +40,7 @@ void main(){
 // The red channel stores bank shelter inside water polygons and ground
 // occlusion elsewhere. Shallow pool edges have a weaker colour change.
 const waterColour=/* glsl */`
-varying float silt;
+varying float silt,canal;
 uniform float autumn;
 float stillDay(){
   return autumn*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
@@ -57,11 +58,14 @@ vec3 lakeBase(float openWater,float wave,float gloss,float shade){
   vec3 earth=mix(vec3(.163,.139,.047),vec3(.554,.419,.189),.32*wave+.68*openWater);
   earth*=mix(vec3(1.),vec3(.79,.82,1.05),clouds);
   water=mix(water,earth,silt);
+  // Tree-lined waterway with short fetch and an olive cast.
+  vec3 basin=mix(vec3(.021,.035,.012),vec3(.053,.089,.046),.61*openWater+.39*wave);
+  water=mix(water,basin,canal*.86);
   vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
   float clearFall=stillDay();
   water*=mix(vec3(1.),vec3(.79,.72,.57),clearFall);
   sky=mix(sky,vec3(.48,.423,.36),clearFall);
-  return mix(water,sky,gloss*(.43+.57*openWater)*(1.-silt*.62))*(1.-night*.93)*(.32+.68*shade);
+  return mix(water,sky,gloss*(.43+.57*openWater)*(1.-silt*.62-canal*.45))*(1.-night*.93)*(.32+.68*shade);
 }`
 const simpleWater=`
 uniform sampler2D noiseMap,shadowMap2D;
@@ -125,7 +129,7 @@ void main(){
   float openWater=openness(basin.r),shade=basin.g;
   float lowView=1.-smoothstep(.022,.197,v.y);
   float calm=stillDay()*lowView;
-  float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm);
+  float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
   #ifndef MOVING_LAKE
@@ -186,6 +190,7 @@ void main(){
     float fill=mix(.32,.115,openWater*(1.-night));
     float reflectionAmt=mix(min(.935,fresnel+fill),fresnel*.43,skyBias);
     float power=reflectionAmt*(.41+.59*shade);
+    power=mix(power,min(.87,power+.23*(1.-skyBias)),canal*(1.-night));
     float horizon=mix(.977,.78,skyBias*smoothstep(-.09,.15,reflected.b-reflected.r*.53));
     power=mix(power,mix(horizon,.987,calm),low*(1.-night*.77));
     base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.34+.29*skyBias)*(1.-.69*night)));
@@ -237,7 +242,7 @@ export class Lake {
       if(a.channel){
         const outline=a.plan[0]
         g.face([a.channel.map(([x,z],j)=>[x+.01*(outline[j][0]-x),z+.01*(outline[j][1]-z)])],wl,0x00ffff)
-      }else g.face(a.plan,wl,0xffffff)
+      }else g.face(a.plan,wl,wl===canalWater?0xff00ff:0xffffff)
       // Bounds of small pools are kept separate. A road without a body
       // of water in its view does not need to draw another campus.
       this.boundaries.push(new T.Box3().setFromPoints(a.plan[0].map(([x,z])=>new T.Vector3(x,wl,z))))

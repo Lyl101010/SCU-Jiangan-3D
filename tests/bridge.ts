@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { lakeLevel,poolLevel,waterHeight,WaterPlanes } from '../src/core/elevation'
+import { lakeLevel,poolLevel,canalWater,waterHeight,WaterPlanes } from '../src/core/elevation'
 import type { Campus } from '../src/core/types'
 import {medians,medianShoots} from '../src/model/median'
 import {inside} from '../src/core/geometry'
@@ -14,11 +14,13 @@ export function checkBridge(data:Campus){
   const planes=new WaterPlanes(data.areas)
   const levels=data.areas.filter(a=>a.layer==='water').map(waterHeight)
   assert.equal(levels.filter(h=>h===lakeLevel).length,3)
-  assert.equal(levels.filter(h=>h===poolLevel).length,12)
+  assert.equal(levels.filter(h=>h===poolLevel).length,10)
+  assert.equal(levels.filter(h=>h===canalWater).length,2)
   for(const [x,z] of [[-217,131],[-480,-130],[-334,279],[-165,208],[-187,273],[-122,185]]){
     assert.equal(planes.nearest(x,z),lakeLevel)
   }
-  for(const [x,z] of [[34,433],[23,397],[157,-71]])assert.equal(planes.nearest(x,z),poolLevel)
+  for(const [x,z] of [[34,433],[23,397]])assert.equal(planes.nearest(x,z),poolLevel)
+  for(const [x,z] of [[157,-71],[116,-4],[398,-220],[257,-114]])assert.equal(planes.nearest(x,z),canalWater)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   const lake=data.areas.find(a=>a.id==='r9454822')!.plan
   let sprouts=0,edge=0,reach=0

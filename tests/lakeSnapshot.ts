@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import {LakeSnapshot} from '../src/world/lakeSnapshot'
-import {lakeLevel,poolLevel,WaterPlanes} from '../src/core/elevation'
+import {lakeLevel,poolLevel,canalWater,WaterPlanes} from '../src/core/elevation'
 import {Lake} from '../src/world/water'
 import type {Campus} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
@@ -24,7 +24,7 @@ export function checkLakeSnapshot(data:Campus){
   assert.equal(planes.nearest(-18,271),poolLevel)
   const between=planes.nearest(-75,271)
   assert.ok(between>lakeLevel+.01&&between<poolLevel-.01)
-  for(const plane of [lakeLevel,poolLevel,between])for(const h of [1.79,12.45,24.17,132]){
+  for(const plane of [lakeLevel,poolLevel,canalWater,between])for(const h of [1.79,12.45,24.17,132]){
     const original=m.clone().setY(h)
     cache.capture(original,plane,1,.92)
     assert.equal(cache.reuse(original,2),.92)
@@ -34,7 +34,7 @@ export function checkLakeSnapshot(data:Campus){
       assert.ok(cache.reuse(shifted,3)>.65)
       for(const [x,z] of [[-138,86],[-197,47],[-78,-411],[315,640]]){
         const point=new T.Vector3(x,plane+11,z)
-        for(const surface of [lakeLevel,poolLevel]){
+        for(const surface of [lakeLevel,poolLevel,canalWater]){
           const a=intersection(original,plane,point,surface)
           const b=intersection(shifted,plane,point,surface)
           const {x:s,y:t,z:f,w:reference}=cache.sample

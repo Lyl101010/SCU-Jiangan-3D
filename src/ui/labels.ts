@@ -2,7 +2,7 @@ import * as T from 'three'
 import {aerialAnchors} from './anchors'
 import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
-import { lakeLevel,poolLevel } from '../core/elevation'
+import { lakeLevel,poolLevel,canalWater,poolIds } from '../core/elevation'
 import { inside, Triangles } from '../core/geometry'
 import { bridgeHeight, gateFrame } from '../model/axial'
 import { southLivingHeight } from '../model/southLiving'
@@ -61,7 +61,7 @@ export class Labels {
       pin.addEventListener('click',()=>inspect(p))
       host.appendChild(pin)
       const water=lakeIds.includes(p.id)
-      const level=p.id==='r9454822'||p.id==='w291753949'?lakeLevel:poolLevel
+      const level=p.id==='r9454822'||p.id==='w291753949'?lakeLevel:poolIds.includes(p.id)?canalWater:poolLevel
       const pos=new T.Vector3(p.point[0],water?level+.07:p.y+3.2,p.point[1])
       this.objects.push({place:p,pin,pos,last:false})
     }

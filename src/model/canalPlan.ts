@@ -1,11 +1,11 @@
 import type { Campus,Point,Polygon } from '../core/types'
+import {poolIds} from '../core/elevation'
 import { frame } from './api'
 
 // Measurements and uncertainties in docs/CANAL.md. This module is also
 // used by the standalone 2D map. No scene or mesh dependencies here.
 export const canalYaw=Math.atan(.7675)
 export const canalAxis=frame([54.72,41.74],canalYaw)
-export const poolIds=['w953475819','w604526845']
 export const deckTop=.07,seatPitch=1.42,seatZ=-1.531
 export const edge=-1.783,opposite=2.997,run=.38,rise=.16
 export const blocks=Array.from({length:13},(_,i)=>-.134+(i-6)*seatPitch)
