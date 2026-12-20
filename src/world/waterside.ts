@@ -43,27 +43,46 @@ attribute vec4 jet;
 attribute vec4 jitter;
 uniform float clock, heightPx, jetScale, mirrorPx;
 varying float opacity, light;
+varying vec3 streak;
 void main(){
   float h=jet.z;
   // The mirror is a cached exposure. Keep an even phase distribution
   // instead of freezing a particular time whenever the user stops moving.
   float t=mirrorPx>0.?0.:clock;
-  float phase=fract(jitter.w+t/sqrt(8.*h/9.81));
+  float timeOfFlight=sqrt(8.*h/9.81);
+  float phase=fract(jitter.w+t/timeOfFlight);
   vec3 world=position;
   // Ballistic path. Separate the droplets as they break up on descent.
-  world.xz+=jet.xy*phase+jitter.xy*(.16+phase*phase*2.8);
+  world.xz+=jet.xy*phase+jitter.xy*(.062+phase*phase*2.53);
   world.y+=4.*h*phase*(1.-phase);
-  world.x+=.058*sin(1.7*t+world.z)*phase*phase;
+  float wind=1.7*t+world.z;
+  world.x+=.058*sin(wind)*phase*phase;
   vec4 mv=viewMatrix*vec4(world,1.);
   gl_Position=projectionMatrix*mv;
-  float px=(mirrorPx>0.?mirrorPx:heightPx)*projectionMatrix[1][1]*jet.w/max(1.,-mv.z);
-  gl_PointSize=clamp(px*jetScale*(.49+.6*jitter.z),1.15,jetScale>1.?7.2:16.);
-  opacity=min(1.,px*.79)*mix(.76,.4,phase);
+  // Differentiate the trajectory in seconds, then project its tangent
+  // through the camera. Across the screen a drop traces a longer streak
+  // than a drop flying straight at the lens, or one at its apex.
+  vec2 drift=jet.xy+5.06*phase*jitter.xy;
+  vec3 rate=vec3(drift.x,4.*h*(1.-2.*phase),drift.y)/timeOfFlight;
+  rate.x+=.058*phase*(cos(wind)*(1.7+rate.z)*phase+2.*sin(wind)/timeOfFlight);
+  vec3 velocity=mat3(viewMatrix)*rate;
+  float z=max(1.,-mv.z);
+  vec2 tangent=velocity.xy+velocity.z*mv.xy/z;
+  float speed=length(tangent);
+  float scale=(mirrorPx>0.?mirrorPx:heightPx)*projectionMatrix[1][1]/z;
+  float px=scale*jet.w;
+  float width=max(1.08,px*jetScale*(.222+.297*jitter.z));
+  float travel=scale*speed*.0107;
+  float lengthPx=min(width*4.2,width+travel);
+  float limit=jetScale>1.?7.2:mirrorPx>0.?11.:19.;
+  gl_PointSize=min(limit,lengthPx);
+  vec2 along=speed<.001?vec2(0.,1.):tangent/speed;
+  // Point coordinates are top-down, camera space is bottom-up.
+  streak=vec3(along.x,-along.y,min(limit,lengthPx)/min(width,limit));
+  opacity=min(1.,px*.94)*mix(.89,.53,phase);
   if(jetScale>1.)opacity=min(1.,1.37*opacity);
   if(mirrorPx>0.){
-    // Broaden each glint a little for the smaller target. Compensate
-    // for point area below one pixel so distant spray does not bloom.
-    gl_PointSize=clamp(gl_PointSize*1.17,1.,11.);
+    // Lower coverage where a droplet occupies less than a pixel.
     opacity*=.69*smoothstep(.08,.83,px);
   }
   light=.7+jitter.z*.48;
@@ -74,9 +93,11 @@ uniform float night,clouds;
   #include <tonemapping_pars_fragment>
 #endif
 varying float opacity,light;
+varying vec3 streak;
 void main(){
   vec2 xy=2.*gl_PointCoord-1.;
-  float alpha=1.-smoothstep(.06,1.,dot(xy,xy));
+  vec2 q=vec2(dot(xy,streak.xy),dot(xy,vec2(-streak.y,streak.x))*streak.z);
+  float alpha=1.-smoothstep(.025,1.,dot(q,q));
   vec3 tint=mix(vec3(.76,1.12,1.41)*(1.-clouds*.33),vec3(.22,.66,.92),night);
   gl_FragColor=vec4(light*tint,alpha*opacity);
   #ifdef TONE_MAPPING
