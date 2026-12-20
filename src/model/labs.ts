@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { shuimingGarden } from './shuimingGarden'
 import type { Model, Surface } from './api'
 import type { Building, Point, Ring, Vec } from '../core/types'
 
@@ -620,6 +621,7 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
   m.prism(upperPlan,18.64,h-18.94,stone)
   m.prism(upperPlan,h-.3,.3,roof,'roof')
   orangePorch(f,f.w,h)
+  shuimingGarden(m,detail)
 
   const wall = (i:number) => edge(m,detail,r[i],r[i+1])
   const left = wall(19), right = wall(1)

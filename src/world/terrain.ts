@@ -89,6 +89,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       addMesh(group,paving,m.floor('residencePaving',-5),a.id,true)
       continue
     }
+    if(a.id==='shuiming-apron'){
+      const apron=new Triangles()
+      apron.face(a.plan,y,0xe6e1df)
+      addMesh(group,apron,m.floor('officePaving',-2),'水明楼 · 正门广场',true)
+      continue
+    }
     if(a.id==='east-lab-court'){
       const court=new Triangles()
       court.face(a.plan,y,0xffffff)

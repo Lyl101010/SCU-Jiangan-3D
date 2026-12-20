@@ -508,6 +508,8 @@ for a in original_areas:
 # Local material partitions only. Keep the original path/road masks for
 # the seeded planting generator and preserve the archived centre lines.
 resurface(areas,emit,clear,campus)
+from geo.lab_courts import resurface as labs_resurface
+labs_resurface(areas,emit,clear,campus)
 export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint,banks=profiles)
 print(len(paint),'clipped road markings,',sum(1 for a in paint if a[4]==2),'crossing stripes')
 (OUT/'layout.json').write_text(encode(export))

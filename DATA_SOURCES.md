@@ -329,3 +329,7 @@
 ## 2026-12-20 水明楼入口复核
 
 [四川大学可视化位置服务平台](https://gis.scu.edu.cn/)的江安校区教学之旅，第二基础实验楼。复用前期已取得的 970 × 508 入口朝向。照片能确认橘色箱体开六对窗、下方白柱、浅色台阶、右侧树池列和左侧自行车。位置参照 OSM [r9454823](https://www.openstreetmap.org/relation/9454823)、步道 [604442359](https://www.openstreetmap.org/way/604442359)、[604442360](https://www.openstreetmap.org/way/604442360) 和校方命名图。只保留[参照数字](data/shuiming-front.json)及[计算方法](scripts/geo/fit_shuiming.py)。照片不随工程发布。相机、体量、地面占地和颜色为估计。停放数量、方向和树高可能改变。
+
+### 楼前铺地与设施
+
+沿用上节的水明楼入口图。将图中右侧三个树根、左侧单车行的两端投到估计地面，约束外侧灯、树池、停放单车和矮栏的位置。可见物体的时点、数目可能随拍摄变化，栏杆仅在右侧保留一段，保证 [OSM 359](https://www.openstreetmap.org/way/604442359) 和 [360](https://www.openstreetmap.org/way/604442360) 两条步行线畅通。[布置表](data/shuiming-garden.json)和[局部地表](scripts/geo/lab_courts.py)为本项目推测。没有增加通行权或路名的判断。

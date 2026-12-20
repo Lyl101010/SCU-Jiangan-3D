@@ -16,7 +16,7 @@ import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
-import {checkShuiming} from './shuiming'
+import {checkShuiming,checkShuimingGarden} from './shuiming'
 import {checkMingyuan,checkYiming} from './mingyuan'
 import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
@@ -93,6 +93,7 @@ checkBanks(data,ground,trees)
 checkMingyuan(data,ground)
 checkQiming(data,ground)
 checkShuiming(data)
+checkShuimingGarden(data,ground,trees)
 checkQuay(data,ground)
 checkYiming(data,ground)
 checkLibrary(data.buildings.find(b=>b.id==='w599647565')!)

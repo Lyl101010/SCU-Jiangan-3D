@@ -3,6 +3,7 @@ import { inside,touches } from '../core/geometry'
 import { gardenLevel } from '../model/bridgeBeds'
 import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
+import { shuimingBarriers,shuimingFront } from '../model/shuimingPlan'
 import { arenaApron,arenaBarriers } from '../model/arenaPlan'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
@@ -48,7 +49,6 @@ const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
 const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
 const labs=frame([193.89,222.36],Math.atan2(.611321,.791383))
-const labs2=frame([-37.06,-29.38],Math.atan2(-.800914,.598779))
 const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
 type Kind=keyof typeof surfaceHeight
 type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
@@ -62,7 +62,7 @@ function level(x:number,z:number,bank:number) {
   }
   y=Math.max(y,marketHeight(x,z),youthHeight(x,z),mingyuanHeight(x,z),qimingHeight(x,z),swimHeight(x,z))
   onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
-  onStairs(labs2,15.7,33.5,0,3.8,1.9,.8)
+  onStairs(shuimingFront,15.7,33.5,0,3.8,1.9,.8)
   onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)
   onStairs(law,43,58.2,0,4.19,3.04,1.32)
   const [lu,lv]=law.local([x,z])
@@ -127,6 +127,7 @@ export class Ground {
     for(const shape of librarySide())insert(shape,'building')
     insert(libraryBed(),'building')
     insert(libraryDesk(),'building')
+    for(const shape of shuimingBarriers())insert(shape,'building')
     for(const shape of mingyuanBarriers())insert(shape,'building')
     for(const shape of serviceBarriers(data.buildings))insert(shape,'building')
     for(const shape of wayfindingBarriers(data))insert(shape,'building')

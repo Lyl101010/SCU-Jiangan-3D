@@ -462,6 +462,8 @@ for u,v,h,k in dining['trees']:
 
 from geo.east_court import planting as east_planting
 east_planting(canopy,hedges,benches,lights,campus,paths,shells)
+from geo.lab_courts import planting as labs_planting
+labs_planting(canopy,benches,lights,campus,paths,shells)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
