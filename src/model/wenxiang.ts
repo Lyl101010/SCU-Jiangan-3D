@@ -111,6 +111,8 @@ export function wenxiangBarriers(blocks:Building[]):Polygon[] {
     if(b.id===short.id){
       const r=ordered(b),f=axis(r[1],r[2])
       out.push(rect(f,0,f.w+.27,-.06,short.base+.41))
+      const end=axis(r[2],r[3])
+      out.push(rect(end,.035,end.w,-.08,.376))
     }
     if(b.id==='w604433540')for(const x of eastPiers)for(const z of [-.54,-7.36])
       out.push(rect(eastSpan,x-.215,x+.215,z-.215,z+.215))
@@ -141,7 +143,9 @@ export function wenVolumes(b:Building,add:Add){
     add(shortDeck(r),g.height,p.height)
     add(rect(front,0,front.w+.32,-.16,short.base+.6),0,5.151)
     add(rect(front,0,g.left,-.24,short.front+.83),4.85,p.height)
-    add(rect(front,g.left,g.right,-5.34,g.lip),4.72,g.height+.04)
+    add(rect(front,g.left,g.right+.06,g.lip-g.depth-.1,g.lip+.07),4.72,g.height+.04)
+    const east=axis(r[2],r[3])
+    add(rect(east,0,east.w,-.13,.43),0,g.height+.04)
     add(rect(axis(r[3],r[0]),21,27.82,-.16,2.19),3.59,3.96)
   }else{
     const upper=b.height-4

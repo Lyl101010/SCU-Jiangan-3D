@@ -177,6 +177,22 @@ for(const [id,names] of [
 }
 assert.equal(search(places,'景观水道')[0].id,'w604526845')
 assert.equal(search(places,'长桥')[0].id,'long')
+for(const [id,title,view] of [
+  ['w604433542','文襄楼','wenGlass'],['w604433538','文科楼一区','wenName']
+]){
+  const place=search(places,title,'教学科研')[0]
+  assert.equal(place.id,id)
+  for(const ratio of [.46,1,1.49]){
+    const target=visit(place,ratio)
+    assert.deepEqual(target,frameView(view,ratio))
+    assert.notEqual(ground.at(target.eye[0],target.eye[2]),null)
+  }
+  if(id==='w604433542'){
+    const {eye,aim}=views.wenDoor
+    assert.deepEqual(walkPoint(place),[eye[0],eye[2]])
+    assert.deepEqual(place.look,[aim[0],aim[2]])
+  }
+}
 const portals=places.filter(p=>hasCourtGate(p.id))
 assert.equal(portals.length,19)
 assert.equal(new Set(portals.map(p=>batchId(p.block!))).size,19)

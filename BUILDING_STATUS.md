@@ -354,7 +354,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w604433539](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433539) | 文襄楼 | 仅楼群 M·N·EN·O·G | 397, -378 | OSM | 5 / 22.5 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
 | [w604433540](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433540) | 文襄楼·外国语学院 | 仅楼群 M·N·EN·O·G | 438, -409 | OSM | 5 / 22.5 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
 | [w604433541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433541) | 文襄楼·三区 | 仅楼群 M·N·EN·O·G | 477, -420 | OSM | 5 / 22.5 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
-| [w604433542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433542) | 文襄楼 | 仅楼群 M·N·EN·O·G | 478, -369 | OSM | 6 / 25.68 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | [单檐翼](docs/WENXIANG.md)照片推断六层。挑檐及转角高度、玻璃进深、门前接路和后立面待核 |
+| [w604433542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433542) | 文襄楼 | 仅楼群 M·N·EN·O·G | 478, -369 | OSM | 6 / 25.68 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | [单檐翼](docs/WENXIANG.md)照片推断六层。转角横窗和侧墙据全景估算，门位、挑檐高度、下层分格及背面待核 |
 
 ### [江安校医院](docs/SERVICES.md) · 1 个面
 

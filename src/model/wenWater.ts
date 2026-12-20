@@ -100,14 +100,14 @@ function outerDoor(f:Plane){
 // window lights and the central mullion cast their own shadows.
 function ribbon(f:Plane,a:number,b:number,v:number,lights:boolean){
   const {box,detail}=f
-  const levels=[5.013,9.07,13.07,17.09,20.54]
-  const n=lights?7:6,w=(b-a)/n
-  for(let j=0;j<4;j++){
+  const levels=[5.013,9.07,13.07,short.glass.sill]
+  const n=lights?7:8,w=(b-a)/n
+  for(let j=0;j<levels.length-1;j++){
     const y=levels[j],hi=levels[j+1]
     const lit=lights?j===2:j===0
-    box(a,b,y-.038,hi+.017,v-.239,v,lit?0x5a6d79:j===3?0x374c59:0x415867,lit?'lit':'glass')
+    box(a,b,y-.038,hi+.017,v-.239,v,lit?0x5a6d79:0x415867,lit?'lit':'glass')
     box(a,b,y-.066,y+.124,v-.072,v+.143,rail,'metal')
-    box(a,b,hi-.86,hi-.015,v-.062,v+.021,j===3?glass:0x303e47,'darkGlass')
+    box(a,b,hi-.86,hi-.015,v-.062,v+.021,0x303e47,'darkGlass')
     if(!detail)continue
     box(a,b,hi-.913,hi-.844,v-.04,v+.08,dark,'metal')
     box(a,b,y+.09,y+.16,v+.112,v+.17,zinc,'metal')
@@ -128,11 +128,41 @@ function ribbon(f:Plane,a:number,b:number,v:number,lights:boolean){
   }
 }
 
+/** The top light wraps the stone pier. Two separate horizontal sections
+ * are visible on the return, with the darkest band just below the slab. */
+function topLight(f:Plane,a:number,b:number,n:number,side:boolean){
+  const {box,detail}=f
+  const {sill:y,rail:bar,beam:top}=short.glass
+  const w=(b-a)/n
+  box(a,b,y-.08,top+.035,-.244,0,0x3e5465,'glass')
+  box(a,b,top-.552,top+.024,-.06,.016,0x283743,'darkGlass')
+  if(side){
+    box(a,b,bar+.04,top-.548,-.057,.021,0x394e66,'glass')
+    box(a,b,y-.045,bar+.058,-.137,.286,0x445f76,'glass')
+  }
+  const lip=side?.381:.152
+  box(a,b,y-.104,y+.071,-.05,lip,0x898980,'metal')
+  box(a,b,bar-.075,bar+.049,-.03,lip,zinc,'metal')
+  if(!detail)return
+  for(let i=0;i<=n;i++){
+    const x=a+w*i
+    box(x-.025,x+.025,y+.061,bar-.069,.002,lip-.024,zinc,'metal')
+    box(x-.033,x+.033,bar-.054,top+.014,-.05,.089,rail,'metal')
+    if(i===n)continue
+    if(!side){
+      box(x+.023,x+w-.023,bar+.702,bar+.746,-.038,.048,rail,'metal')
+    }else{
+      box(x+w*.47,x+w*.53,top-.634,top+.046,.012,.135,0x353835,'metal')
+    }
+  }
+  box(a,b,top-.615,top-.542,-.02,.134,0x3a3d44,'metal')
+}
+
 function glazedReturn(f:ReturnType<typeof span>){
   const {box,detail,w}=f
-  const {left:a,right:b,height:cap,lip}=short.glass
+  const {left:a,right:b,height:cap,lip,depth,sill,rail:bar,beam,clad}=short.glass
   const trim=0x938d84,edge=0x78726b
-  const back=-5.14,skin=lip-.757
+  const back=lip-depth,skin=lip-.757
   // Warm-coloured facing at the foot, visible between the door and the trees.
   box(a-.18,w+.258,0,5.073,-.036,short.base+.176,glass,'darkGlass')
   box(a-.16,a+1.24,0,5.03,.01,short.base+.584,mortar,'brick')
@@ -145,25 +175,37 @@ function glazedReturn(f:ReturnType<typeof span>){
   }
   // The outer stone pier narrows towards the base. Leave the top glass
   // band exposed on the right underneath the overhanging flat coping.
-  box(w-.524,w+.331,0,5.03,back,1.19,edge,'brick')
+  box(w-.524,w+.331,0,5.03,-5.04,1.19,edge,'brick')
   box(a-.183,b,4.728,5.148,back,lip-.072,trim,'brick')
-  box(a,b,17.01,17.222,back,lip-.263,rail,'metal')
-  box(a,b,cap-1.131,cap,back,lip,trim,'brick')
+  box(a,b-.73,sill-.18,sill-.058,back,skin-.13,rail,'metal')
+  box(a,b,beam,cap,back,lip,trim,'brick')
   box(a-.025,b+.051,cap-.109,cap+.036,back-.083,lip+.039,coping,'metal')
   box(a,a+1.36,5.02,cap-.72,1.,lip,trim,'brick')
-  box(b-1.18,b,5.02,17.097,1.,lip,trim,'brick')
+  const end=b-.691
+  const panelBack=back+1.06
+  box(b-1.18,b,5.02,sill-.053,-clad,lip,trim,'brick')
   box(a,b-1.16,5.085,cap-.81,-.07,skin-.16,graphite,'brick')
   box(w-.26,b-1.163,5.03,cap-.82,back,1.24,graphite,'brick')
   ribbon(f,a+1.35,b-1.157,skin,true)
-  box(a+3.165,a+3.32,5.059,17.02,skin-.094,lip-.075,zinc,'metal')
-  const side=move(f,b-1.08,skin,Math.PI/2)
-  ribbon(side,.014,skin-back,.004,false)
-  side.box(skin-back-.21,skin-back+.071,5.033,cap-.711,-.514,.42,trim,'brick')
-  side.box(-.16,1.58,5.089,17.04,-.32,1.081,trim,'brick')
+  box(a+3.165,a+3.32,5.059,sill-.112,skin-.094,lip-.075,zinc,'metal')
+  // Continue the lower curtain wall behind a wide area of blank masonry.
+  // The lintel remains continuous, the pillar stops at the window sill.
+  const below=move(f,b-1.08,-clad,Math.PI/2)
+  ribbon(below,0,-clad-panelBack,.004,false)
+  box(b-1.26,b,5.03,sill-.047,back,panelBack+.023,trim,'brick')
+  box(end-.47,b,sill-.098,beam+.067,back,panelBack+.12,trim,'brick')
+  box(b-1.24,b-.131,sill-.096,sill+.042,panelBack,-clad,edge,'metal')
+  topLight(move(f,0,skin),a+1.35,end,7,false)
+  const side=move(f,end,skin,Math.PI/2)
+  topLight(side,.012,skin-panelBack,17,true)
+  // A slim strip of metal covers the actual corner of the two panes.
+  box(end-.047,end+.405,sill-.028,bar+.067,skin-.018,skin+.095,rail,'metal')
+  box(end-.053,end+.091,bar,beam+.067,skin-.143,skin+.105,rail,'metal')
   if(detail){
-    box(a+.09,b-.051,cap-1.289,cap-1.121,skin+.047,lip-.06,rail,'metal')
+    box(a+.09,b-.051,beam-.095,beam+.022,skin+.047,lip-.06,rail,'metal')
     box(a+.08,b+.023,cap-.132,cap-.065,lip-.089,lip+.069,zinc,'metal')
-    for(const y of [5.08,17.14])box(a+.045,b-.03,y-.073,y+.061,skin,lip+.019,zinc,'metal')
+    side.box(-.691,skin-back+.062,cap-.132,cap-.065,.63,.758,zinc,'metal')
+    for(const y of [5.08,sill-.042])box(a+.045,b-.03,y-.073,y+.061,skin,lip+.019,zinc,'metal')
   }
 }
 
@@ -178,6 +220,7 @@ function shortEnd(m:Model,detail:boolean,r:Point[]){
   panes(f,.07,lip,.595,4.769,.374,4,1,glass,dark)
   box(lip,w,.623,cap-.11,-.073,.198,0x776f69,'brick')
   for(const x of [lip+2.57,lip+3.65,lip+4.73,w-1.44])for(let j=0;j<5;j++){
+    if(j&&x<short.glass.depth-short.glass.lip)continue
     const y=.984+j*4.03
     box(x-.284,x+.284,y,y+2.45,.153,.253,glass,'darkGlass')
     if(detail){
@@ -185,7 +228,7 @@ function shortEnd(m:Model,detail:boolean,r:Point[]){
       box(x-.279,x+.279,y+1.77,y+1.851,.218,.342,dark,'metal')
     }
   }
-  box(lip,w,cap-.52,cap+.032,-.022,.295,coping,'metal')
+  box(short.glass.depth-short.glass.lip,w,cap-.52,cap+.032,-.022,.295,coping,'metal')
   if(detail){
     for(const x of [lip+.664,w-3.216])f.post(x,.283,.082,cap-.143,.067,zinc)
     box(lip+1.13,w-4.39,cap-1.02,cap-.87,.117,.239,stone,'plaster')

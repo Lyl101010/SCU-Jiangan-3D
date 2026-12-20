@@ -8,6 +8,7 @@ import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
 import type {Campus,Vec} from '../src/core/types'
 import {views} from '../src/core/views'
+import outer from '../data/wenxiang-return.json'
 import obs from '../data/wenxiang-study.json'
 import {wenDoor} from '../src/model/wenWater'
 import {tall,short} from '../data/wenxiang.json'
@@ -51,6 +52,17 @@ function checkWing(data:Campus,ground:Ground,part:typeof tall|typeof short){
     const eaves=[left,right].map(u=>p(u,h+.26,over))
     const corners=[g.right,g.left].map(x=>p(x,g.height,g.lip))
     const marks=[eaves[1],...corners,p(wenDoor(),.099,base+.71)]
+    const end=g.right-.691,skin=g.lip-.757,back=g.lip-g.depth
+    // The top corner fixes the comparison origin. The rear extent, the
+    // beam thickness and the visible corner joints are checked separately.
+    const sidePoints=[
+      p(g.right,g.height,back),p(g.right,g.beam,g.lip),p(g.right,g.beam,back),
+      p(end,g.beam,skin),p(g.left+1.35,g.beam,skin),p(g.right-1.18,g.sill,g.lip),
+      p(g.right,g.sill,skin),p(end+.38,g.rail,back+1.06),
+      p(g.right,g.sill,-g.clad),p(end+.38,g.rail,skin),
+    ]
+    compare('wenReturn',sidePoints,outer.recess.return.slice(1),12)
+    compare('wenApproach',sidePoints,outer.recess.curbRight.slice(1),9)
     compare('wenBridge',piers,obs.columns.single,11)
     compare('wenBridge',[...eaves,...corners],[...obs.single.eaves,...obs.single.glass],9)
     compare('wenCorner',marks,obs.single.outer,34)
@@ -113,6 +125,30 @@ function checkWing(data:Campus,ground:Ground,part:typeof tall|typeof short){
       const {glass:g}=part
       above(51,1.77,g.height+.036)
       above(55.85,1.72,g.height+.036)
+      const side=new T.Vector3(-Math.cos(yaw),0,Math.sin(yaw))
+      const end=g.right-.691
+      for(const v of [-1.41,-3.4,-5.28,-6.86,-8.43,-10.35,-12.14]){
+        above(55.87,v,g.height+.036)
+        const lintel=hit(64,21,v,side)
+        near(lintel.distance,64-g.right)
+        const glass=hit(64,19.51,v,side)
+        assert.match(glass.object.name,/^glass/)
+        near(glass.distance,64-end-.021)
+        const lowerPane=hit(64,17.71,v,side)
+        assert.match(lowerPane.object.name,/^glass/)
+        near(lowerPane.distance,64-end-.286)
+        const lower=hit(64,14.54,v,side)
+        assert.match(lower.object.name,v> -g.clad?/^brick/:/^glass/)
+        near(lower.distance,64-(v> -g.clad?g.right:g.right-1.076))
+      }
+      const bar=-g.clad+(g.lip-g.depth+1.06+g.clad)*7/8
+      const mullion=hit(64,14.54,bar,side)
+      assert.match(mullion.object.name,detail?/^metal/:/^glass/)
+      const east=frame(b.plan[0][2],yaw+Math.PI/2)
+      for(let z=.06;z<17.9;z+=.16){
+        assert.equal(ground.at(...east.q(z,.24)),null,'bottom edge')
+        assert.notEqual(ground.at(...east.q(z,1.82)),null,'walk below coping')
+      }
       for(const x of [50.16,50.82,52.38,53.62,54.18]){
         const pane=hit(x,11.31,7,forward)
         assert.match(pane.object.name,/^glass/)
