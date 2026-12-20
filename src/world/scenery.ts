@@ -114,6 +114,9 @@ export class Scenery {
   private resetRanges=false
   private lastRender=0
   private lastIdle=0
+  private fullAt=0
+  private actorAt=0
+  private peopleFrames=0
   private idleFence:WebGLSync|null=null
   private preparingUntil=0
   private clock=0
@@ -326,6 +329,7 @@ export class Scenery {
   }
   setQuality(level:Quality) {
     if(this.quality!==level)this.water?.discard()
+    if(level==='high')this.refinement?.release()
     this.quality=level
     this.mat?.sampling(this.software&&level!=='high'?1:4)
     this.detailRadius=level==='low'?105:level==='medium'?211:344
@@ -528,8 +532,29 @@ export class Scenery {
         if(!this.refinement.step(this.scene,camera,()=>{
           if(this.resolution!==1||this.resizePending)this.resizeBuffer(1)
         }))return false
-        this.lastIdle=t
+        this.fullAt=this.actorAt=this.lastIdle=t
         this.completeFrame()
+        return true
+      }
+    }
+    // A stationary, fully drawn view has exact pixel-to-pixel depth. A
+    // gesture, changed setting, tile arrival or photo invalidates it before
+    // any additional actor update can be submitted.
+    if(this.refinement?.reusable){
+      if(active||force||this.dirty||this.resizePending||this.pending||!this.populated||
+        !this.lastProject.equals(camera.projectionMatrix)||t-this.fullAt>=5){
+        this.refinement.reusable=false
+        if(!active)this.dirty=true
+      }else{
+        if(this.idleFence||t-this.actorAt<1/12-.002)return false
+        this.clock+=Math.min(.18,t-this.actorAt)
+        this.actorAt=this.lastRender=t
+        this.renderer.info.reset()
+        this.visitors.tick(camera,this.clock,this.quality,false)
+        this.visitors.drawShade(this.renderer,camera)
+        this.refinement.present(this.scene,camera)
+        this.peopleFrames++
+        this.waitForDisplay()
         return true
       }
     }
@@ -591,20 +616,23 @@ export class Scenery {
     if(refine){
       const w=Math.floor((this.canvas.clientWidth||innerWidth)*ratio)
       this.refinement??=new Refinement(this.renderer)
-      this.refinement.begin(this.scene,camera,w,h)
+      const live=this.populated&&this.visitors.nearby&&this.weather!=='rain'&&!this.pending
+      this.refinement.begin(this.scene,camera,w,h,live?this.visitors.root:undefined)
       this.dirty=false
       return false
     }
     if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
     else this.renderer.render(this.scene,camera)
-    if(this.software&&(!active||opening)){
-      this.checkIdle(t,true)
-      const gl=this.renderer.getContext() as WebGL2RenderingContext
-      this.idleFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-      this.lastIdle=performance.now()*.001
-    }
+    if(this.software&&(!active||opening))this.waitForDisplay()
     this.completeFrame()
     return true
+  }
+  private waitForDisplay(){
+    const t=performance.now()*.001
+    this.checkIdle(t,true)
+    const gl=this.renderer.getContext() as WebGL2RenderingContext
+    this.idleFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    this.lastIdle=t
   }
   // Read counters at presentation. A new, unfinished pass may already
   // have reset renderer.info by the time a browser probe reads stats().
@@ -622,6 +650,7 @@ export class Scenery {
   stats(){
     const info=this.renderer.info
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,sunPatches:this.visitors.sunPatches,scale:this.resolution,weather:this.weather,frames:this.frames,
+      peopleFrames:this.peopleFrames,peopleActive:!!this.refinement?.reusable,
       season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,

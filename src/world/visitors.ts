@@ -803,6 +803,7 @@ export class Visitors {
   private readonly mirrorFoot={scene:new T.Scene(),height:.079}
   private readonly movingMaterial=new T.MeshBasicMaterial({vertexColors:true,color:0xa4acb4})
   private readonly reflectedWheels:T.InstancedMesh
+  get nearby(){return this.nearest<52*52}
   get reflection(){return this.nearest<64*64?this.mirrorFoot:undefined}
   private readonly pose=new Pose()
   private at=location()

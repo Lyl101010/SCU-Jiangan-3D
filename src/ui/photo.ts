@@ -121,7 +121,7 @@ export class PhotoMode{
     const world=this.nav.world
     // Do not interrupt an ongoing full-resolution pass or read its tiles.
     const m=world.stats()
-    if(!m.drawing&&!m.fast)world.changed()
+    if((!m.drawing||m.peopleActive)&&!m.fast)world.changed()
     this.timer=window.setTimeout(()=>this.cancel('画面还没准备好，请停稳后再拍'),45000)
   }
   frame(){
