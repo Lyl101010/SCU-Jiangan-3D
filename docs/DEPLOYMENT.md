@@ -48,3 +48,4 @@
 - [a2d9d68 的 Pages 作业](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50598844828)完成南门和斜向碰撞发布。正式站 87 个资源共 5,050,648 字节，入口 SHA-256 为 `666dfe056912c8e07ed1120b1229cdbb08ce778e74450dc3e1b177ac3ca7cc8d`，各项摘要和 MIME 均匹配。
   桌面流畅与触屏模拟均衡已通过搜索、步行、地图、巡游、夜间和刷新。另用正式站夜间按键实走，南门东侧门洞走到校界停止，退回并横移至中间，再向绿篱前进至被挡。复拍校门、翼廊、黄昏、广场和日夜水面。
 - [ef30bcd 的 Pages 作业](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50601048704)部署明远广场石墙和缩放修正。生产包与正式网址的 87 个文件共 5,055,365 字节，类型、SHA-256 全部匹配。入口摘要 `f44f4ab65ffa92269294a5eb7bdec081dc7048833b472c1b8948e10679929764`。桌面流畅与触屏模拟均衡的搜索、步行、全校图、夜间、巡游和刷新均通过。
+  正式网址另以 1,024 × 682 均衡档核对 [雨中石墙](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=fountainWall&weather=rain)、[池边](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=fountainSide)及[广场夜间](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=fountainCourt&weather=night)，实际相机位置、视野、天气、画质、季节均符合预设。
