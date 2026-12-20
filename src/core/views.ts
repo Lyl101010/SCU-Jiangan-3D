@@ -126,6 +126,12 @@ export const views:Record<string,View>={
   marketBrick:{eye:[-733,63,457],aim:[-740,1.6,424],fov:56},
   marketSouth:{eye:[-698,30,469],aim:[-726,3,435],fov:55},
   marketOnFoot:{eye:[-760.8,1.67,394.1],aim:[-747.17,3.9,412.92],fov:56},
+  // Two independent SCU panorama stations, levelled for free navigation.
+  southGatePhoto:{eye:[32.046,1.592,444.419],aim:[39.730,2.033,468.205],fov:101.488},
+  southSquarePhoto:{eye:[13.132,2.243,359.093],aim:[17.270,1.90,383.746],fov:86.921},
+  southGlass:{eye:[22.589,1.71,451.305],aim:[19.472,2.31,462.547],fov:62},
+  southPortal:{eye:[40.027,1.71,450.347],aim:[46.515,2.12,454.240],fov:65},
+  southWings:{eye:[68.707,1.73,434.777],aim:[68.465,2.7,450.299],fov:62},
   southGateCourt:{eye:[25,42,421],aim:[37.42,1,458.06],fov:52},
   // Same view as SCU's 美食广场 panorama. Use a narrower lens in search.
   marketStudioPhoto:{eye:[-758.16,2.141,437.489],aim:[-745.635,7.64,464.749],fov:110.316},
