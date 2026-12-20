@@ -1,4 +1,4 @@
-import { inside } from './geometry'
+import { exposed,inside } from './polygon'
 import type { Area, Point } from './types'
 
 /** Relative to nominal paving grade, not bathymetry. See docs/SHORE.md.
@@ -18,8 +18,9 @@ export class WaterPlanes {
   private readonly areas:{shape:Area['plan'],level:number,loX:number,hiX:number,loZ:number,hiZ:number}[]
   constructor(data:Area[]){
     this.areas=data.filter(a=>a.layer==='water').map(a=>{
-      const x=a.plan[0].map(p=>p[0]),z=a.plan[0].map(p=>p[1])
-      return {shape:a.plan,level:waterHeight(a),loX:Math.min(...x),hiX:Math.max(...x),loZ:Math.min(...z),hiZ:Math.max(...z)}
+      const shape=exposed(a)
+      const x=shape[0].map(p=>p[0]),z=shape[0].map(p=>p[1])
+      return {shape,level:waterHeight(a),loX:Math.min(...x),hiX:Math.max(...x),loZ:Math.min(...z),hiZ:Math.max(...z)}
     })
   }
   nearest(x:number,z:number){

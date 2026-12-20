@@ -1,6 +1,6 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import type { Place } from '../navigation/directory'
-import { inside } from '../core/polygon'
+import { exposed,inside } from '../core/polygon'
 
 const extent=[2580,1670]
 const mapColors:Record<string,string>={
@@ -28,7 +28,7 @@ export class Atlas {
     this.boundary=data.areas.find(a=>a.layer==='campus')!.plan
     for(const name of layers)for(const a of data.areas){
       if(a.layer!==name)continue
-      outline(c,a.plan)
+      outline(c,exposed(a))
       c.fillStyle=a.id==='w599562720'?'#80c0d9':a.id==='w599562722'?'#80ae93':mapColors[name]
       c.fill('evenodd')
       if(['road','path','bridge'].includes(name)){

@@ -1,4 +1,7 @@
-import type { Point, Polygon, Ring } from './types'
+import type { Area, Point, Polygon, Ring } from './types'
+
+/** Exposed water where a sloping bank occupies the river margin. */
+export function exposed(a:Area):Polygon{return a.channel?[a.channel]:a.plan}
 
 export function insideRing([x,z]:Point,ring:Ring) {
   let inside=false

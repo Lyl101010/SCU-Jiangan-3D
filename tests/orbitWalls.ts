@@ -25,7 +25,7 @@ export function checkOrbitWalls(data:Campus){
     camera.lookAt(controls.target)
     controls.update()
     assert(camera.position.distanceTo(new Vector3(...eye))<.00001,name+' orbit clamped')
-    assert(camera.position.y+.00001>=orbitMinimum(camera.position),name+' below camera floor')
+    assert(camera.position.y+.00001>=orbitMinimum(camera.position,data),name+' below camera floor')
     assert(walls.clear(eye),name+' in wall')
   }
   let total=0

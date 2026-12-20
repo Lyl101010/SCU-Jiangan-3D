@@ -129,7 +129,8 @@ def route_to_paving(start, free, goals, step, radius):
 
 def review(scene, trees, inspection, program):
     rows = inspection['rows']
-    layers = {kind: sh.union_all([polygon(a['plan']) for a in scene['areas'] if a['layer'] == kind])
+    layers = {kind: sh.union_all([polygon([a['channel']] if 'channel' in a else a['plan'])
+                                  for a in scene['areas'] if a['layer'] == kind])
               for kind in ('campus', 'road', 'path', 'bridge', 'water')}
     walls = sh.union_all([polygon(p) for p in inspection['walls']])
     buildings = sh.union_all([polygon(b['plan']) for b in scene['buildings']])
@@ -258,6 +259,7 @@ def main():
              ROOT/'src/model/streetFurniture.ts', ROOT/'src/model/marketStudio.ts',
              ROOT/'src/model/axialPlan.ts', ROOT/'src/model/westGatePlan.ts', ROOT/'src/core/polygon.ts',
              ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts',
+             ROOT/'src/core/grades.ts', ROOT/'src/model/riverPlan.ts', ROOT/'src/model/riverSurface.ts',
              ROOT/'src/model/whiteBridge.ts', ROOT/'src/model/whitePlan.ts', ROOT/'data/white-bridge.json',
              ROOT/'src/model/shuimingPlan.ts', ROOT/'src/model/qizhiPlan.ts',
              ROOT/'data/shuiming-garden.json', ROOT/'data/qizhi-garden.json',

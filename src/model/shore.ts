@@ -1,3 +1,4 @@
+import {addGrade,gradeAt,slopeArea as area,type Grades} from '../core/grades'
 import {lakeHedges,hedgeWalk} from './libraryHedges'
 import {libraryUpper,upperWalk} from './libraryUpper'
 import {terraceTree} from './terraceTree'
@@ -11,59 +12,26 @@ import { bridgeFrame } from './axial'
 
 type Zone = 'library' | 'island' | 'canal' | 'quay'
 type Quad = [Vec, Vec, Vec, Vec]
-type Triangle = [Vec, Vec, Vec]
 type Patch = { corners: Quad, color: number, surface: Surface }
 type Sites = {
   data: Campus
   slopes: BankStrip[]
   land: Record<Zone, Patch[]>
-  cells: Map<number, Triangle[]>
+  cells: Grades
   obstacles: Polygon[]
 }
 type View = { sites: Sites, zone: Zone, m?: Model, detail: boolean }
 
 const tanStone = 0xb5a28b, paleStone = 0xc9bda8, darkStone = 0x84766b
 const brown = 0x5c473a, grain = 0x78604e, iron = 0x4f504a
-const cellWidth = 12
-const tile = (x: number, z: number) => Math.floor(x / cellWidth) + 4096 * Math.floor(z / cellWidth)
 const length = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const between = (a: Point, b: Point, t: number): Point => [mix(a[0], b[0], t), mix(a[1], b[1], t)]
 const vertex = ([x, z]: Point, y: number): Vec => [x, y, z]
-const area = (a: Vec, b: Vec, c: Vec) => (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])
 let current: Sites | undefined
 
-/** Use exactly the diagonal used in Batch.quad. Save each face in a small
- * spatial grid so the walking camera follows the visible, gently graded bank. */
-function index(sites: Sites, [a,b,c,d]: Quad) {
-  const triangles: Triangle[] = [[a,b,c], [a,c,d]]
-  for (const tri of triangles) {
-    const xs = tri.map(v => v[0]), zs = tri.map(v => v[2])
-    const left = Math.floor(Math.min(...xs) / cellWidth), right = Math.floor(Math.max(...xs) / cellWidth)
-    const top = Math.floor(Math.min(...zs) / cellWidth), bottom = Math.floor(Math.max(...zs) / cellWidth)
-    for (let i = left; i <= right; i++) for (let j = top; j <= bottom; j++) {
-      const key = i + j * 4096
-      if (!sites.cells.has(key)) sites.cells.set(key, [])
-      sites.cells.get(key)!.push(tri)
-    }
-  }
-}
-
-/** Heights are independent of LOD. Off the added banks, leave Ground in charge. */
-export function shoreHeight(x: number, z: number): number | undefined {
-  const list = current?.cells.get(tile(x,z))
-  if (!list) return undefined
-  let height: number | undefined
-  for (const [a,b,c] of list) {
-    const px = x - a[0], pz = z - a[2], determinant = area(a,b,c)
-    if(Math.abs(determinant)<1e-10)continue
-    const u = (px * (c[2] - a[2]) - pz * (c[0] - a[0])) / determinant
-    if (u < -1e-6 || u > 1.000001) continue
-    const v = ((b[0] - a[0]) * pz - (b[2] - a[2]) * px) / determinant
-    if (v < -1e-6 || u + v > 1.000001) continue
-    height = Math.max(height ?? -Infinity, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v)
-  }
-  return height
+export function shoreHeight(x: number,z: number){
+  return gradeAt(current?.cells,x,z)
 }
 
 function patch(site: View, corners: Quad, color: number, surface: Surface, walk = true) {
@@ -71,7 +39,7 @@ function patch(site: View, corners: Quad, color: number, surface: Surface, walk 
   // Triangles whose XZ winding is clockwise face up in this right-handed frame.
   if (area(a,b,c) > 0) corners = [a,d,c,b]
   site.sites.land[site.zone].push({corners,color,surface})
-  if (walk) index(site.sites,corners)
+  if (walk) addGrade(site.sites.cells,corners)
 }
 
 /** Index the shared land mesh once. It stays visible even while the
@@ -80,7 +48,7 @@ function grades(sites: Sites) {
   for(const {sections} of sites.slopes){
     for(let i=1;i<sections.length;i++){
       const a=sections[i-1],b=sections[i]
-      for(let j=1;j<a.length;j++)index(sites,[a[j-1],b[j-1],b[j],a[j]])
+      for(let j=1;j<a.length;j++)addGrade(sites.cells,[a[j-1],b[j-1],b[j],a[j]])
     }
   }
   // The mapped trail approaches through a 3.8 m opening in the north rail.
@@ -107,8 +75,8 @@ function steps(site: View) {
     path(-3.12,back,3.12,-back)
     patch(site,[p(end,base,0.94),p(end,base,3.18),
       p(45.79,base,3.18),p(44.35,base,0.94)],0x988777,'paving')
-    index(sites,[p(0,base,0),p(bend,top,-bend),p(end,top,-bend),p(end,base,0)])
-    index(sites,[p(0,base,0),p(0,base,back),p(bend,top,back),p(bend,top,-bend)])
+    addGrade(sites.cells,[p(0,base,0),p(bend,top,-bend),p(end,top,-bend),p(end,base,0)])
+    addGrade(sites.cells,[p(0,base,0),p(0,base,back),p(bend,top,back),p(bend,top,-bend)])
     // The slope runs back to zero before the mapped footpath.
     const a = p(bend,top,-bend), b = p(end,top,-bend)
     const c = p(end,top,-4.46), d = p(bend,top,back)
@@ -223,7 +191,7 @@ function lookout(site: View, wood: boolean) {
   path.push(q(half-inset,back-0.6))
   rail(site,path,wood ? 'timber' : 'stone')
   if (!m) {
-    index(site.sites,[p(-half,top,front),p(-half,top,back),p(half,top,back),p(half,top,front)])
+    addGrade(site.sites.cells,[p(-half,top,front),p(-half,top,back),p(half,top,back),p(half,top,front)])
     const bevel = (from: number, to: number) => {
       patch(site,[p(from,top,back),p(from,0.007,back+0.52),
         p(to,0.007,back+0.52),p(to,top,back)],wood ? grain : tanStone,wood ? 'wood' : 'paving')
@@ -301,7 +269,7 @@ function fittings(site: View) {
       libraryUpper(site.m,site.detail)
       lakeHedges(site.m,site.detail,shoreHeight)
     }else{
-      const add=(q:Quad)=>index(site.sites,q)
+      const add=(q:Quad)=>addGrade(site.sites.cells,q)
       const block=(o:Polygon)=>site.sites.obstacles.push(o)
       stairWalk(add,block)
       upperWalk(add,block)

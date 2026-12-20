@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { exposed } from './polygon'
 import { Triangles } from './geometry'
 import type { Campus } from './types'
 
@@ -21,7 +22,7 @@ export function whiteModel(canvas:HTMLCanvasElement,data:Campus) {
   const surfaces={campus:[0,0xdee1de],water:[.16,0x81b6cf],sport:[.08,0xd6b1a2],road:[.26,0xa2a7ab],paving:[.18,0xdcdee4],grass:[.01,0xc2d2c3],wood:[.02,0xb5ccb9],plaza:[.10,0xeae6db],path:[.19,0xf5f5f5],bridge:[.48,0xfffee0],curb:[.05,0xe3e4e7],pool:[.1,0x7cbace],track:[.05,0xe59e91],bank:[.05,0xcdc6b5]}
   for(const a of data.areas) {
     const [y,c]=surfaces[a.layer]
-    land.face(a.plan,y,c)
+    land.face(exposed(a),y,c)
   }
   const mesh=new T.Mesh(land.bake(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
   mesh.receiveShadow=true

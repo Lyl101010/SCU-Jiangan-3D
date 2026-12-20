@@ -1,5 +1,7 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import { inside,touches } from '../core/geometry'
+import { gradeAt,type Grades } from '../core/grades'
+import { riverSite } from '../model/riverPlan'
 import { whiteLevel } from '../model/whitePlan'
 import { gardenLevel } from '../model/bridgeBeds'
 import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
@@ -51,7 +53,7 @@ const design=frame([-133.49,-170.94],Math.atan2(-.78859115,.61491788))
 const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
 const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
-const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
+const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,river:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
 type Kind=keyof typeof surfaceHeight
 type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
 const gridWidth=48
@@ -81,10 +83,12 @@ function level(x:number,z:number,bank:number) {
  * A thin eye-level capsule slides along walls. Water is solid except where an
  * actual deck or one of the seven ladder-like connections crosses it. */
 export class Ground {
+  private readonly river:Grades
   private campus:Polygon
   private cells=new Map<number,Entry[]>()
   private trunks=new Map<number,Point[]>()
   constructor(data:Campus,trees:Iterable<[number,number,number,number][]>,furnish=true) {
+    this.river=riverSite(data).walkable
     this.campus=data.areas.find(a=>a.layer==='campus')!.plan
     const insert=(shape:Polygon,kind:Kind)=>{
       const xs=shape[0].map(v=>v[0]),zs=shape[0].map(v=>v[1])
@@ -162,7 +166,7 @@ export class Ground {
     for(const shape of courtBarriers(data))insert(shape,'building')
     for(const a of data.areas){
       if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue
-      insert(a.plan,southStone(a.id)?'plaza':a.layer as Kind)
+      insert(a.plan,a.channel?'river':southStone(a.id)?'plaza':a.layer as Kind)
     }
     for(const row of trees)for(const [x,z] of row){
       const keys=new Set([tile(x-.52,z-.52),tile(x+.52,z-.52),tile(x-.52,z+.52),tile(x+.52,z+.52)])
@@ -193,7 +197,7 @@ export class Ground {
     const index=tile(x,z)
     for(const [tx,tz] of this.trunks.get(index)||[])
       if((x-tx)**2+(z-tz)**2<.49**2)return null
-    let water=false,over=false,base=0
+    let water=false,banked=false,over=false,base=0
     for(const e of this.cells.get(index)||[]){
       if(x<e.minX||x>e.maxX||z<e.minZ||z>e.maxZ)continue
       if(e.kind==='building'){
@@ -201,11 +205,15 @@ export class Ground {
       }else if(e.kind==='water'){
         if(touches(p,e.shape,.28))water=true
       }else if(inside(p,e.shape)){
+        if(e.kind==='river')banked=true
         if(e.kind==='bridge')over=true
         base=Math.max(base,surfaceHeight[e.kind])
       }
     }
     if(water&&!over)return null
+    // Only the graded shoulder of the mapped channel is dry. The lower
+    // wall, water, taper tips and other inaccessible parts stay closed.
+    if(banked&&!over)return gradeAt(this.river,x,z)??null
     base=Math.max(base,whiteLevel(x,z))
     const bank=shoreHeight(x,z)??0
     // Follow the crown and shallow upper shoulder. Stop above the steep

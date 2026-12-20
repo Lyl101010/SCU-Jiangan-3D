@@ -515,6 +515,11 @@ south_stone(areas,emit,water,shells)
 qizhi_apron(areas,emit,campus,clear)
 from geo.decks import deck_finish
 deck_finish(areas,ways,paint)
+from geo.river import river_channel
+channel=river_channel(areas)
+# Retain the mapped river boundary for field holes and plant exclusion.
+# Use only the exposed portion for light and shore shelter on open water.
+visible_water=unary_union([channel if i=='w291753949' else geoms[i] for i in water_ids]+[stream])
 export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint,banks=profiles)
 print(len(paint),'clipped road markings,',sum(1 for a in paint if a[4]%3==2),'crossing stripes')
 (OUT/'layout.json').write_text(encode(export))

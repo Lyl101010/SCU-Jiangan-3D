@@ -2075,3 +2075,9 @@
 
 - 复核 `a0f9895` 八个角度。与校园全景相比，桥面及对岸网球馆方向相合，水边明显偏宽。反向和不高山两角度还可见人行横道，现按[桥台收口](docs/LANDSCAPE.md#两头过街位置)在原沥青面新增 22 条标记。`python scripts/prepare.py` 前后仅 `paint` 多 22 条。桥面标线检查共 64 条，测试覆盖两边缘。新增 `whiteEnd`、`whiteStart` 对照角度。
 - `d6411ef` 的近景和侧向能看清路砖接缝、基座和栏板浅纹。原卵石图案太均匀，加入随机朝向、大小、间距和遮挡。待对照两头、雨中和夜间，并从桥上实走验证。接续江安河坡面试排。
+
+## 2026-12-20 UTC · 江安河坡面和步行高度
+
+- `e514c3d` 隔离包看了两头、侧面和街沿共五幅。桥上能看见两端横道。晴天中档从搜索落点按键走到另一边，桥面局部纵向约 3.85 至 66.86 米，横向约 12.32 至 13.02 米。
+- [河岸断面](docs/RIVER.md#河道与行走的同一高程)已接入走路、浏览、二维地图、白模、反射和地表。与上一提交比较，布局仅新增河道 `channel`，重新生成地面图。南端收窄处的面朝向已修正。11,484 个三角形、5,972 处高度和双向 5,416 处步行抽查通过。视角、类型和逐栋记录快速检查通过。
+- 下步运行 `npm test`、`python scripts/geo/landings.py --foliage --strict` 以及 `node tests/views.mjs riverBank river,riverNorth,riverSouth,riverCenter,whiteAcross,whiteRight,riverFacing,riverCurve,bridge 1160 778 medium` 比对。尚缺绳栏、分块铺面、近岸植物和专用入口。正式站仍为 `73d4bdf`。

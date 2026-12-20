@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import type {Campus,Point,Vec} from '../src/core/types'
+import {gradeAt,slopeArea} from '../src/core/grades'
+import {signedArea,Triangles} from '../src/core/geometry'
+import {inside} from '../src/core/polygon'
+import {lakeLevel} from '../src/core/elevation'
+import {riverSite,type Section} from '../src/model/riverPlan'
+import {riverMeshes} from '../src/model/riverSurface'
+import type {Ground} from '../src/navigation/ground'
+
+const flat=(a:Vec):Point=>[a[0],a[2]]
+const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const path=(r:Section):Point=>[(r.points[4][0]+r.points[5][0])/2,(r.points[4][2]+r.points[5][2])/2]
+
+export function checkRiver(data:Campus,ground:Ground){
+  const area=data.areas.find(a=>a.id==='w291753949')!
+  const [rim]=area.plan,wet=area.channel!
+  assert.equal(wet.length,rim.length)
+  const {banks,walkable}=riverSite(data)
+  assert.equal(banks.length,2)
+  const {stone,lawn}=riverMeshes(data)
+  let total=0,faces=0,checked=0,routes=0,length=0
+  for(const mesh of [stone,lawn]){
+    const p=mesh.positions,ix=mesh.indices
+    const point=(k:number):Vec=>p.slice(3*ix[k],3*ix[k]+3) as Vec
+    for(let i=0;i<ix.length;i+=3){
+      const a=point(i),b=point(i+1),c=point(i+2)
+      const area2=-slopeArea(a,b,c)
+      assert(area2>=0,'reversed bank triangle')
+      total+=area2/2;faces++
+      if(area2<.000001)continue
+      const x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3
+      assert(inside([x,z],area.plan)&&!inside([x,z],[wet]),'bank outside original margin')
+      const h=gradeAt(walkable,x,z)
+      if(h!==undefined){
+        checked++
+        assert(Math.abs(h-(a[1]+b[1]+c[1])/3)<.000001,'grade differs from visible slope')
+      }
+    }
+  }
+  assert(checked>5000&&faces<12500)
+  assert(Math.abs(total-(signedArea(wet)-signedArea(rim)))<.0001,'missing or overlapping bank')
+  const open=new Triangles()
+  open.face([wet],lakeLevel,0)
+  let surface=0
+  for(let k=0;k<open.indices.length;k+=3){
+    const [a,b,c]=open.indices.slice(k,k+3).map(i=>wet[i])
+    surface+=Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))/2
+  }
+  assert(Math.abs(surface+signedArea(wet))<.00001)
+  for(const {rows} of banks){
+    const lane=rows.filter(r=>r.paved)
+    for(const r of rows){
+      assert.equal(r.points[0][1],0)
+      assert.equal(r.points[9][1],lakeLevel)
+    }
+    assert(lane.length>20)
+    for(const r of lane){
+      assert.equal(ground.at(...flat(r.points[8])),null,'access to submerged slope')
+      let at=flat(r.points[0])
+      const mid=path(r)
+      // Walk down all the way from the field, including the join at the
+      // old polygon. Test the collision limit separately from the mesh.
+      const dx=mid[0]-at[0],dz=mid[1]-at[1]
+      at=ground.move(at,dx,dz)
+      assert(distance(at,mid)<.002,'closed bank access '+mid)
+      const tip=flat(r.points[9])
+      const end=ground.move(at,tip[0]-at[0],tip[1]-at[1])
+      assert(distance(end,tip)>1.8,'walk into water')
+    }
+    for(const direction of [lane,lane.slice().reverse()]){
+      let prev=path(direction[0]),run=0
+      for(const r of direction.slice(1)){
+        const next=path(r),len=distance(prev,next)
+        const dx=next[0]-prev[0],dz=next[1]-prev[1]
+        for(let j=0;j<=Math.ceil(len*10);j++){
+          const f=j/Math.ceil(len*10)
+          const y=ground.at(prev[0]+dx*f,prev[1]+dz*f)
+          assert(y!==null&&Math.abs(y+.815)<.006,'blocked riverside walk '+prev)
+          routes++
+        }
+        const target=ground.move(prev,dx,dz)
+        assert(distance(target,next)<.002)
+        run+=len;prev=next
+      }
+      assert(run>120)
+      length+=run/2
+    }
+  }
+  console.log('Jiang’an river',faces,'triangles',total.toFixed(2),'m² of bank,',
+    checked,'heights, both ways',routes,'samples on',length.toFixed(1),'m of walks')
+}

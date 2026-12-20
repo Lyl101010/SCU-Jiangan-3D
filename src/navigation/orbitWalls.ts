@@ -1,5 +1,7 @@
 import { Vector3 } from 'three'
 import type { Campus, Polygon, Vec } from '../core/types'
+import {gradeAt} from '../core/grades'
+import {riverSite} from '../model/riverPlan'
 import { touches } from '../core/geometry'
 import { arenaBarriers,drum,gymRow,parkedBikes } from '../model/arenaPlan'
 import { piers,swimBarriers,terrace } from '../model/swimPlan'
@@ -21,9 +23,12 @@ import { shoreHeight } from '../model/shore'
 import { southLivingHeight } from '../model/southLiving'
 
 /** Starting a view also runs OrbitControls.update(). All presets must fit
- * this range, including the two stepped areas below campus level. */
+ * this range, including river walks and stepped areas below campus level. */
 export const orbitRange={minDistance:4,maxDistance:3750,minPolarAngle:.02,maxPolarAngle:Math.PI*.85}
-export function orbitMinimum(eye:Vector3){
+export function orbitMinimum(eye:Vector3,data:Campus){
+  const h=gradeAt(riverSite(data).walkable,eye.x,eye.z)
+  if(h!==undefined&&!data.areas.some(a=>a.layer==='bridge'&&touches([eye.x,eye.z],a.plan,.65)))
+    return Math.max(-.82,h)+1.44
   const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
   return (bank??southLivingHeight(eye.x,eye.z)??0)+1.44
 }

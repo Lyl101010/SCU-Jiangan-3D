@@ -219,7 +219,7 @@ export class Navigator {
   }
   private constrainOrbit(){
     const eye=this.camera.position
-    const minimum=orbitMinimum(eye)
+    const minimum=orbitMinimum(eye,this.world.data)
     if(eye.y<minimum){eye.y=minimum;this.camera.lookAt(this.focus)}
     const arm=eye.distanceTo(this.focus)
     const rotate=Math.abs(arm-this.lastEye.distanceTo(this.lastAim))<.001
@@ -361,7 +361,7 @@ export class Navigator {
     const arm=this.camera.position.clone().sub(this.focus)
     arm.setLength(clamp(arm.length()*(sign>0?.71:1.395),this.orbit.minDistance,this.orbit.maxDistance))
     arm.add(this.focus)
-    arm.y=Math.max(arm.y,orbitMinimum(arm))
+    arm.y=Math.max(arm.y,orbitMinimum(arm,this.world.data))
     this.walls.move(this.camera.position,arm,false,true)
     this.fly({eye:arm.toArray(),aim:this.focus.toArray(),fov:this.camera.fov},false,.33,true)
   }

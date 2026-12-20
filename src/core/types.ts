@@ -22,6 +22,8 @@ export interface Area {
   id:string
   plan:Polygon
   layer:Layer
+  /** Exposed river inside the mapped outline. Corresponding vertices. */
+  channel?:Ring
   /** Material cut on a continuous bridge deck. Navigation uses the whole plan. */
   deck?:{road:Polygon[];stone:Polygon[];way?:string}
 }

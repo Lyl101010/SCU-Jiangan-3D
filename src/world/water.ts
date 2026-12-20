@@ -224,7 +224,12 @@ export class Lake {
     const g=new Triangles()
     data.filter(a=>a.layer==='water').forEach(a=>{
       const wl=waterHeight(a)
-      g.face(a.plan,wl,0xffffff)
+      // Tuck the edge a few centimetres beneath the revetment to avoid
+      // thin cracks from rounding two independently packed vertex buffers.
+      if(a.channel){
+        const outline=a.plan[0]
+        g.face([a.channel.map(([x,z],j)=>[x+.01*(outline[j][0]-x),z+.01*(outline[j][1]-z)])],wl,0xffffff)
+      }else g.face(a.plan,wl,0xffffff)
       // Bounds of small pools are kept separate. A road without a body
       // of water in its view does not need to draw another campus.
       this.boundaries.push(new T.Box3().setFromPoints(a.plan[0].map(([x,z])=>new T.Vector3(x,wl,z))))

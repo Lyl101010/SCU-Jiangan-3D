@@ -11,7 +11,7 @@ from shapely.ops import unary_union
 from west_gardens import garden_planting
 from geo.library_walk import path as garden_row, point as library_point, east as east_layout
 from geo.streets import MARKET, surface_spec
-from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,stream,planting_ways,bridgeRect,
+from prepare import (ROOT,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
                      buildings,asphalt,plaza,office_front,library_garden,east_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -625,7 +625,7 @@ for v in [-8.5,8.5]:
 # the wet edge and shelter from distant banks contribute. Cut out islands.
 wet=Image.new('L',(W,H),0)
 banks=ImageDraw.Draw(wet)
-for poly in sh.get_parts(water.buffer(.06).buffer(-.06)):
+for poly in sh.get_parts(visible_water.buffer(.06).buffer(-.06)):
     banks.polygon(pixels(poly.exterior.coords),fill=255)
     for ring in poly.interiors:banks.polygon(pixels(ring.coords),fill=0)
 fetch=Image.blend(wet.filter(ImageFilter.GaussianBlur(1.65)),wet.filter(ImageFilter.GaussianBlur(9.4)),.69)
