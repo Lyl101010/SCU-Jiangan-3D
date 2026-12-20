@@ -50,6 +50,40 @@ float pavingJoints(vec2 st,vec2 width){
   vec2 joint=(1.-smoothstep(width-px,width+px,d))*min(vec2(1.),width/px);
   return max(joint.x,joint.y);
 }
+// Stagger polished aggregate in dark mortar. Fade the cell edges as soon
+// as a pixel covers a substantial part of a stone on the receding strip.
+float kerbPebbles(vec2 metres){
+  vec2 st=metres/vec2(.043,.035);
+  vec2 px=fwidth(st);
+  float visible=1.-smoothstep(.23,.97,max(px.x,px.y));
+  st.x+=.5*mod(floor(st.y),2.);
+  vec2 ij=floor(st),local=fract(st)-.5;
+  vec3 q=fract(vec3(ij.xyx)*vec3(.1133,.1079,.1577));
+  q+=dot(q,q.zyx+27.31);
+  vec3 h=fract((q.xxy+q.yzz)*q.zyx);
+  local-=.146*(h.xy-.5);
+  local.y+=.37*(h.b-.5)*local.x;
+  vec2 d=local*(vec2(2.24,2.36)+.36*(h.yx-.5));
+  float r=dot(d,d),edge=clamp((px.x+px.y)*1.4,.102,.75);
+  float rock=1.-smoothstep(.94-edge,.94+edge,r);
+  float chrome=exp(-9.*dot(d+vec2(.28,.31),d+vec2(.28,.31)));
+  float value=.25+rock*(.71+h.z*.89-.48*r-.37*d.x-.32*d.y+chrome*.59);
+  return mix(.88,value,visible);
+}
+// Shallow stylized foliage in the centre of each large field. A dark
+// bevel and a narrower highlight meet along each cut. No photo textures.
+float whiteCarving(vec2 st,float noise){
+  float line=.022+.04*sin(st.x*9.32-.61);
+  float width=st.y-line;
+  float edge=abs(width)-.0048;
+  vec2 pair=vec2(fract(st.x*5.8)-.5,width*10.);
+  float slope=sign(pair.y);
+  pair=vec2(pair.x+pair.y*slope*.29,abs(pair.y)-.382);
+  float leaf=abs(length(pair*vec2(1.03,.61))-.236)/6.1-.0043;
+  float d=min(edge,leaf)+(noise-.5)*.006;
+  return (smoothstep(-.012,-.001,d)-1.)*.13+
+         (1.-smoothstep(.001,.008,abs(d-.0024)))*.084;
+}
 vec3 whiteSurface(vec3 rgb,vec3 colour,vec3 p,float wet){
   vec2 uv=whiteCoordinates(p);
   float z=uv.y;
@@ -65,8 +99,8 @@ vec3 whiteSurface(vec3 rgb,vec3 colour,vec3 p,float wet){
     float walk=1.-smoothstep(1.,2.,abs(uv.x-${(whiteLength*.5).toFixed(5)})-${(whiteLength*.5-2).toFixed(5)});
     if(colour.r>colour.g*1.85){
       if(strip>.838&&walk>.5){
-        float joint=pavingJoints(uv/vec2(.218,.18),vec2(.014,.005));
-        rgb*=(1.+(grit.g-.5)*.207-.42*joint*detail);
+        float joint=pavingJoints((uv-vec2(26.89,${plan.lane}))/vec2(.218,.18),vec2(.019,.013));
+        rgb*=(1.+(grit.g-.5)*.25-.68*joint*detail);
       }else{
         // Pale flakes embedded in the red aggregate. Avoid bright specks
         // once a pixel covers multiple grains.
@@ -77,18 +111,31 @@ vec3 whiteSurface(vec3 rgb,vec3 colour,vec3 p,float wet){
     }else if(colour.g<.72){
       float curb=abs(z-(z>0.?${plan.kerb[1]}:${plan.kerb[0]}));
       if(curb<.218&&walk>.5){
-        rgb*=1.+(grit.g-.49)*.704+(fine.b-.51)*.96;
+        rgb*=kerbPebbles(uv)*(1.06+(grit.g-.49)*.443+(fine.b-.51)*.3);
       }else{
-        vec2 cell=uv/vec2(.575,.327);
+        vec2 cell=(uv.yx-vec2(9.946,26.89))/vec2(.436,.218);
+        float red=z>0.&&walk>.5&&mod(floor(cell.y),28.)<.5?1.:0.;
+        cell.x*=1.+red;
         cell.x+=.5*mod(floor(cell.y),2.);
-        float joint=pavingJoints(cell,vec2(.0055,.009));
-        float tile=fract(dot(floor(cell),vec2(.127,.786)));
-        rgb*=1.+detail*((tile-.5)*.203-.43*joint)+.137*(grit.b-.5);
+        float joint=pavingJoints(cell,vec2(.009,.018));
+        float tile=fract(dot(floor(cell),vec2(.413,.721)));
+        rgb*=mix(vec3(1.),vec3(1.04,.294,.236),red*detail);
+        rgb*=1.+detail*((tile-.5)*.209-.704*joint)+.137*(grit.b-.5);
       }
     }
     rgb*=1.-wet*.156;
   }else{
-    rgb*=1.054+.11*(smoke.g-.5)+.074*(grit.b-.5)+.16*(fine.b-.5);
+    rgb*=1.163+.127*(smoke.g-.5)+.074*(grit.b-.5)+.14*(fine.b-.5);
+    float gap=whitePost(uv.x);
+    if(detail>.0&&abs(p.y-.778)<.2&&abs(v-.095)<.003){
+      vec2 st=vec2(.5*${whiteSpan.toFixed(8)}-gap,p.y-.778);
+      float mask=(1.-smoothstep(.54,.678,st.x))*(1.-smoothstep(.11,.171,abs(st.y)));
+      rgb*=1.+detail*mask*whiteCarving(st,grit.g);
+    }
+    if(p.y<.436&&p.y>.22){
+      float gapU=abs(fract((uv.x-${plan.inset})*2./${whiteSpan.toFixed(8)}+.5)-.5);
+      rgb*=1.-detail*.23*(1.-smoothstep(.002,.013,gapU));
+    }
     // Shallow paired loops around the round stone caps. The ornament
     // is an approximation rather than a traced inscription.
     if(detail>.001&&p.y>1.448&&p.y<1.708){

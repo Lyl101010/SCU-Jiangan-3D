@@ -153,6 +153,7 @@ export const views:Record<string,View>={
   whiteWest:{eye:[-603.848,1.845,-24.332],aim:[-626.991,.266,-15.009],fov:72.716},
   whiteTrees:{eye:[-603.848,1.845,-24.332],aim:[-614.945,6.605,-46.222],fov:72.716},
   whiteReturn:{eye:[-603.848,1.845,-24.332],aim:[-610.907,-.349,-.449],fov:72.716},
+  whiteKerb:{eye:[-603.7731,1.865,-24.3097],aim:[-606.3335,.225,-21.5975],fov:53},
   whiteWalk:{eye:[-610.356,1.865,-1.813],aim:[-596.741,2.083,-53.747],fov:62},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-630.92,4.64,307.96],fov:60.5},
   // Two SCU panorama comparisons. See scripts/geo/fit_market.py.
