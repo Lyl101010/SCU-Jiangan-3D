@@ -81,6 +81,8 @@ export class Refinement {
   }
   release(){
     this.cancel()
+    // A switch to high quality also abandons a colour-only stationary pass.
+    if(!this.buffer.depthTexture)this.buffer.dispose()
     this.backdrop()
     this.dropPrevious()
   }
@@ -159,7 +161,7 @@ export class Refinement {
       new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const original=[0,1,2,3].map(i=>this.layers.filter(l=>l.phase===i))
     let batches=0
-    for(const [phase,limit] of [4,2,1,1].entries()){
+    for(const [phase,limit] of [4,2].entries()){
       const groups=new Map<number,{items:Layer[];weight:number}>()
       let sum=0
       const start=batches
@@ -170,7 +172,7 @@ export class Refinement {
         let group=groups.get(id)
         if(!group){group={items:[],weight:0};groups.set(id,group)}
         group.items.push(layer)
-        if(limit>1&&(!mesh.frustumCulled||view.intersectsObject(mesh))){
+        if(!mesh.frustumCulled||view.intersectsObject(mesh)){
           const g=mesh.geometry,n=Math.min(g.drawRange.count,g.index?.count??g.attributes.position.count)
           const w=256+n/3*(mesh instanceof T.InstancedMesh?mesh.count:1)
           group.weight+=w
@@ -189,7 +191,10 @@ export class Refinement {
       }
       batches++
     }
-    this.passes=batches
+    // Keep pavements and the final transparent pass intact.
+    for(const layer of original[2])layer.phase=batches
+    for(const layer of original[3])layer.phase=batches+1
+    this.passes=batches+2
   }
   begin(scene:T.Scene,camera:T.PerspectiveCamera,width:number,height:number,actors?:T.Group,refresh=false){
     this.renewing=!!actors&&refresh&&this.people===actors&&
@@ -202,7 +207,8 @@ export class Refinement {
     this.active=true
     this.phase=0
     this.buffer.setSize(width,height)
-    // The first pass includes every caster, keeping the normal shadow update.
+    // A pass updating shadows must see every caster. Only subdivide
+    // when the same complete shadow map is available.
     scene.traverseVisible(node=>{
       if(node.parent===actors||!node.layers.test(camera.layers)||!('geometry' in node))return
       const mat=(node as T.Mesh).material as T.Material
