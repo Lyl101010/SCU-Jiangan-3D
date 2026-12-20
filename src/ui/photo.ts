@@ -43,6 +43,9 @@ export class PhotoMode{
     onclick('takePhoto',()=>this.enter())
     onclick('leavePhoto',()=>this.exit())
     onclick('shutter',()=>this.take())
+    // A delayed toBlob callback must not open a modal over the WebGL
+    // recovery buttons. The main error handler closes any existing dialog.
+    nav.world.canvas.addEventListener('webglcontextlost',()=>this.exit(true))
     this.preview.addEventListener('close',()=>{
       this.release()
       if(nav.framing)this.shutter.focus({preventScroll:true})
@@ -79,15 +82,17 @@ export class PhotoMode{
     get('toast').hidden=true
     nav.world.canvas.focus({preventScroll:true})
   }
-  exit(){
+  private exit(recovering=false){
     const nav=this.nav
     if(!nav.framing)return
     this.cancel()
     nav.framing=false
     get('cameraBar').hidden=true
     document.body.removeAttribute('data-framing')
-    if(this.resume&&nav.mode==='tour'&&nav.paused)nav.pause()
+    const resume=this.resume
     this.resume=false
+    if(recovering)return
+    if(resume&&nav.mode==='tour'&&nav.paused)nav.pause()
     this.refresh()
     nav.world.canvas.focus({preventScroll:true})
   }

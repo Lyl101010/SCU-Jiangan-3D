@@ -39,7 +39,7 @@ try{
       if(args[0]==='image/png'){
         window.attempts++
         if(window.attempts===1)return queueMicrotask(()=>cb(null))
-        if(window.attempts===2)return encode.call(this,blob=>{
+        if(window.attempts===2||window.attempts===4)return encode.call(this,blob=>{
           window.late=()=>cb(blob)
         },...args)
       }
@@ -77,4 +77,26 @@ try{
   assert.ok(!await framed())
   assert.deepEqual(errors,[])
   console.log('PASS discarded canceled PNG, reopened camera, encoded and released new photo')
+
+  // A finished PNG may arrive just after WebGL fails. Nothing may cover
+  // the recovery screen, including a brand new modal from the old page.
+  await page.evaluate(()=>{delete window.late})
+  await key('h')
+  await page.click('#shutter')
+  await page.waitForFunction(()=>typeof window.late==='function')
+  await page.evaluate(()=>{
+    const gl=document.querySelector('#map').getContext('webgl2')
+    gl.getExtension('WEBGL_lose_context').loseContext()
+  })
+  await page.waitForSelector('#recovery')
+  await page.evaluate(()=>window.late())
+  assert.ok(!await modal(),'late photo covered the recovery screen')
+  assert.equal(await page.getAttribute('body','data-framing'),null)
+  assert.equal(await page.getAttribute('#downloadPhoto','href'),null)
+  assert.equal(await page.getAttribute('#shutter','aria-busy'),null)
+  await page.click('#flat')
+  await page.waitForSelector('body[data-ready=fallback]')
+  await page.waitForSelector('#loader',{state:'hidden'})
+  assert.deepEqual(errors,[])
+  console.log('PASS late PNG discarded after WebGL loss, flat map remains available')
 }finally{await browser.close()}
