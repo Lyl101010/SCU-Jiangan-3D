@@ -13,6 +13,9 @@ export const pots=potCentres.flatMap((r,i)=>[-1,1].map(side=>{
   const seed=530+i*314+side*17
   const rand=seeded(seed)
   const cycad:Palm={root:avenue.p(x,potSoil,r),h:.697+.157*rand(),r:.828+.207*rand(),feather:true,seed,raised:.222}
+  // Only this shorter, spreading specimen is seen straight on from the
+  // bridge and in the oblique view of the corner. Keep the taller pair.
+  if(side===1&&r===1.78){cycad.h=.699;cycad.r=.788;cycad.flatten=.53}
   return {side,r,x,cycad}
 }))
 export const hedges=potCentres.slice(1).flatMap((r,i)=>[-1,1].map(side=>{

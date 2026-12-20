@@ -6,7 +6,7 @@ import {Batch} from './batch'
 import {distantFrond,fanLeaf,featherLeaf,spray,type Spray} from './fronds'
 import type {Pass} from './placeFrame'
 
-export type Palm={root:Vec;h:number;r:number;feather:boolean;seed:number;raised?:number}
+export type Palm={root:Vec;h:number;r:number;feather:boolean;seed:number;raised?:number;flatten?:number}
 
 const frond=[0x659239,0x769847,0x548335,0x597d32,0x47732a]
 const old=[0x857431,0x8b713c,0x967342,0x7b6a2e]
@@ -93,7 +93,7 @@ export function palms(pass:Pass,sites:Palm[]){
       const y=(j+rand())/n
       const origin:Vec=[tip[0],tip[1]-(feather?.273:.588)*(1-y)+.088,tip[2]]
       const azimuth=phase+2.399963*j+.13*(rand()-.5)
-      const angle=feather?-.547+y*1.35:-.837+2.223*y
+      const angle=feather?-.547+y*(1.35-(plant.flatten??0)):-.837+2.223*y
       const pitch=angle+.188*(rand()-.5)+(plant.raised??0)*(1-y)
       const twist=(feather?.692:1.284)*(rand()-.5)
       const size=(feather?1.278:1.13)*r*(.833+.298*rand())*(1-.273*Math.pow(y,5))

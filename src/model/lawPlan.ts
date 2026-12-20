@@ -43,7 +43,8 @@ export function lawBarriers(b:Building){
     q(58.2,-3.72),q(58.2,.68),q(67.07,.68),q(67.07,0),r[6],...r.slice(7)]]
   return [wall,quad(q,46.18,47.16,-3.86,-1.03),quad(q,54.03,55.01,-3.86,-1.03),
     quad(q,47.15,54.04,-3.76,-2.45),quad(q,42.89,45.19,3.112,3.55),
-    quad(q,45.08,45.2,1.24,3.35),quad(w.q,9.5,w.length,-.06,.44)]
+    quad(q,45.08,45.2,1.24,3.35),quad(q,30,43,1.117,1.183),
+    quad(q,30,43,3.097,3.163),quad(w.q,9.5,w.length,-.06,.44)]
 }
 
 type Add=(p:Polygon,bottom:number,top:number)=>void

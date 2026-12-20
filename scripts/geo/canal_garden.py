@@ -70,6 +70,12 @@ def wells():
                 h = rand.uniform(6.6,9.6) if row else rand.uniform(5.6,8.25)
                 if u>495:h *= .82
                 kind = rand.choice([1,1,4,5,2,2] if row else [0,4,4,5,1])
+                # Keep roots and wells. The small crowns closest to the
+                # two SCU camera stations do not cover the eaves in situ.
+                if side<0 and 271<u<274:
+                    h,kind=((5.25,0) if row else (4.1,1))
+                if side<0 and 433<u<436 and not row:
+                    h,kind=5.6,1
                 yield round(x,2),round(z,2),round(h,1),kind
 
 

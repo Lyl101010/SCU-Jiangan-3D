@@ -108,7 +108,7 @@ export const views:Record<string,View>={
   design:{eye:[-150.91,50,-76.2],aim:[-112.26,11,-169.74],fov:47},
   designEntry:{eye:[-157.28,2.8,-116.88],aim:[-116.64,8.1,-149.33],fov:42},
   // Numeric photo checks and the nearby inspection views in docs/LAW.md
-  lawPhoto:{eye:[269.2343,1.651,-109.5023],aim:[272.3785,1.9236,-129.2536],fov:40.675},
+  lawPhoto:{eye:[269.8069,1.679,-106.1727],aim:[272.7889,1.944,-125.9491],fov:40.207},
   lawPorch:{eye:[230.0919,1.843,-198.4313],aim:[246.3255,10.3564,-210.1132],fov:98.735},
   lawAlong:{eye:[256.2776,1.45,-114.4681],aim:[256.0667,8.6623,-134.467],fov:50.445},
   lawEaves:{eye:[397.8639,1.26,-220.2111],aim:[381.22,10.7909,-231.3007],fov:50.451},

@@ -62,6 +62,7 @@ import {checkEastTowers} from './eastTowers'
 import { checkNorthOffice } from './northOffice'
 import { checkVisitorShade } from './visitorShade'
 import { checkHome } from './home'
+import {checkLaw} from './law'
 import { checkFurniture } from './furniture'
 import { checkScenic } from './scenic'
 import { Ground,eyeLevel } from '../src/navigation/ground'
@@ -83,6 +84,7 @@ checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)
+checkLaw(data,ground)
 checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)
