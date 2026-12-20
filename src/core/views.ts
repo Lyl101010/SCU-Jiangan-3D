@@ -159,6 +159,10 @@ export const views:Record<string,View>={
   sun:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
   sky:{eye:[-7,229,346],aim:[-236,3,111],fov:48},
   overview:{eye:[505,1640,1540],aim:[-18,0,0],fov:45},
+  // Inspect the east gate's plaque, relief and curved soffit from ground level.
+  gatePanel:{eye:[537.0443,1.69,-328.0064],aim:[522.6855,9.66,-316.6582],fov:17},
+  gateArch:{eye:[525.462,1.66,-319.8732],aim:[521.5067,5.7,-314.745],fov:69},
+  gateRelief:{eye:[527.5826,1.6,-325.5851],aim:[521.0232,6.2,-318.6599],fov:43},
   gateDusk:{eye:[543.73,1.49,-332.67],aim:[520.93,9.84,-315.45],fov:49.7},
   bridgeLights:{eye:[-137.6,33,240.09],aim:[-206.2,.9,205.47],fov:36},
   studyLights:{eye:[-70.3,2.03,172.12],aim:[-140.9,25.93,74.63],fov:46.8},
