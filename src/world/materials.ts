@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import {riverStone,riverPost} from './riverLight'
-import {hillPaving,hillRock} from './hillLight'
+import {hillPaving,hillRock,frondVertex,frondMotion,frondLight,palmBark} from './hillLight'
 import {whiteLight,whiteStone} from './whiteLight'
 import { labLight } from './labLight'
 import { drawBricks,repeatSpan } from './labPaving'
@@ -634,12 +634,13 @@ export class Materials {
     const posts=owner==='riverside'&&key==='plaster'
     const hillPath=owner==='hill-paving'
     const outcrop=owner==='hill'&&key==='plaster'
-    const variant=outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const palms=owner==='palms'&&key==='foliage',rind=owner==='hill'&&key==='wood'
+    const variant=palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
-    const textured=!gl&&!opal&&key!=='metal'
+    const textured=!gl&&!opal&&key!=='metal'&&!palms&&!rind
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
@@ -661,6 +662,25 @@ export class Materials {
           outgoingLight=hillFinish(outgoingLight,diffuseColor.rgb,vCampusPos,vColor.rgb,night,rain,clouds,twilight);
           #include <opaque_fragment>`)
         this.wet.attach(s)
+      }
+    }
+    if(palms||rind)m.onBeforeCompile=s=>{
+      campusShader(s,this.env)
+      s.uniforms.palmNoise={value:this.noise}
+      if(palms){
+        s.uniforms.palmGround={value:this.groundMap}
+        s.vertexShader=frondVertex+s.vertexShader.replace('#include <begin_vertex>',frondMotion)
+        s.fragmentShader=frondLight+s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=palmShade(outgoingLight,vCampusPos,diffuseColor.rgb,
+            inverseTransformDirection(normal,viewMatrix),sun,clouds,night,rain,twilight);
+          #include <opaque_fragment>`)
+      }else{
+        s.vertexShader='varying vec2 rind;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          rind=uv;`)
+        s.fragmentShader=palmBark+s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=palmScars(outgoingLight,vCampusPos,rain);
+          #include <opaque_fragment>`)
       }
     }
     if(outcrop)m.onBeforeCompile=s=>{

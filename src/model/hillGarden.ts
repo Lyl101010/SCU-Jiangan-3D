@@ -2,6 +2,7 @@ import type {Polygon} from '../core/types'
 import type {Model} from './api'
 import {at,type Pass} from './placeFrame'
 import {hillFrame,hillSpec,hillGround,hillYaw,streetKerb} from './hillPlan'
+import {palms,type Palm} from './palms'
 import {stones} from './hillStone'
 
 const [u,v]=hillSpec.low
@@ -55,9 +56,22 @@ function fixtures(pass:Pass){
   for(const j of [-1,0,1])drain.box(0,.057,j*.102,.686,.005,.011,0x64615b,'metal')
 }
 
+export function hillPalms(){
+  const sites:Palm[]=[]
+  for(const feather of [false,true]){
+    const group=feather?hillSpec.cycads:hillSpec.palms
+    for(const [i,[u,v,h,r]] of group.entries()){
+      const [x,z]=hillFrame.q(u,v)
+      sites.push({root:[x,hillGround(x,z),z],h,r,feather,seed:(feather?5014:1419)+113*i})
+    }
+  }
+  return sites
+}
+
 function garden(pass:Pass){
   stones(pass)
   fixtures(pass)
+  palms(pass,hillPalms())
 }
 export function hillGarden(m:Model,detail:boolean){garden({m,detail})}
 export function hillBarriers(){

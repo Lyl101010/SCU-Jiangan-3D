@@ -191,6 +191,17 @@ export class Batch implements Model {
     mesh.position.fromArray(pos);mesh.rotation.y=yaw;mesh.rotateX(-tilt)
     this.root.add(mesh)
   }
+  instances(g:T.BufferGeometry,key:Surface,name:string,items:Item[],label:string){
+    if(!items.length)return
+    const mesh=new T.InstancedMesh(g,this.finish.use(key,name),items.length)
+    const color=new T.Color()
+    for(let i=0;i<items.length;i++){
+      mesh.setMatrixAt(i,items[i].mat);mesh.setColorAt(i,color.setHex(items[i].color))
+    }
+    mesh.name=label
+    mesh.computeBoundingSphere()
+    put(mesh,this.root,key!=='glass'&&key!=='lit')
+  }
   build(name='') {
     this.root.name=name
     for(const [key,g] of this.tris) {
@@ -209,16 +220,7 @@ export class Batch implements Model {
       mesh.name=key
       put(mesh,this.root,key!=='skylight'&&key!=='cafeGlass')
     }
-    for(const [key,items] of this.boxes){
-      const mesh=new T.InstancedMesh(sharedBox,this.finish.use(key,name),items.length)
-      const color=new T.Color()
-      for(let i=0;i<items.length;i++){
-        mesh.setMatrixAt(i,items[i].mat);mesh.setColorAt(i,color.setHex(items[i].color))
-      }
-      mesh.name=key+'-instances'
-      mesh.computeBoundingSphere()
-      put(mesh,this.root,key!=='glass'&&key!=='lit')
-    }
+    for(const [key,items] of this.boxes)this.instances(sharedBox,key,name,items,key+'-instances')
     this.tris.clear();this.boxes.clear()
     return this.root
   }

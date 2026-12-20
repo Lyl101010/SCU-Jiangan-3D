@@ -82,3 +82,59 @@ vec3 hillSand(vec3 rgb,vec3 point,vec3 paint,vec3 normal,float wet,float dark){
   return rgb+vec3(.019,.012,.006)*paint*dark;
 }
 `
+
+/** Only the ends of the leaves rotate in a gust. The whole rachis
+ * remains attached to the crown and all adjoining folds share a bend. */
+export const frondVertex=/* glsl */`
+varying vec2 rib;
+uniform float rain,clock;
+`
+export const frondMotion=/* glsl */`
+#include <begin_vertex>
+rib=uv;
+#ifdef USE_INSTANCING
+  vec3 root=instanceMatrix[3].xyz;
+  float time=dot(root.xz,vec2(.566,.719))+clock*1.629;
+  float bend=rib.y*rib.y*(.014+.029*rain);
+  transformed.y+=bend*(sin(time)+.4*cos(time*1.744+root.y));
+  transformed.x+=bend*sin(time*.847);
+#endif
+`
+export const frondLight=/* glsl */`
+varying vec2 rib;
+uniform sampler2D palmNoise,palmGround;
+vec3 palmShade(vec3 rgb,vec3 point,vec3 colour,vec3 dir,vec3 light,float cloudy,float dark,float wet,float dusk){
+  vec3 shadow=texture2D(palmGround,point.xz/vec2(3072.,-2048.)+.5).rgb;
+  float twist=dot(dir,light);
+  float thin=clamp(.3+rib.y*.56,0.,1.);
+  float lit=thin*(.44+.56*abs(twist))*(1.-.58*cloudy);
+  float crosslight=1.-.93*dark-.67*dusk;
+  float near=1.-smoothstep(9.,33.,distance(cameraPosition,point));
+  float vein=1.-smoothstep(.004,.089,abs(fract(5.32*rib.x+.49)-.5));
+  float dust=texture2D(palmNoise,(point.xz+point.y*vec2(.52,-.32))*.238).r;
+  float grain=1.+near*(.146*vein+.26*(dust-.5));
+  float inner=smoothstep(.0,.81,rib.y);
+  vec3 fill=vec3(.229,.277,.126)+vec3(.38,.326,.205)*lit;
+  fill*=mix(vec3(1.),vec3(1.39,.61,.206),dusk);
+  rgb=rgb*(.686+.281*inner)+fill*crosslight*colour*(.21+.726*inner);
+  rgb+=vec3(.521,.295,.116)*shadow.b*colour*dark*(1.-smoothstep(1.,4.,point.y));
+  return rgb*grain*(1.-.133*wet);
+}
+`
+
+export const palmBark=/* glsl */`
+uniform sampler2D palmNoise;
+varying vec2 rind;
+vec3 palmScars(vec3 rgb,vec3 point,float wet){
+  vec2 p=vec2(rind.x,rind.y);
+  vec3 rough=texture2D(palmNoise,(point.xz+point.y*vec2(.51,-.38))*.164).rgb;
+  vec2 fibre=texture2D(palmNoise,p*vec2(.344,.022)).rg;
+  float groove=abs(fract(6.57*p.y+sin(12.566*p.x)*.085+rough.g*.11)-.5);
+  float scale=abs(fract(11.*p.x+.5*floor(8.94*p.y))-.5);
+  float scar=1.-smoothstep(.025,.096,groove+.172*scale);
+  float shade=.81+.318*fibre.r+.272*(rough.b-.54);
+  float ridges=.112*smoothstep(.27,.35,groove)-.37*scar;
+  float near=1.-smoothstep(8.,32.,distance(cameraPosition,point));
+  return rgb*(shade+ridges*near)*(1.-.241*wet);
+}
+`
