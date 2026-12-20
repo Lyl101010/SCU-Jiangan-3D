@@ -32,8 +32,10 @@ export function checkScenic(ground:Ground){
       const f=ground.at(x,z)
       assert.ok(f!==null)
       const len=Math.hypot(u-x,w-z)
-      const [a,b]=ground.move([x,z],2*(u-x)/len,2*(w-z)/len,f)
-      assert.ok(Math.hypot(a-x,b-z)>1.95,'First two metres '+s.id+' '+ratio)
+      const metres=['riverEntry','whiteWalk','shuimingFront','qizhiPath'].includes(s.id)?6:2
+      const dx=metres*(u-x)/len,dz=metres*(w-z)/len
+      const [a,b]=ground.move([x,z],dx,dz,f)
+      assert.ok(Math.hypot(a-x-dx,b-z-dz)<.05,'First '+metres+' metres '+s.id+' '+ratio)
       n++
     }
   }
