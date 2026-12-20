@@ -417,6 +417,8 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  lawEntry:{eye:views.lawEntry.eye,aim:[246.85,11.21,-207.34],fov:68},
+  river:{eye:[-525.82,39.13,22.64],aim:[-613.44,2.34,-32.37],fov:62},
   lawBank:{eye:views.lawBank.eye,aim:[282.44,3.38,-139.78],fov:62},
   wenRoad:{eye:[497.4559,1.66,-428.551],aim:[483.2709,11.73,-423.9935],fov:76},
   wenName:{eye:[393.2432,1.73,-271.399],aim:[399.27,15,-294.99],fov:74},

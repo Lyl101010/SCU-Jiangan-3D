@@ -28,7 +28,7 @@ try{
   await settle()
   info.start=await measure()
   const total=Number(await page.textContent('#stationCount'))
-  assert.ok(total>=17)
+  assert.equal(total,22)
   for(let run=1;run<=Number(count);run++){
     await page.evaluate(()=>{
       window.tourSamples=[]

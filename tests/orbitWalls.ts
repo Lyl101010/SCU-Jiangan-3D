@@ -73,8 +73,14 @@ export function checkOrbitWalls(data:Campus){
     for(const id of stops){
       const next=new Vector3(...visit(places.find(p=>p.id===id)!,ratio).eye)
       checkArc(last,next,'tour '+id)
+      checkArc(next,last,'tour back '+id)
       last=next
     }
+    // End automatically at home. Manual navigation wraps both ways.
+    const first=new Vector3(...visit(places.find(p=>p.id===stops[0])!,ratio).eye)
+    checkArc(last,start,'tour finish')
+    checkArc(last,first,'tour repeat')
+    checkArc(first,last,'tour previous at start')
   }
   const under=new Vector3(...views.lawThresh.eye)
   assert.equal(orbitMinimum(under,data),1.32+1.44)
