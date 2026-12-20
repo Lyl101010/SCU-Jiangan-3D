@@ -24,3 +24,13 @@ node tests/weather.mjs light gate desktop medium
 node tests/weather.mjs light bridge mobile medium
 node tests/views.mjs compare library-night,bridge-night,gate-dusk,lake-dusk 1024 668 medium
 ```
+
+## 2026-12-20 · 路灯下的树
+
+[启智楼夜间步行带](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=qizhiPath&weather=night) · [水明楼前](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingFront&weather=night) · [长桥](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=bridgeWalk&weather=night)
+
+从[道路灯](../src/model/streetFurniture.ts)、长桥、图书馆、湖边、启智楼和西园门前的模型取 275 个光源中心。保留原来坡地灯的独立照明。以 15 米查找半径从每株树下看灯，剔除穿过楼体的连线，至多取最近两盏。灯罩上方的枝叶弱化，灯下的叶片、树干按朝向和距离受光。远景按树高在树冠和低处各估两个位置，近景用顶点的实际位置。光照范围由距离进一步收窄。亮度、色温和树叶透光都是画面估计，未取得现场照度数据。遮挡按建筑平面计算，不能表现全部窗洞、连廊和树枝。
+
+[位置检查](../tests/treeLights.ts)中 8,688 个树点有 595 个能找到至少一盏灯，71 个达到两盏。拒绝的 4 条连线经过西园 16、17、20、21 舍。光源相对位置最大编码误差约 0.086 米。每个静态实例增加 8 字节，移动绘制的 34,752 个顶点各增加 8 字节。没有新增灯光贴图请求。地面沿用三个通道合并的贴图，在启智楼分成柔和底光和每盏灯下的亮斑。灯杆、池沿与草坡也使用这一列[灯位](../src/world/labLight.ts)。
+
+云端 Chromium 156，SwiftShader，DPR 1。六处 970 × 508 高清夜景对照包含上述三处、启智楼院口、西园八舍与水边石阶。桌面 1,024 × 668 均衡档用天气菜单从晴天切到黄昏、夜间、雨天、阴天，再回晴天。相机不动，雨天临时镜面为 352 × 230，下一次阴天已释放。390 × 844 触屏仿真流畅档从晴天到夜间后再返回晴天，两次切换前后的画面均有变化。

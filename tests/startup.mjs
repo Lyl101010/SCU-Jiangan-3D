@@ -22,9 +22,25 @@ try{
   if(trial==='probe')await page.addInitScript(()=>{
     // Separate diagnostics from timing. GPU work from earlier commands may
     // turn up at a later synchronous query or an implicit driver flush.
-    const probe=window.glCost={totals:{},long:[]}
+    const probe=window.glCost={totals:{},long:[],programs:[]}
     const api=WebGL2RenderingContext.prototype
-    let start=0,last=0,n=0
+    let start=0,last=0,n=0,current
+    // Count only our isolated production build. Compare complete shader
+    // sources within this page, with no extra synchronous WebGL queries.
+    const sources=new Map(),shaders=new WeakMap(),links=new WeakMap(),programs=new WeakMap()
+    const source=api.shaderSource,attach=api.attachShader
+    api.shaderSource=function(shader,code){
+      if(!sources.has(code))sources.set(code,sources.size+1)
+      const shaderName=code.match(/#define SHADER_NAME (\S+)/)?.[1]
+      const label=code.match(/\b(officeWindows|libraryWindows|labLights|treeSpill|teachingPane|poolPane|arenaPane|gateLights|bridgeLights|portalStone|marketWindow|skyNoise|autumnLeaf|lightSky|leafShade|meadow|wallDepth|skyline|catalog|turf|facing|bulb|foliage)\b/)?.[1]
+      shaders.set(shader,{id:sources.get(code),bytes:code.length,name:shaderName,label})
+      return source.call(this,shader,code)
+    }
+    api.attachShader=function(program,shader){
+      if(!links.has(program))links.set(program,[])
+      links.get(program).push(shaders.get(shader))
+      return attach.call(this,program,shader)
+    }
     const next=()=>{
       n++
       start=performance.now()
@@ -46,7 +62,17 @@ try{
         row[1]+=cost
         row[2]=Math.max(row[2],cost)
         if(cost>=10)probe.long.push([n,Math.round(start),Math.round(t),key,Math.round(cost),last])
-        if(key==='linkProgram')last++
+        if(key==='linkProgram'){
+          const item={i:++last,at:Math.round(t),shaders:links.get(args[0]),draws:0,total:0}
+          probe.programs.push(item)
+          programs.set(args[0],item)
+        }else if(key==='useProgram')current=programs.get(args[0])
+        else if(key.startsWith('draw')&&current){
+          current.first??=Math.round(t)
+          current.draws++
+          const k=key.startsWith('drawArrays')?2:1
+          current.total+=args[k]*(key.endsWith('Instanced')?args.at(-1):1)
+        }
         if(key==='getExtension'&&args[0]==='KHR_parallel_shader_compile')probe.parallel=!!value
         return value
       }
