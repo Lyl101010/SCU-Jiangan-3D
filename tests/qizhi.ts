@@ -83,6 +83,21 @@ export function checkQizhi(data:Campus,ground:Ground){
       const deck=down(1.63,y+.61,64.46)
       assert.ok(Math.abs(deck-y)<.003,'open platform deck '+deck)
     }
+    const lobby=new T.Vector3(...views.qizhiPorch.eye)
+    const trace=(dir:T.Vector3)=>new T.Raycaster(lobby,dir).intersectObject(root,true)[0]
+    const floor=trace(new T.Vector3(0,-1,0)),above=trace(new T.Vector3(0,1,0))
+    assert.ok(Math.abs(floor.distance-1.64)<.001,'actual floor at preset')
+    // The vertical ray alone can miss a louvre. The floor above starts
+    // 41 cm ahead, inside the camera margin. Check it independently.
+    assert(!above||above.point.y>4.63,'clearance at the eye')
+    const next=new T.Raycaster(new T.Vector3(...p(103.1,3.14,74.1)),new T.Vector3(0,1,0))
+    const landing=next.intersectObject(root,true)[0]
+    assert(Math.abs(landing.point.y-5.17)<.001,'actual underside at edge of landing')
+    for(let k=0;k<32;k++){
+      const theta=k*Math.PI/16
+      const hit=trace(new T.Vector3(Math.cos(theta),0,Math.sin(theta)))
+      assert(!hit||hit.distance>.52,'porch camera clips mesh '+[k,hit?.distance])
+    }
     const crown=down(4.7,44,59.54)
     assert.ok(Math.abs(crown-39.7)<.001)
     for(const v of [66.6,68.25,70.91,72.45,74.68,76.24]){

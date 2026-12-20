@@ -17,6 +17,7 @@ import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
 import {checkSurfaces} from './surfaces'
+import {qizhiPlan} from '../src/model/qizhiPlan'
 import {checkQizhi,checkQizhiCourt} from './qizhi'
 import {checkCycleShade} from './cycleShade'
 import {checkShuiming,checkShuimingGarden} from './shuiming'
@@ -261,7 +262,13 @@ for(const group of [views,portraits])for(const [name,{eye:[x,y,z]}] of Object.en
       assert(y>=1.7&&y<4.6)
       continue
     }
-    if(y<block.height+.15)assert(!inside([x,z],block.plan),name+' inside '+block.id)
+    // The chemistry lab exterior is recessed by the porch depth.
+    const plan=block.kind==='qizhi'?[qizhiPlan(block).outline]:block.plan
+    if(y<block.height+.15)assert(!inside([x,z],plan),name+' inside '+block.id)
+    if(name==='qizhiPorch'&&block.kind==='qizhi'){
+      sample([x,z],true,'raised chemistry lab porch',1.5)
+      assert(Math.abs(y-1.5-1.64)<.0001)
+    }
   }
   for(const [height,ring] of adjacent.buildings)
     if(y<height+8)assert(!inside([x,z],[ring]),name+' blocked by neighboring roof')
