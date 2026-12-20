@@ -338,6 +338,7 @@ export class Scenery {
   set showVisitors(value:boolean) {
     this.populated=value
     this.visitors.root.visible=value
+    if(!value)this.visitors.releaseShade()
     this.changed()
   }
   setSeason(season:Season){
@@ -583,6 +584,7 @@ export class Scenery {
       return false
     }
     this.renderer.info.reset()
+    if(this.populated)this.visitors.drawShade(this.renderer,camera)
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
     this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast)
@@ -619,7 +621,7 @@ export class Scenery {
   }
   stats(){
     const info=this.renderer.info
-    return {quality:this.quality,visitors:this.showVisitors,software:this.software,scale:this.resolution,weather:this.weather,frames:this.frames,
+    return {quality:this.quality,visitors:this.showVisitors,software:this.software,sunPatches:this.visitors.sunPatches,scale:this.resolution,weather:this.weather,frames:this.frames,
       season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,

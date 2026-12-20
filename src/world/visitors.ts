@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
-import { bridgeFrame } from '../model/axial'
+import { bridgeFrame } from '../model/axialPlan'
+import { VisitorShade } from './visitorShade'
 import { plazaHeight } from '../model/plaza'
 import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
 import type { Materials } from './materials'
@@ -791,6 +792,10 @@ export class Visitors {
   private readonly people=visitors()
   private readonly figures:Figures
   private readonly tyres:ReturnType<typeof wheels>
+  private light?:VisitorShade
+  get sunPatches(){return this.light?.count??0}
+  releaseShade(){this.light?.release()}
+  drawShade(renderer:T.WebGLRenderer,camera:T.Camera){this.light?.draw(renderer,camera)}
   private readonly contacts=shadowPatches(this.people.length)
   private readonly covers=[shadePattern(0),shadePattern(1),shadePattern(2)]
   private readonly twinCovers=[shadePattern(0,true),shadePattern(1,true),shadePattern(2,true)]
@@ -1012,6 +1017,9 @@ export class Visitors {
     const middle=fast?17:low?34:quality==='high'?78:53
     this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const weather=this.m.env
+    const direct=!low&&!fast&&!weather.night.value&&!weather.clouds.value&&!weather.rain.value
+    const reach=quality==='high'?44:32
+    this.light?.reset()
     this.nearest=Infinity
     contacts.material.opacity=.41-.08*weather.clouds.value-.12*weather.night.value
     // Reserve only the far geometry of people actually in view. In
@@ -1054,15 +1062,26 @@ export class Visitors {
       const canopy=pair?this.twinCovers:this.covers
       while(lod>0&&!figures.fits(a.patterns[lod],reserve+(shade?canopy[lod].joint.length:0)))lod--
       if(!figures.fits(a.patterns[lod],shade?canopy[lod].joint.length:0))continue
+      const start=figures.count,from=figures.elements,wheel=tyres.count
       if(a.ride)this.ride(a,t,lod)
       else this.walk(a,t,shade,lod)
       figures.append(a.patterns[lod],a.color,pose)
       if(shade)figures.append(canopy[lod],a.color,pose)
       const h=this.paving.height(at.x,at.z,p.bridge)
       if(d2<this.nearest){this.nearest=d2;this.mirrorFoot.height=h}
+      let cast=0
+      if(direct&&d2<reach*reach){
+        if(!this.light){
+          this.light=new VisitorShade(figures.mesh,tyres)
+          this.root.add(this.light.receiver)
+        }
+        const fade=smooth(clamp((reach-sqrt(d2))/(reach*.32)))
+        if(this.light.add(at.x,h,at.z,p.bridge,fade,start,figures.count,from,figures.elements,wheel,tyres.count))cast=fade
+      }
       const shadowLength=1.85-.85*weather.clouds.value-.34*weather.night.value
-      this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength,.708)
+      this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength*(1-.52*cast),.708*(1-.27*cast))
     }
+    if(this.light&&(!direct&&!fast||this.nearest>75*75))this.light.release()
     figures.finish()
     this.reflectedWheels.count=tyres.count
     this.reflectedWheels.visible=tyres.visible=tyres.count>0
