@@ -1,7 +1,7 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import {wenHigh} from './wenWater'
-import {tall} from '../../data/wenxiang.json'
+import {wenHigh,wenLow} from './wenWater'
+import {tall,short} from '../../data/wenxiang.json'
 
 // The low annex and six wings share grey facing brick, pale window lintels
 // and rust-red latticework. The west (Law) court stays in colleges.ts.
@@ -108,6 +108,10 @@ export function wenxiangBarriers(blocks:Building[]):Polygon[] {
       const r=ordered(b),side=axis(r[0],r[1]),front=axis(r[1],r[2])
       out.push(rect(front,0,front.w,-.04,.43),rect(side,side.w-tall.tower.depth,side.w,-.12,.27))
     }
+    if(b.id===short.id){
+      const r=ordered(b),f=axis(r[1],r[2])
+      out.push(rect(f,0,f.w+.27,-.06,short.base+.41))
+    }
     if(b.id==='w604433540')for(const x of eastPiers)for(const z of [-.54,-7.36])
       out.push(rect(eastSpan,x-.215,x+.215,z-.215,z+.215))
   }
@@ -121,18 +125,34 @@ function tallDeck(door:ReturnType<typeof axis>,r:Ring):Polygon {
   return [[door.q(u+(u1-u)*v/(v-v1),0),r[1],r[2],r[3],r[4]]]
 }
 
+function shortDeck(r:Ring):Polygon{
+  const f=axis(r[1],r[2]),x=short.glass.left
+  const [a,d]=f.local(r[0]),[b,e]=f.local(r[3])
+  return [[r[0],r[1],f.q(x,0),f.q(x,d+(x-a)*(e-d)/(b-a))]]
+}
+
 type Add=(shape:Polygon,bottom:number,top:number)=>void
 export function wenVolumes(b:Building,add:Add){
   const r=ordered(b),front=axis(r[1],r[2]),court=axis(r[0],r[1])
-  const p=tall
-  const upper=b.height-4
-  add(b.plan,0,upper)
-  add(tallDeck(court,r),upper,b.height)
-  add(rect(court,-.75,39.61,-19.69,1.24),upper-.13,upper+2.97)
-  const {tower:t,ledge:e}=tall
-  add(rect(front,t.left-.47,t.width,-t.depth,.59),0,t.height+.071)
-  add(rect(front,e.left,e.right,-.12,e.over),e.height-.6,e.height+.23)
-  add(rect(front,0,front.w,-.28,.72),0,p.height)
+  const p=b.id===short.id?short:tall
+  if(p===short){
+    const g=short.glass
+    add(b.plan,0,g.height)
+    add(shortDeck(r),g.height,p.height)
+    add(rect(front,0,front.w+.32,-.16,short.base+.6),0,5.151)
+    add(rect(front,0,g.left,-.24,short.front+.83),4.85,p.height)
+    add(rect(front,g.left,g.right,-5.34,g.lip),4.72,g.height+.04)
+    add(rect(axis(r[3],r[0]),21,27.82,-.16,2.19),3.59,3.96)
+  }else{
+    const upper=b.height-4
+    add(b.plan,0,upper)
+    add(tallDeck(court,r),upper,b.height)
+    add(rect(court,-.75,39.61,-19.69,1.24),upper-.13,upper+2.97)
+    const {tower:t,ledge:e}=tall
+    add(rect(front,t.left-.47,t.width,-t.depth,.59),0,t.height+.071)
+    add(rect(front,e.left,e.right,-.12,e.over),e.height-.6,e.height+.23)
+    add(rect(front,0,front.w,-.28,.72),0,p.height)
+  }
   // Envelope the slopes by four increasingly narrow horizontal slices.
   for(let j=0;j<4;j++){
     const t=j/4,back=p.back+(p.ridgeDepth-p.back)*t,lip=p.over-(p.ridgeDepth+p.over)*t
@@ -515,7 +535,7 @@ export function wenxiang(m:Model,b:Building,detail:boolean) {
     return
   }
 
-  shell(m,plan,h)
+  shell(m,plan,b.id===short.id?short.glass.height:h)
   const end=(i:number)=>{
     const f=side(i)
     shaft(f,.36,f.w-4.48,h,n)
@@ -544,13 +564,17 @@ export function wenxiang(m:Model,b:Building,detail:boolean) {
       break
     }
     case 'w604433542':{
-      const front=side(1)
-      bays(front,.82,front.w-5.82,7,h,n,{gallery:true,seed:10})
-      shaft(front,front.w-5.32,front.w-.29,h,n)
-      bays(door,1.95,door.w-.64,8,h,n,{door:3})
+      const cap=short.glass.height
+      shell(m,shortDeck(r),h,cap)
+      wenLow(m,detail,r)
+      // The rear entry lies in the third bay. Keep it on its landing.
+      const right=door.w-.64,j=entries[b.id].x
+      const left=(7*j-2.5*right)/4.5
+      bays(door,left,right,7,h,n,{door:2})
+      const width=side(1).w-short.glass.left
+      panes(door,.59,width-.48,.82,cap-.86,.102,4,n-1)
+      shaft(door,width+.18,left-.19,h,n)
       end(0)
-      end(2)
-      pitched(front,-.62,front.w-2.38,-19.29,1.37,h+.15,2.52)
       break
     }
   }

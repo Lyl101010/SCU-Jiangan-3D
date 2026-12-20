@@ -9,7 +9,8 @@ import type {Materials} from '../src/world/materials'
 import type {Campus,Vec} from '../src/core/types'
 import {views} from '../src/core/views'
 import obs from '../data/wenxiang-study.json'
-import {tall} from '../data/wenxiang.json'
+import {wenDoor} from '../src/model/wenWater'
+import {tall,short} from '../data/wenxiang.json'
 
 /** Fix the cameras before comparing the model. The browser is level.
  * Small residuals remain where the panorama had a slight roll. */
@@ -29,22 +30,61 @@ function compare(name:keyof typeof views,points:Vec[],pixels:number[][],bound:nu
 }
 
 export function checkWenWater(data:Campus,ground:Ground){
+  for(const part of [tall,short])checkWing(data,ground,part)
+}
+
+function checkWing(data:Campus,ground:Ground,part:typeof tall|typeof short){
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   const walls=new OrbitWalls(data)
-  const b=data.buildings.find(b=>b.id===tall.id)!
+  const b=data.buildings.find(b=>b.id===part.id)!
   const [,start,end]=b.plan[0]
   const yaw=Math.atan2(start[1]-end[1],end[0]-start[0])
-  const {p,q}=frame(start,yaw)
-  const {first,last,left,right,over,height:h,ledge,tower}=tall
-  assert.ok(b.floors===7&&b.height===h)
-  const piers=Array.from({length:7},(_,i)=>p(first+(last-first)*i/6,20.87,.728))
-  compare('wenBridge',piers,obs.columns.double,7)
-  compare('wenJoin',piers.slice(0,5),obs.columns.gateDouble,17)
-  compare('wenBridge',[
-    p(0,tower.height,.516),p(tower.width,tower.height,.516),
-    p(left,h+.1,over),p(right,h+.1,over),
-    p(ledge.left,ledge.height+.08,ledge.over),p(ledge.right,ledge.height+.08,ledge.over)
-  ],[...obs.double.frame,...obs.double.eaves,...obs.double.lower],16)
+  const {p,q,local}=frame(start,yaw)
+  const {first,last,left,right,over,height:h}=part
+  const single='glass' in part
+  const shift=single?part.front:0
+  const base=single?part.base:0
+  assert.ok(b.floors===(single?6:7)&&b.height===h)
+  const piers=Array.from({length:7},(_,i)=>p(first+(last-first)*i/6,20.87,.728+shift))
+  if(single){
+    const {glass:g,entry}=part
+    const eaves=[left,right].map(u=>p(u,h+.26,over))
+    const corners=[g.right,g.left].map(x=>p(x,g.height,g.lip))
+    const marks=[eaves[1],...corners,p(wenDoor(),.099,base+.71)]
+    compare('wenBridge',piers,obs.columns.single,11)
+    compare('wenBridge',[...eaves,...corners],[...obs.single.eaves,...obs.single.glass],9)
+    compare('wenCorner',marks,obs.single.outer,34)
+    compare('wenGate',marks,obs.single.wing,43)
+    // Walk three strips of paving all the way to the door. Approaches
+    // begin on the asphalt, cross the joining path, then reverse.
+    const c=wenDoor()
+    for(const dx of [-1.72,0,1.72]){
+      for(let j=0;j<107;j++){
+        const v=1.44+j*.1,y=ground.at(...q(c+dx,v))
+        assert.ok(y!==null&&y>.034&&y<.1)
+        if(v<9.12)assert.equal(y,.075)
+      }
+      const start=q(c+dx,entry.reach),end=q(c,1.42)
+      const du=end[0]-start[0],dv=end[1]-start[1]
+      let pos=start
+      for(let i=0;i<100;i++)pos=ground.move(pos,du/100,dv/100)
+      assert.ok(Math.hypot(pos[0]-end[0],pos[1]-end[1])<.01)
+      const stop=ground.move(pos,-Math.sin(yaw)*2,-Math.cos(yaw)*2)
+      const [u,v]=local(stop)
+      assert.ok(Math.abs(u-c)<.005&&v>1.31&&v<1.334)
+      pos=ground.move(stop,start[0]-stop[0],start[1]-stop[1])
+      assert.ok(Math.hypot(pos[0]-start[0],pos[1]-start[1])<.01)
+    }
+  }else{
+    const {ledge,tower}=part
+    compare('wenBridge',piers,obs.columns.double,7)
+    compare('wenJoin',piers.slice(0,5),obs.columns.gateDouble,17)
+    compare('wenBridge',[
+      p(0,tower.height,.516),p(tower.width,tower.height,.516),
+      p(left,h+.1,over),p(right,h+.1,over),
+      p(ledge.left,ledge.height+.08,ledge.over),p(ledge.right,ledge.height+.08,ledge.over)
+    ],[...obs.double.frame,...obs.double.eaves,...obs.double.lower],16)
+  }
   const down=new T.Vector3(0,-1,0)
   const forward=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw))
   for(const detail of [false,true]){
@@ -52,7 +92,7 @@ export function checkWenWater(data:Campus,ground:Ground){
     const text:string[]=[]
     m.sign=name=>text.push(name)
     wenxiang(m,b,detail)
-    assert.equal(text.join('').replaceAll('\n',''),detail?'文学院':'')
+    assert.equal(text.join('').replaceAll('\n',''),detail&&!single?'文学院':'')
     const root=m.build('wen')
     root.updateMatrixWorld()
     let count=0
@@ -67,30 +107,47 @@ export function checkWenWater(data:Campus,ground:Ground){
       near(hit(x,42,z).point.y,y,error)
       assert.ok(!walls.clear(p(x,y-.12,z))&&walls.clear(p(x,y+1.81,z)))
     }
-    above(3,-4,tower.height+.071)
-    above(31,-tall.ridgeDepth,tall.ridge)
+    above(31,-part.ridgeDepth,part.ridge)
     above(33,over-.32,h+.03,.09)
-    near(hit(30,27,ledge.over-.32).point.y,ledge.height+.176)
-    near(hit(30,27,ledge.over-.86).point.y,ledge.height+.096)
-    assert(!walls.clear(p(30,ledge.height,ledge.over-.32)))
-    assert(walls.clear(p(30,ledge.height+1.41,ledge.over-.32)))
+    if(single){
+      const {glass:g}=part
+      above(51,1.77,g.height+.036)
+      above(55.85,1.72,g.height+.036)
+      for(const x of [50.16,50.82,52.38,53.62,54.18]){
+        const pane=hit(x,11.31,7,forward)
+        assert.match(pane.object.name,/^glass/)
+        near(pane.distance,7-(g.lip-.757))
+      }
+      for(const d of [-1,1]){
+        const center=wenDoor()+d*.444
+        near(hit(center,1.36,6,forward).distance,6-(base+.256))
+        near(hit(center,3.23,6,forward).distance,6-(base+(detail?.297:.276)))
+      }
+    }else{
+      const {tower,ledge}=part
+      above(3,-4,tower.height+.071)
+      near(hit(30,27,ledge.over-.32).point.y,ledge.height+.176)
+      near(hit(30,27,ledge.over-.86).point.y,ledge.height+.096)
+      assert(!walls.clear(p(30,ledge.height,ledge.over-.32)))
+      assert(walls.clear(p(30,ledge.height+1.41,ledge.over-.32)))
+    }
     for(let i=0;i<6;i++){
       const x=first+(i+.5)*(last-first)/6
-      assert.equal(ground.at(...q(x,.57)),null)
-      assert.notEqual(ground.at(...q(x,1.18)),null)
+      assert.equal(ground.at(...q(x,.57+base)),null)
+      assert.notEqual(ground.at(...q(x,1.18+base)),null)
       for(let j=0;j<4;j++){
         const y=4.95+(20.56-4.95)*(j+.46)/4
         const pier=hit(x,y,6,forward)
         for(const d of [-1,1]){
           const win=hit(x+1.63*d,y,6,forward)
-          near(win.distance,6-.196)
+          near(win.distance,6-.196-shift)
           assert.match(win.object.name,/^(glass|lit)/)
           assert.ok(win.distance-pier.distance>.25)
         }
       }
     }
     release(root)
-    console.log('Wen double eave',detail?'near':'far',count,'rays, 48 upper windows')
+    console.log(single?'Wen single eave':'Wen double eave',detail?'near':'far',count,'rays, 48 upper windows')
   }
   mat.dispose()
 }

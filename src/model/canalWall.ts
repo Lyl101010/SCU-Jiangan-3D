@@ -77,25 +77,25 @@ function screens(f:Plane,x:number,half:number,a:number,b:number,i:number){
 }
 
 interface Piers {first:number;last:number;height:number}
-interface Strip {rows:3|4;ledge?:number;seed?:number;door?:number}
+interface Strip {rows:3|4;ledge?:number;seed?:number;door?:number;baseFace?:Plane}
 
 /** The same rhythm on four elevations. Red screens sit above a
  * narrow extra row on the two blocks with a second eave. */
-export function sixBays(f:Plane,p:Piers,{rows:n,ledge,seed=0,door}:Strip){
-  const {box,detail}=f
+export function sixBays(f:Plane,p:Piers,{rows:n,ledge,seed=0,door,baseFace=f}:Strip){
+  const {box,detail}=f,plinthBox=baseFace.box
   const {first:l,last:r,height:h}=p
   const width=(r-l)/6,half=width/2,base=4.95,wall=n===4?20.56:16.44
   const ht=(wall-base)/n
-  box(l,r,.19,base,.005,.133,0x465257,'darkGlass')
-  const plinth=(a:number,b:number)=>box(a,b,0,.966,-.072,.543,0xc6c3bb,'ashlar')
+  plinthBox(l,r,.19,base,.005,.133,0x465257,'darkGlass')
+  const plinth=(a:number,b:number)=>plinthBox(a,b,0,.966,-.072,.543,0xc6c3bb,'ashlar')
   if(door===undefined)plinth(l-.32,r+.32)
   else {
     const c=l+width*(door+.5)
     plinth(l-.32,c-1.813)
     plinth(c+1.813,r+.32)
   }
-  box(l-.32,r+.32,base-.73,base+.236,.03,.632,ash,'ashlar')
-  box(l-.46,r+.46,base+.211,base+.386,.021,.747,sill,'plaster')
+  plinthBox(l-.32,r+.32,base-.73,base+.236,.03,.632,ash,'ashlar')
+  plinthBox(l-.46,r+.46,base+.211,base+.386,.021,.747,sill,'plaster')
   box(l,r,base,h-.44,-.08,.077,shade,'brick')
   for(let j=0;j<=n;j++){
     const y=base+ht*j
@@ -111,7 +111,7 @@ export function sixBays(f:Plane,p:Piers,{rows:n,ledge,seed=0,door}:Strip){
   }
   for(let i=0;i<=6;i++){
     const u=l+width*i
-    box(u-.53,u+.53,0,base+.17,.092,.684,ash,'ashlar')
+    plinthBox(u-.53,u+.53,0,base+.17,.092,.684,ash,'ashlar')
     box(u-.415,u+.415,base+.181,h-.45,.024,.721,basalt,'brick')
     if(detail){
       box(u-.44,u+.44,base+.2,wall+.43,.696,.817,trim,'brick')
@@ -119,13 +119,13 @@ export function sixBays(f:Plane,p:Piers,{rows:n,ledge,seed=0,door}:Strip){
     }
     if(i===6)continue
     const x=u+half
-    if(door!==i)box(x-1.07,x+1.07,.915,base-.42,.021,.572,ash,'ashlar')
+    if(door!==i)plinthBox(x-1.07,x+1.07,.915,base-.42,.021,.572,ash,'ashlar')
     for(const s of [-1,1]){
-      box(x+s*(half-1.015)-.497,x+s*(half-1.015)+.497,.864,base-.43,.096,.581,ash,'ashlar')
+      plinthBox(x+s*(half-1.015)-.497,x+s*(half-1.015)+.497,.864,base-.43,.096,.581,ash,'ashlar')
       if(detail&&door!==i){
         const e=x+s*(half/2-.11)
-        box(e-.054,e+.054,.93,base-.58,.097,.36,dark,'metal')
-        box(e-1.19,e+1.19,base-1.48,base-1.367,.121,.483,dark,'metal')
+        plinthBox(e-.054,e+.054,.93,base-.58,.097,.36,dark,'metal')
+        plinthBox(e-1.19,e+1.19,base-1.48,base-1.367,.121,.483,dark,'metal')
       }
     }
     for(let j=0;j<n;j++)upperPair(f,x,half,base+j*ht,ht,i*17+j*5+(ledge?3:8)+seed)
