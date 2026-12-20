@@ -422,7 +422,7 @@ export const portraits:Record<string,View>={
   lawBank:{eye:views.lawBank.eye,aim:[282.44,3.38,-139.78],fov:62},
   wenRoad:{eye:[497.4559,1.66,-428.551],aim:[483.2709,11.73,-423.9935],fov:76},
   wenName:{eye:[393.2432,1.73,-271.399],aim:[399.27,15,-294.99],fov:74},
-  wenGlass:{eye:[508.5274,1.725,-356.9681],aim:[500.84,11.74,-374.26],fov:75},
+  wenGlass:{eye:[510.559,1.71,-352.399],aim:[502.604,12.72,-374.38],fov:71},
   // Leave space for the moving pair and bicycles at the first few poses.
   bridgeWalk:{eye:[-123.52,1.82,193.52],aim:[-130.93,1.50,197.14],fov:60},
   bridgeCycle:{eye:[-131.77,1.75,195.41],aim:[-128.78,1.21,190.99],fov:58},
@@ -457,7 +457,7 @@ export const portraits:Record<string,View>={
   shuiming:{eye:[-52.2,4.45,12.78],aim:[-22.45,10.3,-9.54],fov:64},
   // Keep the foot of the portal and a strip of water in a narrow frame.
   shuimingFront:{eye:views.shuimingFront.eye,aim:[-23.972,11.2,-8.45],fov:53.5},
-  cultureWalk:{eye:views.cultureWalk.eye,aim:[404.114,-1.184,-239.106],fov:74},
+  cultureWalk:{eye:views.cultureWalk.eye,aim:[408.462,-2.691,-237.179],fov:74},
   canalWest:{eye:views.canalWest.eye,aim:[96.121,-1.292,-5.59],fov:74},
   canalHedge:{eye:views.canalHedge.eye,aim:views.canalHedge.aim,fov:69},
   hillWalk:{eye:views.hillWalk.eye,aim:[-615.23,2.61,-100.07],fov:47},
@@ -474,8 +474,8 @@ export const portraits:Record<string,View>={
   fountain:{eye:[34.1,4.08,433.92],aim:[23.26,2.91,397.61],fov:56},
   westField:{eye:[-311.42,159.4,683.39],aim:[-394,0,464],fov:57},
   west:{eye:[-871.4,53,603.2],aim:[-806,9.25,648],fov:62},
-  street:{eye:[-757.34,1.82,436.67],aim:[-724.72,4.35,413.51],fov:68},
-  westCafe:{eye:[-595.47,1.92,298.73],aim:[-633.2,5.99,308.34],fov:73},
+  street:{eye:views.street.eye,aim:[-726.49,4.21,428.18],fov:64},
+  westCafe:{eye:[-600.315,1.92,299.964],aim:[-634.32,4.88,313.94],fov:72},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-610.5,5.68,303.12],fov:60},
   marketStudio:{eye:[-761.09,2.06,431.84],aim:[-754.93,4.57,445.58],fov:75},
   marketEnd:{eye:[-614.30,2.05,345.83],aim:[-627.19,8.47,369.96],fov:72},
