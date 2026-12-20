@@ -3,6 +3,7 @@ import { hasCourtGate } from '../model/westGatePlan'
 import { gymApproach,gymTarget } from '../model/arenaPlan'
 import { swimApproach,swimTarget } from '../model/swimPlan'
 import { qimingFrame,midDoor } from '../model/qimingArcade'
+import {southGate} from '../model/southGatePlan'
 import { bridgeFrame, gateFrame } from '../model/axialPlan'
 
 export interface Place {
@@ -140,7 +141,7 @@ export function directory(data:Campus){
   add('w604526845','景观水道',[389,-216],['水景长廊','文化长廊','水渠'],{rank:81,view:'canal',walk:[499,-288],look:[331,-167],body:'从东门牌坊向西南延伸的水道，两侧是石质步道和行道树。'})
   add('w920925179','知识广场',[-24,97],['图书馆广场','知识广场大草坪'],{rank:88,view:'medium',walk:[-80,143],look:[-141,83],body:'图书馆前的开阔广场。向西走是桥头花池和长桥，向东能看见环形草坪。'})
   add('w925856181','青春广场',[-588,304],['西园广场'],{rank:88,view:'youth',walk:[-568,302],look:[-639,312],body:'长桥西端的广场，向西是弧形玻璃门厅的西园一餐厅，往西南可到商业街。'})
-  add('n8825322620','南大门',[37.42,458.06],['南校门','南门'],{rank:83,view:'southGate',walk:[32.33,437.69],look:[37.42,458.06],body:'江安校区南侧入口，内侧是明远广场。'},6.1)
+  add('n8825322620','南大门',[37.42,458.06],['南校门','南门'],{rank:83,view:'southGate',walk:southGate.q(-9.02,-24.5),look:southGate.q(-9.02,-.5),body:'江安校区南侧入口，内侧是明远广场。'},6.1)
   add('n8825322618','东南门',[547.23,209.45],['东南校门'],{rank:48,body:'江安校区东南侧入口，位置依据公开校界和校门点位。'})
   add('w604463312','明远广场喷泉',[23.29,397.63],['明远广场','喷泉','南大门广场'],{rank:72,view:'fountain',walk:[31.7,431.25],look:[23.29,397.63],body:'南门内侧的长方形水景，水池范围来自公开地图，喷泉效果仅作示意。'})
   add('w953612114','白石桥',[-611.63,-33.95],['江安河桥'],{rank:67,view:'river',walk:[-611.65,-.17],look:[-603.68,-46.84],body:'明远大道上跨江安河的桥梁，可从桥上远望河道与不高山。'})

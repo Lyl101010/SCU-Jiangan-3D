@@ -37,9 +37,11 @@ vec3 gatePane(vec3 light,vec3 p,float night){
 export const southLight=frame+/* glsl */`
 float gateLamp(vec3 d,float span){
   float r=dot(d,d);
-  float width=span+.30*max(0.,-d.y);
-  float mask=1.-smoothstep(width-.16,width+.55,abs(d.x));
-  return mask*(1.-smoothstep(.035,.27,d.y))*(1.-smoothstep(19.,44.,r))*3.06/(2.59+r);
+  // A ray past the end of the reveal can only spread after the mouth
+  // of the gate. Leave a little bounce at the front of each jamb.
+  float width=span*max(1.,abs(d.z)*.482);
+  float mask=1.-smoothstep(width-.06,width+.147,abs(d.x));
+  return mask*(1.-smoothstep(.035,.18,d.y))*(1.-smoothstep(19.,44.,r))*3.06/(2.59+r);
 }
 vec3 southFinish(vec3 light,vec3 p,vec3 color,float night){
   vec2 local=gateLocal(p);
@@ -60,9 +62,16 @@ vec3 southFinish(vec3 light,vec3 p,vec3 color,float night){
   }
   if(night<.001)return light;
   float middle=gateLamp(vec3(edge,p.y-3.61,v),.84);
-  float wide=gateLamp(vec3(outer-40.10,p.y-4.464,v-.336),2.33);
+  float wide=gateLamp(vec3(outer-40.10,p.y-4.464,v-.336),2.53);
   float small=gateLamp(vec3(outer-47.2,p.y-4.694,v-.336),.86);
   float canopy=gateLamp(vec3(local.x+12.77,p.y-3.485,v+.497),1.87);
+  if(p.y>.112){
+    float arch=1.-.93*smoothstep(1.89,2.15,abs(v));
+    middle*=arch;
+    float end=1.-.92*smoothstep(2.12,2.26,abs(v-.336));
+    wide*=end;
+    small*=end;
+  }
   vec3 warm=vec3(1.,.607,.281);
   vec3 lightMap=warm*(middle+.83*wide+.81*small)+vec3(.66,.81,.965)*canopy*.76;
   return light+lightMap*night*(color+.073);

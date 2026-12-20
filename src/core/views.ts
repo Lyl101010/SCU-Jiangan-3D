@@ -325,6 +325,7 @@ export const portraits:Record<string,View>={
   northwestCourt:{eye:[-713,132,-378],aim:[-764,6,-480],fov:62},
   northwestBlock:{eye:[-688,72,-462],aim:[-760,6.7,-498],fov:59},
   eastGrove:{eye:[446,40,207],aim:[411.8,2.2,220.6],fov:50},
+  southGateWalk:{eye:[22.7272,1.71,436.4792],aim:[28.548,1.71,459.7626],fov:69},
   southGate:{eye:[52.47,13.3,518.26],aim:[35.18,4.1,449.1],fov:68},
   gatePanel:{...views.gatePanel,fov:43.5},
   gateArch:{eye:[529.1786,1.59,-321.9947],aim:[521.0196,4.84,-315.3796],fov:70},

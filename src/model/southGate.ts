@@ -58,16 +58,14 @@ function opening({m,detail}:Pass,{box,p,barrier,volume}:Site,x:number){
     box(x,5.415,d*2.056,1.596,.043,.186,0x574c43)
     box(x,3.709,d*2.04,1.603,.068,.11,0x66594a)
   }
-  if(detail){
-    box(x,3.648,0,.793,.059,.257,shade,'metal')
-    box(x,3.612,0,.64,.023,.135,0xf8df9c,'lit')
-  }
+  if(detail)box(x,3.648,0,.793,.059,.257,shade,'metal')
+  box(x,3.612,0,.64,.023,.135,0xf8df9c,'lit')
 }
 
 /** Each side has a full-height glazed corner set behind a pale stone
  * frame. The long blades turn the corner instead of ending at a wall. */
 function glassHouse({detail,m}:Pass,f:Site,s:number){
-  const {box,p,barrier}=f
+  const {box,barrier}=f
   const a=15.39,b=33.49
   const x=(a+b)/2,w=b-a
   barrier(s*x,.175,w,5.15,5.71)
@@ -95,15 +93,17 @@ function glassHouse({detail,m}:Pass,f:Site,s:number){
     for(let j=0;j<4;j++)box(s*17.249,2.627,-1.757+1.298*j,.105,4.52,.081,shade,'metal')
     for(const d of [-1,1]){
       for(let j=0;j<6;j++){
-        const u=17.24+3.037*j
-        box(s*u,2.689,.18+d*2.127,.101,4.551,.168,trim,'metal')
-        box(s*u,5.279,.175+d*2.558,.019,.793,.022,0x9a9187,'metal')
+        box(s*(17.24+3.037*j),5.279,.175+d*2.558,.019,.793,.022,0x9a9187,'metal')
       }
       for(const h of [.456,2.406,4.777])box(s*24.86,h,.18+d*2.022,15.197,.076,.072,shade,'metal')
     }
   }
-  for(let i=0;i<(detail?11:6);i++){
-    const y=.524+i*(detail?.409:.818)
+  // The blades and their six supports stay put when entering the
+  // inexpensive movement pass. Only the thin leading lips disappear.
+  for(const d of [-1,1])for(let j=0;j<6;j++)
+    box(s*(17.24+3.037*j),2.689,.18+d*2.127,.101,4.551,.168,trim,'metal')
+  for(let i=0;i<11;i++){
+    const y=.524+i*.409
     for(const d of [-1,1]){
       const z=.175+d*2.213
       box(s*24.47,y,z,15.987,.083,.392,detail?0x868e89:trim,'metal')
@@ -139,7 +139,7 @@ function outboard(pass:Pass,s:number){
     box(x,height-.337,.336,w,.68,4.51,sand)
     box(u,height+.026,.336,b-a+.032,.12,4.61,0xada69c,'roof')
     box(x,height-.7,.336,w,.072,4.383,0x807667)
-    if(detail)box(x,height-.766,.336,Math.min(1.289,w*.48),.049,.204,0xf6eac2,'lit')
+    box(x,height-.766,.336,Math.min(1.289,w*.48),.049,.204,0xf6eac2,'lit')
   }
   const gap=1.84+s*.5,center=s*34.415-.25
   barrier(center,.12,gap,.5,1.337)
@@ -175,8 +175,8 @@ function passage({detail}:Pass,{box,beam,barrier,volume}:Site,s:number){
     for(const u of [10.688,15.286])box(s*u,1.85,-1.993,.16,3.618,.158,shade,'metal',true)
     if(detail){
       for(let i=0;i<5;i++)box(s*(11.11+i*.91),3.514,-.698,.066,.152,3.591,shade,'metal')
-      box(s*12.77,3.485,-.497,1.657,.066,.182,0xc8dcea,'lit')
     }
+    box(s*12.77,3.485,-.497,1.657,.066,.182,0xc8dcea,'lit')
   }else{
     // Two small bins beside the planter, kept out of the aperture.
     box(7.123,.503,-2.481,.825,.869,.501,0x284641,'metal',true)

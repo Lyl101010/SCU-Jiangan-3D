@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {closestSurfaces} from './photoPoints'
+import {catalog,walkPoint} from '../src/navigation/places'
 import {views} from '../src/core/views'
 import study from '../data/south-gate-study.json'
 import {publicPlaces} from '../src/model/landscape'
@@ -87,6 +88,10 @@ function reproject(root:T.Group){
 
 export function checkSouthGate(data:Campus,ground:Ground){
   const {q,p}=southGate
+  const place=catalog(data).find(o=>o.id==='n8825322620')!
+  const here=walkPoint(place),look=place.look!
+  const reached=ground.move(here,look[0]-here[0],look[1]-here[1])
+  assert(Math.hypot(reached[0]-look[0],reached[1]-look[1])<.001,'walk straight from search')
   const entries=[-46.70,-39.60,-12.75,-9.02,9.02,12.75,40.60,47.70]
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
   for(const detail of [false,true]){
@@ -127,6 +132,13 @@ export function checkSouthGate(data:Campus,ground:Ground){
       assert.ok(hit&&hit.point.y>3.4&&hit.point.y<5.1,'missing overhead masonry '+x)
     }
     for(const s of [-1,1]){
+      for(let i=0;i<11;i++){
+        const y=.524+i*.409
+        const start=new T.Vector3(...p(s*19.56,y,-3))
+        const axis=new T.Vector3(...p(s*19.56,y,0)).sub(start).normalize()
+        const blade=new T.Raycaster(start,axis,0,.989)
+        assert(blade.intersectObject(group).length>0,'missing louver '+i)
+      }
       for(const u of [7.85,10.31,15.91,22.5,30.43,36.45,43.61,44.17,48.52]){
         assert.equal(ground.at(...q(s*u,-2.03)),null,'pier '+s*u)
       }
