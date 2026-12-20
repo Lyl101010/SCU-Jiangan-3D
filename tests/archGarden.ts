@@ -4,6 +4,7 @@ import {gateFrame} from '../src/model/axialPlan'
 import {archWells,archStones,archTree} from '../src/model/archGardenPlan'
 import {gateGarden} from '../src/model/gateGarden'
 import {Batch,release} from '../src/model/batch'
+import {archCourses} from '../src/world/archPaving'
 import {thinCrown} from '../src/world/thinCrown'
 import {crownScale,type Plant} from '../src/world/planting'
 import type {Materials} from '../src/world/materials'
@@ -11,6 +12,14 @@ import type {Ground} from '../src/navigation/ground'
 
 export function checkArchGarden(ground:Ground,trees:Plant[]){
   const q=gateFrame.q
+  const map=new T.Texture()
+  archCourses(map)
+  for(const u of [-25/3,0,25/3])for(const v of [2.49,21.49,38.49]){
+    const uv=new T.Vector2(...q(u,v)).applyMatrix3(map.matrix)
+    assert.ok(Math.abs(uv.x*6-((u+25/3)*6/5))<1e-7,'misaligned paver edge')
+    assert.ok(Math.abs(uv.y*10-(v-2.49)*2)<1e-7,'misaligned paver course')
+  }
+  map.dispose()
   const selection=trees.filter(([x,z])=>archTree(x,z))
   assert.equal(selection.length,24)
   assert.equal(archStones.length,20)
@@ -43,7 +52,7 @@ export function checkArchGarden(ground:Ground,trees:Plant[]){
   for(const detail of [false,true]){
     const batch=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
     gateGarden(batch,detail)
-    const root=batch.build('gate garden')
+    const root=batch.build('east')
     root.updateMatrixWorld()
     const top=(u:number,v:number)=>{
       const ray=new T.Raycaster(new T.Vector3(...gateFrame.p(u,3,v)),new T.Vector3(0,-1,0),0,3)

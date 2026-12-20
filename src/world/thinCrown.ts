@@ -32,15 +32,15 @@ export function thinCrown():[number[],number[]]{
       arm(b,c,sizes[i]*.29,8)
       // The upright central leader is almost bare. Side shoots are shorter,
       // leaving clear sky and the building visible through the upper fork.
-      const bare=i>=9||i===8&&j!==1||i===5&&j===1
+      const bare=i>=8||i===7&&j===1||i===5&&j===1
       for(let k=0;k<(open?3:5);k++){
         const origin=k<2?b:c
         const side=angle+(k%2?1:-1)*(.32+random()*1.15)
         const branch=place(origin,side,.02+.063*random(),(.012+.026*random())*(i===10?.35:1))
         arm(origin,branch,11+random()*8,4)
         if(!bare){
-          tip(branch,Math.round(235+random()*193))
-          if(i<7&&k===2)tip(origin,372)
+          tip(branch,Math.round((i>=7?132:183)+random()*137))
+          if(i<7&&k===2)tip(origin,267)
         }
       }
     }

@@ -6,6 +6,7 @@ import {riverStone,riverPost} from './riverLight'
 import {hillPaving,hillRock,frondVertex,frondMotion,frondLight,palmBark} from './hillLight'
 import {whiteLight,whiteStone} from './whiteLight'
 import { labLight } from './labLight'
+import {archCourses,archFloor,archGround,archShade,granite,courseSpan} from './archPaving'
 import { drawBricks,repeatSpan } from './labPaving'
 import { qizhiYaw } from '../model/qizhiPlan'
 import { plazaTexture } from './youthPaving'
@@ -73,12 +74,17 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Fabric,number>={southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  if(fabric==='archPaving'){
+    const tex=repeatTexture(512,1/sizes.archPaving,granite)
+    archCourses(tex)
+    return tex
+  }
   if(fabric==='labPaving'){
     const tex=repeatTexture(512,1/sizes.labPaving,drawBricks)
     tex.rotation=-qizhiYaw
@@ -415,7 +421,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
   })
 }
 const relief:Partial<Record<Fabric,[string,number,number,number]>>={
-  labPaving:['Concrete034',.55,.55,.22],
+  archPaving:['Concrete034',.55,.55,.19],labPaving:['Concrete034',.55,.55,.22],
   youthPaving:['PavingStones072',.367,.367,.168],arenaPaving:['Concrete034',.4,.4,.186],swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
   southPaving:['Concrete034',.53,.53,.29],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
@@ -472,6 +478,8 @@ export class Materials {
   readonly cycadMap={value:null as T.DataTexture|null}
   private meadowMap?:T.DataTexture
   get meadow(){return this.meadowMap??=this.projectMeadow()}
+  private archMap?:T.Texture
+  get plazaMask(){return this.archMap??=archShade(this.trees)}
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
@@ -952,7 +960,7 @@ export class Materials {
     const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
-    const gate=kind==='southPaving'
+    const gate=kind==='southPaving',arch=kind==='archPaving'
     const youth=kind==='youthPaving',market=kind==='marketPaving'
     const arena=kind==='arenaPaving',knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
     const grass=kind==='grass',court=kind==='residencePaving',square=kind==='officePaving'
@@ -971,14 +979,15 @@ export class Materials {
     if(knowledge)m.userData.physicalArea='knowledge-entry'
     if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
-    m.customProgramCacheKey=()=>gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    m.customProgramCacheKey=()=>arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
+      if(arch)s.uniforms.archMap={value:this.plazaMask}
       if(grass)s.uniforms.meadow={value:this.meadow}
-      s.fragmentShader=contactLight+(cycles?cycleShade:'')+(grass?turfColour+meadowLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=contactLight+(arch?archGround:'')+(cycles?cycleShade:'')+(grass?turfColour+meadowLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -986,6 +995,7 @@ export class Materials {
         vec3 sh = texture2D(groundMap,clamp(groundUV,.0001,.9999)).rgb;
         sh=mix(sh,vec3(1.,1.,0.),smoothstep(.457,.498,max(abs(groundUV.x-.5),abs(groundUV.y-.5))));
         float detail = texture2D(noiseMap,uvWorld*.000165).r*.66+texture2D(noiseMap,uvWorld*.00078).g*.34;
+        ${arch?archFloor:''}
         ${grass?`
         float broad=texture2D(noiseMap,uvWorld*.000059+vec2(.15,.673)).b;
         diffuseColor.rgb *= mix(vec3(.42,.61,.55),vec3(1.41,1.32,.97),detail*.71+broad*.29);

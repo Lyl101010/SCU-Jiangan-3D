@@ -22,6 +22,7 @@ import { portalFrame } from './gateMasonry'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
 import * as T from 'three'
+import {archGround} from './archPaving'
 import type { Materials } from './materials'
 
 /** An in-motion path for software rasterizers. It uses the same camera,
@@ -137,6 +138,11 @@ void main(){
   #endif
   if(surface<.5){
     vec3 sh=texture2D(ground,coord).rgb;
+    #ifdef ARCH_PAVING
+      vec3 apron=plazaShade(surfacePos);
+      sh.rg=archContact(sh.rg,apron.rg);
+      rgb*=mix(vec3(1.),vec3(.83,.96,.65),1.-apron.b);
+    #endif
     float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
     #ifdef ARENA_PAVING
       rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.291,.409,.585),direct);
@@ -308,15 +314,16 @@ export class Motion {
       // A separate value below 2.5 marks non-emissive spandrels.
       const surface=reading&&name==='darkGlass'?2.25:name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
-      const entry=(name==='floor-paving0'||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
+      const arch=name.startsWith('floor-archPaving')
+      const entry=(name==='floor-paving0'||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
-      const ground=cycles?cycleShade+contactLight:grass?meadowMotion+contactLight:contactLight
+      const ground=arch?archGround+contactLight:cycles?cycleShade+contactLight:grass?meadowMotion+contactLight:contactLight
       const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-twilight)*(1.-clouds));':grass?`
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-twilight)*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?ground+shader.replace('// GROUND_CONTACT',shade+'rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
@@ -332,6 +339,7 @@ export class Motion {
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting}}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
+          ...(arch?{archMap:{value:this.m.plazaMask}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })

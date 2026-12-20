@@ -1,0 +1,129 @@
+import * as T from 'three'
+import {seeded} from '../core/geometry'
+import {archWells,archStones} from '../model/archGardenPlan'
+import {eastGateCenter,gateFrame,gateYaw} from '../model/axialPlan'
+import {daylight} from './twilight'
+
+/** Six stone lengths and ten courses fit the five-metre square. A canvas
+ * starts at the top, so the first masonry row is the last canvas row. */
+export const courseSpan=5
+export function archCourses(map:T.Texture){
+  map.repeat.setScalar(1/courseSpan)
+  const [a,b]=gateFrame.local([0,0])
+  map.rotation=-gateYaw
+  map.offset.set((a+25/3)/courseSpan,(b-2.49)/courseSpan)
+  map.updateMatrix()
+}
+
+export function granite(ctx:CanvasRenderingContext2D,n:number){
+  const random=seeded(3816)
+  const w=n/6,h=n/10
+  ctx.fillStyle='#918675'
+  ctx.fillRect(0,0,n,n)
+  for(let j=0;j<10;j++)for(let i=0;i<6;i++){
+    const x0=(i-(1-j%2)*.5)*w,y=j*h
+    const value=235+Math.round((random()+random()-1)*22)
+    const warmth=Math.round((random()-.5)*11)
+    const face='rgb('+[value+warmth,value,value-warmth].join(',')+')'
+    for(const x of x0<0?[x0,x0+n]:[x0]){
+      ctx.fillStyle=face
+      ctx.fillRect(x+.43,y+.49,w-.85,h-.98)
+      ctx.fillStyle='rgba(255,255,239,.65)'
+      ctx.fillRect(x+.75,y+.57,w-1.55,.65)
+      ctx.fillRect(x+.58,y+.57,.61,h-1.4)
+      ctx.fillStyle='rgba(88,73,67,.12)'
+      ctx.fillRect(x+.9,y+h-1.27,w-1.8,.78)
+    }
+  }
+  const im=ctx.getImageData(0,0,n,n)
+  for(let i=0;i<im.data.length;i+=4){
+    const fleck=random(),tone=(random()+random()-1)*18-(fleck<.008?55:0)
+    for(let k=0;k<3;k++)im.data[i+k]+=tone
+  }
+  ctx.putImageData(im,0,0)
+}
+
+/** A single local texture for short-range contact, projected tree shapes
+ * and discoloured stone. R = ambient, G = sunlight, B = clean surface.
+ * No downloaded mask. The source is the existing cutout atlas. */
+export function archShade(trees:T.Texture){
+  const c=document.createElement('canvas')
+  c.width=c.height=768
+  const ctx=c.getContext('2d')!
+  const img=trees.image as HTMLImageElement,tile=img.width/4
+  const [x,z]=eastGateCenter
+  const [du,dv]=gateFrame.local([x-daylight.x/daylight.y,z-daylight.z/daylight.y])
+  const inv=1/Math.hypot(du,dv)
+  // In canvas space one metre runs across 12 pixels, v increasing down.
+  ctx.setTransform(12,0,0,12,384,192)
+  for(const {u,v,h,kind:k,width,sparse} of archWells){
+    const span=h*width*(k===4?.78:.965)
+    ctx.save()
+    ctx.globalAlpha=sparse?.42:.84
+    ctx.translate(u,v)
+    ctx.transform(-dv*inv,du*inv,-du,-dv,0,0)
+    ctx.drawImage(img,k%4*tile,Math.floor(k/4)*tile,tile,tile,-span/2,-h,span,h)
+    ctx.restore()
+  }
+  ctx.globalCompositeOperation='source-in'
+  ctx.fillStyle='rgb(255,62,255)'
+  ctx.fillRect(-32,-16,64,64)
+  ctx.globalCompositeOperation='destination-over'
+  ctx.fillStyle='white'
+  ctx.fillRect(-32,-16,64,64)
+  ctx.globalCompositeOperation='multiply'
+  function patch(u:number,v:number,r:number,inner:number,tone:string){
+    const gradient=ctx.createRadialGradient(u,v,inner,u,v,r)
+    gradient.addColorStop(0,tone)
+    gradient.addColorStop(1,'white')
+    ctx.fillStyle=gradient
+    ctx.fillRect(u-r,v-r,2*r,2*r)
+  }
+  for(const {u,v,r} of archWells){
+    patch(u,v,r+.24,r-.044,'rgb(87,255,124)')
+    patch(u-.24,v+.18,r+1.06,r*.65,'rgb(255,255,18)')
+  }
+  for(const [u,v] of archStones){
+    patch(u+.367*du,v+.367*dv,.446,.207,'rgb(255,79,255)')
+    patch(u,v,.486,.276,'rgb(54,247,231)')
+  }
+  // Thin contact shadows beneath pier skirts, pots and sloping books.
+  function contact(u:number,v:number,w:number,d:number){
+    for(let j=0;j<6;j++){
+      const e=.033+j*.044
+      ctx.fillStyle='rgb(222,255,245)'
+      ctx.fillRect(u-w/2-e,v-d/2-e,w+2*e,d+2*e)
+    }
+  }
+  for(const s of [-1,1]){
+    contact(18.64*s,-1.24,10.48,2.22)
+    contact(22.29*s,8.31,10.48,2.22)
+    for(const [u,w] of [[3.47,3.14],[9.71,1.74]]){
+      contact(u*s,0,w,4.7)
+      contact(u*s,2.755,w,.7)
+    }
+  }
+  const texture=new T.CanvasTexture(c)
+  texture.anisotropy=2
+  return texture
+}
+
+const tx=Math.cos(gateYaw).toFixed(8),tz=(-Math.sin(gateYaw)).toFixed(8)
+export const archGround=/* glsl */`
+uniform sampler2D archMap;
+vec3 plazaShade(vec3 p){
+  vec2 rel=p.xz-vec2(${eastGateCenter.join(',')});
+  vec2 axis=vec2(${tx},${tz});
+  vec2 uv=vec2(dot(rel,axis),-dot(rel,vec2(-axis.y,axis.x)));
+  return texture2D(archMap,uv/64.+vec2(.5,.75)).rgb;
+}
+vec2 archContact(vec2 shade,vec2 cover){
+  return vec2(mix(1.,shade.r,.42)*(.48+.52*cover.r),min(.71+.29*shade.g,cover.g));
+}
+`
+export const archFloor=/* glsl */`
+  vec3 cover=plazaShade(vCampusPos);
+  float moss=smoothstep(.27,.77,detail+.27*(texture2D(noiseMap,uvWorld*.007).r-.54))*(1.-cover.b);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.69,.91,.32),moss);
+  sh.rg=archContact(sh.rg,cover.rg);
+`

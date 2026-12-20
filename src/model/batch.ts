@@ -241,7 +241,7 @@ export class Batch implements Model {
     this.root.name=name
     for(const [key,g] of this.tris) {
       if(!g.indices.length)continue
-      const floor=key==='tile'?'paving':key==='grass'||key==='asphalt'||key==='marketPaving'||key==='youthPaving'?key:null
+      const floor=key==='tile'?(name==='east'?'archPaving':'paving'):key==='grass'||key==='asphalt'||key==='marketPaving'||key==='youthPaving'?key:null
       if(floor){
         for(let i=0;i<g.positions.length;i+=3){
           g.uvs[i/3*2]=g.positions[i];g.uvs[i/3*2+1]=g.positions[i+2]
