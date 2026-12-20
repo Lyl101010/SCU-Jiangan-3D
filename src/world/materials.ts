@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
+import {graniteLight} from './canalLight'
 import {riverStone,riverPost} from './riverLight'
 import {hillPaving,hillRock,frondVertex,frondMotion,frondLight,palmBark} from './hillLight'
 import {whiteLight,whiteStone} from './whiteLight'
@@ -631,12 +632,13 @@ export class Materials {
     const gateWall=owner==='south'&&key==='stone'
     const basin=key==='cutStone'
     const white=owner==='white'&&key==='plaster'
+    const granitePath=owner==='causeway'
     const river=owner==='revetment'
     const posts=owner==='riverside'&&key==='plaster'
     const hillPath=owner==='hill-paving'
     const outcrop=owner==='hill'&&key==='plaster'
     const palms=owner==='palms'&&key==='foliage',rind=owner==='hill'&&key==='wood'
-    const variant=palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const variant=granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -647,7 +649,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(basin||portal&&key==='stone'?'plaster':key==='foliage'?'grass':key as Fabric):null
     })
-    if(palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
@@ -700,6 +702,21 @@ export class Materials {
       s.fragmentShader=riverPost+s.fragmentShader.replace('#include <opaque_fragment>',`
         outgoingLight=postFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain);
         #include <opaque_fragment>`)
+    }
+    if(granitePath)m.onBeforeCompile=s=>{
+      campusShader(s,this.env)
+      s.uniforms.canalNoise={value:this.noise}
+      s.uniforms.canalShade={value:this.groundMap}
+      s.vertexShader='varying vec2 canalUV;\n'+s.vertexShader.replace('#include <uv_vertex>',`
+        #include <uv_vertex>
+        canalUV=uv;`)
+      s.fragmentShader=graniteLight+s.fragmentShader
+        .replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          roughnessFactor=mix(roughnessFactor,.286,rain);`)
+        .replace('#include <opaque_fragment>',`
+          outgoingLight=graniteFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,twilight);
+          #include <opaque_fragment>`)
     }
     if(river)m.onBeforeCompile=s=>{
       campusShader(s,this.env)

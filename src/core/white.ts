@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import {canalSite} from '../model/canalPlan'
 import { exposed } from './polygon'
 import { Triangles } from './geometry'
 import type { Campus } from './types'
@@ -24,6 +25,7 @@ export function whiteModel(canvas:HTMLCanvasElement,data:Campus) {
     const [y,c]=surfaces[a.layer]
     land.face(exposed(a),y,c)
   }
+  for(const crossing of canalSite(data))land.face(crossing.plan,...surfaces.bridge as [number,number])
   const mesh=new T.Mesh(land.bake(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
   mesh.receiveShadow=true
   scene.add(mesh)

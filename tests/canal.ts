@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import type {Campus,Point} from '../src/core/types'
+import {inside} from '../src/core/polygon'
+import {signedArea} from '../src/core/geometry'
+import {views} from '../src/core/views'
+import {canalSite,canalAxis,edge,opposite,run,rise,seatZ,blocks,deckTop} from '../src/model/canalPlan'
+import {canalSurfaces} from '../src/model/canalSurface'
+import type {Ground} from '../src/navigation/ground'
+
+export function checkCanal(data:Campus,ground:Ground){
+  const pools=canalSite(data)
+  const {stone,benches,aprons}=canalSurfaces(data)
+  assert.equal(aprons.size,2)
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+  const base=new T.Mesh(stone.bake(),mat),seats=new T.Mesh(benches.bake(),mat)
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  for(const g of [stone,benches]){
+    assert(g.indices.length&&g.positions.every(Number.isFinite)&&g.uvs.every(Number.isFinite))
+    assert.equal(g.positions.length*2,g.uvs.length*3)
+  }
+  let checks=0,runs=0
+  const height=(p:Point,y:number,seat=false)=>{
+    ray.ray.origin.set(p[0],5,p[1])
+    const hits=ray.intersectObject(seat?seats:base,false)
+    assert.ok(hits.length&&Math.abs(hits[0].point.y-y)<.0001,'stone height at '+p)
+    if(seat)assert.equal(ground.at(...p),null)
+    else assert.equal(ground.at(...p),y,'walk level at '+p)
+    checks++
+  }
+  function step(a:Point,b:Point){
+    return ground.move(a,b[0]-a[0],b[1]-a[1])
+  }
+  const through=(a:Point,b:Point)=>{
+    const q=step(a,b)
+    assert.ok(Math.hypot(q[0]-b[0],q[1]-b[1])<.0001,'stopped at '+q+' before '+b)
+    runs++
+  }
+  assert.equal(blocks.length,13)
+  for(const pool of pools){
+    const {point,local,origin,plan,sides,id}=pool
+    const water=data.areas.find(a=>a.id===id)!
+    assert.ok(inside(origin,plan)&&inside(origin,water.plan))
+    assert.ok(Math.abs(signedArea(plan[0]))>104&&Math.abs(signedArea(plan[0]))<110)
+    for(const x of blocks){
+      const p=point(x,seatZ)
+      assert.ok(inside(p,plan))
+      height(p,deckTop+.341,true)
+      const q=step(point(x,.17),p)
+      assert.ok(local(q)[1]>seatZ+.51)
+    }
+    // Five tracks between bank stations 1.68 m beyond each end. The
+    // farthest tracks pass just inside the stones and the exposed edge.
+    for(const z of [-.9,0,.62,1.75,2.63]){
+      const [p,q]=sides.map(({limits,shore})=>{
+        const l=limits(-1.68)
+        const a=local(shore(l[1],-1.68)),b=local(shore(l[2],-1.68))
+        return point(a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]),z)
+      })
+      through(p,q)
+      through(q,p)
+      for(let j=0;j<=64;j++)height([p[0]+(q[0]-p[0])*j/64,p[1]+(q[1]-p[1])*j/64],deckTop)
+    }
+    for(const z of [edge,opposite]){
+      const p=step(origin,point(0,2*z))
+      const r=local(p)[1]
+      assert.ok(r>=edge+.239&&r<=opposite-.239)
+    }
+    for(const {shore,limits} of sides){
+      const [start,l,r,end]=limits(0)
+      for(let u=start+4;u<end-4;u+=6.13){
+        if(u>l-4&&u<r+4)continue
+        const a=shore(u,-.87),b=shore(u,run*1.49)
+        height(a,deckTop)
+        height(shore(u,run*.5),deckTop-rise)
+        height(b,deckTop-2*rise)
+        through(a,b)
+        through(b,a)
+        const [x,z]=step(a,shore(u,3))
+        assert.equal(ground.at(x,z),deckTop-2*rise)
+        assert.equal(ground.at(...shore(u,run*1.8)),null)
+      }
+    }
+    for(const u of pool.weirs)assert.equal(ground.at(...canalAxis.q(u+.11,0)),null)
+  }
+  const [x,y,z]=views.culturePhoto.eye
+  assert.ok(Math.hypot(x-pools[1].origin[0],z-pools[1].origin[1],y-deckTop-1.19)<.001)
+  base.geometry.dispose()
+  seats.geometry.dispose()
+  mat.dispose()
+  console.log('Canal',pools.length,'crossings,',checks,'height probes,',runs,'walks')
+}

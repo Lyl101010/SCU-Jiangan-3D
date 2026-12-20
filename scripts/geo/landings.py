@@ -261,6 +261,7 @@ def main():
              ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts',
              ROOT/'src/core/grades.ts', ROOT/'src/model/riverPlan.ts', ROOT/'src/model/riverSurface.ts',
              ROOT/'src/model/riverRail.ts', ROOT/'src/model/riverBeds.ts', ROOT/'src/world/grove.ts', ROOT/'src/model/riverGarden.ts', ROOT/'data/river-garden.json',
+             ROOT/'src/model/canalPlan.ts', ROOT/'src/model/canalSurface.ts',
              ROOT/'src/model/hillGarden.ts', ROOT/'src/model/hillPlan.ts', ROOT/'data/hill-garden.json',
              ROOT/'src/model/hillStone.ts', ROOT/'src/model/palms.ts', ROOT/'src/model/fronds.ts',
              ROOT/'src/model/whiteBridge.ts', ROOT/'src/model/whitePlan.ts', ROOT/'data/white-bridge.json',

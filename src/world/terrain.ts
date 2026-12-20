@@ -9,6 +9,8 @@ import {southLevel,southStone} from '../model/southGatePlan'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
 import { bankMesh } from '../model/bankSurface'
+import {canalSurfaces} from '../model/canalSurface'
+import {poolIds} from '../model/canalPlan'
 import { riverMeshes } from '../model/riverSurface'
 import { shoreSlopes } from '../model/shore'
 import { hill } from './planting'
@@ -38,6 +40,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   }
   addMesh(group,land,m.floor('grass'),'草坪',true)
   addMesh(group,bank,m.use('stone'),'湖岸')
+  const canal=canalSurfaces(data),granite=m.use('plaster','causeway')
+  addMesh(group,canal.stone,granite,'历史文化长廊 · 石桥与两级水岸')
+  const seats=new T.Mesh(canal.benches.bake(),granite)
+  seats.name='历史文化长廊 · 两排方石'
+  seats.castShadow=seats.receiveShadow=true
+  group.add(seats)
   const river=riverMeshes(data)
   addMesh(group,river.lawn,m.floor('grass'),'江安河 · 草坡')
   addMesh(group,river.stone,m.use('plaster','revetment'),'白石桥 · 河岸步道和护坡')
@@ -52,7 +60,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
   for(const a of areas){
     const style=roadStyle[a.layer]
-    if(!style||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
+    if(!style||canal.aprons.has(a)||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
     if(a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-rim'){
       const rim=a.id==='east-rim'
@@ -196,21 +204,9 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   sports.traverse(o=>o.layers.set(1))
   group.add(sports)
   const fixtures=new Batch(m)
-  // Capstones along the two pools on the axial promenade.
-  for(const pool of data.areas.filter(a=>['w604526845','w953475819'].includes(a.id))) {
-    const ring=pool.plan[0]
-    for(let i=0;i<ring.length;i++){
-      const a=ring[i],b=ring[(i+1)%ring.length]
-      const w=Math.hypot(b[0]-a[0],b[1]-a[1])
-      const yaw=Math.atan2(a[1]-b[1],b[0]-a[0])
-      const f=frame(a,yaw)
-      if(w<30)continue
-      fixtures.box(f.p(w/2,.12,0),[w,.37,.85],0xe1d2b9,yaw)
-    }
-  }
   for(const a of data.areas.filter(a=>a.layer==='water')){
     const stream=a.id==='streams'
-    if(stream||a.id==='w291753948'||a.id==='w291753949')continue
+    if(stream||poolIds.includes(a.id)||a.id==='w291753948'||a.id==='w291753949')continue
     for(const r of a.plan)for(let i=0;i<r.length;i++){
       const [x,z]=r[i], [e,n]=r[(i+1)%r.length]
       if(Math.hypot(x-e,z-n)<.65)continue

@@ -1,3 +1,4 @@
+import {graniteLight} from './canalLight'
 import {hillPaving,hillSandMotion} from './hillLight'
 import {meadowMotion} from './meadowLight'
 import {whiteLight} from './whiteLight'
@@ -33,6 +34,9 @@ varying vec3 tint;
 varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
+#ifdef CAUSEWAY
+  varying vec2 canalUV;
+#endif
 #ifdef LIBRARY_STONE
   varying vec2 courses;
 #endif
@@ -74,6 +78,9 @@ void main(){
   #endif
   #ifdef READING_ROOM
     lakePane=uv;
+  #endif
+  #ifdef CAUSEWAY
+    canalUV=uv;
   #endif
   coord=world.xz/vec2(3072.,-2048.)+.5;
   vec4 mvPosition=viewMatrix*world;
@@ -238,6 +245,7 @@ export class Motion {
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
+      const causeway=local==='causeway'
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
       const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
@@ -262,6 +270,8 @@ export class Motion {
           'rgb=hillMoving(rgb,surfacePos,tint,rain,night);'):
         local==='palm-leaf'?fragment.replace('// LANDMARK_SPILL',
           'rgb+=tint*(.16+.098*abs(facing))*(1.-.9*night-.58*twilight);'):
+        causeway?graniteLight+fragment.replace('// LANDMARK_SPILL',
+          'rgb=graniteFinish(rgb,tint,surfacePos,night,rain,clouds,twilight);'):
         local==='hill-paving'?hillPaving+fragment.replace('// LANDMARK_SPILL',
           'rgb=hillFinish(rgb,tint,surfacePos,tint,night,rain,clouds,twilight);'):
         local==='white-stone'?whiteLight+fragment.replace('// LANDMARK_SPILL',
@@ -306,7 +316,7 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-twilight)*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?ground+shader.replace('// GROUND_CONTACT',shade+'rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
@@ -315,6 +325,7 @@ export class Motion {
           ...(cycles?this.m.parking(local):{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
+          ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap}}:{}),
           ...(local==='hill-paving'?{hillNoise:{value:this.m.noise},hillShade:{value:this.m.groundMap}}:{}),
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),

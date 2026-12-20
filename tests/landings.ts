@@ -18,6 +18,7 @@ import {gateGarden} from '../src/model/gateGarden'
 import {hillGarden} from '../src/model/hillGarden'
 import {riverBulbs,riverside} from '../src/model/riverGarden'
 import {riverSite,along} from '../src/model/riverPlan'
+import {canalSurfaces} from '../src/model/canalSurface'
 import {riverMeshes} from '../src/model/riverSurface'
 import {bankMesh} from '../src/model/bankSurface'
 import {shoreline,shoreSlopes} from '../src/model/shore'
@@ -218,6 +219,10 @@ function visibility(rows:Landing[]){
     group.add(new T.Mesh(bankMesh(s).bake(),neutral))
     cast('shore-'+s.profile.zone,group)
   }
+  const pool=canalSurfaces(data)
+  const causeway=new T.Group()
+  causeway.add(new T.Mesh(pool.stone.bake(),neutral),new T.Mesh(pool.benches.bake(),neutral))
+  cast('causeway',causeway)
   const {stone,lawn}=riverMeshes(data)
   const river=new T.Group()
   river.add(new T.Mesh(lawn.bake(),neutral),new T.Mesh(stone.bake(),neutral))

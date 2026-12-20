@@ -1,5 +1,6 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import type { Place } from '../navigation/directory'
+import {canalSite} from '../model/canalPlan'
 import { exposed,inside } from '../core/polygon'
 
 const extent=[2580,1670]
@@ -35,6 +36,11 @@ export class Atlas {
         c.strokeStyle='#fffefa';c.lineWidth=name==='path'?1:2.7;c.stroke()
       }
       if(name==='water'){c.strokeStyle='#6faec4';c.lineWidth=1.8;c.stroke()}
+    }
+    for(const crossing of canalSite(data)){
+      outline(c,crossing.plan)
+      c.fillStyle=mapColors.bridge
+      c.fill()
     }
     for(const b of data.buildings){
       c.save();c.translate(1.6,3.9)

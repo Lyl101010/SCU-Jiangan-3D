@@ -1,6 +1,7 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import { inside,touches } from '../core/geometry'
 import { gradeAt,type Grades } from '../core/grades'
+import {canalLevel,canalSite} from '../model/canalPlan'
 import {hillBarriers} from '../model/hillGarden'
 import { riverReservations } from '../model/riverGarden'
 import { riverRails,riverSite } from '../model/riverPlan'
@@ -85,11 +86,13 @@ function level(x:number,z:number,bank:number) {
  * A thin eye-level capsule slides along walls. Water is solid except where an
  * actual deck or one of the seven ladder-like connections crosses it. */
 export class Ground {
+  private readonly canal:ReturnType<typeof canalSite>
   private readonly river:Grades
   private campus:Polygon
   private cells=new Map<number,Entry[]>()
   private trunks=new Map<number,Point[]>()
   constructor(data:Campus,trees:Iterable<[number,number,number,number][]>,furnish=true) {
+    this.canal=canalSite(data)
     this.river=riverSite(data).walkable
     this.campus=data.areas.find(a=>a.layer==='campus')!.plan
     const insert=(shape:Polygon,kind:Kind)=>{
@@ -215,7 +218,7 @@ export class Ground {
         base=Math.max(base,surfaceHeight[e.kind])
       }
     }
-    if(water&&!over)return null
+    if(water&&!over)return canalLevel(p,this.canal)??null
     // Only the graded shoulder of the mapped channel is dry. The lower
     // wall, water, taper tips and other inaccessible parts stay closed.
     if(banked&&!over)return gradeAt(this.river,x,z)??null

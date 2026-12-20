@@ -1,6 +1,7 @@
 import type { Campus, Polygon, Vec } from '../core/types'
 import type {Model} from './api'
 import {at,type Pass,type Site,type Volume} from './placeFrame'
+import {canalSite,blocks,seatZ} from './canalPlan'
 import {southOrigin,southYaw} from './southGatePlan'
 import {poolEdges} from './fountainWall'
 import { white } from './whiteBridge'
@@ -232,6 +233,10 @@ function goldLamp(pass:Pass,f:Site,x:number,z:number){
 }
 
 function canal(pass:Pass,data:Campus){
+  if(pass.obstacles)for(const deck of canalSite(data)){
+    const seat=at(pass,deck.origin,deck.yaw)
+    for(const x of blocks)seat.barrier(x,seatZ*deck.sign,.482,.468)
+  }
   const yaw=Math.atan(.7675)
   const axis=at(pass,[54.72,41.74],yaw)
   for(const area of data.areas){
@@ -251,17 +256,6 @@ function canal(pass:Pass,data:Campus){
         f.box(length/2,.607,1.13,w,.531,.847,hedge,'plaster')
         for(const x of [2.34,length-2.34])cycad(pass,f,x,1.13)
         continue
-      }
-      // Short groups of low stone seats sit on the outside of the retained
-      // continuous coping. The gaps keep the views and cross paths open.
-      const groups=long?5:3
-      for(let j=0;j<groups;j++){
-        const first=3.38+j*(length-14.97)/(groups-1)
-        for(let k=0;k<4;k++){
-          const x=first+k*2.74
-          f.box(x,.391,.475,.856,.514,.661,0xc2b098,'stone',true)
-          if(pass.detail)f.box(x,.654,.475,.843,.055,.648,0xd4c4ae)
-        }
       }
     }
   }
