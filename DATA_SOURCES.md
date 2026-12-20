@@ -325,3 +325,7 @@
 ## 2026-12-20 东门牌坊砖石复核
 
 复用原有校方参考。[《风云川大》35702](https://www.scu.edu.cn/info/1935/35702.htm)正面逆光能看清左右门墩灰缝、砖石交界和檐下阴影。[日间东校门 34854](https://www.scu.edu.cn/info/1876/34854.htm)与[宣传部 1701](https://xcb.scu.edu.cn/info/1029/1701.htm)构图相同，合计作一份证据。[《校门夕影》35569](https://www.scu.edu.cn/info/1927/35569.htm)和[《路过江安》35782](https://www.scu.edu.cn/info/1935/35782.htm)用于核对深色剪影和洞内受光。只取观察和数值量级，不分发参考图片。砖缝间距、表面深浅与年久的痕迹均为推估。
+
+## 2026-12-20 水明楼入口复核
+
+[四川大学可视化位置服务平台](https://gis.scu.edu.cn/)的江安校区教学之旅，第二基础实验楼。复用前期已取得的 970 × 508 入口朝向。照片能确认橘色箱体开六对窗、下方白柱、浅色台阶、右侧树池列和左侧自行车。位置参照 OSM [r9454823](https://www.openstreetmap.org/relation/9454823)、步道 [604442359](https://www.openstreetmap.org/way/604442359)、[604442360](https://www.openstreetmap.org/way/604442360) 和校方命名图。只保留[参照数字](data/shuiming-front.json)及[计算方法](scripts/geo/fit_shuiming.py)。照片不随工程发布。相机、体量、地面占地和颜色为估计。停放数量、方向和树高可能改变。
