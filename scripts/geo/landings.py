@@ -260,6 +260,7 @@ def main():
              ROOT/'src/model/axialPlan.ts', ROOT/'src/model/westGatePlan.ts', ROOT/'src/core/polygon.ts',
              ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts',
              ROOT/'src/core/grades.ts', ROOT/'src/model/riverPlan.ts', ROOT/'src/model/riverSurface.ts',
+             ROOT/'src/model/riverRail.ts', ROOT/'src/model/riverGarden.ts', ROOT/'data/river-garden.json',
              ROOT/'src/model/whiteBridge.ts', ROOT/'src/model/whitePlan.ts', ROOT/'data/white-bridge.json',
              ROOT/'src/model/shuimingPlan.ts', ROOT/'src/model/qizhiPlan.ts',
              ROOT/'data/shuiming-garden.json', ROOT/'data/qizhi-garden.json',

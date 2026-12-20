@@ -80,7 +80,13 @@ def garden_sites(source, canopy, river, channel, paths):
     return garden
 
 
-def garden_shadows(garden, south, ground, pools, spots, shade):
+def garden_shadows(garden, sun, ground, pools, spots, shade):
+    for x,z,yaw,r,d,h in garden['beds']:
+        for t in (-.56,.0,.56):
+            a=x+t*r*np.cos(yaw)
+            b=z-t*r*np.sin(yaw)
+            shade(ground,a,b,d,d,121)
+            shade(sun,a-.69*h,b-.14*h,d+.14,d,113)
     for x,z,_ in garden['lamps']:
         shade(pools,x,z,3.54,3.54,165)
         shade(spots,x,z,1.67,1.67,107)
@@ -90,4 +96,4 @@ def garden_shadows(garden, south, ground, pools, spots, shade):
             a=x+d*np.cos(yaw)
             b=z-d*np.sin(yaw)
             shade(ground,a,b,.46,.4,137)
-            shade(south,a-.37,b-.077,.61,.48,81)
+            shade(sun,a-.37,b-.077,.61,.48,81)
