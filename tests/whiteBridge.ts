@@ -18,7 +18,15 @@ export function checkWhiteBridge(data:Campus,ground:Ground){
   const surface=data.areas.filter(a=>a.deck?.way===plan.way)
   assert.equal(surface.length,1)
   const lines=data.paint.filter(([x,z,,,k])=>k>=3&&inside([x,z],surface[0].plan))
-  assert.equal(lines.length,8)
+  assert.equal(lines.length,30)
+  const crossings=[0,0]
+  for(const [x,z,a,b,k] of lines)if(k===5){
+    const [u,v]=f.local([x,z]),[t,w]=f.local([a,b])
+    assert(Math.abs(t-u-3.76)<.013&&Math.abs(v-w)<.013)
+    assert(Math.abs(v)<=4.76&&((u> -4.67&&t< -.87)||(u>length+.87&&t<length+4.67)))
+    crossings[Number(u>0)]++
+  }
+  assert.deepEqual(crossings,[11,11])
   const yellow=lines.filter(l=>l[4]===4)
   assert.equal(yellow.length,2)
   for(const [x,z,a,b] of yellow){

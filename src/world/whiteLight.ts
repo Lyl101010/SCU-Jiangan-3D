@@ -50,25 +50,34 @@ float pavingJoints(vec2 st,vec2 width){
   vec2 joint=(1.-smoothstep(width-px,width+px,d))*min(vec2(1.),width/px);
   return max(joint.x,joint.y);
 }
-// Stagger polished aggregate in dark mortar. Fade the cell edges as soon
-// as a pixel covers a substantial part of a stone on the receding strip.
+// Compare a small neighbourhood of jittered, differently tilted stones.
+// Keep mortar and aggregate close in brightness. Below a few pixels they
+// merge into the dark strip rather than drawing a distant dotted line.
 float kerbPebbles(vec2 metres){
-  vec2 st=metres/vec2(.043,.035);
+  vec2 st=metres/vec2(.041,.036),base=floor(st);
   vec2 px=fwidth(st);
-  float visible=1.-smoothstep(.23,.97,max(px.x,px.y));
-  st.x+=.5*mod(floor(st.y),2.);
-  vec2 ij=floor(st),local=fract(st)-.5;
-  vec3 q=fract(vec3(ij.xyx)*vec3(.1133,.1079,.1577));
-  q+=dot(q,q.zyx+27.31);
-  vec3 h=fract((q.xxy+q.yzz)*q.zyx);
-  local-=.146*(h.xy-.5);
-  local.y+=.37*(h.b-.5)*local.x;
-  vec2 d=local*(vec2(2.24,2.36)+.36*(h.yx-.5));
-  float r=dot(d,d),edge=clamp((px.x+px.y)*1.4,.102,.75);
-  float rock=1.-smoothstep(.94-edge,.94+edge,r);
-  float chrome=exp(-9.*dot(d+vec2(.28,.31),d+vec2(.28,.31)));
-  float value=.25+rock*(.71+h.z*.89-.48*r-.37*d.x-.32*d.y+chrome*.59);
-  return mix(.88,value,visible);
+  float visible=1.-smoothstep(.21,.83,max(px.x,px.y));
+  if(visible<.01)return .805;
+  vec3 seed=vec3(0.);
+  vec2 point=vec2(0.);
+  float r=4.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+    vec2 ij=base+vec2(float(i),float(j));
+    vec3 q=fract(vec3(ij.xyx)*vec3(.1133,.1079,.1577));
+    q+=dot(q,q.zyx+27.31);
+    vec3 h=fract((q.xxy+q.yzz)*q.zyx);
+    vec2 d=st-ij-.5-.73*(h.xy-.5);
+    d.x+=.96*(h.b-.5)*d.y;
+    d*=vec2(2.4,2.13)+.963*(h.yx-.5);
+    float ds=dot(d,d);
+    if(ds<r){r=ds;point=d;seed=h;}
+  }
+  float edge=clamp((px.x+px.y)*1.62,.09,.82);
+  float rock=1.-smoothstep(.88-edge,.88+edge,r);
+  vec2 bias=point+vec2(.28,.31);
+  float shine=exp(-8.*dot(bias,bias));
+  float value=.439+rock*(.47+seed.z*.94-.497*r-.39*point.x-.31*point.y+shine*.53);
+  return mix(.805,value,visible);
 }
 // Shallow stylized foliage in the centre of each large field. A dark
 // bevel and a narrower highlight meet along each cut. No photo textures.

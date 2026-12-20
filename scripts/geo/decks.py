@@ -32,6 +32,12 @@ def shoulders(ways, paint):
         mark(t,stripe,length-t,stripe,3)
         mark(length-t,stripe,length-.45,sign*5.78,3)
         mark(.45,sign*.115,length-.45,sign*.115,4)
+    # Both ends have visible zebra stripes, immediately before the
+    # stepped stone end posts. The exact count and width are estimates.
+    # Keep them on the asphalt of the existing abutments (type 5).
+    for j in range(-5,6):
+        mark(-4.65,j*.95,-.89,j*.95,5)
+        mark(length+.89,j*.95,length+4.65,j*.95,5)
     return Polygon(bands[0]+bands[1][::-1])
 
 
