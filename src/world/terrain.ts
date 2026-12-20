@@ -12,6 +12,7 @@ import { bankMesh } from '../model/bankSurface'
 import { riverMeshes } from '../model/riverSurface'
 import { shoreSlopes } from '../model/shore'
 import { hill } from './planting'
+import {hillLawn,hillPavers} from '../model/hillSurface'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
   road:[.045,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[.079,0xd5cebd,'paving',-3],
@@ -145,6 +146,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const [, ,name,offset]=roadStyle[k as Layer]!
     addMesh(group,g,m.floor(name,offset),k,true)
   }
+  const entrance=hillPavers()
+  addMesh(group,hillLawn(),m.floor('grass'),'不高山 · 石前草坡',true)
+  addMesh(group,entrance.beds,m.floor('grass',-6),'不高山 · 树穴',true)
+  addMesh(group,entrance.floor,m.use('plaster','hill-paving'),'不高山 · 入口砖道',true)
   const mound=new T.PlaneGeometry(192,112,32,20)
   mound.rotateX(-Math.PI/2);mound.translate(-733,0,-180)
   const pos=mound.attributes.position as T.BufferAttribute

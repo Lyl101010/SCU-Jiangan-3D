@@ -1,0 +1,48 @@
+import {hillSpec,hillYaw} from '../model/hillPlan'
+import {pavingPattern} from './whiteLight'
+
+/** Pebble margins, darker individual pavers and a transverse red line.
+ * Match the intervals in the entrance photograph. The long axis of each
+ * pale brick lies across the walk. Smooth the joints before subpixel size. */
+export const hillPaving=pavingPattern+/* glsl */`
+uniform sampler2D hillNoise,hillShade;
+vec2 hillUV(vec3 point){
+  vec2 v=point.xz-vec2(${hillSpec.origin.join(',')});
+  vec2 axis=vec2(${Math.cos(hillYaw).toFixed(9)},-${Math.sin(hillYaw).toFixed(9)});
+  return vec2(dot(v,axis),dot(v,vec2(-axis.y,axis.x)));
+}
+vec3 hillFinish(vec3 rgb,vec3 colour,vec3 point,vec3 tint,float dark,float wet,float overcast,float sunset){
+  vec2 uv=hillUV(point);
+  vec3 shade=texture2D(hillShade,point.xz/vec2(3072.,-2048.)+.5).rgb;
+  float focus=1.-smoothstep(11.,42.,distance(cameraPosition,point));
+  vec3 fine=texture2D(hillNoise,uv*.38).rgb;
+  vec3 marks=texture2D(hillNoise,uv*.045).rgb;
+  if(tint.r<.18){
+    rgb*=kerbPebbles(uv)*(1.08+(marks.b-.5)*.32+(fine.r-.5)*.53);
+  }else{
+    // One red band in roughly 28 rows, with a short row of narrow
+    // square tiles at the grass edge and around each planting pit.
+    float red=step(tint.g*1.9,tint.r);
+    float trim=1.-step(.43,tint.r);
+    vec2 cell=(uv-vec2(17.51,-9.858))/vec2(.224,.448);
+    float band=1.-step(.5,mod(floor(cell.x),28.));
+    cell.y*=1.+max(band,red);
+    cell.y+=.5*mod(floor(cell.x),2.);
+    cell=mix(cell,vec2(uv.x/.51,.5),trim);
+    float gap=pavingJoints(cell,vec2(.017,.009));
+    vec2 key=floor(cell);
+    float b=fract(dot(key,vec2(.1814,.6739)));
+    float j=fract(dot(key,vec2(.591,.351)));
+    vec3 tone=mix(vec3(.86,.838,.872),vec3(1.21,1.198,1.16),b);
+    tone*=mix(vec3(1.0),vec3(1.07,.818,.797),step(.76,j));
+    tone=mix(tone,vec3(.987,.276,.236),band*(1.-max(red,trim)));
+    rgb*=mix(vec3(1.),tone,focus)*(1.-focus*.71*gap);
+    rgb*=1.+.188*(fine.b-.5)+.22*(marks.r-.5);
+  }
+  float sun=1.-(1.-shade.g)*(1.-dark)*(1.-sunset)*(1.-.81*overcast);
+  rgb*=mix(vec3(.289,.357,.48),vec3(1.),sun);
+  rgb*=mix(.72,1.,shade.r)*(1.-.153*wet);
+  rgb+=dark*shade.b*vec3(1.21,.711,.364)*(.074+colour);
+  return rgb;
+}
+`

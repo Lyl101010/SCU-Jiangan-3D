@@ -10,12 +10,14 @@ import { canopyLamps,type TreeLights } from './treeLight'
 import { autumnColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { gradeAt } from '../core/grades'
+import { hillGround } from '../model/hillPlan'
 import { riverSite } from '../model/riverPlan'
 import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
 export type Props={plants:Plant[]}
 export function hill(x:number,z:number) {
+  if(x>= -637)return hillGround(x,z)
   const r=Math.hypot((x+733)/96,(z+180)/56)
   return r<1 ? 7.3*(Math.cos(r*Math.PI)+1)*.5 : 0
 }

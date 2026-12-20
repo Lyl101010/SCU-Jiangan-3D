@@ -18,6 +18,7 @@ import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
 import {checkRiver} from './river'
+import {checkHill} from './hill'
 import {checkWhiteBridge} from './whiteBridge'
 import {checkSurfaces} from './surfaces'
 import {qizhiPlan} from '../src/model/qizhiPlan'
@@ -99,6 +100,7 @@ checkApron(data)
 checkAquatic(data,ground)
 checkWhiteBridge(data,ground)
 checkRiver(data,ground,trees)
+checkHill(data,ground,trees)
 checkYouth(data,ground)
 checkMarketEnd(data,ground)
 checkArena(data,ground)

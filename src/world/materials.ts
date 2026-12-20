@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import {riverStone,riverPost} from './riverLight'
+import {hillPaving} from './hillLight'
 import {whiteLight,whiteStone} from './whiteLight'
 import { labLight } from './labLight'
 import { drawBricks,repeatSpan } from './labPaving'
@@ -631,7 +632,8 @@ export class Materials {
     const white=owner==='white'&&key==='plaster'
     const river=owner==='revetment'
     const posts=owner==='riverside'&&key==='plaster'
-    const variant=posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const hillPath=owner==='hill-paving'
+    const variant=hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -646,6 +648,20 @@ export class Materials {
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
+    if(hillPath){
+      m.polygonOffset=true
+      m.polygonOffsetFactor=-.064
+      m.polygonOffsetUnits=-3
+      m.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.uniforms.hillNoise={value:this.noise}
+        s.uniforms.hillShade={value:this.groundMap}
+        s.fragmentShader=hillPaving+s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=hillFinish(outgoingLight,diffuseColor.rgb,vCampusPos,vColor.rgb,night,rain,clouds,twilight);
+          #include <opaque_fragment>`)
+        this.wet.attach(s)
+      }
+    }
     if(posts)m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       s.uniforms.ironSpot={value:this.noise}

@@ -42,8 +42,7 @@ vec3 whiteFinish(vec3 rgb,vec3 colour,vec3 p,float lamps,float evening){
 
 /** Grain and stone joints use local metres, independent of the UVs on
  * the instanced posts. Keep paint continuous across the split quads. */
-export const whiteStone=/* glsl */`
-uniform sampler2D whiteNoise,whiteGround;
+export const pavingPattern=/* glsl */`
 float pavingJoints(vec2 st,vec2 width){
   vec2 d=abs(fract(st+.5)-.5);
   vec2 px=clamp(fwidth(st)*.5,.001,.4);
@@ -79,6 +78,10 @@ float kerbPebbles(vec2 metres){
   float value=.439+rock*(.47+seed.z*.94-.497*r-.39*point.x-.31*point.y+shine*.53);
   return mix(.805,value,visible);
 }
+`
+
+export const whiteStone=pavingPattern+/* glsl */`
+uniform sampler2D whiteNoise,whiteGround;
 // Shallow stylized foliage in the centre of each large field. A dark
 // bevel and a narrower highlight meet along each cut. No photo textures.
 float whiteCarving(vec2 st,float noise){
