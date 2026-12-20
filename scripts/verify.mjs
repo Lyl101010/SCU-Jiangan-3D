@@ -1,4 +1,5 @@
 /** Fail before deployment if production assets will not work under a project path. */
+import {build} from 'esbuild'
 import {readFile, readdir, stat} from 'node:fs/promises'
 import {resolve,relative,dirname} from 'node:path'
 import assert from 'node:assert/strict'
@@ -35,6 +36,27 @@ for(const scene of scenes){
   previews+=card.length
 }
 console.log('Scenic previews:',scenes.length,'files,',previews,'bytes on demand.')
+// Check what Rollup actually bundled for the lightweight map. A tiny
+// shared coordinate helper can drag in the entire manual buildings chunk
+// even when the source graph of core/fallback.ts is free of Three.js.
+const entries=Array.from(required).filter(p=>p.endsWith('.js'))
+const fallback=files.find(p=>/^assets\/fallback-[\w-]+\.js$/.test(p))
+assert.ok(fallback&&entries.length>0,'Missing site or plan entry')
+const {metafile:{inputs}}=await build({
+  absWorkingDir:dist,entryPoints:[...entries,fallback],bundle:true,format:'esm',
+  write:false,outdir:'check',metafile:true
+})
+const requested=new Set([...entries,fallback])
+let mapBytes=0
+for(const path of requested){
+  const file=inputs[path]
+  assert.ok(file,'Missing map dependency '+path)
+  assert.doesNotMatch(path,/^assets\/(buildings|three|geometry|start)-/,'3D code in 2D route '+path)
+  mapBytes+=file.bytes
+  for(const dep of file.imports)if(dep.kind!=='dynamic-import')requested.add(dep.path)
+}
+assert.ok(mapBytes<112*1024,'2D scripts unexpectedly large: '+mapBytes)
+console.log('Static 2D route:',requested.size,'scripts,',mapBytes,'bytes.')
 const cc0=JSON.parse(await readFile('data/cc0.json','utf8'))
 for(const key of Object.keys(cc0.files))required.add('materials/'+key.split('.')[0]+'.webp')
 for(const file of required){
