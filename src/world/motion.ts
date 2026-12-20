@@ -11,6 +11,7 @@ import { contactLight } from './contact'
 import { terraceLight } from './terraceLight'
 import { foyerSpill } from './foyerLight'
 import { gateLight } from './westLight'
+import { portalFrame } from './gateMasonry'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
 import * as T from 'three'
@@ -247,6 +248,9 @@ export class Motion {
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
+        local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
+          vec3 opening=portalCoordinates(surfacePos);
+          if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='residence-frame'?foyerSpill+fragment.replace('// LANDMARK_SPILL',

@@ -117,12 +117,17 @@ export function eastGate(m: Model, detail: boolean) {
     const rise = center === 0 ? 2.08 : 1.83
     const arc = (t: number, r = 0): Point =>
       [center - (2.08 + r) * Math.cos(t), spring + (rise + r) * Math.sin(t)]
-    const n = detail ? 32 : 10
+    const n = detail ? 48 : 16
+    let length=0
     for (let i = 0; i < n; ++i) {
       const t = i * Math.PI / n, next = (i + 1) * Math.PI / n
       const [a, h] = arc(t), [b, k] = arc(next)
       const d = halfDepth
-      m.quad(p(a, h, -d), p(b, k, -d), p(b, k, d), p(a, h, d), archInner)
+      // Unroll the curved intrados along its actual chord lengths. No
+      // restart of the stone grain at each segment of the vault.
+      const end=length+Math.hypot(b-a,k-h)
+      m.quad(p(a, h, -d), p(b, k, -d), p(b, k, d), p(a, h, d), archInner,'stone',[length,0,end,2*d])
+      length=end
       m.quad(p(a, h, d), p(b, k, d), p(b, crest, d), p(a, crest, d), archStone)
       m.quad(p(b, k, -d), p(a, h, -d), p(a, crest, -d), p(b, crest, -d), archStone)
       if (detail) {
@@ -273,7 +278,7 @@ export function eastGate(m: Model, detail: boolean) {
     }
   }
   // Render the original right-to-left traditional inscription in screen order.
-  m.sign('學大川四立國', p(0, 9.6, 2.36), 5.036, 0.797, gateYaw, 0x56705b, lettering)
+  m.sign('學大川四立國', p(0, 9.6, 2.36), 5.036, 0.797, gateYaw, 0x687552, lettering, 0, 0, true)
 
   // The two book-shaped stone inscriptions flank the arch, not the outer road.
   for (const side of [-1, 1]) {

@@ -3,6 +3,7 @@ import type { Vec, Polygon } from '../core/types'
 import { Triangles } from '../core/geometry'
 import type { Materials } from '../world/materials'
 import type { Model, Surface } from './api'
+import { gateCourses } from './gateCourses'
 
 const up=new T.Vector3(0,1,0)
 const unit=new T.Vector3(1,0,0)
@@ -133,7 +134,7 @@ export class Batch implements Model {
     }
     this.instance(surface,color)
   }
-  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0) {
+  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false) {
     const canvas=document.createElement('canvas')
     // One texture per sign, including vertical inscriptions and bilingual labels.
     const lines=text.split('\n')
@@ -148,7 +149,26 @@ export class Batch implements Model {
       const chars=Array.from(line)
       if(!chars.length)continue
       const unit=canvas.width/chars.length
-      for(const [i,s] of chars.entries())ctx.fillText(s,(i+.5)*unit,(row+75/144)*step,unit*.99)
+      for(const [i,s] of chars.entries()){
+        const x=(i+.5)*unit,y=(row+75/144)*step
+        if(relief){
+          // A narrow upper lip and an opposing recess around the strokes.
+          // Keep the bloom of a lighted sign out of this stone tablet.
+          ctx.save()
+          ctx.lineJoin='round'
+          ctx.lineWidth=step*.039
+          ctx.strokeStyle='#423629'
+          ctx.strokeText(s,x+step*.006,y+step*.014,unit*.99)
+          ctx.lineWidth=step*.027
+          ctx.strokeStyle='#aba577'
+          ctx.strokeText(s,x-step*.004,y-step*.011,unit*.99)
+          ctx.lineWidth=step*.011
+          ctx.strokeStyle=ctx.fillStyle
+          ctx.strokeText(s,x,y,unit*.99)
+          ctx.restore()
+        }
+        ctx.fillText(s,x,y,unit*.99)
+      }
     }
     const tex=new T.CanvasTexture(canvas)
     tex.anisotropy=8;tex.colorSpace=T.SRGBColorSpace
@@ -180,6 +200,7 @@ export class Batch implements Model {
         }
       }
       const geo=g.bake()
+      if(name==='east'&&key==='brick')gateCourses(geo)
       if(key==='glass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
       const material=floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
