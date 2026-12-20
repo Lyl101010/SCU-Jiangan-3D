@@ -57,6 +57,7 @@ import { knowledgePlaza } from '../model/plaza'
 import { shoreHeight,shoreSlopes,shoreline } from '../model/shore'
 import { hedgeLamp } from '../model/libraryHedges'
 import { Grove } from './grove'
+import { BankCanopy } from './bankCanopy'
 import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
 import { Motion, MotionTarget } from './motion'
@@ -95,6 +96,7 @@ export class Scenery {
   readonly blocks:Building[]=[]
   private details!:Planting
   private grove!:Grove
+  private shorePlants!:BankCanopy
   private mat!:Materials
   private atmosphere!:Atmosphere
   private water!:Lake
@@ -268,6 +270,8 @@ export class Scenery {
     special('shore-quay',[-196,274],107,(g,d)=>shoreline(g,this.data,d,'quay'))
     special('shore-canal',[-308,-6],288,(g,d)=>shoreline(g,this.data,d,'canal'))
     stage.add(this.details.forest(plants))
+    this.shorePlants=new BankCanopy(this.data,this.details)
+    stage.add(this.shorePlants.root)
     special('plaza',[-69,129],78,(g,d)=>knowledgePlaza(g,this.data,d))
     special('east',eastGateCenter,47,(g,d)=>{eastGate(g,d);gateGarden(g,d)})
     special('long',[-313,232],233,longBridge)
@@ -564,6 +568,7 @@ export class Scenery {
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
+    this.shorePlants.update(camera,this.cameraFrustum,this.grove.root.visible,this.fast)
     this.furniture.tick(camera,this.cameraFrustum,this.quality,this.fast)
     this.lights.tick(h,this.fast)
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
