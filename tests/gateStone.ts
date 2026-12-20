@@ -65,8 +65,10 @@ export function checkGateStone(){
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   for(const near of [false,true]){
     const m=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
-    m.sign=()=>{}
+    const inscriptions:string[]=[]
+    m.sign=text=>{inscriptions.push(text.replaceAll(' ',''))}
     eastGate(m,near)
+    assert.deepEqual(inscriptions,['學大川四立國','严谨勤奋','求是创新'])
     const root=m.build('east')
     root.updateMatrixWorld()
     if(near)checkPhoto(root)

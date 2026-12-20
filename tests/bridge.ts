@@ -4,7 +4,7 @@ import { lakeLevel,poolLevel,waterHeight,WaterPlanes } from '../src/core/elevati
 import type { Campus } from '../src/core/types'
 import {medians,medianShoots} from '../src/model/median'
 import {inside} from '../src/core/geometry'
-import { bridgeFrame,longBridge } from '../src/model/axial'
+import { bridgeFrame,bridgeLamps,longBridge } from '../src/model/axial'
 import { Batch,release } from '../src/model/batch'
 import type { Materials } from '../src/world/materials'
 
@@ -49,8 +49,29 @@ export function checkBridge(data:Campus){
       }
       drawPier(point,r,h,...args)
     }
+    // Each of the 58 luminous faces must stay tilted and coincide with
+    // its own glow when swapping between motion and close geometry.
+    const lamps=bridgeLamps().slice(-58).map(p=>new T.Vector3(...p))
+    const drawFace=b.quad.bind(b)
+    b.quad=(p,q,r,s,color,surface,uv)=>{
+      if(surface==='lit'){
+        const vertices=[p,q,r,s].map(v=>new T.Vector3(...v))
+        const mid=vertices.reduce((a,v)=>a.add(v),new T.Vector3()).multiplyScalar(.25)
+        const k=lamps.findIndex(v=>v.distanceTo(mid)<.025)
+        if(k>=0){
+          const normal=new T.Triangle(vertices[0],vertices[1],vertices[2]).getNormal(new T.Vector3())
+          assert.ok(Math.abs(Math.abs(normal.y)-.676)<.003,'tilt of the lamp')
+          const [u,v]=bridgeFrame.local([mid.x,mid.z])
+          const inward=new T.Vector3(...bridgeFrame.p(u,mid.y-.676,v-Math.sign(v)*.737)).sub(mid).normalize()
+          assert.ok(Math.abs(inward.dot(normal))>.999,'lamp should face its own deck')
+          lamps.splice(k,1)
+        }
+      }
+      drawFace(p,q,r,s,color,surface,uv)
+    }
     b.sign=()=>{}
     longBridge(b,detail)
+    assert.equal(lamps.length,0,'missing lamp faces')
     assert.equal(count,116,'bridge columns crossing the water plane')
     const root=b.build('long')
     root.updateMatrixWorld()

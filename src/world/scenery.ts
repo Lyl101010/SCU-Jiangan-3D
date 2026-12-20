@@ -604,7 +604,10 @@ export class Scenery {
     }
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
     this.skyline?.tick(this.cameraFrustum,this.fast,this.mat)
-    this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
+    // Compiling additional materials while the arrival view stays on
+    // screen is not a step forward for a cyclist or a walker.
+    if(!(this.frames===1&&this.presentedFast&&!active&&!moved))
+      this.clock+=Math.min(.18,Math.max(0,t-this.lastRender))
     // Waving leaves and ripples must advance from the last campus draw,
     // without jumping several seconds when just the walkers were animated.
     this.env.clock.value+=Math.min(.18,Math.max(0,t-this.stageAt))

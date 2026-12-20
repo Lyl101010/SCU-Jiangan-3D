@@ -138,56 +138,60 @@ export function eastGate(m: Model, detail: boolean) {
       }
     }
     box(center, (crest + shoulder) / 2, 0, 4.16, shoulder - crest, halfDepth * 2, brick, 'brick')
-    if (detail) {
-      // The middle arch has a taller carved field. The two outside fields
-      // carry broader scrolls tapering towards the spring line. Model the
-      // relief as a carved band with two bevels and a narrow centre.
-      box(center, crest-.023, halfDepth+.021, 4.23, .071, .106, dark)
-      box(center, crest-.08, halfDepth+.042, 4.18, .039, .117, sandstone)
-      for (const side of [-1,1]) {
-        const carve = (path: Point[], width: number, depth = .086) => {
-          const point = (i: number, k: number) => {
-            const [x,y] = path[i]
-            const a = path[Math.max(0,i-1)], b = path[Math.min(path.length-1,i+1)]
-            const dx = b[0]-a[0], dy = b[1]-a[1]
-            const taper=path.length>=12?Math.min(1,.19+(path.length-1-i)*.235):1
-            const w = k*width*taper/Math.hypot(dx,dy)
-            return p(center+side*(x-dy*w),crest-y-dx*w,
-              halfDepth+(Math.abs(k)<.5 ? .013+(depth-.013)*taper : .009))
-          }
-          for (let j = 1; j < path.length; ++j) {
-            const ridge=.245
-            m.quad(point(j-1,-1),point(j,-1),point(j,-ridge),point(j-1,-ridge),0x958064)
-            m.quad(point(j-1,-ridge),point(j,-ridge),point(j,ridge),point(j-1,ridge),0xb29c82)
-            m.quad(point(j-1,ridge),point(j,ridge),point(j,1),point(j-1,1),0xb9a483)
-          }
+    // The middle arch has a taller carved field. The two outside fields
+    // carry broader scrolls tapering towards the spring line. Model the
+    // relief as a carved band with two bevels and a narrow centre.
+    box(center, crest-.023, halfDepth+.021, 4.23, .071, .106, dark)
+    box(center, crest-.08, halfDepth+.042, 4.18, .039, .117, sandstone)
+    for (const side of [-1,1]) {
+      const carve = (path: Point[], width: number, depth = .086) => {
+        const point = (i: number, k: number) => {
+          const [x,y] = path[i]
+          const a = path[Math.max(0,i-1)], b = path[Math.min(path.length-1,i+1)]
+          const dx = b[0]-a[0], dy = b[1]-a[1]
+          const taper=path.length>=12?Math.min(1,.19+(path.length-1-i)*.235):1
+          const w = k*width*taper/Math.hypot(dx,dy)
+          return p(center+side*(x-dy*w),crest-y-dx*w,
+            halfDepth+(Math.abs(k)<.5 ? .013+(depth-.013)*taper : .009))
         }
-        const curl = (x: number, y: number, radius: number, start: number, spin: number,
-          width: number, count: number) => {
-          const points: Point[] = []
-          for (let i = 0; i <= count; ++i) {
-            const t = i/count, a = start+spin*t, r = radius*(1-.89*t)
-            points.push([x+Math.cos(a)*r,y+Math.sin(a)*r])
+        for (let j = 1; j < path.length; ++j) {
+          if (!detail) {
+            // One ribbon follows the same stone centreline in the motion view.
+            m.quad(point(j-1,-1),point(j,-1),point(j,1),point(j-1,1),0x856b53)
+            continue
           }
-          carve(points,width)
+          const ridge=.245
+          m.quad(point(j-1,-1),point(j,-1),point(j,-ridge),point(j-1,-ridge),0x958064)
+          m.quad(point(j-1,-ridge),point(j,-ridge),point(j,ridge),point(j-1,ridge),0xb29c82)
+          m.quad(point(j-1,ridge),point(j,ridge),point(j,1),point(j-1,1),0xb9a483)
         }
-        const inner = center===0
-        carve([[.02,.55],[.2,.64],[.45,.628],[.71,.553],[.93,.384],[1.16,.267],
-          [1.42,.247],[1.68,.312],[1.842,.464]],.062)
-        curl(1.586,.694,.414,-2.55,7.21,.068,33)
-        curl(.483,.385,.238,.77,-6.67,.052,24)
-        curl(1.812,1.254,.221,-1.751,6.07,.046,20)
-        carve([[1.036,.338],[1.023,.546],[1.079,.773],[1.247,.919],
-          [1.533,1.017],[1.711,1.098]],.056)
-        carve([[1.727,1.444],[1.872,1.536],[1.939,1.68],[1.927,1.846]],.038)
-        // The floral boss at the keystone is flanked by a second pair of
-        // pointed leaves on the central portal.
-        carve([[0,.169],[.089,.274],[.118,.386],[.088,.48],[0,.55]],.05,.108)
-        if (inner) {
-          carve([[.725,.544],[.839,.648],[.921,.752],[.913,.898],[.783,.785],
-            [.704,.64],[.725,.544]],.042,.099)
-          carve([[1.04,.574],[1.194,.532],[1.306,.619],[1.164,.699],[1.04,.574]],.03,.092)
+      }
+      const curl = (x: number, y: number, radius: number, start: number, spin: number,
+        width: number, count: number) => {
+        if (!detail) count=Math.max(12,Math.ceil(count*.46))
+        const points: Point[] = []
+        for (let i = 0; i <= count; ++i) {
+          const t = i/count, a = start+spin*t, r = radius*(1-.89*t)
+          points.push([x+Math.cos(a)*r,y+Math.sin(a)*r])
         }
+        carve(points,width)
+      }
+      const inner = center===0
+      carve([[.02,.55],[.2,.64],[.45,.628],[.71,.553],[.93,.384],[1.16,.267],
+        [1.42,.247],[1.68,.312],[1.842,.464]],.062)
+      curl(1.586,.694,.414,-2.55,7.21,.068,33)
+      curl(.483,.385,.238,.77,-6.67,.052,24)
+      curl(1.812,1.254,.221,-1.751,6.07,.046,20)
+      carve([[1.036,.338],[1.023,.546],[1.079,.773],[1.247,.919],
+        [1.533,1.017],[1.711,1.098]],.056)
+      carve([[1.727,1.444],[1.872,1.536],[1.939,1.68],[1.927,1.846]],.038)
+      // The floral boss at the keystone is flanked by a second pair of
+      // pointed leaves on the central portal.
+      carve([[0,.169],[.089,.274],[.118,.386],[.088,.48],[0,.55]],.05,.108)
+      if (inner) {
+        carve([[.725,.544],[.839,.648],[.921,.752],[.913,.898],[.783,.785],
+          [.704,.64],[.725,.544]],.042,.099)
+        carve([[1.04,.574],[1.194,.532],[1.306,.619],[1.164,.699],[1.04,.574]],.03,.092)
       }
     }
   }
@@ -299,11 +303,9 @@ export function eastGate(m: Model, detail: boolean) {
       m.quad(p(l + face * 0.22, 0.313, z0 - face * 0.022), p(r - face * 0.22, 0.313, z0 - face * 0.022),
         p(r - face * 0.22, 1.472, z1 + face * 0.066), p(l + face * 0.22, 1.472, z1 + face * 0.066), 0xd8cebd, 'plaster')
     }
-    if (detail) {
-      const tilt = Math.atan2(d0 - d1, y1 - y0)
-      m.sign(side < 0 ? '严 谨 勤 奋' : '求 是 创 新', p(u, 0.865, (d0 + d1) / 2 + 0.083),
-        7.4, 1.07, gateYaw, 0x3f3730, lettering, tilt)
-    }
+    const tilt = Math.atan2(d0 - d1, y1 - y0)
+    m.sign(side < 0 ? '严 谨 勤 奋' : '求 是 创 新', p(u, 0.865, (d0 + d1) / 2 + 0.083),
+      7.4, 1.07, gateYaw, 0x3f3730, lettering, tilt)
   }
 }
 
@@ -510,25 +512,25 @@ export function longBridge(m: Model, detail: boolean) {
         m.cylinder(p(u, deckY + 2.795, v), 0.087, 5.59, railColor, 'metal', 0.054, 8)
         m.cylinder(p(u, deckY + 0.24, v), 0.147, 0.48, postColor, 'metal', 0.105, 8)
         box(u, deckY + 5.378, v, 0.113, 0.106, 0.114, 0x545e5e, 'metal')
-        m.beam(p(u,deckY+4.238,v),p(u,deckY+4.342,v-side*0.627),0.064,0.061,postColor)
-        box(u, deckY + 4.446, v - side * 0.603, 0.058, 0.248, 0.063, 0x71797a, 'metal')
-        const casing = (i: number, front: boolean) => {
-          const h = front ? 0.149 : -0.139
-          const x = (i === 0 || i === 3 ? -1 : 1) * (front ? 0.227 : 0.148)
-          const t = (i < 2 ? -1 : 1) * (front ? 0.207 : 0.124)
-          return p(u+x, deckY+4.655+0.737*t-0.676*h, v-side*(0.692+0.676*t+0.737*h))
-        }
-        for (let k = 0; k < 4; k++) {
-          const j = (k + 1) % 4
-          m.quad(casing(k,false),casing(j,false),casing(j,true),casing(k,true),0xa2acae,'metal')
-        }
-        for (const front of [true,false]) {
-          m.quad(casing(0,front),casing(1,front),casing(2,front),casing(3,front),
-            front ? 0xffdf9e : postColor, front ? 'lit' : 'metal')
-        }
       } else {
         box(u, deckY + 2.795, v, 0.133, 5.59, 0.133, railColor, 'metal')
-        box(u, deckY + 4.5, v - side * 0.45, 0.316, 0.177, 0.98, 0xffeac9, 'lit')
+      }
+      // Keep the tilted rectangular lamp visible against the sky while walking.
+      box(u, deckY + 4.446, v - side * 0.603, 0.058, 0.248, 0.063, 0x71797a, 'metal')
+      m.beam(p(u,deckY+4.238,v),p(u,deckY+4.342,v-side*0.627),0.064,0.061,postColor)
+      const casing = (i: number, front: boolean) => {
+        const h = front ? 0.149 : -0.139
+        const x = (i === 0 || i === 3 ? -1 : 1) * (front ? 0.227 : 0.148)
+        const t = (i < 2 ? -1 : 1) * (front ? 0.207 : 0.124)
+        return p(u+x, deckY+4.655+0.737*t-0.676*h, v-side*(0.692+0.676*t+0.737*h))
+      }
+      for (let k = 0; k < 4; k++) {
+        const j = (k + 1) % 4
+        m.quad(casing(k,false),casing(j,false),casing(j,true),casing(k,true),0xa2acae,'metal')
+      }
+      for (const front of [true,false]) {
+        m.quad(casing(0,front),casing(1,front),casing(2,front),casing(3,front),
+          front ? 0xffdf9e : postColor, front ? 'lit' : 'metal')
       }
     }
   }

@@ -310,7 +310,19 @@ function torso(f:Tailor,style:Outfit) {
       f.rod(j,Dye.Pack,[-.161,.464,0],[-.158,.412,.048],.012)
     }
   }
-  if(!f.near)return
+  if(!f.near) {
+    // Preserve both shoulder straps on approach. The short rods follow
+    // the chest and converge below the armhole, just as in the close mesh.
+    if(style.bag)for(const side of [-1,1]){
+      const z=side*(width-.064)
+      f.rod(j,Dye.Pack,[-.129,.377,z],[-.037,.499,z],.022,1,4)
+      f.rod(j,Dye.Pack,[-.037,.499,z],[.091,.465,z*.89],.024,1,4)
+      f.rod(j,Dye.Pack,[.091,.465,z*.89],[.129,.32,z*.81],.022,1,4)
+      f.rod(j,Dye.Pack,[.129,.32,z*.81],[.1,.174,z*.92],.022,1,4)
+      f.rod(j,Dye.Pack,[.1,.174,z*.92],[.012,.126,side*(width-.006)],.021,1,4)
+    }
+    return
+  }
   for(const side of [-1,1]) {
     if(style.bag) {
       const z=side*(width-.064)
