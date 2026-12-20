@@ -14,7 +14,7 @@ import {canalGarden} from '../src/model/canalGarden'
 import {attachFrondShade} from '../src/world/canalShadow'
 import {roadGarden} from '../src/model/canalBridge'
 import {pots,hedges,canalSprays,wellSprays,potSoil} from '../src/model/canalBeds'
-import {alleyTree,avenue,canalLamps,causewayBlocks,history} from '../src/model/canalGardenPlan'
+import {alleyTree,avenue,canalDetailDistance,canalLamps,causewayBlocks,history} from '../src/model/canalGardenPlan'
 
 export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   const pools=canalSite(data)
@@ -149,6 +149,16 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   const shrubs=canalSprays()
   const lawn=causewayBlocks.flatMap(s=>wellSprays(data,s))
   assert.ok(shrubs.length>10000)
+  assert.ok(shrubs.every(p=>78+p[3]*222<146)&&lawn.every(p=>78+p[3]*222<137))
+  // A close view of a page on the bridge must not load the cycad row
+  // 170 m behind it. Zooming across the pool can bring it back.
+  const range=(id:string,name:string,zoom=1.86)=>canalDetailDistance(id,...views[name].eye,zoom)
+  assert.ok(range('canal','canalHedge')<105)
+  assert.ok(range('canal','canalCalendar')>211*1.2)
+  assert.ok(range('canal','canalCalendar',4.5)<211)
+  assert.ok(range('canal-gym','canalHedge')>211*1.2)
+  assert.ok(range('canal-west','canalHedge')<105)
+  for(const {id} of causewayBlocks)assert.ok(range(id,'home')>211)
   assert.equal(lawn.length,59*holes.length)
   for(const [x,,z] of lawn)assert.ok(holes.some(h=>inside([x,z],[h])))
   assert.equal(pots.length,16)

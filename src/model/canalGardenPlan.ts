@@ -15,6 +15,21 @@ export const canalLamps=spec.lampU.flatMap(u=>spec.lampV.map(v=>({u,v,top:canalA
 export const roadYaw=canalYaw+(90-spec.roadAngle)*Math.PI/180
 export const avenue=frame(canalAxis.q(spec.roadCentre,0),roadYaw)
 
+// The detail meshes add 384 feather leaves and 540 metal rings. Compare
+// their distance to a rectangle in road coordinates, not the circumscribed
+// sphere of an entire street. Keep the ordinary range for a long lens.
+export function canalDetailDistance(id:string,x:number,y:number,z:number,projectionY:number){
+  const lens=Math.max(1,projectionY/1.86)
+  if(id==='canal'){
+    const [u,v]=avenue.local([x,z])
+    return Math.hypot(Math.max(Math.abs(u)-17,0),.8*y,Math.max(Math.abs(v+1.32)-24,0))*2/lens
+  }
+  const block=causewayBlocks.find(b=>b.id===id)
+  if(!block)return Infinity
+  const [u,v]=canalAxis.local([x,z])
+  return Math.hypot(Math.max(block.from-u,u-block.to,0),.8*y,Math.max(0,Math.abs(v)-18))*2/lens
+}
+
 export function alleyTree(x:number,z:number){
   if(x<28||z>64||x>530||z< -334)return false
   const [u,v]=canalAxis.local([x,z])

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {shoulderBeds} from '../model/terraceBeds'
 import {shoreHeight,shoreSlopes} from '../model/shore'
 import {canalSprays,wellSprays} from '../model/canalBeds'
-import {causewayBlocks} from '../model/canalGardenPlan'
+import {avenue,causewayBlocks} from '../model/canalGardenPlan'
 import {canalAxis} from '../model/canalPlan'
 import {hillBeds} from '../model/hillBeds'
 import {riverSprays} from '../model/riverBeds'
@@ -144,8 +144,8 @@ function patch(name:string,spots:BankPlant[],material:T.ShaderMaterial){
   return mesh
 }
 
-const showRadius=191,retireRadius=241
-type Reach={name:string,samples:()=>BankPlant[],bounds:T.Box3,mesh?:ReturnType<typeof patch>}
+const defaultRadius=191
+type Reach={name:string,samples:()=>BankPlant[],bounds:T.Box3,radius?:number,mesh?:ReturnType<typeof patch>}
 
 /** The first tier contains only terrain colours. Request no additional
  * images, retain only nearby beds and release them beyond the outer range. */
@@ -171,15 +171,20 @@ export class BankLeaves {
       const name='江安河 · '+(bank.north?'北':'南')+'岸绿篱和护岸植物'
       this.reaches.push({bounds,name,samples:()=>riverSprays(data,bank)})
     }
+    // The low sprays use the same fade formula as other banks. No blade
+    // exceeds .302 m (.263 m in the tree wells), so every pixel has faded
+    // before 146 m (137 m). Leave 4 m of guard in front of those distances.
+    const bridge=new T.Box3()
+    for(const x of [-17,17])for(const z of [-25,22])
+      bridge.expandByPoint(new T.Vector3(...avenue.p(x,1,z)))
     this.reaches.push({
-      name:'历史文化长廊 · 桥上绿篱',samples:canalSprays,
-      bounds:new T.Box3(new T.Vector3(212,0,-138),new T.Vector3(279,2,-78))
+      name:'历史文化长廊 · 桥上绿篱',samples:canalSprays,bounds:bridge,radius:150
     })
     for(const block of causewayBlocks){
       const bounds=new T.Box3()
       for(const x of [block.from,block.to])for(const z of [-23,23])
         bounds.expandByPoint(new T.Vector3(...canalAxis.p(x,0,z)))
-      this.reaches.push({bounds,name:'长廊 · 树池草 '+block.id,samples:()=>wellSprays(data,block)})
+      this.reaches.push({bounds,radius:141,name:'长廊 · 树池草 '+block.id,samples:()=>wellSprays(data,block)})
     }
     this.reaches.push({
       name:'不高山 · 草坪和林下植物',samples:hillBeds,
@@ -193,11 +198,11 @@ export class BankLeaves {
     const scale=Math.min(1,1.86/projectionY)
     this.root.visible=enabled
     for(const r of this.reaches){
-      const d=scale*r.bounds.distanceToPoint(eye)
+      const d=scale*r.bounds.distanceToPoint(eye),showRadius=r.radius??defaultRadius
       if(enabled&&d<showRadius&&!r.mesh){
         r.mesh=patch(r.name,r.samples(),this.material)
         this.root.add(r.mesh)
-      }else if(r.mesh&&d>retireRadius){
+      }else if(r.mesh&&d>showRadius+50){
         r.mesh.geometry.dispose()
         r.mesh.removeFromParent()
         r.mesh=undefined

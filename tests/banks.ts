@@ -219,7 +219,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   const wells=grass.root.children.map(m=>m.name)
   assert.ok(wells.includes('长廊 · 树池草 canal-arch'))
   assert.ok(wells.every(name=>name.startsWith('长廊 · 树池草')))
-  grass.update(new T.Vector3(...views.canalLamp.eye),true)
+  grass.update(new T.Vector3(...views.canalGrove.eye),true)
   const canal=grass.root.children as T.Mesh<T.InstancedBufferGeometry>[]
   assert.ok(canal.some(m=>m.name==='历史文化长廊 · 桥上绿篱'))
   let disposed=0

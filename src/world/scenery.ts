@@ -17,7 +17,7 @@ import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
 import { market } from '../model/market'
 import { canteen } from '../model/commons'
-import {canalLamps,causewayBlocks} from '../model/canalGardenPlan'
+import {canalDetailDistance,canalLamps,causewayBlocks} from '../model/canalGardenPlan'
 import {canalAxis} from '../model/canalPlan'
 import {attachFrondShade} from './canalShadow'
 import {canalGarden} from '../model/canalGarden'
@@ -404,7 +404,9 @@ export class Scenery {
     this.details.detail(this.camera,this.cameraFrustum,this.canvas.clientHeight||innerHeight,()=>this.changed())
     if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
     for(const o of this.landmarks) {
-      const d=Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
+      const d=o.id.startsWith('canal')?
+        canalDetailDistance(o.id,c.x,c.y,c.z,this.camera.projectionMatrix.elements[5]):
+        Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
       let high=d<this.detailRadius*(o.detail&&!reset?1.2:1)*(o.id==='w599647565'?1.71:1)
       if(high&&(!o.detail||reset)){
         this.sphere.center.set(o.center[0],10,o.center[1])
