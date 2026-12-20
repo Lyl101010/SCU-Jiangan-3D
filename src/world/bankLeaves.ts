@@ -1,9 +1,10 @@
 import * as T from 'three'
 import {shoulderBeds} from '../model/terraceBeds'
 import {shoreHeight,shoreSlopes} from '../model/shore'
-import type {BankStrip} from '../model/bankSurface'
+import {riverSprays} from '../model/riverBeds'
+import {riverSite} from '../model/riverPlan'
 import {vergeSprays} from '../model/terraceTree'
-import {bankPlants} from '../model/bankPlants'
+import {bankPlants,type BankPlant} from '../model/bankPlants'
 import type {Campus} from '../core/types'
 import type {Materials} from './materials'
 
@@ -53,7 +54,7 @@ void main(){
   float reach=clamp(78.+h*222.,93.,189.);
   coverage=(1.-smoothstep(reach*.705,reach,distanceToEye))*smoothstep(.24,.84,metres);
   coverage*=1.+.235*smoothstep(20.,98.,distanceToEye);
-  vec2 occlusion=texture2D(shadow,base.xz/vec2(3072.,-2048.)+.5).rg;
+  vec3 occlusion=texture2D(shadow,base.xz/vec2(3072.,-2048.)+.5).rgb;
   vec3 N=normalize(vec3(-inclination.x,1.,-inclination.y));
   float direct=max(0.,dot(N,sun))*.69+.31;
   float glow=direct*occlusion.g*(1.-clouds*.78);
@@ -62,7 +63,10 @@ void main(){
   grass=mix(grass,vec3(.538,.498,.175),plume);
   // Reeds and the strip at the waterline turn straw-coloured. Darker
   // clumps on both sides of the steps stay green in the autumn photo.
-  if(shade.z>3.5){
+  if(shade.z>4.5){
+    grass=mix(vec3(.093,.213,.029),vec3(.434,.568,.082),shade.y);
+    grass=mix(grass,grass*vec3(1.36,.813,.91),autumn*.69);
+  }else if(shade.z>3.5){
     vec3 green=mix(vec3(.116,.226,.062),vec3(.33,.46,.107),shade.y);
     grass=mix(green,vec3(.636,.473,.119),autumn*shade.y*.67);
   }else if(shade.z>.5){
@@ -75,6 +79,7 @@ void main(){
   tint=grass*(.317+.683*occlusion.r)*(.23+.79*bend)*(.56+.81*glow);
   tint*=mix(vec3(1.),vec3(.076,.129,.214),night);
   tint*=mix(vec3(1.),vec3(.398,.239,.237),twilight);
+  if(shade.z>4.5)tint+=night*occlusion.b*vec3(.63,.382,.106)*grass*(.19+.47*bend);
   vec4 mvPosition=viewMatrix*vec4(p,1.);
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
@@ -94,7 +99,7 @@ void main(){
   #include <fog_fragment>
 }`
 
-function patch(strip:BankStrip,material:T.ShaderMaterial){
+function patch(name:string,spots:BankPlant[],material:T.ShaderMaterial){
   const g=new T.InstancedBufferGeometry()
   const pos:number[]=[],uv:number[]=[],indices:number[]=[]
   for(const k of [0,1]){
@@ -108,8 +113,6 @@ function patch(strip:BankStrip,material:T.ShaderMaterial){
   g.setIndex(indices)
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  const spots=bankPlants(strip)
-  if(strip.profile.seed===1)spots.push(...vergeSprays,...shoulderBeds(shoreHeight))
   const n=g.instanceCount=spots.length
   const sizes=new Float32Array(4*n),axes=new Float32Array(3*n),color=new Float32Array(3*n)
   const box=new T.Box3(),p=new T.Vector3()
@@ -126,12 +129,12 @@ function patch(strip:BankStrip,material:T.ShaderMaterial){
   g.boundingBox=box.expandByScalar(3)
   g.boundingSphere=box.getBoundingSphere(new T.Sphere())
   const mesh=new T.Mesh(g,material)
-  mesh.name='明远湖 · 岸草 '+strip.profile.seed
+  mesh.name=name
   return mesh
 }
 
 const showRadius=191,retireRadius=241
-type Reach={strip:BankStrip,bounds:T.Box3,mesh?:ReturnType<typeof patch>}
+type Reach={name:string,samples:()=>BankPlant[],bounds:T.Box3,mesh?:ReturnType<typeof patch>}
 
 /** The first tier contains only terrain colours. Request no additional
  * images, retain only nearby beds and release them beyond the outer range. */
@@ -144,11 +147,22 @@ export class BankLeaves {
       const bounds=new T.Box3(),p=new T.Vector3()
       for(const row of strip.sections)for(const pt of [row[0],row[6],row[10]])
         bounds.expandByPoint(p.fromArray(pt))
-      return {bounds,strip}
+      return {bounds,name:'明远湖 · 岸草 '+strip.profile.seed,samples:()=>{
+        const spots=bankPlants(strip)
+        if(strip.profile.seed===1)spots.push(...vergeSprays,...shoulderBeds(shoreHeight))
+        return spots
+      }}
     })
+    for(const bank of riverSite(data).banks){
+      const bounds=new T.Box3(),p=new T.Vector3()
+      for(const row of bank.walk.lane)for(const v of [row.points[0],row.points[8]])
+        bounds.expandByPoint(p.fromArray(v))
+      const name='江安河 · '+(bank.north?'北':'南')+'岸绿篱和护岸植物'
+      this.reaches.push({bounds,name,samples:()=>riverSprays(data,bank)})
+    }
     this.material=new T.ShaderMaterial({fog:true,vertexShader,fragmentShader,side:T.DoubleSide,
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,shadow:{value:m.groundMap},atlas:{value:atlas}}})
-    this.root.name='明远湖自然岸 · 地被植物'
+    this.root.name='河湖自然岸 · 地被植物'
   }
   update(eye:T.Vector3,enabled:boolean,projectionY=1.86){
     const scale=Math.min(1,1.86/projectionY)
@@ -156,7 +170,7 @@ export class BankLeaves {
     for(const r of this.reaches){
       const d=scale*r.bounds.distanceToPoint(eye)
       if(enabled&&d<showRadius&&!r.mesh){
-        r.mesh=patch(r.strip,this.material)
+        r.mesh=patch(r.name,r.samples(),this.material)
         this.root.add(r.mesh)
       }else if(r.mesh&&d>retireRadius){
         r.mesh.geometry.dispose()

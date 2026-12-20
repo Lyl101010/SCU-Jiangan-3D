@@ -28,6 +28,7 @@ function checkRiverside(data:Campus,ground:Ground,trees:Plant[]){
     assert.equal(roots(x,z),gradeAt(walkable,x,z))
     assert(roots(x,z)>-.68&&roots(x,z)<.13)
   }
+  for(const [x,z] of garden.beds)assert.equal(ground.at(x,z),null)
   for(const [x,z,yaw] of [...garden.lamps,...garden.benches,...garden.markers]){
     assert.equal(ground.at(x,z),null)
     const f=frame([x,z],yaw)

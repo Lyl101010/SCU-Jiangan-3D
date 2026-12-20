@@ -249,6 +249,22 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   grass.update(bank,true)
   assert.equal(hedges(),undefined)
   grass.update(origin,false)
+  // The river has separate north/south foliage batches. Check both
+  // boxes and that leaving the area actually releases the two buffers.
+  grass.update(new T.Vector3(...views.riverEntry.eye),true)
+  const river=grass.root.children.filter(m=>m.name.startsWith('江安河')) as T.Mesh<T.InstancedBufferGeometry>[]
+  assert.equal(river.length,2)
+  let cleared=0
+  for(const m of river){
+    const g=m.geometry
+    const stems=g.getAttribute('rootSize')
+    assert(stems.count===g.instanceCount&&stems.count>1800&&stems.count<2700)
+    for(const v of stems.array)assert(Number.isFinite(v))
+    g.addEventListener('dispose',()=>cleared++)
+  }
+  grass.update(origin,false)
+  assert.equal(cleared,2)
+  assert.equal(grass.root.children.length,0)
   console.log('Bank plants',tufts,'root delta',rootDelta.toFixed(6),'near',instances,'released',released)
   assert.ok(rootDelta<.001&&tufts>4500)
   for(const m of slopes)m.geometry.dispose()

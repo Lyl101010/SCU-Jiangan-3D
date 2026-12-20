@@ -2,6 +2,7 @@ import type {Campus,Polygon,Vec} from '../core/types'
 import {gradeAt} from '../core/grades'
 import placements from '../../data/river-garden.json'
 import {at,type Pass} from './placeFrame'
+import {riverBeds} from './riverBeds'
 import {riverSite} from './riverPlan'
 import {riverRailing} from './riverRail'
 import type {Model} from './api'
@@ -17,6 +18,7 @@ export const riverBulbs=(data:Campus):Vec[]=>placements.lamps.map(([x,z])=>[x,ro
 
 function fittings(data:Campus,pass:Pass){
   const {m,detail}=pass
+  riverBeds(pass,data)
   for(const [x,z,yaw] of placements.lamps){
     const {barrier,p,box}=at(pass,[x,z],yaw)
     barrier(0,0,.36,.36)

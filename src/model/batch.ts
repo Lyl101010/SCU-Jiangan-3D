@@ -115,7 +115,9 @@ export class Batch implements Model {
       g.quad(points[i],points[j],tops[j],tops[i],color,.87)
     }
     for(const [arr,y1,invert] of [[points,low,true],[tops,hi,false]] as const) {
-      if(y1<.05)continue
+      // A river walk may sit below the campus datum. The upper end of
+      // a collar, bolt or lamp foot is still visible there.
+      if(invert&&Math.abs(y1)<.05)continue
       const start=g.positions.length/3
       for(const [a,b,c] of arr)g.vertex(a,b,c,a,c,color)
       for(let i=1;i<segments-1;i++)g.indices.push(start,start+i+(invert?1:0),start+i+(invert?0:1))
