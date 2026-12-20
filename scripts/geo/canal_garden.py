@@ -82,6 +82,14 @@ def pave(areas,ways,emit,campus):
     assert max(line.distance(Point(road(0,y)))for y in [-20,20])<.01
     bridge, = [a for a in areas if a['id']=='roaddeck' and polygon(a).contains(Point(road(0,0)))]
     bridge['deck']['way'] = spec['road']
+    # The existing rounded road buffer tapers away from the planter
+    # at the NW end. Add an independent triangular stone apron there.
+    first,last = spec['potCentres'][0],spec['potCentres'][-1]
+    ledge = rect(spec['potFront']-.087,.5*(first+last),1.7,last-first+1.738,road)
+    gap = ledge.difference(polygon(bridge))
+    assert gap.geom_type=='Polygon' and 12<gap.area<16 and campus.covers(gap)
+    assert all(polygon(a).distance(gap)>2 for a in areas if a['layer'] in ('road','water'))
+    emit('canal-shoulder','bridge',gap)
     protected = sh.union_all([polygon(a) for a in areas if a['layer'] in
                               ('plaza','path','bridge','road','paving','curb','water')])
     # Connect the broad walks along the water to the city-side sidewalk.

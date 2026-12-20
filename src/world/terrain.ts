@@ -61,7 +61,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
   for(const a of areas){
     const style=roadStyle[a.layer]
-    if(!style||canal.aprons.has(a)||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
+    if(!style||a.id==='canal-shoulder'||canal.aprons.has(a)||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
     if(a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-rim'){
       const rim=a.id==='east-rim'

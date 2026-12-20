@@ -60,6 +60,14 @@ vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float
   float grit=.293*(grain.r-.5)+.405*(fine.g-.5)-.125*(1.-smoothstep(.0,.29,fine.b));
   vec3 shade=texture2D(canalShade,p.xz/vec2(3072.,-2048.)+.5).rgb;
   if(band>4.5)rgb*=.46+.54*shade.r;
+  if(band>5.5){
+    float row=clamp(floor((q.y-1.78)/6.2+.5),-4.,3.);
+    float dy=max(abs((q.y-1.78)-row*6.2)-.796,0.);
+    float dx=max(14.08-abs(q.x),0.);
+    float bed=max(14.67-abs(q.x),0.)+max(0.,abs(q.y+1.32)-21.7);
+    float toBase=min(length(vec2(dx,dy)),bed);
+    contact=.372*exp(-21.*toBase)+.167*exp(-3.28*toBase);
+  }
   float dark=(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-dusk);
   rgb*=mix(vec3(1.),vec3(.238,.309,.384),dark);
   rgb*=mix(vec3(1.),vec3(.423,.458,.358),
@@ -67,4 +75,27 @@ vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float
   rgb*=1.-.19*drizzle;
   rgb+=evening*shade.b*vec3(1.21,.71,.32)*(.116+colour);
   return rgb*clamp(1.-contact+closeUp*(pattern+grit-.79*seam),.052,1.52);
+}`
+
+export const potLight=/* glsl */`
+uniform sampler2D redNoise,redShade;
+vec3 redStone(vec3 rgb,vec3 pos,vec3 tint,float wet,float dark,float cloud,float dusk){
+  vec2 q=pos.xz+pos.y*vec2(.68,1.35);
+  vec4 spot=texture2D(redNoise,q*.376);
+  vec4 top=texture2D(redNoise,q*.376+vec2(.003,.001));
+  vec4 grit=texture2D(redNoise,q*1.218);
+  vec3 wash=texture2D(redNoise,q*.041).rgb;
+  float pits=1.-smoothstep(.126,.271,spot.r);
+  float lip=1.-smoothstep(.154,.262,top.r);
+  float iron=smoothstep(.486,.88,wash.r)*spot.g;
+  float fracture=1.-smoothstep(.039,.203,grit.g);
+  float fade=1.-smoothstep(8.,47.,distance(cameraPosition,pos));
+  float base=.241*exp(-8.*max(0.,pos.y-.12));
+  float red=smoothstep(.118,.293,tint.r-tint.b);
+  float value=1.03+fade*(.26*(spot.b-.5)+.36*(grit.b-.5)+.129*lip-.617*pits-.429*fracture-.247*iron)*red;
+  vec3 shade=texture2D(redShade,pos.xz/vec2(3072.,-2048.)+.5).rgb;
+  float direct=(1.-shade.g)*(1.-cloud*.86)*(1.-dark)*(1.-dusk);
+  rgb*=mix(vec3(1.),vec3(.454,.537,.6),direct);
+  rgb+=dark*shade.b*(.138+tint)*vec3(.82,.52,.23);
+  return rgb*(value-base)*(1.-.21*wet);
 }`

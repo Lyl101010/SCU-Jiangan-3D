@@ -173,3 +173,4 @@
 | D165 | 东、西段桥面分别按原水域四边形求交。二维图、白模、石路与碰撞共用几何。台阶两级，过桥不抬脚，窄横石保持不可通行。两排方石共 26 块，不随画质消失。 | [断面](src/model/canalPlan.ts) · [石面](src/model/canalSurface.ts) · [检验](tests/canal.ts) |
 | D166 | 长廊最低踏步几乎与水面齐平。单列第三种水面高度，按距各水体的距离平滑选择同一个反射相机，保留喷泉倒影开关、移动时的重投影和水道内的轻微涟漪。 | [三水位](src/core/elevation.ts) · [倒影复验](tests/lakeSnapshot.ts) |
 | D167 | 36 组日历两面有倾角，程序绘制五个主题的图案，保留原作与示意图的区别。四段分别加载装订环和共用灯架。220 个树池与行道树使用同一组树根，先做地面裁切再生成树与烘焙光照。 | [重建](scripts/geo/canal_garden.py) · [图案](src/world/canalPages.ts) · [复验](tests/canal.ts) |
+| D168 | 长廊桥花池以明远大道中线为准。保留原有车道、标线和水面，只补东端三角形人行铺面。苏铁、灌木、草丛与支撑面分别核对。两侧划八条路线，各往返 50 米。 | [庭园](src/model/canalBridge.ts) · [草木](src/model/canalBeds.ts) · [几何检查](tests/canal.ts) |

@@ -117,6 +117,11 @@ export function canalSurfaces(data:Campus){
         lawns.face([inner],.037,0x779740)
       }
     }
+    if(a.id==='canal-shoulder'){
+      tile(stone,a.plan,.125,0xd8c8af,6,avenue.local)
+      const r=a.plan[0]
+      for(let i=0;i<r.length;i++)wall(stone,r[i],r[(i+1)%r.length],.125,-.04,0xb99b80)
+    }
     if(a.deck?.way===history.road)for(const p of a.deck.stone)
       tile(stone,p,.125,0xd8c8af,6,avenue.local)
   }

@@ -1,6 +1,7 @@
 import type { Campus, Polygon, Vec } from '../core/types'
 import type {Model} from './api'
 import {at,type Pass,type Site,type Volume} from './placeFrame'
+import {roadGarden} from './canalBridge'
 import {canalGarden} from './canalGarden'
 import {causewayBlocks} from './canalGardenPlan'
 import {canalSite,blocks,seatZ} from './canalPlan'
@@ -14,7 +15,6 @@ import {parkedCycle} from './arenaCycles'
 type Zone='south'|'youth'|'canal'|'white'
 const limestone=0xddd4c0, granite=0xc1b7a6, ash=0x8c8378, cream=0xf0eadc
 const red=0xa55d47, sandstone=0xbb7d62, bronze=0x806d50, steel=0xa2a8a3, black=0x42484a
-const hedge=0x637643
 const script='"KaiTi","STKaiti","Noto Serif CJK SC","Songti SC",serif'
 
 function south(pass:Pass,data:Campus){
@@ -68,7 +68,7 @@ function youth(pass:Pass){
     if(m)parkedCycle(m,detail,origin,apronLevel,diningYaw+turn,color)
   }
   for(const bed of youthBeds)clippedBed(pass,f,bed)
-  for(let i=0;i<5;i++)cycad(pass,f,signBed.x+(i-2)*2.11,signBed.v-.18+.222*(i%2),false)
+  for(let i=0;i<5;i++)cycad(pass,f,signBed.x+(i-2)*2.11,signBed.v-.18+.222*(i%2))
   const x=.68,z=69.15
   box(x,.191,z,4.11,.203,3.26,0x736862,'stone',true)
   box(x,.402,z,3.74,.241,2.926,0x9f8c7c)
@@ -142,26 +142,16 @@ function youth(pass:Pass){
   }
 }
 
-/** Cycads in the raised end planters. A frond is a tapered, curved strip. */
-function cycad(pass:Pass,f:Site,x:number,z:number,pot=true){
+/** Cycads at Youth Square. */
+function cycad(pass:Pass,f:Site,x:number,z:number){
   const {m,detail}=pass
-  const {p,box}=f
-  if(pot){
-    box(x,.342,z,2.35,.599,1.89,red,'stone',true)
-    box(x,.678,z,2.19,.162,1.76,0x678541,'plaster')
-  }
+  const {p}=f
   if(!m)return
-  if(detail&&pot){
-    for(const s of [-1,1]){
-      box(x,.626,z+s*.904,2.43,.162,.161,sandstone)
-      box(x+s*1.169,.626,z,.162,.162,1.75,sandstone)
-    }
-  }
   m.cylinder(p(x,detail?1.18:.96,z),.198,detail?.917:.49,0x665143,'wood',.149,detail?9:5)
   const count=detail?22:8,steps=detail?5:2
   for(let i=0;i<count;i++){
-    const a=i*2.399963+(pot?0:x),dx=Math.cos(a),dz=Math.sin(a)
-    const len=(i%2?1.08:1.46)*(pot?1:.91+.127*Math.sin(i+x)),base=detail?1.50:1.18
+    const a=i*2.399963+x,dx=Math.cos(a),dz=Math.sin(a)
+    const len=(i%2?1.08:1.46)*(.91+.127*Math.sin(i+x)),base=detail?1.50:1.18
     const point=(t:number,side:number):Vec=>{
       const w=side*(.018+.133*Math.sin(t*Math.PI))
       const rise=(i%2?1.36:.94)*t-.98*t*t+.155*Math.sin(t*3.14)
@@ -169,9 +159,9 @@ function cycad(pass:Pass,f:Site,x:number,z:number,pot=true){
     }
     for(let j=0;j<steps;j++){
       const t=j/steps,u=(j+1)/steps
-      const tint=(pot?[0x48622b,0x668344,0x395e32]:[0x365322,0x314e26,0x214020])[i%3]
+      const tint=[0x365322,0x314e26,0x214020][i%3]
       m.quad(point(t,-1),point(t,1),point(u,1),point(u,-1),tint,'plaster')
-      if(!pot&&detail&&j>0&&j<steps-1){
+      if(detail&&j>0&&j<steps-1){
         for(const s of [-1,1])m.quad(point(t,s*.41),point(t+.106,s*1.58),
           point(t+.137,s*1.44),point(u,s*.58),tint,'foliage')
       }
@@ -184,26 +174,7 @@ function canal(pass:Pass,data:Campus){
     const seat=at(pass,deck.origin,deck.yaw)
     for(const x of blocks)seat.barrier(x,seatZ*deck.sign,.482,.468)
   }
-  for(const area of data.areas){
-    const long=area.id==='w604526845'
-    if(!long&&area.id!=='w953475819')continue
-    const ring=area.plan[0]
-    for(let i=0;i<ring.length;i++){
-      const a=ring[i],b=ring[(i+1)%ring.length]
-      const length=Math.hypot(b[0]-a[0],b[1]-a[1])
-      const f=at(pass,a,Math.atan2(a[1]-b[1],b[0]-a[0]))
-      if(length<30){
-        // The planted ends flank the middle road crossing. Leave the arch
-        // and its stone tablets at the far east end entirely unchanged.
-        if(!((long&&a[0]<300&&b[0]<300)||(!long&&a[0]>190&&b[0]>190)))continue
-        const w=length-6.91
-        f.box(length/2,.221,1.13,w,.322,1.13,0xad7059,'stone',true)
-        f.box(length/2,.607,1.13,w,.531,.847,hedge,'plaster')
-        for(const x of [2.34,length-2.34])cycad(pass,f,x,1.13)
-        continue
-      }
-    }
-  }
+  roadGarden(pass)
 }
 
 const places:Record<Zone,(pass:Pass,data:Campus)=>void>={south,youth,canal,white}

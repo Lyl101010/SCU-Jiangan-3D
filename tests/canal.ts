@@ -11,7 +11,9 @@ import type {Plant} from '../src/world/planting'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {canalGarden} from '../src/model/canalGarden'
-import {alleyTree,canalLamps,causewayBlocks,history} from '../src/model/canalGardenPlan'
+import {roadGarden} from '../src/model/canalBridge'
+import {pots,hedges,canalSprays,wellSprays,potSoil} from '../src/model/canalBeds'
+import {alleyTree,avenue,canalLamps,causewayBlocks,history} from '../src/model/canalGardenPlan'
 
 export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   const pools=canalSite(data)
@@ -135,6 +137,43 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(pages,72)
   assert.equal(rings,540)
   assert.equal(lights,98)
+  const shrubs=canalSprays()
+  const lawn=causewayBlocks.flatMap(s=>wellSprays(data,s))
+  assert.ok(shrubs.length>10000)
+  assert.equal(lawn.length,59*holes.length)
+  for(const [x,,z] of lawn)assert.ok(holes.some(h=>inside([x,z],[h])))
+  assert.equal(pots.length,16)
+  assert.equal(hedges.length,14)
+  for(const {x,r} of [...pots,...hedges])assert.equal(ground.at(...avenue.q(x,r)),null)
+  for(const {x,r} of pots){
+    const side=Math.sign(x)
+    const inner=avenue.q(side*13.438,r)
+    assert.equal(ground.at(...inner),.13)
+    ray.ray.origin.set(inner[0],5,inner[1])
+    const hit=ray.intersectObject(base,false)[0]
+    assert(hit&&Math.abs(hit.point.y-.125)<.00001)
+    const stop=step(avenue.q(side*10,r),avenue.q(x,r))
+    assert(Math.abs(avenue.local(stop)[0])<13.81)
+  }
+  for(const x of [-13.5,-11.5,-9,-7,7,9,11.5,13.5]){
+    const a=avenue.q(x,-27),b=avenue.q(x,23)
+    through(a,b)
+    through(b,a)
+  }
+  const shoulder=data.areas.find(a=>a.id==='canal-shoulder')!.plan
+  assert(Math.abs(signedArea(shoulder[0]))>12)
+  for(const detail of [true,false]){
+    const m=new Batch(finish)
+    roadGarden({m,detail})
+    const garden=m.build('canal')
+    garden.updateMatrixWorld(true)
+    for(const {cycad:{root:[x,y,z]}} of pots){
+      assert.equal(y,potSoil)
+      ray.ray.origin.set(x,1.9,z)
+      assert(ray.intersectObject(garden,true).some(h=>Math.abs(h.point.y-potSoil)<.0001))
+    }
+    release(garden)
+  }
   const [x,y,z]=views.culturePhoto.eye
   assert.ok(Math.hypot(x-pools[1].origin[0],z-pools[1].origin[1],y-deckTop-1.19)<.001)
   base.geometry.dispose()
