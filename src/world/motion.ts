@@ -1,5 +1,5 @@
-import {hillPaving,hillRock} from './hillLight'
-import {meadowLight} from './meadowLight'
+import {hillPaving,hillSandMotion} from './hillLight'
+import {meadowMotion} from './meadowLight'
 import {whiteLight} from './whiteLight'
 import { labLight } from './labLight'
 import {southGlass,southLight} from './southLight'
@@ -40,7 +40,7 @@ varying vec3 surfacePos;
   varying vec2 lakePane;
 #endif
 uniform vec3 sunDirection;
-#if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS) || defined(HILL_ROCK)
+#if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
   varying vec3 paneNormal;
 #endif
 #ifdef DISTANT_BUILDINGS
@@ -66,7 +66,7 @@ void main(){
   surfacePos=world.xyz;
   vec3 normalWorld=normalize(mat3(modelMatrix)*n);
   facing=dot(normalWorld,sunDirection);
-  #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS) || defined(HILL_ROCK)
+  #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
     paneNormal=normalWorld;
   #endif
   #ifdef LIBRARY_STONE
@@ -240,7 +240,7 @@ export class Motion {
       const local=original.userData.physicalArea
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
       const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
-      const stone=local==='hill-sand',grass=name.startsWith('floor-grass')
+      const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
       const reading=local==='reading-room'
       const tower=local==='office-glass'
@@ -258,8 +258,8 @@ export class Motion {
         local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
           vec3 opening=portalCoordinates(surfacePos);
           if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):
-        stone?'varying vec3 paneNormal;\n'+hillRock+fragment.replace('// LANDMARK_SPILL',
-          'rgb=hillSand(rgb,surfacePos,tint,normalize(paneNormal),rain,night);'):
+        stone?hillSandMotion+fragment.replace('// LANDMARK_SPILL',
+          'rgb=hillMoving(rgb,surfacePos,tint,rain,night);'):
         local==='palm-leaf'?fragment.replace('// LANDMARK_SPILL',
           'rgb+=tint*(.16+.098*abs(facing))*(1.-.9*night-.58*twilight);'):
         local==='hill-paving'?hillPaving+fragment.replace('// LANDMARK_SPILL',
@@ -301,15 +301,12 @@ export class Motion {
       const entry=(name==='floor-paving0'||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
-      const ground=cycles?cycleShade+contactLight:grass?meadowLight+'uniform sampler2D knollNoise;\n'+contactLight:contactLight
+      const ground=cycles?cycleShade+contactLight:grass?meadowMotion+contactLight:contactLight
       const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-twilight)*(1.-clouds));':grass?`
-        if(distance(cameraPosition.xz,vec2(-614.,-94.))<76.){
-          rgb=knollGrass(rgb,surfacePos.xz,knollNoise);
-          rgb*=grassShade(surfacePos.xz,(1.-night)*(1.-twilight)*(1.-.88*clouds));
-        }
+        rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-twilight)*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:stone?{HILL_ROCK:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?ground+shader.replace('// GROUND_CONTACT',shade+'rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,

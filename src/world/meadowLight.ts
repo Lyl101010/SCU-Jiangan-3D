@@ -98,3 +98,20 @@ float grassShade(vec2 point,float sunlight){
   if(max(abs(uv.x-.5),abs(uv.y-.5))>=.5)return 1.;
   return (1.-.55*shade.r)*(1.-.64*sunlight*shade.g);
 }`
+
+// The first terrain pass covers the whole campus, including hidden turf
+// beneath streets and raised beds. Shade only the actual sloping turf and
+// wells during a gesture. Mipmaps attenuate blade detail at grazing angles.
+export const meadowMotion=/* glsl */`
+uniform sampler2D knollNoise,meadow;
+vec3 movingLawn(vec2 p,float sunlight){
+  vec2 uv=(p.yx-vec2(${north}.,${left}.))*vec2(${sw/w},${sh/h});
+  vec2 shade=texture2D(meadow,vec2(uv.x,uv.y*.5+.5)).rg;
+  if(max(abs(uv.x-.5),abs(uv.y-.5))>=.5)shade=vec2(0.);
+  vec3 flecks=texture2D(knollNoise,p*.034).rgb;
+  vec3 grain=texture2D(knollNoise,p*.18).rgb;
+  vec3 tint=vec3(1.052,1.149,.785)+.617*(grain.b-.5);
+  tint+=vec3(1.,.57,.73)*(.73*grain.g+.27*flecks.r-.5);
+  float fade=1.-smoothstep(11.,22.,distance(cameraPosition.xz,p));
+  return mix(vec3(1.),tint,fade)*(1.-.55*shade.r)*(1.-.64*sunlight*shade.g);
+}`

@@ -157,8 +157,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     addMesh(group,g,m.floor(name,offset),k,true)
   }
   const entrance=hillPavers()
-  addMesh(group,hillLawn(),m.floor('grass'),'不高山 · 石前草坡',true)
-  addMesh(group,entrance.beds,m.floor('grass',-6),'不高山 · 树穴',true)
+  addMesh(group,hillLawn(),m.floor('grass',0,'hill-lawn'),'不高山 · 石前草坡',true)
+  addMesh(group,entrance.beds,m.floor('grass',-6,'hill-lawn'),'不高山 · 树穴',true)
   addMesh(group,entrance.floor,m.use('plaster','hill-paving'),'不高山 · 入口砖道',true)
   const mound=new T.PlaneGeometry(192,112,32,20)
   mound.rotateX(-Math.PI/2);mound.translate(-733,0,-180)

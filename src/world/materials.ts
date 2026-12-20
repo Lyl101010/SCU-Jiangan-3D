@@ -900,8 +900,8 @@ export class Materials {
     this.items.set(cache,m)
     return m
   }
-  floor(kind:Fabric,offset=0) {
-    const cache='floor-'+kind+offset
+  floor(kind:Fabric,offset=0,area:''|'hill-lawn'='') {
+    const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
     const gate=kind==='southPaving'
@@ -913,6 +913,7 @@ export class Materials {
       polygonOffset:offset!==0,polygonOffsetFactor:offset*.007,polygonOffsetUnits:offset*.5
     })
     m.name=cache
+    if(area)m.userData.physicalArea=area
     this.layer(m,kind)
     const cycles=square||youth||arena
     if(gate)m.userData.physicalArea='south-stone'

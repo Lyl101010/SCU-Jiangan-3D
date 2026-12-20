@@ -147,3 +147,23 @@ vec3 palmScars(vec3 rgb,vec3 point,float wet){
   return rgb*(shade+ridges*near)*(1.-.241*wet);
 }
 `
+
+// Keep the same two dominant grain scales as hillSand. At 512 x 341 the
+// finer strata contribute little, but the warm face, moss line and flecks
+// remain visible as the visitor stops in front of the inscription.
+export const hillSandMotion=/* glsl */`
+uniform sampler2D outcrop;
+vec3 hillMoving(vec3 rgb,vec3 point,vec3 paint,float wet,float dark){
+  vec3 p=point+vec3(615.186,-.711,100.237);
+  vec2 v=p.xy*vec2(.81,1.)+p.z*vec2(-.68,.116);
+  vec3 coarse=texture2D(outcrop,v*.067).rgb;
+  vec3 fine=texture2D(outcrop,v*.221).rgb;
+  float rough=.255+.28*coarse.g+.21*fine.b;
+  float shade=1.-smoothstep(.023,.626,p.y+(rough-.54)*.51);
+  float grit=smoothstep(.62,.89,fine.r*.62+coarse.g*.23+.075);
+  float lichen=smoothstep(.36,.756,rough+.14*fine.r)*shade;
+  vec3 mineral=mix(vec3(.979,.964,.936),vec3(.33,.416,.114),lichen);
+  mineral*=(.77+.42*rough+.26*(fine.g-.35))*(1.-.317*grit);
+  rgb*=mix(mineral,vec3(1.05+.28*fine.r),step(paint.g*4.3,paint.r));
+  return rgb*(1.-.354*shade-.229*wet)+vec3(.019,.012,.006)*paint*dark;
+}`
