@@ -64,6 +64,10 @@ function skylineCheck(){
   assert.equal(Object.keys(levels).length,184)
   let v=0,caps=0
   const xyz=rest.attributes.position,triangles=rest.index!
+  const {uv,cityStyle}=rest.attributes
+  assert.equal(cityStyle.count,xyz.count)
+  assert.equal(uv.count,xyz.count)
+  let walls=0,blank=0,publicRows=0
   for(const [i,[h,ring]] of data.buildings.entries()){
     const roof=roofMap[i]
     const crest=roof?.[1].reduce((n,r)=>n+r.length,0)??0
@@ -88,9 +92,32 @@ function skylineCheck(){
       assert(slope>area*.48,'must retain the pitched border')
       caps+=roof[1].length
     }
+    for(let k=start;k<end;k++)assert.equal(cityStyle.getX(k),0)
     v=end+4*ring.length
+    for(let k=end;k<v;k+=4){
+      const rows=uv.getY(k+2),bays=uv.getX(k+1)
+      const length=Math.hypot(xyz.getX(k)-xyz.getX(k+1),xyz.getZ(k)-xyz.getZ(k+1))
+      assert(Number.isInteger(rows)&&rows>0&&Number.isInteger(bays)&&bays>=0)
+      assert.equal(uv.getX(k),0)
+      assert.equal(uv.getX(k+2),bays)
+      assert.equal(uv.getX(k+3),0)
+      assert.equal(uv.getY(k+3),rows)
+      assert.equal(uv.getY(k+1),uv.getY(k))
+      assert(Math.abs(rows*xyz.getY(k)/xyz.getY(k+2)-uv.getY(k))<1e-5)
+      assert.equal(cityStyle.getX(k),bays?rows:0)
+      for(let j=k+1;j<=k+3;j++){
+        assert.equal(cityStyle.getX(k),cityStyle.getX(j))
+        assert.equal(cityStyle.getY(k),cityStyle.getY(j))
+      }
+      if(levels[i]){assert.equal(rows,levels[i]);publicRows++}
+      if(roof)assert(cityStyle.getY(k)>=252)
+      if(!bays){blank++;assert(length<2.061)}
+      else {walls++;assert(length/bays>=2.059&&length/bays<6.061)}
+    }
   }
   assert.equal(v,xyz.count)
+  assert(walls>0&&blank>0&&publicRows>0)
+  console.log('Adjacent facades',walls,'blind returns',blank,'sides with recorded levels',publicRows,'extra bytes',cityStyle.array.byteLength)
   assert.equal(caps,9)
   const mesh=skyline.mesh,geometry=mesh.geometry
   assert.equal(geometry.attributes.position,rest.attributes.position)

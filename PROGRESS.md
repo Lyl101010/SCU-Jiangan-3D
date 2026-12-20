@@ -1993,3 +1993,8 @@
 - [周边转换脚本](scripts/geo/context.py)按四个 GERS 标识复核原高度和来源。增加 184 处公开层数与四处屋面内缩线的可选字段。与 `043a688` 完整比对后，3,810 个平面及编号、其余楼高、街道、水体和绿地均相同。校内数据未改。再次运行 `python scripts/geo/context.py --check` 与网站包和追溯表逐字节一致。
 - [真实几何检查](tests/distance.ts)核对四个坡屋面和九个顶部，三角形方向朝上，投影面积与底图轮廓一致。远处楼群与静止模型复用同一位置和颜色。类型和清单检查通过，原背景已按七个机位保存。
 - 下一项验证近处的门内外视野，按每条立面宽度排整列窗，检查视距、街角、白天和夜间，保持已有远景降级和可选背景晚到时的操作。
+
+## 2026-12-20 UTC · 校外排窗
+
+- `6a32902` 的生产包对比 `d211362`。五个视点均通过，南门前原本被遮挡的天空多出一段，门后仍有重复的方孔和半层窗。
+- 按 D152 调整窗格并检查 20,977 段墙。类型、目录、远景、视锥和运动简化单测通过。接着在独立构建运行 `node tests/views.mjs cityMat southGatePhoto,southSquarePhoto,southGatePhoto-night,southGatePhoto-dusk,fountain-night,overview 1128 756 medium` 和 `node tests/skyline.mjs`，比较屋檐及玻璃实际效果。
