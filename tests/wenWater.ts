@@ -6,30 +6,14 @@ import {wenxiang} from '../src/model/wenxiang'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
-import type {Campus,Vec} from '../src/core/types'
+import type {Campus} from '../src/core/types'
 import {views} from '../src/core/views'
 import outer from '../data/wenxiang-return.json'
 import obs from '../data/wenxiang-study.json'
 import {wenDoor} from '../src/model/wenWater'
 import sideStudy from '../data/wenxiang-side.json'
 import {tall,short,side as third} from '../data/wenxiang.json'
-
-/** Fix the cameras before comparing the model. The browser is level.
- * Small residuals remain where the panorama had a slight roll. */
-function compare(name:keyof typeof views,points:Vec[],pixels:number[][],bound:number){
-  const v=views[name]
-  const cam=new T.PerspectiveCamera(v.fov,1288/864,.1,4600)
-  cam.position.fromArray(v.eye)
-  cam.lookAt(...v.aim)
-  cam.updateMatrixWorld()
-  const err=points.map((x,i)=>{
-    const p=new T.Vector3(...x).project(cam)
-    return Math.hypot((1+p.x)*644-pixels[i][0],(1-p.y)*432-pixels[i][1])
-  })
-  const max=Math.max(...err)
-  console.log(name,err.length,'marks, mean/max px',(err.reduce((a,b)=>a+b)/err.length).toFixed(2),max.toFixed(2))
-  assert.ok(max<bound)
-}
+import {compare} from './compare'
 
 export function checkWenWater(data:Campus,ground:Ground){
   for(const part of [tall,short])checkWing(data,ground,part)

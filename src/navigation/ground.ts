@@ -18,6 +18,7 @@ import { qimingBarriers,qimingHeight } from '../model/qimingArcade'
 import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
 import { serviceBarriers } from '../model/services'
 import { wayfindingBarriers } from '../model/wayfinding'
+import { entryBarriers } from '../model/eastEntry'
 import { gateGardenBarriers } from '../model/gateGarden'
 import { librarySteps,libraryBed,libraryDesk,librarySide } from '../model/library'
 import {inStair} from '../model/libraryTerrace'
@@ -142,6 +143,7 @@ export class Ground {
     for(const shape of mingyuanBarriers())insert(shape,'building')
     for(const shape of serviceBarriers(data.buildings))insert(shape,'building')
     for(const shape of wayfindingBarriers(data))insert(shape,'building')
+    for(const shape of entryBarriers())insert(shape,'building')
     for(const shape of gateGardenBarriers())insert(shape,'building')
     for(const shape of shoreBarriers(data))insert(shape,'building')
     for(const shape of teachingBarriers())insert(shape,'building')

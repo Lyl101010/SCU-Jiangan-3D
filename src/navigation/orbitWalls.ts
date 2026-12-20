@@ -17,6 +17,7 @@ import { wenxiangBarriers,wenVolumes } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
 import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers,eastSixGate } from '../model/eastResidences'
+import { eastEntry } from '../model/eastEntry'
 import { eastGateVolumes } from '../model/axial'
 import { southVolumes } from '../model/landscape'
 import { marketVolumes } from '../model/market'
@@ -140,6 +141,7 @@ export class OrbitWalls {
     }
     marketVolumes(buildings,add)
     eastGateVolumes(add)
+    eastEntry({detail:false,volume:add})
     southVolumes(data,add)
   }
   clear([x,y,z]:readonly number[]){

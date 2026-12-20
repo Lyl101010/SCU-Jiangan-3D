@@ -12,7 +12,8 @@ import { neighborhood, Skyline, type Adjacent } from './neighbor'
 import { plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
-import { eastGate, eastGateCenter, longBridge } from '../model/axial'
+import { eastGate, eastGateCenter, gateFrame, longBridge } from '../model/axial'
+import { eastEntry } from '../model/eastEntry'
 import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
 import { market } from '../model/market'
@@ -294,6 +295,7 @@ export class Scenery {
     stage.add(this.shorePlants.root)
     special('plaza',[-69,129],78,(g,d)=>knowledgePlaza(g,this.data,d))
     special('east',eastGateCenter,47,(g,d)=>{eastGate(g,d);gateGarden(g,d)})
+    special('east-entrance',gateFrame.q(0,60),61,(m,detail)=>eastEntry({m,detail}))
     special('long',[-313,232],233,longBridge)
     special('south',[28,416],67,(g,d)=>publicPlaces(g,this.data,d,'south'))
     special('youth',[-591,298],63,(g,d)=>publicPlaces(g,this.data,d,'youth'))

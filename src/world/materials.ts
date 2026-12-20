@@ -74,12 +74,12 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Fabric,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -215,6 +215,29 @@ function surfaceMap(fabric:Fabric):T.Texture {
     tex.repeat.y=1/(16*.226)
     tex.rotation=18.6*Math.PI/180
     return tex
+  }
+  if(fabric==='gateAshlar'){
+    // Staining is darkest by the joints of the off-white square blocks.
+    return repeatTexture(512,1/sizes.gateAshlar,(ctx,n)=>{
+      ctx.fillStyle='#a08e7c'
+      ctx.fillRect(0,0,n,n)
+      const w=n/8
+      for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+        const x=i*w,y=j*w,l=Math.floor(229+rng()*26)
+        ctx.fillStyle='rgb('+l+','+(l-3)+','+(l-7)+')'
+        ctx.fillRect(x+.88,y+.88,w-1.76,w-1.76)
+        const gradient=ctx.createLinearGradient(0,y,0,y+w)
+        gradient.addColorStop(0,'rgba(81,64,48,.33)')
+        gradient.addColorStop(.09,'rgba(110,90,58,.04)')
+        gradient.addColorStop(.61,'rgba(255,255,250,.12)')
+        gradient.addColorStop(1,'rgba(99,72,51,.18)')
+        ctx.fillStyle=gradient
+        ctx.fillRect(x+.88,y+.88,w-1.76,w-1.76)
+        ctx.lineWidth=2.42
+        ctx.strokeStyle='rgba(142,122,98,.19)'
+        ctx.strokeRect(x+2,y+2,w-4,w-4)
+      }
+    })
   }
   if(fabric==='ashlar'){
     // Irregular courses of light and dark stone in the retaining wall.
@@ -423,7 +446,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
 const relief:Partial<Record<Fabric,[string,number,number,number]>>={
   archPaving:['Concrete034',.55,.55,.19],labPaving:['Concrete034',.55,.55,.22],
   youthPaving:['PavingStones072',.367,.367,.168],arenaPaving:['Concrete034',.4,.4,.186],swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
-  southPaving:['Concrete034',.53,.53,.29],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
+  southPaving:['Concrete034',.53,.53,.29],gateAshlar:['Concrete034',.27,.32,.33],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
   residenceTile:['Concrete034',.66,.66,.11],residencePaving:['Concrete034',.63,.63,.21],
