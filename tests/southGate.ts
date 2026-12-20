@@ -115,6 +115,31 @@ function checkWall(root:T.Group,data:Campus,photo:(v:T.Vector3)=>number[],detail
     const band=[point(0,.079,5.76),point(.8,.078,11.68)]
     closestSurfaces(root,band,.001)
   }
+  // On every low edge and near the ten mitres there must be one cap
+  // surface facing the sky, excluding a hit exactly on an internal seam.
+  let caps=0
+  for(const area of data.areas){
+    if(!['w604463305','w604463309','w604463312'].includes(area.id))continue
+    const rim=area.plan[0],middle=area.id==='w604463312'
+    const top=middle?.4365:.3735
+    for(let i=0;i<rim.length;i++){
+      if(middle&&i===2)continue
+      const [x,z]=rim[i],[e,n]=rim[(i+1)%rim.length]
+      const length=Math.hypot(e-x,n-z)
+      for(const along of [.061,.231,.826,length*.263,length*.647,length-.137]){
+        for(const d of [-.173,.058,.191]){
+          const from=new T.Vector3(x+((e-x)*along+(z-n)*d)/length,.66,z+((n-z)*along+(e-x)*d)/length)
+          if(middle&&(i===1&&along>length-1||i===3&&along<1))continue
+          const hit=new T.Raycaster(from,new T.Vector3(0,-1,0),0,.35).intersectObject(root)
+          const level=hit[0]?.point.y??0
+          assert(level>top-.015&&level<top+.0001,'missing coping '+[area.id,i,along,d,level])
+          assert(hit.filter(x=>Math.abs(x.point.y-top)<.001).length<=1,'overlap at '+[area.id,i,along,d])
+          caps++
+        }
+      }
+    }
+  }
+  console.log('Low coping samples',caps)
   console.log('Fountain wall px',px.map(x=>x.toFixed(2)),'water-side rays',rays)
 }
 

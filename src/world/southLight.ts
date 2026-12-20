@@ -76,3 +76,29 @@ vec3 southFinish(vec3 light,vec3 p,vec3 color,float night){
   vec3 lightMap=warm*(middle+.83*wide+.81*small)+vec3(.66,.81,.965)*canopy*.76;
   return light+lightMap*night*(color+.073);
 }`
+
+/** The coping stones have real, cut joints. Only mineral grain and a
+ * little water staining belong in the finish. Project on the face plane
+ * in metres, so grain is continuous across a cut and over the returns. */
+export const basinStone=frame+/* glsl */`
+uniform sampler2D stoneGrain;
+vec3 basinFinish(vec3 rgb,vec3 p,vec3 pigment,float night,float wet){
+  vec2 uv=gateLocal(p);
+  vec3 n=abs(cross(dFdx(p),dFdy(p)));
+  vec2 side=vec2(n.x>n.z?uv.y:uv.x,p.y);
+  vec2 st=n.y>max(n.x,n.z)?uv:side;
+  vec3 cloud=texture2D(stoneGrain,st*.0068).rgb;
+  vec3 fleck=texture2D(stoneGrain,st*.059+.002*cloud.gb).rgb;
+  vec3 quartz=texture2D(stoneGrain,st*.39).rgb;
+  float water=texture2D(stoneGrain,st*vec2(.071,.0078)+.002*fleck.bg).r;
+  float tide=1.-smoothstep(-.52,-.059,p.y+.096*(cloud.g-.5));
+  float foot=1.-smoothstep(.069,.29,p.y-.074*fleck.r);
+  float lip=1.-smoothstep(.01,.216,abs(p.y-1.486));
+  float damp=smoothstep(.4,.87,water)*(.051+.263*lip+.259*foot);
+  float grains=.176*(cloud.r-.5)+.218*(fleck.b-.5)+.468*(quartz.g-.5);
+  float grain=1.+grains-.48*tide-.087*wet-damp;
+  // The sunlit apron sends a little diffuse light up the shaded north face.
+  float reflected=(1.-night)*(1.-.69*wet)*smoothstep(.084,.45,p.y);
+  vec3 tint=mix(vec3(.92,.96,.99),vec3(1.05,1.022,.989),cloud.b);
+  return (rgb+pigment*vec3(.058,.083,.089)*reflected)*tint*max(.25,grain);
+}`
