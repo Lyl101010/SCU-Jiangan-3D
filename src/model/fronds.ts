@@ -106,3 +106,41 @@ export function spray(origin:Vec,azimuth:number,pitch:number,twist:number,radius
   mat.setPosition(...origin)
   return {mat,color}
 }
+
+/** The moving view keeps separate drooping tips and the open spaces
+ * between the pinnae. One shared mesh for each of the two silhouettes. */
+export function distantFrond(feather:boolean){
+  const g=new Blade()
+  if(feather){
+    let prev:number[]=[]
+    for(let j=0;j<=8;j++){
+      const t=j/8,z=t*.98,h=t*(1.23-1.29*t)
+      const size=.094+.045*Math.sin(t*3.1)-.11*t**4
+      const row=[-1,1].map(s=>g.add([s*size,h,z],.5+s*.5,t,.782+.362*t))
+      if(j)g.join(prev,row)
+      if(j&&j<8)for(let i=0;i<2;i++){
+        const sign=i*2-1
+        const tip=g.add([sign*size*1.77,h-.08,z+.043],i,t,.943)
+        g.indices.push(prev[i],i?row[i]:tip,i?tip:row[i])
+      }
+      prev=row
+    }
+  }else{
+    const l=g.add([-.017,0,0],0,0,.525),r=g.add([.017,0,0],1,0,.648)
+    const a=g.add([-.037,.12,.445],0,.43,.721),b=g.add([.037,.12,.445],1,.43,.791)
+    g.join([l,r],[a,b])
+    const core=g.add([0,.116,.415],.5,.4,.731)
+    for(let i=0;i<9;i++){
+      const mid=(i-4)*.276
+      const fold=(k:number)=>{
+        const x=mid+k*.142
+        return g.add([.379*Math.sin(x),.21-.09*x*x,.424+.367*Math.cos(x)],k*.5+.5,.7,k<0?.718:1.23)
+      }
+      const left=fold(-1),right=fold(1)
+      const t=g.add([.502*Math.sin(mid),-.08-.165*Math.cos(3*i)-.124*mid*mid,
+        .412+.483*Math.cos(mid)],.5,1,1.11)
+      g.indices.push(core,left,right,left,t,right)
+    }
+  }
+  return g.bake()
+}

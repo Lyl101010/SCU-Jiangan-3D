@@ -1,5 +1,14 @@
-import {hillSpec,hillYaw} from '../model/hillPlan'
+import {hillSpec,hillYaw,hillFrame} from '../model/hillPlan'
 import {pavingPattern} from './whiteLight'
+
+const treeRow=hillSpec.wells.map(([u,v])=>{
+  const [x,z]=hillFrame.q(u,v)
+  return 'distance(p,vec2('+x.toFixed(2)+','+z.toFixed(2)+'))<.11'
+})
+export const hillLime=/* glsl */`
+bool hillAvenue(vec2 p){return ${treeRow.join('||')};}
+const float whiteLine=1.28;
+`
 
 /** Pebble margins, darker individual pavers and a transverse red line.
  * Match the intervals in the entrance photograph. The long axis of each

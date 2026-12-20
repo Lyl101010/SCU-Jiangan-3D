@@ -468,6 +468,7 @@ export class Materials {
   }
   private doorwayMap?:T.DataTexture
   private meadowMap?:T.DataTexture
+  get meadow(){return this.meadowMap??=this.projectMeadow()}
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
@@ -646,7 +647,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(basin||portal&&key==='stone'?'plaster':key==='foliage'?'grass':key as Fabric):null
     })
-    if(outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
@@ -927,7 +928,7 @@ export class Materials {
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      if(grass)s.uniforms.meadow={value:this.meadowMap??=this.projectMeadow()}
+      if(grass)s.uniforms.meadow={value:this.meadow}
       s.fragmentShader=contactLight+(cycles?cycleShade:'')+(grass?turfColour+meadowLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>

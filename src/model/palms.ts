@@ -3,7 +3,7 @@ import type {Vec,Point} from '../core/types'
 import {seeded} from '../core/geometry'
 import type {Model} from './api'
 import {Batch} from './batch'
-import {fanLeaf,featherLeaf,spray,type Spray} from './fronds'
+import {distantFrond,fanLeaf,featherLeaf,spray,type Spray} from './fronds'
 import type {Pass} from './placeFrame'
 
 export type Palm={root:Vec;h:number;r:number;feather:boolean;seed:number}
@@ -104,7 +104,7 @@ export function palms(pass:Pass,sites:Palm[]){
       const variant=feather?3:Math.floor(rand()*3)
       if(!detail&&j%2)continue
       const leaf=spray(origin,azimuth,pitch,twist,size,width,tint.getHex())
-      if(detail&&m instanceof Batch)sets[variant].push(leaf)
+      if(m instanceof Batch)sets[detail||feather?variant:0].push(leaf)
       else frondOutline(m,leaf,feather)
     }
     if(feather){
@@ -116,7 +116,9 @@ export function palms(pass:Pass,sites:Palm[]){
       }
     }
   }
-  if(detail&&m instanceof Batch)for(const [i,items] of sets.entries()){
-    if(items.length)m.instances(i===3?featherLeaf():fanLeaf(i),'foliage','palms',items,i===3?'羽状叶':'扇状叶 '+i)
+  if(m instanceof Batch)for(const [i,items] of sets.entries()){
+    if(!items.length)continue
+    const shape=detail?i===3?featherLeaf():fanLeaf(i):distantFrond(i===3)
+    m.instances(shape,'foliage','palms',items,i===3?'羽状叶':'扇状叶 '+i)
   }
 }

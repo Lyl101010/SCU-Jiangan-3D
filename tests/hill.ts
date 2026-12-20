@@ -181,8 +181,9 @@ function checkCrown(data:Campus,ground:Ground){
         leaves++
       }
     }
-    assert(triangles<(detail?180000:5400))
-    assert(detail?leaves>=700:leaves===1)
+    // Four detailed groups at rest, two cut-down meshes in motion.
+    assert(triangles<(detail?180000:11000))
+    assert.equal(leaves,detail?735:372)
     const a=rock.geometry.getAttribute('position'),col=rock.geometry.getAttribute('color')
     const index=rock.geometry.index!,ray=new T.Raycaster()
     for(const mid of [1.02,2.03,3.115]){

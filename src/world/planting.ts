@@ -7,6 +7,7 @@ import { Batch } from '../model/batch'
 import { gateFrame } from '../model/axial'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
+import {hillLime} from './hillLight'
 import { autumnColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { gradeAt } from '../core/grades'
@@ -40,7 +41,7 @@ export function plantRoots(data:Campus){
   const cells=riverSite(data).walkable
   return (x:number,z:number)=>gradeAt(cells,x,z)??plantBase(x,z)
 }
-const plantVs=canopyLamps+`
+const plantVs=hillLime+canopyLamps+`
 ${autumnColour}
 attribute vec4 stem;
 attribute vec2 profile;
@@ -76,7 +77,7 @@ void main(){
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
-  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.);
+  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,hillAvenue(stem.xy)?h/whiteLine:0.);
   autumnLeaf=fallPalette(stem.xy,tower?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
@@ -154,6 +155,11 @@ void main(){
    }
    float foot=.61+.39*smoothstep(0.,.57,base);
    c.rgb=mix(c.rgb,vec3(.54,.55,.53)*foot,white);
+ }
+ if(raised.x==0.&&raised.y>0.&&top<.5){
+   float foot=(imageUv.y*2.-1.)*raised.y;
+   float lime=1.-smoothstep(.96,1.01,foot);
+   c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
  }
  if(autumnLeaf.a>0.&&!trunk){
    float leaf=smoothstep(.0,.017,c.g-c.r);
