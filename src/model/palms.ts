@@ -6,7 +6,7 @@ import {Batch} from './batch'
 import {distantFrond,fanLeaf,featherLeaf,spray,type Spray} from './fronds'
 import type {Pass} from './placeFrame'
 
-export type Palm={root:Vec;h:number;r:number;feather:boolean;seed:number;raised?:number;flatten?:number}
+export type Palm={root:Vec;h:number;r:number;feather:boolean;seed:number;raised?:number;flatten?:number;wall?:Vec}
 
 const frond=[0x659239,0x769847,0x548335,0x597d32,0x47732a]
 const old=[0x857431,0x8b713c,0x967342,0x7b6a2e]
@@ -96,8 +96,16 @@ export function palms(pass:Pass,sites:Palm[]){
       const angle=feather?-.547+y*(1.35-(plant.flatten??0)):-.837+2.223*y
       const pitch=angle+.188*(rand()-.5)+(plant.raised??0)*(1-y)
       const twist=(feather?.692:1.284)*(rand()-.5)
-      const size=(feather?1.278:1.13)*r*(.833+.298*rand())*(1-.273*Math.pow(y,5))
+      let size=(feather?1.278:1.13)*r*(.833+.298*rand())*(1-.273*Math.pow(y,5))
       const width=.847+.427*rand()
+      if(plant.wall){
+        // A bed beside a wall has shorter fronds on the shaded side.
+        // The plane uses a horizontal unit normal and its signed offset.
+        const [u,v,d]=plant.wall,space=origin[0]*u+origin[2]*v-d
+        const toward=-(u*Math.sin(azimuth)+v*Math.cos(azimuth))
+        const reach=1.09*Math.max(0,toward)+.32*width
+        size=Math.min(size,Math.max(.12,space/reach))
+      }
       const colours=feather?leaves:y<.143&&Math.sin(seed*3+j*5.416)>.05?old:frond
       const tint=new T.Color(colours[Math.floor(rand()*colours.length)])
       tint.multiplyScalar((.45+.636*y)*(.772+.582*rand()))

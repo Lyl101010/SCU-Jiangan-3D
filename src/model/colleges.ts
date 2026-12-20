@@ -1,5 +1,6 @@
 import {lawRing,lawSpec,lawTreads} from './lawPlan'
 import {lawWing} from './lawWing'
+import {lawBed,lawHardware} from './lawEntrance'
 import {ordered,span,move,panes,type Plane} from './collegeWall'
 import { frame } from './api'
 import type { Model } from './api'
@@ -459,8 +460,8 @@ function lawGallery(f:Plane,h:number) {
   const {box,detail}=f
   const w=43/9, patio=h-4.36
   box(.04,42.98,.3,patio,.008,.12,0x304958,'glass')
-  box(.01,43,0,.94,-.02,.72,ashlar)
-  box(.01,43,4.47,5.75,-.02,.73,ashlar)
+  box(.01,43,0,.94,-.02,.72,0xf0f2f4,'ashlar')
+  box(.01,43,4.47,5.75,-.02,.73,0xf0f2f4,'ashlar')
   box(.036,42.96,patio-.22,patio+.16,-1.84,.72,firedBrick,'brick')
   box(.51,42.49,patio,h-.96,-1.94,-1.79,0x354650,'darkGlass')
   box(.01,43,patio+.88,patio+.98,.15,.24,iron,'metal')
@@ -470,10 +471,10 @@ function lawGallery(f:Plane,h:number) {
   }
   for(let i=0;i<=9;i++) {
     const x=i*w,l=Math.max(0,x-.39),r=Math.min(43,x+.39)
-    box(l,r,.91,4.53,.07,.72,ashlar)
+    box(l,r,.91,4.53,.07,.72,0xf0f2f4,'ashlar')
     box(l,r,5.74,h-.71,-1.96,.76,darkBrick,'brick')
     if(i===9) continue
-    box(x+1.44,x+w-1.44,.91,4.53,.07,.72,ashlar)
+    box(x+1.44,x+w-1.44,.91,4.53,.07,.72,0xf0f2f4,'ashlar')
     box(x+1.23,x+w-1.23,5.75,patio+.11,-.03,.55,firedBrick,'brick')
     if(!detail)continue
     for(const u of [x+.798,x+w-.798]) {
@@ -500,7 +501,7 @@ function lawGallery(f:Plane,h:number) {
  * individual planes, so they stay upright down the name pier. */
 function lawPier(f:Plane,h:number) {
   const {box,detail,sign}=f
-  box(58.2,67.08,0,5.75,-.05,.68,ashlar)
+  box(58.2,67.08,0,5.75,-.05,.68,0xf0f2f4,'ashlar')
   box(58.2,67.08,5.75,h,-.05,.69,firedBrick,'brick')
   for(let j=0;j<5;j++) {
     const y=j===0?2.1:6.73+(j-1)*(h-6.73)/4
@@ -569,7 +570,13 @@ function lawStair(f:Plane) {
   quad([30,.018,3.13],[43,1.32,3.13],[43,1.32,1.15],[30,.018,1.15],stone,'paving')
   for(const z of [1.15,3.13]) {
     quad([30,0,z],[43,0,z],[43,1.32,z],[30,.018,z],concrete)
-    balustrade(f,[30,.018,z],[43,1.32,z],12)
+    if(z>3)balustrade(f,[30,.018,z],[43,1.32,z],12)
+    else{
+      const h=(x:number)=>.018+1.302*(x-30)/13
+      balustrade(f,[30,h(30),z],[32.94,h(32.94),z],3)
+      balustrade(f,[41.94,h(41.94),z],[43,1.32,z],1)
+      balustrade(f,[32.94,1.45,1.537],[41.94,1.45,1.537],8)
+    }
   }
   box(42.9,45.19,0,1.86,3.112,3.55,0x7e7772)
   box(42.86,45.23,1.86,1.94,3.08,3.6,concrete)
@@ -621,6 +628,8 @@ function lawLobby(f:Plane,h:number) {
     }
   }
   lawStair(f)
+  lawBed(f)
+  lawHardware(f)
 }
 
 /** Grey pitched roofs on the three wings. The short segment to the north
@@ -688,7 +697,7 @@ function law(m:Model,b:Building,detail:boolean) {
       panes(g,.21,g.w-.21,.5,h-.84,.12,Math.round(g.w/1.8),5,blue,iron)
     }
     for(const x of [43.01,58.19]) {
-      box(x-.069,x+.069,.19,5.75,-3.86,.39,ashlar)
+      box(x-.069,x+.069,.19,5.75,-3.86,.39,0xf0f2f4,'ashlar')
       box(x-.11,x+.11,5.75,h,-3.88,.41,firedBrick,'brick')
     }
   }

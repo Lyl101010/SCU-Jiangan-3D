@@ -4,7 +4,9 @@ import {palms} from '../src/model/palms'
 import {pots} from '../src/model/canalBeds'
 import {colleges} from '../src/model/colleges'
 import {Batch,release} from '../src/model/batch'
-import {lawSpec as spec,lawFront,lawTreads,lawWater} from '../src/model/lawPlan'
+import {frame} from '../src/model/api'
+import {inside} from '../src/core/polygon'
+import {lawSpec as spec,lawCycles,lawFront,lawHeight,lawTreads,lawWater} from '../src/model/lawPlan'
 import type {Campus,Point,Vec} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
@@ -62,6 +64,26 @@ function cycad(mat:T.MeshBasicMaterial){
   release(root)
 }
 
+function canopy(root:T.Group,near:boolean){
+  const leaf=root.getObjectByName('羽状叶') as T.Mesh
+  const n=leaf instanceof T.InstancedMesh?leaf.count:1
+  const verts=leaf.geometry.getAttribute('position')
+  const m=new T.Matrix4(),p=new T.Vector3()
+  let wall=Infinity,clearance=Infinity
+  for(let i=0;i<n;i++){
+    if(leaf instanceof T.InstancedMesh)leaf.getMatrixAt(i,m)
+    for(let j=0;j<verts.count;j++){
+      p.fromBufferAttribute(verts,j).applyMatrix4(m)
+      const [u,v]=lawFront.local([p.x,p.z])
+      assert.ok(u>32.4&&u<42.5)
+      wall=Math.min(v-.75,wall)
+      if(v>1.585)clearance=Math.min(clearance,p.y-lawHeight(p.x,p.z))
+    }
+  }
+  console.log('Law ramp',near?'near':'far','leaves, clearance over paving / from wall',clearance.toFixed(2),wall.toFixed(2))
+  assert.ok(clearance>=2.08&&wall>.06)
+}
+
 export function checkLaw(data:Campus,ground:Ground){
   const b=data.buildings.find(b=>b.id===spec.id)!
   const w=lawWater(b),a=lawFront
@@ -81,6 +103,7 @@ export function checkLaw(data:Campus,ground:Ground){
     assert.equal(letters.join(''),detail?'法学院':'')
     const root=m.build('law')
     root.updateMatrixWorld()
+    canopy(root,detail)
     let rays=0
     const hit=(p:Vec,d=down)=>{
       rays++
@@ -139,6 +162,15 @@ export function checkLaw(data:Campus,ground:Ground){
     console.log('Law',detail?'near':'far',rays,'rays, 84 window openings, 3 stair directions')
   }
   mat.dispose()
+  for(const {origin,yaw,level} of lawCycles){
+    const {q}=frame(origin,yaw)
+    for(const axis of [-.527,.527]){
+      const p=q(0,axis)
+      const kind=level===.08?'curb':'plaza'
+      assert.ok(data.areas.some(a=>a.layer===kind&&inside(p,a.plan)))
+      assert.equal(ground.at(...p),null)
+    }
+  }
   const routes:Point[][]=[
     [[50.56,8],[50.56,-1.95]],
     [[66,1.135],[58.8,1.135],[50.56,1.135],[50.56,-1.95]],

@@ -4,7 +4,12 @@ import {ordered} from './collegeWall'
 import spec from '../../data/law.json'
 
 export const lawSpec=spec
-export const lawFront=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
+const lawYaw=Math.atan2(-.79032114,.61269282)
+export const lawFront=frame([213.35,-250.68],lawYaw)
+export const lawCycles=[
+  {origin:lawFront.q(24.71,1.893),level:.08,yaw:lawYaw-1.36,color:0xe65636},
+  {origin:lawFront.q(28.655,1.398),level:.07,yaw:lawYaw-1.474,color:0xe6ac31}
+]
 export function lawRing(b:Building){
   return ordered(b.plan[0],[300.67,-319.42],[256.57,-285.57])
 }
@@ -41,7 +46,8 @@ export function lawBarriers(b:Building){
   const r=lawRing(b),{q}=lawFront,w=lawWater(b)
   const wall:Polygon=[[...r.slice(0,5),q(0,.73),q(43,.73),q(43,-3.72),
     q(58.2,-3.72),q(58.2,.68),q(67.07,.68),q(67.07,0),r[6],...r.slice(7)]]
-  return [wall,quad(q,46.18,47.16,-3.86,-1.03),quad(q,54.03,55.01,-3.86,-1.03),
+  const bikes=lawCycles.map(({origin,yaw})=>quad(frame(origin,yaw).q,-.272,.272,-.864,.872))
+  return [wall,...bikes,quad(q,32.94,41.94,.55,1.583),quad(q,46.18,47.16,-3.86,-1.03),quad(q,54.03,55.01,-3.86,-1.03),
     quad(q,47.15,54.04,-3.76,-2.45),quad(q,42.89,45.19,3.112,3.55),
     quad(q,45.08,45.2,1.24,3.35),quad(q,30,43,1.117,1.183),
     quad(q,30,43,3.097,3.163),quad(w.q,9.5,w.length,-.06,.44)]
