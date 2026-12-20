@@ -4,7 +4,11 @@ import {daylight} from './twilight'
 
 // One small monochrome image per nearby person. A person, their umbrella,
 // bicycle and both wheels share a tile, so overlapping parts cast one shadow.
-const grid=4,capacity=grid*grid,span=4.8,depth=3.6
+// Coordinates in bridge-local metres. The mask leaves at least a three
+// texel border for filtering without touching the neighbouring tile.
+export const shadowLayout={span:4,depth:3,edge:.46875} as const
+const {span,depth,edge}=shadowLayout
+const grid=4,capacity=grid*grid
 const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw)
 const light=new T.Vector2(daylight.x/daylight.y,daylight.z/daylight.y)
 const width=128*grid,height=96*grid
@@ -15,7 +19,7 @@ const project=/* glsl */`
   uniform vec2 sunlight;
   vec2 projectPoint(vec3 p){
     vec2 d=p.xz-sunlight*p.y;
-    return vec2(dot(d,vec2(${c},${-s}))/${span},dot(d,vec2(${s},${c}))/${depth});
+    return vec2(dot(d,vec2(${c},${-s}))/${span.toFixed(1)},dot(d,vec2(${s},${c}))/${depth.toFixed(1)});
   }
   vec2 tileCentre(float k){
     return (vec2(mod(k,${grid}.0),floor(k/${grid}.0))+.5)/${grid}.0;
@@ -32,7 +36,7 @@ const silhouette=/* glsl */`
     #ifdef USE_INSTANCING
       p=(instanceMatrix*vec4(p,1.)).xyz;
     #endif
-    vec2 local=clamp(projectPoint(p-anchor[int(k)]),vec2(-.46875),vec2(.46875));
+    vec2 local=clamp(projectPoint(p-anchor[int(k)]),vec2(-${edge}),vec2(${edge}));
     gl_Position=vec4(2.*(tileCentre(k)+local/${grid}.0)-1.,0.,1.);
   }
 `
@@ -141,7 +145,7 @@ export class VisitorShade {
     first:number,end:number,from:number,to:number,w0:number,w1:number){
     if(this.count===capacity)return false
     const k=this.count++,a=this.anchors[k]
-    a.set(x-light.x*1.08,y,z-light.y*1.08)
+    a.set(x-light.x,y,z-light.y)
     this.ids.array.fill(k+1,first,end)
     this.end=end
     const start=k?this.bodyGeometry.drawRange.start:from

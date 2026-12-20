@@ -45,6 +45,7 @@ import { directory } from '../src/navigation/directory'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import {checkEastTowers} from './eastTowers'
 import { checkNorthOffice } from './northOffice'
+import { checkVisitorShade } from './visitorShade'
 import { checkHome } from './home'
 import { checkFurniture } from './furniture'
 import { checkScenic } from './scenic'
@@ -55,6 +56,7 @@ import type { Campus,Point } from '../src/core/types'
 import { frame } from '../src/model/api'
 const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 checkHome(data)
+checkVisitorShade(data)
 checkDistance(data)
 checkBridge(data)
 checkLakeSnapshot(data)

@@ -47,6 +47,9 @@ try{
     const after=await read()
     assert.equal(after.weather,weather)
     assert.equal(after.presentedWeather,weather)
+    if(weather!=='sunny'||quality==='low')assert.equal(after.sunPatches,0,'no direct silhouette')
+    if(i===0&&weather==='sunny'&&quality!=='low'&&['bridgeCycle','bridgeWalk','plazaWalk','youthWalk'].includes(shot))
+      assert.ok(after.sunPatches>0,'missing direct shadows on pedestrians')
     const expectWet=weather==='rain'&&after.quality!=='low'&&after.camera[1]>.32&&after.camera[1]<70
     if(expectWet){
       assert.equal(after.wetAllocated,true)

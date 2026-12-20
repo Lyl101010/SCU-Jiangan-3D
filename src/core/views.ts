@@ -280,6 +280,10 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  // Leave space for the moving pair and bicycles at the first few poses.
+  bridgeWalk:{eye:[-123.52,1.82,193.52],aim:[-130.93,1.50,197.14],fov:60},
+  bridgeCycle:{eye:[-131.77,1.75,195.41],aim:[-128.78,1.21,190.99],fov:58},
+  plazaWalk:{eye:[-104.89,1.58,130.01],aim:[-108.03,1.18,125.08],fov:59},
   swimming:{eye:[438,1.73,-191.3],aim:[474,12,-191.2],fov:60},
   swimWalk:{eye:[464.5,1.78,-147.5],aim:[484.6,5.51,-159.6],fov:61},
   hydroLabs:{eye:[-217,85,-443],aim:[-301,5,-487],fov:58},

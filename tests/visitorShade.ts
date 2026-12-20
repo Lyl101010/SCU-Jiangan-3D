@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import type {Campus} from '../src/core/types'
+import {views,frameView} from '../src/core/views'
+import {bridgeFrame,bridgeYaw} from '../src/model/axialPlan'
+import {daylight} from '../src/world/twilight'
+import {shadowLayout} from '../src/world/visitorShade'
+import {Visitors} from '../src/world/visitors'
+import type {Materials} from '../src/world/materials'
+
+/** Intercept the two caster buffers immediately before rasterization. This
+ * checks the actual animated poses. WebGL and blending need a browser test. */
+export function checkVisitorShade(data:Campus){
+  const env={night:{value:0},rain:{value:0},clouds:{value:0}}
+  const actors=new Visitors({env} as unknown as Materials,data)
+  const camera=new T.PerspectiveCamera(52,1.53,.05,2220)
+  const set=(id:string)=>{
+    camera.position.set(...views[id].eye)
+    camera.lookAt(...views[id].aim)
+    camera.updateMatrixWorld()
+  }
+  const {span,depth,edge}=shadowLayout
+  const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw)
+  let close=0,framing=false
+  const projection=(p:T.Vector3,a:T.Vector3)=>{
+    const x=p.x-a.x-daylight.x/daylight.y*(p.y-a.y)
+    const z=p.z-a.z-daylight.z/daylight.y*(p.y-a.y)
+    if(framing&&Math.hypot(a.x+1.03-camera.position.x,a.z+.21-camera.position.z)<6.8){
+      p.project(camera)
+      assert.ok(p.x>-.9&&p.x<.9&&p.y>-.68&&p.y<.82,'cropped portrait subject')
+      close++
+    }
+    assert.ok(Math.abs(x*c-z*s)<span*edge&&Math.abs(x*s+z*c)<depth*edge,'shadow atlas margin')
+  }
+  let frames=0,verified=0,tyres=0,peak=0,disposed=0
+  const point=new T.Vector3(),matrix=new T.Matrix4()
+  let target:T.WebGLRenderTarget|null=null
+  const renderer={
+    getRenderTarget:()=>target,
+    setRenderTarget(t:T.WebGLRenderTarget|null){target=t},
+    render(scene:T.Scene){
+      assert.equal(target?.texture.format,T.RedFormat)
+      const body=scene.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+      const wheels=scene.children[1] as T.InstancedMesh
+      const anchors=body.material.uniforms.anchor.value
+      const p=body.geometry.getAttribute('position'),cells=body.geometry.getAttribute('cell')
+      const idx=body.geometry.index!,{start,count}=body.geometry.drawRange
+      const used=new Set<number>()
+      for(let i=start;i<start+count;i+=3){
+        const a=cells.getX(idx.getX(i))
+        assert.equal(a,cells.getX(idx.getX(i+1)))
+        assert.equal(a,cells.getX(idx.getX(i+2)))
+        if(a)used.add(a)
+      }
+      assert.equal(used.size,actors.sunPatches)
+      peak=Math.max(peak,used.size)
+      for(let i=0;i<cells.count;i++){
+        const n=cells.getX(i)
+        if(!n)continue
+        assert.ok(used.has(n))
+        projection(point.fromBufferAttribute(p,i),anchors[n-1])
+        verified++
+      }
+      const rim=wheels.geometry.getAttribute('position')
+      for(let i=0;i<wheels.count;i++){
+        const n=wheels.geometry.getAttribute('cell').getX(i)
+        if(!n)continue
+        assert.ok(used.has(n))
+        wheels.getMatrixAt(i,matrix)
+        for(let j=0;j<rim.count;j++)projection(point.fromBufferAttribute(rim,j).applyMatrix4(matrix),anchors[n-1])
+        tyres++
+      }
+      if(!frames++)target!.addEventListener('dispose',()=>disposed++)
+    }
+  } as unknown as T.WebGLRenderer
+  for(const id of ['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe']){
+    set(id)
+    for(let i=0;i<32;i++){
+      actors.tick(camera,i?i*7.84:.18,'high',false)
+      actors.drawShade(renderer,camera)
+      assert.equal(target,null)
+      if(!actors.sunPatches)continue
+      const receiver=actors.root.children.at(-1) as T.Mesh<T.BufferGeometry>
+      assert.ok(receiver.visible&&receiver.layers.mask===2)
+      const {attributes:{position,place},drawRange}=receiver.geometry
+      assert.ok(drawRange.count<=18*actors.sunPatches)
+      for(let j=0;j<drawRange.count/6*4;j++){
+        assert.ok(place.getX(j)<actors.sunPatches&&place.getY(j)>=0&&place.getY(j)<=1)
+        const y=position.getY(j)
+        if(Math.abs(y-.199)>.00001)continue
+        const [u,v]=bridgeFrame.local([position.getX(j),position.getZ(j)])
+        assert.ok(u>=-379.001&&u<=.001&&Math.abs(v)>=3.199&&Math.abs(v)<=13.801,'bridge shadow crossed railing')
+      }
+    }
+  }
+  set('bridgeCycle')
+  actors.tick(camera,.18,'medium',false)
+  actors.drawShade(renderer,camera)
+  assert.ok(actors.sunPatches>0)
+  set('home')
+  actors.tick(camera,.18,'medium',false)
+  assert.ok(disposed>0)
+  assert.equal(actors.sunPatches,0)
+  set('bridgeCycle')
+  const before=frames
+  for(const condition of ['clouds','night','rain','fast','low'] as const){
+    const dim=condition!=='fast'&&condition!=='low'?env[condition]:undefined
+    if(dim)dim.value=1
+    actors.tick(camera,.18,condition==='low'?'low':'medium',condition==='fast')
+    actors.drawShade(renderer,camera)
+    assert.equal(actors.sunPatches,0)
+    if(dim)dim.value=0
+  }
+  assert.equal(frames,before)
+  assert.ok(peak>2&&peak<=16&&verified>200000&&tyres>0)
+  framing=true
+  for(const id of ['bridgeWalk','plazaWalk','bridgeCycle'])for(const aspect of [.38,.46,.55]){
+    const v=frameView(id,aspect)!
+    camera.position.set(...v.eye)
+    camera.lookAt(...v.aim)
+    camera.fov=v.fov!
+    camera.aspect=aspect
+    camera.updateMatrixWorld()
+    camera.updateProjectionMatrix()
+    for(const t of [.18,.36]){
+      close=0
+      actors.tick(camera,t,'medium',false)
+      actors.drawShade(renderer,camera)
+      assert.ok(close>1000,id+' has no close subject')
+    }
+  }
+  console.log('Sunny silhouettes',frames,'poses',verified,'vertices',tyres,'wheels, peak',peak)
+}
