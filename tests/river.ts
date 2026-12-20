@@ -8,13 +8,58 @@ import {riverSite,firstPost,coping,crossPoint,along,type Section} from '../src/m
 import {riverMeshes} from '../src/model/riverSurface'
 import {riverRailing} from '../src/model/riverRail'
 import {frame,type Model} from '../src/model/api'
+import {catalog} from '../src/navigation/places'
+import {riverBulbs,riverside} from '../src/model/riverGarden'
+import garden from '../data/river-garden.json'
+import {plantRoots,type Plant} from '../src/world/planting'
 import type {Ground} from '../src/navigation/ground'
 
 const flat=(a:Vec):Point=>[a[0],a[2]]
 const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const path=(r:Section):Point=>[(r.points[4][0]+r.points[5][0])/2,(r.points[4][2]+r.points[5][2])/2]
 
-export function checkRiver(data:Campus,ground:Ground){
+function checkRiverside(data:Campus,ground:Ground,trees:Plant[]){
+  const roots=plantRoots(data)
+  const {walkable}=riverSite(data)
+  const wet=data.areas.find(a=>a.id==='w291753949')!.channel!
+  for(const [x,z,h,k] of garden.trees){
+    assert(trees.some(a=>a[0]===x&&a[1]===z&&a[2]===h&&a[3]===k))
+    assert.equal(ground.at(x,z),null)
+    assert.equal(roots(x,z),gradeAt(walkable,x,z))
+    assert(roots(x,z)>-.68&&roots(x,z)<.13)
+  }
+  for(const [x,z,yaw] of [...garden.lamps,...garden.benches,...garden.markers]){
+    assert.equal(ground.at(x,z),null)
+    const f=frame([x,z],yaw)
+    for(const u of [-.815,0,.815])assert(ground.at(...f.q(u,.738))!==null)
+  }
+  // Check the luminous parts of both versions against the actual source
+  // positions used for halos and canopy shading.
+  for(const detail of [false,true]){
+    const lights=riverBulbs(data)
+    const m:Pick<Model,'box'|'beam'|'quad'|'cylinder'>={
+      box(){},beam(){},quad(){},
+      cylinder(p,_r,_h,_c,key){
+        if(key!=='lit')return
+        const i=lights.findIndex(b=>Math.hypot(b[0]-p[0],b[1]-p[1],b[2]-p[2])<.0001)
+        assert(i>=0)
+        lights.splice(i,1)
+      }
+    }
+    riverside(m as Model,data,detail)
+    assert.equal(lights.length,0)
+  }
+  const entry=catalog(data).find(p=>p.id==='w291753949')!
+  assert(inside(entry.point,[wet]),'river label not over water')
+  const a=entry.walk!,b=entry.look!
+  const end=ground.move(a,b[0]-a[0],b[1]-a[1])
+  assert(distance(end,b)<.001)
+  assert(Math.abs(ground.at(...a)!+.812)<.001)
+  assert(Math.abs(ground.at(...b)!+.816)<.001)
+}
+
+export function checkRiver(data:Campus,ground:Ground,trees:Plant[]){
+  checkRiverside(data,ground,trees)
   const area=data.areas.find(a=>a.id==='w291753949')!
   const [rim]=area.plan,wet=area.channel!
   assert.equal(wet.length,rim.length)
