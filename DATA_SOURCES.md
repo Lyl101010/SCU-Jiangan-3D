@@ -416,3 +416,4 @@
 - Wanben Wu（复旦大学），2023，[CNBH-10 m](https://doi.org/10.5281/zenodo.7923866)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。按作者清单校验 X103Y31 与 X105Y31 两张 GeoTIFF。2020 年雷达、光学和夜光等数据经随机森林估计。10 米是格子边长，与高度精度分开。作者报告的全国平均绝对误差为 5.2 米，均方根误差为 6.1 米。
 - Che Yangzi 等，2024，[3D-GloBFP 论文](https://doi.org/10.5194/essd-16-5357-2024)，[2025 年网格索引与更新说明](https://doi.org/10.5281/zenodo.15487037)，[第九部分 v4](https://doi.org/10.6084/m9.figshare.28904453.v4)，[DataCite 权利记录](https://api.datacite.org/dois/10.6084/m9.figshare.28904453.v4)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。江安落在四川 2181 号文件，原文件的 MD5 与发布方记录一致。模型对 2020 年建筑高度逐面估计，更新版补入其他来源的轮廓，作者报告 33 个验证区的均方根误差介于 1.9 和 14.6 米之间。
 - 仅在云端裁切江安小范围，比较重叠、网格位置和估算的差别。上述数字不能当作单栋误差范围。未经照片、楼层和尺度证据支持不改高度。未打包栅格、外部原始轮廓或模型。[UT-GLOBUS 覆盖表](https://doi.org/10.5281/zenodo.11156602)的亚洲城市边界未覆盖江安，排除。
+- [与 146 个校园建筑面的比较](docs/HEIGHTS.md)包括六处通用模型的原位、九种位移和轮廓重合情况。保留现有高度，含 OSM、Overture 的底图归属仍见[地理说明](docs/OSM.md)。

@@ -54,7 +54,7 @@ const custom={
   wenxiang:['文襄楼','wenxiang','WENXIANG','连廊高差、门厅及屋脊'],
   clinic:['江安校医院','services','SERVICES','入口凹深及侧翼层数'],
   tennis:['室内网球场','services','SERVICES','顶棚高度与出入口'],
-  facade:['普通建筑','facade','CAMPUS_MAP','入口、立面、屋顶及高度']
+  facade:['普通建筑','facade','HEIGHTS','入口、立面、屋顶及高度']
 }
 const names={crosscheck:'交叉核对',group:'仅楼群',inferred:'推断',unnamed:'未命名'}
 const checked=new Set(),facets=new Set()
@@ -77,6 +77,9 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w604433538'?'[双檐翼](docs/WENXIANG.md)窗间柱和高框据全景估算，院名排字参考效果图，位置及背面待核':
     b.id==='w604433541'?'[环路侧翼](docs/WENXIANG.md#面向东大门的短翼)五对窗、挑檐和屋脊据全景估算，山墙低窗及内院入口待核':
     b.id==='w604433542'?'[单檐翼](docs/WENXIANG.md)照片推断六层。转角横窗和侧墙据全景估算，门位、挑檐高度、下层分格及背面待核':
+    ['w599535946','w599535947'].includes(b.id)?'[西北两排](docs/NORTHWEST_LABS.md)的外墙与门位待核，[估高比较](docs/HEIGHTS.md)保留原层数':
+    ['w599537884','w599652563'].includes(b.id)?'[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)不足以判定层数或存续':
+    ['e-east-services','e-east-annex'].includes(b.id)?'[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[2020 年资料](docs/HEIGHTS.md)未能独立确认':
     b.id==='w599589114'?'楼梯间顶约 10.6 米，入口层数、室内、店面及车辆待核':
     b.id==='w599589117'?'沿街局部三层，店面、栏板和顶层用途待核':
     b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':

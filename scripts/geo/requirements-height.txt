@@ -1,0 +1,3 @@
+-r requirements.txt
+rasterio==1.5.2
+# Also requires the ogr2ogr CLI from GDAL (tested with 3.10.3).
