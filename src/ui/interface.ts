@@ -29,6 +29,8 @@ export class Interface {
   readonly mini:MapPanel
   readonly plan:MapPanel
   private watch=0
+  private detailSince=-1
+  private detailVisible=false
   private shownMode=''
   private helpTimeout=0
   private stickId?:number
@@ -233,8 +235,24 @@ export class Interface {
     get('qualityNote').textContent=levels[scene.quality]
     this.paintMap()
   }
+  private indicateDetail(t:number){
+    const nav=this.nav
+    const start=nav.world.frames===1
+    const refining=nav.world.enhancing&&!nav.flight&&!nav.framing
+    if(!refining)this.detailSince=-1
+    else if(this.detailSince<0)this.detailSince=t
+    const visible=refining&&(start||t-this.detailSince>.85)
+    if(visible===this.detailVisible)return
+    this.detailVisible=visible
+    get('brand').toggleAttribute('data-enhancing',visible)
+    // Announce the first preview only. Avoid repeated announcements
+    // whenever a walker stops to look around.
+    if(start&&visible)get('detailStatus').textContent='校园已可操作，正在绘制细节'
+    else if(!visible)get('detailStatus').textContent=''
+  }
   frame(t:number,render:boolean){
     const nav=this.nav
+    this.indicateDetail(t)
     if(nav.framing){
       if(render)this.photo.frame()
       return

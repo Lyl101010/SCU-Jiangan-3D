@@ -349,6 +349,9 @@ export class Scenery {
     this.resize()
   }
   get settling(){return this.resizePending||this.software&&(this.presentedFast||this.fast||this.preparingUntil>0||!!this.refinement?.active&&this.resolution<1)}
+  // Indicate the switch away from a simplified frame, never background
+  // animation, repeated stationary updates or an ongoing camera gesture.
+  get enhancing(){return this.presentedFast&&(this.frames===1||!this.fast)}
   get showVisitors(){return this.populated}
   set showVisitors(value:boolean) {
     this.populated=value

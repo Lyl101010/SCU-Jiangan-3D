@@ -47,7 +47,15 @@ p{line-height:1.73}
 #home img{display:block;width:41px;height:41px}
 #home>span{display:flex;flex-flow:column;gap:3px;align-items:flex-start}
 #home strong,.loadingTitle{font:700 21px/1.16 JiangAn,"Songti SC","STSong",serif;letter-spacing:.12em}
-#home small{font-size:10px;line-height:1.5;letter-spacing:.105em;color:var(--soft);font-weight:500}
+#home small{display:grid;font-size:10px;line-height:1.5;letter-spacing:.105em;color:var(--soft);font-weight:500}
+#home small span{grid-area:1/1}
+#detailNote{visibility:hidden;color:var(--scarlet);display:inline-flex;align-items:center;gap:.45em}
+#detailNote::before{content:"";box-sizing:border-box;width:1em;height:1em;border:1.6px solid #a42a3638;border-top-color:currentColor;border-left-color:currentColor;border-radius:50%}
+#brand[data-enhancing] #home small span:first-child{visibility:hidden}
+#brand[data-enhancing] #detailNote{visibility:visible}
+#brand[data-enhancing] #detailNote::before{animation:detail-turn 1.3s linear infinite}
+@keyframes detail-turn{to{transform:rotate(1turn)}}
+#detailStatus{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;pointer-events:none}
 .separator{width:1px;height:31px;background:var(--line)}
 #searchBox{display:flex;align-items:center;gap:8px;height:100%;color:var(--gray)}
 #query{padding:0;width:clamp(149px,12vw,201px);font-size:14px;color:var(--ink);height:100%;line-height:1.5}
