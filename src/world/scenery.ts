@@ -58,6 +58,7 @@ import { shoreHeight,shoreSlopes,shoreline } from '../model/shore'
 import { hedgeLamp } from '../model/libraryHedges'
 import { Grove } from './grove'
 import { BankCanopy } from './bankCanopy'
+import { meadowShade } from './meadowLight'
 import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
 import { Motion, MotionTarget } from './motion'
@@ -159,7 +160,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
-    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),quayside)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     this.grove=new Grove(m,plants,plantBase,this.data)

@@ -13,6 +13,7 @@ import {bankPlants} from '../src/model/bankPlants'
 import {reflectionTrees,radii,axisHeight,centre} from '../src/world/libraryLandscape'
 import {terraceFrame} from '../src/model/libraryTerrace'
 import {hedgeDistance,terraceLeaves} from '../src/world/terraceLeaves'
+import {checkBankCanopy} from './bankCanopy'
 import {BankLeaves} from '../src/world/bankLeaves'
 import {bankMesh} from '../src/model/bankSurface'
 import type {Materials} from '../src/world/materials'
@@ -183,6 +184,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     assert.equal(visible,6)
     release(model.build('shore-library'))
   }
+  checkBankCanopy(data)
   let tufts=0,rootDelta=0
   const groups=[0,0,0,0]
   for(const strip of strips)for(const [x,y,z,h,,,,,hue,kind=0] of bankPlants(strip)){

@@ -12,6 +12,7 @@ import { foyerGlass,foyerSpill } from './foyerLight'
 import { gateLight } from './westLight'
 import { turfColour } from './foliage'
 import { contactLight,contactLimit } from './contact'
+import { meadowLight } from './meadowLight'
 import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
@@ -437,10 +438,11 @@ export class Materials {
     if(this.lakeMap)this.projectLake(atlas,this.lakeMap)
   }
   private doorwayMap?:T.DataTexture
+  private meadowMap?:T.DataTexture
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -776,7 +778,8 @@ export class Materials {
       campusShader(s,this.env)
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      s.fragmentShader=contactLight+(grass?turfColour:'')+(youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      if(grass)s.uniforms.meadow={value:this.meadowMap??=this.projectMeadow()}
+      s.fragmentShader=contactLight+(grass?turfColour+meadowLight:'')+(youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -792,7 +795,8 @@ export class Materials {
         float bank=1.-smoothstep(-.55,.026,vCampusPos.y);
         float clump=smoothstep(.48,.74,fleck.g*.64+fleck.b*.25+detail*.11);
         diffuseColor.rgb *= mix(vec3(1.),mix(vec3(1.1,1.04,.91),vec3(.41,.64,.57),clump),bank);
-        diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);`:`
+        diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);
+        diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-twilight)*(1.-.88*clouds));`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
