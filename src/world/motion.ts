@@ -325,7 +325,7 @@ export class Motion {
           ...(cycles?this.m.parking(local):{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
-          ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap}}:{}),
+          ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),
           ...(local==='hill-paving'?{hillNoise:{value:this.m.noise},hillShade:{value:this.m.groundMap}}:{}),
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),

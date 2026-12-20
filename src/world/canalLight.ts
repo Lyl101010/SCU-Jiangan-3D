@@ -1,6 +1,8 @@
+import {pavementMask} from './canalShadow'
+
 // The UV frame rotates on each sloping crossing. The two bridges share
 // the same cut pattern even though one row of seats is mirrored.
-export const graniteLight=/* glsl */`
+export const graniteLight=pavementMask+/* glsl */`
 varying vec2 canalUV;
 uniform sampler2D canalNoise,canalShade;
 
@@ -66,7 +68,9 @@ vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float
     float dx=max(14.08-abs(q.x),0.);
     float bed=max(14.67-abs(q.x),0.)+max(0.,abs(q.y+1.32)-21.7);
     float toBase=min(length(vec2(dx,dy)),bed);
-    contact=.372*exp(-21.*toBase)+.167*exp(-3.28*toBase);
+    contact=.486*exp(-19.*toBase)+.195*exp(-3.28*toBase);
+    float leaves=cycadShadow(q)*(1.-cloudy*.92)*(1.-evening)*(1.-dusk);
+    rgb*=mix(vec3(1.),vec3(.247,.301,.362),leaves);
   }
   float dark=(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-dusk);
   rgb*=mix(vec3(1.),vec3(.238,.309,.384),dark);

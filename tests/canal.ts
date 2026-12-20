@@ -11,6 +11,7 @@ import type {Plant} from '../src/world/planting'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {canalGarden} from '../src/model/canalGarden'
+import {attachFrondShade} from '../src/world/canalShadow'
 import {roadGarden} from '../src/model/canalBridge'
 import {pots,hedges,canalSprays,wellSprays,potSoil} from '../src/model/canalBeds'
 import {alleyTree,avenue,canalLamps,causewayBlocks,history} from '../src/model/canalGardenPlan'
@@ -172,7 +173,31 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
       ray.ray.origin.set(x,1.9,z)
       assert(ray.intersectObject(garden,true).some(h=>Math.abs(h.point.y-potSoil)<.0001))
     }
+    const uniform:{value:T.DataTexture|null}={value:null}
+    attachFrondShade(garden,uniform)
+    let released=false
+    if(detail){
+      const map=uniform.value!
+      const {width,height,data:alpha}=map.image
+      assert.ok(alpha.byteLength<=350000)
+      const hits=[0,0],cover=[0,0]
+      for(let i=0;i<width*height*2;i++){
+        const x=Math.floor(i/2)%width
+        if(alpha[i]){
+          cover[i%2]++
+          if(x<.72*width)hits[i%2]++
+        }
+      }
+      console.log('Cycad shadows',cover,'pixels,',hits,'on inner pavement')
+      // Both rows cast onto the stone. The east-side leaves throw a much
+      // longer shadow inwards, since the model's daylight comes from the east.
+      assert.ok(cover.every(x=>x>1000&&x<50000))
+      assert.ok(hits[0]>300&&hits[0]<20000&&hits[1]<hits[0]*.15)
+      map.addEventListener('dispose',()=>released=true)
+    }
     release(garden)
+    assert.equal(released,detail)
+    assert.equal(uniform.value,null)
   }
   const [x,y,z]=views.culturePhoto.eye
   assert.ok(Math.hypot(x-pools[1].origin[0],z-pools[1].origin[1],y-deckTop-1.19)<.001)

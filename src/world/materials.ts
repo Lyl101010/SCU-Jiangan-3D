@@ -469,6 +469,7 @@ export class Materials {
     if(this.lakeMap)this.projectLake(atlas,this.lakeMap)
   }
   private doorwayMap?:T.DataTexture
+  readonly cycadMap={value:null as T.DataTexture|null}
   private meadowMap?:T.DataTexture
   get meadow(){return this.meadowMap??=this.projectMeadow()}
   private arenaMap?:T.Texture
@@ -735,6 +736,7 @@ export class Materials {
       campusShader(s,this.env)
       s.uniforms.canalNoise={value:this.noise}
       s.uniforms.canalShade={value:this.groundMap}
+      s.uniforms.cycadMap=this.cycadMap
       s.vertexShader='varying vec2 canalUV;\n'+s.vertexShader.replace('#include <uv_vertex>',`
         #include <uv_vertex>
         canalUV=uv;`)

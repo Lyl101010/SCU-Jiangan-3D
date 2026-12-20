@@ -12,7 +12,7 @@ export const pots=potCentres.flatMap((r,i)=>[-1,1].map(side=>{
   const x=side*(potFront+.5*planterSize)
   const seed=530+i*314+side*17
   const rand=seeded(seed)
-  const cycad:Palm={root:avenue.p(x,potSoil,r),h:.611+.156*rand(),r:.791+.253*rand(),feather:true,seed}
+  const cycad:Palm={root:avenue.p(x,potSoil,r),h:.697+.157*rand(),r:.828+.207*rand(),feather:true,seed,raised:.222}
   return {side,r,x,cycad}
 }))
 export const hedges=potCentres.slice(1).flatMap((r,i)=>[-1,1].map(side=>{
@@ -24,7 +24,7 @@ export const hedges=potCentres.slice(1).flatMap((r,i)=>[-1,1].map(side=>{
   const stems=Array.from({length:11},(_,j)=>{
     const along=centre+((j+.47+rand()*.122)/11-.5)*length
     const across=x+(rand()-.5)*.086
-    const h=.919+.061*rand()
+    const h=.943+.052*rand()
     return {across,along,h}
   })
   return {side,x,length,r:centre,stems}
@@ -66,9 +66,9 @@ export function canalSprays(){
     }
     for(const {across,along,h} of stems){
       for(let j=0;j<39;j++){
-        const a=j*2.4,y=rnd(),width=.137+.091*Math.sin(y*2.91)
-        const pos=avenue.p(across+Math.sin(a)*width,h-.235+.323*y,along+Math.cos(a)*.225)
-        place(pos,.129+.132*rnd(),Math.floor(3*rnd()),.27+.38*y+.245*rnd(),5)
+        const a=j*2.4,y=rnd(),width=.135+.108*Math.sin(y*2.91)
+        const pos=avenue.p(across+Math.sin(a)*width,h-.289+.387*y,along+Math.cos(a)*.229)
+        place(pos,.1+.123*rnd(),Math.floor(3*rnd()),.084+.453*y+.286*rnd(),5)
       }
     }
   }

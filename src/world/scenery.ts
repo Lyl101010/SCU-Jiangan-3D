@@ -19,6 +19,7 @@ import { market } from '../model/market'
 import { canteen } from '../model/commons'
 import {canalLamps,causewayBlocks} from '../model/canalGardenPlan'
 import {canalAxis} from '../model/canalPlan'
+import {attachFrondShade} from './canalShadow'
 import {canalGarden} from '../model/canalGarden'
 import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
@@ -301,7 +302,10 @@ export class Scenery {
     special('riverside',[-547,10],89,(g,d)=>riverside(g,this.data,d))
     for(const strip of causewayBlocks)special(strip.id,canalAxis.q(strip.centre,0),strip.radius,
       (m,detail)=>canalGarden({m,detail},strip))
-    special('canal',canalAxis.q(240,0),52,(g,d)=>publicPlaces(g,this.data,d,'canal'))
+    special('canal',canalAxis.q(240,0),52,(g,d)=>{
+      publicPlaces(g,this.data,d,'canal')
+      if(d&&g instanceof Batch)attachFrondShade(g.root,m.cycadMap)
+    })
     for(const k of cells){
       const [i,j]=k.split('_').map(Number)
       this.tiles.set(k,{x:320*i+160,z:320*j+160})
