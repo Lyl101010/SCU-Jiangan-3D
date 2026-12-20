@@ -322,7 +322,9 @@ export class Scenery {
     const maxPixels=this.quality==='low'?1010000:this.quality==='medium'?2150000:4000000
     this.restRatio=Math.min(devicePixelRatio,limit,Math.sqrt(maxPixels/(w*h)))
     this.resizePending=true
-    if(!this.frames)this.resizeBuffer(1)
+    // The first render knows the actual quality, destination and software
+    // opening scale. Before it, only the CSS size and projection are used.
+    // Avoid allocating (and immediately clearing) a full multisampled buffer.
     this.changed()
   }
   // A canvas resize clears its last image. Defer that write until the
