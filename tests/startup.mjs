@@ -65,7 +65,7 @@ try{
       if(m?.frames){
         if(m.frames!==marks.frames.at(-1)?.n){
           marks.frames.push({n:m.frames,at:now,fast:m.fast,scale:m.scale,width:m.width,height:m.height,
-            calls:m.draws,triangles:m.triangles,skyline:m.skyline,heap:performance.memory?.usedJSHeapSize})
+            mode:m.mode,camera:m.camera,weather:m.weather,calls:m.draws,triangles:m.triangles,skyline:m.skyline,heap:performance.memory?.usedJSHeapSize})
         }
         if(!marks.firstDone){
           if(!fence){
@@ -105,11 +105,12 @@ try{
     })
   }
   if(trial==='input'||trial==='interrupt'){
-    await page.evaluate(()=>{
-      const {camera,frames}=window.__metrics()
+    const key=await page.evaluate(()=>{
+      const {camera,frames,mode}=window.__metrics()
       window.early={eye:camera,n:frames,begin:performance.now(),drawing:window.__metrics().drawing}
+      return mode==='walk'?'w':'ArrowRight'
     })
-    await page.keyboard.down('ArrowRight')
+    await page.keyboard.down(key)
     try{
       await page.waitForFunction(()=>{
         const s=window.early,m=window.__metrics()
@@ -117,7 +118,7 @@ try{
         s.ms??=Math.round(performance.now()-s.begin)
         return m.frames>s.n+3
       })
-    }finally{await page.keyboard.up('ArrowRight')}
+    }finally{await page.keyboard.up(key)}
     await page.evaluate(()=>{window.early.released=true})
     // Keep the observer alive through the first fully restored camera.
     // A separate Playwright poll can run before the observer on that frame.
@@ -137,6 +138,14 @@ try{
   assert.ok(info.frames.length>0&&info.firstDone>0&&info.settled>0)
   if(trial==='input'||trial==='interrupt')assert.ok(info.afterInput>=info.settled)
   if(trial==='unknown')assert.equal(info.software,false)
+  if(new URLSearchParams(extra).get('mode')==='walk'){
+    const first=info.frames[0]
+    assert.equal(first.mode,'walk')
+    assert.equal(first.fast,info.software&&quality!=='high'&&first.weather!=='rain')
+    const last=info.frames.at(-1)
+    assert.ok(last.mode==='walk'&&!last.fast&&last.scale===1)
+    if(info.early===undefined)assert.ok(first.camera.every((v,i)=>Math.abs(v-last.camera[i])<.01),'moving before input')
+  }
   if(trial==='unknown'||quality==='high'){
     assert.ok(!info.frames[0].fast&&info.frames[0].scale===1&&info.frames[0].skyline===0)
   }

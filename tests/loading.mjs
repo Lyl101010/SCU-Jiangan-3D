@@ -51,7 +51,10 @@ async function stage(query,name){
   await page.goto(entry+query,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready='+name+']')
   await page.waitForSelector('#loader',{state:'hidden'})
-  if(name==='campus')await page.waitForFunction(()=>!window.__metrics().loading)
+  if(name==='campus')await page.waitForFunction(()=>{
+    const m=window.__metrics()
+    return m.frames>0&&!m.loading&&!m.fast&&!m.drawing&&m.scale===1
+  })
   await validate(name)
 }
 try{

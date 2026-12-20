@@ -86,6 +86,7 @@ export class Scenery {
   readonly renderer:T.WebGLRenderer
   readonly software:boolean
   private moving=false
+  private stagedStart=false
   private lastActive=0
   private drawnQuality=1
   private averageTime=18
@@ -470,16 +471,17 @@ export class Scenery {
     this.detail(t)
     this.grove.tick(cam,this.quality,false,()=>this.changed())
   }
-  // Near the shore a mirror or close planting can cover half the frame.
-  // Those views should have their correct foliage and reflection at entry.
-  private get stagedStart(){
-    return this.software&&this.quality!=='high'&&this.camera.position.y>=48&&this.camera.fov>=32
-  }
   /** On a software driver, rendering while each of the neighbouring tiles
    * arrives can block input for multiple seconds. Batch the initial wave,
    * with a short ceiling so a slow connection never blocks the first view. */
-  async prime(){
-    if(!this.software||this.stagedStart)return
+  async prime(walking:boolean){
+    if(!this.software)return
+    // Walking links need a responsive first step. A photographic viewpoint
+    // at the same height still opens with full planting and mirrored water.
+    // Use the actual navigation mode after resolving the requested landing.
+    this.stagedStart=this.quality!=='high'&&this.camera.fov>=32&&
+      (this.camera.position.y>=48||walking&&this.weather!=='rain')
+    if(this.stagedStart)return
     this.prepare(performance.now()*.001)
     const deadline=performance.now()+500
     while(this.pending&&performance.now()<deadline)await new Promise(requestAnimationFrame)
