@@ -23,7 +23,7 @@ export interface Area {
   plan:Polygon
   layer:Layer
   /** Material cut on a continuous bridge deck. Navigation uses the whole plan. */
-  deck?:{road:Polygon[];stone:Polygon[]}
+  deck?:{road:Polygon[];stone:Polygon[];way?:string}
 }
 export interface Way { id:string; name:string; path:Ring; width:number; bridge:boolean; side:boolean }
 export interface BankProfile {

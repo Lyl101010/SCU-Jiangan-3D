@@ -206,7 +206,7 @@ export class Ground {
       }
     }
     if(water&&!over)return null
-    if(over)base=Math.max(base,whiteLevel(x,z))
+    base=Math.max(base,whiteLevel(x,z))
     const bank=shoreHeight(x,z)??0
     // Follow the crown and shallow upper shoulder. Stop above the steep
     // drop to the lake. Keep the higher crossing surfaces independent.

@@ -66,6 +66,8 @@ def deck_finish(areas, ways, paint):
         assert abs(deck.area-sum(p.area for p in pieces))<.0001
         assert union_all(pieces).symmetric_difference(deck).area<.0001
         item['deck'] = dict(road=lanes,stone=margins)
+        if deck.covers(widening):
+            item['deck']['way'] = white['way']
         count += 1
         road_area += sum(p.area for p in pieces[:len(lanes)])
     print('Road surface over',count,'crossing polygons:',round(road_area,2),'m²')

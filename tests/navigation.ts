@@ -17,6 +17,7 @@ import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
+import {checkWhiteBridge} from './whiteBridge'
 import {checkSurfaces} from './surfaces'
 import {qizhiPlan} from '../src/model/qizhiPlan'
 import {checkTreeLights} from './treeLights'
@@ -95,6 +96,7 @@ assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
 checkAquatic(data,ground)
+checkWhiteBridge(data,ground)
 checkYouth(data,ground)
 checkMarketEnd(data,ground)
 checkArena(data,ground)

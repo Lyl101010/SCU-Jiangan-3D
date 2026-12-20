@@ -4,6 +4,7 @@ import type { Campus, Polygon, Layer, Point } from '../core/types'
 import { Triangles } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { frame } from '../model/api'
+import {whitePlan} from '../model/whitePlan'
 import {southLevel,southStone} from '../model/southGatePlan'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
@@ -123,7 +124,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
     if(a.deck){
       if(!mats.has('road'))mats.set('road',new Triangles())
-      for(const p of a.deck.road)mats.get('road')!.face(p,y,roadStyle.road![1])
+      const tint=a.deck.way===whitePlan.way?0x918b83:roadStyle.road![1]
+      for(const p of a.deck.road)mats.get('road')!.face(p,y,tint)
       for(const p of a.deck.stone)g.face(p,y,tint)
     }else g.face(a.plan,y,tint)
     if(a.layer==='bridge'){

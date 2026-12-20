@@ -1,6 +1,6 @@
 import type {Campus,Vec} from '../core/types'
 import {at,type Pass,type Site} from './placeFrame'
-import {whiteOrigin,whiteYaw,whiteLength as length,whitePlan as plan,whiteSpan as span} from './whitePlan'
+import {whiteWalks,whiteOrigin,whiteYaw,whiteLength as length,whitePlan as plan,whiteSpan as span} from './whitePlan'
 
 const stone=0xf4ede7,under=0xd7cabc,handrail=0xfaf3ec
 const steel=0x9da6a7,dark=0x373d41,lit=0xffebc3
@@ -38,35 +38,36 @@ function bridgeLamp(pass:Pass,f:Site,[u,v,ground,top]:number[]){
 
 function pavement({m,detail}:Pass,f:Site){
   if(!m)return
-  // Use the same grade profile for the outer granite foot, brick edges,
-  // red aggregate and painted stripes. No floating ends on the ramps.
   const {p}=f
-  const profile=[[0,.125],[2,plan.pavement],[length-2,plan.pavement],[length,.125]]
-  function ribbon(a:number,b:number,tint:number,lift=0){
-    for(let i=1;i<profile.length;i++){
-      const [x,y]=profile[i-1],[u,h]=profile[i]
-      m!.quad(p(x,y+lift,b),p(u,h+lift,b),p(u,h+lift,a),p(x,y+lift,a),tint,'plaster',[x,b,u,a])
+  for(const [side,path] of whiteWalks.entries()){
+    const left=side?plan.kerb[1]:plan.rail[0],right=side?plan.rail[1]:plan.kerb[0]
+    const {lane,redWidth,stripeGap}=plan
+    const {length:n}=path
+    const a=lane-redWidth/2,b=lane+redWidth/2
+    // Disjoint strips instead of successive coplanar coats of paint.
+    // Narrow all of them together when meeting the old curb at each end.
+    const strips=side?[
+      [left,0x656569],[left+.216,0xd3c7af],[a,0xbf6353],[a+.179,0xb45258],
+      [lane-stripeGap/2-.042,0xfff9ed],[lane-stripeGap/2+.042,0xb45258],
+      [lane+stripeGap/2-.042,0xfff9ed],[lane+stripeGap/2+.042,0xb45258],
+      [b-.179,0xbf6353],[b,0xd3c7af],[right,0]
+    ]:[[left,0xd3c7af],[right-.216,0x656569],[right,0]]
+    for(let k=1;k<n;k++){
+      const [x,l0,r0,h0]=path[k-1],[u,l1,r1,h1]=path[k]
+      const across=(v:number,l:number,r:number)=>l+(v-left)/(right-left)*(r-l)
+      for(let i=1;i<strips.length;i++){
+        const [c,color]=strips[i-1],d=strips[i][0]
+        m.quad(p(x,h0,across(d,l0,r0)),p(u,h1,across(d,l1,r1)),
+          p(u,h1,across(c,l1,r1)),p(x,h0,across(c,l0,r0)),color,'plaster',[x,d,u,c])
+      }
+      // The side trim also closes the bent approaches over grass.
+      for(const [v,w] of [[l0,l1],[r0,r1]]){
+        m.quad(p(x,.008,v),p(u,.008,w),p(u,h1,w),p(x,h0,v),0x756e61,'plaster')
+      }
     }
-  }
-  for(let s=0;s<2;s++){
-    const v=plan.kerb[s],z=plan.rail[s],t=Math.sign(z)
-    ribbon(Math.min(v,z),Math.max(v,z),0xd3c7af)
-    ribbon(Math.min(v,v+t*.216),Math.max(v,v+t*.216),0x646569,.004)
-    for(let i=1;i<profile.length;i++){
-      const [x,y]=profile[i-1],[u,h]=profile[i]
-      m.quad(p(x,.112,v),p(u,.112,v),p(u,h+.004,v),p(x,y+.004,v),0x656059,'plaster')
-    }
-  }
-  const {lane,redWidth,stripeGap}=plan
-  const a=lane-redWidth/2,b=lane+redWidth/2
-  ribbon(a,b,0xbf6353,.006)
-  ribbon(a+.179,b-.179,0xae4850,.009)
-  for(const sign of [-1,1]){
-    const r=lane+sign*stripeGap/2
-    ribbon(r-.042,r+.042,0xfff9ed,.013)
   }
   if(detail)for(const edge of plan.kerb)for(let j=0;j<11;j++){
-    const x=5.23+j*(length-10.46)/10
+    const x=5.43+j*(length-10.86)/10
     f.box(x,.242,edge+Math.sign(edge)*.077,.57,.046,.107,dark,'metal')
     f.box(x,.269,edge+Math.sign(edge)*.072,.511,.014,.066,lit,'lit')
   }
