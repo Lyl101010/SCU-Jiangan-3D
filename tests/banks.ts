@@ -22,6 +22,8 @@ import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
 import type {Ground} from '../src/navigation/ground'
 import {broadTreeParts,lakeTreeParts} from '../src/world/grove'
 import {broadView,broadWidth,lakeWidth,lakeCoverage} from '../src/world/libraryGrove'
+import {shuimingFront} from '../src/model/shuimingPlan'
+import garden from '../data/shuiming-garden.json'
 import grove from '../data/library-grove.json'
 import edge from '../data/library-grove-edges.json'
 import {plantBase,crownScale,type Plant} from '../src/world/planting'
@@ -129,7 +131,14 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   // From the reference point, the top and bottom of each cylindrical
   // projection must reproduce the direction of its tree in the campus.
   const reflected=reflectionTrees(trees)
-  assert.equal(reflected.length,225)
+  // The nine Shuiming forecourt trees are also in the 155 m reflection band.
+  const forecourt=[...garden.wells,...garden.grove]
+  assert.equal(forecourt.length,9)
+  for(const [u,v] of forecourt){
+    const [a,b]=shuimingFront.q(u,v)
+    assert.equal(reflected.filter(s=>Math.hypot(s.x-a,s.z-b)<.08).length,1)
+  }
+  assert.equal(reflected.length,225+forecourt.length)
   assert.equal(reflected.filter(s=>s.special).length,44)
   for(const s of reflected){
     const [u,v]=terraceFrame.local([s.x,s.z])
