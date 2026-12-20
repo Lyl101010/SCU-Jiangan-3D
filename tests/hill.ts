@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
-import type {Campus} from '../src/core/types'
+import type {Campus,Point} from '../src/core/types'
 import {views} from '../src/core/views'
 import {inside} from '../src/core/polygon'
-import {hillFrame,hillGround,hillSpec as spec,hillWalk,startU,endU} from '../src/model/hillPlan'
+import {frame,type Model} from '../src/model/api'
+import {hillGarden,hillBulb} from '../src/model/hillGarden'
+import {hillFrame,hillGround,hillYaw,hillSlope,hillSpec as spec,hillWalk,startU,endU} from '../src/model/hillPlan'
 import {hillLawn,hillPavers} from '../src/model/hillSurface'
 import {whiteWalks,whiteFrame} from '../src/model/whitePlan'
 import {lamps} from '../src/model/streetFurniture'
@@ -78,9 +80,54 @@ export function checkHill(data:Campus,ground:Ground,trees:Plant[]){
       assert.ok(dist(through,to)<.001,'Bridge exit blocked at '+local(through))
     }
   }
-  for(const name of ['hillPhoto','hillStone','hillNorth','hillSouth','hillEast']){
+  checkStone(ground)
+  for(const name of ['hillWalk','hillCarving','hillPhoto','hillStone','hillNorth','hillSouth','hillEast']){
     const [x,y,z]=views[name].eye
     assert.ok(Math.abs(y-ground.at(x,z)!-1.64)<.001)
   }
   console.log('Bugaoshan slope',samples,'triangles, walkable',walkable,'max height error',delta.toFixed(4))
+}
+
+function checkStone(ground:Ground){
+  const [u,v,r,expectedHeight]=spec.stem
+  const f=frame(q(u,v),hillYaw+r)
+  const [x,,z]=views.hillWalk.eye
+  const a:Point=[x,z],b=f.q(0,0)
+  const forward=ground.move(a,(b[0]-x)*1.26,(b[1]-z)*1.26)
+  const [offset,front]=f.local(forward)
+  assert.ok(Math.abs(offset)<.092&&front>.315&&front<.45)
+  assert.ok(ground.at(...forward)!>.59)
+  const back=ground.move(forward,x-forward[0],z-forward[1])
+  assert.ok(dist(back,a)<.001)
+  for(const [s,t] of [spec.stem,spec.slab,spec.pole,spec.low])assert.equal(ground.at(...q(s,t)),null)
+  for(const detail of [false,true]){
+    const letters=new Set<number>()
+    let peak=0,stone=0,lights=0
+    const cutoff=hillSlope(u,v)
+    const m:Pick<Model,'box'|'beam'|'cylinder'|'quad'>={
+      box(){},beam(){},
+      cylinder(p,_r,_d,_c,k){
+        if(k==='lit'){assert.deepEqual(p,hillBulb);lights++}
+      },
+      quad(a,b,c,d,t,k){
+        if(k!=='plaster')return
+        for(const [x,h,z] of [a,b,c,d]){
+          const [i,j]=f.local([x,z])
+          if(i< -1.5){stone=Math.max(stone,h);continue}
+          peak=Math.max(peak,h)
+          if(t!==0xd51e19)continue
+          assert(Math.abs(i)<.354&&j>.007&&j<.028)
+          const y=h-cutoff
+          const index=[[.74,1.29],[1.49,2.51],[2.77,3.45]].findIndex(([lo,hi])=>y>lo&&y<hi)
+          assert(index>=0)
+          letters.add(index)
+        }
+      }
+    }
+    hillGarden(m as Model,detail)
+    assert.equal(lights,1)
+    assert.equal(letters.size,3)
+    assert(Math.abs(peak-cutoff-expectedHeight)<.02)
+    assert(stone>1.49&&stone<1.68)
+  }
 }

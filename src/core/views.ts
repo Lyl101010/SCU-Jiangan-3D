@@ -323,6 +323,8 @@ export const views:Record<string,View>={
   qizhi:{eye:[338,87,366.3],aim:[299.6,8,187.5],fov:47.5},
   shuiming:{eye:[-28.3,57,103.1],aim:[0.1,8,-31.6],fov:41},
   // SCU panorama at the hill sign, aligned using the bridge and curb.
+  hillWalk:{eye:[-605.97,1.726,-90.1897],aim:[-615.186,2.494,-100.237],fov:51},
+  hillCarving:{eye:[-612.104,1.9452,-96.879],aim:[-615.186,2.887,-100.237],fov:61},
   hillPhoto:{eye:[-605.97,1.726,-90.1897],aim:[-615.6671,1.9485,-102.9144],fov:88.793},
   hillStone:{eye:[-605.97,1.726,-90.1897],aim:[-617.8101,-1.7593,-100.3713],fov:88.793},
   hillEast:{eye:[-605.97,1.726,-90.1897],aim:[-592.9481,-2.7259,-82.0282],fov:88.793},

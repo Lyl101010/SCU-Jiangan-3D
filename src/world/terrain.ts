@@ -132,6 +132,16 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       const tint=a.deck.way===whitePlan.way?0x918b83:roadStyle.road![1]
       for(const p of a.deck.road)mats.get('road')!.face(p,y,tint)
       for(const p of a.deck.stone)g.face(p,y,tint)
+    }else if(a.id==='w681334505'){
+      // The sharp notch in the mapped forest sits in an open clearing.
+      // Keep its outline for the map and feather only the colour here.
+      const start=g.positions.length
+      g.face(a.plan,y,tint)
+      const base=new T.Color(0x84ab6c),paint=new T.Color()
+      for(let i=start;i<g.positions.length;i+=3){
+        const r=Math.hypot(g.positions[i]+613,g.positions[i+2]+95)
+        paint.setHex(tint).lerp(base,1-T.MathUtils.smoothstep(r,38,79)).toArray(g.colors,i)
+      }
     }else g.face(a.plan,y,tint)
     if(a.layer==='bridge'){
       g.sides(a.plan,-.42,y,0x9a9a98)

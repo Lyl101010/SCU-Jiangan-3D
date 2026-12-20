@@ -27,6 +27,7 @@ import { teachingWing } from '../model/wings'
 import { residence } from '../model/residence'
 import { southBlock } from '../model/south'
 import { batchId, family, type Family } from '../model/registry'
+import {hillGarden,hillBulb} from '../model/hillGarden'
 import { riverBulbs,riverside } from '../model/riverGarden'
 import { publicPlaces } from '../model/landscape'
 import { hanya } from '../model/hanya'
@@ -180,7 +181,7 @@ export class Scenery {
     shoreSlopes(this.data)
     const bulb=hedgeLamp(shoreHeight)
     this.env.edgeBulb.value.fromArray(bulb)
-    this.lights=new Streetlights(this.env,[...quayside,bulb,...riverBulbs(this.data)])
+    this.lights=new Streetlights(this.env,[...quayside,bulb,hillBulb,...riverBulbs(this.data)])
     this.furniture=new StreetFurniture(m,this.lights)
     stage.add(this.lights.crossing,this.furniture.root)
     this.details=new Planting(m,canopy,crowns,this.grove.region,lighting,rootHeight)
@@ -293,6 +294,7 @@ export class Scenery {
     special('south',[28,416],67,(g,d)=>publicPlaces(g,this.data,d,'south'))
     special('youth',[-591,298],63,(g,d)=>publicPlaces(g,this.data,d,'youth'))
     special('white',[-613,-34],39,(g,d)=>publicPlaces(g,this.data,d,'white'))
+    special('hill',[-615,-98],27,hillGarden)
     special('riverside',[-547,10],89,(g,d)=>riverside(g,this.data,d))
     special('canal',[284,-134],287,(g,d)=>publicPlaces(g,this.data,d,'canal'))
     for(const k of cells){

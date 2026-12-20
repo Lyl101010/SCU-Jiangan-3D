@@ -147,7 +147,8 @@ void main(){
     float direct=max(0.,dot(norm,toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
     float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
-    whiteFoot=origin.x<0.&&(aspect<.8||aspect>1.1)?1.:0.;
+    bool avenue=distance(origin.xz,vec2(-607.02,-80.75))<.11||distance(origin.xz,vec2(-603.44,-95.91))<.11;
+    whiteFoot=avenue?1.28:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
     // Pale lower trunks are visible in the university gate panorama.
     if(distance(origin.xz,vec2(531.,-324.))<51. && relative.y<1.32)
       vLight=vec3(.29,.314,.337)+direct*vec3(.535,.50,.41)*(1.-clouds*.75);
@@ -191,7 +192,7 @@ void main(){
     vec2 rough=texture2D(atlas,cell*vec2(.21,.026)).rg;
     float lichen=texture2D(atlas,cell*.041).r;
     vec3 base=vLight*(.53+rough.r*.41+rough.g*.32+lichen*.35);
-    float white=whiteFoot*(1.-smoothstep(${limeHeight}-.042,${limeHeight}+.014,coord.y+.036*rough.g));
+    float white=1.-smoothstep(whiteFoot-.042,whiteFoot+.014,coord.y+.036*rough.g);
     base*=mix(vec3(1.),vec3(4.3,5.4,6.6),white);
     base*=.68+.32*smoothstep(0.,.63,coord.y);
   #endif

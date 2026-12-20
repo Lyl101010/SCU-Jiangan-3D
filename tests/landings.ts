@@ -15,6 +15,7 @@ import {frame} from '../src/model/api'
 import {Batch} from '../src/model/batch'
 import {bridgeFrame, eastGate, longBridge} from '../src/model/axial'
 import {gateGarden} from '../src/model/gateGarden'
+import {hillGarden} from '../src/model/hillGarden'
 import {riverBulbs,riverside} from '../src/model/riverGarden'
 import {riverSite,along} from '../src/model/riverPlan'
 import {riverMeshes} from '../src/model/riverSurface'
@@ -221,6 +222,7 @@ function visibility(rows:Landing[]){
   const river=new T.Group()
   river.add(new T.Mesh(lawn.bake(),neutral),new T.Mesh(stone.bake(),neutral))
   cast('river',river)
+  add('hill',m=>hillGarden(m,true))
   add('riverside',m=>riverside(m,data,true))
   add('courts',m=>courts(m,data))
   add('plaza',m=>knowledgePlaza(m,data,true))

@@ -14,7 +14,7 @@ export function hillLawn(){
       const v=-(edge+(back-edge)*j/m)
       const y=hillSlope(u,v)
       const [x,,z]=p(u,y,v)
-      g.vertex(x,y,z,x,z,0x88ae62,.984+.037*Math.cos(.32*u-.79*v))
+      g.vertex(x,y,z,x,z,0x84ab6c,1+Math.max(0,y)*(.074+.061*Math.cos(.32*u-.79*v)))
       if(!i||!j)continue
       const b=i*(m+1)+j,a=b-(m+1)
       g.indices.push(a-1,b-1,b,a-1,b,a)

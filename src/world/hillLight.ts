@@ -46,3 +46,39 @@ vec3 hillFinish(vec3 rgb,vec3 colour,vec3 point,vec3 tint,float dark,float wet,f
   return rgb;
 }
 `
+
+/** Bedding planes run continuously across the hand-built edges. The
+ * flecks on the cut stone should stay in place as the camera circles. */
+export const hillRock=/* glsl */`
+uniform sampler2D outcrop;
+vec3 hillSand(vec3 rgb,vec3 point,vec3 paint,vec3 normal,float wet,float dark){
+  vec3 p=point+vec3(615.186,-.711,100.237);
+  vec3 a=normal*normal;
+  vec3 w=a*a;
+  w/=max(.001,w.x+w.y+w.z);
+  vec3 mark=texture2D(outcrop,p.zy*.019).rgb*w.x+
+            texture2D(outcrop,p.xz*.019).rgb*w.y+
+            texture2D(outcrop,p.xy*.019).rgb*w.z;
+  vec2 v=p.xy*vec2(.81,1.)+p.z*vec2(-.68,.116);
+  vec3 texture1=texture2D(outcrop,v*.067).rgb;
+  vec3 texture2=texture2D(outcrop,v*.221).rgb;
+  float stain=texture2D(outcrop,v*vec2(.021,.0049)).g;
+  float rough=.51*mark.r+.28*texture1.g+.21*texture2.b;
+  float layer=texture2D(outcrop,
+    vec2(v.x*.003,(v.y-.067*p.x)*.038)+.0017*vec2(mark.g,rough)).a;
+  float lines=smoothstep(.696,.89,layer*.77+.23*texture1.b);
+  float height=p.y+(rough-.54)*.51;
+  float shade=1.-smoothstep(.023,.626,height);
+  float grit=smoothstep(.62,.89,texture2.r*.62+texture1.g*.23+mark.g*.15);
+  float patina=smoothstep(.54,.866,stain*.58+rough*.42);
+  float lichen=smoothstep(.36,.756,rough+.14*texture2.r)*shade;
+  vec3 mineral=mix(vec3(.92,.87,.804),vec3(1.126,1.17,1.19),mark.b);
+  mineral*=mix(vec3(1.),vec3(.65,.46,.308),patina);
+  mineral*=mix(vec3(1.),vec3(.33,.416,.114),lichen);
+  mineral*=(.77+.42*rough+.26*(texture2.g-.35))*(1.-.317*grit-.17*lines);
+  float letters=step(paint.g*4.3,paint.r);
+  rgb*=mix(mineral,vec3(1.05+.28*texture2.r),letters);
+  rgb*=1.-.354*shade-.229*wet;
+  return rgb+vec3(.019,.012,.006)*paint*dark;
+}
+`
