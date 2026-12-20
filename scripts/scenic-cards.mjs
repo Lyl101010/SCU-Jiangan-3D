@@ -4,8 +4,13 @@
 import {open,entry} from '../tests/browser.mjs'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import {build} from 'esbuild'
 
-const scenes=JSON.parse(await readFile('data/scenic.json','utf8'))
+// Supply a separate list to shoot candidate views without releasing a
+// menu whose pictures do not exist yet. Validate against real camera keys.
+const scenes=JSON.parse(await readFile(process.argv[3]||'data/scenic.json','utf8'))
+const viewModule=await build({entryPoints:['src/core/views.ts'],platform:'node',format:'esm',bundle:true,write:false})
+const {views}=await import('data:text/javascript;base64,'+Buffer.from(viewModule.outputFiles[0].contents).toString('base64'))
 const requested=new Set(process.argv[2]?.split(',')||scenes.map(s=>s.id))
 const work=scenes.filter(s=>requested.has(s.id))
 assert.equal(work.length,requested.size,'Unknown scene')
@@ -15,6 +20,7 @@ page.setDefaultTimeout(85000)
 try{
   let total=0
   for(const {id,season,weather} of work){
+    assert.ok(Object.hasOwn(views,id)&&/^[a-z][A-Za-z0-9]*$/.test(id),'Unknown camera '+id)
     const search=new URLSearchParams({shot:id,season,weather,quality:'medium'})
     await page.goto(entry+'?'+search,{waitUntil:'domcontentloaded'})
     await page.waitForSelector('body[data-ready=campus]')
@@ -24,6 +30,10 @@ try{
       return m.frames>0&&m.triangles>0&&!m.loading&&!m.drawing&&!m.fast&&
         m.presentedSeason===s&&m.presentedWeather===w
     },[season,weather])
+    const shot=await page.evaluate(()=>window.__metrics())
+    const target=views[id]
+    assert.ok(Math.hypot(...shot.camera.map((x,i)=>x-target.eye[i]),...shot.focus.map((x,i)=>x-target.aim[i]))<.002,
+      'The browser did not settle at '+id)
     await page.addStyleTag({content:'#ui,#labels,#loader{display:none!important}'})
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
     const frame=await page.screenshot()

@@ -141,6 +141,9 @@ export const views:Record<string,View>={
   lawStepTurn:{eye:[249.4643,1.73,-196.0655],aim:[244.7004,2.91,-208.429],fov:51},
   lawThresh:{eye:[243.686,2.96,-210.1733],aim:[247.9482,2.87,-213.4775],fov:66},
   lawGateWide:{eye:[226.1092,2.15,-195.5726],aim:[240.3024,9.24,-217.0399],fov:68},
+  // Same sightline as lawWalk, from the shade behind the steps. There
+  // is room for six metres of forward walking before the first riser.
+  lawBank:{eye:[279.932,1.72,-116.373],aim:[282.0388,3.612,-139.7853],fov:47},
   lawWalk:{eye:[280.2457,1.72,-119.8659],aim:[282.0388,3.3292,-139.7853],fov:46},
   law:{eye:[197.36,97,-124.41],aim:[271.31,11,-241.2],fov:46},
   lawEntry:{eye:[223,3,-194.15],aim:[244,10,-211],fov:54},
@@ -414,6 +417,7 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  lawBank:{eye:views.lawBank.eye,aim:[282.44,3.38,-139.78],fov:62},
   wenRoad:{eye:[497.4559,1.66,-428.551],aim:[483.2709,11.73,-423.9935],fov:76},
   wenName:{eye:[393.2432,1.73,-271.399],aim:[399.27,15,-294.99],fov:74},
   wenGlass:{eye:[508.5274,1.725,-356.9681],aim:[500.84,11.74,-374.26],fov:75},
