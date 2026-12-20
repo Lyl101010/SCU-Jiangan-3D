@@ -565,6 +565,15 @@ def law_shade(r):
 def wen_shade(r,part):
     width,point=water_frame(r[1],r[2])
     h=part['height']
+    if 'glass' in part:
+        g=part['glass']
+        x=g['left']
+        wall_shade(r,g['height'])
+        wall_shade([r[0],point(0,part['front']),point(x,part['front']),point(x,-18.13)],h)
+        wall_shade([point(u,z) for u,z in ((x,g['lip']),(g['right'],g['lip']),
+                    (g['right'],-5.),(x,-5.))],g['height'])
+        gable_shade(point,part,part)
+        return
     tower=part['tower']
     wall_shade(r,h-4)
     wall_shade([point(0,-24.6),r[1],r[2],r[3],r[4]],h)
@@ -578,6 +587,7 @@ for b in buildings:
         a.line(pixels(ring+[ring[0]]),fill=51,width=5,joint='curve')
         if b['id']==law['id']:law_shade(ring)
         elif b['id']==wen['tall']['id']:wen_shade(ring,wen['tall'])
+        elif b['id']==wen['short']['id']:wen_shade(ring,wen['short'])
         else:wall_shade(ring,b['height'])
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)

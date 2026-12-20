@@ -68,7 +68,8 @@ special={
     'r12537516':('design',6,24.9),'w604434193':('art',4,16.5),
     law['id']:('law',7,law['high']['height']),'w604433536':('arts',1,4.65),
     'w604433537':('arts',6,24.85),wen['tall']['id']:('arts',7,wen['tall']['height']),
-    **{f'w{i}':('arts',5,22.5) for i in range(604433539,604433543)},
+    **{f'w{i}':('arts',5,22.5) for i in range(604433539,604433542)},
+    wen['short']['id']:('arts',6,wen['short']['height']),
     'w573621755':('arena',3,20.0),'w599562724':('tennis',1,16.5),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
     'w599579626':('canteen',3,13.0),'w599573415':('clinic',4,14.6),
@@ -338,6 +339,20 @@ site_walks=unary_union([
            (-999.57,-130.42),(-983,-127.9),(-977,-126),(-965.96,-145.63)],3.2),
     strip([(441.71,-515.35),(424.77,-501.72),(436.15,-487.58),(418.76,-473.59)],2.8)
 ])
+# The outer double door of 542 is visible from the arch. Build a
+# short path across the grass between the two existing pavement strips.
+def wen_walk():
+    p=wen['short']
+    door=p['entry']
+    b=next(b for b in buildings if b['id']==p['id'])
+    a,c=b['plan'][0][1:3]
+    width=math.dist(a,c)
+    x=p['first']+(p['last']-p['first'])*(door['bay']+.5)/6
+    half=door['path']/2
+    return apron(*a,(c[0]-a[0])/width,(a[1]-c[1])/width,x-half,x+half,-.1,door['reach'])
+
+
+site_walks=site_walks.union(wen_walk())
 assert campus.covers(site_walks) and site_walks.disjoint(water)
 court_walks=court_walks.union(site_walks.difference(shells))
 # Any open stream crossing receives a short deck, never the road texture alone.

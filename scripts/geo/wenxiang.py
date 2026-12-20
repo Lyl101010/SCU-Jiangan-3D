@@ -127,6 +127,9 @@ def main():
         common = stereo(origin, here([lower['eaves'][1]]), there([lower[name][0]], i))
         print('single eave tip', name, common.round(2))
         assert common[0, 3] < 3.5
+        cap = stereo(origin, here(lower['glass']), there(lower[name][1:3], i))
+        print('corners of glazed return', name, cap.round(2))
+        assert cap[:, 3].max() < 1.5 and 7.5 < cap[0, 0]-cap[1, 0] < 10.5
 
     def on_plane(st, directions, v):
         return st+directions*((v-st[1])/directions[:, 1:2])
@@ -140,6 +143,11 @@ def main():
         print('roof on nominal plane', on_plane(bridge, here(eaves), -53.5).round(2))
     print('tower', on_plane(bridge, here(data['double']['frame']), -56.35).round(2))
     print('second eave', on_plane(bridge, here(data['double']['lower']), -52.8).round(2))
+    # The shadow line below the deep eaves and the foot are occluded
+    # in places. A single nominal plane is only a test of the storey count.
+    levels = on_plane(origin, there(lower['levels'], 2), -55.6)[:, 2]
+    print('floor bands, lower wing', levels.round(2), 'intervals', -np.diff(levels).round(2))
+    assert np.all((3 < -np.diff(levels)) & (-np.diff(levels) < 5.5))
     print('glass corner and door foot',
           on_plane(origin, there(lower['outer'][1:], 2), -56).round(2))
 

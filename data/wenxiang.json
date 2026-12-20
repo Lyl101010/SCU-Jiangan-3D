@@ -8,10 +8,11 @@
     "tower":{"left":0,"width":4.83,"height":32.94,"depth":6.55}
   },
   "short":{
-    "id":"w604433542","height":25.22,"ridge":29.46,
-    "left":-1.36,"right":47.52,"over":3.12,
-    "back":19.41,"ridgeDepth":8.62,"setback":1.39,
-    "first":0.81,"last":45.16,
-    "glass":{"left":45.64,"height":21.41}
+    "id":"w604433542","height":25.68,"ridge":29.92,
+    "left":-1.52,"right":49.35,"over":4.41,
+    "back":19.48,"ridgeDepth":7.64,"setback":1.39,
+    "first":0.68,"last":47.84,"front":1.55,"base":0.59,
+    "glass":{"left":48.31,"height":21.64,"right":56.25,"lip":2.37},
+    "entry":{"bay":5,"width":3.52,"path":4.1,"reach":11.1}
   }
 }
