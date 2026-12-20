@@ -71,7 +71,8 @@ vec3 whiteSurface(vec3 rgb,vec3 colour,vec3 p,float wet){
         // Pale flakes embedded in the red aggregate. Avoid bright specks
         // once a pixel covers multiple grains.
         rgb*=1.+(grit.r-.5)*.244+(fine.g-.5)*.67;
-        rgb+=vec3(.104,.088,.071)*smoothstep(.69,.938,fine.r)*detail;
+        float bounce=clamp(dot(rgb,vec3(1.8,1.6,.65)),.018,1.);
+        rgb+=vec3(.104,.088,.071)*smoothstep(.69,.938,fine.r)*detail*bounce;
       }
     }else if(colour.g<.72){
       float curb=abs(z-(z>0.?${plan.kerb[1]}:${plan.kerb[0]}));
