@@ -3,7 +3,8 @@
  * requested via a normal public link, with either the whole UI or the
  * preview from the site's own shutter. Nothing on the page is restyled. */
 import {open,entry} from '../tests/browser.mjs'
-import {writeFile,mkdir} from 'node:fs/promises'
+import {writeFile,mkdir,readFile} from 'node:fs/promises'
+import {build} from 'esbuild'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const [folder='guide',names='all']=process.argv.slice(2)
@@ -15,12 +16,25 @@ const views={
   gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk',
   qiming:'scene=qiming', mingyuan:'scene=mingyuanPhoto', east:'shot=eastLane&weather=overcast',
   west:'scene=westEightGate', youth:'scene=youthWalk', cafe:'shot=westCafe', street:'shot=street&weather=night',
-  gym:'scene=gymPhoto', swimming:'scene=swimming', phone:'', entrance:'shot=eastSix&weather=night'
+  gym:'scene=gymPhoto', swimming:'scene=swimming', phone:'', entrance:'shot=eastSix&weather=night',
+  shuiming:'scene=shuimingFront', qizhi:'shot=qizhiPhoto', qizhiNight:'scene=qizhiPath',
+  gateTablet:'shot=gatePanel', gateArch:'shot=gateArch', south:'scene=southGate',
+  fountain:'shot=fountain&weather=night', white:'scene=whiteWalk', river:'scene=riverEntry',
+  riverCenter:'shot=riverCenter', canal:'scene=canalWalk', crossing:'scene=cultureWalk',
+  hill:'scene=hillWalk', law:'shot=lawPhoto', lawShore:'scene=lawBank',
+  wenBridge:'shot=wenBridge', wenGlass:'scene=wenGlass', rainGate:'scene=eastPortal',
+  passage:'shot=eastPassage&weather=night', steps:'scene=libraryStepView', mobileStreet:'scene=street',
+  mobileBridge:'scene=cultureWalk'
 }
+// An unknown camera falls back to the home page for visitors. Refuse to
+// catalogue such a result, and compare the actual pose with the source.
+const cameras=await build({entryPoints:['src/core/views.ts'],platform:'node',format:'esm',bundle:true,write:false})
+const cameraModule=await import('data:text/javascript;base64,'+Buffer.from(cameras.outputFiles[0].contents).toString('base64'))
+const cards=JSON.parse(await readFile('data/scenic.json','utf8'))
 const picks=names==='all'?Object.keys(views):names.split(',')
 for(const name of picks)assert.ok(Object.hasOwn(views,name),'No guide entry '+name)
 for(const mobile of [false,true]){
-  const list=picks.filter(k=>['phone','entrance'].includes(k)===mobile)
+  const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge'].includes(k)===mobile)
   if(!list.length)continue
   const width=mobile?390:1360,height=mobile?844:850
   const {browser,page,errors}=await open({width,height,mobile})
@@ -28,6 +42,13 @@ for(const mobile of [false,true]){
   try{
     for(const name of list){
       const regular=['home','phone'].includes(name)
+      const args=new URLSearchParams(views[name])
+      const scene=args.get('scene')
+      const id=scene||args.get('shot')||'home'
+      const card=cards.find(c=>c.id===id)
+      if(scene)assert.ok(card,'Unknown card '+scene)
+      assert.ok(Object.hasOwn(cameraModule.views,id),'Unknown camera '+id)
+      const expected=cameraModule.frameView(id,width/height)??cameraModule.views[id]
       const url=entry+(regular?'':'?'+views[name]+'&quality=high')
       await page.goto(url,{waitUntil:'domcontentloaded'})
       await page.waitForSelector('body[data-ready=campus]')
@@ -60,6 +81,11 @@ for(const mobile of [false,true]){
       }
       const m=await page.evaluate(()=>window.__metrics())
       assert.ok(m.triangles>0&&m.draws>0)
+      assert.equal(m.scene||null,scene)
+      assert.equal(m.weather,args.get('weather')||card?.weather||'sunny')
+      assert.equal(m.season,args.get('season')||card?.season||'summer')
+      const delta=Math.hypot(...m.camera.map((x,i)=>x-expected.eye[i]),...m.focus.map((x,i)=>x-expected.aim[i]))
+      assert.ok(delta<.002&&Math.abs(m.fov-(expected.fov||48))<.001,name+' incorrect framing')
       if(!regular)assert.equal(m.quality,'high')
       const w=png.readUInt32BE(16),h=png.readUInt32BE(20)
       assert.deepEqual([w,h],regular?[width,height]:[m.width,m.height])

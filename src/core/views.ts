@@ -457,7 +457,7 @@ export const portraits:Record<string,View>={
   shuiming:{eye:[-52.2,4.45,12.78],aim:[-22.45,10.3,-9.54],fov:64},
   // Keep the foot of the portal and a strip of water in a narrow frame.
   shuimingFront:{eye:views.shuimingFront.eye,aim:[-23.972,11.2,-8.45],fov:53.5},
-  cultureWalk:{eye:views.cultureWalk.eye,aim:[408.462,-2.691,-237.179],fov:74},
+  cultureWalk:{eye:[397.1088,1.71,-220.4063],aim:[409.6952,-1.325,-235.9493],fov:75},
   canalWest:{eye:views.canalWest.eye,aim:[96.121,-1.292,-5.59],fov:74},
   canalHedge:{eye:views.canalHedge.eye,aim:views.canalHedge.aim,fov:69},
   hillWalk:{eye:views.hillWalk.eye,aim:[-615.23,2.61,-100.07],fov:47},
@@ -475,7 +475,7 @@ export const portraits:Record<string,View>={
   westField:{eye:[-311.42,159.4,683.39],aim:[-394,0,464],fov:57},
   west:{eye:[-871.4,53,603.2],aim:[-806,9.25,648],fov:62},
   street:{eye:views.street.eye,aim:[-726.49,4.21,428.18],fov:64},
-  westCafe:{eye:[-600.315,1.92,299.964],aim:[-634.32,4.88,313.94],fov:72},
+  westCafe:{eye:[-600.315,1.92,299.964],aim:[-632.1,6.41,323.08],fov:75},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-610.5,5.68,303.12],fov:60},
   marketStudio:{eye:[-761.09,2.06,431.84],aim:[-754.93,4.57,445.58],fov:75},
   marketEnd:{eye:[-614.30,2.05,345.83],aim:[-627.19,8.47,369.96],fov:72},
