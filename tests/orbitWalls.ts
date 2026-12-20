@@ -4,6 +4,7 @@ import type {Campus,Point} from '../src/core/types'
 import {views,frameView,homeView,type View} from '../src/core/views'
 import {OrbitWalls,arcHeight} from '../src/navigation/orbitWalls'
 import {catalog,visit,stops} from '../src/navigation/places'
+import {qizhiFront} from '../src/model/qizhiPlan'
 import {qimingFrame} from '../src/model/qimingArcade'
 import {swimFrame} from '../src/model/swimPlan'
 
@@ -21,10 +22,11 @@ export function checkOrbitWalls(data:Campus){
       total++
     }
   }
-  let arcs=0,cuts=0
+  let arcs=0
+  const cuts:string[]=[]
   const checkArc=(a:Vector3,b:Vector3,name:string)=>{
     const path=walls.arc(a,b)
-    if(!path){cuts++;return}
+    if(!path){cuts.push(name);return}
     const p=new Vector3()
     for(let i=1;i<160;i++){
       const u=i/160,k=u*u*(3-2*u)
@@ -56,8 +58,9 @@ export function checkOrbitWalls(data:Campus){
       last=next
     }
   }
-  assert.equal(cuts,6,'only the covered court and pool positions need instant cuts')
-  console.log('Camera transitions:',arcs,'arcs,',cuts,'direct cuts')
+  const covered=['tennis','tennisInside','swimPorch','qizhiPorch'].map(name=>name+' north')
+  assert.deepEqual(cuts.sort(),[...covered,...covered].sort(),'only cut when the canopy blocks an upward flight')
+  console.log('Camera transitions:',arcs,'arcs,',cuts.length,'direct cuts')
   const from=new Vector3(...views.street.eye),aim=new Vector3(...views.street.aim)
   const across=aim.clone().sub(from).setY(0).normalize().cross(new Vector3(0,1,0))
   for(const [side,stop] of [[1,8.766],[-1,11.348]]){
@@ -91,6 +94,21 @@ export function checkOrbitWalls(data:Campus){
     assert(walls.clear([x,h,z]))
     assert.equal(walls.limit(new Vector3(x,h,z),new Vector3(u,h,v)),1,'blocked passage '+[x,z,u,v])
   }
+  const {q,p}=qizhiFront
+  pass(q(103.1,88),q(103.1,66.04),3.14)
+  pass(q(103.1,66.04),q(103.1,88),3.14)
+  const lobby=new Vector3(...views.qizhiPorch.eye)
+  const stop=(dest:Vector3)=>lobby.clone().lerp(dest,walls.limit(lobby,dest))
+  assert(Math.abs(stop(lobby.clone().setY(0)).y-2.02)<.001,'porch deck')
+  assert(Math.abs(stop(lobby.clone().setY(45)).y-4.65)<.001,'first landing')
+  const curve=new Vector3(...p(103.1,3.14,70.26)),up=curve.clone().setY(30)
+  assert(Math.abs(curve.lerp(up,walls.limit(curve,up)).y-4.13)<.001,'curved landing')
+  for(const uv of [[100,72],[107.83,70.26],[103.08,62.4]]){
+    const end=new Vector3(...p(uv[0],3.14,uv[1]))
+    assert(stop(end).distanceTo(end)>1,'stair, drum and glass doors')
+  }
+  const tower=new Vector3(...p(5,45,60)),base=new Vector3(...p(5,12,60))
+  assert(Math.abs(tower.lerp(base,walls.limit(tower,base)).y-40.22)<.001,'end tower cap')
   pass(qimingFrame.q(9,-2.06),qimingFrame.q(26,-2.06),1.9)
   pass(swimFrame.q(-32.67,28.6),swimFrame.q(-32.67,-30.76),1.75)
   for(const key of ['tennisInside','tennis','gymPass','swimPorch']){
