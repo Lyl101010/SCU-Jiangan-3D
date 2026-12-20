@@ -236,6 +236,12 @@ export const views:Record<string,View>={
   sun:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
   sky:{eye:[-7,229,346],aim:[-236,3,111],fov:48},
   overview:{eye:[505,1640,1540],aim:[-18,0,0],fov:45},
+  // Calibrated turns around the stone arch plaza, level horizons.
+  archTrees:{eye:[541.0151,1.9476,-330.8347],aim:[534.8124,2.6335,-349.8485],fov:72.615},
+  archTips:{eye:[541.0151,1.9476,-330.8347],aim:[527.1321,18.6762,-345.2314],fov:72.615},
+  archPaving:{eye:[541.0151,1.9476,-330.8347],aim:[530.2669,-3.053,-347.7012],fov:72.615},
+  archLeft:{eye:[541.0151,1.9476,-330.8347],aim:[557.4516,-4.5056,-319.44],fov:72.615},
+  archLookOut:{eye:[541.0151,1.9476,-330.8347],aim:[555.0787,3.3279,-345.0549],fov:55.014},
   // Inspect the east gate's plaque, relief and curved soffit from ground level.
   gatePanel:{eye:[537.0443,1.69,-328.0064],aim:[522.6855,9.66,-316.6582],fov:17},
   gateArch:{eye:[525.462,1.66,-319.8732],aim:[521.5067,5.7,-314.745],fov:69},

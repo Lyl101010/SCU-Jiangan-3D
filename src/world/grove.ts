@@ -12,6 +12,9 @@ import { marsh } from './marsh'
 import type { Materials } from './materials'
 import { canopyLamps,type TreeLights } from './treeLight'
 import { hedgeSpill } from './terraceLight'
+import {thinCrown} from './thinCrown'
+import {canalYaw} from '../model/canalPlan'
+import {archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
 import {hillLime} from './hillLight'
 import { autumnColour } from './foliage'
@@ -109,7 +112,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
 }
 
-const vs=canalLime+hillLime+hedgeSpill+canopyLamps+`
+const vs=archLime+canalLime+hillLime+hedgeSpill+canopyLamps+`
 ${autumnColour}
 #include <fog_pars_vertex>
 varying vec2 vImage;
@@ -149,10 +152,7 @@ void main(){
     float direct=max(0.,dot(norm,toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
     float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
-    whiteFoot=hillAvenue(origin.xz)||canalAvenue(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
-    // Pale lower trunks are visible in the university gate panorama.
-    if(distance(origin.xz,vec2(531.,-324.))<51. && relative.y<1.32)
-      vLight=vec3(.29,.314,.337)+direct*vec3(.535,.50,.41)*(1.-clouds*.75);
+    whiteFoot=hillAvenue(origin.xz)||canalAvenue(origin.xz)||archRow(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
   #endif
   vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
   if(twilight>.5)canopy=vec3(.103,.102,.155)+vec3(.235,.059,.013)*direct*direct;
@@ -245,16 +245,18 @@ export class Grove {
         }
       })
       const bark=material(false),leaf=material(true)
-      // The last two graphs share the silhouettes in lake-trees.webp.
-      for(const [index,[limbs,tips]] of forms.entries()){
+      // Slots 6 and 7 share the silhouettes in lake-trees.webp. The last
+      // shape represents a single, sparse specimen at the ceremonial arch.
+      for(const [index,[limbs,tips]] of [...forms,thinCrown()].entries()){
+        const capacity=index===8?1:limit
         const [wood,sprigs]=index===6?lakeTreeParts([limbs,tips]):index===7?
-          broadTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,index)]
+          broadTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,index===8?4:index)]
         const meshes=[
-          new T.InstancedMesh(wood,bark,limit),
-          new T.InstancedMesh(sprigs,leaf,limit)
+          new T.InstancedMesh(wood,bark,capacity),
+          new T.InstancedMesh(sprigs,leaf,capacity)
         ]
         for(const m of meshes){
-          const bulbs=new T.InstancedBufferAttribute(new Float32Array(limit*2),2)
+          const bulbs=new T.InstancedBufferAttribute(new Float32Array(capacity*2),2)
           m.geometry.setAttribute('nightBulbs',bulbs.setUsage(T.DynamicDrawUsage))
           m.count=0;m.layers.set(1)
           m.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -268,7 +270,7 @@ export class Grove {
         // Turn the hanging side of two river willows off the walkway
         // without moving the roots or shrinking either canopy.
         const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
-        const angle=x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
+        const angle=archTree(x,z)?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
         this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
           shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0})
       }
@@ -347,7 +349,7 @@ export class Grove {
       const [a,b,h,k]=tree.p
       const w=h*crownScale(a,b)
       transform.makeRotationY(tree.angle).scale(scale.set(w,h,w)).setPosition(a,tree.height,b)
-      const group=k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
+      const group=archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
       const bulbs=this.lamps?.at(a,b)
       for(const m of this.meshes[group]){
         if(bulbs)m.geometry.attributes.nightBulbs.setXY(m.count,...bulbs)

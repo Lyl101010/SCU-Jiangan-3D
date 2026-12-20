@@ -72,13 +72,14 @@ for d in [-1,1]:
             x=x0-.7937*a-.608*d*b
             z=z0+.608*a-.7937*d*b
             place(x+uni(-.4,.4),z+uni(-.4,.4),uni(8,11.8)*((.50 if b==12 else .73) if a<79 else 1),pick([0,4,4,5]) if b==12 else 2,4)
-# Tree wells at the east gate follow the gate frame. Keep later
-# additions separate from the random sequence of other neighbourhoods.
+# Reserve the old planting cells until all seeded neighbourhoods are done.
+arch_slots=set()
 def gate_tree(u,v,rng):
     x=521.02-.60885*u+.79329*v
     z=-315.38-.79329*u-.60885*v
     if not check(paths,x,z) and not check(shells,x,z):
         h=rng.uniform(11,14) if u==-10.4 else rng.uniform(8,11)
+        arch_slots.add((round(x,1),round(z,1)))
         place(x,z,h*(.77 if u>0 else 1),rng.choice([0,0,1,5] if abs(u)>12 else [1,4,5,5]),3,True)
 for u in (-26,-18.8,18.8,26):
     for v in (4,14,24,34):gate_tree(u,v,rnd)
@@ -474,6 +475,8 @@ from geo.hill_garden import relocate as hill_trees, shadows as hill_shadows
 hill_trees(canopy,hedges,lights,paths,campus)
 from geo.canal_garden import planting as canal_planting, shadows as canal_shadows, pruning as canal_pruning
 canal_planting(canopy,hedges,paths,campus,water,shells)
+from geo.arch_garden import planting as arch_planting
+spread.update(arch_planting(canopy,lights,benches,arch_slots,paths,shells,water,plaza))
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
@@ -508,10 +511,7 @@ masks=[overhead.crop((tile*(k%4),tile*(k//4),tile*(k%4+1),tile*(k//4+1))) for k 
 shadow_cache={}
 spread.update(canal_pruning())
 for x,z,h,k in canopy:
-    u=-(x-521.02)*.60885-(z+315.38)*.79329
-    v=(x-521.02)*.79329-(z+315.38)*.60885
-    prune=.55 if -8.5<v<19 and (abs(u-11.3)<.18 or abs(u+10.4)<.18) else 1
-    prune=spread.get((x,z),prune)
+    prune=spread.get((x,z),1.)
     radius=h*(.215 if k==2 else .41)*prune
     shade_tree(a,x,z,radius*.84,radius*.84,146)
     w=max(3,round(h*(1.01 if k==2 else .29+.89*prune)))

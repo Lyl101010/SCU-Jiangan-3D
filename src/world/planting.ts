@@ -4,7 +4,7 @@ import type { Campus, Point } from '../core/types'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
-import { gateFrame } from '../model/axial'
+import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
 import {canalLime,alleyTree} from '../model/canalGardenPlan'
@@ -28,10 +28,7 @@ export function hill(x:number,z:number) {
 export function crownScale(x:number,z:number){
   if(x<0)return lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
-  if(x<495||x>568||z> -280||z< -361)return 1
-  const [u,v]=gateFrame.local([x,z])
-  if(v< -8.5||v>19)return 1
-  return Math.abs(u-11.3)<.18||Math.abs(u+10.4)<.18?.55:1
+  return archTree(x,z)?.width??1
 }
 // A change elsewhere on campus must not rotate or recolour this tree.
 export function specimenSeed(x:number,z:number){
@@ -43,7 +40,7 @@ export function plantRoots(data:Campus){
   const cells=riverSite(data).walkable
   return (x:number,z:number)=>gradeAt(cells,x,z)??plantBase(x,z)
 }
-const plantVs=canalLime+hillLime+canopyLamps+`
+const plantVs=archLime+canalLime+hillLime+canopyLamps+`
 ${autumnColour}
 attribute vec4 stem;
 attribute vec2 profile;
@@ -81,7 +78,7 @@ void main(){
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
   // Use the original local height. Species 4 and 5 use the lower
   // half of the texture atlas, where a global UV would paint the crown.
-  float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy))?
+  float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy))?
     max(.0001,uv.y*h/whiteLine):0.;
   raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
   autumnLeaf=fallPalette(stem.xy,tower?6.:(k<6.?k:7.));

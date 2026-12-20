@@ -1,9 +1,10 @@
 import type { Polygon, Vec } from '../core/types'
 import type { Model } from './api'
-import { gateFrame } from './axial'
+import {stoneBall} from './stoneBall'
+import { gateFrame,gateYaw as yaw } from './axialPlan'
+import { archStones,archWells } from './archGardenPlan'
 
 const { p, q } = gateFrame
-const yaw = Math.PI / 2 + Math.atan(.7675)
 const outerU = 22.29, outerV = 8.31, outerWidth = 10.48, outerDepth = 2.22
 const signs = [-1, 1]
 const pots = [
@@ -20,6 +21,8 @@ export function gateGardenBarriers(): Polygon[] {
   ]]
   return [
     ...signs.map(s => rect(s * outerU, outerV, outerWidth, outerDepth)),
+    ...archStones.map(([u,v]):Polygon=>[Array.from({length:10},(_,i)=>
+      q(u+.316*Math.cos(i*Math.PI/5),v+.316*Math.sin(i*Math.PI/5)))]),
     ...pots.map(({u, width}) => rect(u, potV, width, potDepth)),
   ]
 }
@@ -27,7 +30,7 @@ export function gateGardenBarriers(): Polygon[] {
 /** Lay the granite in the portal frame. Positive Y normals are required by
  * the terrain shader. Adjacent strips share edges instead of overlapping. */
 function paving(m: Model, detail: boolean) {
-  const front = 37.49, back = -8.24, threshold = 2.49
+  const front = 38.49, back = -8.24, threshold = 2.49
   const stone = (a: number, b: number, lo: number, hi: number, color: number, y = .084) => {
     m.quad(p(a,y,hi),p(b,y,hi),p(b,y,lo),p(a,y,lo),color,'tile')
   }
@@ -36,7 +39,10 @@ function paving(m: Model, detail: boolean) {
     stone(-b,-a,lo,hi,color)
   }
   const half = 25/3 // ten 5/6 m modules on either side of the centre line
-  sideBand(half+.32, 27.75, back, front, 0x827d76)
+  sideBand(half+.32, 28.02, back, front, 0x827d76)
+  // The last course meets the slightly oblique edge of Mingyuan Road.
+  m.quad(p(-28.02,.084,38.94),p(28.02,.084,39.71),
+    p(28.02,.084,front),p(-28.02,.084,front),0x998f7e,'tile')
   sideBand(half, half+.32, back, front, 0xcfc8b9)
   stone(-half, half, back, -2.56, 0xb7aea0)
   stone(-half, half, -2.56, -2.31, 0xd5ccbb)
@@ -51,7 +57,7 @@ function paving(m: Model, detail: boolean) {
   // Stagger alternate courses by half a paver. A few variations per course
   // keep the running bond visible without making a separate mesh per stone.
   const tones = [0x81786a,0x857d71,0x7e756a,0x857c70,0x7e7468]
-  for (let row = 0; row < 70; ++row) {
+  for (let row = 0; row < 72; ++row) {
     const v = threshold + row*.5
     const offset = (row%2)*.5
     const widths = [offset, 3+row%5, 5, 4+row%3]
@@ -77,17 +83,26 @@ function paving(m: Model, detail: boolean) {
   }
 }
 
-function treePits(m: Model, detail: boolean) {
-  // Match scripts/landscape.py, including the two trees near the canal.
-  for (const u of [-26,-18.8,-10.4,11.3,18.8,26]) {
-    const inner = Math.abs(u) < 13
-    const row = inner ? [-8.1,4.4,11.3,18.45,25.6,32.75] : [-6.2,4,14,24,34]
-    for (let i = 0; i < row.length; ++i) {
-      const v = row[i], r = inner ? 1.085 : .996
-      const grass = [0x80a64d,0x759b40,0x8da857][(i+(u>0 ? 1 : 0))%3]
-      if (detail) m.cylinder(p(u,.086,v),r,.104,0x82786a,'stone',r-.014,18)
-      m.cylinder(p(u,detail ? .196 : .137,v),r-.068,detail ? .118 : .207,
-        grass,'grass',.264,detail ? 18 : 8)
+function treePits(m:Model,detail:boolean){
+  for(const [i,{u,v,r}] of archWells.entries()){
+    const grass=[0x77a246,0x779d42,0x87a448,0x618733][(i+(u>0?1:0))%4]
+    if(!detail){
+      m.cylinder(p(u,.19,v),r,.214,grass,'grass',.24,9)
+      continue
+    }
+    m.cylinder(p(u,.106,v),r,.058,0x948a77,'stone',r-.014,24)
+    // Two sloping grass rings rise gently towards the trunk.
+    m.cylinder(p(u,.186,v),r-.054,.107,grass,'grass',r*.59,24)
+    m.cylinder(p(u,.267,v),r*.59,.060,grass,'grass',.226,24)
+    m.cylinder(p(u,.299,v),.193,.012,0x50452e,'stone',.185,12)
+    for(let j=0;j<43;j++){
+      const a=j*2.39996+1.74*i,s=Math.sin(a),c=Math.cos(a)
+      const f=.24+.664*((j*13+i*7)%43)/43
+      const bottom=(f>.59?.238-(f-.59)*.285:.295-(f-.21)*.151)-.018
+      const h=.037+.073*Math.abs(Math.cos(j*5.2+i*2.7))
+      const tuft=(d:number,t:number)=>p(u+(f*r+t*.03)*c-d*s,bottom+t*h,v+(f*r+t*.03)*s+d*c)
+      m.quad(tuft(-.026,0),tuft(.024,0),tuft(.01,1),tuft(.003,.87),
+        [0x516b2c,0x688b36,0x849f4e][(i+j)%3],'plaster')
     }
   }
 }
@@ -226,6 +241,7 @@ function flowerRows(m: Model, detail: boolean) {
 export function gateGarden(m: Model, detail: boolean) {
   paving(m, detail)
   treePits(m, detail)
+  for(const [u,v] of archStones)stoneBall(m,p(u,.084,v),detail)
   flowerRows(m, detail)
   outerBooks(m)
   if (detail) bindings(m)

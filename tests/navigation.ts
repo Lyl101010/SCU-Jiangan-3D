@@ -36,6 +36,7 @@ import {checkDistance} from './distance'
 import {checkLakeSnapshot} from './lakeSnapshot'
 import {checkFountain} from './fountain'
 import {checkBridge} from './bridge'
+import {checkArchGarden} from './archGarden'
 import {checkGateStone} from './gateStone'
 import {checkDataRequest} from './dataRequest'
 import {checkGarden} from './garden'
@@ -87,6 +88,7 @@ const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)
 checkLaw(data,ground)
 checkWenWater(data,ground)
+checkArchGarden(ground,trees)
 checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)
