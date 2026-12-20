@@ -84,6 +84,7 @@ export function info(place:Place|null){
     else if(b.kind==='law')labels.push('约 5 至 7 层（照片估算）')
     else if(!['arena','aquatic'].includes(b.kind))labels.push('约 '+b.floors+' 层')
     if(b.kind==='law')labels.push('临水两段檐高约 21 米和 29 米')
+    else if(place.ridge)labels.push('檐高约 '+Math.round(b.height)+' 米，屋脊约 '+Math.round(place.ridge)+' 米')
     else if(!b.evidence.startsWith('卫星估高'))labels.push('模型高约 '+Math.round(b.height)+' 米')
     if(b.id.startsWith('e-')||b.kind==='aquatic')labels.push('轮廓估算')
   }

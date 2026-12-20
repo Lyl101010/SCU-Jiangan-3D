@@ -1,3 +1,4 @@
+import {side as wenSide,short as wenGlass,tall as wenHigh} from '../../data/wenxiang.json'
 import type { Building, Campus, Category, Point, Polygon, Ring } from '../core/types'
 import { hasCourtGate } from '../model/westGatePlan'
 import { gymApproach,gymTarget } from '../model/arenaPlan'
@@ -21,9 +22,10 @@ export interface Place {
   walk?:Point
   look?:Point
   view?:string
+  ridge?:number
   rank:number
 }
-type Info={body:string;label?:string;view?:string;walk?:Point;look?:Point;rank?:number}
+type Info={body:string;label?:string;view?:string;walk?:Point;look?:Point;rank?:number;ridge?:number}
 const facts:Record<string,Info>={
   'e-nw-annex':{body:'校方位置图将纳米楼标在支路东北侧。公开地图的同名建筑在路对面，导览仅确认楼群，单栋用途和门位待核。',view:'nanoHalls',label:'纳米楼一带',rank:54},
   w599562714:{body:'西区游泳池北面，工作室沿路展开。红色端墙和浅坡顶依据学院照片，门位与层数为估计。',view:'mediaStudio',rank:53},
@@ -68,9 +70,9 @@ const facts:Record<string,Info>={
   r12537516:{body:'建筑与环境学院所在的筑景楼。门前两段宽石阶通向钢棚下的入口，回廊环绕中庭。',view:'designEntry',walk:[-132.55,-133.95],look:[-116.62,-146.37],rank:80},
   w681334496:{body:'水明楼东院的弧形低翼，与主楼相连，没有查到独立楼名。可以从上方看灰色弧顶与红棕铺地。步行从主楼外开始。',view:'innerAnnex',rank:0},
   w604433537:{body:'文襄楼二区。灰砖外墙与浅色窗楣围出庭院，沿横廊可以穿到另一侧。',rank:75,view:'wenCourt'},
-  w604433538:{body:'文襄楼一区。站在水边看，两道挑檐在转角处与写着“文学院”的深色高墙相接。楼体最高七层，楼名核到楼群。',rank:73,view:'wenName'},
-  w604433542:{body:'从仿古校门朝校内看，右手边这段文襄楼有六组双窗，玻璃窗带绕过楼角。步行从临水一侧的门前开始。楼层和门位依据全景估算。',rank:52,view:'wenGlass'},
-  w604433541:{body:'文襄楼三区。朝向环路的一面，挑檐下有十格红色遮阳板。步行从内院一侧的台阶前开始。具体分区、层数和门位仍待核实。',rank:60,view:'wenRoad'},
+  w604433538:{body:'文襄楼一区。站在水边看，两道挑檐在转角处与写着“文学院”的深色高墙相接。沿着窗下的路往东走，可以看到玻璃转角。',rank:73,view:'wenName',ridge:wenHigh.ridge},
+  w604433542:{body:'从仿古校门朝校内看，右手边这段文襄楼有六组双窗，玻璃窗带绕过楼角。步行从临水一侧的门前开始。楼层和门位依据全景估算。',rank:52,view:'wenGlass',ridge:wenGlass.ridge},
+  w604433541:{body:'文襄楼三区。朝向环路的一面，挑檐下有十格红色遮阳板。步行从内院一侧的台阶前开始。具体分区、层数和门位仍待核实。',rank:60,view:'wenRoad',ridge:wenSide.ridge},
   w604433540:{body:'文襄楼群北侧的外国语学院。窗格、入口与院内支路依据校方图像推断。',rank:72,view:'wenEast'},
   w604433535:{body:'浅色石阶通向玻璃门厅，院名竖排在右侧砖墙上。从历史文化长廊望向这里，可以看到两段高低不同的坡屋顶。较高的一段有两道挑檐。',view:'lawEntry',walk:[237.5871,-204.727],look:[243.9096,-209.6286],label:'文襄楼 · 法学院',rank:78},
   w923118700:{body:'与东园四舍相邻的高层学生公寓，两栋宿舍之间是通向食堂的道路。',view:'eastLane',walk:[222.82,-537.33],look:[232.38,-546.14],rank:71},
