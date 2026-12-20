@@ -18,5 +18,13 @@
   {"id":"riverEntry","title":"江安河畔","weather":"sunny","season":"summer"},
   {"id":"whiteWalk","title":"白石桥暮色","place":"白石桥","weather":"dusk","season":"summer"},
   {"id":"shuimingFront","title":"水明楼","weather":"sunny","season":"summer"},
-  {"id":"qizhiPath","title":"启智楼夜径","place":"启智楼","weather":"night","season":"summer"}
+  {"id":"qizhiPath","title":"启智楼夜径","place":"启智楼","weather":"night","season":"summer"},
+  {"id":"eastPortal","title":"雨中东门","place":"东大门","weather":"rain","season":"summer"},
+  {"id":"cultureWalk","title":"长廊斜桥","place":"历史文化长廊","weather":"sunny","season":"summer"},
+  {"id":"lawBank","title":"法学院倒影","place":"法学院","weather":"sunny","season":"autumn"},
+  {"id":"wenGlass","title":"文襄楼转角","place":"文襄楼","weather":"sunny","season":"summer"},
+  {"id":"southGate","title":"南门远眺","place":"南大门","weather":"sunny","season":"summer","landing":"southGateWalk"},
+  {"id":"hillWalk","title":"不高山","weather":"sunny","season":"summer"},
+  {"id":"westCafe","title":"西园一餐厅","weather":"sunny","season":"summer"},
+  {"id":"street","title":"商业街夜景","place":"商业街","weather":"night","season":"summer"}
 ]

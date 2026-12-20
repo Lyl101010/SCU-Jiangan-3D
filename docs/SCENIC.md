@@ -1,15 +1,19 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [20 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [28 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
 
 [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath)
 
+[雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass)
+
+[南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street)
+
 ## 相机与步行
 
 - 菜单直接调用三维取景和季节、天气开关。已有的 `?shot=` 取景链接保持原界面。新的 `?scene=` 只认机位表内的标识。地点、原取景链接和巡游分别优先于菜单。手动改变天气和季节时，链接记录与默认值不同的选项，包含夏绿与晴天。
-- 点「步行」会沿画面方向落到地面，视高 1.64 米。步行视角较宽，过于陡峭的仰视或俯视会放平一些。明远湖对岸的长焦角度可从岸边直接起步，到水边有碰撞限制。长桥夜景的高空机位用桥面东段起步，图书馆倒影的水面机位用桥上朝向图书馆的视角起步。点「鸟瞰」会回到取景画面。
+- 点「步行」会沿画面方向落到地面，视高 1.64 米。步行视角较宽，过于陡峭的仰视或俯视会放平一些。明远湖对岸的长焦角度可从岸边直接起步，到水边有碰撞限制。长桥夜景的高空机位用桥面东段起步，图书馆倒影的水面机位也从长桥起步，面朝图书馆。南门远眺从校外看向校内，步行会站在门内的广场上，回头看校门。点「鸟瞰」会回到取景画面。
 - 可以[直接从石阶步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView&mode=walk)。已有的 `?place=...&mode=walk` 仍使用地点入口。只有步行参数时仍从长桥出发。
 - [选景规则](../src/navigation/scenic.ts)按相机下方的地面和当前朝向判断。普通俯视与自由漫游、地点入口、旧版机位并不自动加入菜单。分享保存取景点和环境，手动离开该点后控制条收起。若系统不允许访问剪贴板，页面会选中链接供手动复制。
 
@@ -53,7 +57,7 @@ node tests/scenic.mjs phone-scenic mobile all
 
 ## 河岸和实验楼
 
-在 `aef3647` 的生产包中绘制末四张卡。江安河畔的入口能看到河道转弯，沿白石桥红色步道可朝桥北走，水明楼从开敞的入口广场看向门厅，启智楼夜径沿两排树池和路灯穿过连廊。后四张共 48,476 字节，整组 20 张为 246,132 字节。站点初始状态不创建卡片。用 `node tests/scenic.mjs riverPhone mobile banks` 检查手机视口模拟下的选卡、步行、朝向和返回。
+在 `aef3647` 的生产包中绘制第 17 至 20 张卡。江安河畔的入口能看到河道转弯，沿白石桥红色步道可朝桥北走，水明楼从开敞的入口广场看向门厅，启智楼夜径沿两排树池和路灯穿过连廊。后四张共 48,476 字节，整组 20 张为 246,132 字节。站点初始状态不创建卡片。用 `node tests/scenic.mjs riverPhone mobile banks` 检查手机视口模拟下的选卡、步行、朝向和返回。
 
 用 390 × 844 的手机尺寸单独检查四个竖屏视角。水明楼高窗从原来的画面左侧移到中心，目标在门厅上方 11.2 米附近。江安河畔镜头向河面转约 4.4°，略向下看，保留树荫里的步道和河道转弯。原有横屏机位和眼睛位置不变。四个起点在六种比例下向前直行六米，测试对照预期终点，防止沿栏杆滑动也被当作直行。
 
@@ -62,3 +66,9 @@ node tests/scenic.mjs phone-scenic mobile all
 [进入巡游](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=tour)从牌坊出发。在东门一段可以先俯瞰景观水道，再从斜桥上看历史文化长廊。由东园回到图书馆的路上，新增文襄楼法学院。明远广场之后看南门。西园出发，经青春广场、翰雅楼、白石桥，在不高山停留，最后回到明远湖上空。原有站点顺序保留。
 
 点上一站或下一站能首尾切换。按空格暂停和继续。暂停时切站会立即换到对应视角，继续保留暂停状态。相机在相邻两站间的双向移动、最后自动返回和首尾循环都做了[建筑避让检查](../tests/orbitWalls.ts)。
+
+## 从东门到商业街的八处新取景
+
+原有 20 张卡保留编号。新版 28 张图共 366,848 字节。除雨中东门、法学院倒影、不高山等地面取景外，南门远眺保留校园外侧的较高机位。商业街夜景朝向两侧的橱窗和连廊。新卡共 118,652 字节。未选入的夜间街口和黄昏南门仍可用 `?shot=marketEnd&weather=night` 和 `?shot=southGateWalk&weather=dusk` 查看。
+
+6 种宽高比下，26 个取景都可起步向前直行 6 米。明远湖秋色面对水面，核验前 2 米，景观水道核验前 4 米。检查标题和天气图标、滚动加载、动作与分享可用 `node tests/scenic-layout.mjs` 和 `node tests/scenic.mjs newCards mobile new`。
