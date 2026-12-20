@@ -54,7 +54,7 @@ vec3 lakeBase(float openWater,float wave,float gloss,float shade){
   water=mix(water,vec3(.10,.196,.213),clouds*(.45+.33*openWater));
   // The Jiang’an River in the bridge panoramas is ochre. Keep this
   // local to its own vertices, including in motion and on low quality.
-  vec3 earth=mix(vec3(.137,.095,.037),vec3(.46,.333,.126),.32*wave+.68*openWater);
+  vec3 earth=mix(vec3(.163,.139,.047),vec3(.554,.419,.189),.32*wave+.68*openWater);
   earth*=mix(vec3(1.),vec3(.79,.82,1.05),clouds);
   water=mix(water,earth,silt);
   vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
@@ -188,7 +188,7 @@ void main(){
     float power=reflectionAmt*(.41+.59*shade);
     float horizon=mix(.977,.78,skyBias*smoothstep(-.09,.15,reflected.b-reflected.r*.53));
     power=mix(power,mix(horizon,.987,calm),low*(1.-night*.77));
-    base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.33+.23*skyBias)*(1.-.69*night)));
+    base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.34+.29*skyBias)*(1.-.69*night)));
   }
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
   base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*shade);

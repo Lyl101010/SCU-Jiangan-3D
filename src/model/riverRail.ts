@@ -2,10 +2,11 @@ import type {Campus,Point,Vec} from '../core/types'
 import {frame,type Model} from './api'
 import {coping,riverSite,type Stake} from './riverPlan'
 
-const browns=[0x685145,0x705949,0x5d473e,0x655147,0x604c3f,0x665044,0x594539]
+type Builder=Pick<Model,'beam'|'box'|'quad'>
+const browns=[0x796458,0x856f5e,0x6a544a,0x726053,0x756051,0x786354,0x665448]
 const grooves=[0x322926,0x41352f,0x3a2f2a,0x302824]
 
-function bollard(m:Model,{p:pos,yaw}:Stake,i:number,detail:boolean){
+function bollard(m:Builder,{p:pos,yaw}:Stake,i:number,detail:boolean){
   const {p}=frame(pos,yaw)
   const block=(y:number,side:number,h:number,tint:number)=>
     m.box(p(0,coping+y,0),[side,h,side],tint,yaw,'plaster')
@@ -28,7 +29,7 @@ function bollard(m:Model,{p:pos,yaw}:Stake,i:number,detail:boolean){
     m.box(p(0,coping+y,0),[.37,.067,.066],0x352c26,yaw,'metal')
   }
 }
-function span(m:Model,a:Point,b:Point,detail:boolean,slot:number){
+function span(m:Builder,a:Point,b:Point,detail:boolean,slot:number){
   const bow=.133+.018*Math.sin(slot*3.713)
   const dark=[0x30261d,0x41372b,0x3c3025,0x4b392b]
   for(const row of [0,1]){
@@ -43,10 +44,14 @@ function span(m:Model,a:Point,b:Point,detail:boolean,slot:number){
     }
   }
 }
-export function riverRailing(m:Model,data:Campus,detail:boolean){
+export function riverRailing(m:Builder,data:Campus,detail:boolean){
   for(const {walk:{posts}} of riverSite(data).banks)
     posts.forEach((post,i)=>{
       bollard(m,post,i,detail)
-      if(i)span(m,posts[i-1].p,post.p,detail,i)
+      if(!i)return
+      const left=posts[i-1]
+      // Start inside the 18.5 cm ferrules. A line sagging from the post
+      // centre would exit under the socket at both ends.
+      span(m,frame(left.p,left.yaw).q(.172,0),frame(post.p,post.yaw).q(-.172,0),detail,i)
     })
 }

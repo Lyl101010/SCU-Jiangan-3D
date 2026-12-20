@@ -39,7 +39,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   addMesh(group,bank,m.use('stone'),'湖岸')
   const river=riverMeshes(data)
   addMesh(group,river.lawn,m.floor('grass'),'江安河 · 草坡')
-  addMesh(group,river.stone,m.use('stone'),'白石桥 · 河岸步道和护坡')
+  addMesh(group,river.stone,m.use('plaster','revetment'),'白石桥 · 河岸步道和护坡')
   for(const strip of shoreSlopes(data)){
     const {zone,seed}=strip.profile
     addMesh(group,bankMesh(strip),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)

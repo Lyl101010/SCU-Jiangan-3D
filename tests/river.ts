@@ -6,6 +6,8 @@ import {inside} from '../src/core/polygon'
 import {lakeLevel} from '../src/core/elevation'
 import {riverSite,firstPost,coping,crossPoint,along,type Section} from '../src/model/riverPlan'
 import {riverMeshes} from '../src/model/riverSurface'
+import {riverRailing} from '../src/model/riverRail'
+import {frame,type Model} from '../src/model/api'
 import type {Ground} from '../src/navigation/ground'
 
 const flat=(a:Vec):Point=>[a[0],a[2]]
@@ -105,6 +107,36 @@ export function checkRiver(data:Campus,ground:Ground){
     }
   }
   assert.equal(posts,120)
+  // Check the true rope geometry at the holes on both sides of a post.
+  // Test the middle of each span too, so a missing section or a straight
+  // substitute for the lower cable cannot pass unnoticed.
+  const sockets:Vec[]=[],lines:Vec[][]=[]
+  const fixture:Pick<Model,'box'|'beam'|'quad'>={
+    box(p,size,c,yaw,surface){
+      if(surface!=='metal')return
+      const f=frame(flat(p),yaw??0)
+      for(const sign of [-1,1])sockets.push(f.p(sign*(size[0]/2-.013),p[1],0))
+    },
+    beam(a,b){lines.push([a,b])},
+    quad(){assert.fail('unexpected face in the detailed rope run')}
+  }
+  riverRailing(fixture,data,true)
+  assert.equal(sockets.length,posts*4)
+  const dist=(a:Vec,b:Vec)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
+  const take=(p:Vec)=>{
+    const n=sockets.findIndex(s=>dist(s,p)<.00001)
+    assert(n>=0,'rope end not inside ferrule')
+    sockets.splice(n,1)
+  }
+  assert.equal(lines.length,(posts-2)*12)
+  for(let i=0;i<lines.length;i+=6){
+    const a=lines[i][0],b=lines[i+5][1]
+    take(a);take(b)
+    const sag=a[1]-lines[i+3][0][1]
+    assert(sag>.11&&sag<.18&&a[1]===b[1])
+    for(let k=i;k<i+5;k++)assert(dist(lines[k][1],lines[k+1][0])<1e-8)
+  }
+  assert.equal(sockets.length,8,'two free ends on each shore, two ropes')
   console.log('Jiang’an river',posts,'bollards',faces,'triangles',total.toFixed(2),'m² of bank,',
     checked,'heights, both ways',routes,'samples on',length.toFixed(1),'m of walks')
 }
