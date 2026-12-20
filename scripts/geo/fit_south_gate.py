@@ -94,3 +94,15 @@ for depth in [-2.4,2.6]:
     print('outer bays at',depth,lateral(b,study['farEndsX'],5.5,depth).round(2))
 print('apparent upstand',np.round((marks[4:,1]-np.array(study['farPoolRim'])[:,1])*
       np.linalg.norm(rear[1]-rear[0])/(marks[-1,0]-marks[-2,0]),2))
+
+# The longer return of a thick pier is visible through the slot. Read
+# the edge on the campus side, where it meets the horizontal soffit.
+ends = np.array(study['farEdgesX'])
+measured = np.array([lateral(b,row,4.6,-1.919) for row in ends])
+print('inner face in metres',measured.round(2))
+baseline = np.array([49.30,48,46.4,43.225,42.6,37.6,35.34])
+for offset in (0.,.5):
+    points = [[s*x+offset,4.6,-1.919] for s in (1,-1) for x in baseline]
+    dx = project(b,points)[:,0]-ends.ravel()
+    print('offset, mean, max before limiting the end cap',offset,
+          np.abs(dx).mean().round(2),np.abs(dx).max().round(2))

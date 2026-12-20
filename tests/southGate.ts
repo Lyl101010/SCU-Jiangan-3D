@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {closestSurfaces} from './photoPoints'
+import {views} from '../src/core/views'
+import study from '../data/south-gate-study.json'
 import {publicPlaces} from '../src/model/landscape'
 import {Batch,release} from '../src/model/batch'
 import type {Materials} from '../src/world/materials'
@@ -48,9 +51,43 @@ export function checkSouthStone(data:Campus,ground:Ground,trees:Plant[]){
   console.log('South gate paving',open,'open,',seat,'at seat, retained crossing markings',zebra)
 }
 
+/** The roof, the glass and side edges were not used to recover either
+ * camera. Compare against the rendered geometry rather than the plan. */
+function reproject(root:T.Group){
+  const {p}=southGate
+  const {viewport:[w,h],visible:[width,height]}=study
+  const photo=(name:string,roll:number)=>{
+    const {fov,eye,aim}=views[name]
+    const camera=new T.PerspectiveCamera(fov,width/height,.1,4400)
+    camera.position.fromArray(eye)
+    camera.lookAt(...aim)
+    camera.updateMatrixWorld()
+    return (v:T.Vector3)=>{
+      v.project(camera)
+      const x=v.x*width*.5,y=-v.y*height*.5
+      return [w*.5+x*Math.cos(roll)-y*Math.sin(roll),h*.5+x*Math.sin(roll)+y*Math.cos(roll)]
+    }
+  }
+  const near=photo('southGatePhoto',study.roll[0])
+  const far=photo('southSquarePhoto',study.roll[1])
+  const point=(x:number,y:number,z:number)=>new T.Vector3(...p(x,y,z))
+  const sides=[1,-1]
+  const roof=sides.flatMap(s=>[2.7545,-2.4045].map(v=>point(s*15.379,5.71,v)))
+  const panes=[32.445,17.283,-17.283,-32.445].map(u=>point(u,4.6,-1.7685))
+  const stone=sides.flatMap(s=>[49.05,48,46.4,43.225,42.6,37.6,35.34].map(u=>point(s*u+.5,4.6,-1.919)))
+  const samples=closestSurfaces(root,[...roof,...panes,...stone],.001)
+  const roofPx=samples.slice(0,4).map(near).map(([x,y],i)=>Math.hypot(x-study.nearRoof[i][0],y-study.nearRoof[i][1]))
+  const glassPx=samples.slice(4,8).map(far).map(([x],i)=>Math.abs(x-study.farGlassX[i]))
+  const edges=study.farEdgesX.flat()
+  const endPx=samples.slice(8).map(far).map(([x],i)=>Math.abs(x-edges[i]))
+  const error=(pixels:number[])=>[pixels.reduce((a,b)=>a+b,0)/pixels.length,Math.max(...pixels)].map(x=>x.toFixed(2))
+  console.log('Gate projection mean/max px, 4 roof, 4 glass, 14 side edges',error(roofPx),error(glassPx),error(endPx))
+  for(const px of [roofPx,glassPx,endPx])assert(Math.max(...px)<5.5)
+}
+
 export function checkSouthGate(data:Campus,ground:Ground){
   const {q,p}=southGate
-  const entries=[-46.413,-37.62,-12.75,-9.02,9.02,12.75,37.62,46.413]
+  const entries=[-46.70,-39.60,-12.75,-9.02,9.02,12.75,40.60,47.70]
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
   for(const detail of [false,true]){
     const model=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
@@ -58,6 +95,7 @@ export function checkSouthGate(data:Campus,ground:Ground){
     publicPlaces(model,data,detail,'south')
     const group=model.build('south')
     group.updateMatrixWorld()
+    reproject(group)
     let triangles=0,lines=0,points=0
     for(const m of group.children)if(m instanceof T.Mesh){
       const length=m.geometry.index?.count??m.geometry.getAttribute('position').count
@@ -83,13 +121,13 @@ export function checkSouthGate(data:Campus,ground:Ground){
         lines++
       }
     }
-    for(const x of [-46.413,-37.62,-12.75,-9.02,9.02,37.62,46.413]){
+    for(const x of [-46.70,-39.60,-12.75,-9.02,9.02,40.60,47.70]){
       const ray=new T.Raycaster(new T.Vector3(...p(x,1.68,-.71)),new T.Vector3(0,1,0),0,6)
       const hit=ray.intersectObject(group)[0]
       assert.ok(hit&&hit.point.y>3.4&&hit.point.y<5.1,'missing overhead masonry '+x)
     }
     for(const s of [-1,1]){
-      for(const u of [7.85,10.31,15.91,22.5,30.43,35.17,40.13,44.17,48.75]){
+      for(const u of [7.85,10.31,15.91,22.5,30.43,36.45,43.61,44.17,48.52]){
         assert.equal(ground.at(...q(s*u,-2.03)),null,'pier '+s*u)
       }
     }

@@ -1,3 +1,4 @@
+import {closestSurfaces} from './photoPoints'
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import reference from '../data/qizhi-study.json'
@@ -22,38 +23,6 @@ const marks:Vec[]=[
   [1.08,9.14,66.36],[1.08,13.68,66.36],[1.08,18.25,66.36]
 ]
 
-/** Find the closest rendered surface to every landmark. Include instanced
- * metalwork and use the same projected camera as the browser. */
-function positions(root:T.Group){
-  const targets=marks.map(m=>new T.Vector3(...p(...m)))
-  const nearest=targets.map(()=>new T.Vector3())
-  const distance=targets.map(()=>Infinity)
-  const v=new T.Vector3(),tri=new T.Triangle(),matrix=new T.Matrix4()
-  root.traverse(child=>{
-    if(!(child instanceof T.Mesh))return
-    const geometry=child.geometry
-    const xyz=geometry.attributes.position,index=geometry.index
-    const instances=child instanceof T.InstancedMesh
-    for(let k=0;k<(instances?child.count:1);k++){
-      if(instances){
-        child.getMatrixAt(k,matrix)
-        matrix.premultiply(child.matrixWorld)
-      }else matrix.copy(child.matrixWorld)
-      const get=(v:T.Vector3,i:number)=>v.fromBufferAttribute(xyz,index?index.getX(i):i).applyMatrix4(matrix)
-      for(let j=0;j<(index?.count??xyz.count);j+=3){
-        get(tri.a,j);get(tri.b,j+1);get(tri.c,j+2)
-        for(const [i,t] of targets.entries()){
-          if(distance[i]<1e-11)continue
-          const d=tri.closestPointToPoint(t,v).distanceToSquared(t)
-          if(d<distance[i]){distance[i]=d;nearest[i].copy(v)}
-        }
-      }
-    }
-  })
-  for(const [i,d] of distance.entries())assert.ok(d<.058**2,'missing anchor '+i+' by '+Math.sqrt(d))
-  return nearest
-}
-
 export function checkQizhi(data:Campus,ground:Ground){
   const building=data.buildings.find(b=>b.kind==='qizhi')!
   const {r,outline}=qizhiPlan(building)
@@ -70,7 +39,7 @@ export function checkQizhi(data:Campus,ground:Ground){
     qizhi(m,building,detail)
     const root=m.build(building.id)
     root.updateMatrixWorld()
-    const deviations=positions(root).map((pt,i)=>{
+    const deviations=closestSurfaces(root,marks.map(m=>new T.Vector3(...p(...m)))).map((pt,i)=>{
       const [x,y]=reference.marks[i]
       const a=pt.project(camera)
       return Math.hypot((a.x+1)*width/2-x,(1-a.y)*height/2-y)

@@ -1,6 +1,6 @@
 import {seeded} from '../core/geometry'
-import type {Pass,Site} from './placeFrame'
-import {southLevel as grade} from './southGatePlan'
+import {at,type Pass,type Site} from './placeFrame'
+import {southGate,southYaw,southLevel as grade} from './southGatePlan'
 
 const grey=0xbdb7ac
 const sand=0xd3c9b7
@@ -114,32 +114,41 @@ function glassHouse({detail,m}:Pass,f:Site,s:number){
   }
 }
 
-function outboard({m,detail}:Pass,{box,barrier,volume}:Site,s:number){
-  // Low end wings visible from beyond the fountain. The openings are
-  // left unobstructed on the campus side. Walk limits follow the boundary.
-  for(const [u,width,height] of [[37.62,5.72,5.37],[46.413,5.624,5.86]]){
-    const leg=1.106
-    for(const side of [-1,1]){
-      const x=s*(u+side*(width-leg)/2)
-      box(x,height*.5,.336,leg,height,4.51,frame,'stone',true)
-      if(detail)for(let i=1;i<6;i++){
-        box(x,i*height/6,-1.918,leg-.002,.018,.026,0x928d82,'metal')
-        box(x,i*height/6,2.614,leg-.002,.018,.052,0x928d82,'metal')
-      }
-    }
-    volume(s*u,.336,width+.075,4.61,height-1.111,height+.086)
-    box(s*u,height-.496,.336,width-2*leg,.99,4.51,sand)
-    box(s*u,height+.026,.336,width+.075,.12,4.61,0xada69c,'roof')
-    if(m){
-      box(s*u,height-1.02,.336,width-2*leg,.068,4.383,0x807667)
-      if(detail)box(s*u,height-1.086,.336,1.186,.049,.204,0xf6eac2,'lit')
+function outboard(pass:Pass,s:number){
+  const {m,detail}=pass
+  // The two end spans as a group sit a little east of the stone portals.
+  // Use one half-metre adjustment for both instead of fitting every edge.
+  const site=at(pass,southGate.q(.5,0),southYaw)
+  const {box,barrier,volume}=site
+  // One wide and one narrow opening per end, measured from the plaza.
+  // Their shared stone pier is wider than either end support.
+  for(const [a,b,height] of [[35.34,37.60,5.23],[42.60,46.4,5.46],[48,49.05,5.46]]){
+    const x=s*(a+b)*.5,w=b-a
+    box(x,height*.5,.336,w,height,4.51,frame,'stone',true)
+    if(!detail)continue
+    for(const sign of [-1,1]){
+      const z=.336+2.256*sign
+      for(let i=1;i<6;i++)box(x,i*height/6,z,w-.006,.016,.026,0x928d82,'metal')
+      for(let i=1;i<Math.ceil(w/1.51);i++)
+        box(s*(a+w*i/Math.ceil(w/1.51)),height*.5,z,.012,height,.018,0x938b7c,'metal')
     }
   }
-  for(const [x,w] of [[34.12,1.24],[42.03,3.08]]){
-    barrier(s*x,.12,w,.5,1.337)
-    box(s*x,.401,.12,w,.762,.5,0x797267)
-    box(s*x,1.052,.12,w,.569,.48,0x4a6534,'foliage')
+  for(const [a,b,first,last,height] of [[35.34,43.225,37.60,42.60,5.23],[43.225,49.05,46.40,48,5.46]]){
+    const x=s*(first+last)*.5,w=last-first,u=s*(a+b)*.5
+    volume(u,.336,b-a+.03,4.61,height-.791,height+.086)
+    box(x,height-.337,.336,w,.68,4.51,sand)
+    box(u,height+.026,.336,b-a+.032,.12,4.61,0xada69c,'roof')
+    box(x,height-.7,.336,w,.072,4.383,0x807667)
+    if(detail)box(x,height-.766,.336,Math.min(1.289,w*.48),.049,.204,0xf6eac2,'lit')
   }
+  const gap=1.84+s*.5,center=s*34.415-.25
+  barrier(center,.12,gap,.5,1.337)
+  box(center,.401,.12,gap,.762,.5,0x797267)
+  box(center,1.052,.12,gap,.569,.48,0x4a6534,'foliage')
+  // Keep the planters out of both open spans.
+  box(s*44.42,.314,-2.44,3.523,.551,1.116,0x948777,'stone',true)
+  volume(s*44.42,-2.44,3.50,1.05,.548,1.29)
+  if(m)hedgeLeaves(pass,site,s*44.42,-2.44,3.503,1.05,.566,1.234,true)
 }
 
 function passage({detail}:Pass,{box,beam,barrier,volume}:Site,s:number){
@@ -220,7 +229,7 @@ export function southFront(pass:Pass,site:Site){
     opening(pass,site,9.02*s)
     glassHouse(pass,site,s)
     passage(pass,site,s)
-    outboard(pass,site,s)
+    outboard(pass,s)
   }
   const {box}=site
   box(0,.153,0,14.89,.238,4.35,0x867d73,'stone',true)

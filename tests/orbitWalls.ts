@@ -112,8 +112,8 @@ export function checkOrbitWalls(data:Campus){
   }
   for(const sign of [-1,1]){
     opening(southGate,sign*9.02,0,3.08,6.804)
-    opening(southGate,sign*37.62,.336,3.739,5.976)
-    opening(southGate,sign*46.413,.336,4.229,6.466)
+    opening(southGate,sign*40.10+.50,.336,3.919,5.836)
+    opening(southGate,sign*47.20+.50,.336,4.149,6.066)
     assert(!walls.clear(southGate.p(sign*24,3,1)),'side glazing')
     assert(!walls.clear(gateFrame.p(sign*18,1,-1.25)),'inscribed stone')
   }
