@@ -33,6 +33,7 @@ import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
 import { southBarriers } from '../model/south'
+import {southStone} from '../model/southGatePlan'
 import { marketBarriers,marketHeight } from '../model/market'
 import { courtBarriers } from '../model/courts'
 import { teachingBarriers } from '../model/wings'
@@ -160,7 +161,7 @@ export class Ground {
     for(const shape of courtBarriers(data))insert(shape,'building')
     for(const a of data.areas){
       if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue
-      insert(a.plan,a.layer as Kind)
+      insert(a.plan,southStone(a.id)?'plaza':a.layer as Kind)
     }
     for(const row of trees)for(const [x,z] of row){
       const keys=new Set([tile(x-.52,z-.52),tile(x+.52,z-.52),tile(x-.52,z+.52),tile(x+.52,z+.52)])

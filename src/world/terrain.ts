@@ -4,6 +4,7 @@ import type { Campus, Polygon, Layer, Point } from '../core/types'
 import { Triangles } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { frame } from '../model/api'
+import {southLevel,southStone} from '../model/southGatePlan'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
 import { bankMesh } from '../model/bankSurface'
@@ -38,7 +39,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const {zone,seed}=strip.profile
     addMesh(group,bankMesh(strip),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
   }
-  const square=new Triangles(),east=new Triangles(),qizhi=new Triangles()
+  const square=new Triangles(),east=new Triangles(),qizhi=new Triangles(),south=new Triangles()
   const eastFront=frame([227.48,-508.93],Math.atan2(37.90,-31.85))
   const towerFront=frame([130.08,-513.96],Math.atan2(41.34,-32.93))
   const mats=new Map<string,Triangles>()
@@ -75,6 +76,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       const slabs=new Triangles()
       slabs.face(a.plan,y,0xffffff)
       addMesh(group,slabs,m.floor(gym?'arenaPaving':'swimPaving',-2),gym?'体育馆 · 折线铺地':'游泳馆 · 门前广场',true)
+      continue
+    }
+    if(southStone(a.id)){
+      south.face(a.plan,southLevel,0xffffff)
       continue
     }
     if(a.id==='knowledge'){
@@ -124,6 +129,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   }
   addMesh(group,east,m.floor('residencePaving',-5),'东园 · 楼间石板与花池边',true)
   addMesh(group,qizhi,m.floor('labPaving',-2),'启智楼 · 侧院人字砖',true)
+  addMesh(group,south,m.floor('southPaving',-2),'南大门 · 广场和横向车道',true)
   addMesh(group,square,m.floor('officePaving',-2),'明远楼石板和启智楼院内石带',true)
   for(const [k,g] of mats) {
     const [, ,name,offset]=roadStyle[k as Layer]!

@@ -465,6 +465,8 @@ east_planting(canopy,hedges,benches,lights,campus,paths,shells)
 from geo.lab_courts import planting as labs_planting, qizhi_trees, qizhi_shade
 labs_planting(canopy,benches,lights,campus,paths,shells)
 qizhi_trees(canopy,benches,lights,campus,paths,shells)
+from geo.south_gate import trees as move_gate_trees
+move_gate_trees(canopy,lights+benches,campus,paths,shells,water)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

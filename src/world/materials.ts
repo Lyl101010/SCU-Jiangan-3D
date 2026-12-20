@@ -6,6 +6,7 @@ import { qizhiYaw } from '../model/qizhiPlan'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
+import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
@@ -66,12 +67,12 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Fabric,number>={labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='labPaving'){
     const tex=repeatTexture(512,1/sizes.labPaving,drawBricks)
     tex.rotation=-qizhiYaw
@@ -296,25 +297,31 @@ function surfaceMap(fabric:Fabric):T.Texture {
     tex.rotation=76*Math.PI/180
     return tex
   }
-  if(fabric==='officePaving'){
-    // Eight square 65 cm modules in each direction. Keep the laying pattern
-    // continuous from the two entrances across the drive.
-    const pitch=sizes.officePaving
+  if(fabric==='officePaving'||fabric==='southPaving'){
+    // Eight square modules at Mingyuan. The gate uses 94 × 47 cm
+    // staggered slabs across the plaza, the road and the gate threshold.
+    const gate=fabric==='southPaving'
+    const pitch=sizes[fabric]
     const tex=repeatTexture(512,1/pitch,(ctx,n)=>{
       ctx.fillStyle='#8b8278'
       ctx.fillRect(0,0,n,n)
-      const w=n/8
-      for(let row=0;row<8;row++)for(let col=0;col<8;col++){
-        const x=col*w,y=row*w
-        const v=Math.floor(213+rng()*26)
-        ctx.fillStyle='rgb('+(v+7)+','+(v-1)+','+(v-8)+')'
-        ctx.fillRect(x+.65,y+.57,w-1.16,w-1.10)
-        ctx.fillStyle='rgba(255,253,248,.54)'
-        ctx.fillRect(x+1,y+1,w-2,.86)
-        ctx.fillRect(x+1,y+1,.9,w-2)
-        ctx.fillStyle='rgba(66,59,55,.14)'
-        ctx.fillRect(x+1,y+w-1.69,w-2,.77)
-        ctx.fillRect(x+w-1.78,y+1,.81,w-2)
+      const w=n/(gate?6:8),h=gate?w*.5:w
+      for(let row=0;row<(gate?12:8);row++)for(let col=0;col<(gate?6:8);col++){
+        const x=col*w+(gate&&row%2===1?w*.5:0),y=row*h
+        const v=gate?Math.floor(195+rng()*26):Math.floor(213+rng()*26)
+        const fill=gate?'rgb('+(v+9)+','+(v-2)+','+(v-16)+')':'rgb('+(v+7)+','+(v-1)+','+(v-8)+')'
+        const slab=(u:number)=>{
+          ctx.fillStyle=fill
+          ctx.fillRect(u+.65,y+.57,w-1.16,h-1.10)
+          ctx.fillStyle='rgba(255,253,248,.54)'
+          ctx.fillRect(u+1,y+1,w-2,.86)
+          ctx.fillRect(u+1,y+1,.9,h-2)
+          ctx.fillStyle='rgba(66,59,55,.14)'
+          ctx.fillRect(u+1,y+h-1.69,w-2,.77)
+          ctx.fillRect(u+w-1.78,y+1,.81,h-2)
+        }
+        slab(x)
+        if(x+w>n+.01)slab(x-n)
       }
       const im=ctx.getImageData(0,0,n,n)
       for(let i=0;i<im.data.length;i+=4){
@@ -323,8 +330,9 @@ function surfaceMap(fabric:Fabric):T.Texture {
       }
       ctx.putImageData(im,0,0)
     })
-    const [x,z]=officeOrigin,c=Math.cos(officeYaw),s=Math.sin(officeYaw)
-    tex.rotation=-officeYaw
+    const yaw=gate?southYaw:officeYaw
+    const [x,z]=gate?southOrigin:officeOrigin,c=Math.cos(yaw),s=Math.sin(yaw)
+    tex.rotation=-yaw
     tex.offset.set((z*s-x*c-.45)/pitch%1,(-x*s-z*c-.2)/pitch%1)
     return tex
   }
@@ -403,7 +411,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
 const relief:Partial<Record<Fabric,[string,number,number,number]>>={
   labPaving:['Concrete034',.55,.55,.22],
   youthPaving:['PavingStones072',.367,.367,.168],arenaPaving:['Concrete034',.4,.4,.186],swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
-  ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
+  southPaving:['Concrete034',.53,.53,.29],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
   residenceTile:['Concrete034',.66,.66,.11],residencePaving:['Concrete034',.63,.63,.21],
