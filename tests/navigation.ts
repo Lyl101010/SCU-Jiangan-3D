@@ -149,6 +149,7 @@ assert.deepEqual(directory(data).map(visibleFields),places.map(visibleFields),'m
 for(const key of ['易明楼A座','综合教学楼 B 座','综合楼C座'])assert.equal(search(places,key)[0]?.id,'w604461377')
 for(const [id,names] of [
   ['culture-walk',['历史文化长廊','文化长廊','日历雕塑','水上斜桥']],
+  ['culture-west',['西段斜桥','文化长廊西段','历史文化长廊西段']],
   ['corridor-bridge',['长廊桥','明远大道长廊桥','苏铁花池']]
 ] as const){
   const place=places.find(p=>p.id===id)!

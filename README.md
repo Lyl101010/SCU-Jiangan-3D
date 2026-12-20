@@ -16,14 +16,14 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 | 校门与教学楼 | [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) |
 | 南门和实验楼 | [南门](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=southGateWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) |
 | 沿河走走 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [从河畔起步](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w291753949&mode=walk) |
-| 历史文化长廊 | [沿方石走过斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-walk&mode=walk) · [长廊桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=corridor-bridge) · [水道夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalWalk&weather=night) |
+| 历史文化长廊 | [东段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-walk&mode=walk) · [西段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-west&mode=walk) · [长廊桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=corridor-bridge) · [水道夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalWalk&weather=night) |
 | 不高山 | [题字石和扇叶林](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=hillWalk) · [从白石桥北侧步道上坡](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w681334505&mode=walk) |
 | 学生生活区 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) · [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westCafe) · [商业街](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=street&weather=night) |
 | 运动场馆 | [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) · [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [网球场内](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=tennisInside) |
 
 - **鸟瞰**　鼠标拖动旋转，右键拖动平移，滚轮缩放。手机用单指旋转，双指平移或捏合。点击校徽回到起点。
 - **步行**　WASD 或方向键行走，按住 Shift 快走。拖动转向，单击锁定鼠标，Esc 释放，E 查询正前方。手机用左下角摇杆移动，另一只手拖动转向。
-- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在放大的地图上选点。[178 个导览地点](docs/LANDINGS.md)中有 154 项带名称，合并同名项后可搜到 120 项。[17 站巡游](src/navigation/directory.ts)支持暂停和切站。[20 张风景卡](docs/SCENIC.md)可切换和分享。
+- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在放大的地图上选点。[179 个导览地点](docs/LANDINGS.md)中有 155 项带名称，合并同名项后可搜到 121 项。[17 站巡游](src/navigation/directory.ts)支持暂停和切站。[20 张风景卡](docs/SCENIC.md)可切换和分享。
 - **取景拍照**　在显示设置中点「取景拍照」或按 H。调整角度后点「拍照」或按空格，预览满意再保存。用叉号、Esc 或 H 恢复界面。照片由浏览器生成，详见[取景说明](docs/SCENIC.md#取景拍照)。
 - **光线和画质**　支持晴天、阴天、雨天、黄昏、夜间，夏秋两种植被配色及流畅、均衡、高清三档。移动期间可暂时降低分辨率和反射细节。画面静止后恢复细节需要时间。
 

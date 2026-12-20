@@ -72,7 +72,7 @@ export function canalHit(data:Campus,p:Point){
   const [u,v]=canalAxis.local(p)
   if(u< -4||u>605||Math.abs(v)>45)return
   for(const pool of canalSite(data)){
-    if(inside(p,pool.plan))return 'culture-walk'
+    if(inside(p,pool.plan))return pool.east?'culture-walk':'culture-west'
     if(inside(p,pool.water))return 'w604526845'
   }
   if(u>198&&u<289&&data.areas.some(a=>

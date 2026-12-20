@@ -20,7 +20,7 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   const pools=canalSite(data)
   for(const pool of pools){
     for(const x of [-2,0,2])for(const z of [.1,1.13])
-      assert.equal(canalHit(data,pool.point(x,z)),'culture-walk')
+      assert.equal(canalHit(data,pool.point(x,z)),pool.east?'culture-walk':'culture-west')
     for(const u of pool.weirs)assert.equal(canalHit(data,canalAxis.q(u,0)),'w604526845')
   }
   for(const x of [-12,0,11.26])for(const r of [-19,0,18])

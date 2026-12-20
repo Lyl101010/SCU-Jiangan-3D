@@ -6,15 +6,20 @@ import {entry,open} from './browser.mjs'
 const [tag='canal',device='desktop',weather='sunny',quality='medium']=process.argv.slice(2)
 const mobile=device==='mobile'
 const {browser,page,errors}=await open(mobile?{width:390,height:844,mobile}:{width:1032,height:692})
-const stop=()=>page.waitForFunction(()=>{
-  const s=window.__metrics()
-  return s.frames>0&&!s.flight&&!s.fast&&!s.drawing&&!s.loading&&s.scale===1
-})
+const stop=async()=>{
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  await page.waitForFunction(()=>{
+    const s=window.__metrics()
+    return s.frames>0&&!s.flight&&!s.fast&&!s.drawing&&!s.loading&&s.scale===1
+  })
+}
 const button=id=>mobile?page.tap('#'+id):page.click('#'+id)
 const save=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',timeout:45000})
 const sites=[
   {id:'culture-walk',text:'历史文化长廊',term:'日历雕塑',
     start:[398.451611,-220.059202],face:[402.706279,-236.518175],height:1.71,edge:2.15},
+  {id:'culture-west',text:'文化长廊西段',term:'西段斜桥',
+    start:[116.076316,-3.235316],face:[99.076947,-3.381816],height:1.71,edge:-2.15},
   {id:'corridor-bridge',text:'长廊桥',term:'苏铁花池',
     start:[256.2776,-114.4681],face:[274.9988,-104.2465],height:1.77,edge:-3.08}
 ]
@@ -62,7 +67,7 @@ try{
   await stop()
   for(const site of sites){
     const {id,term,text,edge,height}=site
-    if(!mobile||id==='corridor-bridge'){
+    if(!mobile||id!=='culture-walk'){
       await button('magnify')
       await page.fill('#query',term)
       await page.waitForFunction(text=>document.querySelector('#match-0')?.textContent.includes(text),text)

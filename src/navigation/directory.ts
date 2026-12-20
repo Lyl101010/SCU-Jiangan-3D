@@ -140,10 +140,15 @@ export function directory(data:Campus){
   add('east','东门牌坊',gateFrame.q(0,0),['仿古校门','东校门','东大门','江安校门','牌楼','仿古门'],{rank:96,view:'gate',body:'这座三拱仿古校门位于东门以内。正面的“國立四川大學”从右向左读，穿过中间的拱门就是景观水道。',walk:[539.27,-329.38],look:gateFrame.q(0,0)},12.15)
   add('hall','水上报告厅',[-189,274],['第一教学楼报告厅','水上演讲厅'],{rank:80,view:'hall',body:'启明楼向湖面悬挑的报告厅，临水端是倾斜玻璃窗，下方有四根圆柱。从长桥南侧望过去最清楚。',walk:bridgeFrame.q(-87,8.5),look:[-189,274]},17.8,'教学科研')
   add('w604526845','景观水道',canalAxis.q(369,.41),['水景长廊','水渠'],{rank:81,view:'canal',walk:[499,-288],look:[331,-167],body:'从东门牌坊向西南延伸的水道，明远大道从中间穿过。两段水面各有一座斜桥。'})
-  const crossing=canalSite(data)[1],mid=crossing.point(0,.607)
-  add('culture-walk','历史文化长廊',mid,['文化长廊','日历雕塑','长廊日历','水上斜桥'],{
+  const [western,crossing]=canalSite(data),mid=crossing.point(0,.607)
+  add('culture-walk','历史文化长廊',mid,['文化长廊','日历雕塑','长廊日历','水上斜桥','文化长廊东段','东段斜桥'],{
     rank:74,view:'cultureWalk',walk:mid,look:crossing.point(17,.607),
     body:'长廊于 2006 年落成，两岸有 36 组、72 幅日历造型雕塑。模型中的图案为示意。步行从东段斜桥出发，沿着左手边的方石走向文襄楼。'
+  },deckTop)
+  const west=western.point(0,.607)
+  add('culture-west','文化长廊西段',west,['西段斜桥','长廊西段','历史文化长廊西段'],{
+    rank:62,view:'canalWest',walk:west,look:western.point(17,.607),
+    body:'明远大道西侧的水道上也有一座斜桥。沿右手边的方石向西走，抬头向右能看见水明楼。方石的数量和尺寸参考东段估算。'
   },deckTop)
   add('corridor-bridge','长廊桥',canalAxis.q(243.214,0),['明远大道长廊桥','苏铁花池'],{
     rank:69,view:'canalHedge',walk:[256.2776,-114.4681],look:[274.9988,-104.2465],

@@ -32,6 +32,7 @@ const save=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',timeout:
 try{
   for(const [id,x,z,hits] of [
     [culture,398.45161,-220.0592,[[396.943,-214.252,culture],[399.696,-224.902,culture],[387.107,-213.367,water]]],
+    ['culture-west',116.07632,-3.23532,[[110.076,-3.287,'culture-west'],[121.076,-3.192,'culture-west']]],
     [road,247.65852,-106.34031,[[255.968,-117.845,road],[260.269,-108.57,road]]]
   ]){
     await visit('flat&place='+id,true)
@@ -43,14 +44,16 @@ try{
   console.log('PASS flat canal deck, avenue, water and 3D links')
   await visit('shot=canalSky')
   await save('sky')
-  for(const [x,y,id] of [[383,444,culture],[408,321,culture],[231,478,water],[573,374,culture]])
+  for(const [x,y,id] of [[383,444,culture],[408,321,culture],[231,478,water],[476,108,culture],[583,343,culture]])
     await click(x,y,id)
+  await visit('shot=canalWest')
+  await click(516,530,'culture-west')
   await visit('shot=canalGrove')
   await save('grove')
   await click(830,486,road)
   await click(510,598,road)
   assert.deepEqual(errors,[])
-  console.log('PASS 3D diagonal deck, water, calendar, red stone and sidewalk')
+  console.log('PASS 3D diagonal deck, water, calendar, lamp, red stone and sidewalk')
 }catch(e){
   await save('failure').catch(()=>{})
   throw e
