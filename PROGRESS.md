@@ -1998,3 +1998,8 @@
 
 - `6a32902` 的生产包对比 `d211362`。五个视点均通过，南门前原本被遮挡的天空多出一段，门后仍有重复的方孔和半层窗。
 - 按 D152 调整窗格并检查 20,977 段墙。类型、目录、远景、视锥和运动简化单测通过。接着在独立构建运行 `node tests/views.mjs cityMat southGatePhoto,southSquarePhoto,southGatePhoto-night,southGatePhoto-dusk,fountain-night,overview 1128 756 medium` 和 `node tests/skyline.mjs`，比较屋檐及玻璃实际效果。
+
+## 2026-12-20 UTC · 近处的天际线与下一处桥面
+
+- `907f01c` 生产包在南门、广场、黄昏、夜间、喷泉与鸟瞰六个视点，以及竖屏延迟背景测试通过。尺寸、口径与缺口登记于[校外背景](docs/CONTEXT.md)。接下来用干净的 `npm ci` 和 `npm test` 完成合并后的生产包复核，含 `tests/loading.mjs`。
+- 白石桥照片可见灰色沥青、两条黄线、浅色边线、暖灰砖、窄红步道和白石栏柱。当前通用石桥面高约 0.125 米，覆盖 0.045 米处的沥青，桥上的步行高度也未跟随红色段。优先依据公开平面校准视点，再改几何并检查行走及桥下水面。
