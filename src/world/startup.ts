@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {selectSpray} from './waterside'
 import {mirrorCamera,clipBelow} from './reflections'
 
 /** A software driver can stall at every new program's first use. Link just
@@ -38,6 +39,7 @@ export class Startup {
       if(clipBelow(this.mirror,.228))visible(this.mirror,this.reflection,seen)
     }
     if(lake!==undefined){
+      selectSpray(this.mirror,lake)
       mirrorCamera(this.mirror,eye,lake)
       clipBelow(this.mirror,lake-.012)
       visible(this.mirror,this.reflection,seen)

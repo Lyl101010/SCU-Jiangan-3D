@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
-import {Fountain} from '../src/world/waterside'
+import {lakeLevel,poolLevel} from '../src/core/elevation'
+import {Fountain,selectSpray} from '../src/world/waterside'
 import type {Campus} from '../src/core/types'
 import type {Conditions} from '../src/world/materials'
 
@@ -39,6 +40,28 @@ export function checkFountain(data:Campus){
   tick(false)
   assert.ok(foam.visible&&spray.root.visible)
   assert.equal(g.drawRange.count,6738)
+  const mirror=new T.PerspectiveCamera()
+  mirror.layers.enable(2)
+  assert(!mirror.layers.test(drops.layers),'wet road is not a fountain mirror')
+  camera.layers.enable(1)
+  camera.layers.enable(2)
+  assert(camera.layers.test(drops.layers)&&camera.layers.test(foam.layers))
+  const mock={getRenderTarget:()=>({height:297})} as unknown as T.WebGLRenderer
+  const render=(view:T.Camera)=>{
+    const mat=drops.material as T.ShaderMaterial
+    drops.onBeforeRender(mock,new T.Scene(),view,g,mat,new T.Group())
+    return mat.uniforms.mirrorPx.value
+  }
+  selectSpray(mirror,poolLevel)
+  assert(mirror.layers.test(drops.layers))
+  assert(!mirror.layers.test(foam.layers))
+  assert.equal(render(mirror),297)
+  assert.equal(render(camera),0)
+  selectSpray(mirror,lakeLevel)
+  assert(!mirror.layers.test(drops.layers),'lake retains pool spray')
+  selectSpray(mirror,poolLevel)
+  selectSpray(mirror,poolLevel,true)
+  assert(!mirror.layers.test(drops.layers),'opening preview must not add work')
   tick(true,205)
   assert.ok(!spray.root.visible)
   console.log('Fountain,',counts.size,'jets, 12 phase bins each, 2246/6738 particles')

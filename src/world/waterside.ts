@@ -5,6 +5,14 @@ import { frame } from '../model/api'
 import type { Conditions } from './materials'
 import { poolLevel } from '../core/elevation'
 
+// The optional layer is enabled by the ornamental-pool mirror only. Layer
+// 2 is also visible in the wet pavement pass and the moving main view.
+const reflectedSpray=4
+export function selectSpray(camera:T.Camera,level:number,preview=false){
+  if(!preview&&level===poolLevel)camera.layers.enable(reflectedSpray)
+  else camera.layers.disable(reflectedSpray)
+}
+
 /** The four corners of the mapped basin set the frame. The nozzles and
  * discharge rates are an artistic interpretation, not a surveyed fixture. */
 function sprinklers(data:Campus) {
@@ -33,22 +41,31 @@ function sprinklers(data:Campus) {
 const dropletVertex=`
 attribute vec4 jet;
 attribute vec4 jitter;
-uniform float clock, heightPx, jetScale;
+uniform float clock, heightPx, jetScale, mirrorPx;
 varying float opacity, light;
 void main(){
   float h=jet.z;
-  float phase=fract(jitter.w+clock/sqrt(8.*h/9.81));
+  // The mirror is a cached exposure. Keep an even phase distribution
+  // instead of freezing a particular time whenever the user stops moving.
+  float t=mirrorPx>0.?0.:clock;
+  float phase=fract(jitter.w+t/sqrt(8.*h/9.81));
   vec3 world=position;
   // Ballistic path. Separate the droplets as they break up on descent.
   world.xz+=jet.xy*phase+jitter.xy*(.16+phase*phase*2.8);
   world.y+=4.*h*phase*(1.-phase);
-  world.x+=.058*sin(1.7*clock+world.z)*phase*phase;
+  world.x+=.058*sin(1.7*t+world.z)*phase*phase;
   vec4 mv=viewMatrix*vec4(world,1.);
   gl_Position=projectionMatrix*mv;
-  float px=heightPx*projectionMatrix[1][1]*jet.w/max(1.,-mv.z);
+  float px=(mirrorPx>0.?mirrorPx:heightPx)*projectionMatrix[1][1]*jet.w/max(1.,-mv.z);
   gl_PointSize=clamp(px*jetScale*(.49+.6*jitter.z),1.15,jetScale>1.?7.2:16.);
   opacity=min(1.,px*.79)*mix(.76,.4,phase);
   if(jetScale>1.)opacity=min(1.,1.37*opacity);
+  if(mirrorPx>0.){
+    // Broaden each glint a little for the smaller target. Compensate
+    // for point area below one pixel so distant spray does not bloom.
+    gl_PointSize=clamp(gl_PointSize*1.17,1.,11.);
+    opacity*=.69*smoothstep(.08,.83,px);
+  }
   light=.7+jitter.z*.48;
 }`
 const dropFragment=`
@@ -106,7 +123,8 @@ export class Fountain {
   private build(){
     const sources=sprinklers(this.data)
     const random=seeded(604463312)
-    const uniforms={...this.env,heightPx:this.screen,jetScale:this.jetScale}
+    const mirrorPx={value:0}
+    const uniforms={...this.env,heightPx:this.screen,jetScale:this.jetScale,mirrorPx}
     const foam=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
       vertexShader:foamVertex,fragmentShader:foamFragment,uniforms,transparent:true,
       depthWrite:false,side:T.DoubleSide,forceSinglePass:true
@@ -143,6 +161,12 @@ export class Fountain {
     this.foam=foam
     foam.renderOrder=2;drops.renderOrder=3
     for(const o of [foam,drops]){o.layers.set(1);this.root.add(o)}
+    // Share geometry and material. Reset on each pass, including the
+    // full-resolution target drawn after an off-screen reflection.
+    drops.layers.enable(reflectedSpray)
+    drops.onBeforeRender=(renderer,_scene,camera)=>{
+      mirrorPx.value=camera.layers.isEnabled(reflectedSpray)?renderer.getRenderTarget()?.height??0:0
+    }
   }
   tick(camera:T.Camera,height:number,level:Quality,fast:boolean,frustum:T.Frustum){
     const distance=this.centre.distanceTo(camera.position)

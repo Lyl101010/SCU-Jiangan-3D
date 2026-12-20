@@ -3,6 +3,7 @@ import type { Materials } from './materials'
 import type { Area, Quality } from '../core/types'
 import { WaterPlanes,waterHeight,lakeLevel } from '../core/elevation'
 import { mirrorCamera,clipBelow } from './reflections'
+import {selectSpray} from './waterside'
 import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
@@ -288,6 +289,7 @@ export class Lake {
       return
     }
     this.mirrorY.value=wl
+    selectSpray(this.cam,wl,preview)
     mirrorCamera(this.cam,camera,wl)
     clipBelow(this.cam,wl-.012)
     this.transform.multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse)
