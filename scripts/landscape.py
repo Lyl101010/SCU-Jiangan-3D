@@ -467,6 +467,9 @@ labs_planting(canopy,benches,lights,campus,paths,shells)
 qizhi_trees(canopy,benches,lights,campus,paths,shells)
 from geo.south_gate import trees as move_gate_trees
 move_gate_trees(canopy,lights+benches,campus,paths,shells,water)
+from geo.river import garden_sites, garden_shadows
+from prepare import channel
+river_garden=garden_sites(ROOT/'data/river-garden.json',canopy,geoms['w291753949'],channel,paths)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
@@ -529,6 +532,7 @@ for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
 strip=Image.new('L',(W,H),0)
 spots=ImageDraw.Draw(strip)
 qizhi_shade(a,s,n,spots,pixels,shade_tree)
+garden_shadows(river_garden,s,a,n,spots,shade_tree)
 
 # The four triangular frames light both shoulders. Extend the pools a
 # little inwards, following the tilt of the upper row on each bracket.

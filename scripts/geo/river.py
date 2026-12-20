@@ -57,3 +57,37 @@ def river_channel(areas):
     print('River, mapped',round(r.area,1),'m², visible',round(channel.area,1),
           'm², bank profiles',len(cuts))
     return channel
+
+
+def garden_sites(source, canopy, river, channel, paths):
+    """Keep hand-placed roots in the graded band, clear of the roadway."""
+    import json
+    garden = json.loads(source.read_text())
+    slots = np.array([t[:2] for t in canopy], dtype=float)
+    for tree in garden['trees']:
+        p = sh.Point(tree[:2])
+        assert river.contains(p) and channel.distance(p)>4.5, tree
+        assert paths.distance(p)>1.3, tree
+        assert np.min(np.linalg.norm(slots-tree[:2], axis=1))>=4, tree
+        slots = np.vstack((slots, tree[:2]))
+        canopy.append(tree)
+    for row in garden['lamps']+garden['benches']+garden['markers']:
+        p = sh.Point(row[:2])
+        assert river.contains(p) and channel.distance(p)>3.7, row
+        assert paths.distance(p)>.65, row
+        assert np.min(np.linalg.norm(slots-row[:2], axis=1))>1.6, row
+    print('Jiang’an river trees, lamps, benches',*(len(garden[k]) for k in ('trees','lamps','benches')))
+    return garden
+
+
+def garden_shadows(garden, south, ground, pools, spots, shade):
+    for x,z,_ in garden['lamps']:
+        shade(pools,x,z,3.54,3.54,165)
+        shade(spots,x,z,1.67,1.67,107)
+        shade(ground,x,z,.48,.48,88)
+    for x,z,yaw in garden['benches']:
+        for d in (-.51,0,.51):
+            a=x+d*np.cos(yaw)
+            b=z-d*np.sin(yaw)
+            shade(ground,a,b,.46,.4,137)
+            shade(south,a-.37,b-.077,.61,.48,81)

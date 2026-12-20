@@ -9,7 +9,7 @@ import { conditions, Materials } from './materials'
 import { MovingSurfaces } from './frustumRuns'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
-import { plantBase,Planting, plantCell, type Plant, type Props } from './planting'
+import { plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, longBridge } from '../model/axial'
@@ -173,7 +173,8 @@ export class Scenery {
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     const lighting=new TreeLights(outdoorBulbs(this.data),this.data)
-    this.grove=new Grove(m,plants,plantBase,this.data,lighting)
+    const rootHeight=plantRoots(this.data)
+    this.grove=new Grove(m,plants,rootHeight,this.data,lighting)
     stage.add(this.grove.root)
     // Bake the terrain height index before resolving the lamp on the slope.
     shoreSlopes(this.data)
@@ -182,7 +183,7 @@ export class Scenery {
     this.lights=new Streetlights(this.env,[...quayside,bulb])
     this.furniture=new StreetFurniture(m,this.lights)
     stage.add(this.lights.crossing,this.furniture.root)
-    this.details=new Planting(m,canopy,crowns,this.grove.region,lighting)
+    this.details=new Planting(m,canopy,crowns,this.grove.region,lighting,rootHeight)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
     this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'))
     this.fountain=new Fountain(this.data,this.env)

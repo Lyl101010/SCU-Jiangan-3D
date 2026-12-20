@@ -39,7 +39,7 @@ import {southBlock} from '../src/model/south'
 import {market} from '../src/model/market'
 import {courts} from '../src/model/courts'
 import {broadHeight,broadView,lakeCoverage,lakeView,lakeWidth} from '../src/world/libraryGrove'
-import {plantBase,crownScale} from '../src/world/planting'
+import {plantRoots,crownScale} from '../src/world/planting'
 import { research } from '../src/model/research'
 import { workshop } from '../src/model/workshops'
 import { artsCenter } from '../src/model/artsCenter'
@@ -71,6 +71,7 @@ const options:Settings=(globalThis as {landings?:Settings}).landings??{}
 const load=(name:string)=>JSON.parse(readFileSync('public/data/'+name+'.json','utf8'))
 const data:Campus=load('layout')
 const trees=load('canopy')
+const plantBase=plantRoots(data)
 const ground=new Ground(data,[trees])
 const places=catalog(data).map(p=>({...p,...options.overrides?.[p.id]}))
 const dist=([x,z]:Point,[u,v]:Point)=>Math.hypot(x-u,z-v)

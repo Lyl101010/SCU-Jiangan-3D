@@ -9,6 +9,8 @@ import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
 import { autumnColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
+import { gradeAt } from '../core/grades'
+import { riverSite } from '../model/riverPlan'
 import { shoreHeight } from '../model/shore'
 
 export type Plant=[number,number,number,number]
@@ -31,6 +33,11 @@ export function specimenSeed(x:number,z:number){
   return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
 }
 export function plantBase(x:number,z:number){return shoreHeight(x,z)??hill(x,z)}
+/** Both near meshes and distant quads start on the rendered slope. */
+export function plantRoots(data:Campus){
+  const cells=riverSite(data).walkable
+  return (x:number,z:number)=>gradeAt(cells,x,z)??plantBase(x,z)
+}
 const plantVs=canopyLamps+`
 ${autumnColour}
 attribute vec4 stem;
@@ -188,7 +195,7 @@ export class Planting {
       changed()
     })
   }
-  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4},private lamps?:TreeLights){
+  constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4},private lamps?:TreeLights,private rootHeight=plantBase){
     this.lakeMap={value:atlas}
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
@@ -210,7 +217,7 @@ export class Planting {
       if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
       const slot=side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
-      stems.push(x,z,h,slot);heights.push(plantBase(x,z),crownScale(x,z))
+      stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),crownScale(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48
       pigments.push(scale*(.813+random()*.25),scale*.94,scale*(1.01+random()*.27))
