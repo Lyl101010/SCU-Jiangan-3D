@@ -58,17 +58,29 @@ try{
       const cached=read('cached')
       ref.present(scene,camera)
       const again=read('again')
+      // During a periodic refresh, exercise presentation before every pass.
+      // Verify that neither the full-screen copy nor a half-finished buffer
+      // changes the visible result for this frozen camera and pose.
+      const renewing=[]
+      ref.begin(scene,camera,width,height,visitors.root,true)
+      while(!ref.step(scene,camera,()=>{},()=>{
+        ref.present(scene,camera)
+        renewing.push(read('intermediate'))
+      }))await wait()
+      const complete=read('renewed')
       ref.screen.material=ref.plain
       ref.present(scene,camera)
       const flat=read('flat')
       r.render(ref.output,ref.view)
       const bg=read('empty')
       ref.release()
-      let repeat=0,visible=0,miss=0,control=0,covered=0,disagree=0,squared=0
+      let renewed=0,intermediate=0,repeat=0,visible=0,miss=0,control=0,covered=0,disagree=0,squared=0
       const d=(a,b,i)=>Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))
       for(let i=0;i<whole.length;i+=4){
         const delta=d(cached,whole,i)
         if(d(cached,again,i))repeat++
+        if(d(cached,complete,i))renewed++
+        if(renewing.some(a=>d(cached,a,i)))intermediate++
         if(d(whole,bg,i)>16)visible++
         if(delta>32)miss++
         if(d(whole,flat,i)>32)control++
@@ -79,7 +91,9 @@ try{
         squared+=delta*delta
       }
       delete shots.again
+      delete shots.renewed
       return {images:shots,stats:{sample,width,height,visible,repeat,miss,control,covered,disagree,
+        intermediate,renewed,stages:renewing.length,
         rms:Math.sqrt(squared/(width*height)),error:gl.getError()}}
     },sample)
     console.log(JSON.stringify(stats))
@@ -87,6 +101,9 @@ try{
       await writeFile('artifacts/'+tag+'-'+sample+'-'+k+'.png',Buffer.from(bytes,'base64'))
     assert.equal(stats.error,0)
     assert.equal(stats.repeat,0)
+    assert.equal(stats.intermediate,0)
+    assert.equal(stats.renewed,0)
+    assert.ok(stats.stages>=4)
     assert.ok(stats.visible>100)
     if(sample==='across'||sample==='post'){
       assert.ok(stats.covered>400,'control did not place enough people behind rails')
