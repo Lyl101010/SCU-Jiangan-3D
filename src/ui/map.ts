@@ -1,60 +1,10 @@
-import type { Campus, Point, Polygon } from '../core/types'
+import type { Point } from '../core/types'
 import type { Place } from '../navigation/directory'
-import {canalSite,canalHit} from '../model/canalPlan'
-import { exposed,inside } from '../core/polygon'
+import {canalHit} from '../model/canalPlan'
+import {inside} from '../core/polygon'
+import {Atlas,extent} from './atlas'
 
-const extent=[2580,1670]
-const mapColors:Record<string,string>={
-  campus:'#dbe7ca',wood:'#bad7ae',grass:'#c3dfb2',water:'#7cbad2',plaza:'#f1dec1',
-  road:'#fffefa',path:'#fffdf7',curb:'#eee9db',paving:'#f8efd9',bridge:'#fffef5',sport:'#c7816b'
-}
-function outline(c:CanvasRenderingContext2D,plan:Polygon){
-  c.beginPath()
-  for(const ring of plan){
-    c.moveTo(ring[0][0],ring[0][1])
-    for(let i=1;i<ring.length;i++)c.lineTo(...ring[i])
-    c.closePath()
-  }
-}
-export class Atlas {
-  readonly map=document.createElement('canvas')
-  readonly boundary:Polygon
-  constructor(readonly data:Campus){
-    const map=this.map,c=map.getContext('2d')!
-    map.width=1806;map.height=1169
-    c.setTransform(.7,0,0,.7,map.width/2,map.height/2)
-    c.lineJoin='round';c.lineCap='round'
-    c.fillStyle='#f1eee4';c.fillRect(-1500,-1000,3000,2000)
-    const layers=Object.keys(mapColors)
-    this.boundary=data.areas.find(a=>a.layer==='campus')!.plan
-    for(const name of layers)for(const a of data.areas){
-      if(a.layer!==name)continue
-      outline(c,exposed(a))
-      c.fillStyle=a.id==='w599562720'?'#80c0d9':a.id==='w599562722'?'#80ae93':mapColors[name]
-      c.fill('evenodd')
-      if(['road','path','bridge'].includes(name)){
-        c.strokeStyle='#fffefa';c.lineWidth=name==='path'?1:2.7;c.stroke()
-      }
-      if(name==='water'){c.strokeStyle='#6faec4';c.lineWidth=1.8;c.stroke()}
-    }
-    for(const crossing of canalSite(data)){
-      outline(c,crossing.plan)
-      c.fillStyle=mapColors.bridge
-      c.fill()
-    }
-    for(const b of data.buildings){
-      c.save();c.translate(1.6,3.9)
-      outline(c,b.plan);c.fillStyle='#c1baaa';c.fill('evenodd')
-      c.restore();outline(c,b.plan)
-      c.fillStyle=b.category==='生活服务'?'#e2bc93':b.category==='体育运动'?'#d48773':
-        b.category==='教学科研'?'#cccac2':b.category==='行政办公'?'#c0977c':'#d3b099'
-      c.strokeStyle='#978e82';c.lineWidth=1.45;c.fill('evenodd');c.stroke()
-    }
-    c.strokeStyle='#71936f';c.lineWidth=3.2
-    outline(c,this.boundary);c.stroke()
-  }
-  visible(p:Point){return inside(p,this.boundary)}
-}
+export { Atlas }
 type Label={rect:number[];p:Place}
 export class MapPanel {
   readonly ctx:CanvasRenderingContext2D
@@ -63,10 +13,37 @@ export class MapPanel {
   private w=1
   private h=1
   private last=''
+  private ruler?:HTMLDivElement
   zoom=1
   center:Point=[0,0]
   constructor(readonly canvas:HTMLCanvasElement,readonly atlas:Atlas,readonly compact=false) {
     this.ctx=canvas.getContext('2d')!
+    if(!compact){
+      this.ruler=document.createElement('div')
+      this.ruler.className='planScale'
+      this.ruler.setAttribute('role','img')
+      canvas.after(this.ruler)
+    }
+  }
+  private measure(k:number){
+    const scale=this.ruler
+    if(!scale)return
+    const maximum=(this.w<640?83:100)/k
+    const unit=10**Math.floor(Math.log10(maximum))
+    const metres=(5*unit<=maximum?5:2*unit<=maximum?2:1)*unit
+    const text=metres+' 米'
+    if(scale.textContent!==text){
+      scale.textContent=text
+      scale.setAttribute('aria-label','地图比例尺，图示长度为'+text)
+    }
+    const width=(metres*k).toFixed(2)+'px'
+    if(scale.style.width!==width)scale.style.width=width
+    // Reserve the measured bar area before placing labels. The standalone
+    // map has a different safe area from the map inside the dialog.
+    const r=scale.getBoundingClientRect()
+    if(!r.width)return
+    const canvas=this.canvas.getBoundingClientRect()
+    return [r.left-canvas.left-5,r.top-canvas.top-3,r.right-canvas.left+5,r.bottom-canvas.top+3]
   }
   point(x:number,y:number):Point{
     return [this.center[0]+(x-this.w/2)/this.scale,this.center[1]+(y-this.h/2)/this.scale]
@@ -75,7 +52,7 @@ export class MapPanel {
     const entry=this.labels.find(({rect:[l,t,r,b]})=>x>=l&&x<=r&&y>=t&&y<=b)
     if(entry)return entry.p
     const p=this.point(x,y)
-    const id=canalHit(this.atlas.data,p)
+    const id=canalHit(this.atlas.data,p)||(this.scale>=.72&&this.atlas.gate(p))
     if(id)return places.find(item=>item.id===id)
     return places.find(item=>item.block&&item.shape&&inside(p,item.shape))||
       places.find(item=>!item.block&&item.shape&&inside(p,item.shape))
@@ -83,11 +60,11 @@ export class MapPanel {
   draw(point:Point|null,heading:number,places:Place[],selected:Place|null=null){
     const el=this.canvas,c=this.ctx,w=el.clientWidth,h=el.clientHeight
     if(!w||!h)return
-    const hash=[w,h,this.zoom,this.center.join(','),point?.map(Math.round).join(','),heading.toFixed(2),selected?.id].join('/')
+    const dpr=Math.min(2.5,devicePixelRatio||1),ratio=this.compact?Math.max(2,dpr):dpr
+    const hash=[w,h,ratio,this.zoom,this.center.join(','),point?.map(Math.round).join(','),heading.toFixed(2),selected?.id].join('/')
     if(this.last===hash)return
     this.last=hash
-    const dpr=Math.min(2.5,devicePixelRatio||1),ratio=this.compact?Math.max(2,dpr):dpr
-    if(w!==this.w||h!==this.h||el.width!==Math.round(w*ratio)){
+    if(w!==this.w||h!==this.h||el.width!==Math.round(w*ratio)||el.height!==Math.round(h*ratio)){
       this.w=w;this.h=h
       el.width=Math.round(w*ratio);el.height=Math.round(h*ratio)
     }
@@ -96,8 +73,8 @@ export class MapPanel {
     const k=this.scale=Math.min(w/extent[0],h/extent[1])*this.zoom
     const toX=(v:number)=>(v-this.center[0])*k+w/2
     const toY=(v:number)=>(v-this.center[1])*k+h/2
-    c.imageSmoothingQuality='high'
-    c.drawImage(this.atlas.map,toX(-extent[0]/2),toY(-extent[1]/2),extent[0]*k,extent[1]*k)
+    this.atlas.draw(c,w,h,this.center,k,ratio,this.compact,selected?.id)
+    const ruler=this.measure(k)
     this.labels=[]
     if(!this.compact){
       const size=w<600?11:12.5
@@ -113,7 +90,9 @@ export class MapPanel {
         const a=toX(p.point[0]),b=toY(p.point[1])
         const label=p.label||p.name,s=c.measureText(label).width+9
         const rect=[a-s/2,b-10,a+s/2,b+10]
-        if(a<s/2+3||b<10||a>w-3-s/2||b>h-10||this.labels.some(({rect:l})=>l[0]<rect[2]&&rect[0]<l[2]&&l[1]<rect[3]&&rect[1]<l[3]))continue
+        const overlaps=(l:number[])=>l[0]<rect[2]&&rect[0]<l[2]&&l[1]<rect[3]&&rect[1]<l[3]
+        if(a<s/2+3||b<10||a>w-3-s/2||b>h-10||ruler&&overlaps(ruler)||
+          this.labels.some(l=>overlaps(l.rect)))continue
         this.labels.push({p,rect})
         if(p===selected){
           c.fillStyle='#a32f30'

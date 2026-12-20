@@ -1,6 +1,6 @@
 import {seeded} from '../core/geometry'
 import {at,type Pass,type Site} from './placeFrame'
-import {southGate,southYaw,southLevel as grade} from './southGatePlan'
+import {southGate,southYaw,southLevel as grade,southOpening,southGlass,southPiers,southCenter} from './southGatePlan'
 
 const grey=0xbdb7ac
 const sand=0xd3c9b7
@@ -13,10 +13,10 @@ const trim=0x858883
 /** Seven courses on the exterior, a shaded return inside. Leaving joints
  * open to a recessed stone core makes the verticals visible in side light. */
 function opening({m,detail}:Pass,{box,p,barrier,volume}:Site,x:number){
-  const half=2.155
+  const {half,offset,post}=southOpening
   for(const k of [-1,1]){
-    const u=x+k*1.176
-    barrier(u,0,.744,2*half,6.284)
+    const u=x+k*offset
+    barrier(u,0,post,2*half,6.284)
     if(!m)continue
     box(u,3.125,0,.713,6.184,4.276,detail?0x716a60:grey)
     const outer=u+k*.372,inner=u-k*.372
@@ -66,9 +66,9 @@ function opening({m,detail}:Pass,{box,p,barrier,volume}:Site,x:number){
  * frame. The long blades turn the corner instead of ending at a wall. */
 function glassHouse({detail,m}:Pass,f:Site,s:number){
   const {box,barrier}=f
-  const a=15.39,b=33.49
+  const {left:a,right:b,z,depth}=southGlass
   const x=(a+b)/2,w=b-a
-  barrier(s*x,.175,w,5.15,5.71)
+  barrier(s*x,z,w,depth,5.71)
   if(!m)return
   box(s*x,5.284,.175,w,.802,5.11,sand)
   box(s*x,5.682,.175,w+.022,.056,5.159,0x89857c,'roof')
@@ -122,7 +122,7 @@ function outboard(pass:Pass,s:number){
   const {box,barrier,volume}=site
   // One wide and one narrow opening per end, measured from the plaza.
   // Their shared stone pier is wider than either end support.
-  for(const [a,b,height] of [[35.34,37.60,5.23],[42.60,46.4,5.46],[48,49.05,5.46]]){
+  for(const [a,b,height] of southPiers){
     const x=s*(a+b)*.5,w=b-a
     box(x,height*.5,.336,w,height,4.51,frame,'stone',true)
     if(!detail)continue
@@ -226,13 +226,13 @@ export function hedgeLeaves(pass:Pass,{box,p}:Site,u:number,v:number,w:number,d:
 
 export function southFront(pass:Pass,site:Site){
   for(const s of [-1,1]){
-    opening(pass,site,9.02*s)
+    opening(pass,site,southOpening.x*s)
     glassHouse(pass,site,s)
     passage(pass,site,s)
     outboard(pass,s)
   }
   const {box}=site
-  box(0,.153,0,14.89,.238,4.35,0x867d73,'stone',true)
+  box(0,.153,0,southCenter.w,.238,southCenter.d,0x867d73,'stone',true)
   box(0,.285,0,14.8,.147,4.22,0x657c3d,'foliage')
   site.volume(0,-1.715,14.665,.757,.264,.895)
   site.volume(0,1.413,14.72,1.115,.302,1.846)

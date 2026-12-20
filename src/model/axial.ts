@@ -2,24 +2,15 @@ import {at,type Volume} from './placeFrame'
 import {medianCore,medians} from './median'
 import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBeds'
 import { lakeLevel } from '../core/elevation'
-import type { Point, Polygon, Vec } from '../core/types'
+import type { Point, Vec } from '../core/types'
 import type { Model, Surface } from './api'
-import { eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw } from './axialPlan'
-export { eastGateCenter, gateFrame, bridgeFrame } from './axialPlan'
+import { eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw, gatePiers, piers, plinthLip, plinthDepth, bookU, bookV, bookWidth, bookDepth } from './axialPlan'
+export { eastGateCenter, gateFrame, bridgeFrame, gatePiers } from './axialPlan'
 
-const piers = [[-10.4, -9.02], [-4.86, -2.08], [2.08, 4.86], [9.02, 10.4]]
+const lettering = 'KaiTi, STKaiti, "Noto Serif CJK SC", serif'
 const spring = 4.84, shoulder = 8.24, halfDepth = 2.08
 const openings=[-6.94,0,6.94]
 const archRise=(u:number)=>u===0?2.08:1.83
-const plinthLip = 0.18
-const plinthDepth = 2.35
-const bookU = 18.64, bookV = -1.24, bookWidth = 10.48, bookDepth = 2.22
-const lettering = 'KaiTi, STKaiti, "Noto Serif CJK SC", serif'
-export const gatePiers: Polygon[] = piers.map(([l, r]) => [[
-  gateFrame.q(l - plinthLip, -plinthDepth), gateFrame.q(r + plinthLip, -plinthDepth),
-  gateFrame.q(r + plinthLip, plinthDepth), gateFrame.q(l - plinthLip, plinthDepth),
-]])
-
 /** Cover the east arch with the same sixteen chords as the distant
  * mesh. The lower end of each chord keeps both tessellations clear.
  * A single slab at spring height would block the view up the tunnel. */

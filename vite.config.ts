@@ -25,8 +25,8 @@ export default defineConfig(({command})=>({
       onlyExplicitManualChunks: false,
       manualChunks(id){
         if(id.includes('/node_modules/three/'))return 'three'
-        // The directory and the geometry share the three roof profiles.
-        if(id.endsWith('/src/core/polygon.ts')||id.endsWith('/data/wenxiang.json'))return 'plan'
+        // Dimensions used by both the standalone plan and the detailed 3D models.
+        if(id.endsWith('/src/core/polygon.ts')||/\/data\/(wenxiang|east-entrance)\.json$/.test(id))return 'plan'
         if(id.endsWith('/src/core/geometry.ts'))return 'geometry'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
         return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade)\.ts$/.test(id)?'plan':'buildings'

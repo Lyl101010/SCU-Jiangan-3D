@@ -1,4 +1,4 @@
-import type { Point } from '../core/types'
+import type { Point, Polygon } from '../core/types'
 import { frame } from './api'
 
 // The two axial landmarks are built in metres, directly in the campus frame.
@@ -7,3 +7,13 @@ export const eastGateCenter: Point = frame([513.88, -309.9], gateYaw).q(0, 9)
 export const gateFrame = frame(eastGateCenter, gateYaw)
 export const bridgeYaw = Math.atan(0.25)
 export const bridgeFrame = frame([-121.7, 184.3], bridgeYaw)
+
+// Same stone bases in the 2D plan, the 3D gate and walking collisions.
+export const piers = [[-10.4, -9.02], [-4.86, -2.08], [2.08, 4.86], [9.02, 10.4]]
+export const plinthLip = 0.18
+export const plinthDepth = 2.35
+export const bookU = 18.64, bookV = -1.24, bookWidth = 10.48, bookDepth = 2.22
+export const gatePiers: Polygon[] = piers.map(([l, r]) => [[
+  gateFrame.q(l - plinthLip, -plinthDepth), gateFrame.q(r + plinthLip, -plinthDepth),
+  gateFrame.q(r + plinthLip, plinthDepth), gateFrame.q(l - plinthLip, plinthDepth),
+]])
