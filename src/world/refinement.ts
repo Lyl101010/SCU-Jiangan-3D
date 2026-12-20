@@ -24,6 +24,7 @@ export class Refinement {
   private view=new T.OrthographicCamera(-1,1,1,-1,0,1)
   private layers:Layer[]=[]
   private phase=0
+  private passes=4
   private sync:WebGLSync|null=null
   private gl:WebGL2RenderingContext
   private readonly plain:T.ShaderMaterial
@@ -150,6 +151,46 @@ export class Refinement {
     this.source(this.buffer)
     this.renewing=this.active=false
   }
+  // During a periodic refresh the shadow map is already complete. Divide
+  // expensive opaque passes in material order, keeping every shared material
+  // together. The triangle estimate changes the batch boundaries only.
+  private split(camera:T.PerspectiveCamera){
+    const view=new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const original=[0,1,2,3].map(i=>this.layers.filter(l=>l.phase===i))
+    let batches=0
+    for(const [phase,limit] of [4,2,1,1].entries()){
+      const groups=new Map<number,{items:Layer[];weight:number}>()
+      let sum=0
+      const start=batches
+      for(const layer of original[phase]){
+        const mesh=layer.node as T.Mesh<T.BufferGeometry,T.Material>
+        // The r180 opaque sorter uses Material.id, absent in @types/three.
+        const id=(mesh.material as T.Material & {id:number}).id
+        let group=groups.get(id)
+        if(!group){group={items:[],weight:0};groups.set(id,group)}
+        group.items.push(layer)
+        if(limit>1&&(!mesh.frustumCulled||view.intersectsObject(mesh))){
+          const g=mesh.geometry,n=Math.min(g.drawRange.count,g.index?.count??g.attributes.position.count)
+          const w=256+n/3*(mesh instanceof T.InstancedMesh?mesh.count:1)
+          group.weight+=w
+          sum+=w
+        }
+      }
+      const size=Math.max(32000,sum/limit)
+      let weight=0
+      for(const [,{items,weight:cost}] of [...groups].sort(([a],[b])=>a-b)){
+        if(batches-start<limit-1&&weight>0&&weight+cost/2>=size&&cost){
+          weight=0
+          batches++
+        }
+        for(const item of items)item.phase=batches
+        weight+=cost
+      }
+      batches++
+    }
+    this.passes=batches
+  }
   begin(scene:T.Scene,camera:T.PerspectiveCamera,width:number,height:number,actors?:T.Group,refresh=false){
     this.renewing=!!actors&&refresh&&this.people===actors&&
       width===this.buffer.width&&height===this.buffer.height&&width*height<=1100000
@@ -170,6 +211,8 @@ export class Refinement {
         mat instanceof T.ShaderMaterial||mat instanceof T.MeshLambertMaterial?1:0
       this.layers.push({node,phase,mask:node.layers.mask})
     })
+    this.passes=4
+    if(this.renewing&&!this.renderer.shadowMap.needsUpdate)this.split(camera)
     this.fence()
   }
   step(scene:T.Scene,camera:T.PerspectiveCamera,resize:()=>void,animate?:()=>void){
@@ -178,7 +221,7 @@ export class Refinement {
       this.gl.deleteSync(this.sync);this.sync=null
     }
     const renderer=this.renderer
-    if(this.phase===4){
+    if(this.phase===this.passes){
       resize()
       this.source(this.buffer)
       this.present(scene,camera)
