@@ -75,11 +75,18 @@ try{
     assert.equal(end.peopleFrames,0)
     assert.equal(end.sunPatches,0)
     assert.ok(end.camera.every((v,i)=>Math.abs(v-start.camera[i])<.01))
+    // The place link stores an oblique bridge view before entering
+    // first person. The aerial button returns to it, while reset goes home.
     await page.click('#aerial')
+    await stable()
+    const back=await read()
+    assert.ok(back.mode==='aerial'&&!back.visitors)
+    assert.ok(back.camera.every((v,i)=>Math.abs(v-[-78.76,21.36,197.54][i])<.025),back.camera.join())
+    await page.click('#reset')
     await stable()
     const home=await read()
     assert.ok(home.mode==='aerial'&&!home.visitors&&home.camera[1]>30)
-    console.log('returned',home.camera,home.quality)
+    console.log('returned',back.camera,home.camera,home.quality)
   }
   await page.screenshot({path:'artifacts/'+tag+'-'+action+'.png'})
   assert.deepEqual(errors,[])

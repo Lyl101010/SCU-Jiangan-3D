@@ -634,7 +634,7 @@ export class Scenery {
     if(this.populated)this.visitors.drawShade(this.renderer,camera)
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
-    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast)
+    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening)
     const live=this.software&&!active&&this.quality!=='high'&&this.populated&&
       this.visitors.nearby&&this.weather!=='rain'&&!this.pending
     if(refine){

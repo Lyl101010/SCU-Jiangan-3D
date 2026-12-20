@@ -247,10 +247,10 @@ export class Lake {
     this.needs=true
     this.last=-5
   }
-  private inReach(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum){
+  private inReach(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum,limit=880){
     const h=camera.position.y
     return quality!=='low'&&h<=560&&h>lakeLevel&&
-      this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<880)
+      this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<limit)
   }
   preparePrograms(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum){
     this.mesh.material=this.standard
@@ -260,14 +260,18 @@ export class Lake {
   }
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
-  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false) {
+  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false,arrival=false) {
     this.mesh.material=!fast?this.standard:quality==='low'?this.light:this.moving
     const h=camera.position.y
-    if(!this.inReach(camera,quality,frustum)){
+    // Seed a single reflection from the simplified geometry when opening
+    // on foot near the lake. Further gestures reuse it as usual. Preserve
+    // the original full camera and render target for the restored view.
+    const preview=arrival&&fast&&h<48
+    if(!this.inReach(camera,quality,frustum,preview?42:880)){
       this.discard()
       return
     }
-    if(fast){
+    if(fast&&!preview){
       this.reflectAmt.value=this.snapshot.reuse(camera.position,t)
       this.needs=true
       this.last=-5
@@ -275,8 +279,9 @@ export class Lake {
     }
     if(moved)this.needs=true
     if(!this.needs||t-this.last<(quality==='high'?.061:.14))return
-    const size=quality==='high'?768:448
-    this.rt.setSize(size,Math.max(200,Math.min(820,Math.round(size/camera.aspect))))
+    const size=preview?Math.min(256,Math.round(320*camera.aspect)):quality==='high'?768:448
+    const height=preview?Math.min(320,Math.round(size/camera.aspect)):Math.max(200,Math.min(820,Math.round(size/camera.aspect)))
+    this.rt.setSize(Math.max(1,size),Math.max(1,height))
     const wl=this.planes.nearest(camera.position.x,camera.position.z)
     if(h<=wl){
       this.discard()
