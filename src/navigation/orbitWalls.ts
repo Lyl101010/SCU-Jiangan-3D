@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 import type { Campus, Polygon, Vec } from '../core/types'
 import {gradeAt} from '../core/grades'
+import {canalSite} from '../model/canalPlan'
 import {riverSite} from '../model/riverPlan'
 import { touches } from '../core/geometry'
 import { arenaBarriers,drum,gymRow,parkedBikes } from '../model/arenaPlan'
@@ -29,6 +30,9 @@ export function orbitMinimum(eye:Vector3,data:Campus){
   const h=gradeAt(riverSite(data).walkable,eye.x,eye.z)
   if(h!==undefined&&!data.areas.some(a=>a.layer==='bridge'&&touches([eye.x,eye.z],a.plan,.65)))
     return Math.max(-.82,h)+1.44
+  // The panorama tripod on a low causeway was about 1.19 m above
+  // paving. Leave the pedestrian eye height and other roads unchanged.
+  if(eye.y<1.45&&canalSite(data).some(c=>touches([eye.x,eye.z],c.plan,.04)))return 1.25
   const bank=inStair(eye.x,eye.z)?shoreHeight(eye.x,eye.z):undefined
   return (bank??southLivingHeight(eye.x,eye.z)??0)+1.44
 }
