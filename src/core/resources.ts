@@ -1,3 +1,5 @@
+import {requestData} from './dataRequest'
+
 /** The page, tiles and geometry on Pages can be cached independently.
  * Reuse a file across deployments only while its contents match. In dev
  * the regular Vite server takes care of invalidation. */
@@ -9,10 +11,8 @@ export function resource(path:string){
   return url.href
 }
 
-async function fetchData<T>(file:string,signal?:AbortSignal,priority:RequestPriority='auto'):Promise<T>{
-  const r=await fetch(resource('data/'+file),{signal,priority})
-  if(!r.ok)throw new Error(file+' 加载失败 ('+r.status+')')
-  return r.json()
+function fetchData<T>(file:string,signal?:AbortSignal,priority:RequestPriority='auto'):Promise<T>{
+  return requestData<T>(resource('data/'+file),file,signal,priority)
 }
 // Begin small 3D base files at the same time as the code. Store each promise
 // only until it has been consumed. Retained tile data belongs to Scenery.

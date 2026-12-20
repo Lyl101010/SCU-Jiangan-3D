@@ -24,6 +24,7 @@ import {checkLakeSnapshot} from './lakeSnapshot'
 import {checkFountain} from './fountain'
 import {checkBridge} from './bridge'
 import {checkGateStone} from './gateStone'
+import {checkDataRequest} from './dataRequest'
 import {checkGarden} from './garden'
 import {checkWestEntries} from './westEntry'
 import { batchId } from '../src/model/registry'
@@ -61,6 +62,7 @@ checkVisitorShade(data)
 checkDistance(data)
 checkBridge(data)
 checkGateStone()
+await checkDataRequest()
 checkLakeSnapshot(data)
 checkFountain(data)
 checkWestEntries(data)
