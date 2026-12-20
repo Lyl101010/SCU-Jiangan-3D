@@ -354,3 +354,7 @@
 ## 2026-12-20 白石桥与跨水路面
 
 [来源与转换](docs/OSM.md#跨水车道表层)继续采用 © OpenStreetMap contributors, ODbL 1.0。白石桥轮廓 [w953612114](https://www.openstreetmap.org/way/953612114) 与道路 [w487495696](https://www.openstreetmap.org/way/487495696) 有实际定位依据。道路没有宽度标签，12.4 米是按道路类别给出的原先估值。校方地图的全景仅作外观比较。其它桥面的材质区分沿用相交的道路类别，不能由此判断实际路面做法。
+
+## 2026-12-20 江安河岸
+
+沿用 [校方全景](https://gis.scu.edu.cn/)白石桥画面。对比 © OpenStreetMap contributors, ODbL 1.0 的[河流水域](https://www.openstreetmap.org/way/291753949)及三期 [Sentinel-2](data/geo/vegetation/sources.json) 10 米原始波段窗口。[分段记录](docs/RIVER.md)列出手读轮廓、相机和水位假设以及像元位置变化的影响。图上边界、可见水面和通行范围分别处理。Contains modified Copernicus Sentinel data 2026. 不提交全景截图、原始卫星影像。

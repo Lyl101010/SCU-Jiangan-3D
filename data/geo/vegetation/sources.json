@@ -15,7 +15,7 @@
     ],
     "value": "Temporal median of (B08 - B04) / (B08 + B04) for valid samples. BOA offset already applied in these COGs.",
     "sha256Encoding": "row major, little-endian uint16 for B03, B04, B08 and B11, uint8 for SCL",
-    "additionalBands": "B03 and B11 are used only in scripts/geo/plaza_signal.py."
+    "additionalBands": "B03 and B11 serve scripts/geo/plaza_signal.py. B03 also serves scripts/geo/river_signal.py."
   },
   "output": {
     "name": "weights.png",
