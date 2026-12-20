@@ -87,6 +87,7 @@ try{
   await press('#sceneNext')
   const bridge=await settled('bridgePhoto')
   assert.equal(bridge.weather,'night')
+  assert.equal(await page.getAttribute('#walk','title'),'从长桥桥面起步')
   await snap('night')
   await press('#walk')
   const deck=await settled('','walk')
@@ -131,8 +132,10 @@ try{
     await page.waitForFunction(f=>Math.abs(window.__metrics().fov-f)<.05,lake.fov)
     await settled('libraryNorth')
   }
-  if(survey==='banks'){
-    for(const id of ['riverEntry','whiteWalk','shuimingFront','qizhiPath']){
+  if(survey==='banks'||survey==='new'){
+    const set=survey==='banks'?['riverEntry','whiteWalk','shuimingFront','qizhiPath']:
+      ['libraryMirror',...cards.slice(20).map(c=>c.id)]
+    for(const id of set){
       const card=cards.find(c=>c.id===id)
       assert.ok(card)
       await press('#sceneTitle')
@@ -140,12 +143,24 @@ try{
       const view=await settled(id)
       assert.equal(view.weather,card.weather)
       assert.equal(await page.textContent('#sceneTitle'),card.title)
+      const hint=card.landing==='southGateWalk'?'从南门内侧起步':
+        card.landing==='libraryStep'?'从长桥起步，面向图书馆':'从取景处起步'
+      assert.equal(await page.getAttribute('#walk','title'),hint)
+      assert.equal(view.season,card.season)
       await controls()
       await snap(id)
       await press('#walk')
       const walk=await settled('','walk')
-      for(const k of [0,2])near(view.camera[k],walk.camera[k])
-      near(view.heading,walk.heading)
+      if(card.landing==='southGateWalk'){
+        near(walk.camera[0],32.33);near(walk.camera[2],437.69)
+        near(walk.heading,Math.atan2(5.09,-20.37))
+      }else if(card.landing==='libraryStep'){
+        near(walk.camera[0],-208.744);near(walk.camera[2],200.113)
+        near(walk.heading,Math.atan2(35.796,93.374))
+      }else{
+        for(const k of [0,2])near(view.camera[k],walk.camera[k])
+        near(view.heading,walk.heading)
+      }
       assert.equal(walk.weather,view.weather)
       await press('#aerial')
       await settled(id)

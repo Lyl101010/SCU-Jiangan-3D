@@ -85,7 +85,8 @@ export class Gallery{
     const original=s?.season===world.season&&s.weather===world.weather
     get('sceneTitle').textContent=(original?s.title:s?.place||s?.title)||''
     get('walk').title=s?.landing==='bridgeWalk'?'从长桥桥面起步':
-      s?.landing==='libraryStep'?'从图书馆湖边石阶起步':
+      s?.landing==='libraryStep'?'从长桥起步，面向图书馆':
+      s?.landing==='southGateWalk'?'从南门内侧起步':
       s?.landing?'从附近步道起步':s?'从取景处起步':'进入步行'
     for(const btn of all('#sceneGrid button'))btn.setAttribute('aria-current',String(btn.dataset.sceneId===s?.id))
   }

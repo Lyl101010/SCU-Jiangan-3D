@@ -26,7 +26,8 @@ export function sceneSettings(q:URLSearchParams){
 
 export type Station={point:Point,look:Point,pitch:number}
 /** Choose a standing point under a near-ground camera, even when a long lens
- * focuses hundreds of metres away. Two off-ground presets use the deck. */
+ * focuses hundreds of metres away. Use a verified alternative for scenes
+ * viewed from the air or from over the lake. */
 export function station(ground:Ground,name:string,current:View):Station|undefined{
   const landing=sceneById(name)?.landing
   const {eye:[x,y,z],aim:[u,v,w]}=landing?views[landing]:current

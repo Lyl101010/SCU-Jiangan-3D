@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { bridgeHeight } from '../src/model/axial'
 import { views,frameView } from '../src/core/views'
 import { scenes,sceneSettings,station } from '../src/navigation/scenic'
 import type { Ground } from '../src/navigation/ground'
@@ -32,7 +33,11 @@ export function checkScenic(ground:Ground){
       const f=ground.at(x,z)
       assert.ok(f!==null)
       const len=Math.hypot(u-x,w-z)
-      const metres=['riverEntry','whiteWalk','shuimingFront','qizhiPath'].includes(s.id)?6:2
+      if(s.landing==='libraryStep'||s.landing==='bridgeWalk'){
+        assert.equal(bridgeHeight(x,z),f,'Bridge walk hint must match the actual deck')
+      }
+      // Two existing shoreline views look directly toward the lake and waterway.
+      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:6
       const dx=metres*(u-x)/len,dz=metres*(w-z)/len
       const [a,b]=ground.move([x,z],dx,dz,f)
       assert.ok(Math.hypot(a-x-dx,b-z-dz)<.05,'First '+metres+' metres '+s.id+' '+ratio)
