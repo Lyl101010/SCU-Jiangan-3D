@@ -9,7 +9,7 @@ import {views} from '../src/core/views'
 import {inside} from '../src/core/polygon'
 import {frame,type Model} from '../src/model/api'
 import {hillGarden,hillBulb,hillPalms} from '../src/model/hillGarden'
-import {hillFrame,hillGround,hillYaw,hillSlope,hillSpec as spec,hillWalk,startU,endU} from '../src/model/hillPlan'
+import {hillFrame,hillGround,hillYaw,hillSlope,hillSpec as spec,lawnEdge,hillWalk,startU,endU} from '../src/model/hillPlan'
 import {hillLawn,hillPavers} from '../src/model/hillSurface'
 import {whiteWalks,whiteFrame} from '../src/model/whitePlan'
 import {lamps} from '../src/model/streetFurniture'
@@ -56,6 +56,22 @@ export function checkHill(data:Campus,ground:Ground,trees:Plant[]){
       if(y>=hillWalk-.005)assert.ok(Math.abs(hillGround(x,z)-hillWalk)<.003)
     }
   }
+  // Close the seam to the paving. The top of the old woodland polygon is
+  // 14 mm above the datum. Check the moving grass mesh itself over this band.
+  const mesh=new T.Mesh(lawn.bake(),new T.MeshBasicMaterial({side:T.DoubleSide}))
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  let verge=0
+  for(let u=9;u<=28;u+=.25)for(const depth of [.02,.25,.6,.98,1.3]){
+    const [x,z]=q(u,lawnEdge(u)-depth)
+    ray.ray.origin.set(x,1,z)
+    const [hit]=ray.intersectObject(mesh)
+    assert(hit&&hit.point.y>.015,'Bare band by the footpath')
+    assert(Math.abs(hillGround(x,z)-hit.point.y)<.009)
+    verge++
+  }
+  mesh.material.dispose()
+  mesh.geometry.dispose()
+  console.log('Bugaoshan covered verge',verge)
   for(const [u,v] of spec.wells){
     const root=q(u,v)
     const match=trees.filter(t=>dist(t,root)<.01)

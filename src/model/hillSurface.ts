@@ -4,12 +4,12 @@ import {hillFrame,hillSlope,hillSpec,hillWalk,lawnEdge,rearDepth,startU,endU,str
 const {p}=hillFrame
 
 export function hillLawn(){
-  const [start,end,edge]=hillSpec.slope
+  const [start,end]=hillSpec.slope
   const g=new Triangles()
   const n=62,m=42
   for(let i=0;i<=n;i++){
     const u=start+(end-start)*i/n
-    const back=rearDepth(u)
+    const back=rearDepth(u),edge=-lawnEdge(u)-.015
     for(let j=0;j<=m;j++){
       const v=-(edge+(back-edge)*j/m)
       const y=hillSlope(u,v)

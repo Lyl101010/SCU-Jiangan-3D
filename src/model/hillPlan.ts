@@ -30,7 +30,11 @@ export function rearDepth(u:number){
 export function hillSlope(u:number,v:number){
   const verge=smooth((u-start)/10.5)*smooth((end-u)/9.5)
   const grade=smooth((-v-depth)/13.82)*smooth((rearDepth(u)+v)/6.6)
-  return rise*verge*grade-.014
+  // The wood surface sits 14 mm above the base. Carry the turf over its
+  // front edge to meet the kerb, then feather out behind the first rise.
+  const shoulder=smooth((u-start)/2.3)*smooth((end-u)/5.7)*smooth((v+16.8)/3.2)
+  const rim=smooth((lawnEdge(u)-v+.74)/.74)
+  return Math.max(rise*verge*grade,.036*shoulder*rim)-.014
 }
 
 export function hillGround(x:number,z:number){
