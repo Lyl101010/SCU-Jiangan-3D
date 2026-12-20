@@ -226,19 +226,53 @@ export class Ground {
   }
   move([x,z]:Point,dx:number,dz:number,atHeight?:number):Point{
     // Micro-steps cannot tunnel through a narrow railing on a slow device.
-    const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.19))
+    const length=Math.hypot(dx,dz)
+    if(!length)return [x,z]
+    const n=Math.max(1,Math.ceil(length/.19))
     dx/=n;dz/=n
     let current=atHeight??this.at(x,z)??0
-    const forward=(a:number,b:number)=>{
+    const reach=(a:number,b:number)=>{
       const y=this.at(a,b,current)
-      if(y===null||Math.abs(y-current)>.46)return false
-      x=a;z=b;current=y
-      return true
+      return y===null||Math.abs(y-current)>.46?null:y
     }
     for(let i=0;i<n;i++){
-      if(forward(x+dx,z+dz))continue
-      if(Math.abs(dx)>1e-6)forward(x+dx,z)
-      if(Math.abs(dz)>1e-6)forward(x,z+dz)
+      const y=reach(x+dx,z+dz)
+      if(y!==null){x+=dx;z+=dz;current=y;continue}
+
+      // Stop at the first edge, irrespective of its bearing or step size.
+      let low=0,high=1
+      for(let j=0;j<12;j++){
+        const t=(low+high)*.5
+        const h=reach(x+t*dx,z+t*dz)
+        if(h===null)high=t
+        else low=t
+      }
+      x+=dx*low;z+=dz*low
+      current=reach(x,z)??current
+      const a=dx*(1-low),b=dz*(1-low)
+      // At a head-on hit both sides are free. In a corner neither is.
+      // In both cases holding forward must not create lateral motion.
+      // Sample 16 mm on either side even when the previous fraction
+      // left only a sliver. A full step could skip past a round corner.
+      const probe=.016*n/length
+      const left=reach(x-probe*dz,z+probe*dx)!==null
+      const right=reach(x+probe*dz,z-probe*dx)!==null
+      if(left===right)break
+      // Search the half arc between the blocked heading and the open
+      // side. Project only the remaining displacement onto the tangent.
+      const turn=left?1:-1
+      low=0;high=Math.PI/2
+      for(let j=0;j<12;j++){
+        const t=(low+high)*.5,c=Math.cos(t),s=turn*Math.sin(t)
+        if(reach(x+c*(c*a-s*b),z+c*(c*b+s*a))===null)low=t
+        else high=t
+      }
+      const c=Math.cos(high),s=turn*Math.sin(high)
+      if(c<.005)break
+      const u=x+c*(c*a-s*b),v=z+c*(c*b+s*a)
+      const next=reach(u,v)
+      if(next===null)break
+      x=u;z=v;current=next
     }
     return [x,z]
   }

@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkFootSlide} from './footSlide'
 import {checkOrbitWalls} from './orbitWalls'
 import {checkBanks} from './banks'
 import {checkYouth} from './youth'
@@ -78,6 +79,7 @@ const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)
 checkOrbitWalls(data)
+checkFootSlide(ground)
 checkNorthOffice(data,ground)
 checkEastTowers(data,ground,trees)
 checkScenic(ground)
