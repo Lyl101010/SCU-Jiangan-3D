@@ -121,7 +121,11 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       w599640330:0x64968b,w604464166:0xa75e4c,zigzag:0xadaaa4,'grass-circle':0x88a451,
       'library-lane':0xa49f94,'library-band':0xae654b,'library-link':0xbdbdc1,'library-trim':0x907970}
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
-    g.face(a.plan,y,tint)
+    if(a.deck){
+      if(!mats.has('road'))mats.set('road',new Triangles())
+      for(const p of a.deck.road)mats.get('road')!.face(p,y,roadStyle.road![1])
+      for(const p of a.deck.stone)g.face(p,y,tint)
+    }else g.face(a.plan,y,tint)
     if(a.layer==='bridge'){
       g.sides(a.plan,-.42,y,0x9a9a98)
       g.face(a.plan,-.42,0x65696a,true)

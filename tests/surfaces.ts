@@ -28,8 +28,38 @@ export function checkSurfaces(data:Campus){
     assert.ok(error<.0001,id+' triangle area error '+error)
     maxError=Math.max(maxError,error)
     covered++
+    return total
   }
   for(const a of [...data.areas,...data.buildings])test(a.plan,a.id)
+  const bridges=data.areas.filter(a=>a.id==='roaddeck')
+  let asphalt=0,marks=0
+  const roads:Polygon[]=[]
+  for(const a of bridges){
+    assert(a.layer==='bridge'&&a.deck)
+    let total=0
+    for(const road of a.deck.road){
+      const area=test(road,'deck asphalt')
+      total+=area;asphalt+=area
+      roads.push(road)
+    }
+    for(const edge of a.deck.stone)total+=test(edge,'deck margin')
+    const ground=a.plan.reduce((n,r,i)=>n+(i?-1:1)*Math.abs(signedArea(r)),0)
+    assert(Math.abs(ground-total)<.0001,'incomplete crossing')
+  }
+  assert.equal(bridges.length,11)
+  assert(Math.abs(asphalt-7820.027)<.01)
+  for(const [x,z,u,v,style] of data.paint){
+    if(style<3)continue
+    const n=Math.ceil(Math.hypot(u-x,v-z)/.25)
+    const scale=[.06,.0715,.245][style%3]/Math.hypot(u-x,v-z)
+    for(let i=0;i<=n;i++)for(const s of [-scale,scale]){
+      const point:Point=[x+(u-x)*i/n+(v-z)*s,z+(v-z)*i/n-(u-x)*s]
+      assert(roads.some(plan=>inside(point,plan)),'paint outside asphalt '+point)
+    }
+    marks++
+  }
+  assert(marks>0)
+  console.log('Decks',bridges.length,'asphalt',asphalt.toFixed(2),'m², painted lines',marks)
   for(const p of earth)test(p,'earth')
   assert.ok(holed>10)
   console.log('Surface triangulation',covered,'plans',holed,'with holes',triangles,'triangles, max m²',maxError.toExponential(2))

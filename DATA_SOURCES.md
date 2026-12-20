@@ -350,3 +350,7 @@
 ## 2026-12-20 南门以外的屋脊
 
 沿用[Overture、East Asian Buildings、DLR 和 OSM 资料](docs/CONTEXT.md)，复查同一组[校方位置平台](https://gis.scu.edu.cn/)广场和门口视点。新增[屋脊取样和来源编号](data/geo/context/gate.json)，未上传实景。仅对缺少公开高度和层数的四个背景轮廓估高。均在校外，不增添校内楼名和导航落点。
+
+## 2026-12-20 白石桥与跨水路面
+
+[来源与转换](docs/OSM.md#跨水车道表层)继续采用 © OpenStreetMap contributors, ODbL 1.0。白石桥轮廓 [w953612114](https://www.openstreetmap.org/way/953612114) 与道路 [w487495696](https://www.openstreetmap.org/way/487495696) 有实际定位依据。道路没有宽度标签，12.4 米是按道路类别给出的原先估值。校方地图的全景仅作外观比较。其它桥面的材质区分沿用相交的道路类别，不能由此判断实际路面做法。

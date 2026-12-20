@@ -18,7 +18,13 @@ export interface Building {
   evidence: string
   certainty: 'crosscheck'|'group'|'inferred'|'unnamed'
 }
-export interface Area { id:string; plan:Polygon; layer:Layer }
+export interface Area {
+  id:string
+  plan:Polygon
+  layer:Layer
+  /** Material cut on a continuous bridge deck. Navigation uses the whole plan. */
+  deck?:{road:Polygon[];stone:Polygon[]}
+}
 export interface Way { id:string; name:string; path:Ring; width:number; bridge:boolean; side:boolean }
 export interface BankProfile {
   slot?:boolean
