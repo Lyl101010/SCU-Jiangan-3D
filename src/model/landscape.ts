@@ -1,114 +1,22 @@
-import type { Campus, Point, Polygon, Vec } from '../core/types'
-import { frame, type Model, type Surface } from './api'
+import type { Campus, Polygon, Vec } from '../core/types'
+import type {Model} from './api'
+import {at,type Pass,type Site} from './placeFrame'
+import {southOrigin,southYaw} from './southGatePlan'
+import {southFront} from './southGate'
 import { apron,apronLevel,diningCenter,diningYaw,noticeRow,paving,signBed,yellowCycles,youthBeds,type YouthBed } from './youthPlan'
 import {parkedCycle} from './arenaCycles'
 
 type Zone='south'|'youth'|'canal'|'white'
-type Pass={m?:Model;detail:boolean;obstacles?:Polygon[]}
 const limestone=0xddd4c0, granite=0xc1b7a6, ash=0x8c8378, cream=0xf0eadc
 const red=0xa55d47, sandstone=0xbb7d62, bronze=0x806d50, steel=0xa2a8a3, black=0x42484a
 const hedge=0x637643
 const script='"KaiTi","STKaiti","Noto Serif CJK SC","Songti SC",serif'
 
-// Mark only the parts of the model that actually touch the walking surface.
-// Generating the collision pass never builds meshes, textures or canvas signs.
-function at(pass:Pass,origin:Point,yaw:number){
-  const {p,q}=frame(origin,yaw)
-  const barrier=(u:number,v:number,w:number,d:number)=>{
-    if(!pass.obstacles)return
-    pass.obstacles.push([[
-      q(u-w/2,v-d/2),q(u+w/2,v-d/2),q(u+w/2,v+d/2),q(u-w/2,v+d/2)
-    ]])
-  }
-  const box=(u:number,y:number,v:number,w:number,h:number,d:number,c:number,
-             surface:Surface='stone',solid=false)=>{
-    if(solid)barrier(u,v,w,d)
-    pass.m?.box(p(u,y,v),[w,h,d],c,yaw,surface)
-  }
-  const beam=(a:Vec,b:Vec,t:number,c:number,h=t,surface:Surface='metal')=>
-    pass.m?.beam(p(...a),p(...b),t,h,c,surface)
-  return {p,q,yaw,box,barrier,beam}
-}
-type Site=ReturnType<typeof at>
-
-/** White stone returns and deep rectangular openings with a low central hedge. */
 function south(pass:Pass,data:Campus){
   const {m,detail}=pass
-  const {p,box,beam,yaw}=at(pass,[37.42,458.06],Math.atan(.25))
-  // Reprojecting the front and rear corners in the south gate panorama
-  // gives a central opening about 2.38 times the height of one stone portal.
-  const depth=4.31,v=0
-  // The two gatehouses have horizontal blades on the long elevations and
-  // shorter returns over the green glazing at the outer ends.
-  for(const s of [-1,1]){
-    const x=9.02*s
-    for(const k of [-1,1]){
-      box(x+k*1.176,3.108,v,.744,6.216,depth,granite,'stone',true)
-    }
-    // The recessed stone spandrel stops short of the outer face, with a
-    // narrow shadow joint at the underside of the full-depth lintel.
-    box(x,4.564,v,1.622,1.72,depth-.332,0xb7ad9d)
-    box(x,5.822,v,1.627,.816,depth,granite)
-    box(x,6.24,v,3.139,.088,depth+.042,ash)
-    for(const d of [-1,1]){
-      const z=v+d*depth*.5
-      if(!detail)continue
-      for(const k of [-1,1]){
-        for(let j=1;j<7;j++)box(x+k*1.176,j*.904,z+d*.006,.744,.022,.037,ash,'metal')
-      }
-      box(x,4.563,z-d*.154,1.615,.022,.032,ash,'metal')
-      box(x,5.425,z-d*.089,1.614,.032,.18,0x756e63,'metal')
-      box(x,3.733,z-d*.097,1.617,.073,.19,0xa79c89)
-    }
-    if(detail){
-      for(const k of [-1,1]){
-        for(let i=1;i<6;i++){
-          box(x+k*1.551,i*1.053,v,.018,.018,depth,ash,'metal')
-        }
-        for(const i of [-1,1])box(x+k*1.551,3.126,v+i*.718,.018,6.21,.024,ash,'metal')
-      }
-      box(x,3.675,v,1.09,.065,.31,0xffe4a4,'lit')
-    }
-
-    const house=s*18.83
-    box(house,2.096,v,8.11,4.14,5.72,0x28735f,'glass',true)
-    box(house,.224,v,8.31,.385,5.86,ash)
-    box(s*16.94,4.459,v,12.75,.65,6.59,limestone)
-    box(s*16.94,4.811,v,12.83,.09,6.68,ash,'roof')
-    for(const u of [10.968,14.53,22.78]){
-      box(s*u,2.07,v,.722,4.17,6.43,limestone,'stone',true)
-    }
-    for(const d of [-1,1]){
-      const z=v+d*2.969
-      for(let i=0;i<(detail?11:6);i++){
-        box(house,.565+i*(detail?.303:.601),z,8.08,.082,.266,detail?0x909993:steel,'metal')
-      }
-      if(!detail)continue
-      for(let i=-3;i<=3;i++)box(house+i*1.18,2.09,z-d*.127,.091,3.73,.153,black,'metal')
-      box(s*12.749,3.594,z,2.924,.197,.185,black,'metal')
-      for(const h of [3.48,3.97])box(s*12.749,h,z,2.913,.073,.145,steel,'metal')
-      for(const u of [10.968,14.53,22.78]){
-        for(const h of [1.046,2.091,3.136])box(s*u,h,d*3.218,.711,.021,.028,ash,'metal')
-      }
-    }
-    box(s*12.749,3.955,v,1.716,.061,.33,0xf9dfad,'lit')
-    for(const l of [11.47,14.03]){
-      box(s*l,.524,v-.59,.21,.974,1.04,steel,'metal',true)
-      if(detail)box(s*l,1.022,v-.59,.226,.074,1.07,black,'metal')
-    }
-    if(detail){
-      for(let j=0;j<9;j++)box(s*23.185,.608+j*.369,v,.178,.092,5.79,steel,'metal')
-      beam([s*11.042,3.58,v+2.71],[s*14.247,3.58,v+2.71],.102,black)
-    }
-  }
-  box(0,.164,v,14.89,.258,4.35,ash,'stone',true)
-  box(0,.36,v,14.79,.268,4.24,0x809046,'plaster')
-  box(0,.53,v-1.73,14.68,.52,.745,hedge,'plaster')
-  box(0,1.012,v+1.48,14.76,1.48,1.12,0x476238,'plaster')
-  if(detail)for(let i=-10;i<=10;i++){
-    box(i*.694,.769,v-1.72,.70,.099,.704,i%3?0x718244:0x7e8e47,'plaster')
-    box(i*.694,1.749,v+1.47,.70,.096+.054*Math.cos(i*2),1.08,i%3?0x435b32:0x475e2e,'plaster')
-  }
+  const site=at(pass,southOrigin,southYaw)
+  const {box,p,yaw}=site
+  southFront(pass,site)
 
   // The exterior inscription is separate from the two deep portal walls.
   box(0,.23,11,26.31,.368,2.03,0x7e604f,'stone',true)

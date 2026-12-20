@@ -20,7 +20,7 @@ import {checkSurfaces} from './surfaces'
 import {qizhiPlan} from '../src/model/qizhiPlan'
 import {checkTreeLights} from './treeLights'
 import {checkQizhi,checkQizhiCourt} from './qizhi'
-import {checkSouthStone} from './southGate'
+import {checkSouthStone,checkSouthGate} from './southGate'
 import {checkCycleShade} from './cycleShade'
 import {checkShuiming,checkShuimingGarden} from './shuiming'
 import {checkMingyuan,checkYiming} from './mingyuan'
@@ -102,6 +102,7 @@ checkQiming(data,ground)
 checkQizhi(data,ground)
 checkQizhiCourt(data,ground,trees)
 checkSouthStone(data,ground,trees)
+checkSouthGate(data,ground)
 checkTreeLights(data,trees)
 checkShuiming(data)
 checkCycleShade()

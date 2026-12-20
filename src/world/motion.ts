@@ -1,4 +1,5 @@
 import { labLight } from './labLight'
+import {southGlass} from './southLight'
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import { diningAxes,diningSpill } from './diningLight'
@@ -253,6 +254,8 @@ export class Motion {
         local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
           vec3 opening=portalCoordinates(surfacePos);
           if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):
+        local==='south-pane'?southGlass+fragment.replace('// LANDMARK_SPILL',
+        'rgb=gatePane(rgb,surfacePos,night);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='residence-frame'?foyerSpill+fragment.replace('// LANDMARK_SPILL',
