@@ -1,7 +1,7 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import { inside,touches } from '../core/geometry'
 import { gradeAt,type Grades } from '../core/grades'
-import { riverSite } from '../model/riverPlan'
+import { riverRails,riverSite } from '../model/riverPlan'
 import { whiteLevel } from '../model/whitePlan'
 import { gardenLevel } from '../model/bridgeBeds'
 import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
@@ -144,6 +144,7 @@ export class Ground {
     for(const shape of shoreBarriers(data))insert(shape,'building')
     for(const shape of teachingBarriers())insert(shape,'building')
     for(const shape of diningBarriers())insert(shape,'building')
+    for(const shape of riverRails(data))insert(shape,'building')
     for(const shape of publicBarriers(data))insert(shape,'building')
     for(const shape of researchBarriers(data.buildings))insert(shape,'building')
     for(const shape of workshopBarriers(data.buildings))insert(shape,'building')

@@ -2,7 +2,7 @@ import type {Campus,Vec} from '../core/types'
 import {Triangles} from '../core/geometry'
 import {riverSite} from './riverPlan'
 
-const grass=[0x84ab6c,0x9bbd60,0x8bb447,0x8caf41,0x85a53f,
+const grass=[0x84ab6c,0x88ae63,0x8ab455,0x8ab249,0x83a642,
   0x839037,0x798336,0x757139,0x746438,0x4f4731]
 const path=[0xc4ab92,0x8a7569,0x675745,0xdac08d,0xb79b70]
 const pathEdge=[0xb8a18a,0x786358,0x493e32,0xd4ba8b,0x786341]
@@ -26,8 +26,8 @@ export function riverMeshes(data:Campus){
       for(let j=0;j<grass.length;j++){
         const v=b.points[j]
         if(j>0)width+=distance(b.points[j-1],v)
-        const light=.957+.108*Math.cos(.29*b.t+.771*width)+.075*Math.sin(.489*b.t-width*.437)
-        lawn.vertex(...v,b.t,width,grass[j],light)
+        const light=j===0?1:.984+.066*Math.cos(.29*b.t+.771*width)+.044*Math.sin(.489*b.t-width*.437)
+        lawn.vertex(...v,v[0],v[2],grass[j],light)
         if(!i||!j)continue
         const a=rows[i-1]
         if(a.paved&&b.paved&&j>4){

@@ -2081,3 +2081,8 @@
 - `e514c3d` 隔离包看了两头、侧面和街沿共五幅。桥上能看见两端横道。晴天中档从搜索落点按键走到另一边，桥面局部纵向约 3.85 至 66.86 米，横向约 12.32 至 13.02 米。
 - [河岸断面](docs/RIVER.md#河道与行走的同一高程)已接入走路、浏览、二维地图、白模、反射和地表。与上一提交比较，布局仅新增河道 `channel`，重新生成地面图。南端收窄处的面朝向已修正。11,484 个三角形、5,972 处高度和双向 5,416 处步行抽查通过。视角、类型和逐栋记录快速检查通过。
 - 下步运行 `npm test`、`python scripts/geo/landings.py --foliage --strict` 以及 `node tests/views.mjs riverBank river,riverNorth,riverSouth,riverCenter,whiteAcross,whiteRight,riverFacing,riverCurve,bridge 1160 778 medium` 比对。尚缺绳栏、分块铺面、近岸植物和专用入口。正式站仍为 `73d4bdf`。
+
+## 2026-12-20 UTC · 江安河双绳与局部水色
+
+- `6f1b793` 全部单元检查、严格落点和枝叶检查通过。隔离包 v65a 九个中档视角通过，未见掉面。桥上与两岸均能看到地形，水色偏蓝，护坡缺孔洞、分块和掩映处的植物。已调整草地纹理方向，先按[照片](docs/RIVER.md#双绳和水色)加入 120 根短柱和两道垂绳，江安河单独用浅赭色。柱脚与侧向支挡已随步行测试通过。
+- 下一步复拍 `riverStone,riverToe,whiteAcross,riverNorth,riverSouth,riverFacing,bridge`，先看绳端、柱脚和水面，再加铺面分块与草坡设施。

@@ -7,6 +7,7 @@ import {selectSpray} from './waterside'
 import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
+varying float silt;
 uniform mat4 mirror;
 #ifdef MOVING_LAKE
 uniform vec4 reuseWater;
@@ -18,6 +19,7 @@ varying vec3 world;
 #include <fog_pars_vertex>
 void main(){
   world=position;
+  silt=1.-color.r;
   // A different-height distant pool shares the same sky direction.
   // This is exact on the primary plane and at infinity on both planes.
   vec2 sampleXZ=position.xz;
@@ -37,6 +39,7 @@ void main(){
 // The red channel stores bank shelter inside water polygons and ground
 // occlusion elsewhere. Shallow pool edges have a weaker colour change.
 const waterColour=/* glsl */`
+varying float silt;
 uniform float autumn;
 float stillDay(){
   return autumn*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
@@ -49,11 +52,16 @@ vec3 lakeBase(float openWater,float wave,float gloss,float shade){
   vec3 reed=mix(vec3(.021,.046,.022),vec3(.062,.122,.070),wave);
   vec3 water=mix(reed,clear,smoothstep(.07,.96,openWater));
   water=mix(water,vec3(.10,.196,.213),clouds*(.45+.33*openWater));
+  // The Jiang’an River in the bridge panoramas is ochre. Keep this
+  // local to its own vertices, including in motion and on low quality.
+  vec3 earth=mix(vec3(.137,.095,.037),vec3(.46,.333,.126),.32*wave+.68*openWater);
+  earth*=mix(vec3(1.),vec3(.79,.82,1.05),clouds);
+  water=mix(water,earth,silt);
   vec3 sky=mix(vec3(.113,.283,.541),vec3(.63,.72,.76),clouds);
   float clearFall=stillDay();
   water*=mix(vec3(1.),vec3(.79,.72,.57),clearFall);
   sky=mix(sky,vec3(.48,.423,.36),clearFall);
-  return mix(water,sky,gloss*(.43+.57*openWater))*(1.-night*.93)*(.32+.68*shade);
+  return mix(water,sky,gloss*(.43+.57*openWater)*(1.-silt*.62))*(1.-night*.93)*(.32+.68*shade);
 }`
 const simpleWater=`
 uniform sampler2D noiseMap,shadowMap2D;
@@ -180,7 +188,7 @@ void main(){
     float power=reflectionAmt*(.41+.59*shade);
     float horizon=mix(.977,.78,skyBias*smoothstep(-.09,.15,reflected.b-reflected.r*.53));
     power=mix(power,mix(horizon,.987,calm),low*(1.-night*.77));
-    base=mix(base,reflected,edged*reflectAmt*power);
+    base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.33+.23*skyBias)*(1.-.69*night)));
   }
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
   base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*shade);
@@ -228,7 +236,7 @@ export class Lake {
       // thin cracks from rounding two independently packed vertex buffers.
       if(a.channel){
         const outline=a.plan[0]
-        g.face([a.channel.map(([x,z],j)=>[x+.01*(outline[j][0]-x),z+.01*(outline[j][1]-z)])],wl,0xffffff)
+        g.face([a.channel.map(([x,z],j)=>[x+.01*(outline[j][0]-x),z+.01*(outline[j][1]-z)])],wl,0x00ffff)
       }else g.face(a.plan,wl,0xffffff)
       // Bounds of small pools are kept separate. A road without a body
       // of water in its view does not need to draw another campus.
@@ -238,11 +246,11 @@ export class Lake {
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
       ...m.env,mirrorY:this.mirrorY,reuseWater:{value:this.snapshot.sample},mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
       shadowMap2D:{value:m.groundMap},reflectAmt:this.reflectAmt
-    },vertexShader:vertex,fragmentShader:fragment,fog:true,side:T.FrontSide})
+    },vertexShader:vertex,fragmentShader:fragment,fog:true,vertexColors:true,side:T.FrontSide})
     this.standard=shader
-    this.light=new T.ShaderMaterial({uniforms:shader.uniforms,vertexShader:vertex,fragmentShader:simpleWater,fog:true,side:T.FrontSide})
+    this.light=new T.ShaderMaterial({uniforms:shader.uniforms,vertexShader:vertex,fragmentShader:simpleWater,fog:true,vertexColors:true,side:T.FrontSide})
     this.moving=new T.ShaderMaterial({uniforms:shader.uniforms,vertexShader:vertex,fragmentShader:fragment,
-      defines:{MOVING_LAKE:1},fog:true,side:T.FrontSide})
+      defines:{MOVING_LAKE:1},fog:true,vertexColors:true,side:T.FrontSide})
     this.mesh=new T.Mesh(g.bake(),shader)
     this.mesh.name='明远湖和校园水体'
   }

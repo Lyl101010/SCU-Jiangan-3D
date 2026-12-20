@@ -4,7 +4,7 @@ import {gradeAt,slopeArea} from '../src/core/grades'
 import {signedArea,Triangles} from '../src/core/geometry'
 import {inside} from '../src/core/polygon'
 import {lakeLevel} from '../src/core/elevation'
-import {riverSite,type Section} from '../src/model/riverPlan'
+import {riverSite,firstPost,coping,crossPoint,along,type Section} from '../src/model/riverPlan'
 import {riverMeshes} from '../src/model/riverSurface'
 import type {Ground} from '../src/navigation/ground'
 
@@ -48,8 +48,25 @@ export function checkRiver(data:Campus,ground:Ground){
     surface+=Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))/2
   }
   assert(Math.abs(surface+signedArea(wet))<.00001)
-  for(const {rows} of banks){
-    const lane=rows.filter(r=>r.paved)
+  let posts=0
+  for(const {rows,walk} of banks){
+    const {lane}=walk
+    // Stakes land inside the actual cap on both banks. Keep the whole
+    // path clear even at corners, not just the exact station centres.
+    for(const [j,r] of lane.entries()){
+      const socket=along(walk,walk.marks[j])
+      assert(distance(socket.p,crossPoint(r,5.42))<1e-7)
+      assert.equal(r.points[5][1],coping)
+      assert.equal(r.points[6][1],coping)
+    }
+    for(const [j,post] of walk.posts.entries()){
+      const s=firstPost+walk.pitch*j
+      const aligned=along(walk,s,4.76)
+      assert.equal(ground.at(...post.p),null)
+      assert(ground.at(...aligned.p)!==null,'lost clearance along river posts')
+      if(j)assert(Math.abs(distance(walk.posts[j-1].p,post.p)-2.21)<.07)
+      posts++
+    }
     for(const r of rows){
       assert.equal(r.points[0][1],0)
       assert.equal(r.points[9][1],lakeLevel)
@@ -87,6 +104,7 @@ export function checkRiver(data:Campus,ground:Ground){
       length+=run/2
     }
   }
-  console.log('Jiang’an river',faces,'triangles',total.toFixed(2),'m² of bank,',
+  assert.equal(posts,120)
+  console.log('Jiang’an river',posts,'bollards',faces,'triangles',total.toFixed(2),'m² of bank,',
     checked,'heights, both ways',routes,'samples on',length.toFixed(1),'m of walks')
 }

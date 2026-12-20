@@ -1,9 +1,12 @@
-import type {Campus,Point,Ring,Vec} from '../core/types'
+import type {Campus,Point,Polygon,Ring,Vec} from '../core/types'
 import {addGrade,type Grades} from '../core/grades'
 import {lakeLevel} from '../core/elevation'
 
 export type Section={t:number,width:number,points:Vec[],paved:boolean}
-export type Reach={north:boolean,rows:Section[]}
+export type Stake={p:Point,yaw:number}
+export type Walk={lane:Section[],marks:number[],pitch:number,length:number,posts:Stake[]}
+export type Reach={north:boolean,rows:Section[],walk:Walk}
+export const coping=-.821,firstPost=.275
 export type Margin={banks:Reach[],walkable:Grades}
 const cache=new WeakMap<Campus,Margin>()
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t
@@ -29,12 +32,49 @@ function section(a:Point,b:Point,t:number,start:number,end:number):Section{
     ground(.281,-.09+wave*.052),
     ground(.419,-.339+wave*.077),
     edge(.575,-.715+.068*wave,4.26,-.809),
-    edge(.711,-1.123+.046*wave,1.993,-.821),
-    edge(.776,-1.396+.038*wave,1.731,-.821),
+    edge(.711,-1.123+.046*wave,1.993,coping),
+    edge(.776,-1.396+.038*wave,1.731,coping),
     edge(.837,-1.587+.027*wave,1.694,-1.291),
     edge(.946,-1.936+.021*wave,.289,lakeLevel+.14),
     ground(1,lakeLevel)
   ]}
+}
+
+// Stations follow the middle of the coping. Sampling the actual polyline
+// instead of stepping in X or using the toe keeps the uprights on the cap
+// and the paving, sockets and contact shade registered around each bend.
+export function crossPoint(r:Section,column:number){
+  const j=Math.floor(column),a=r.points[j],b=r.points[Math.ceil(column)]
+  return [mix(a[0],b[0],column-j),mix(a[2],b[2],column-j)] as Point
+}
+export function along(w:Walk,s:number,column=5.42):Stake{
+  const {lane,marks}=w
+  const k=Math.min(w.length,Math.max(0,s))
+  const i=Math.max(1,marks.findIndex(v=>v>=k))
+  const a=crossPoint(lane[i-1],column),b=crossPoint(lane[i],column)
+  const t=(k-marks[i-1])/(marks[i]-marks[i-1])
+  return {p:lerp(a,b,t),yaw:Math.atan2(a[1]-b[1],b[0]-a[0])}
+}
+function path(rows:Section[]):Walk{
+  const lane=rows.filter(r=>r.paved),marks=[0]
+  for(let i=1;i<lane.length;i++)
+    marks.push(marks[i-1]+distance(crossPoint(lane[i-1],5.42),crossPoint(lane[i],5.42)))
+  const length=marks[marks.length-1],run=length-firstPost*2
+  const bays=Math.round(run/2.21),pitch=run/bays
+  const w:Walk={lane,marks,length,pitch,posts:[]}
+  for(let j=0;j<=bays;j++)w.posts.push(along(w,firstPost+j*pitch))
+  return w
+}
+// Closed on the revetment side only. The field stays accessible.
+export function riverRails(data:Campus){
+  const barriers:Polygon[]=[]
+  for(const {walk:{lane}} of riverSite(data).banks){
+    for(let i=1;i<lane.length;i++){
+      const a=lane[i-1],b=lane[i]
+      barriers.push([[crossPoint(a,4.97),crossPoint(b,4.97),crossPoint(b,6),crossPoint(a,6)]])
+    }
+  }
+  return barriers
 }
 
 function reach(land:Ring,water:Ring,north:boolean):Reach{
@@ -58,7 +98,7 @@ function reach(land:Ring,water:Ring,north:boolean):Reach{
     t+=length
   }
   rows.push(section(land[last],water[last],t,start,end))
-  return {north,rows}
+  return {north,rows,walk:path(rows)}
 }
 
 export function riverSite(data:Campus):Margin{
