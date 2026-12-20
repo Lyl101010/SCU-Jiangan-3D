@@ -530,6 +530,16 @@ strip=Image.new('L',(W,H),0)
 spots=ImageDraw.Draw(strip)
 qizhi_shade(a,s,n,spots,pixels,shade_tree)
 
+# The four triangular frames light both shoulders. Extend the pools a
+# little inwards, following the tilt of the upper row on each bracket.
+from geo.decks import white
+white_start,white_end = np.array(white['start']),np.array(white['end'])
+white_axis = (white_end-white_start)/math.dist(white_start,white_end)
+for u,v,_,height in white['lamps']:
+    x,z = white_start+white_axis*u+np.array([-white_axis[1],white_axis[0]])*(v-math.copysign(.791*.86,v))
+    shade_tree(n,x,z,height*.59,height*.59,146)
+    shade_tree(spots,x,z,height*.24,height*.24,112)
+
 # Follow the two clipped rows, their rounded front shrubs and one lamp.
 # Use darker compositing where leaves overlap the shadows of larger trees.
 local_sun=Image.new('L',(W,H),255)

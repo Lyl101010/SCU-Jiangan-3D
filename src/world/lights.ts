@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Vec } from '../core/types'
 import type { Conditions } from './materials'
 import {libraryLights} from '../model/library'
+import {whiteBulbs} from '../model/whitePlan'
 import { bridgeLamps } from '../model/axial'
 
 /** Only the soft light around the luminaire needs a transparent pass.
@@ -38,7 +39,7 @@ export class Streetlights {
   constructor(private env:Conditions,quay:Vec[]=[]){
     this.mat=new T.ShaderMaterial({uniforms:{heightPx:this.height},vertexShader:vertex,fragmentShader:fragment,
       transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})
-    this.crossing=this.cluster([...bridgeLamps(),...quay,...libraryLights()])
+    this.crossing=this.cluster([...bridgeLamps(),...whiteBulbs(),...quay,...libraryLights()])
     this.crossing.layers.set(1)
   }
   cluster(lamps:Vec[]){

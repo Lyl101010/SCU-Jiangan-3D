@@ -39,5 +39,5 @@ export function whiteLevel(x:number,z:number){
 }
 
 export function whiteBulbs():Vec[]{
-  return spec.lamps.map(([u,v,,top])=>whiteFrame.p(u,top-.352,v-Math.sign(v)*.791))
+  return spec.lamps.map(([u,v,,top])=>whiteFrame.p(u,top-.39,v-Math.sign(v)*(.791*.86)))
 }

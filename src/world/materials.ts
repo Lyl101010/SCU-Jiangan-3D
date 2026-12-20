@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
+import {whiteLight,whiteStone} from './whiteLight'
 import { labLight } from './labLight'
 import { drawBricks,repeatSpan } from './labPaving'
 import { qizhiYaw } from '../model/qizhiPlan'
@@ -626,7 +627,8 @@ export class Materials {
     const gatePane=owner==='south'&&key==='glass'
     const gateWall=owner==='south'&&key==='stone'
     const basin=key==='cutStone'
-    const variant=basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const white=owner==='white'&&key==='plaster'
+    const variant=white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'residence-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const cache=key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
@@ -637,10 +639,21 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(basin||portal&&key==='stone'?'plaster':key==='foliage'?'grass':key as Fabric):null
     })
-    if(gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
+    if(white)m.onBeforeCompile=s=>{
+      campusShader(s,this.env)
+      s.uniforms.whiteNoise={value:this.noise}
+      s.uniforms.whiteGround={value:this.groundMap}
+      s.fragmentShader=whiteLight+whiteStone+s.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 stone=whiteFinish(outgoingLight,diffuseColor.rgb,vCampusPos,
+          texture2D(whiteGround,vCampusPos.xz/vec2(3072.,-2048.)+.5).b,night);
+        outgoingLight=whiteSurface(stone,diffuseColor.rgb,vCampusPos,rain);
+        #include <opaque_fragment>`)
+      this.wet.attach(s)
+    }
     if(basin)m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       s.uniforms.stoneGrain={value:this.noise}

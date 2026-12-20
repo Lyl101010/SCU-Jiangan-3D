@@ -6,7 +6,7 @@ import {views} from '../src/core/views'
 import {inside} from '../src/core/polygon'
 import {Batch,release} from '../src/model/batch'
 import {publicPlaces} from '../src/model/landscape'
-import {whiteFrame as f,whitePlan as plan,whiteLength as length,whiteSpan,whiteWalks} from '../src/model/whitePlan'
+import {whiteFrame as f,whitePlan as plan,whiteLength as length,whiteSpan,whiteWalks,whiteBulbs} from '../src/model/whitePlan'
 import {catalog} from '../src/navigation/places'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -67,7 +67,16 @@ export function checkWhiteBridge(data:Campus,ground:Ground){
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   for(const detail of [false,true]){
     const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+    const box=batch.box.bind(batch),bulbs=whiteBulbs()
+    batch.box=(pos,size,color,yaw,surface)=>{
+      if(surface==='lit'&&pos[1]>8){
+        const index=bulbs.findIndex(p=>Math.hypot(...p.map((v,i)=>v-pos[i]))<.003)
+        if(index>=0)bulbs.splice(index,1)
+      }
+      box(pos,size,color,yaw,surface)
+    }
     publicPlaces(batch,data,detail,'white')
+    assert.equal(bulbs.length,0,'glow without a matching lamp')
     const root=batch.build('white')
     root.updateMatrixWorld(true)
     const stone=root.children.find(o=>o.name==='plaster'&&!(o instanceof T.InstancedMesh))!

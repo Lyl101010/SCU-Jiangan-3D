@@ -20,8 +20,8 @@ function bridgeLamp(pass:Pass,f:Site,[u,v,ground,top]:number[]){
   beam(tip(-1),tip(1),.089,steel)
   m.cylinder(p(u,ground+.246,v),.17,.492,0x777e7d,'metal',.137,8)
   if(!detail){
-    box(u,top-.327,v-.791*side,.451,.196,1.32,dark,'metal')
-    box(u,top-.448,v-.791*side,.415,.05,1.23,lit,'lit')
+    box(u,top-.268,v-.68*side,.451,.196,1.32,dark,'metal')
+    box(u,top-.39,v-.68*side,.415,.05,1.23,lit,'lit')
     return
   }
   beam([u,top+.29,v],apex,.058,steel)

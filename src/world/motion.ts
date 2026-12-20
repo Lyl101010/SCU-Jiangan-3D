@@ -1,3 +1,4 @@
+import {whiteLight} from './whiteLight'
 import { labLight } from './labLight'
 import {southGlass,southLight} from './southLight'
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
@@ -254,6 +255,8 @@ export class Motion {
         local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
           vec3 opening=portalCoordinates(surfacePos);
           if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):
+        local==='white-stone'?whiteLight+fragment.replace('// LANDMARK_SPILL',
+          'rgb=whiteFinish(rgb,tint,surfacePos,texture2D(ground,coord).b,night);'):
         local==='south-stone'?southLight+fragment.replace('// LANDMARK_SPILL',
         'rgb=southFinish(rgb,surfacePos,tint,night);'):
         local==='south-pane'?southGlass+fragment.replace('// LANDMARK_SPILL',
