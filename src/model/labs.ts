@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { orient, qizhiPlan } from './qizhiPlan'
 import { shuimingGarden } from './shuimingGarden'
 import type { Model, Surface } from './api'
 import type { Building, Point, Ring, Vec } from '../core/types'
@@ -39,15 +40,6 @@ function edge(m:Model,detail:boolean,a:Point,b:Point) {
 function offset(s:Plane,x:number,z:number,turn=0) {
   return plane(s.m,s.detail,s.q(x,z),s.yaw+turn)
 }
-/** The outer rings start at a reference corner and run with the exterior to the right. */
-function orient(ring:Ring,first:Point,second:Point): Ring {
-  const dist = (p:Point,t:Point) => (p[0]-t[0])**2+(p[1]-t[1])**2
-  const i = ring.reduce((best,v,j) => dist(v,first)<dist(ring[best],first) ? j : best,0)
-  const at = (n:number) => ring[(i+n+ring.length)%ring.length]
-  const dir = dist(at(1),second)<dist(at(-1),second) ? 1 : -1
-  return ring.map((_,n)=>at(dir*n))
-}
-
 /** Open gallery on Qizhi and glazed bays on Shuiming. Piers and slab edges
  * project beyond the glass so each floor can cast a real shadow. */
 function bays(s:Plane,w:number,h:number,n:number,type:'gallery'|'lab'|'court'|'red'|'gable',first=0) {
@@ -160,7 +152,9 @@ function drum(s:Plane,x:number,z:number,r:number,h:number,light:boolean) {
   const {round,detail,box} = s
   const body = light ? mustard : 0x626467
   round(x,z,0,h,r,body,light?'plaster':'stone',20)
-  round(x,z,h-.08,h+.29,r+.15,sill,'metal',20)
+  // Keep the silhouette of the cap at both distances. A twelve-sided
+  // rim at this radius can pull over 10 cm inside the outline.
+  s.m.cylinder(s.p(x,h+.105,z),r+.15,.37,sill,'metal',r+.15,20)
   for (let i=1;i<=6;i++) {
     if (!detail && i%2) continue
     const y = 1.12+i*(h-1.8)/7
@@ -175,47 +169,155 @@ function drum(s:Plane,x:number,z:number,r:number,h:number,light:boolean) {
   }
 }
 
-/** The tall charcoal end wall is on the courtyard side of the southeast wing. */
+/** The top platform in the SW view is above the wing roof. The gallery
+ * is on its right when viewed from the side court looking along +U. */
 function endTower(s:Plane) {
-  const {box,round,detail} = s
-  box(2.56,7.52,0,35.28,58.41,61.87,0x615d61,'stone')
-  box(2.39,2.98,.12,33.46,61.77,63.54,charcoal)
-  box(2.45,7.6,35.28,35.48,58.33,61.95,0x817f7d,'metal')
+  const {box,round,detail}=s
+  const tower=0x777277,edge=0x514d50,lining=0xbcb8b3,paint=0xaaa9a3
+  box(1.58,7.54,.01,39.57,58.36,61.84,tower)
+  box(1.54,7.58,39.57,39.7,58.33,61.89,0x989697,'metal')
+  box(1.72,3.06,.03,35.56,61.82,63.62,0x68676a)
+  box(1.698,3.09,35.55,35.73,61.8,63.65,0x8b8988,'metal')
   const side = offset(s,2.56,58.76,-Math.PI/2)
-  side.box(2.96,10.89,0,16.94,-.2,.19,0x4c4a4d)
-  side.box(3.1,5.03,.14,16.87,-.08,.23,0x80817f)
-  for (let i=1;i<=3;i++) {
-    const h = i*4.15+.13
-    side.box(4.7,9.46,h-.24,h,.01,1.19,0x858382)
-    side.box(8.7,9.41,h,h+1.03,.05,1.23,stone)
-    if (!detail) continue
-    side.box(5.96,8.12,h,h+2.79,.14,.26,dark,'darkGlass')
-    for (const y of [.33,.66,1.03]) side.box(4.79,8.74,h+y-.025,h+y+.025,1.12,1.17,metal,'metal')
-    for (let j=0;j<5;j++) side.box(4.77+j,4.82+j,h,h+1.07,1.11,1.17,metal,'metal')
+  side.box(3.05,17.96,0,17.81,-.18,.25,0x646266)
+  side.box(2.93,4.84,.14,17.72,-.08,.41,0xa19e9a)
+  side.box(7.96,17.96,17.78,17.99,.04,.434,0x848182,'metal')
+  side.box(4.76,8.21,.04,17.95,-.06,.29,0x615e60)
+  // Window reveals in the opaque return next to the tiny platforms.
+  for(let col=0;col<2;col++){
+    const x=10.34+col*4.25
+    for(let i=0;i<4;i++){
+      const a=.89+i*4.28
+      side.box(x-1.01,x+1.01,a,a+2.98,.24,.33,0x364b58,'darkGlass')
+      if(!detail)continue
+      for(const dx of [-1.07,1.07])
+        side.box(x+dx-.074,x+dx+.074,a-.14,a+3.11,.225,.51,sill,'plaster')
+      for(const y of [a-.14,a+2.98])side.box(x-1.14,x+1.14,y,y+.14,.21,.52,ivory,'plaster')
+      side.box(x-.05,x+.05,a,a+2.98,.304,.387,metal,'metal')
+      side.box(x-1.01,x+1.01,a+2.23,a+2.31,.319,.4,metal,'metal')
+    }
   }
-  bays(offset(side,10.91,0),7.11,17.12,2,'gable')
-  // A horizontal gallery against the tower, deeper than the window rows.
-  const gallery = offset(s,25.27,58.8,Math.PI)
-  gallery.box(0,17.67,.27,16.99,-.16,.064,0x354751,'darkGlass')
-  for (let j=0;j<4;j++) {
-    const y = 4.25*j
-    gallery.box(0,17.72,y,y+1.18,-.07,1.22,charcoal)
-    if (!detail) continue
-    for (const d of [1.39,1.66,1.93]) gallery.box(.12,17.71,y+d,y+d+.051,1.08,1.17,sill,'metal')
-    for (let k=0;k<7;k++) gallery.box(.71+k*2.69,.772+k*2.69,y+1.16,y+1.97,1.05,1.12,metal,'metal')
+  side.box(3.58,7.6,17.68,20.92,-1.2,.26,0x625d62)
+  side.box(3.54,7.66,20.86,21.03,-1.23,.32,0x807e79,'metal')
+  // Slabs, returns, railings and door recesses. Retain all three openings
+  // during movement and use the same deck elevations in both models.
+  for(const [i,h] of [9.14,13.68,18.25].entries()){
+    side.box(4.38,7.6,h-.235,h,.096,1.48,0x858382)
+    side.box(7.36,7.6,h,h+1.21,.23,1.48,0xd3d0ca,'plaster')
+    side.box(6.4,7.59,h,h+1.023,1.367,1.48,i===2?paint:0xcac7c1,'plaster')
+    side.box(3.58,7.52,h,h+2.62,-.788,.292,0x5b5557)
+    side.box(4.78,6.28,h,h+2.35,.27,.324,0x253442,'darkGlass')
+    for(const y of (detail?[.27,.55,.79,1.041]:[1.041]))
+      side.box(4.44,6.57,h+y-.02,h+y+.02,1.359,1.424,0x444850,'metal')
+    for(let j=0;j<=3;j++)
+      side.box(4.435+j*.668,4.486+j*.668,h,h+1.058,1.355,1.425,dark,'metal')
+    if(!detail)continue
+    side.box(4.33,7.64,h-.07,h+.01,1.427,1.509,0x9a9592,'metal')
+    side.box(6.38,7.63,h+1.013,h+1.072,1.31,1.51,sill,'metal')
+    for(const y of [.27,.55,.79,1.041])side.box(4.439,4.49,h+y-.022,h+y+.022,.34,1.41,edge,'metal')
+    for(const x of [4.71,6.28])side.box(x,x+.067,h,h+2.41,.293,.403,sill,'metal')
+    side.box(4.71,6.34,h+2.32,h+2.43,.297,.43,sill,'metal')
+    side.box(4.91,4.954,h+.91,h+1.19,.32,.412,sill,'metal')
   }
-  gallery.box(-.04,17.82,15.64,17.12,-.06,1.23,charcoal)
-  for (const x of [.41,17.38]) gallery.box(x-.38,x+.38,0,17.1,-.11,1.24,charcoal)
-  if (detail) for (let i=1;i<12;i++) {
-    const x = i*1.47
-    gallery.box(x-.038,x+.038,.13,16.76,.04,.13,metal,'metal')
+  // Facing the camera, top and bottom courses shadow the inset glazing.
+  const gallery=offset(s,24.2,58.8,Math.PI)
+  gallery.box(0,16.78,.12,17.73,-.13,.075,0x334651,'darkGlass')
+  gallery.box(-.18,1.04,.02,17.88,-.15,1.24,0x666068)
+  gallery.box(15.31,16.85,0,17.89,-.11,1.25,tower)
+  const bars=[.12,3.29,7.22,11.16,15.05,17.94]
+  for(let j=0;j<5;j++){
+    const y=bars[j]
+    const end=bars[j+1]
+    gallery.box(-.14,16.8,y,j===4?end:y+(j===0?.36:1.9),-.09,1.19,tower)
+    if(j===4)continue
+    if(j>0){
+      gallery.box(.88,15.37,y+1.86,y+1.98,.29,1.22,0x999491)
+      for(const d of detail?[2.1,2.39,2.68]:[2.68])
+        gallery.box(.92,15.35,y+d-.021,y+d+.021,1.065,1.12,paint,'metal')
+      for(let k=0;k<=8;k++)gallery.box(1.05+k*1.77,1.108+k*1.77,y+1.91,y+2.72,1.034,1.11,metal,'metal')
+      for(const x of [5.83,10.62])gallery.box(x-.23,x+.23,y+1.81,end,.056,.624,lining,'plaster')
+    }
+    if(!detail)continue
+    gallery.box(.9,15.31,end-.125,end,.05,1.04,0x918d89)
+    for(let i=0;i<15;i++){
+      const x=1.05+1.014*i
+      gallery.box(x-.048,x+.048,y,end,.046,.21,metal,'metal')
+      if(j===0)gallery.box(x, x+.071,.49,end,.21,.29,sill,'metal')
+    }
+    if(j===0)gallery.box(.87,15.4,2.18,2.27,.052,.286,metal,'metal')
+    gallery.box(.99,15.32,y+.02,y+.067,1.172,1.217,edge,'metal')
   }
   if (!detail) return
-  round(3.22,60.13,35.47,37.62,.047,metal,'metal',8)
-  side.box(.15,2.91,17.31,30.48,.008,.174,0x57565a)
-  for (let i=0;i<11;i++) {
-    const h = i*3.03+1.07
-    box(2.63,7.44,h,h+.029,58.385,58.43,0x4e4b4e,'metal')
+  round(2.39,59.56,39.65,41.65,.044,metal,'metal',8)
+  round(2.39,59.56,39.65,39.91,.143,metal,'metal',8)
+  box(1.55,7.55,.05,.46,58.315,58.43,edge)
+  for(let i=0;i<16;i++){
+    const y=i*2.434+.77
+    box(1.56,7.51,y,y+.022,58.338,58.41,edge,'metal')
+    box(1.568,1.61,y,y+.023,58.36,61.83,edge,'metal')
+  }
+  for(let i=1;i<5;i++){
+    const u=1.58+1.19*i
+    box(u,u+.021,.42,39.57,58.337,58.364,edge,'metal')
+  }
+}
+
+/** Short white two-bay return and cantilever above the first round stair.
+ * U decreases from the drum towards the tower. The main wing continues
+ * behind it, so the recessed panels stop at its existing face. */
+function whiteReturn(s:Plane) {
+  const {box,detail}=s
+  const first=23.14,last=40.82,mid=31.96
+  box(first+.12,25.41,.04,17.56,51.25,58.03,0x75717a)
+  box(first+.09,25.38,17.55,17.74,51.22,58.12,0x86868a,'roof')
+  box(first+.22,last,.16,17.01,51.916,52.26,0x314956,'darkGlass')
+  for(let j=0;j<4;j++){
+    const y=j*4.22
+    const rail=j===0?.52:1.46
+    box(first,last,y,y+rail,50.44,52.17,ivory,'plaster')
+    box(first,last,y+4.07,y+4.23,50.63,52.18,sill)
+    for(const centre of [27.54,36.36]){
+      const left=centre-3.83,right=centre+3.83
+      if(j>0){
+        // Narrow slot at each parapet and a slender handrail above.
+        box(left,right,y+.58,y+.87,50.415,50.45,0x363d3e,'metal')
+        box(left,right,y+.55,y+.59,50.371,50.45,sill,'metal')
+        for(const t of detail?[1.59,1.79]:[1.79])
+          box(left-.25,right+.25,y+t,y+t+.047,50.65,50.716,metal,'metal')
+      }
+      if(!detail)continue
+      for(let i=0;i<7;i++){
+        const x=left+i*(right-left)/6
+        box(x-.034,x+.037,y+rail,y+4.12,51.77,51.947,metal,'metal')
+        if(j>0)box(x-.027,x+.027,y+1.435,y+1.817,50.65,50.731,metal,'metal')
+      }
+      box(left,right,y+3.26,y+3.36,51.721,51.974,sill,'metal')
+      box(left+.08,right-.08,y+3.97,y+4.08,51.42,52.17,0x75716f)
+    }
+  }
+  for(const u of [first+.43,mid,last-.43]){
+    const w=u===mid?.47:.43
+    box(u-w,u+w,.04,17.51,50.29,52.21,chalk,'plaster')
+    box(u-.28,u+.28,17.2,20.34,51.17,51.8,ivory,'plaster')
+    if(detail)box(u-w,u+w,.01,.66,50.253,51.9,0x716966)
+  }
+  box(first,last,16.51,17.51,50.37,52.19,ivory,'plaster')
+  // Narrow outer fascia, solid cap near the stair, open louvres near the tower.
+  box(24.23,44.71,20.19,20.6,48.25,48.79,stone)
+  box(24.23,25.03,20.19,20.6,48.79,50.75,stone)
+  box(39.35,44.71,20.19,20.6,48.79,50.67,stone)
+  box(24.21,44.72,20.47,20.652,48.18,48.32,0x84928e,'metal')
+  for(let i=0;i<12;i++){
+    const x=25.52+i*1.21
+    box(x-.135,x+.135,20.24,20.56,48.76,50.81,ivory,'plaster')
+  }
+  if(detail){
+    box(23.1,23.33,.1,17.52,51.18,51.98,0x9c999e,'metal')
+    box(23.03,23.27,17.43,17.62,51.19,58.03,sill,'metal')
+    for(let i=0;i<8;i++){
+      const v=51.92+.749*i
+      box(23.245,23.28,.17,17.49,v,v+.018,0x605f64,'metal')
+    }
   }
 }
 
@@ -315,12 +417,10 @@ function chemistryPorch(s:Plane) {
 /** Qizhi, OSM w604461378. The northwest and southeast bars surround two
  * separate courts. Only the southeast entrance is locally recessed. */
 export function qizhi(m:Model,b:Building,detail:boolean) {
-  const r = orient(b.plan[0],[193.89,222.36],[199.56,229.6])
+  const {r,outline} = qizhiPlan(b)
   const s = edge(m,detail,r[0],r[39])
-  const {q,box} = s
+  const {box} = s
   const crown = b.height, h = crown-3.48
-  const notch = [q(94.4,76.8),q(94.4,64.93),q(117.2,64.93),q(117.2,76.76)]
-  const outline = [...r.slice(0,10),...notch,...r.slice(10)]
   m.prism([outline],0,h-.24,0x797372)
   m.prism([outline],h-.24,.24,roof,'roof')
 
@@ -332,8 +432,9 @@ export function qizhi(m:Model,b:Building,detail:boolean) {
     bays(offset(side,a,0),end-a,h,n,profile)
   }
   wing(5,0,41.4,5,'gallery')
-  wing(5,48.9,0,2,'gallery')
-  drum(s,43.74,51.05,3.07,21.76,false)
+  whiteReturn(s)
+  // The white return already includes the final two bays by the drum.
+  drum(s,43.74,51.05,3.07,21.86,false)
   // White grid around the otherwise recessed gallery of the southeast wing.
   const front = edge(m,detail,r[9],r[10])
   for (const [a,c,n] of [[3.41,47.36,9],[47.42,94.29,9],[117.31,153.88,7],[162.4,206.41,9]])

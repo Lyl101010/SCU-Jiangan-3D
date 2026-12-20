@@ -22,7 +22,7 @@ const custom={
   mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、背面与前场边界'],
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],
   hanya:['艺术学院','hanya','HANYA','坡道、屋面边界'],
-  qizhi:['启智楼','labs','LABS','院内廊道与端塔'],
+  qizhi:['启智楼','labs','LABS','端塔估高与平台进深、院内树行和铺地'],
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
   shuiming:['水明楼','labs','LABS','前场边界与树高、前檐深度、内院与端窗'],
   arena:['体育馆','arena','ARENA','西北尖角、背面、环梁进深和估高'],

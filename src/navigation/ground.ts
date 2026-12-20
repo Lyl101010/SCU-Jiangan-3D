@@ -3,6 +3,7 @@ import { inside,touches } from '../core/geometry'
 import { gardenLevel } from '../model/bridgeBeds'
 import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
+import { qizhiBarriers,qizhiFront } from '../model/qizhiPlan'
 import { shuimingBarriers,shuimingFront } from '../model/shuimingPlan'
 import { arenaApron,arenaBarriers } from '../model/arenaPlan'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
@@ -48,7 +49,6 @@ const design=frame([-133.49,-170.94],Math.atan2(-.78859115,.61491788))
 const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))
 const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
-const labs=frame([193.89,222.36],Math.atan2(.611321,.791383))
 const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
 type Kind=keyof typeof surfaceHeight
 type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
@@ -61,7 +61,9 @@ function level(x:number,z:number,bank:number) {
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
   }
   y=Math.max(y,marketHeight(x,z),youthHeight(x,z),mingyuanHeight(x,z),qimingHeight(x,z),swimHeight(x,z))
-  onStairs(labs,96,106.5,76.8,82.35,3.6,1.5)
+  onStairs(qizhiFront,96,106.5,76.8,82.35,3.6,1.5)
+  const [a,b]=qizhiFront.local([x,z])
+  if(a>=94.4&&a<=117.2&&b>=64.92&&b<=76.8)y=Math.max(y,1.5)
   onStairs(shuimingFront,15.7,33.5,0,3.8,1.9,.8)
   onStairs(yiming,9.3,14.34,0,6.1,3.9,1.65)
   onStairs(law,43,58.2,0,4.19,3.04,1.32)
@@ -104,6 +106,7 @@ export class Ground {
         insert([arenaApron(b)],'covered')
         continue
       }
+      if(b.kind==='qizhi'){for(const shape of qizhiBarriers(b))insert(shape,'building');continue}
       if(b.kind==='aquatic'){for(const shape of swimBarriers())insert(shape,'building');continue}
       if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
       // The theatre projects over open water. The colonnade has a recessed
