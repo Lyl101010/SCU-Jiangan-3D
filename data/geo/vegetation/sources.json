@@ -14,7 +14,8 @@
       6
     ],
     "value": "Temporal median of (B08 - B04) / (B08 + B04) for valid samples. BOA offset already applied in these COGs.",
-    "sha256Encoding": "row major, little-endian uint16 for B04 and B08, uint8 for SCL"
+    "sha256Encoding": "row major, little-endian uint16 for B03, B04, B08 and B11, uint8 for SCL",
+    "additionalBands": "B03 and B11 are used only in scripts/geo/plaza_signal.py."
   },
   "output": {
     "name": "weights.png",
@@ -47,7 +48,9 @@
       "sha256": {
         "B04": "c6c74285e9889d7c55076dbaaa250c73a402bf3abca7fefb3d64ed0a3bb226a7",
         "B08": "173e89504fa5b744e81deb0087c12ee0710b08944b7ed6b5ff2e41fa55c7830c",
-        "SCL": "def73031b2740d217b139a68a9888182e9e6ecec27e51c3314c158d4e1fa5bc3"
+        "SCL": "def73031b2740d217b139a68a9888182e9e6ecec27e51c3314c158d4e1fa5bc3",
+        "B03": "2b8cc667fa709dd0d5cc1bd1797355587908cb1b77ea9bbc8371ae299f303c1a",
+        "B11": "9222626476eceac6c749f68658d93ea1117bde3013093117f0ec09641337e6b7"
       }
     },
     {
@@ -62,7 +65,9 @@
       "sha256": {
         "B04": "afd208aef0b3ae1097e7c5ba43b6e36fec6d681bf8700740acab0633bef29dbe",
         "B08": "ff00adff5b5b0f9044470454ea006898ff61bc341fed5c69b8c59219432186b1",
-        "SCL": "a73ed1c02fd08d39a3c826aadd46efaa11ba805ddeb88b25b779089b556845f3"
+        "SCL": "a73ed1c02fd08d39a3c826aadd46efaa11ba805ddeb88b25b779089b556845f3",
+        "B03": "ae8726f11530c6734da5c3ac12e08da5c47ce4a1cad91e2a47fb6d5e81832ac0",
+        "B11": "fad1a21a04e75e5691b925112679a70048efb54bb6f95bbadcc3a7b246446852"
       }
     },
     {
@@ -77,7 +82,9 @@
       "sha256": {
         "B04": "f3e19ba7eee0e064ab36cdf15b347c5e7a61b6e646cacde40faa6e9f8ec6996f",
         "B08": "da273aa4afdcb4d00878f7722ce7aa0e6e72db4fbb4fac7cf4bec8dcd8ff8469",
-        "SCL": "a25e2e1dca64a7d5b35a06d2c6b681320595e22fa79cbd1c3187ac67195477c3"
+        "SCL": "a25e2e1dca64a7d5b35a06d2c6b681320595e22fa79cbd1c3187ac67195477c3",
+        "B03": "65793649aed518fdff43f52c313b5876bfd2c202986a80d6846db7943806de12",
+        "B11": "440ddda3cc0dae2c91aaba8628e9df06b303feb30406059788f17ca172800330"
       }
     }
   ]

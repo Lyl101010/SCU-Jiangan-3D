@@ -23,7 +23,8 @@ FOLDER = DATA / 'vegetation'
 META = json.loads((FOLDER / 'sources.json').read_bytes())
 SOURCE, OUTPUT = META['input'], META['output']
 FILE = FOLDER / OUTPUT['name']
-BANDS = {'B04': ('red', 10), 'B08': ('nir', 10), 'SCL': ('scl', 20)}
+BANDS = {'B04': ('red', 10), 'B08': ('nir', 10), 'SCL': ('scl', 20),
+         'B03': ('B03', 10), 'B11': ('B11', 20)}
 
 
 def grid_centres():
