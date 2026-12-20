@@ -129,6 +129,11 @@ export function checkLaw(data:Campus,ground:Ground){
       assert.match(lamp.object.name,/^opal/)
       near(lamp.point.y,6.023)
     }
+    if(detail)for(const x of [46.67,54.52]){
+      const lamp=hit(a.p(x,3.96,1),back)
+      assert.match(lamp.object.name,/^opal/)
+      near(lamp.distance,1.805)
+    }
     for(const s of [low,high]){
       const span=s.last-s.first,n=s===high?4:3,base=4.95
       const floor=((n===4?20.56:16.44)-base)/n

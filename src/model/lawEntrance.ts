@@ -74,6 +74,12 @@ export function lawHardware(f:Plane){
   box(47.21,53.99,4.866,4.92,-2.783,-2.544,iron,'metal')
   box(47.09,54.1,6.014,6.133,.838,1.01,iron,'metal')
   for(const x of [46.67,54.52]){
+    // A pair of small sconces above the brass tablets in the panorama.
+    box(x-.093,x+.093,3.811,4.126,-1.065,-.981,iron,'metal')
+    box(x-.04,x+.04,3.833,3.905,-1.006,-.817,iron,'metal')
+    f.post(x,-.873,3.861,4.103,.068,0xffdfac,'opal')
+    for(const y of [3.841,4.08])f.post(x,-.873,y,y+.044,.092,iron)
+    for(const u of [x-.068,x+.068])f.post(u,-.839,3.864,4.102,.011,iron)
     box(x-.407,x+.408,3.008,3.59,-1.061,-.999,0x816533,'metal')
     for(const y of [3.145,3.225,3.306,3.417])box(x-.204,x+.204,y,y+.023,-.98,-.957,0xa48a57,'metal')
   }

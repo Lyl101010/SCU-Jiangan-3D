@@ -77,7 +77,7 @@ try{
   await stop()
   const start=await page.evaluate(local)
   console.log('Law start',start)
-  assert.ok(Math.hypot(start.u-50.6,start.v-9)<.02&&Math.abs(start.h-1.69)<.01)
+  assert.ok(Math.hypot(start.u-51.1675,start.v-9)<.02&&Math.abs(start.h-1.69)<.01)
   await save('street')
   await drive(true,async()=>{
     await page.waitForFunction(()=>{
@@ -93,6 +93,9 @@ try{
   console.log('Law door',end)
   assert.equal(end.mode,'walk')
   assert.ok(Math.abs(end.u-start.u)<.004&&end.v> -2.16&&end.v< -2.12&&Math.abs(end.h-2.96)<.012)
+  // Even at the 390 px portrait stop, the centre must be on glass.
+  // The original straight approach stopped 2 mm off the centre mullion.
+  assert.ok(Math.abs(end.u-51.1675)<.005,'aim at the leaf, clear of both handle and central post')
   await save('door')
   await drive(false,()=>page.waitForFunction(()=>{
     const {camera:[x,,z]}=window.__metrics()
