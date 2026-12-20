@@ -1,6 +1,6 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import type { Place } from '../navigation/directory'
-import {canalSite} from '../model/canalPlan'
+import {canalSite,canalHit} from '../model/canalPlan'
 import { exposed,inside } from '../core/polygon'
 
 const extent=[2580,1670]
@@ -75,6 +75,8 @@ export class MapPanel {
     const entry=this.labels.find(({rect:[l,t,r,b]})=>x>=l&&x<=r&&y>=t&&y<=b)
     if(entry)return entry.p
     const p=this.point(x,y)
+    const id=canalHit(this.atlas.data,p)
+    if(id)return places.find(item=>item.id===id)
     return places.find(item=>item.block&&item.shape&&inside(p,item.shape))||
       places.find(item=>!item.block&&item.shape&&inside(p,item.shape))
   }

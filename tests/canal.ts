@@ -4,7 +4,7 @@ import type {Campus,Point} from '../src/core/types'
 import {inside} from '../src/core/polygon'
 import {signedArea} from '../src/core/geometry'
 import {views} from '../src/core/views'
-import {canalSite,canalAxis,edge,opposite,run,rise,seatZ,blocks,deckTop} from '../src/model/canalPlan'
+import {canalHit,canalSite,canalAxis,edge,opposite,run,rise,seatZ,blocks,deckTop} from '../src/model/canalPlan'
 import {canalSurfaces} from '../src/model/canalSurface'
 import type {Ground} from '../src/navigation/ground'
 import type {Plant} from '../src/world/planting'
@@ -18,6 +18,14 @@ import {alleyTree,avenue,canalLamps,causewayBlocks,history} from '../src/model/c
 
 export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   const pools=canalSite(data)
+  for(const pool of pools){
+    for(const x of [-2,0,2])for(const z of [.1,1.13])
+      assert.equal(canalHit(data,pool.point(x,z)),'culture-walk')
+    for(const u of pool.weirs)assert.equal(canalHit(data,canalAxis.q(u,0)),'w604526845')
+  }
+  for(const x of [-12,0,11.26])for(const r of [-19,0,18])
+    assert.equal(canalHit(data,avenue.q(x,r)),'corridor-bridge')
+  assert.equal(canalHit(data,canalAxis.q(390,18)),undefined)
   const {stone,benches,aprons}=canalSurfaces(data)
   assert.equal(aprons.size,4)
   assert.equal([...aprons].filter(a=>a.id==='canal-grove').length,2)

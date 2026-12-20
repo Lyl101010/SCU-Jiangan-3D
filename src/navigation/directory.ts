@@ -3,6 +3,7 @@ import { hasCourtGate } from '../model/westGatePlan'
 import { gymApproach,gymTarget } from '../model/arenaPlan'
 import { swimApproach,swimTarget } from '../model/swimPlan'
 import { qimingFrame,midDoor } from '../model/qimingArcade'
+import {canalAxis,canalSite,deckTop} from '../model/canalPlan'
 import {southGate} from '../model/southGatePlan'
 import { bridgeFrame, gateFrame } from '../model/axialPlan'
 
@@ -138,7 +139,16 @@ export function directory(data:Campus){
   add('r9454822','明远湖',[-235,13],['江安湖','湖区','湖心岛'],{rank:104,view:'lake',body:'站在湖边望向东南，能看到江安图书馆、长桥和伸向水面的报告厅。步行入口设在岸边。',walk:[-365.25,57.5],look:[-143.2,60]})
   add('east','东门牌坊',gateFrame.q(0,0),['仿古校门','东校门','东大门','江安校门','牌楼','仿古门'],{rank:96,view:'gate',body:'这座三拱仿古校门位于东门以内。正面的“國立四川大學”从右向左读，穿过中间的拱门就是景观水道。',walk:[539.27,-329.38],look:gateFrame.q(0,0)},12.15)
   add('hall','水上报告厅',[-189,274],['第一教学楼报告厅','水上演讲厅'],{rank:80,view:'hall',body:'启明楼向湖面悬挑的报告厅，临水端是倾斜玻璃窗，下方有四根圆柱。从长桥南侧望过去最清楚。',walk:bridgeFrame.q(-87,8.5),look:[-189,274]},17.8,'教学科研')
-  add('w604526845','景观水道',[389,-216],['水景长廊','文化长廊','水渠'],{rank:81,view:'canal',walk:[499,-288],look:[331,-167],body:'从东门牌坊向西南延伸的水道，两侧是石质步道和行道树。'})
+  add('w604526845','景观水道',canalAxis.q(369,.41),['水景长廊','水渠'],{rank:81,view:'canal',walk:[499,-288],look:[331,-167],body:'从东门牌坊向西南延伸的水道，明远大道从中间穿过。两段水面各有一座斜桥。'})
+  const crossing=canalSite(data)[1],mid=crossing.point(0,.607)
+  add('culture-walk','历史文化长廊',mid,['文化长廊','日历雕塑','长廊日历','水上斜桥'],{
+    rank:74,view:'cultureWalk',walk:mid,look:crossing.point(17,.607),
+    body:'长廊于 2006 年落成，两岸有 36 组、72 幅日历造型雕塑。模型中的图案为示意。步行从东段斜桥出发，沿着左手边的方石走向文襄楼。'
+  },deckTop)
+  add('corridor-bridge','长廊桥',canalAxis.q(243.214,0),['明远大道长廊桥','苏铁花池'],{
+    rank:69,view:'canalHedge',walk:[256.2776,-114.4681],look:[274.9988,-104.2465],
+    body:'沿明远大道人行道向东南走，左边是红石花池和苏铁。透过绿篱，能沿景观水道望向东门牌坊。花池分布按全景估算。'
+  },.13)
   add('w920925179','知识广场',[-24,97],['图书馆广场','知识广场大草坪'],{rank:88,view:'medium',walk:[-80,143],look:[-141,83],body:'图书馆前的开阔广场。向西走是桥头花池和长桥，向东能看见环形草坪。'})
   add('w925856181','青春广场',[-588,304],['西园广场'],{rank:88,view:'youth',walk:[-568,302],look:[-639,312],body:'长桥西端的广场，向西是弧形玻璃门厅的西园一餐厅，往西南可到商业街。'})
   add('n8825322620','南大门',[37.42,458.06],['南校门','南门'],{rank:83,view:'southGate',walk:southGate.q(-9.02,-24.5),look:southGate.q(-9.02,-.5),body:'江安校区南侧入口，内侧是明远广场。'},6.1)

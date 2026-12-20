@@ -20,6 +20,7 @@ import {riverBulbs,riverside} from '../src/model/riverGarden'
 import {riverSite,along} from '../src/model/riverPlan'
 import {causewayBlocks} from '../src/model/canalGardenPlan'
 import {canalGarden} from '../src/model/canalGarden'
+import {canalSite} from '../src/model/canalPlan'
 import {canalSurfaces} from '../src/model/canalSurface'
 import {riverMeshes} from '../src/model/riverSurface'
 import {bankMesh} from '../src/model/bankSurface'
@@ -407,6 +408,7 @@ async function inspect(){
   const lake=options.foliage?await lakeStudy(rows):[]
   const north=options.foliage?await northStudy(rows[0]):null
   const river=options.foliage?await riverStudy(rows[0]):{}
-  return {rows,walls:[...walls],bridgeExits,rays,foliage,lake,north,river}
+  const decks=canalSite(data).map(pool=>pool.plan)
+  return {rows,walls:[...walls],decks,bridgeExits,rays,foliage,lake,north,river}
 }
 process.stdout.write(JSON.stringify(options.routes?replay(options.routes):await inspect()))

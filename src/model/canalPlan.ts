@@ -1,4 +1,5 @@
 import type { Campus,Point,Polygon } from '../core/types'
+import {inside} from '../core/polygon'
 import {poolIds} from '../core/elevation'
 import { frame } from './api'
 
@@ -17,7 +18,8 @@ function along(a:Point,b:Point){
 }
 
 function pool(data:Campus,id:string,east:boolean) {
-  const ring=data.areas.find(a=>a.id===id)!.plan[0].map(canalAxis.local)
+  const water=data.areas.find(a=>a.id===id)!.plan
+  const ring=water[0].map(canalAxis.local)
   // Use all four mapped edges, including the oblique end at the driveway.
   const [a,b,c,d]=ring.slice().sort((a,b)=>a[1]-b[1])
   const [nw,ne]=a[0]<b[0]?[a,b]:[b,a]
@@ -51,7 +53,7 @@ function pool(data:Campus,id:string,east:boolean) {
   const [l,r]=sides.map(s=>s.limits(0).slice(1,3).map(u=>s.shore(u)))
   const plan:Polygon=[[l[0],l[1],r[1],r[0]]]
   const weirs=east?[323,402,502]:[54,123]
-  return {east,sign,id,start,end,origin,yaw,sides,plan,local,point,weirs}
+  return {east,sign,id,start,end,origin,yaw,sides,plan,water,local,point,weirs}
 }
 
 const plans=new WeakMap<Campus,ReturnType<typeof pool>[]>()
@@ -62,6 +64,19 @@ export function canalSite(data:Campus){
     plans.set(data,pools)
   }
   return pools
+}
+
+/** The two crosswalks sit on top of the OSM water polygons. The road
+ * bridge has its own entry and a tapered sidewalk outside the main deck. */
+export function canalHit(data:Campus,p:Point){
+  const [u,v]=canalAxis.local(p)
+  if(u< -4||u>605||Math.abs(v)>45)return
+  for(const pool of canalSite(data)){
+    if(inside(p,pool.plan))return 'culture-walk'
+    if(inside(p,pool.water))return 'w604526845'
+  }
+  if(u>198&&u<289&&data.areas.some(a=>
+    (a.deck?.way==='w681334498'||a.id==='canal-shoulder')&&inside(p,a.plan)))return 'corridor-bridge'
 }
 
 /** Called for points within the water safety margin, after testing solid

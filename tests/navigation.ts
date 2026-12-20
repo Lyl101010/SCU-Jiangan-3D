@@ -17,6 +17,7 @@ import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
+import {canalHit} from '../src/model/canalPlan'
 import {checkCanal} from './canal'
 import {checkRiver} from './river'
 import {checkHill} from './hill'
@@ -146,6 +147,29 @@ const places=catalog(data)
 const visibleFields=({walk,look,...rest}:typeof places[number])=>rest
 assert.deepEqual(directory(data).map(visibleFields),places.map(visibleFields),'map and walkthrough directory')
 for(const key of ['易明楼A座','综合教学楼 B 座','综合楼C座'])assert.equal(search(places,key)[0]?.id,'w604461377')
+for(const [id,names] of [
+  ['culture-walk',['历史文化长廊','文化长廊','日历雕塑','水上斜桥']],
+  ['corridor-bridge',['长廊桥','明远大道长廊桥','苏铁花池']]
+] as const){
+  const place=places.find(p=>p.id===id)!
+  for(const label of names)assert.equal(search(places,label,'校园风光')[0]?.id,id)
+  const origin=walkPoint(place)
+  assert.equal(canalHit(data,place.point),id)
+  assert.equal(canalHit(data,origin),id)
+  for(const ratio of [.43,1,1.7]){
+    const {eye:[x,y,z]}=visit(place,ratio)
+    assert.ok(Math.hypot(x-origin[0],z-origin[1])<.65&&Math.abs(y-1.64-ground.at(x,z)!)<.0001)
+    assert.equal(canalHit(data,[x,z]),id)
+  }
+  const dx=place.look![0]-origin[0],dz=place.look![1]-origin[1]
+  for(const d of [-22,22]){
+    const s=d/Math.hypot(dx,dz)
+    const end=ground.move(origin,s*dx,s*dz)
+    assert.ok(Math.hypot(end[0]-origin[0]-s*dx,end[1]-origin[1]-s*dz)<.001)
+  }
+}
+assert.equal(search(places,'景观水道')[0].id,'w604526845')
+assert.equal(search(places,'长桥')[0].id,'long')
 const portals=places.filter(p=>hasCourtGate(p.id))
 assert.equal(portals.length,19)
 assert.equal(new Set(portals.map(p=>batchId(p.block!))).size,19)
