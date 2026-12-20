@@ -1,3 +1,4 @@
+import { labLight } from './labLight'
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import { diningAxes,diningSpill } from './diningLight'
@@ -270,6 +271,8 @@ export class Motion {
         'rgb=poolFinish(rgb,surfacePos,tint,night,clouds,twilight,'+(local==='pool-bed'?'1.':'0.')+');'):
         local==='yiming'?'uniform vec3 sunDirection;\n'+yimingLight+fragment.replace('// LANDMARK_SPILL',
         'rgb=yimingFinish(rgb,surfacePos,sunDirection,night,clouds,twilight);'):
+        local==='lab-court'?labLight+fragment.replace('// LANDMARK_SPILL',
+          'if(night>.001)rgb+=night*labLights(surfacePos)*(.024+tint);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         granite?spill+libraryCourseLines+rimLight+fragment.replace('// LANDMARK_SPILL',
           'rgb=hallSun(entryStone(rgb,surfacePos,twilight,night),surfacePos,autumn,clouds,night);if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):

@@ -171,7 +171,7 @@ export class Scenery {
     const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
-    const lighting=new TreeLights(outdoorBulbs(this.data))
+    const lighting=new TreeLights(outdoorBulbs(this.data),this.data)
     this.grove=new Grove(m,plants,plantBase,this.data,lighting)
     stage.add(this.grove.root)
     // Bake the terrain height index before resolving the lamp on the slope.

@@ -524,7 +524,9 @@ for b in buildings:
             s.polygon(pixels(edge)+pixels(edge[::-1],-1.03*h,-.21*h),fill=50)
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
-qizhi_shade(a,s,n,pixels,shade_tree)
+strip=Image.new('L',(W,H),0)
+spots=ImageDraw.Draw(strip)
+qizhi_shade(a,s,n,spots,pixels,shade_tree)
 
 # Follow the two clipped rows, their rounded front shrubs and one lamp.
 # Use darker compositing where leaves overlap the shadows of larger trees.
@@ -631,8 +633,6 @@ for row in [[(-355,130),(-351,130),(-336,130)],[(-229,185),(-225,185),(-210,185)
 # smearing the covered walks across the pedestrian street and the walls.
 market_light=json.loads((ROOT/'data/market-lights.json').read_text())
 assert (len(market_light['lamps']),len(market_light['arcade']))==(8,54)
-strip=Image.new('L',(W,H),0)
-spots=ImageDraw.Draw(strip)
 # Closed lobby doors in East and West Garden. Centres are exported by
 # tests/eastTowers.ts from the same two lamp offsets used in each mesh.
 foyer_lights=json.loads((ROOT/'data/residence-lights.json').read_text())

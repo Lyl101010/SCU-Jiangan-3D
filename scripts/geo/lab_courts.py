@@ -120,11 +120,14 @@ def qizhi_trees(canopy,benches,lights,campus,paths,shells):
         else:canopy.append([x,z,h,k])
 
 
-def qizhi_shade(ao,sun,light,pixels,shade_tree):
+def qizhi_shade(ao,sun,light,spots,pixels,shade_tree):
     for u,v in court['lanterns']:
         x,z=wing(u,v)
         h=court['lampHeight']
-        shade_tree(light,x,z,5.13,5.13,231)
+        # Broad spill + a brighter pool under the lantern. Preserve
+        # darker spaces between lamps on the roughly eight-metre pitch.
+        shade_tree(light,x,z,4.24,4.24,122)
+        shade_tree(spots,x,z,2.61,2.61,186)
         shade_tree(ao,x,z,.55,.55,61)
         sun.line(pixels([(x,z),(x-1.03*h,z-.21*h)]),fill=128,width=1)
     for u,v,r,h,k in court['roundBeds']:
