@@ -117,7 +117,7 @@ export class OrbitWalls {
       else if(kind==='law')lawVolumes(b,add)
       else if(id==='w599652565')add(hydraulicsBarriers([b])[0],0,height)
       else if(id==='w599640332')lower(recreationBarriers([b]),3.79)
-      else if(id==='w604433538'||id==='w604433542')wenVolumes(b,add)
+      else if(id==='w604433538'||id==='w604433541'||id==='w604433542')wenVolumes(b,add)
       else if(id==='w604433537'){
         const [main,...piers]=wenxiangBarriers([b]).slice(2)
         add(main,0,height)

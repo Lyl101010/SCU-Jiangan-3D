@@ -76,15 +76,15 @@ function screens(f:Plane,x:number,half:number,a:number,b:number,i:number){
   box(x-.15,x+.15,a-.14,b,.057,.765,rib,'plaster')
 }
 
-interface Piers {first:number;last:number;height:number}
-interface Strip {rows:3|4;ledge?:number;seed?:number;door?:number;baseFace?:Plane}
+interface Piers {first:number;last:number;height:number;wall?:number}
+interface Strip {rows:3|4;count?:5|6;ledge?:number;seed?:number;door?:number;baseFace?:Plane}
 
-/** The same rhythm on four elevations. Red screens sit above a
+/** A pair of openings per bay, repeated along the wall. Red screens sit above a
  * narrow extra row on the two blocks with a second eave. */
-export function sixBays(f:Plane,p:Piers,{rows:n,ledge,seed=0,door,baseFace=f}:Strip){
+export function pairedBays(f:Plane,p:Piers,{rows:n,count=6,ledge,seed=0,door,baseFace=f}:Strip){
   const {box,detail}=f,plinthBox=baseFace.box
   const {first:l,last:r,height:h}=p
-  const width=(r-l)/6,half=width/2,base=4.95,wall=n===4?20.56:16.44
+  const width=(r-l)/count,half=width/2,base=4.95,wall=p.wall??(n===4?20.56:16.44)
   const ht=(wall-base)/n
   plinthBox(l,r,.19,base,.005,.133,0x465257,'darkGlass')
   const plinth=(a:number,b:number)=>plinthBox(a,b,0,.966,-.072,.543,0xc6c3bb,'ashlar')
@@ -109,7 +109,7 @@ export function sixBays(f:Plane,p:Piers,{rows:n,ledge,seed=0,door,baseFace=f}:St
     box(l,r,wall+.282,wall+.38,.267,.51,mortar,'metal')
     box(l,r,ledge-.48,ledge+.21,-.04,.74,basalt,'brick')
   }
-  for(let i=0;i<=6;i++){
+  for(let i=0;i<=count;i++){
     const u=l+width*i
     plinthBox(u-.53,u+.53,0,base+.17,.092,.684,ash,'ashlar')
     box(u-.415,u+.415,base+.181,h-.45,.024,.721,basalt,'brick')
@@ -117,7 +117,7 @@ export function sixBays(f:Plane,p:Piers,{rows:n,ledge,seed=0,door,baseFace=f}:St
       box(u-.44,u+.44,base+.2,wall+.43,.696,.817,trim,'brick')
       box(u-.447,u+.447,wall-.073,wall+.081,.67,.894,bevel,'metal')
     }
-    if(i===6)continue
+    if(i===count)continue
     const x=u+half
     if(door!==i)plinthBox(x-1.07,x+1.07,.915,base-.42,.021,.572,ash,'ashlar')
     for(const s of [-1,1]){

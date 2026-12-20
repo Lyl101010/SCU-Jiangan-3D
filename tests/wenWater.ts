@@ -11,7 +11,8 @@ import {views} from '../src/core/views'
 import outer from '../data/wenxiang-return.json'
 import obs from '../data/wenxiang-study.json'
 import {wenDoor} from '../src/model/wenWater'
-import {tall,short} from '../data/wenxiang.json'
+import sideStudy from '../data/wenxiang-side.json'
+import {tall,short,side as third} from '../data/wenxiang.json'
 
 /** Fix the cameras before comparing the model. The browser is level.
  * Small residuals remain where the panorama had a slight roll. */
@@ -32,6 +33,7 @@ function compare(name:keyof typeof views,points:Vec[],pixels:number[][],bound:nu
 
 export function checkWenWater(data:Campus,ground:Ground){
   for(const part of [tall,short])checkWing(data,ground,part)
+  checkSide(data,ground)
 }
 
 function checkWing(data:Campus,ground:Ground,part:typeof tall|typeof short){
@@ -184,6 +186,83 @@ function checkWing(data:Campus,ground:Ground,part:typeof tall|typeof short){
     }
     release(root)
     console.log(single?'Wen single eave':'Wen double eave',detail?'near':'far',count,'rays, 48 upper windows')
+  }
+  mat.dispose()
+}
+
+function checkSide(data:Campus,ground:Ground){
+  const b=data.buildings.find(b=>b.id===third.id)!
+  const [,,a,c]=b.plan[0]
+  const yaw=Math.atan2(a[1]-c[1],c[0]-a[0])
+  const {p,q}=frame(a,yaw)
+  const {first,last,wall,height:h,ridge,over,left,right,ridgeDepth,setback}=third
+  const ticks=Array.from({length:11},(_,i)=>first+(last-first)*i/10)
+  const anchors=[
+    p(left+setback-.41,ridge,-ridgeDepth),p(left,h,over),p(left-.46,h+.26,over),
+    p(right,h,over),p(right+.46,h+.26,over),
+    p(first,h-.45,.72),p(last,h-.45,.72),
+    ...[first,last,...ticks.slice(1,-1)].map(u=>p(u,wall+.26,.79))
+  ]
+  assert.ok(b.floors===5&&b.height===h)
+  compare('wenOuter',anchors,sideStudy.observations.return,18)
+  compare('wenSide',anchors,sideStudy.observations.curbRight,18)
+
+  const walls=new OrbitWalls(data)
+  for(let x=.07;x<43.94;x+=.16){
+    assert.equal(ground.at(...q(x,.61)),null)
+    assert.notEqual(ground.at(...q(x,1.34)),null)
+    assert(!walls.clear(p(x,h-.32,over-.14)))
+    assert(walls.clear(p(x,h+2.36,over-.14)))
+  }
+  for(const z of [1.12,1.54]){
+    const ends=[q(.16,z),q(43.83,z)]
+    for(let j=0;j<2;j++){
+      const start=ends[j],end=ends[1-j]
+      const result=ground.move(start,end[0]-start[0],end[1]-start[1])
+      assert.ok(Math.hypot(result[0]-end[0],result[1]-end[1])<.001)
+    }
+  }
+
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+  const down=new T.Vector3(0,-1,0)
+  const forward=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw))
+  for(const detail of [false,true]){
+    const m=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+    m.sign=()=>assert.fail('unverified sign')
+    wenxiang(m,b,detail)
+    const root=m.build('wenSide')
+    root.updateMatrixWorld()
+    let count=0
+    function cast(x:number,y:number,z:number,d=forward){
+      const hit=new T.Raycaster(new T.Vector3(...p(x,y,z)),d,0,28).intersectObject(root,true)[0]
+      assert(hit,'third wing opening '+[x,y,z])
+      count++
+      return hit
+    }
+    for(let i=0;i<10;i++){
+      const x=(ticks[i]+ticks[i+1])/2
+      const upper=cast(x+.51,19.54,5)
+      assert.match(upper.object.name,/^(glass|lit|darkGlass)/)
+      const red=cast(x,20.797,5)
+      assert.ok(upper.distance-red.distance>.25)
+      assert.ok(upper.distance-cast(ticks[i],19.54,5).distance>.5)
+      for(let j=0;j<3;j++){
+        const u=ticks[i]+(i%2===0?2.64:1.64)
+        const y=4.95+(wall-4.95)*(j+.45)/3
+        const win=cast(u,y,5)
+        assert.match(win.object.name,/^(glass|lit)/)
+        assert.ok(Math.abs(win.distance-4.804)<.006)
+        assert.ok(win.distance-cast(ticks[i-(i%2)],y,5).distance>.31)
+      }
+      assert.ok(Math.abs(cast(x,36,-ridgeDepth,down).point.y-ridge)<.003)
+      const span=.26/(over+ridgeDepth)
+      const top=h+span*(ridge-.21-h)*(.91+.09/(detail?8:3))
+      assert.ok(Math.abs(cast(x,36,over-.26,down).point.y-top)<.002)
+      assert.ok(!walls.clear(p(x,ridge-.06,-ridgeDepth)))
+      assert.ok(walls.clear(p(x,ridge+1.6,-ridgeDepth)))
+    }
+    release(root)
+    console.log('Wen side',detail?'near':'far',count,'rays, 10 screens, 30 windows')
   }
   mat.dispose()
 }

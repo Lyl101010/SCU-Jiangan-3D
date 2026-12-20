@@ -1,7 +1,7 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import {wenHigh,wenLow} from './wenWater'
-import {tall,short} from '../../data/wenxiang.json'
+import {wenHigh,wenLow,wenSide} from './wenWater'
+import {tall,short,side as third} from '../../data/wenxiang.json'
 
 // The low annex and six wings share grey facing brick, pale window lintels
 // and rust-red latticework. The west (Law) court stays in colleges.ts.
@@ -108,6 +108,10 @@ export function wenxiangBarriers(blocks:Building[]):Polygon[] {
       const r=ordered(b),side=axis(r[0],r[1]),front=axis(r[1],r[2])
       out.push(rect(front,0,front.w,-.04,.43),rect(side,side.w-tall.tower.depth,side.w,-.12,.27))
     }
+    if(b.id===third.id){
+      const r=ordered(b),outer=axis(r[2],r[3])
+      out.push(rect(outer,0,outer.w,-.04,.46))
+    }
     if(b.id===short.id){
       const r=ordered(b),f=axis(r[1],r[2])
       out.push(rect(f,0,f.w+.27,-.06,short.base+.41))
@@ -135,9 +139,15 @@ function shortDeck(r:Ring):Polygon{
 
 type Add=(shape:Polygon,bottom:number,top:number)=>void
 export function wenVolumes(b:Building,add:Add){
-  const r=ordered(b),front=axis(r[1],r[2]),court=axis(r[0],r[1])
-  const p=b.id===short.id?short:tall
-  if(p===short){
+  const r=ordered(b),court=axis(r[0],r[1])
+  const p=b.id===short.id?short:b.id===third.id?third:tall
+  const front=p===third?axis(r[2],r[3]):axis(r[1],r[2])
+  if(p===third){
+    add(b.plan,0,p.height)
+    add(rect(front,0,front.w,-.17,.87),0,p.height)
+    const end=axis(r[1],r[2])
+    add(rect(end,0,end.w,-.07,.45),0,p.height)
+  }else if(p===short){
     const g=short.glass
     add(b.plan,0,g.height)
     add(shortDeck(r),g.height,p.height)
@@ -559,12 +569,9 @@ export function wenxiang(m:Model,b:Building,detail:boolean) {
       break
     }
     case 'w604433541':{
-      const outer=side(2)
       bays(door,.66,door.w-.96,7,h,n,{door:3,seed:8})
-      bays(outer,1.08,outer.w-1.15,6,h,n,{gallery:true,seed:9})
-      end(1)
+      wenSide(m,detail,r)
       end(3)
-      pitched(door,-.56,door.w+.59,-14.54,1.04,h+.15,2.25)
       break
     }
     case 'w604433542':{

@@ -107,6 +107,11 @@ export const views:Record<string,View>={
   wenWindow:{eye:[508.5274,1.725,-356.9681],aim:[498.634,11.21,-374.97],fov:75},
   // One comparison position on the approach. Same lens directions,
   // translated to the foremost corner of the flat coping.
+  wenRoad:{eye:[519.1966,1.73,-419.0672],aim:[485.0025,11.1,-421.7045],fov:58},
+  wenRow:{eye:[505.3091,1.69,-438.6666],aim:[483.1676,12.1,-424.078],fov:67},
+  wenRoof:{eye:[533.2243,43,-417.2717],aim:[483.8412,9,-415.751],fov:53},
+  wenOuter:{eye:[581.3053,2.069,-361.8052],aim:[564.803,6.3986,-373.1045],fov:50.485},
+  wenSide:{eye:[581.3053,2.069,-361.8052],aim:[561.5014,3.9832,-364.599],fov:53.231},
   wenReturn:{eye:[573.1692,2.069,-357.7013],aim:[556.6669,6.3986,-369.0006],fov:50.485},
   wenApproach:{eye:[573.1692,2.069,-357.7013],aim:[553.3653,3.9832,-360.4951],fov:53.231},
   wenGlass:{eye:[517.8685,1.73,-367.0489],aim:[498.7936,11.4847,-373.061],fov:68},
@@ -398,6 +403,7 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  wenRoad:{eye:[505.3821,1.73,-433.6672],aim:[483.2072,11.6,-424.1086],fov:70},
   wenName:{eye:[393.2432,1.73,-271.399],aim:[399.27,15,-294.99],fov:74},
   wenGlass:{eye:[508.5274,1.725,-356.9681],aim:[500.84,11.74,-374.26],fov:75},
   // Leave space for the moving pair and bicycles at the first few poses.

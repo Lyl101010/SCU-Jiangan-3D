@@ -178,7 +178,8 @@ for(const [id,names] of [
 assert.equal(search(places,'景观水道')[0].id,'w604526845')
 assert.equal(search(places,'长桥')[0].id,'long')
 for(const [id,title,view] of [
-  ['w604433542','文襄楼','wenGlass'],['w604433538','文科楼一区','wenName']
+  ['w604433542','文襄楼','wenGlass'],['w604433538','文科楼一区','wenName'],
+  ['w604433541','文科楼三区','wenRoad']
 ]){
   const place=search(places,title,'教学科研')[0]
   assert.equal(place.id,id)

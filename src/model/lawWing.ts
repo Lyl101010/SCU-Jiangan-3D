@@ -1,4 +1,4 @@
-import {sixBays,ventedTower} from './canalWall'
+import {pairedBays,ventedTower} from './canalWall'
 import type {Point} from '../core/types'
 import {move,panes,span,type Plane} from './collegeWall'
 import {lawSpec as spec} from './lawPlan'
@@ -115,9 +115,9 @@ export function lawWing(e:Plane&{w:number},r:Point[]){
   m.prism([highRing],base,high.height-base-.169,basalt,'brick')
   m.prism([highRing],high.height-.169,.169,ironCap,'roof')
   glassCorner(e)
-  sixBays(e,low,{rows:3})
+  pairedBays(e,low,{rows:3})
   joint(e)
-  sixBays(e,high,{rows:4,ledge:ledge.height})
+  pairedBays(e,high,{rows:4,ledge:ledge.height})
   panes(e,high.last+.37,tower.left,.34,high.height-.49,.147,4,13,blue,dark)
   box(high.last+.39,tower.left,.02,.94,.01,.414,trim,'ashlar')
   ventedTower(e,e.w,high.height,tower)

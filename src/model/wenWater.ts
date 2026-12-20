@@ -2,8 +2,8 @@ import type {Model} from './api'
 import type {Point} from '../core/types'
 import {span,panes,move,type Plane} from './collegeWall'
 import {collegeRoof,lowerEave} from './lawRoofs'
-import {sixBays,ventedTower} from './canalWall'
-import {tall,short} from '../../data/wenxiang.json'
+import {pairedBays,ventedTower} from './canalWall'
+import {tall,short,side as third} from '../../data/wenxiang.json'
 
 const graphite=0x555459,zinc=0xa3a8a5,pale=0xe2ded3,coping=0x78787c
 const stone=0xc8c5b7,mortar=0x9a9286,rail=0x4a535a,dark=0x303943
@@ -34,7 +34,7 @@ export function wenHigh(m:Model,detail:boolean,r:Point[]){
   // Glazing in the narrow joint to the right of the tall frame.
   panes(f,4.86,6.98,.41,h-.38,.092,2,12,glass,dark)
   box(4.86,7.09,0,.98,-.042,.418,stone,'ashlar')
-  sixBays(f,tall,{rows:4,ledge:ledge.height,seed:14})
+  pairedBays(f,tall,{rows:4,ledge:ledge.height,seed:14})
   // The opposite end has high slit windows and a masonry wall.
   const lip=tall.last+.46
   box(lip,w,0,h,-.132,.307,mortar,'brick')
@@ -245,9 +245,44 @@ export function wenLow(m:Model,detail:boolean,r:Point[]){
   box(.177,g.left,5.124,5.298,front+.21,front+.706,stone,'plaster')
   box(.093,.417,.014,4.922,.01,.982,stone,'ashlar')
   box(.021,.388,4.943,h-.123,-.12,front+.422,mortar,'brick')
-  sixBays(upper,short,{rows:4,seed:26,door:short.entry.bay,baseFace:street})
+  pairedBays(upper,short,{rows:4,seed:26,door:short.entry.bay,baseFace:street})
   outerDoor(street)
   glazedReturn(f)
   shortEnd(m,detail,r)
   collegeRoof(f,short,short)
+}
+
+/** The five paired bays of the perpendicular wing face the ring road.
+ * Keep the tall face under the near gable mostly solid, as seen above
+ * the trees. Low windows below it are inferred from the other wings. */
+export function wenSide(m:Model,detail:boolean,r:Point[]){
+  const outer=span(m,detail,r[2],r[3])
+  const end=span(m,detail,r[1],r[2])
+  const {box,w}=end,h=third.height
+  pairedBays(outer,third,{rows:3,count:5,seed:31})
+  // Wrap the first stone course and the last vertical pier.
+  for(const [l,v] of [[-.055,.51],[outer.w-.52,outer.w+.05]]){
+    outer.box(l,v,.033,5.23,-.116,.631,pale,'ashlar')
+    outer.box(l,v,5.22,h-.03,-.107,.512,mortar,'brick')
+  }
+  box(.08,w+.31,.02,4.78,-.046,.287,pale,'ashlar')
+  box(.06,w+.41,4.73,5.176,-.024,.43,stone,'plaster')
+  box(.07,w+.45,5.13,h,-.096,.192,mortar,'brick')
+  box(.13,w+.38,h-.76,h-.44,.024,.26,graphite,'brick')
+  for(const x of [3.68,5.13]){
+    for(const y of [1.1,5.8,10.21,14.62]){
+      const top=y+(y<2?2.46:2.8)
+      const v=y<2?.327:.226
+      box(x-.37,x+.37,y,top,.16,v,glass,'darkGlass')
+      if(!detail)continue
+      box(x-.41,x+.41,y-.076,y+.063,v-.11,v+.139,stone,'stone')
+      box(x-.379,x+.379,top-.731,top-.667,v-.06,v+.06,rail,'metal')
+      box(x-.06,x+.06,y,top,v-.076,v+.041,rail,'metal')
+    }
+  }
+  if(detail){
+    end.post(1.22,.304,.036,h-.3,.076,zinc)
+    for(let i=0;i<6;i++)box(1.08,1.36,1.06+4*i,1.137+4*i,.148,.414,rail,'metal')
+  }
+  collegeRoof(outer,third,third)
 }
