@@ -33,16 +33,18 @@ function mound(m:Model,detail:boolean,u:number,v:number,r:number){
   m.cylinder(p(u,.385,v),r*.47,.033,0x899b43,'grass',r*.349,detail?20:12)
   if(!detail)return
   // Alternate the direction of the leaves by the golden angle.
-  for(let j=0;j<54;j++){
-    const a=u+j*2.399963,t=.49+.491*(j%13)/12
+  for(let j=0;j<96;j++){
+    const a=u+j*2.399963,t=.38+.555*(j%23)/22
     const x=u+r*t*Math.cos(a),z=v+r*t*Math.sin(a)
-    const y=.368-.181*(t-.46)/.54
-    for(let i=0;i<2;i++){
-      const du=.068*Math.cos(i*1.38+2.1*j),dv=.068*Math.sin(i*1.38+2.1*j)
-      const tip=y+.091+.026*Math.cos(j)
-      m.quad(p(x-du,y-.021,z-dv),p(x+du,y-.021,z+dv),
-        p(x+.18*du+.48*dv,tip,z+.18*dv-.48*du),p(x-.18*du+.48*dv,tip,z-.18*dv-.48*du),
-        [0x6f8b34,0x899f3f,0xb1bb4c,0x7c9c4e][(i+j)%4],'plaster')
+    const y=.377-.181*Math.max(0,t-.46)/.54
+    for(let i=0;i<3;i++){
+      const angle=i*2.12+2.1*j
+      const du=.016*Math.cos(angle),dv=.016*Math.sin(angle)
+      const tip=y+.073+.028*Math.cos(j*2+i*1.36)
+      const lean=1.64+.76*Math.sin(a*7+i)
+      m.quad(p(x-du,y-.024,z-dv),p(x+du,y-.024,z+dv),
+        p(x+.14*du+lean*dv,tip,z+.14*dv-lean*du),p(x-.14*du+lean*dv,tip,z-.14*dv-lean*du),
+        [0x688233,0x809840,0x94ac43,0x759348][(i+j)%4],'plaster')
     }
   }
 }
@@ -50,17 +52,22 @@ function mound(m:Model,detail:boolean,u:number,v:number,r:number){
 export function qizhiGarden(m:Model,detail:boolean){
   for(const [u,v,r] of court.roundBeds){
     const n=detail?24:16
-    m.cylinder(p(u,.111,v),r,.154,0x736b60,'stone',r,n)
-    m.cylinder(p(u,.181,v),r-.147,.061,0x92ae4b,'grass',r-.147,n)
+    // Batch.cylinder has a fixed world axis. Align the cap courses to
+    // that axis and recess the grout, otherwise it cuts through the rim.
+    const [x,,z]=p(u,0,v)
+    m.cylinder([x,.112,z],r-.018,.156,0x746957,'stone',r-.018,n)
+    m.cylinder([x,.181,z],r-.143,.062,0xa4b958,'grass',r-.143,n)
     for(let j=0;j<n;j++){
       const radial=(k:number,d:number,y:number):Vec=>{
         const a=k*2*Math.PI/n
-        return p(u+d*Math.cos(a),y,v+d*Math.sin(a))
+        return [x+d*Math.cos(a),y,z+d*Math.sin(a)]
       }
-      const a=j+.014,b=j+.986
+      const a=j+.01,b=j+.99
       const c=j%3?0xc6bdb0:0xbdb4a7
       m.quad(radial(a,r,.21),radial(a,r-.15,.21),radial(b,r-.15,.21),radial(b,r,.21),c)
-      m.quad(radial(a,r,.115),radial(a,r,.21),radial(b,r,.21),radial(b,r,.115),c)
+      m.quad(radial(a,r,.048),radial(a,r,.21),radial(b,r,.21),radial(b,r,.048),c)
+      if(detail)for(const t of [a,b])
+        m.quad(radial(t,r,.05),radial(t,r,.21),radial(t,r-.15,.21),radial(t,r-.15,.05),0x9b9283)
     }
     mound(m,detail,u,v,r-.2)
   }

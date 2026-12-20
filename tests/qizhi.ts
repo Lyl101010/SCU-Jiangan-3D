@@ -98,6 +98,24 @@ export function checkQizhi(data:Campus,ground:Ground){
       const hit=trace(new T.Vector3(Math.cos(theta),0,Math.sin(theta)))
       assert(!hit||hit.distance>.52,'porch camera clips mesh '+[k,hit?.distance])
     }
+    // Test the exposed stone above and below the backing cylinder. Both
+    // must be flush across the same chord, including near each end.
+    const n=detail?24:16
+    for(const [u,v,r] of court.roundBeds){
+      const [x,z]=q(u,v)
+      for(let i=0;i<n;i++)for(const k of [.12,.5,.88]){
+        const a=(i+k)*2*Math.PI/n
+        const ray=new T.Vector3(-Math.cos(a),0,-Math.sin(a))
+        const edge=(h:number)=>{
+          const origin=new T.Vector3(x,h,z).addScaledVector(ray,-r-.14)
+          const hit=new T.Raycaster(origin,ray,0,.32).intersectObject(root,true)[0]
+          assert(hit,'missing face on stone rim '+[u,i,k,h])
+          return hit.distance
+        }
+        const raised=edge(.2),base=edge(.139)
+        assert(Math.abs(raised-base)<.0002,'backing breaks through stone by '+(raised-base))
+      }
+    }
     const crown=down(4.7,44,59.54)
     assert.ok(Math.abs(crown-39.7)<.001)
     for(const v of [66.6,68.25,70.91,72.45,74.68,76.24]){
