@@ -15,7 +15,7 @@ const read=()=>page.evaluate(()=>{
   const [x,y,r,b]=box(field)
   return {
     state:getComputedStyle(source).visibility,caption:getComputedStyle(source.previousElementSibling).visibility,
-    animation:getComputedStyle(source,'::before').animationName,
+    animation:source.getAnimations({subtree:true}).length,icon:!!source.querySelector('svg'),
     status:get('detailStatus').textContent,
     bounds:box(get('home')),area:box(source),search:box(field),
     hit:field.contains(document.elementFromPoint((x+r)/2,(y+b)/2))
@@ -33,7 +33,8 @@ try{
   const preview=await read()
   assert.equal(preview.state,'visible')
   assert.equal(preview.caption,'hidden')
-  assert.equal(preview.animation,mobile?'none':'detail-turn')
+  assert.ok(preview.icon)
+  assert.equal(preview.animation,0)
   assert.match(preview.status,/可操作/)
   assert.ok(preview.hit&&preview.area.every((v,i)=>i<2?v>=preview.bounds[i]:v<=preview.bounds[i]))
   await page.screenshot({path:'artifacts/'+tag+'-preview.png'})
