@@ -268,6 +268,8 @@ export const views:Record<string,View>={
   eastCafe:{eye:[200.54,2.05,-444.21],aim:[242.34,7.2,-453.28],fov:48},
   qizhiEntry:{eye:[326.7,17,281.5],aim:[322.8,10,218.8],fov:39},
   qizhiCourt:{eye:[178.2,22,261],aim:[244.8,13,242.4],fov:53},
+  shuimingPanel:{eye:[-53.411,8.5,10.875],aim:[-25.347,16.76,-10.106],fov:31},
+  shuimingWindows:{eye:[-40.332,13.2,-10.877],aim:[-29.449,16.48,-15.592],fov:30},
   shuimingFront:{eye:[-65.05,2.294,18.311],aim:[-19.321,17.748,-5.897],fov:65.968},
   shuimingEntry:{eye:[-67.7,3,14.8],aim:[-20.7,9,-9.2],fov:44},
   qizhi:{eye:[338,87,366.3],aim:[299.6,8,187.5],fov:47.5},

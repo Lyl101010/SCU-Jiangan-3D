@@ -14,7 +14,6 @@ const glass = 0x45606a
 const roof = 0xabadac
 const mustard = 0xefd057
 const yellow = 0xf3dc89
-const orange = 0xe48a4a
 
 /** Local +Z points out from a facade. Use the same metric frame for both LODs. */
 function plane(m: Model, detail: boolean, origin: Point, yaw: number) {
@@ -382,6 +381,48 @@ export function qizhi(m:Model,b:Building,detail:boolean) {
   box(215.3,220.47,h+1.68,h+3.44,63.01,70.99,sill)
 }
 
+/** The six pairs in the orange fascia do not span the full
+ * column grid. Both levels of detail have cut-outs with glass behind
+ * the front plane. In the close view the aluminium returns frame them. */
+function upperWindows({box,detail}:Plane) {
+  const left=6.84,right=38.1,bottom=14.75,top=18.64
+  const sillY=16.21,headY=17.45
+  const first=11.52,step=4.4,offset=.94
+  box(left-.035,right+.035,bottom-.212,bottom,-.13,2.24,0x776055)
+  box(left,right,bottom,sillY,-.07,2.16,0xe68a4a,'plaster')
+  box(left,right,headY,top,-.07,2.16,0xe38544,'plaster')
+  const darkEdge=0x8a492e
+  let edge=left
+  for(let i=0;i<6;i++)for(const side of [-1,1]){
+    const x=first+step*i+offset*side
+    const a=x-.632,b=x+.632
+    box(edge,a,sillY,headY,-.07,2.16,i%2?0xdf7f40:0xe98d49,'plaster')
+    edge=b
+    box(a,b,sillY,headY,1.84,2.02,0x393a3f,i===4?'lit':'darkGlass')
+    if(!detail)continue
+    box(a,a+.051,sillY,headY,2.017,2.218,darkEdge,'metal')
+    box(b-.051,b,sillY,headY,2.017,2.218,darkEdge,'metal')
+    box(a,b,sillY,sillY+.063,2.017,2.26,0xbc7350)
+    box(a,b,headY-.057,headY,2.017,2.225,0x773e2c,'metal')
+    box(a+.051,b-.051,sillY+.226,sillY+.249,2.011,2.064,0x817678,'metal')
+  }
+  box(edge,right,sillY,headY,-.07,2.16,0xe68a4a,'plaster')
+  if(!detail)return
+  // Alternate wide and narrow panels at the sides of each pair. Keep
+  // the middle course entirely clear of the recessed glazing.
+  const joints=[left+.034,left+1.58]
+  for(let i=0;i<6;i++){
+    const x=first+step*i
+    joints.push(x-1.74,x,x+1.74)
+    if(i<5)joints.push(x+step/2)
+  }
+  joints.push(right-1.58,right-.034)
+  for(const x of joints)box(x-.021,x+.021,bottom,top,2.156,2.19,0xaa572f,'metal')
+  for(const y of [sillY-.081,headY+.071])
+    box(left,right,y-.035,y+.035,2.153,2.204,0x974d2d,'metal')
+  box(left,right,bottom,bottom+.054,2.156,2.211,darkEdge,'metal')
+}
+
 /** The five-storey entrance to the second lab faces southwest across the plaza. */
 function orangePorch(f:Plane,w:number,crown:number) {
   const {box,detail,sign,beam} = f
@@ -447,25 +488,7 @@ function orangePorch(f:Plane,w:number,crown:number) {
     if (detail) box(x-.61,x+.61,1.02,1.13,.57,3.82,0x595853)
   }
   sign('水明楼',24.54,4.04,1.768,2.55,.39,0x734531)
-  // Six pairs of small dark windows in the suspended orange box.
-  box(l-.47,r+.47,slot-.2,slot+.08,-.13,2.31,0x9e978b,'metal')
-  box(l-.48,r+.48,slot,top,-.07,2.16,orange,'metal')
-  for (let i=0;i<6;i++) for (const d of [-1.09,1.09]) {
-    const x = 10.86+(r-l)*i/6+d
-    box(x-.705,x+.705,slot+1.73,slot+2.87,2.14,2.26,0x353e44,i===4 ? 'lit' : 'darkGlass')
-    if (detail) {
-      box(x-.76,x+.76,slot+1.61,slot+1.75,2.13,2.35,0xc47a4c,'metal')
-      box(x-.028,x+.028,slot+1.73,slot+2.85,2.25,2.32,0x79554a,'metal')
-    }
-  }
-  if (detail) {
-    for (let i=1;i<24;i++) {
-      const x = l-.48+(r-l+.96)*i/24
-      box(x-.018,x+.018,slot,top,2.146,2.18,0xae6439,'metal')
-    }
-    for (const y of [slot+1.53,slot+2.93])
-      box(l-.48,r+.48,y-.023,y+.023,2.139,2.19,0xb5653f,'metal')
-  }
+  upperWindows(f)
   // Open strip of roof behind the projecting parapet.
   box(.12,w-.12,top,top+.13,-5.37,2.2,0xafa89c,'roof')
   box(1.14,w-1.14,top+.11,crown-.4,-5.43,-5.16,0x415564,'glass')

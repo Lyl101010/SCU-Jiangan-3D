@@ -24,7 +24,7 @@ const custom={
   hanya:['艺术学院','hanya','HANYA','坡道、屋面边界'],
   qizhi:['启智楼','labs','LABS','院内廊道与端塔'],
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
-  shuiming:['水明楼','labs','LABS','内院与端窗'],
+  shuiming:['水明楼','labs','LABS','前檐深度、内院与端窗'],
   arena:['体育馆','arena','ARENA','西北尖角、背面、环梁进深和估高'],
   aquatic:['游泳馆','aquatic','ARENA','尺寸、位置、背立面与屋面推算'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
