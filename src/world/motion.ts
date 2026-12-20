@@ -22,6 +22,7 @@ import { portalFrame } from './gateMasonry'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
 import * as T from 'three'
+import {porchLight} from './entryShade'
 import {archGround} from './archPaving'
 import type { Materials } from './materials'
 
@@ -151,6 +152,9 @@ void main(){
     #else
       rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
     #endif
+    #ifdef ARCH_PAVING
+      if(night>.001)rgb+=night*(.08+tint)*entryLight(archLocal(surfacePos),surfacePos.y);
+    #endif
     #ifdef OFFICE_PAVING
       rgb*=1.+.29*direct;
     #endif
@@ -269,6 +273,8 @@ export class Motion {
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
+        local==='east-shelter'?portalFrame+porchLight+fragment.replace('// LANDMARK_SPILL',
+          'if(night>.001)rgb+=night*(.15+tint)*entryLight(portalCoordinates(surfacePos).xz,surfacePos.y);'):
         local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
           vec3 opening=portalCoordinates(surfacePos);
           if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):

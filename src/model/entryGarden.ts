@@ -128,14 +128,14 @@ export function entryGarden(pass:Pass,f:Site){
   }
   for(const [u,v] of g.planters){
     const w=g.boxWidth,t=g.boxTop
-    box(u,(t+spec.paving)/2,v,w,t-spec.paving,w,0x9c4232,'wood',true)
+    box(u,(t+spec.paving)/2,v,w,t-spec.paving,w,0xae503e,'plaster',true)
     volume(u,v,w-.2,w-.2,t,t+.63)
     if(!pass.detail||!pass.m)continue
-    for(const y of [.26,t-.09])box(u,y,v,w+.074,.11,w+.074,0xb5523e,'wood')
+    for(const y of [.26,t-.09])box(u,y,v,w+.074,.11,w+.074,0xba5c49,'plaster')
     for(const s of [-1,1])for(let i=0;i<12;i++){
       const dx=((i+.5)/12-.5)*w,offset=s*(w/2+.008)
-      box(u+dx,.644,v+offset,.028,.658,.022,0x803427,'metal')
-      box(u+offset,.644,v+dx,.022,.658,.028,0x803427,'metal')
+      box(u+dx,.644,v+offset,.015,.658,.022,0x833628,'metal')
+      box(u+offset,.644,v+dx,.022,.658,.015,0x833628,'metal')
     }
     box(u,t+.011,v,w-.066,.044,w-.066,0x51422c,'foliage')
   }

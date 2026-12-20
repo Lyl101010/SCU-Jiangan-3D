@@ -85,7 +85,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       continue
     }
     if(a.id==='east-entrance'||a.id==='east-sidewalk'){
-      entry.face(a.plan,entryLevel,0xc6b9a6)
+      entry.face(a.plan,entryLevel,0xd6caba)
       continue
     }
     if(a.id==='mingyuan-apron'||a.id==='mingyuan-drive'){
@@ -163,7 +163,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       g.face(a.plan,-.42,0x65696a,true)
     }
   }
-  addMesh(group,entry,m.floor('paving',-2),'东大门 · 门前铺地',true)
+  addMesh(group,entry,m.floor('archPaving',-2),'东大门 · 门前铺地',true)
   addMesh(group,east,m.floor('residencePaving',-5),'东园 · 楼间石板与花池边',true)
   addMesh(group,qizhi,m.floor('labPaving',-2),'启智楼 · 侧院人字砖',true)
   addMesh(group,south,m.floor('southPaving',-2),'南大门 · 广场和横向车道',true)

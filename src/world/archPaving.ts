@@ -2,6 +2,7 @@ import * as T from 'three'
 import {seeded} from '../core/geometry'
 import {archWells,archStones} from '../model/archGardenPlan'
 import {eastGateCenter,gateFrame,gateYaw} from '../model/axialPlan'
+import {entranceShade,porchLight} from './entryShade'
 import {daylight} from './twilight'
 
 /** Six stone lengths and ten courses fit the five-metre square. A canvas
@@ -48,8 +49,15 @@ export function granite(ctx:CanvasRenderingContext2D,n:number){
  * No downloaded mask. The source is the existing cutout atlas. */
 export function archShade(trees:T.Texture){
   const c=document.createElement('canvas')
-  c.width=c.height=768
+  // Keep the original 768 x 768 arch tile at its native resolution.
+  // Below it, the wider street-front strip uses nine pixels per metre.
+  c.width=1152
+  c.height=1116
   const ctx=c.getContext('2d')!
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0,0,768,768)
+  ctx.clip()
   const img=trees.image as HTMLImageElement,tile=img.width/4
   const [x,z]=eastGateCenter
   const [du,dv]=gateFrame.local([x-daylight.x/daylight.y,z-daylight.z/daylight.y])
@@ -103,19 +111,28 @@ export function archShade(trees:T.Texture){
       contact(u*s,2.755,w,.7)
     }
   }
+  ctx.restore()
+  ctx.fillStyle='#fff'
+  ctx.fillRect(768,0,384,768)
+  ctx.fillRect(0,768,1152,348)
+  entranceShade(ctx,du,dv)
   const texture=new T.CanvasTexture(c)
   texture.anisotropy=2
   return texture
 }
 
 const tx=Math.cos(gateYaw).toFixed(8),tz=(-Math.sin(gateYaw)).toFixed(8)
-export const archGround=/* glsl */`
+export const archGround=porchLight+/* glsl */`
 uniform sampler2D archMap;
-vec3 plazaShade(vec3 p){
+vec2 archLocal(vec3 p){
   vec2 rel=p.xz-vec2(${eastGateCenter.join(',')});
   vec2 axis=vec2(${tx},${tz});
-  vec2 uv=vec2(dot(rel,axis),-dot(rel,vec2(-axis.y,axis.x)));
-  return texture2D(archMap,uv/64.+vec2(.5,.75)).rgb;
+  return vec2(dot(rel,axis),dot(rel,vec2(-axis.y,axis.x)));
+}
+vec3 plazaShade(vec3 p){
+  vec2 q=archLocal(p);
+  vec2 pixel=q.y<47.?vec2(384.,192.)+12.*q:vec2(576.,348.)+9.*q;
+  return texture2D(archMap,vec2(pixel.x,1116.-pixel.y)/vec2(1152.,1116.)).rgb;
 }
 vec2 archContact(vec2 shade,vec2 cover){
   return vec2(mix(1.,shade.r,.42)*(.48+.52*cover.r),min(.71+.29*shade.g,cover.g));
