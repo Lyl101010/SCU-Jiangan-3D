@@ -4,6 +4,8 @@ import {closestSurfaces} from './photoPoints'
 import {catalog,walkPoint} from '../src/navigation/places'
 import {views} from '../src/core/views'
 import study from '../data/south-gate-study.json'
+import {frame} from '../src/model/api'
+import {OrbitWalls} from '../src/navigation/orbitWalls'
 import {publicPlaces} from '../src/model/landscape'
 import {Batch,release} from '../src/model/batch'
 import type {Materials} from '../src/world/materials'
@@ -52,9 +54,73 @@ export function checkSouthStone(data:Campus,ground:Ground,trees:Plant[]){
   console.log('South gate paving',open,'open,',seat,'at seat, retained crossing markings',zebra)
 }
 
+function wallFrame(data:Campus){
+  const ring=data.areas.find(a=>a.id==='w604463312')!.plan[0]
+  const [x,z]=ring[2],[e,n]=ring[3]
+  return frame([(x+e)/2,(z+n)/2],Math.atan2(z-n,e-x))
+}
+
+function checkPoolPaths(data:Campus,ground:Ground){
+  const {q,p,local}=wallFrame(data)
+  const cam=new OrbitWalls(data)
+  const pools=data.areas.filter(a=>['w604463305','w604463309','w604463312'].includes(a.id))
+  assert.equal(pools.length,3)
+  for(const {plan:[points]} of pools){
+    const mean=(index:0|1)=>points.reduce((n,a)=>n+a[index],0)/points.length
+    assert.equal(ground.at(mean(0),mean(1)),null)
+  }
+  for(const u of [-15,-8,-1,.63,1,8,15]){
+    const start=q(u,5),end=q(u,-5)
+    const [x,v]=local(ground.move(start,end[0]-start[0],end[1]-start[1]))
+    assert(Math.abs(x-u)<.001&&v>.72&&v<.79,'blocked by north plinth')
+    for(const [a,b] of [[5,-5],[-5,5]]){
+      const hit=(y:number)=>cam.limit(new T.Vector3(...p(u,y,a)),new T.Vector3(...p(u,y,b)))
+      assert(hit(1.71)>.33&&hit(1.71)<.41,'camera clips fountain wall')
+      assert.equal(hit(2.65),1)
+    }
+  }
+  for(const u of [-19,-18.5,-18,18,18.5,19]){
+    for(let i=0;i<=320;i++)assert.equal(ground.at(...q(u,14-i*.25)),southLevel,'pool walk '+[u,i])
+    for(const [a,b] of [[14,-66],[-66,14]]){
+      const start=q(u,a),end=q(u,b)
+      const reached=ground.move(start,end[0]-start[0],end[1]-start[1])
+      assert(Math.hypot(reached[0]-end[0],reached[1]-end[1])<.002)
+    }
+  }
+}
+
+/** The four coping/sign points were read separately from the two base
+ * points constraining the camera. Retain the same profile for both LODs. */
+function checkWall(root:T.Group,data:Campus,photo:(v:T.Vector3)=>number[],detail:boolean){
+  const {p}=wallFrame(data)
+  const point=(u:number,y:number,v:number)=>new T.Vector3(...p(u,y,v))
+  const refs=[...study.farPoolRim,...study.farNotice]
+  const anchor=[point(-16.168,1.786,0),point(16.168,1.786,0),
+    point(.18,1.351,.122),point(1.084,.727,.122)]
+  const px=closestSurfaces(root,anchor,.001).map(photo)
+    .map(([x,y],i)=>Math.hypot(x-refs[i][0],y-refs[i][1]))
+  assert(Math.max(...px)<1.8,'rim and panel projections '+px)
+  let rays=0
+  for(const u of [-15.7,-12,-5,.63,8,14,15.7]){
+    const top=new T.Raycaster(point(u,3,-.23),new T.Vector3(0,-1,0),0,3).intersectObject(root)[0]
+    assert(top&&Math.abs(top.point.y-1.786)<.005)
+    for(const y of [-.59,-.27,.056,.4,.845,1.02,1.415,1.71]){
+      const from=point(u,y,-2.8),towards=point(u,y,.51).sub(from).normalize()
+      const hit=new T.Raycaster(from,towards,0,2.41).intersectObject(root)[0]
+      assert(hit,'open waterline at '+[u,y])
+      rays++
+    }
+  }
+  if(detail){
+    const band=[point(0,.079,5.76),point(.8,.078,11.68)]
+    closestSurfaces(root,band,.001)
+  }
+  console.log('Fountain wall px',px.map(x=>x.toFixed(2)),'water-side rays',rays)
+}
+
 /** The roof, the glass and side edges were not used to recover either
  * camera. Compare against the rendered geometry rather than the plan. */
-function reproject(root:T.Group){
+function reproject(root:T.Group,data:Campus,detail:boolean){
   const {p}=southGate
   const {viewport:[w,h],visible:[width,height]}=study
   const photo=(name:string,roll:number)=>{
@@ -71,6 +137,7 @@ function reproject(root:T.Group){
   }
   const near=photo('southGatePhoto',study.roll[0])
   const far=photo('southSquarePhoto',study.roll[1])
+  checkWall(root,data,far,detail)
   const point=(x:number,y:number,z:number)=>new T.Vector3(...p(x,y,z))
   const sides=[1,-1]
   const roof=sides.flatMap(s=>[2.7545,-2.4045].map(v=>point(s*15.379,5.71,v)))
@@ -88,6 +155,7 @@ function reproject(root:T.Group){
 
 export function checkSouthGate(data:Campus,ground:Ground){
   const {q,p}=southGate
+  checkPoolPaths(data,ground)
   const place=catalog(data).find(o=>o.id==='n8825322620')!
   const here=walkPoint(place),look=place.look!
   const reached=ground.move(here,look[0]-here[0],look[1]-here[1])
@@ -100,7 +168,7 @@ export function checkSouthGate(data:Campus,ground:Ground){
     publicPlaces(model,data,detail,'south')
     const group=model.build('south')
     group.updateMatrixWorld()
-    reproject(group)
+    reproject(group,data,detail)
     let triangles=0,lines=0,points=0
     for(const m of group.children)if(m instanceof T.Mesh){
       const length=m.geometry.index?.count??m.geometry.getAttribute('position').count

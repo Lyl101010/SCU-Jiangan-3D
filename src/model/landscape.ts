@@ -2,6 +2,8 @@ import type { Campus, Polygon, Vec } from '../core/types'
 import type {Model} from './api'
 import {at,type Pass,type Site,type Volume} from './placeFrame'
 import {southOrigin,southYaw} from './southGatePlan'
+import {fountainWall} from './fountainWall'
+import {poolLevel} from '../core/elevation'
 import {southFront} from './southGate'
 import { apron,apronLevel,diningCenter,diningYaw,noticeRow,paving,signBed,yellowCycles,youthBeds,type YouthBed } from './youthPlan'
 import {parkedCycle} from './arenaCycles'
@@ -35,13 +37,22 @@ function south(pass:Pass,data:Campus){
   for(const a of data.areas){
     if(!['w604463305','w604463309','w604463312'].includes(a.id))continue
     const main=a.id==='w604463312',ring=a.plan[0]
+    const north=main?Math.min(...ring.map((p,i)=>p[1]+ring[(i+1)%ring.length][1])):0
     for(let i=0;i<ring.length;i++){
       const [x,z]=ring[i],[e,n]=ring[(i+1)%ring.length]
       const w=Math.hypot(x-e,z-n)
-      const rim=at(pass,[x,z],Math.atan2(z-n,e-x))
-      rim.box(w/2,.137,0,w+.068,main?.446:.337,main?.88:.612,main?0xa2644f:granite,'stone',true)
+      const turn=Math.atan2(z-n,e-x)
+      if(main&&z+n===north){
+        fountainWall(pass,at(pass,[(x+e)/2,(z+n)/2],turn),w)
+        continue
+      }
+      const rim=at(pass,[x,z],turn)
+      const high=main?.36:.305,bottom=poolLevel-.08
+      rim.box(w/2,(bottom+high)/2,0,w+.068,high-bottom,main?.88:.612,main?0x9d624d:0xaaa094,'stone',true)
+      rim.box(w/2,main?.385:.322,0,w-.01,.103,main?.955:.665,main?sandstone:0xaa7259)
       if(detail){
-        rim.box(w/2,main?.385:.322,0,w-.01,.103,main?.955:.665,main?sandstone:limestone)
+        rim.box(w/2,.046,0,w-.035,.173,main?.899:.624,0x64524a)
+        rim.box(w/2,high-.053,0,w-.041,.042,main?.904:.643,0x654037)
         if(main)for(let j=1.45;j<w-1.1;j+=1.51){
           rim.box(j,.428,0,.025,.028,.935,0x785b4e,'metal')
         }

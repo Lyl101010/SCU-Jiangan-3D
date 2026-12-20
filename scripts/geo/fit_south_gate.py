@@ -92,8 +92,38 @@ show(b,reference,marks)
 for depth in [-2.4,2.6]:
     print('glass at',depth,lateral(b,study['farGlassX'],4.6,depth).round(2))
     print('outer bays at',depth,lateral(b,study['farEndsX'],5.5,depth).round(2))
-print('apparent upstand',np.round((marks[4:,1]-np.array(study['farPoolRim'])[:,1])*
-      np.linalg.norm(rear[1]-rear[0])/(marks[-1,0]-marks[-2,0]),2))
+# A single metres-per-pixel factor gives different heights at the two
+# ends of this wide view. Intersect each ray with the vertical wall.
+along = (rear[1]-rear[0])/np.linalg.norm(rear[1]-rear[0])
+outward = np.array([-along[1],along[0]])
+mid = rear.mean(axis=0)
+
+
+def front(xy):
+    eye,d,r,down,f = camera(b)
+    u,t = ((np.asarray(xy)-centre)/f).T
+    rays = d+np.outer(u,r)+np.outer(t,down)
+    distance = (mid-eye[[0,2]])@outward / (rays[:,[0,2]]@outward)
+    hit = eye+distance[:,None]*rays
+    return np.stack([(hit[:,[0,2]]-mid)@along,hit[:,1]],axis=1)
+
+
+for key in ('farPoolBase','farPoolRim','farNotice','farPlinth'):
+    print(key,front(study[key]).round(3))
+# Measure consecutive vertical joints away from the sign on each side.
+left,right = np.split(front(study['farJoints'])[:,0],[4])
+# With the nearest integer number of courses across the hidden area,
+# estimate both the pitch and the offset of the joints from centre.
+shaft = round((right[0]-left[-1])/np.mean(np.r_[np.diff(left),np.diff(right)]))
+indices = np.r_[np.arange(-4,0),np.arange(5)+shaft-1]
+width,shift = np.polyfit(indices,np.r_[left,right],1)
+print('joints pitch, offset, max residual',width.round(3),shift.round(3),
+      np.abs(indices*width+shift-np.r_[left,right]).max().round(3))
+print('block spacing and count estimate',round(width,3),
+      round(np.linalg.norm(rear[1]-rear[0])/width,2))
+for key in ('farBand','farDrain'):
+    distance = (ground(b,study[key],.07)-mid)@outward
+    print(key,distance.round(3),'median',round(np.median(distance),3))
 
 # The longer return of a thick pier is visible through the slot. Read
 # the edge on the campus side, where it meets the horizontal soffit.
