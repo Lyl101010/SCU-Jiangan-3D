@@ -47,7 +47,7 @@ export function checkSurfaces(data:Campus){
     assert(Math.abs(ground-total)<.0001,'incomplete crossing')
   }
   assert.equal(bridges.length,11)
-  assert(Math.abs(asphalt-7820.027)<.01)
+  assert(Math.abs(asphalt-8167.691)<.01)
   for(const [x,z,u,v,style] of data.paint){
     if(style<3)continue
     const n=Math.ceil(Math.hypot(u-x,v-z)/.25)

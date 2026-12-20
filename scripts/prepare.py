@@ -514,7 +514,7 @@ labs_resurface(areas,emit,clear,campus)
 south_stone(areas,emit,water,shells)
 qizhi_apron(areas,emit,campus,clear)
 from geo.decks import deck_finish
-deck_finish(areas)
+deck_finish(areas,ways,paint)
 export=dict(buildings=buildings,areas=areas,ways=ways,paint=paint,banks=profiles)
 print(len(paint),'clipped road markings,',sum(1 for a in paint if a[4]==2),'crossing stripes')
 (OUT/'layout.json').write_text(encode(export))

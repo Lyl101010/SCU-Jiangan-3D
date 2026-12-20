@@ -1,5 +1,6 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import { inside,touches } from '../core/geometry'
+import { whiteLevel } from '../model/whitePlan'
 import { gardenLevel } from '../model/bridgeBeds'
 import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/axial'
 import { frame } from '../model/api'
@@ -205,6 +206,7 @@ export class Ground {
       }
     }
     if(water&&!over)return null
+    if(over)base=Math.max(base,whiteLevel(x,z))
     const bank=shoreHeight(x,z)??0
     // Follow the crown and shallow upper shoulder. Stop above the steep
     // drop to the lake. Keep the higher crossing surfaces independent.

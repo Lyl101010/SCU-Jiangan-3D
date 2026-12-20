@@ -6,6 +6,7 @@ import math
 from collections import defaultdict
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
+from geo.decks import white
 import shapely as sh
 
 def strokes(ways,asphalt,deck,sport,buildings,water,campus):
@@ -19,6 +20,8 @@ def strokes(ways,asphalt,deck,sport,buildings,water,campus):
     links=defaultdict(list)
     active=[]
     for w in ways:
+        # White Stone Bridge has its own photo-based paint and shoulders.
+        if w['id']==white['way']: continue
         if w['side'] or w['width']<8.5 or w['id'] in ('w484339153','w604437738','w604437739'):continue
         for a,b in zip(w['path'],w['path'][1:]):
             dx,dz=b[0]-a[0],b[1]-a[1]

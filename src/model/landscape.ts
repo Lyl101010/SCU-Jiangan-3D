@@ -3,6 +3,7 @@ import type {Model} from './api'
 import {at,type Pass,type Site,type Volume} from './placeFrame'
 import {southOrigin,southYaw} from './southGatePlan'
 import {poolEdges} from './fountainWall'
+import { white } from './whiteBridge'
 import {southFront} from './southGate'
 import { apron,apronLevel,diningCenter,diningYaw,noticeRow,paving,signBed,yellowCycles,youthBeds,type YouthBed } from './youthPlan'
 import {parkedCycle} from './arenaCycles'
@@ -135,76 +136,6 @@ function youth(pass:Pass){
       }
       box(x,2.363,.085,1.56,.04,.157,0xffecc7,'lit')
     }
-  }
-}
-
-function bridgeLamp(pass:Pass,f:Site,x:number,v:number){
-  const {p,box,barrier,beam}=f,{m,detail}=pass
-  barrier(x,v,.328,.328)
-  m?.cylinder(p(x,4.72,v),.108,9.072,steel,'metal',.071,detail?10:6)
-  // The light head is an inverted triangular frame, inclined over the road.
-  const s=v>0?-1:1
-  const peak:Vec=[x,8.48,v]
-  const corner=(i:number):Vec=>[x+i*.883,10.12,v+s*.73]
-  beam(peak,corner(-1),.088,steel)
-  beam(peak,corner(1),.088,steel)
-  beam(corner(-1),corner(1),.083,steel)
-  box(x,9.747,v+.583*s,1.02,.227,.49,black,'metal')
-  box(x,9.612,v+.596*s,.91,.078,.417,0xffefc0,'lit')
-  if(!detail)return
-  m?.cylinder(p(x,.475,v),.181,.52,0x777e7d,'metal',.136,10)
-  beam(peak,[x,10.39,v+.86*s],.062,steel)
-  for(const i of [-1,1]){
-    beam([x,9.48,v],[x+.603*i,9.87,v+.62*s],.043,0x737f83)
-    box(x+.277*i,9.287,v+.407*s,.317,.133,.278,black,'metal')
-    box(x+.277*i,9.198,v+.407*s,.292,.059,.249,0xffe8b2,'lit')
-  }
-}
-
-/** The 24 m-wide bridge deck is not centred on the mapped 12.4 m road.
- * Its longer east return accommodates the red pedestrian path. */
-function white(pass:Pass,data:Campus){
-  const way=data.ways.find(w=>w.id==='w487495696')
-  if(!way)return
-  const [b,a]=way.path,dx=b[0]-a[0],dz=b[1]-a[1]
-  const L=Math.hypot(dx,dz),mid=L/2
-  const f=at(pass,a,Math.atan2(-dz,dx)),{box}=f
-  box(mid,-.189,1.78,L-.042,.594,24.00,0xb1a796,'stone')
-  const n=28
-  for(const s of [-1,1]){
-    const z=s<0?-10.05:13.622
-    const inner=s*6.24
-    box(mid,.151,(z+inner)/2,L,.043,Math.abs(z-inner),0xd1c5b3,'paving')
-    box(mid,.189,inner,.999*L,.108,.272,0x706e69)
-    box(mid,.248,z,L,.226,.587,limestone,'stone',true)
-    box(mid,.664,z,L,.672,.159,cream,'plaster')
-    box(mid,1.172,z,L,.194,.219,cream,'plaster')
-    if(pass.detail){
-      box(mid,.92,z-s*.094,L,.042,.047,limestone)
-      box(mid,.469,z-s*.094,L,.043,.047,limestone)
-    }
-    for(let i=0;i<=n;i++){
-      const x=.185+(L-.37)*i/n
-      box(x,.933,z,.24,1.26,.255,cream,'stone')
-      if(!pass.detail)continue
-      box(x,1.537,z,.273,.093,.288,limestone)
-      box(x,.439,z,.305,.214,.303,limestone)
-      if(i===n)continue
-      const c=x+(L-.37)/(2*n)
-      box(c,.701,z-s*.091,(L-.37)/n-.508,.383,.047,0xe5dfd6,'stone')
-      for(const k of [-1,1])box(c+k*.835,1.012,z,.245,.158,.162,cream,'plaster')
-      if(i%3===1){
-        box(c,.213,inner+s*.155,.73,.119,.116,black,'metal')
-        box(c,.264,inner+s*.194,.598,.055,.095,0xffeace,'lit')
-      }
-    }
-    for(const x of [3.76,L-3.76])bridgeLamp(pass,f,x,s*7.83)
-  }
-  const lane=11.39
-  box(mid,.183,lane,L,.018,3.43,0xb54c49,'plaster')
-  for(const s of [-1,1]){
-    box(mid,.197,lane+s*1.454,L,.013,.097,0xf3eee4,'plaster')
-    box(mid,.179,lane+s*1.793,L,.019,.145,0xa65d48,'paving')
   }
 }
 
