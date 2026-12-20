@@ -58,9 +58,17 @@ try{
   assert.equal(await page.locator('#sceneGrid button').count(),cards.length)
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('#sceneGrid img')).slice(0,4).every(i=>i.naturalWidth))
   await snap('menu')
-  await page.locator('#sceneGrid button').last().scrollIntoViewIfNeeded()
+  // Visit intermediate rows too. Browsers may defer an image in a long
+  // scrolling dialog even when its first and last rows have both loaded.
+  const cardsInGrid=page.locator('#sceneGrid button')
+  for(let i=0;i<cards.length;i+=4){
+    await cardsInGrid.nth(i).scrollIntoViewIfNeeded()
+    await cardsInGrid.nth(i).locator('img').evaluate(img=>img.decode())
+  }
+  await cardsInGrid.last().scrollIntoViewIfNeeded()
   await page.waitForFunction(()=>[...document.querySelectorAll('#sceneGrid img')].every(i=>i.naturalWidth===384&&i.naturalHeight===240))
   assert.equal(imgs.size,cards.length)
+  await snap('last')
   const fits=await page.evaluate(()=>['gallery','sceneGrid'].every(id=>{
     const el=document.getElementById(id)
     return el.scrollWidth<=el.clientWidth+1

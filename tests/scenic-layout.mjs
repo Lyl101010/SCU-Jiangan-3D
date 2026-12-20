@@ -18,7 +18,7 @@ try{
     document.body.dataset.scenic=''
     document.querySelector('#ui').hidden=false
     document.querySelector('#loader').hidden=true
-    document.querySelector('#sceneTitle').textContent=cards[0].title
+    document.querySelector('#sceneTitle').textContent=cards.flatMap(c=>[c.title,c.place||'']).sort((a,b)=>b.length-a.length)[0]
     document.querySelector('#sceneStrip').hidden=false
     for(const card of cards){
       const item=document.createElement('button')
@@ -26,6 +26,7 @@ try{
       const img=document.createElement('img')
       img.width=384;img.height=240
       text.textContent=card.title
+      text.append(document.createElementNS('http://www.w3.org/2000/svg','svg'))
       item.append(img,text)
       document.querySelector('#sceneGrid').append(item)
     }
@@ -56,6 +57,12 @@ try{
       separated([...grid.children],5)
       if(grid.scrollWidth>grid.clientWidth+1||dialog.scrollHeight>dialog.clientHeight+1)failures.push('overflow')
       for(const b of grid.children){
+        const caption=b.querySelector('span')
+        const range=document.createRange()
+        range.selectNodeContents(caption.firstChild)
+        const icon=caption.querySelector('svg').getBoundingClientRect()
+        if(caption.scrollWidth>caption.clientWidth+1||range.getClientRects().length>1||
+          range.getBoundingClientRect().right>icon.left)failures.push(['caption',b.textContent])
         const {width:w,height:h}=b.getBoundingClientRect()
         if(h<65||Math.abs(w/h-1.6)>.02){failures.push(['aspect',w,h]);break}
       }
