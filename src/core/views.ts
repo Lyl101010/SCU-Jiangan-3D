@@ -107,8 +107,8 @@ export const views:Record<string,View>={
   wenWindow:{eye:[508.5274,1.725,-356.9681],aim:[498.634,11.21,-374.97],fov:75},
   // One comparison position on the approach. Same lens directions,
   // translated to the foremost corner of the flat coping.
-  wenRoad:{eye:[513.2739,1.66,-404.8193],aim:[491.0632,10.16,-413.7501],fov:70},
-  wenRow:{eye:[513.1338,13.3,-430.1799],aim:[483.7318,12.56,-423.2502],fov:54},
+  wenRoad:{eye:[516.6774,1.72,-401.4466],aim:[494.1529,12.38,-409.8188],fov:66},
+  wenRow:{eye:[510.8446,14.36,-445.6002],aim:[483.0727,14.62,-424.0046],fov:56},
   wenRoof:{eye:[533.2243,43,-417.2717],aim:[483.8412,9,-415.751],fov:53},
   wenOuter:{eye:[581.3053,2.069,-361.8052],aim:[564.803,6.3986,-373.1045],fov:50.485},
   wenSide:{eye:[581.3053,2.069,-361.8052],aim:[561.5014,3.9832,-364.599],fov:53.231},

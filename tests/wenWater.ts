@@ -206,6 +206,19 @@ function checkSide(data:Campus,ground:Ground){
   assert.ok(b.floors===5&&b.height===h)
   compare('wenOuter',anchors,sideStudy.observations.return,18)
   compare('wenSide',anchors,sideStudy.observations.curbRight,18)
+  // The nearest eave was clipped on approach. Check the whole cornice
+  // and the two ends of the foot of the wall on the review cameras.
+  for(const name of ['wenRoad','wenRow']){
+    const v=views[name]
+    const cam=new T.PerspectiveCamera(v.fov,1.5,.1,4600)
+    cam.position.fromArray(v.eye)
+    cam.lookAt(...v.aim)
+    cam.updateMatrixWorld()
+    for(const pt of [...anchors,p(0,0,.68),p(44,0,.68)]){
+      const {x,y,z}=new T.Vector3(...pt).project(cam)
+      assert.ok(z<1&&Math.abs(x)<.94&&Math.abs(y)<.9,name+' clips the elevation')
+    }
+  }
 
   const walls=new OrbitWalls(data)
   for(let x=.07;x<43.94;x+=.16){
