@@ -350,7 +350,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w604433536](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433536) | 文襄楼 | 仅楼群 M·N·EN·O·G | 257, -238 | OSM | 1 / 4.65 | 图示推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
 | [w604433537](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433537) | 文襄楼·二区 | 仅楼群 M·N·EN·O·G | 341, -318 | OSM | 6 / 24.85 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
-| [w604433538](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433538) | 文襄楼·一区 | 仅楼群 M·N·EN·O·G | 408, -331 | OSM | 7 / 28.85 | 公开层数·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
+| [w604433538](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433538) | 文襄楼·一区 | 仅楼群 M·N·EN·O·G | 408, -331 | OSM | 7 / 28.85 | 公开层数·估高 | [专项](src/model/wenxiang.ts) | [双檐翼](docs/WENXIANG.md)窗间柱和高框据全景估算，院名排字参考效果图，位置及背面待核 |
 | [w604433539](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433539) | 文襄楼 | 仅楼群 M·N·EN·O·G | 397, -378 | OSM | 5 / 22.5 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
 | [w604433540](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433540) | 文襄楼·外国语学院 | 仅楼群 M·N·EN·O·G | 438, -409 | OSM | 5 / 22.5 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |
 | [w604433541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433541) | 文襄楼·三区 | 仅楼群 M·N·EN·O·G | 477, -420 | OSM | 5 / 22.5 | 照片推断·估高 | [专项](src/model/wenxiang.ts) | 连廊高差、门厅及屋脊 |

@@ -45,6 +45,7 @@ campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
 law=json.loads((ROOT/'data/law.json').read_text())
+wen=json.loads((ROOT/'data/wenxiang.json').read_text())
 special={
     'w1054316582':('lab',3,12.2),'w599534384':('lab',3,15.4),
     'w599534385':('lab',2,8.6),'w599534387':('lab',2,8.0),
@@ -66,7 +67,7 @@ special={
     'w604461378':('qizhi',4,20.6),'r9454823':('shuiming',5,22.4),
     'r12537516':('design',6,24.9),'w604434193':('art',4,16.5),
     law['id']:('law',7,law['high']['height']),'w604433536':('arts',1,4.65),
-    'w604433537':('arts',6,24.85),'w604433538':('arts',7,28.85),
+    'w604433537':('arts',6,24.85),wen['tall']['id']:('arts',7,wen['tall']['height']),
     **{f'w{i}':('arts',5,22.5) for i in range(604433539,604433543)},
     'w573621755':('arena',3,20.0),'w599562724':('tennis',1,16.5),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),

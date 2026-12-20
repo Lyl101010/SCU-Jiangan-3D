@@ -1,0 +1,17 @@
+{
+  "tall":{
+    "id":"w604433538","height":28.85,"ridge":34.12,
+    "left":4.55,"right":70.23,"over":2.88,
+    "back":25.69,"ridgeDepth":11.36,"setback":1.71,
+    "first":7.25,"last":61.03,
+    "ledge":{"left":5.93,"right":62.34,"height":23.86,"over":3.65},
+    "tower":{"left":0,"width":4.83,"height":32.94,"depth":6.55}
+  },
+  "short":{
+    "id":"w604433542","height":25.22,"ridge":29.46,
+    "left":-1.36,"right":47.52,"over":3.12,
+    "back":19.41,"ridgeDepth":8.62,"setback":1.39,
+    "first":0.81,"last":45.16,
+    "glass":{"left":45.64,"height":21.41}
+  }
+}

@@ -7,9 +7,9 @@ const soffit=0xeaddba, oak=0x6e362b, purlin=0x8e5540, shade=0x393d44, bone=0xd9d
 
 // Broad buff soffits with a line of projecting ends. The furring and
 // rafters go under the paint line, never through the tiled slope.
-function eave(f:Plane,a:number,b:number,y:number,v:number,outer:boolean,second=false){
+function eave(f:Plane,a:number,b:number,y:number,v:number,outer:boolean,second=false,returnEdge=16.43){
   const {box,beam,detail}=f
-  const d=outer?1:-1,inner=outer?-.46:-16.43
+  const d=outer?1:-1,inner=outer?-.46:-returnEdge
   const sheet=(u:number,w:number,l:number,h:number,from:number,to:number,c:number)=>
     box(u,w,l,h,Math.min(from,to),Math.max(from,to),c,'plaster')
   sheet(a,b,y-.48,y-.23,v-d*.29,inner,soffit)
@@ -39,8 +39,8 @@ function eave(f:Plane,a:number,b:number,y:number,v:number,outer:boolean,second=f
 
 // A triangular ventilating panel has an inset black reveal with a narrow
 // stone frame. Build the two ends separately so both normals face out.
-function gable(f:Plane,x:number,side:number,y:number,top:number,front:number,rear:number){
-  const {beam,quad,detail}=f,m=-spec.ridgeDepth
+function gable(f:Plane,x:number,side:number,y:number,top:number,front:number,rear:number,m:number){
+  const {beam,quad,detail}=f
   const a=side<0?front:rear,b=side<0?rear:front
   const face=(left:number,right:number,base:number,h:number,depth:number,c:number,glass=false)=>{
     const px=x+side*depth
@@ -67,10 +67,13 @@ function gable(f:Plane,x:number,side:number,y:number,top:number,front:number,rea
   }
 }
 
-function pitched(f:Plane,p:typeof spec.high){
+interface Roof {left:number;right:number;height:number;ridge:number;over:number}
+interface Depth {setback:number;back:number;ridgeDepth:number}
+
+export function collegeRoof(f:Plane,p:Roof,depth:Depth){
   const {quad,box,beam,detail}=f
   const {left:a,right:b,over,height:y,ridge}=p
-  const rear=-spec.back,mid=-spec.ridgeDepth,top=ridge-.21,dx=spec.setback
+  const rear=-depth.back,mid=-depth.ridgeDepth,top=ridge-.21,dx=depth.setback
   const slope=(front:boolean)=>{
     const lip=front?over:rear,extent=lip-mid
     const pos=(edge:number,t:number):Vec=>{
@@ -97,7 +100,7 @@ function pitched(f:Plane,p:typeof spec.high){
       const under:Vec=[p[0],y-.22,lip], along:Vec=[x,y-.22,lip], peak:Vec=[x,top-.17,mid]
       quad(under,along,peak,[x+(p[0]-x)*.01,top-.17,mid],fascia,'plaster')
     }
-    eave(f,a,b,y,lip,front)
+    eave(f,a,b,y,lip,front,false,depth.back-3.41)
   }
   slope(true)
   slope(false)
@@ -105,14 +108,17 @@ function pitched(f:Plane,p:typeof spec.high){
   box(a+dx-.41,b-dx+.41,ridge-.087,ridge,mid-.121,mid+.121,0x91918d,'metal')
   for(const side of [-1,1]){
     const x=side<0?a+dx:b-dx
-    gable(f,x,side,y,top,over,rear)
+    gable(f,x,side,y,top,over,rear,mid)
     beam([x-side*.67,ridge-.138,mid],[x+side*.46,ridge+.156,mid],.233,.17,slate,'roof')
   }
 }
 
+export function lowerEave(f:Plane,p:Omit<Roof,'ridge'>){
+  eave(f,p.left,p.right,p.height,p.over,true,true)
+}
+
 export function lawRoofs(f:Plane){
-  pitched(f,spec.low)
-  pitched(f,spec.high)
-  const {left,height,over}=spec.ledge
-  eave(f,left,spec.high.right,height,over,true,true)
+  collegeRoof(f,spec.low,spec)
+  collegeRoof(f,spec.high,spec)
+  lowerEave(f,{...spec.ledge,right:spec.high.right})
 }

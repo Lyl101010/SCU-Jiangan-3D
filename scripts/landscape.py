@@ -11,7 +11,7 @@ from shapely.ops import unary_union
 from west_gardens import garden_planting
 from geo.library_walk import path as garden_row, point as library_point, east as east_layout
 from geo.streets import MARKET, surface_spec
-from prepare import (ROOT,law,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
+from prepare import (ROOT,law,wen,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
                      buildings,asphalt,plaza,office_front,library_garden,east_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -531,34 +531,53 @@ def wall_shade(ring,h):
         s.polygon(pixels(edge)+pixels(edge[::-1],-1.03*h,-.21*h),fill=50)
 
 
-def law_shade(r):
-    # Eaves, roof and stair tower do not share the height of the porch.
-    origin=np.asarray(r[6])
-    direction=np.asarray(r[7])-origin
+def water_frame(start,end):
+    origin=np.asarray(start)
+    direction=np.asarray(end)-origin
     width=np.linalg.norm(direction)
     along=direction/width
     perp=np.array([-along[1],along[0]])
     def point(x,z):return (origin+along*x+perp*z).tolist()
+    return width,point
+
+
+def gable_shade(point,part,depth):
+    a,b,top,dx=part['left'],part['right'],part['ridge'],depth['setback']
+    for z in (part['over'],-depth['back']):
+        h=part['height']
+        s.polygon(pixels([point(a,z),point(b,z)],-1.03*h,-.21*h)+
+                  pixels([point(b-dx,-depth['ridgeDepth']),point(a+dx,-depth['ridgeDepth'])],
+                         -1.03*top,-.21*top),fill=50)
+
+
+def law_shade(r):
+    # Eaves, roof and stair tower do not share the height of the porch.
+    width,point=water_frame(r[6],r[7])
     wall_shade(r,law['low']['height'])
     wall_shade([*r[:7],point(9.48,0),point(9.48,-17.2),point(17.5,-17.2),*r[9:]],law['entrance'])
     tower=law['tower']
     for x,d,h in [(law['high']['left']+law['setback'],21.82,law['high']['height']),
                   (tower['left'],tower['depth'],tower['height'])]:
         wall_shade([point(x,0),point(width,0),point(width,-d),point(x,-d)],h)
-    for k in ('low','high'):
-        part=law[k]
-        a,b,top,dx=part['left'],part['right'],part['ridge'],law['setback']
-        for z in (part['over'],-law['back']):
-            h=part['height']
-            s.polygon(pixels([point(a,z),point(b,z)],-1.03*h,-.21*h)+
-                      pixels([point(b-dx,-law['ridgeDepth']),point(a+dx,-law['ridgeDepth'])],
-                             -1.03*top,-.21*top),fill=50)
+    for k in ('low','high'):gable_shade(point,law[k],law)
+
+
+def wen_shade(r,part):
+    width,point=water_frame(r[1],r[2])
+    h=part['height']
+    tower=part['tower']
+    wall_shade(r,h-4)
+    wall_shade([point(0,-24.6),r[1],r[2],r[3],r[4]],h)
+    wall_shade([point(x,z) for x,z in [(0,0),(tower['width'],0),
+               (tower['width'],-tower['depth']),(0,-tower['depth'])]],tower['height'])
+    gable_shade(point,part,part)
 
 
 for b in buildings:
     for ring in b['plan']:
         a.line(pixels(ring+[ring[0]]),fill=51,width=5,joint='curve')
         if b['id']==law['id']:law_shade(ring)
+        elif b['id']==wen['tall']['id']:wen_shade(ring,wen['tall'])
         else:wall_shade(ring,b['height'])
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)

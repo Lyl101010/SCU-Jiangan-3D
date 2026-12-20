@@ -74,6 +74,7 @@ const buildings=scene.buildings.map(b=>{
   const ref=names[b.certainty]+basis
   const [title,file,doc,unknown]=custom[key]
   const gap=b.id==='w604433535'?'[临水翼](docs/LAW.md)低段约五层、檐高 21.4 米，入口约 22.5 米。高段估高和背面待核':
+    b.id==='w604433538'?'[双檐翼](docs/WENXIANG.md)窗间柱和高框据全景估算，院名排字参考效果图，位置及背面待核':
     b.id==='w599589114'?'楼梯间顶约 10.6 米，入口层数、室内、店面及车辆待核':
     b.id==='w599589117'?'沿街局部三层，店面、栏板和顶层用途待核':
     b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':

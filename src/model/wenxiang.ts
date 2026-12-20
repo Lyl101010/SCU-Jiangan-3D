@@ -1,5 +1,7 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import {wenHigh} from './wenWater'
+import {tall} from '../../data/wenxiang.json'
 
 // The low annex and six wings share grey facing brick, pale window lintels
 // and rust-red latticework. The west (Law) court stays in colleges.ts.
@@ -102,10 +104,41 @@ export function wenxiangBarriers(blocks:Building[]):Polygon[] {
       for(const x of westPiers)for(const z of [-.4,.4-depth])
         out.push(rect(span,x-.215,x+.215,z-.25,z+.25))
     }
+    if(b.id===tall.id){
+      const r=ordered(b),side=axis(r[0],r[1]),front=axis(r[1],r[2])
+      out.push(rect(front,0,front.w,-.04,.43),rect(side,side.w-tall.tower.depth,side.w,-.12,.27))
+    }
     if(b.id==='w604433540')for(const x of eastPiers)for(const z of [-.54,-7.36])
       out.push(rect(eastSpan,x-.215,x+.215,z-.215,z+.215))
   }
   return out
+}
+
+/** Intersection of the north-west return with the long wall. Reuse the
+ * same seam for the one-storey step in the shell and camera boundary. */
+function tallDeck(door:ReturnType<typeof axis>,r:Ring):Polygon {
+  const [u,v]=door.local(r[4]),[u1,v1]=door.local(r[3])
+  return [[door.q(u+(u1-u)*v/(v-v1),0),r[1],r[2],r[3],r[4]]]
+}
+
+type Add=(shape:Polygon,bottom:number,top:number)=>void
+export function wenVolumes(b:Building,add:Add){
+  const r=ordered(b),front=axis(r[1],r[2]),court=axis(r[0],r[1])
+  const p=tall
+  const upper=b.height-4
+  add(b.plan,0,upper)
+  add(tallDeck(court,r),upper,b.height)
+  add(rect(court,-.75,39.61,-19.69,1.24),upper-.13,upper+2.97)
+  const {tower:t,ledge:e}=tall
+  add(rect(front,t.left-.47,t.width,-t.depth,.59),0,t.height+.071)
+  add(rect(front,e.left,e.right,-.12,e.over),e.height-.6,e.height+.23)
+  add(rect(front,0,front.w,-.28,.72),0,p.height)
+  // Envelope the slopes by four increasingly narrow horizontal slices.
+  for(let j=0;j<4;j++){
+    const t=j/4,back=p.back+(p.ridgeDepth-p.back)*t,lip=p.over-(p.ridgeDepth+p.over)*t
+    add(rect(front,p.left+p.setback*t,p.right-p.setback*t,-back,lip),
+      p.height-.602,p.height+(p.ridge-p.height)*(t+.25))
+  }
 }
 
 function wall(m:Model,detail:boolean,f:ReturnType<typeof axis>) {
@@ -346,7 +379,6 @@ function stairTower(f:Wall,a:number,b:number,side:number,h:number,n:number) {
       const y=4.67+.394*j
       beam([v,y,.08],[v,y,1.51],.072,.095,iron)
     }
-    if(side>0)f.m.sign('文\n学\n院',f.p(middle+2.14,h-4.04,1.811),1.98,2.32*3,f.yaw,trim)
     // Warm recessed lighting below the projecting curtain wall.
     box(start+.26,end-.26,4.02,4.08,.79,.86,pale,'lit')
   }
@@ -464,27 +496,21 @@ export function wenxiang(m:Model,b:Building,detail:boolean) {
     return
   }
   if(b.id==='w604433538'){
-    const front=side(1),inside=side(3),outer=side(4)
+    const inside=side(3),outer=side(4)
     // One storey lower on the side facing 537. Intersect the inner return
     // with the long west edge, leaving the actual L-shaped plan at grade.
-    const [u,v]=door.local(r[4]),[u1,v1]=door.local(r[3])
-    const seam=door.q(u+(u1-u)*v/(v-v1),0)
     const top=h-4
     shell(m,plan,top)
-    shell(m,[[seam,r[1],r[2],r[3],r[4]]],h,top)
+    shell(m,tallDeck(door,r),h,top)
     bays(door,7.67,31.91,4,top,n-1,{gallery:true,seed:2})
     stairTower(door,32.34,46.73,1,top,n-1)
     shaft(door,47.13,door.w-7.44,top,n-1)
-    panes(door,door.w-7.26,door.w-.52,.57,h-.46,.075,5,n)
+    wenHigh(m,detail,r)
     bays(outer,.97,outer.w-1.11,7,top,n-1,{seed:3})
     bays(side(5),.69,side(5).w-.72,3,top,n-1)
-    panes(front,.63,7.61,.5,h-.62,.082,5,n)
-    bays(front,8.18,front.w-6.29,8,h,n,{gallery:true,double:true,seed:4})
-    shaft(front,front.w-5.75,front.w-.27,h,n)
     shaft(side(2),.42,side(2).w-.48,h,n)
     bays(inside,1.06,inside.w-1.04,8,h,n,{seed:5})
     pitched(door,-.73,39.61,-19.67,1.21,top+.15,2.64)
-    pitched(front,6.68,front.w+.52,-25.61,1.48,h+.16,3.15)
     gallery(face([454.27,-344.83],[459.67,-348.97]),6.82,5.44,2)
     return
   }

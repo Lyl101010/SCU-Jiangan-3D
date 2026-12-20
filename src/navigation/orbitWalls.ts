@@ -13,7 +13,7 @@ import { hanyaVolumes } from '../model/hanya'
 import { hydraulicsBarriers } from '../model/hydraulics'
 import { recreationBarriers } from '../model/recreation'
 import { lawHeight,lawVolumes } from '../model/lawPlan'
-import { wenxiangBarriers } from '../model/wenxiang'
+import { wenxiangBarriers,wenVolumes } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
 import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers,eastSixGate } from '../model/eastResidences'
@@ -117,6 +117,7 @@ export class OrbitWalls {
       else if(kind==='law')lawVolumes(b,add)
       else if(id==='w599652565')add(hydraulicsBarriers([b])[0],0,height)
       else if(id==='w599640332')lower(recreationBarriers([b]),3.79)
+      else if(id==='w604433538')wenVolumes(b,add)
       else if(id==='w604433537'){
         const [main,...piers]=wenxiangBarriers([b]).slice(2)
         add(main,0,height)
