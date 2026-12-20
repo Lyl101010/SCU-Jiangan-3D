@@ -53,7 +53,8 @@ export function archShade(trees:T.Texture){
   // Below it, the wider street-front strip uses nine pixels per metre.
   c.width=1152
   c.height=1116
-  const ctx=c.getContext('2d')!
+  // Hundreds of small darken operations. Rasterise once on the CPU before upload.
+  const ctx=c.getContext('2d',{willReadFrequently:true})!
   ctx.save()
   ctx.beginPath()
   ctx.rect(0,0,768,768)

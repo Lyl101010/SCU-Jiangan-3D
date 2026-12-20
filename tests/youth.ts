@@ -43,36 +43,7 @@ function project(marks:Record<string,Vec>,joints:Vec[],pillars:Vec[],sides:Vec[]
 }
 
 export function checkYouth(data:Campus,ground:Ground){
-  const atlas=new T.Texture(),groundMap=new T.Texture()
-  const grove=new Grove({groundMap,env:{}} as unknown as Materials,[],()=>0)
-  // Use the real distance and release logic, with the leaf atlas already loaded.
-  Object.assign(grove,{state:'ready',leafAtlas:atlas})
-  const camera=new T.PerspectiveCamera(53,1.5,.1,1100)
-  const visit=(eye:Vec,fast=false)=>{
-    camera.position.fromArray(eye)
-    grove.tick(camera,'medium',fast,()=>{})
-    return grove.root.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>|undefined
-  }
-  assert.equal(visit(views.gate.eye),undefined)
-  const hedge=visit(views.youthWalk.eye)!
-  assert.ok(hedge&&grove.root.children.length===1)
-  let released=0
-  hedge.geometry.addEventListener('dispose',()=>released++)
-  hedge.material.addEventListener('dispose',()=>released++)
-  const shoots=hedge.geometry.index!.count/6
-  assert.ok(shoots>3500&&shoots<11100)
-  assert.equal(visit(views.westCafePhoto.eye),hedge)
-  assert.equal(visit(views.westCafe.eye,true),hedge)
-  assert.equal(grove.root.visible,false)
-  assert.equal(visit(views.westCafe.eye),hedge)
-  assert.equal(grove.root.visible,true)
-  assert.equal(visit(views.gate.eye),undefined)
-  assert.equal(released,2)
-  const again=visit(views.youthWalk.eye)!
-  assert.ok(again&&again!==hedge&&again.geometry.index!.count/6===shoots)
-  assert.equal(visit(views.overview.eye),undefined)
-  console.log('Youth hedge',shoots,'sprays in one mesh, released and rebuilt')
-  atlas.dispose();groundMap.dispose()
+  checkHedgeVisits()
   for(const bed of youthBeds)assert.equal(ground.at(...q(bed.x,bed.v)),null)
   for(const u of [-37,-34,-29])assert.equal(ground.at(...q(u,signBed.v)),null)
   for(const a of displays){
@@ -245,4 +216,50 @@ export function checkYouth(data:Campus,ground:Ground){
     release(group)
     mat.dispose()
   }
+}
+
+/** The youth-plaza and east-gate visits alternate between two distant
+ * beds. Never format a whole Three.js scene graph in a failed assertion. */
+export function checkHedgeVisits(){
+  const atlas=new T.Texture(),groundMap=new T.Texture()
+  const grove=new Grove({groundMap,env:{}} as unknown as Materials,[],()=>0)
+  Object.assign(grove,{state:'ready',leafAtlas:atlas})
+  const camera=new T.PerspectiveCamera(53,1.5,.1,1100)
+  const visit=(eye:Vec,place:string,fast=false)=>{
+    camera.position.fromArray(eye)
+    grove.tick(camera,'medium',fast,()=>{})
+    const hedges=grove.root.children
+    assert.equal(hedges.length,place?1:0)
+    if(!place)return
+    assert.ok(hedges[0].name.startsWith(place),'visible hedge at '+place+' is '+hedges[0].name)
+    return hedges[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+  }
+  const watch=(eye:Vec,place:string,min:number,max:number)=>{
+    const mesh=visit(eye,place)!
+    let released=0
+    mesh.geometry.addEventListener('dispose',()=>released++)
+    mesh.material.addEventListener('dispose',()=>released++)
+    const shoots=mesh.geometry.index!.count/6
+    assert.ok(shoots>min&&shoots<max,place+' sprays '+shoots)
+    return {mesh,shoots,disposed:()=>assert.equal(released,2)}
+  }
+  const a=watch(views.gate.eye,'东大门',5100,23100)
+  assert.ok(visit(views.eastPortal.eye,'东大门')===a.mesh)
+  const b=watch(views.youthWalk.eye,'青春广场',3500,11100)
+  a.disposed()
+  assert.ok(visit(views.westCafePhoto.eye,'青春广场')===b.mesh)
+  assert.ok(visit(views.westCafe.eye,'青春广场',true)===b.mesh)
+  assert.equal(grove.root.visible,false)
+  assert.ok(visit(views.westCafe.eye,'青春广场')===b.mesh)
+  assert.equal(grove.root.visible,true)
+  const c=watch(views.gate.eye,'东大门',5100,23100)
+  b.disposed()
+  assert.ok(c.mesh!==a.mesh&&c.shoots===a.shoots)
+  const d=watch(views.youthWalk.eye,'青春广场',3500,11100)
+  c.disposed()
+  assert.ok(d.mesh!==b.mesh&&d.shoots===b.shoots)
+  visit(views.overview.eye,'')
+  d.disposed()
+  console.log('Youth and entrance hedges',b.shoots,a.shoots,'sprays, released and rebuilt')
+  atlas.dispose();groundMap.dispose()
 }
