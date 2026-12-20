@@ -149,6 +149,10 @@ export class Labels {
     const compact=w<=700||h<=520
     const max=mini?4:walk?4:w>1350?10:8
     const seen:string[]=[],boxes:number[][]=[]
+    // From the street the arch frames the distant water. Hide the bridge
+    // pin in that tiny opening until the visitor reaches the inner plaza.
+    const [gateX,gateZ]=gateFrame.local([cam.position.x,cam.position.z])
+    const approach=cam.position.y<10&&gateZ>2.5&&gateZ<108&&Math.abs(gateX)<24
     const count=nav.selected&&nav.selected.rank?this.objects.find(o=>o.place===nav.selected):null
     const queue=count?[count,...this.objects.filter(o=>o!==count)]:this.objects
     for(const o of queue){
@@ -156,6 +160,7 @@ export class Labels {
       const focused=p===nav.selected
       let ok=false
       const test=()=>{
+        if(approach&&!focused&&p.id==='culture-walk')return
         if(seen.length>=max||seen.includes(p.name))return
         const dist=cam.position.distanceTo(pos)
         if(!focused&&(dist>Math.max(164,cam.position.y*5+246)||dist<(walk?6:8)))return
@@ -204,6 +209,10 @@ export class Labels {
         if(p.id==='long'){
           if(mini)pos.set(-214,3.2,207.38)
           else pos.set(-275,4.2,222.62)
+        }
+        if(p.id==='east-entrance'){
+          if(approach&&!mini&&gateZ>61)pos.fromArray(gateFrame.p(-8.15,5.37,56.8))
+          else pos.set(p.point[0],p.y+2.35,p.point[1])
         }
         if(p.id==='r9454822')pos.set(p.point[0],lakeLevel+.07,p.point[1])
         test()

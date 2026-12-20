@@ -3,6 +3,7 @@ import type {Polygon} from '../core/types'
 import type {Surface} from './api'
 import {gateYaw,eastGateCenter} from './axialPlan'
 import {at,type Pass,type Site} from './placeFrame'
+import {entryGarden} from './entryGarden'
 import {stoneBall} from './stoneBall'
 
 const {wall:w,panel,stones,paving}=spec
@@ -162,6 +163,7 @@ export function eastEntry(pass:Pass){
     shelter(g,d)
     flank(g)
   }
+  entryGarden(pass,f)
   const y=paving+stones.lift
   for(const [u,v] of [...stones.left,...stones.right]){
     if(pass.m){

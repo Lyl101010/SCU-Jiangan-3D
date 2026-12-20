@@ -14,6 +14,7 @@ import {broadFace, facadeDetail} from '../src/model/facade'
 import {frame} from '../src/model/api'
 import {Batch} from '../src/model/batch'
 import {bridgeFrame, eastGate, longBridge} from '../src/model/axial'
+import {eastEntry} from '../src/model/eastEntry'
 import {gateGarden} from '../src/model/gateGarden'
 import {hillGarden} from '../src/model/hillGarden'
 import {riverBulbs,riverside} from '../src/model/riverGarden'
@@ -212,6 +213,7 @@ function visibility(rows:Landing[]){
   }
   add('market',m=>market(m,shops,true))
   add('east',m=>{eastGate(m,true);gateGarden(m,true)})
+  add('east-entrance',m=>eastEntry({m,detail:true}))
   add('long',m=>longBridge(m,true))
   for(const k of ['south','youth','white','canal'] as const)
     add(k,m=>publicPlaces(m,data,true,k))

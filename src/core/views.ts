@@ -259,7 +259,7 @@ export const views:Record<string,View>={
   eastWall:{eye:[581.3053,2.069,-361.8052],aim:[586.6259,3.4886,-342.5259],fov:50.485},
   eastStreet:{eye:[581.3053,2.069,-361.8052],aim:[572.3953,6.0835,-379.7109],fov:50.485},
   eastPortal:{eye:[579.5155,1.71,-360.3761],aim:[562.2705,2.27,-347.0397],fov:61},
-  eastPassage:{eye:[566.418,1.72,-359.5385],aim:[558.5644,2.02,-353.511],fov:68},
+  eastPassage:{eye:[568.0289,1.72,-360.7245],aim:[559.9374,2.31,-354.5143],fov:68},
   eastCourt:{eye:[613.614,17.4,-352.41],aim:[562.7594,1.36,-348.0452],fov:53},
   archLookOut:{eye:[541.0151,1.9476,-330.8347],aim:[555.0787,3.3279,-345.0549],fov:55.014},
   // Inspect the east gate's plaque, relief and curved soffit from ground level.
@@ -442,7 +442,7 @@ export const portraits:Record<string,View>={
   studyLights:{eye:[-43.98,8.3,214.65],aim:[-126.3,18.42,81.37],fov:56},
   bridgePhoto:{eye:[-67.857,29,181.147],aim:[-184.274,0,197.882],fov:56},
   bridgeLights:{eye:[-124.39,51,229.44],aim:[-168.71,1,194.42],fov:54},
-  eastPortal:{eye:[583.0222,1.76,-356.7268],aim:[557.6397,2.36,-349.7885],fov:68},
+  eastPortal:{eye:[580.593,1.76,-361.1401],aim:[556.7175,2.84,-342.7778],fov:71},
   gate:{eye:[552.81,2.26,-337.63],aim:[521.07,6.73,-315.42],fov:70},
   canal:{eye:[497,15,-299],aim:[335,.7,-174],fov:54},
   gymWalk:{eye:[372.37,2.42,-158.55],aim:[393.54,10.24,-130.28],fov:77},

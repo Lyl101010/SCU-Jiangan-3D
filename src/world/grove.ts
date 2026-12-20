@@ -3,6 +3,8 @@ import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
 import { hedgeDistance,terraceLeaves } from './terraceLeaves'
+import {entryLeaves} from './entryLeaves'
+import {gateFrame} from '../model/axialPlan'
 import { youthLeaves } from './youthLeaves'
 import { swimLeaves } from './swimLeaves'
 import { quayLeaves } from './quayLeaves'
@@ -218,6 +220,7 @@ export class Grove {
   private leafAtlas?:T.Texture
   private hedge?:ReturnType<typeof terraceLeaves>
   private topiary?:ReturnType<typeof swimLeaves>
+  private entrance?:ReturnType<typeof entryLeaves>
   private youth?:ReturnType<typeof youthLeaves>
   get plazaLeaves(){return !!this.youth}
   get pending(){return this.state==='loading'}
@@ -281,7 +284,7 @@ export class Grove {
       window.dispatchEvent(new Event('tileerror'))
     }
   }
-  private releaseHedge(slot:'hedge'|'youth'|'topiary'){
+  private releaseHedge(slot:'hedge'|'youth'|'topiary'|'entrance'){
     const mesh=this[slot]
     if(!mesh)return
     mesh.removeFromParent()
@@ -299,6 +302,7 @@ export class Grove {
         this.releaseHedge('hedge')
         this.releaseHedge('topiary')
         this.releaseHedge('youth')
+        this.releaseHedge('entrance')
         this.banks?.update(cam.position,false)
         this.beds?.update(cam.position,false)
       }
@@ -326,6 +330,12 @@ export class Grove {
         this.topiary=swimLeaves(this.leafAtlas,this.mat)
         this.root.add(this.topiary)
       }else if(distance>154)this.releaseHedge('topiary')
+      const [u,v]=gateFrame.local([x,z])
+      const gateway=Math.hypot(Math.max(Math.abs(u)-51,0),v-60)
+      if(gateway<100&&!this.entrance){
+        this.entrance=entryLeaves(this.leafAtlas,this.mat)
+        this.root.add(this.entrance)
+      }else if(gateway>140)this.releaseHedge('entrance')
       const plaza=Math.hypot(x+621,z-307)
       if(plaza<114&&!this.youth){
         this.youth=youthLeaves(this.leafAtlas,this.mat)

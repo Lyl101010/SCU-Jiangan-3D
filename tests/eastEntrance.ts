@@ -113,6 +113,11 @@ function checkGate(data:Campus,ground:Ground){
     assert.equal(ground.at(...q(u,v)),null)
     assert.ok(!walls.clear(p(u,.51,v)))
   }
+  for(const [u,v] of site.greenery.planters){
+    assert.equal(ground.at(...q(u,v)),null)
+    assert(!walls.clear(p(u,1.42,v)))
+  }
+  for(const s of [-1,1])for(const u of [15,20,28,48,56])assert.equal(ground.at(...q(s*u,57.89)),null)
   let total=0
   for(const u of paths){
     for(const offset of [-.13,0,.13]){
@@ -161,6 +166,10 @@ function checkGate(data:Campus,ground:Ground){
     }
     for(const [u,v] of [...stones.left,...stones.right])
       near(hit(u,1.83,v).point.y,paving+stones.lift+.611)
+    for(const [u,v] of site.greenery.planters){
+      const y=hit(u,3.5,v).point.y
+      assert(y>1.64&&y<1.92)
+    }
     console.log('Outer gate',detail?'near':'far',count,'rays,',total,'open samples')
     release(root)
     mat.dispose()

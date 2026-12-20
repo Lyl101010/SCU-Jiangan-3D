@@ -219,7 +219,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
   if(fabric==='gateAshlar'){
     // Staining is darkest by the joints of the off-white square blocks.
     return repeatTexture(512,1/sizes.gateAshlar,(ctx,n)=>{
-      ctx.fillStyle='#a08e7c'
+      ctx.fillStyle='#ae9b8a'
       ctx.fillRect(0,0,n,n)
       const w=n/8
       for(let j=0;j<8;j++)for(let i=0;i<8;i++){
@@ -227,10 +227,10 @@ function surfaceMap(fabric:Fabric):T.Texture {
         ctx.fillStyle='rgb('+l+','+(l-3)+','+(l-7)+')'
         ctx.fillRect(x+.88,y+.88,w-1.76,w-1.76)
         const gradient=ctx.createLinearGradient(0,y,0,y+w)
-        gradient.addColorStop(0,'rgba(81,64,48,.33)')
+        gradient.addColorStop(0,'rgba(81,64,48,.25)')
         gradient.addColorStop(.09,'rgba(110,90,58,.04)')
         gradient.addColorStop(.61,'rgba(255,255,250,.12)')
-        gradient.addColorStop(1,'rgba(99,72,51,.18)')
+        gradient.addColorStop(1,'rgba(99,72,51,.14)')
         ctx.fillStyle=gradient
         ctx.fillRect(x+.88,y+.88,w-1.76,w-1.76)
         ctx.lineWidth=2.42
@@ -652,7 +652,7 @@ export class Materials {
       this.items.set(key,pane)
       return pane
     }
-    const portal=owner==='east'&&(key==='brick'||key==='stone')
+    const portal=owner==='east'&&key==='brick'||(owner==='east'||owner==='east-entrance')&&key==='stone'
     const terrace=owner==='shore-library'&&['stone','grass','foliage','metal'].includes(key)
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
     const deck=owner==='long'&&['mosaic','paving','metal','stone','foliage'].includes(key)
