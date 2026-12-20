@@ -38,7 +38,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const {zone,seed}=strip.profile
     addMesh(group,bankMesh(strip),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
   }
-  const square=new Triangles(),east=new Triangles()
+  const square=new Triangles(),east=new Triangles(),qizhi=new Triangles()
   const eastFront=frame([227.48,-508.93],Math.atan2(37.90,-31.85))
   const towerFront=frame([130.08,-513.96],Math.atan2(41.34,-32.93))
   const mats=new Map<string,Triangles>()
@@ -89,6 +89,14 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       addMesh(group,paving,m.floor('residencePaving',-5),a.id,true)
       continue
     }
+    if(a.id==='qizhi-lane'||a.id==='qizhi-clay'){
+      qizhi.face(a.plan,y,a.id==='qizhi-lane'?0xb7c0c3:0xffffff)
+      continue
+    }
+    if(a.id==='qizhi-joint'){
+      square.face(a.plan,y,0xf5f3eb)
+      continue
+    }
     if(a.id==='shuiming-apron'){
       const apron=new Triangles()
       apron.face(a.plan,y,0xd7cdc9)
@@ -115,7 +123,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
   }
   addMesh(group,east,m.floor('residencePaving',-5),'东园 · 楼间石板与花池边',true)
-  addMesh(group,square,m.floor('officePaving',-2),'明远楼 · 广场石板',true)
+  addMesh(group,qizhi,m.floor('labPaving',-2),'启智楼 · 侧院人字砖',true)
+  addMesh(group,square,m.floor('officePaving',-2),'明远楼石板和启智楼院内石带',true)
   for(const [k,g] of mats) {
     const [, ,name,offset]=roadStyle[k as Layer]!
     addMesh(group,g,m.floor(name,offset),k,true)

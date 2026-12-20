@@ -1809,3 +1809,8 @@
 
 - `d708ab7` 五机位复拍完成。端塔顶部与格栅现在贴近实景，正门可见折返梯和黄色圆筒。原始程序树遮住平台，入口一侧的楼名接近画面边缘。`python scripts/geo/landings.py --foliage --strict` 通过。已微调正门机位并记录侧院三处新取景点。
 - 反投影可见近处树池的树根与灯杆，[布置表](data/qizhi-garden.json)保留近似位置。下一步把推定的步行带和树列写入衍生数据，生成砖面、浅色石带、抬高的树池和灯，执行 `python scripts/landscape.py`，比对所有原路缘、建筑和道路，重新运行网格检查与同机位复拍。
+
+## 2026-12-20 UTC · 启智楼西南庭院
+
+- 按[庭院推断](docs/LABS.md#西南侧院)重建院内 28 个地块。核对 `88f0cac`，已有 560 个面、146 处轮廓、198 条道路、3,401 条标线、14 组岸线不变。红砖约 1,900 ㎡、深色步道 468 ㎡、浅色分缝 120 ㎡。树点 8,688。增设九盏独立庭灯，与原有的 149 盏道路灯分开存放。
+- 快检通过，含 933 个门廊和 8,559 个庭院步行点、24 次往返单程、576 格砖纹，以及两档端塔的照片标记。下一步以新提交单独解包，`npm ci && npm run check:records && npm test && npm run build && node scripts/verify.mjs`。并行执行 `python scripts/geo/audit.py --navigation`、`python scripts/geo/landings.py --foliage --strict`。复查端塔同机位、树池、外廊、门前和夜雨。核对后快进发布、验证线上资源和交互。

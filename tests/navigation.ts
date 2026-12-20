@@ -17,7 +17,7 @@ import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkQiming} from './qiming'
 import {checkSurfaces} from './surfaces'
-import {checkQizhi} from './qizhi'
+import {checkQizhi,checkQizhiCourt} from './qizhi'
 import {checkCycleShade} from './cycleShade'
 import {checkShuiming,checkShuimingGarden} from './shuiming'
 import {checkMingyuan,checkYiming} from './mingyuan'
@@ -97,6 +97,7 @@ checkBanks(data,ground,trees)
 checkMingyuan(data,ground)
 checkQiming(data,ground)
 checkQizhi(data,ground)
+checkQizhiCourt(data,ground,trees)
 checkShuiming(data)
 checkCycleShade()
 checkShuimingGarden(data,ground,trees)

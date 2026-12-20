@@ -1,3 +1,4 @@
+import court from '../../data/qizhi-garden.json'
 import {frame} from './api'
 import type {Building,Point,Polygon,Ring} from '../core/types'
 
@@ -44,8 +45,33 @@ export function* qizhiBarriers(b:Building):Generator<Polygon>{
   yield rect(7.4,25.42,57.5,58.85)
   yield rect(23.14,25.42,51.2,57.92)
   yield rect(23.1,40.82,50.26,52.11)
+  // The feet of the gallery piers stand proud of the OSM wall. Include
+  // the low outer band in the walking model at both viewing distances.
+  yield rect(40.8,87.11,50.49,52.14)
+  yield rect(-9.24,87.4,19.38,21.04)
+  yield rect(86.85,88.18,29.36,40.81)
+  for(const [left,right] of [[3.41,94.29],[117.31,153.88],[162.4,206.41]])
+    yield rect(left,right,76.58,78.44)
   yield round(43.74,51.05,3.18)
   yield round(51.4,19.5,2.92)
   for(const [x,z] of [[180.8,20.36],[158,76.07]])yield round(x,z,x===158?3.26:2.72)
+  for(const [u,v,r] of court.roundBeds)yield round(u,v,r)
+  for(const [u,v] of court.islands)yield [qizhiIsland(u,v)]
+  for(const [u,v] of court.lanterns)yield round(u,v,.185)
   for(const u of [154.25,161.82])yield rect(u-.38,u+.38,76,78.31)
+}
+
+/** Each stone corner is rounded, allowing the path to pass tightly by.
+ * Use this same curve for walking and for the two stone rim sizes. */
+export function qizhiIsland(u:number,v:number,inset=0):Ring{
+  const ring:Ring=[]
+  for(let side=0;side<4;side++){
+    const c=u+(side===0||side===3?1.94:-1.94)
+    const d=v+(side<2?1:-1)
+    for(let i=0;i<=4;i++){
+      const a=(side+i*.25)*Math.PI/2
+      ring.push(q(c+(.65-inset)*Math.cos(a),d+(.65-inset)*Math.sin(a)))
+    }
+  }
+  return ring
 }

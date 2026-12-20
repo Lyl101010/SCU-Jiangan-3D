@@ -3,6 +3,10 @@ import assert from 'node:assert/strict'
 import reference from '../data/qizhi-study.json'
 import {views} from '../src/core/views'
 import {qizhi} from '../src/model/labs'
+import {inside} from '../src/core/geometry'
+import {tileCount,herringbone} from '../src/world/labPaving'
+import type {Plant} from '../src/world/planting'
+import court from '../data/qizhi-garden.json'
 import {qizhiFront,qizhiPlan} from '../src/model/qizhiPlan'
 import {Batch,release} from '../src/model/batch'
 import type {Campus,Vec} from '../src/core/types'
@@ -109,4 +113,66 @@ export function checkQizhi(data:Campus,ground:Ground){
     }
   }
   console.log('Qizhi porch',visits,'walkable samples, 6 traversals')
+}
+
+export function checkQizhiCourt(data:Campus,ground:Ground,trees:Plant[]){
+  const grid=new Uint8Array(tileCount*tileCount)
+  for(const [x,y,w,h] of herringbone()){
+    assert.equal(w*h,2)
+    for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++)
+      grid[(j%tileCount)*tileCount+i%tileCount]++
+  }
+  assert.ok(grid.every(n=>n===1),'herringbone seam')
+
+  const aprons=data.areas.filter(a=>a.id.startsWith('qizhi-'))
+  const at=(u:number,v:number)=>aprons.filter(a=>inside(q(u,v),a.plan))
+  assert.ok(aprons.every(a=>a.layer==='plaza'))
+  for(const [u,v] of [...court.roundBeds,...court.islands,...court.verge]){
+    const [x,z]=q(u,v)
+    assert.equal(trees.filter(t=>Math.hypot(t[0]-x,t[1]-z)<.08).length,1)
+    assert.equal(ground.at(x,z),null)
+  }
+  const test=(u:number,v:number,open:boolean)=>{
+    assert.equal(ground.at(...q(u,v))!==null,open,'well or post '+[u,v])
+    assert.equal(at(u,v).length,1)
+  }
+  for(const [u,v,r] of court.roundBeds){
+    for(let i=0;i<12;i++){
+      const radial=(d:number,open:boolean)=>
+        test(u+d*Math.cos(i*Math.PI/6),v+d*Math.sin(i*Math.PI/6),open)
+      radial(r-.02,false)
+      radial(r+.53,true)
+    }
+  }
+  for(const [u,v] of court.islands){
+    for(const k of [-1,1]){
+      test(u+2.58*k,v,false)
+      test(u,v+1.64*k,false)
+      test(u+3.16*k,v,true)
+      test(u,v+2.16*k,true)
+    }
+  }
+  for(const [u,v] of court.lanterns){
+    test(u,v,false)
+    test(u,v-.69,true)
+  }
+  let samples=0,runs=0
+  // The lane, both pale dividers, and the long walk between tree rows.
+  for(const v of [27.41,27.86,29.3,30.77,32.08,32.65,38.66,40.68,41.98]){
+    const a=q(-9.41,v),b=q(84.26,v)
+    for(let j=0;j<=950;j++){
+      const u=-9.41+93.67*j/950
+      const areas=at(u,v)
+      assert.equal(areas.length,1,'seam '+[u,v])
+      if(v>27.61&&v<32.46)assert.equal(areas[0].id,'qizhi-lane')
+      assert.equal(ground.at(...q(u,v)),.07,'path '+[u,v])
+      samples++
+    }
+    for(const [start,end] of [[a,b],[b,a]]){
+      const dest=ground.move(start,end[0]-start[0],end[1]-start[1])
+      assert.ok(Math.hypot(dest[0]-end[0],dest[1]-end[1])<.00001,'traverse '+v)
+      runs++
+    }
+  }
+  console.log('Qizhi garden',aprons.length,'surfaces',grid.length,'brick cells',samples,'clear samples',runs,'traversals')
 }

@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { qizhiGarden } from './qizhiGarden'
 import { orient, qizhiPlan } from './qizhiPlan'
 import { shuimingGarden } from './shuimingGarden'
 import type { Model, Surface } from './api'
@@ -426,6 +427,7 @@ export function qizhi(m:Model,b:Building,detail:boolean) {
 
   // Southwest end of the inner court, including the dark overhanging walkway.
   endTower(s)
+  qizhiGarden(m,detail)
   const wing = (i:number,a:number,b:number,n:number,profile:'gallery'|'gable') => {
     const side = edge(m,detail,r[i],r[(i+1)%r.length])
     const end = b || side.w

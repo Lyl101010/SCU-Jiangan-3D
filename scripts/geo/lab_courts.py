@@ -61,3 +61,74 @@ def planting(canopy,benches,lights,campus,paths,shells):
         sapling(u,v,h,k)
     for tree in garden['grove']:
         sapling(*tree)
+
+study=json.loads((data/'qizhi-study.json').read_text())
+court=json.loads((data/'qizhi-garden.json').read_text())
+wing=Wall(*study['origin'],*study['edge'])
+
+
+def qizhi_apron(areas,emit,campus,clear):
+    # A separate finish inside the original kerb, with narrow flush
+    # bands. Nothing in the original verge or adjacent drive is trimmed.
+    snap=lambda g: sh.set_precision(g,.01)
+    extent=snap(wing.region(*court['boundary']))
+    assert extent.is_valid and campus.covers(extent) and extent.disjoint(clear)
+    pad=extent
+    for a in areas:
+        if a['layer']=='campus':continue
+        g=Polygon(a['plan'][0],a['plan'][1:])
+        if not extent.intersects(g):continue
+        assert a['layer']=='curb'
+        pad=pad.difference(snap(g.buffer(.011,quad_segs=1)),grid_size=.01)
+    assert pad.geom_type=='Polygon' and 2480<pad.area<2495 and not pad.interiors
+    a,b=court['centrePath']
+    lane=snap(wing.rect(-12,88,a,b))
+    lines=[wing.rect(-12,88,v-.137,v+.137) for v in (a,b,38.66)]
+    lines.extend(wing.rect(u-.098,u+.098,b,71) for u in court['joints'])
+    bands=snap(sh.union_all(lines))
+    brick=pad.difference(bands)
+    walkway=brick.intersection(lane)
+    paving=brick.difference(lane)
+    edges=pad.intersection(bands)
+    pieces=[walkway,paving,edges]
+    total=sum(piece.area for piece in pieces)
+    combined=sh.union_all(pieces)
+    assert abs(total-combined.area)<1e-6 and abs(total-pad.area)<.1
+    emit('qizhi-lane','plaza',walkway)
+    emit('qizhi-clay','plaza',paving)
+    emit('qizhi-joint','plaza',edges)
+    for sample in court['islands']+court['roundBeds']+court['lanterns']:
+        assert pad.contains(Point(wing(*sample[:2])).buffer(1.7))
+    print('Qizhi court m²: total',round(total,2),'red brick',round(paving.area,2),
+          'walkway',round(walkway.area,2),'bands',round(edges.area,2))
+
+
+def qizhi_trees(canopy,benches,lights,campus,paths,shells):
+    # One seeded crown obscures the tower from the court. Move it to the
+    # first raised bed and append new trees after the random pass.
+    first,=[p for p in canopy if p[:2]==[206.,256.9]]
+    samples=[(u,v,h,k) for u,v,_,h,k in court['roundBeds']]
+    samples.extend(court['islands']+court['verge'])
+    posts=[wing(*pt) for pt in court['lanterns']]
+    for j,(u,v,h,k) in enumerate(samples):
+        x,z=[round(n,1) for n in wing(u,v)]
+        pt=Point(x,z)
+        assert campus.contains(pt) and pt.distance(paths)>1. and pt.distance(shells)>4,(x,z)
+        gap=min(hypot(x-a[0],z-a[1]) for a in canopy+lights+benches+posts if j or a is not first)
+        assert gap>3.26,(x,z,gap)
+        if not j:first[:]=[x,z,h,k]
+        else:canopy.append([x,z,h,k])
+
+
+def qizhi_shade(ao,sun,light,pixels,shade_tree):
+    for u,v in court['lanterns']:
+        x,z=wing(u,v)
+        h=court['lampHeight']
+        shade_tree(light,x,z,5.13,5.13,231)
+        shade_tree(ao,x,z,.55,.55,61)
+        sun.line(pixels([(x,z),(x-1.03*h,z-.21*h)]),fill=128,width=1)
+    for u,v,r,h,k in court['roundBeds']:
+        shade_tree(ao,*wing(u,v),r+.43,r+.43,58)
+    for u,v,h,k in court['islands']:
+        line=[wing(u-1.74,v),wing(u+1.74,v)]
+        ao.line(pixels(line),fill=60,width=4)

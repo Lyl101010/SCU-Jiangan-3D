@@ -17,6 +17,7 @@ import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
 import { market } from '../model/market'
 import { canteen } from '../model/commons'
+import { qizhiLamps } from '../model/qizhiGarden'
 import { qizhi, shuiming, shuimingArc } from '../model/labs'
 import { arena } from '../model/arena'
 import { aquatic } from '../model/aquatic'
@@ -262,7 +263,10 @@ export class Scenery {
       if(kind==='facade')this.blocks.push(block)
       else if(Object.hasOwn(singles,kind)){
         const [radius,build]=singles[kind as keyof typeof singles]
-        special(block.id,block.center,radius,(g,d)=>build(g,block,d))
+        special(block.id,block.center,radius,(g,d)=>{
+          build(g,block,d)
+          if(d&&kind==='qizhi'&&g instanceof Batch)g.root.add(this.lights.cluster(qizhiLamps))
+        })
       }
     }
     if(distant){
