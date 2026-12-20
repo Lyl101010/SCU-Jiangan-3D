@@ -144,6 +144,8 @@ export const views:Record<string,View>={
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
   roundel:{eye:[-90.4,2.1,105.9],aim:[-96.8,.4,99.3],fov:50},
   southGateWalk:{eye:[32.33,1.7,437.69],aim:[37.42,2.77,458.06],fov:58},
+  // SCU panorama study. The visitor approach uses a narrower angle.
+  whitePhoto:{eye:[-601.324,1.845,-33.18],aim:[-588.634,1.425,-54.716],fov:91.379},
   whiteWalk:{eye:[-611.65,1.82,-.17],aim:[-603.68,2.53,-46.84],fov:62},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-630.92,4.64,307.96],fov:60.5},
   // Two SCU panorama comparisons. See scripts/geo/fit_market.py.
