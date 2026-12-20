@@ -346,3 +346,7 @@
 
 - [来源、三期数据与取样方法](docs/FOUNTAIN.md)包括 OSM 三个水景的编辑时间、两份后勤记录、校方广场视角和校区图。水景布置采用已发布的 OSM 多边形，保留 ODbL 署名，不据简图判断侧池拆改。
 - [Sentinel-2 L2A 窗口](data/geo/vegetation/sources.json)补记绿光和短波红外文件摘要。Contains modified Copernicus Sentinel data 2026. 每处侧池仅有九个有效格心，未据此调整池形与水位。只保存派生统计，未打包原片。
+
+## 2026-12-20 南门以外的屋脊
+
+沿用[Overture、East Asian Buildings、DLR 和 OSM 资料](docs/CONTEXT.md)，复查同一组[校方位置平台](https://gis.scu.edu.cn/)广场和门口视点。新增[屋脊取样和来源编号](data/geo/context/gate.json)，未上传实景。仅对缺少公开高度和层数的四个背景轮廓估高。均在校外，不增添校内楼名和导航落点。
