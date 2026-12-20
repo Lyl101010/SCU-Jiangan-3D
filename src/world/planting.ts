@@ -7,6 +7,7 @@ import { Batch } from '../model/batch'
 import { gateFrame } from '../model/axial'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
+import {canalLime,alleyTree} from '../model/canalGardenPlan'
 import {hillLime} from './hillLight'
 import { autumnColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
@@ -26,6 +27,7 @@ export function hill(x:number,z:number) {
 // Only narrow the row in its local planting pits. Keep the trunk height.
 export function crownScale(x:number,z:number){
   if(x<0)return lakeWidth(x,z)??broadWidth(x,z)??1
+  if(alleyTree(x,z))return .72
   if(x<495||x>568||z> -280||z< -361)return 1
   const [u,v]=gateFrame.local([x,z])
   if(v< -8.5||v>19)return 1
@@ -41,7 +43,7 @@ export function plantRoots(data:Campus){
   const cells=riverSite(data).walkable
   return (x:number,z:number)=>gradeAt(cells,x,z)??plantBase(x,z)
 }
-const plantVs=hillLime+canopyLamps+`
+const plantVs=canalLime+hillLime+canopyLamps+`
 ${autumnColour}
 attribute vec4 stem;
 attribute vec2 profile;
@@ -77,7 +79,7 @@ void main(){
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
-  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,hillAvenue(stem.xy)?h/whiteLine:0.);
+  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,hillAvenue(stem.xy)||canalAvenue(stem.xy)?h/whiteLine:0.);
   autumnLeaf=fallPalette(stem.xy,tower?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);

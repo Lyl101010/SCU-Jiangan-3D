@@ -1,6 +1,8 @@
 import type { Campus, Polygon, Vec } from '../core/types'
 import type {Model} from './api'
 import {at,type Pass,type Site,type Volume} from './placeFrame'
+import {canalGarden} from './canalGarden'
+import {causewayBlocks} from './canalGardenPlan'
 import {canalSite,blocks,seatZ} from './canalPlan'
 import {southOrigin,southYaw} from './southGatePlan'
 import {poolEdges} from './fountainWall'
@@ -140,40 +142,6 @@ function youth(pass:Pass){
   }
 }
 
-/** Sloping stone display with a recessed panel. The decorative lines are
- * original abstractions; no photographs, emblems or copied text are used. */
-function tablet(pass:Pass,f:Site){
-  const {p,box,barrier,beam}=f,{m,detail}=pass
-  const half=2.98
-  barrier(0,0,6.02,1.46)
-  if(!m)return
-  const a=p(-half,.128,.72),b=p(half,.128,.72),c=p(half,1.383,-.139),d=p(-half,1.383,-.139)
-  const e=p(-half,.128,-.72),g=p(half,.128,-.72),h=p(half,1.383,-.72),k=p(-half,1.383,-.72)
-  m.quad(a,b,c,d,red)
-  m.quad(g,e,k,h,red)
-  m.quad(b,g,h,c,red)
-  m.quad(e,a,d,k,red)
-  m.quad(d,c,h,k,sandstone)
-  const panel=(x:number,t:number,bias=.034):Vec=>p(x,.128+1.255*t+bias*.68,.72-.859*t+bias)
-  m.quad(panel(-2.779,.106),panel(2.779,.106),panel(2.779,.907),panel(-2.779,.907),0xd6cbb4,'plaster')
-  if(!detail)return
-  box(0,.139,0,6.12,.173,1.57,0x814f42)
-  beam([-3.03,1.412,-.319],[3.03,1.412,-.319],.689,sandstone,.094,'stone')
-  const rule=(x:number,t:number,x2:number,t2:number,w:number,col:number)=>
-    m.beam(panel(x,t,.058),panel(x2,t2,.058),.033,w,col,'metal')
-  for(const t of [.145,.871])rule(-2.737,t,2.737,t,.031,bronze)
-  for(const x of [-2.713,2.713])rule(x,.131,x,.873,.032,bronze)
-  for(const x of [-1.94,1.94]){
-    for(let j=0;j<7;j++)rule(x-.524,.739-j*.072,x+.36+.137*Math.cos(j),.739-j*.072,.029,0x948575)
-  }
-  for(let j=0;j<12;j++){
-    const x=j*.2-1.2
-    const t=(x:number)=>.437+.068*Math.cos(x*5.3)+.074*Math.sin(x*2.37)
-    rule(x,t(x),x+.20,t(x+.20),.058,0x908b7b)
-  }
-  rule(-.58,.722,.58,.722,.075,bronze)
-}
-
 /** Cycads in the raised end planters. A frond is a tapered, curved strip. */
 function cycad(pass:Pass,f:Site,x:number,z:number,pot=true){
   const {m,detail}=pass
@@ -211,34 +179,11 @@ function cycad(pass:Pass,f:Site,x:number,z:number,pot=true){
   }
 }
 
-function goldLamp(pass:Pass,f:Site,x:number,z:number){
-  const {m,detail}=pass,{p,barrier}=f
-  barrier(x,z,.417,.417)
-  if(!m)return
-  m.cylinder(p(x,2.31,z),.111,4.494,0xaca794,'metal',.064,detail?9:5)
-  if(!detail){
-    m.cylinder(p(x,4.69,z),.249,.436,0xdbaa5c,'lit',.122,5)
-    return
-  }
-  m.cylinder(p(x,.381,z),.202,.59,bronze,'metal',.154,9)
-  m.cylinder(p(x,4.23,z),.284,.188,bronze,'metal',.246,9)
-  for(let i=0;i<5;i++){
-    const a=i*Math.PI/2
-    const u=i===4?x:x+.437*Math.sin(a), v=i===4?z:z+.437*Math.cos(a),y=i===4?5.09:4.76
-    m.beam(p(x,4.168,z),p(u,y-.225,v),.065,.065,bronze)
-    m.cylinder(p(u,y-.147,v),.081,.253,0xc18f3f,'metal',.182,7)
-    m.cylinder(p(u,y+.022,v),.184,.256,0xf5c06b,'lit',.133,7)
-    m.cylinder(p(u,y+.225,v),.143,.211,0xcd9b42,'metal',.014,7)
-  }
-}
-
 function canal(pass:Pass,data:Campus){
   if(pass.obstacles)for(const deck of canalSite(data)){
     const seat=at(pass,deck.origin,deck.yaw)
     for(const x of blocks)seat.barrier(x,seatZ*deck.sign,.482,.468)
   }
-  const yaw=Math.atan(.7675)
-  const axis=at(pass,[54.72,41.74],yaw)
   for(const area of data.areas){
     const long=area.id==='w604526845'
     if(!long&&area.id!=='w953475819')continue
@@ -259,17 +204,6 @@ function canal(pass:Pass,data:Campus){
       }
     }
   }
-  // Locations between the existing rows of trees. Each tablet looks towards
-  // the water; its sloping face extends away from the walker at the top.
-  for(const u of [34,87.6,151.4,303.96,393.88,465.48,537.68]){
-    for(const s of [-1,1]){
-      const f=at(pass,axis.q(u,s<0?-10.27:10.82),yaw+(s<0?0:Math.PI))
-      tablet(pass,f)
-    }
-  }
-  for(const u of [69.66,178.74,285.62,411.5,519.63]){
-    for(const s of [-1,1])goldLamp(pass,axis,u,s<0?-10.28:10.91)
-  }
 }
 
 const places:Record<Zone,(pass:Pass,data:Campus)=>void>={south,youth,canal,white}
@@ -286,6 +220,7 @@ export function publicPlaces(m:Model,data:Campus,detail:boolean,zone:Zone){
 /** These solid footprints are independent of the currently loaded LOD. */
 export function publicBarriers(data:Campus):Polygon[]{
   const obstacles:Polygon[]=[]
+  for(const section of causewayBlocks)canalGarden({detail:false,obstacles},section)
   for(const draw of Object.values(places))draw({detail:false,obstacles},data)
   return obstacles
 }

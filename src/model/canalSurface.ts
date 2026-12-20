@@ -2,6 +2,7 @@ import {Triangles} from '../core/geometry'
 import {insideRing} from '../core/polygon'
 import type {Area,Campus,Point,Polygon,Vec} from '../core/types'
 import {canalWater} from '../core/elevation'
+import {avenue,history} from './canalGardenPlan'
 import {canalAxis,canalSite,seatZ,blocks,run,rise,deckTop} from './canalPlan'
 
 type Pool=ReturnType<typeof canalSite>[number]
@@ -98,5 +99,26 @@ export function canalSurfaces(data:Campus){
     stair(stone,pool)
     seats(benches,pool)
   }
-  return {stone,benches,aprons}
+  const lawns=new Triangles()
+  for(const a of data.areas){
+    if(a.id==='canal-grove'){
+      tile(stone,a.plan,deckTop,0x8d7d68,5,canalAxis.local)
+      aprons.add(a)
+      for(const pit of a.plan.slice(1)){
+        const size=pit.length
+        if(size!==4)continue
+        const x=pit.reduce((n,p)=>n+p[0]/size,0),z=pit.reduce((n,p)=>n+p[1]/size,0)
+        const inner=pit.map(([u,v]):Point=>[x+.927*(u-x),z+.927*(v-z)])
+        for(const [i,p] of pit.entries()){
+          const j=(i+1)%size
+          tile(stone,[[p,pit[j],inner[j],inner[i]]],deckTop,0xada28c,5,canalAxis.local)
+          wall(stone,inner[i],inner[j],deckTop,-.02,0x766b59)
+        }
+        lawns.face([inner],.037,0x779740)
+      }
+    }
+    if(a.deck?.way===history.road)for(const p of a.deck.stone)
+      tile(stone,p,.125,0xd8c8af,6,avenue.local)
+  }
+  return {stone,benches,aprons,lawns}
 }

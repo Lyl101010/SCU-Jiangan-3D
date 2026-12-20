@@ -12,6 +12,7 @@ import { marsh } from './marsh'
 import type { Materials } from './materials'
 import { canopyLamps,type TreeLights } from './treeLight'
 import { hedgeSpill } from './terraceLight'
+import {canalLime} from '../model/canalGardenPlan'
 import {hillLime} from './hillLight'
 import { autumnColour } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
@@ -108,7 +109,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
 }
 
-const vs=hillLime+hedgeSpill+canopyLamps+`
+const vs=canalLime+hillLime+hedgeSpill+canopyLamps+`
 ${autumnColour}
 #include <fog_pars_vertex>
 varying vec2 vImage;
@@ -148,7 +149,7 @@ void main(){
     float direct=max(0.,dot(norm,toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
     float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
-    whiteFoot=hillAvenue(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
+    whiteFoot=hillAvenue(origin.xz)||canalAvenue(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
     // Pale lower trunks are visible in the university gate panorama.
     if(distance(origin.xz,vec2(531.,-324.))<51. && relative.y<1.32)
       vLight=vec3(.29,.314,.337)+direct*vec3(.535,.50,.41)*(1.-clouds*.75);

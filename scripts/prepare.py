@@ -515,6 +515,8 @@ south_stone(areas,emit,water,shells)
 qizhi_apron(areas,emit,campus,clear)
 from geo.decks import deck_finish
 deck_finish(areas,ways,paint)
+from geo.canal_garden import pave as canal_pave
+canal_pave(areas,ways,emit,campus)
 from geo.river import river_channel
 channel=river_channel(areas)
 # Retain the mapped river boundary for field holes and plant exclusion.

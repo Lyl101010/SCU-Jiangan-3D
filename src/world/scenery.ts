@@ -17,6 +17,9 @@ import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
 import { market } from '../model/market'
 import { canteen } from '../model/commons'
+import {canalLamps,causewayBlocks} from '../model/canalGardenPlan'
+import {canalAxis} from '../model/canalPlan'
+import {canalGarden} from '../model/canalGarden'
 import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
 import { qizhi, shuiming, shuimingArc } from '../model/labs'
@@ -181,7 +184,7 @@ export class Scenery {
     shoreSlopes(this.data)
     const bulb=hedgeLamp(shoreHeight)
     this.env.edgeBulb.value.fromArray(bulb)
-    this.lights=new Streetlights(this.env,[...quayside,bulb,hillBulb,...riverBulbs(this.data)])
+    this.lights=new Streetlights(this.env,[...quayside,bulb,hillBulb,...riverBulbs(this.data),...canalLamps.map(l=>l.top)])
     this.furniture=new StreetFurniture(m,this.lights)
     stage.add(this.lights.crossing,this.furniture.root)
     this.details=new Planting(m,canopy,crowns,this.grove.region,lighting,rootHeight)
@@ -296,7 +299,9 @@ export class Scenery {
     special('white',[-613,-34],39,(g,d)=>publicPlaces(g,this.data,d,'white'))
     special('hill',[-615,-98],27,hillGarden)
     special('riverside',[-547,10],89,(g,d)=>riverside(g,this.data,d))
-    special('canal',[284,-134],287,(g,d)=>publicPlaces(g,this.data,d,'canal'))
+    for(const strip of causewayBlocks)special(strip.id,canalAxis.q(strip.centre,0),strip.radius,
+      (m,detail)=>canalGarden({m,detail},strip))
+    special('canal',canalAxis.q(240,0),52,(g,d)=>publicPlaces(g,this.data,d,'canal'))
     for(const k of cells){
       const [i,j]=k.split('_').map(Number)
       this.tiles.set(k,{x:320*i+160,z:320*j+160})

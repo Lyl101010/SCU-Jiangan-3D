@@ -9,6 +9,7 @@ import {southLevel,southStone} from '../model/southGatePlan'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
 import { bankMesh } from '../model/bankSurface'
+import {history} from '../model/canalGardenPlan'
 import {canalSurfaces} from '../model/canalSurface'
 import { riverMeshes } from '../model/riverSurface'
 import { shoreSlopes } from '../model/shore'
@@ -41,6 +42,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   addMesh(group,bank,m.use('stone'),'湖岸')
   const canal=canalSurfaces(data),granite=m.use('plaster','causeway')
   addMesh(group,canal.stone,granite,'历史文化长廊 · 石桥与两级水岸')
+  addMesh(group,canal.lawns,m.floor('grass',-3),'历史文化长廊 · 树池',true)
   const seats=new T.Mesh(canal.benches.bake(),granite)
   seats.name='历史文化长廊 · 两排方石'
   seats.castShadow=seats.receiveShadow=true
@@ -138,7 +140,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       if(!mats.has('road'))mats.set('road',new Triangles())
       const tint=a.deck.way===whitePlan.way?0x918b83:roadStyle.road![1]
       for(const p of a.deck.road)mats.get('road')!.face(p,y,tint)
-      for(const p of a.deck.stone)g.face(p,y,tint)
+      if(a.deck.way!==history.road)for(const p of a.deck.stone)g.face(p,y,tint)
     }else if(a.id==='w681334505'){
       // The sharp notch in the mapped forest sits in an open clearing.
       // Keep its outline for the map and feather only the colour here.

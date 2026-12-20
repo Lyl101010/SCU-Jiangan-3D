@@ -7,11 +7,17 @@ import {views} from '../src/core/views'
 import {canalSite,canalAxis,edge,opposite,run,rise,seatZ,blocks,deckTop} from '../src/model/canalPlan'
 import {canalSurfaces} from '../src/model/canalSurface'
 import type {Ground} from '../src/navigation/ground'
+import type {Plant} from '../src/world/planting'
+import type {Materials} from '../src/world/materials'
+import {Batch,release} from '../src/model/batch'
+import {canalGarden} from '../src/model/canalGarden'
+import {alleyTree,canalLamps,causewayBlocks,history} from '../src/model/canalGardenPlan'
 
-export function checkCanal(data:Campus,ground:Ground){
+export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   const pools=canalSite(data)
   const {stone,benches,aprons}=canalSurfaces(data)
-  assert.equal(aprons.size,2)
+  assert.equal(aprons.size,4)
+  assert.equal([...aprons].filter(a=>a.id==='canal-grove').length,2)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   const base=new T.Mesh(stone.bake(),mat),seats=new T.Mesh(benches.bake(),mat)
   const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
@@ -61,6 +67,10 @@ export function checkCanal(data:Campus,ground:Ground){
       through(q,p)
       for(let j=0;j<=64;j++)height([p[0]+(q[0]-p[0])*j/64,p[1]+(q[1]-p[1])*j/64],deckTop)
     }
+    // The previous exhibition slab blocked one of the west approaches.
+    const [a,b]=[-28,28].map(x=>point(x,.6))
+    through(a,b)
+    through(b,a)
     for(const z of [edge,opposite]){
       const p=step(origin,point(0,2*z))
       const r=local(p)[1]
@@ -83,10 +93,53 @@ export function checkCanal(data:Campus,ground:Ground){
     }
     for(const u of pool.weirs)assert.equal(ground.at(...canalAxis.q(u+.11,0)),null)
   }
+  const holes=[...aprons].filter(a=>a.id==='canal-grove').flatMap(a=>a.plan.slice(1))
+  const roots=trees.filter(([x,z])=>alleyTree(x,z))
+  assert.equal(holes.length,220)
+  assert.equal(roots.length,holes.length)
+  for(const hole of holes){
+    const found=roots.filter(([x,z])=>inside([x,z],[hole]))
+    assert.equal(found.length,1)
+    const [x,z]=found[0]
+    const delta=Math.max(...hole.map(([a,b])=>Math.abs(Math.hypot(a-x,b-z)-Math.SQRT2*history.pitRadius)))
+    assert(delta<.011)
+  }
+  assert.equal(history.books.length*2,36)
+  assert.equal(canalLamps.length,98)
+  for(const {u,v} of canalLamps){
+    const p=canalAxis.q(u,v)
+    assert.equal(ground.at(...p),null)
+    assert.ok(!holes.some(h=>inside(p,[h])))
+    assert.ok(history.books.every(x=>Math.abs(x-u)>1.8))
+  }
+  for(const u of history.books)for(const s of [-1,1]){
+    for(const d of [.4,4.1,8.2])assert.equal(ground.at(...canalAxis.q(u,s*(history.edge+d))),null)
+    for(const dx of [-1.49,1.49])assert.notEqual(ground.at(...canalAxis.q(u+dx,s*(history.edge+2))),null)
+  }
+  const finish={use:()=>mat,floor:()=>mat} as unknown as Materials
+  let pages=0,rings=0,lights=0
+  for(const detail of [false,true])for(const block of causewayBlocks){
+    const m=new Batch(finish)
+    canalGarden({m,detail},block)
+    const group=m.build(block.id)
+    group.traverse(obj=>{
+      if(!(obj instanceof T.Mesh))return
+      const g=obj.geometry
+      assert.ok(g.attributes.position.array.every(Number.isFinite))
+      if(obj.name==='folio')pages+=g.index.count/6
+      if(obj.name==='日历 · 装订环')rings+=obj.count
+      if(obj.name==='长廊 · 金色灯罩'&&detail)lights+=obj.count
+    })
+    release(group)
+  }
+  assert.equal(pages,72)
+  assert.equal(rings,540)
+  assert.equal(lights,98)
   const [x,y,z]=views.culturePhoto.eye
   assert.ok(Math.hypot(x-pools[1].origin[0],z-pools[1].origin[1],y-deckTop-1.19)<.001)
   base.geometry.dispose()
   seats.geometry.dispose()
   mat.dispose()
+  console.log('Promenade',pages,'pages,',rings,'rings,',lights,'lamps,',roots.length,'tree wells')
   console.log('Canal',pools.length,'crossings,',checks,'height probes,',runs,'walks')
 }

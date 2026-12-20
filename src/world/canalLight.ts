@@ -33,12 +33,23 @@ vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float
     centre=vec2(0.,-5.);
     contact=.146;
   }
+  if(band>4.5){
+    // Earth-toned stretcher bond under the trees. Broader square
+    // sandstone flags on both sidewalks of Mingyuan Avenue.
+    if(band<5.5){
+      size=vec2(.336,.168);
+      centre=vec2(mod(floor(q.y/.168),2.)*.168,0.);
+    }else{
+      size=vec2(.72,.72);
+      centre=vec2(.113,.192);
+    }
+  }
   vec2 coord=(q-centre)/size;
   vec2 aa=pixel/size;
   vec2 border=.5-abs(fract(coord)-.5);
   vec2 line=(1.-smoothstep(.0017/size,.0058/size+.64*aa,border))/
     (1.+aa*size*75.);
-  float seam=band<3.5?max(line.x,line.y):0.;
+  float seam=band<3.5||band>4.5?max(line.x,line.y):0.;
   vec2 piece=floor(coord);
   float tone=texture2D(canalNoise,(piece+.5)/256.).b;
   vec3 broad=texture2D(canalNoise,q*.072).rgb;
@@ -48,6 +59,7 @@ vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float
   float pattern=(band<3.5?.165:.08)*(tone-.5)+.197*(broad.g-.5);
   float grit=.293*(grain.r-.5)+.405*(fine.g-.5)-.125*(1.-smoothstep(.0,.29,fine.b));
   vec3 shade=texture2D(canalShade,p.xz/vec2(3072.,-2048.)+.5).rgb;
+  if(band>4.5)rgb*=.46+.54*shade.r;
   float dark=(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-dusk);
   rgb*=mix(vec3(1.),vec3(.238,.309,.384),dark);
   rgb*=mix(vec3(1.),vec3(.423,.458,.358),

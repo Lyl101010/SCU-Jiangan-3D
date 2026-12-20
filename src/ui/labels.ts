@@ -12,6 +12,7 @@ import { frame } from '../model/api'
 import type { Point } from '../core/types'
 const lecture=frame([-62.49,197.81],Math.atan2(197.81-277.70,-173.14+62.49))
 const aliases:Record<string,string>={plaza:'w920925179',canal:'w604526845',white:'w953612114',youth:'w925856181',
+  'canal-west':'w604526845','canal-law':'w604526845','canal-gym':'w604526845','canal-arch':'w604526845',
   'shore-library':'r9454822','shore-island':'r9454822','shore-canal':'r9454822','shore-quay':'r9454822'}
 
 

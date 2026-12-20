@@ -472,6 +472,8 @@ from prepare import channel
 river_garden=garden_sites(ROOT/'data/river-garden.json',canopy,geoms['w291753949'],channel,paths)
 from geo.hill_garden import relocate as hill_trees, shadows as hill_shadows
 hill_trees(canopy,hedges,lights,paths,campus)
+from geo.canal_garden import planting as canal_planting, shadows as canal_shadows, pruning as canal_pruning
+canal_planting(canopy,hedges,paths,campus,water,shells)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
@@ -504,6 +506,7 @@ overhead=Image.open(OUT/'crowns.webp').getchannel('A')
 tile=overhead.width//4
 masks=[overhead.crop((tile*(k%4),tile*(k//4),tile*(k%4+1),tile*(k//4+1))) for k in range(6)]
 shadow_cache={}
+spread.update(canal_pruning())
 for x,z,h,k in canopy:
     u=-(x-521.02)*.60885-(z+315.38)*.79329
     v=(x-521.02)*.79329-(z+315.38)*.60885
@@ -536,6 +539,7 @@ spots=ImageDraw.Draw(strip)
 qizhi_shade(a,s,n,spots,pixels,shade_tree)
 garden_shadows(river_garden,s,a,n,spots,shade_tree)
 hill_shadows(a,s,n,spots,pixels,shade_tree)
+canal_shadows(a,s,n,spots,pixels,shade_tree)
 
 # The four triangular frames light both shoulders. Extend the pools a
 # little inwards, following the tilt of the upper row on each bracket.

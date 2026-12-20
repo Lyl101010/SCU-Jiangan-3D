@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
+import {folioMap} from './canalPages'
 import {graniteLight} from './canalLight'
 import {riverStone,riverPost} from './riverLight'
 import {hillPaving,hillRock,frondVertex,frondMotion,frondLight,palmBark} from './hillLight'
@@ -547,6 +548,24 @@ export class Materials {
     if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
+    if(key==='folio'){
+      const known=this.items.get(key)
+      if(known)return known
+      const map=folioMap()
+      map.anisotropy=this.samples
+      const face=new T.MeshStandardMaterial({map,name:key,side:T.DoubleSide,roughness:.72,metalness:.06})
+      face.customProgramCacheKey=()=>key
+      face.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.uniforms.bookShade={value:this.groundMap}
+        s.fragmentShader='uniform sampler2D bookShade;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 shade=texture2D(bookShade,vCampusPos.xz/vec2(3072.,-2048.)+.5).rgb;
+          outgoingLight+=night*diffuseColor.rgb*(.058+shade.b*vec3(1.86,1.39,.76));
+          #include <opaque_fragment>`)
+      }
+      this.items.set(key,face)
+      return face
+    }
     if(key==='foyerGlass'){
       const known=this.items.get(key)
       if(known)return known
