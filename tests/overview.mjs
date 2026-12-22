@@ -20,13 +20,16 @@ const blocks=data.buildings.flatMap(b=>b.plan[0].flatMap(([x,z])=>[new Vector3(x
 const {browser,page,errors}=await open({...screens[0],mobile:true})
 page.setDefaultTimeout(100000)
 const stable=async({width,height})=>{
+  // A resize updates innerWidth before the resize event reaches the app.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))))
   await page.waitForFunction(([w,h])=>{
     const m=window.__metrics()
-    return w===innerWidth&&h===innerHeight&&!m.flight&&!m.loading&&!m.fast&&!m.drawing&&m.scale===1
+    return w===innerWidth&&h===innerHeight&&m.width===w&&m.height===h&&!m.flight&&!m.loading&&!m.fast&&!m.drawing&&m.scale===1
   },[width,height])
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))))
   const m=await page.evaluate(()=>window.__metrics())
-  assert(m.district&&m.triangles>0&&m.draws>0)
+  assert(m.district&&m.triangles>0&&m.draws>0&&!m.drawing&&!m.fast&&m.scale===1)
+  assert.deepEqual([m.width,m.height],[width,height])
   assert(Math.hypot(m.mapPoint[0]-m.focus[0],m.mapPoint[1]-m.focus[2])<.001)
   return m
 }
@@ -73,6 +76,16 @@ try{
   await page.tap('#overview')
   const back=await stable(turn)
   assert(near(back.camera,overview(turn.width/turn.height).eye))
+  await page.tap('#walk')
+  await page.waitForFunction(()=>window.__metrics().mode==='walk')
+  const walk=await page.evaluate(()=>window.__metrics())
+  assert(Math.hypot(walk.camera[0]+123.52,walk.camera[2]-193.52)<.02)
+  assert(near(walk.mapPoint,[walk.camera[0],walk.camera[2]]))
+  await page.setViewportSize(size)
+  await page.waitForFunction(w=>innerWidth===w,size.width)
+  await page.tap('#aerial')
+  const restored=await stable(size)
+  assert(near(restored.camera,overview(size.width/size.height).eye),'stale overview on return from walking')
   assert.deepEqual(errors,[])
-  console.log('PASS overview rotation, small resizes, map focus, manual zoom and return')
+  console.log('PASS overview rotation, small resizes, map focus, manual zoom and return from walking')
 }finally{await browser.close()}

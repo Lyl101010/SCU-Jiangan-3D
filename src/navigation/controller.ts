@@ -47,7 +47,7 @@ export class Navigator {
   private lockTime=-10
   private preset='home'
   private showScenic=false
-  private previous?:View
+  private previous?:View|'overview'
   private speed=0
   private floor=0
   private readonly walls:OrbitWalls
@@ -283,7 +283,10 @@ export class Navigator {
       // The phone may have rotated during the walk. Reframe a gallery
       // selection instead of flying back through a building to its old eye.
       if(this.showScenic)this.start(this.preset,true)
-      else this.fly(this.previous||this.homeView)
+      else if(this.previous==='overview'){
+        this.preset='overview'
+        this.fly(this.view('overview'))
+      }else this.fly(this.previous||this.homeView)
       this.previous=undefined
     }else if(this.mode==='tour'){
       this.interrupt();this.resetControls()
@@ -302,8 +305,10 @@ export class Navigator {
     if(this.selected)return this.walk(this.selected)
     const spot=this.mode==='aerial'&&!this.flight?station(this.ground,this.preset,this.snapshot):undefined
     if(spot)return this.walk(null,spot.point,spot)
-    // The home view and the default walking link open on the long bridge.
-    if(link||samePose(this.flight?.dest??this.snapshot,this.homeView))return this.walk(this.index.get('long')!)
+    // Screen shape changes the centre of an untouched overview by several
+    // hundred metres. Give it the same starting point as the home screen.
+    const src=this.flight?.dest??this.snapshot
+    if(link||samePose(src,this.homeView)||samePose(src,this.view('overview')))return this.walk(this.index.get('long')!)
     return this.walk()
   }
   walk(p:Place|null=this.selected,point?:Point,spot?:Station){
@@ -316,7 +321,7 @@ export class Navigator {
     if(!existing){
       const src=this.flight?.dest??this.snapshot
       // Recompute an untouched home framing on return after rotation.
-      this.previous=samePose(src,this.homeView)?undefined:src
+      this.previous=samePose(src,this.homeView)?undefined:samePose(src,this.view('overview'))?'overview':src
     }
     this.resetControls()
     this.mode='walk';this.orbit.enabled=false
