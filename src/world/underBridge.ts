@@ -42,10 +42,10 @@ vec2 deckCover(vec3 surface,vec3 gaze,vec3 lamp,float distanceToEye){
   const float height=${f(bridgeSill-lakeLevel)};
   if(abs(surface.y-(${f(lakeLevel)}))>.02||edgeDist>height*46.+5.2||distanceToEye>770.)
     return vec2(0.);
-  float edge=clamp(distanceToEye*.0016,.068,1.15);
+  float edge=clamp(distanceToEye*.0023,.104,1.15);
   vec2 toward=deckBasis(lamp.xz)/max(lamp.y,.03);
   vec2 ray=deckBasis(-gaze.xz)/max(gaze.y,.014);
-  float span=length(ray),blur=edge+.093+.084*span;
+  float span=length(ray),blur=edge+.103+.121*min(span,31.);
   float direct=0.,mirrored=0.;
   if(edgeDist<height*length(toward)+edge)direct=throughSlab(p,toward,edge);
   if(span<46.&&edgeDist<height*span+blur)

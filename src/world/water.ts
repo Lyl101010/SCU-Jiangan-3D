@@ -48,7 +48,10 @@ ${underBridge}
 // water. Limit only incident sky light obstructed by a concrete slab.
 vec3 underDeck(vec3 light,vec2 cover){
   vec3 warm=mix(vec3(.075,.079,.079),vec3(.059,.042,.029),max(dawn,golden));
-  vec3 underside=warm*light/(warm+light);
+  // Diffuse light returning from stone and the far opening survives
+  // even when both the sky reflection and the solar path are blocked.
+  vec3 bounce=vec3(.024,.009,.003)*max(dawn,golden);
+  vec3 underside=warm*light/(warm+light)+bounce;
   return mix(light,underside,cover.y*(1.-night));
 }
 // Near sunset, the bright horizon has a much stronger contribution
@@ -94,29 +97,31 @@ varying vec3 world;
 ${waterColour}
 void main(){
   vec2 pos=world.xz;
-  float horizon=1.-clamp(normalize(cameraPosition-world).y,0.,1.);
+  vec3 view=normalize(cameraPosition-world);
+  vec2 cover=deckCover(world,view,sun,distance(world,cameraPosition));
+  float openSun=1.-cover.x*(1.-clouds)*(1.-night);
+  float horizon=1.-clamp(view.y,0.,1.);
   float gloss=.099+.139*horizon*horizon*horizon;
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
   vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,mix(basin.g,.83,max(dawn,golden)));
   if(golden>.5){
-    vec3 r=reflect(normalize(world-cameraPosition),vec3(0.,1.,0.));
+    vec3 r=reflect(-view,vec3(0.,1.,0.));
     float facing=clamp(dot(r,sun),0.,1.);
-    rgb+=vec3(.825,.834,.764)*(.36+.64*openness(basin.r))*westReflection(normalize(cameraPosition-world),waves.r);
-    rgb=rgb*vec3(.83,.93,.786)+gloss*vec3(1.,.879,.595)*(.88*pow(facing,9.)+3.12*pow(facing,96.));
+    rgb+=vec3(.825,.834,.764)*(.36+.64*openness(basin.r))*westReflection(view,waves.r);
+    rgb=rgb*vec3(.83,.93,.786)+openSun*gloss*vec3(1.,.879,.595)*(.88*pow(facing,9.)+3.12*pow(facing,96.));
   }
   if(dawn>.5){
-    vec3 r=reflect(normalize(world-cameraPosition),vec3(0.,1.,0.));
+    vec3 r=reflect(-view,vec3(0.,1.,0.));
     float hot=pow(clamp(dot(r,sun),0.,1.),23.);
-    rgb=rgb*vec3(.81,.723,.621)+hot*vec3(1.39,.686,.155)*gloss;
+    rgb=rgb*vec3(.81,.723,.621)+openSun*hot*vec3(1.39,.686,.155)*gloss;
   }
   if(twilight>.5){
     vec3 gaze=normalize(world-cameraPosition);
     float hot=pow(clamp(dot(gaze.xz,normalize(sun.xz)),0.,1.),9.);
-    rgb=rgb*vec3(.92,.81,.72)+hot*vec3(.38,.154,.056)*gloss;
+    rgb=rgb*vec3(.92,.81,.72)+openSun*hot*vec3(.38,.154,.056)*gloss;
   }
-  vec2 cover=deckCover(world,normalize(cameraPosition-world),sun,distance(world,cameraPosition));
-  rgb*=1.-.68*cover.x*(1.-clouds)*(1.-night);
+  rgb*=.75+.25*openSun;
   rgb=underDeck(rgb,cover);
   rgb*=.61+(waves.g-.5)*.055;
   gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
@@ -161,7 +166,10 @@ void main(){
   float openWater=openness(basin.r),shade=mix(basin.g,.83,max(dawn,golden));
   vec2 cover=deckCover(world,v,sun,d);
   float openSun=1.-cover.x*(1.-clouds)*(1.-night);
-  shade*=openSun;
+  // Blocking the solar disk removes direct glints but leaves a broad
+  // patch of sky. Treat that independently from the reflected slab.
+  float direct=shade*openSun;
+  float ambient=shade*(.77+.23*openSun);
   float lowView=1.-smoothstep(.022,.197,v.y);
   float calm=max(stillDay(),.57*max(dawn,golden))*lowView;
   float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
@@ -191,7 +199,7 @@ void main(){
   float fresnel=.113+.63*pow(1.-incidence,3.54);
   float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
-  vec3 base=lakeBase(openWater,waves.r,.068+fresnel*.153,shade);
+  vec3 base=lakeBase(openWater,waves.r,.068+fresnel*.153,ambient);
   #ifdef MOVING_LAKE
     edged*=waterCoverage;
     bool canReflect=screen.w>.01&&edged>0.;
@@ -233,7 +241,7 @@ void main(){
     float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
     float fill=mix(.32,.115,openWater*(1.-night));
     float reflectionAmt=mix(min(.935,fresnel+fill),fresnel*.43,skyBias);
-    float power=reflectionAmt*(.41+.59*shade);
+    float power=reflectionAmt*(.41+.59*ambient);
     power=mix(power,min(.87,power+.23*(1.-skyBias)),canal*(1.-night));
     float horizon=mix(.977,.78,skyBias*smoothstep(-.09,.15,reflected.b-reflected.r*.53));
     power=mix(power,mix(horizon,.987,calm),low*(1.-night*.77));
@@ -246,28 +254,28 @@ void main(){
   }
   base=underDeck(base,cover);
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
-  base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*shade);
+  base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*ambient)*(1.-.7*cover.y);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
   if(dawn>.5){
     sunColor=vec3(1.94,.946,.263);
     float east=clamp(dot(normalize(-v.xz+vec2(.00001)),normalize(sun.xz)),0.,1.);
     float path=pow(east,32.)*exp(-abs(v.y-sun.y)*7.2);
     float wave=clamp(.63+2.*n.x-1.1*n.y,0.,1.);
-    base+=sunColor*(.155+fresnel*.43)*wave*path*shade;
+    base+=sunColor*(.155+fresnel*.43)*wave*path*direct;
   }
   if(golden>.5){
     sunColor=vec3(1.62,1.167,.568);
     float west=clamp(dot(reflect(-v,vec3(0.,1.,0.)),sun),0.,1.);
     float rough=clamp(.68+.42*n.y+.61*n.x,0.,1.);
     base*=vec3(.937,.958,.826);
-    base+=sunColor*(.11*pow(west,8.)+.47*pow(west,84.))*(.65+fresnel)*rough*shade;
+    base+=sunColor*(.11*pow(west,8.)+.47*pow(west,84.))*(.65+fresnel)*rough*direct;
   }
-  base+=sunColor*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
+  base+=sunColor*sparkle*2.05*(1.-clouds)*(1.-night)*direct;
   if(twilight>.5){
     float band=pow(clamp(dot(normalize(-v.xz+.00001),normalize(sun.xz)),0.,1.),7.);
     float lightPath=band*exp(-max(0.,v.y-.027)*6.85);
     float breaks=clamp(.72+n.x*1.43+n.y*.65,0.,1.);
-    base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24*openSun+.76*shade);
+    base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24*openSun+.76*direct);
   }
   gl_FragColor=vec4(max(vec3(0.),base),1.);
   #if defined(MOVING_LAKE) && !defined(TONE_MAPPING)
