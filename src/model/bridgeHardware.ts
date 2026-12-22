@@ -24,7 +24,7 @@ export function railCentres(from:number,to:number,outer:boolean){
   }
   centres.sort((a,b)=>a-b)
   if(centres[0]-from>.77)centres.unshift(from+.08)
-  if(to-centres.at(-1)!>.77)centres.push(to-.08)
+  if(to-centres[centres.length-1]>.77)centres.push(to-.08)
   return centres
 }
 
@@ -52,14 +52,69 @@ function bracket(){
   return g.bake()
 }
 
+// Sorted instances let us move the two limits of the detailed band without
+// building any more meshes. The remaining two runs form one cheap draw.
+// The original, whole-bridge bounding spheres remain conservative.
+class RailBands {
+  private cache:Float32Array
+  private left=0
+  private right:number
+  constructor(private shaft:number[],private near:T.InstancedMesh,private far:T.InstancedMesh){
+    this.cache=new Float32Array(near.instanceMatrix.array)
+    this.right=shaft.length
+    far.count=0
+    far.visible=false
+    for(const mesh of [near,far])mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  }
+  update(camera:T.PerspectiveCamera,height:number){
+    const eye=camera.position
+    const [u,v]=bridgeFrame.local([eye.x,eye.z])
+    // Keep the detailed 136 mm double plate while it can occupy about
+    // two pixels. Round outwards to avoid changing a batch at each step.
+    const range=T.MathUtils.clamp(height*camera.projectionMatrix.elements[5]*.034,32,152)
+    const r2=range**2-Math.max(0,Math.abs(v)-14)**2-Math.max(0,eye.y-1.6)**2
+    const span=Math.sqrt(Math.max(0,r2))
+    const low=4*Math.floor((u-span)/4),high=4*Math.ceil((u+span)/4)
+    const {shaft,cache,near,far}=this
+    let left=0,right=0
+    if(r2>0){
+      while(left<shaft.length&&shaft[left]<low)left++
+      right=left
+      while(right<shaft.length&&shaft[right]<=high)right++
+      if(left===right)left=right=0
+    }
+    if(this.left===left&&this.right===right)return
+    this.left=left
+    this.right=right
+    near.count=right-left
+    far.count=shaft.length-near.count
+    near.instanceMatrix.array.set(cache.subarray(16*left,16*right))
+    far.instanceMatrix.array.set(cache.subarray(0,16*left))
+    far.instanceMatrix.array.set(cache.subarray(16*right),16*left)
+    for(const mesh of [near,far]){
+      mesh.visible=mesh.count>0
+      const matrix=mesh.instanceMatrix
+      matrix.clearUpdateRanges()
+      if(mesh.visible){
+        matrix.addUpdateRange(0,16*mesh.count)
+        matrix.needsUpdate=true
+      }
+    }
+  }
+}
+const bands=new WeakMap<T.Group,RailBands>()
+export function focusBridge(root:T.Group,camera:T.PerspectiveCamera,height:number){
+  bands.get(root)?.update(camera,height)
+}
+
 export class RailPosts {
-  private placements:{mat:T.Matrix4,color:number}[]=[]
+  private placements:{mat:T.Matrix4,color:number,u:number}[]=[]
   constructor(private m:Model,private detail:boolean,private deck:number){}
   place(t:number,offset:number,across:boolean){
     const position=across?bridgeFrame.p(offset,this.deck,t):bridgeFrame.p(t,this.deck,offset)
     if(this.detail&&this.m instanceof Batch){
       this.placements.push({mat:new T.Matrix4().makeRotationY(bridgeYaw-(across?Math.PI/2:0))
-        .setPosition(...position),color:0xffffff})
+        .setPosition(...position),color:0xffffff,u:across?offset:t})
       return
     }
     const point=(u:number,r:number,h:number)=>across
@@ -68,8 +123,14 @@ export class RailPosts {
       this.m.quad(point(-u,-r,.168),point(u,r,.168),point(u,r,gripY),point(-u,-r,gripY),postTint,'metal')
   }
   finish(){
-    if(this.m instanceof Batch&&this.placements.length)
-      this.m.instances(bracket(),'metal','long',this.placements,'长桥 · 夹板')
+    if(!(this.m instanceof Batch)||!this.placements.length)return
+    const strip=new Triangles(),h=gripY+.054
+    strip.quad([-.068,.168,0],[.068,.168,0],[.068,h,0],[-.068,h,0],postTint,.84)
+    strip.quad([0,.168,-.079],[0,.168,.079],[0,h,.079],[0,h,-.079],postTint,.84)
+    const array=this.placements.sort((a,b)=>a.u-b.u)
+    const near=this.m.instances(bracket(),'metal','long',array,'长桥 · 夹板')!
+    const far=this.m.instances(strip.bake(),'metal','long',array,'长桥 · 远立柱')!
+    bands.set(this.m.root,new RailBands(array.map(item=>item.u),near,far))
   }
 }
 

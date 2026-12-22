@@ -5,6 +5,8 @@ import type { Campus } from '../src/core/types'
 import {medians,medianShoots} from '../src/model/median'
 import {inside} from '../src/core/geometry'
 import { bridgeFrame,bridgeLamps,longBridge } from '../src/model/axial'
+import { focusBridge,mast,mastU,railCentres } from '../src/model/bridgeHardware'
+import { views } from '../src/core/views'
 import { Batch,release } from '../src/model/batch'
 import type { Materials } from '../src/world/materials'
 
@@ -39,6 +41,20 @@ export function checkBridge(data:Campus){
   }
   assert.ok(edge<3.11&&reach<.75&&sprouts===12138)
   console.log('Long bridge planting',sprouts,'edge',edge.toFixed(2),'end',reach.toFixed(2))
+  // Each outside lamp sits between the two short paired posts. The
+  // north exit must not be filled back in with a support.
+  for(const [left,right] of [[-379,0],[-379,-290.8],[-287,0]]){
+    const seats=railCentres(left,right,true)
+    for(let i=0;i<seats.length;i++){
+      const t=seats[i]
+      assert.ok(t>=left+.064&&t<=right-.064)
+      if(i)assert.ok(t-seats[i-1]>.14&&t-seats[i-1]<=2.50)
+    }
+    for(let i=0;i<mast.count;i++)for(const side of [-1,1]){
+      const pos=mastU(i)+side*.17
+      if(pos>left&&pos<right)assert.ok(seats.some(x=>Math.abs(x-pos)<1e-5))
+    }
+  }
   let rays=0
   for(const detail of [false,true]){
     const b=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
@@ -94,6 +110,45 @@ export function checkBridge(data:Campus){
           assert.ok(blocked(u,h,side*8.5,side*15),'outer rail')
         }
       }
+    }
+    if(detail){
+      const near=root.getObjectByName('长桥 · 夹板') as T.InstancedMesh
+      const far=root.getObjectByName('长桥 · 远立柱') as T.InstancedMesh
+      const keys=(mesh:T.InstancedMesh)=>Array.from({length:mesh.count},(_,i)=>
+        mesh.instanceMatrix.array.slice(16*i,16*i+16).join(','))
+      const all=keys(near).sort()
+      assert.equal(new Set(all).size,all.length)
+      assert.equal(far.count,0)
+      const camera=new T.PerspectiveCamera(51,1.5,.13,5000)
+      const counts:number[]=[]
+      for(const shot of ['bridgeWalk','bridgeRail','bridgePhoto','overview','bridgeRail','bridgeWalk'] as const){
+        const entry=views[shot]
+        camera.position.fromArray(entry.eye)
+        camera.fov=entry.fov||48
+        camera.updateProjectionMatrix()
+        focusBridge(root,camera,667)
+        assert.equal(near.visible,near.count>0)
+        assert.equal(far.visible,far.count>0)
+        assert.deepEqual(keys(near).concat(keys(far)).sort(),all,'lost or repeated rail supports')
+        const v1=near.instanceMatrix.version,v2=far.instanceMatrix.version
+        focusBridge(root,camera,667)
+        assert.equal(v1,near.instanceMatrix.version)
+        assert.equal(v2,far.instanceMatrix.version)
+        counts.push(near.count)
+      }
+      assert.ok(counts[0]>0&&counts[0]<all.length*.25&&counts[1]>counts[0]&&counts[3]===0)
+      assert.equal(counts[1],counts[4])
+      assert.equal(counts[0],counts[5])
+      for(const u of [-399,-379,-302,-288,-250,-114,-8,22]){
+        camera.position.fromArray(bridgeFrame.p(u,1.82,8.5))
+        focusBridge(root,camera,667)
+        assert.deepEqual(keys(near).concat(keys(far)).sort(),all)
+        for(let i=0;i<far.count;i++){
+          const p=new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(far.instanceMatrix.array,i*16))
+          assert.ok(p.distanceTo(camera.position)>40)
+        }
+      }
+      console.log('Bridge brackets',all.length,'near',counts,'triangles per mesh',near.geometry.index!.count/3,far.geometry.index!.count/3)
     }
     release(root)
   }

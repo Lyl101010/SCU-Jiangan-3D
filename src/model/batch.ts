@@ -236,6 +236,7 @@ export class Batch implements Model {
     mesh.name=label
     mesh.computeBoundingSphere()
     put(mesh,this.root,key!=='glass'&&key!=='lit')
+    return mesh
   }
   build(name='') {
     this.root.name=name

@@ -13,6 +13,7 @@ import { plantRoots,Planting, plantCell, type Plant, type Props } from './planti
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, gateFrame, longBridge } from '../model/axial'
+import {focusBridge} from '../model/bridgeHardware'
 import { eastEntry } from '../model/eastEntry'
 import { gateGarden } from '../model/gateGarden'
 import { library } from '../model/library'
@@ -415,7 +416,10 @@ export class Scenery {
         this.sphere.radius=o.radius*1.23+32
         high=this.cameraFrustum.intersectsSphere(this.sphere)
       }
-      if(o.detail===high)continue
+      if(o.detail===high){
+        if(high&&o.id==='long')focusBridge(o.current,this.camera,this.canvas.clientHeight||innerHeight)
+        continue
+      }
       if(o.detail)release(o.current)
       // Layer 0 is shared. The main camera adds 1, the reflection adds 2.
       // Switch only the camera mask while moving on a software rasterizer.
@@ -424,6 +428,7 @@ export class Scenery {
       o.detail=high
       if(high){
         o.current.traverse(obj=>obj.layers.set(1))
+        if(o.id==='long')focusBridge(o.current,this.camera,this.canvas.clientHeight||innerHeight)
         this.scene.add(o.current)
       }
       this.changed()
