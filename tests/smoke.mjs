@@ -37,7 +37,7 @@ try{
     assert.match(covers[0].searchParams.get('v')||'',/^[0-9a-f]{12}$/)
     const loaded=await page.locator('#openingView img').evaluate(el=>[el.naturalWidth,el.naturalHeight,el.currentSrc])
     assert.deepEqual(loaded,[...(phone?[768,1440]:[1440,900]),covers[0].href])
-    await snap('opening')
+    // Use opening-paint.mjs for early images. A normal screenshot may wait for the scene.
     console.log('Opening',file,covers[0].search)
   }
   await page.waitForSelector('body[data-ready='+(two?'fallback':'campus')+']',{timeout:65000})

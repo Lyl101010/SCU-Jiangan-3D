@@ -115,3 +115,5 @@
 ## 2026-12-22 UTC · 长桥夕照开场
 
 [e1d4c88](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/e1d4c88d53fda95891434f68e7bd60ff3eeb1b11) 的[自动构建与发布](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51031276746)成功。检查[线上](https://lyl101010.github.io/SCU-Jiangan-3D/)全部 108 个文件的内容，共 6,064,208 字节，均与本地独立安装的生产归档一致。首页 SHA-256 为 `09c60678371351755a8d5e2ce1f3c2cd03bfcf460d49bd0987252266c40ebed0`。新增两张按需图片，一次正常启动只需所在方向的一张。
+
+[开场请求及主要操作](../tests/smoke.mjs)在正式站通过。桌面 1136 × 720 流畅仅取 `bridge-wide.webp?v=e39ce3d9f788`，模拟触屏 390 × 844 均衡仅取 `bridge-tall.webp?v=8763927a47f6`。Chromium 156，SwiftShader。两次都确认图片解码、匹配方向、进入后撤下图片源、启明楼点选、实走、转向、夜景、地图、巡游和刷新。另用 [loading.mjs](../tests/loading.mjs) 检查二维、白模各只请求布局文件且不取开场图，三维请求一张横图和 20 个数据或材质文件，江安南区宿舍旧链接可以正确到达 B 组团。正式站三组检查均未捕获资源及浏览器错误。常规截图在浏览器忙于绘制时可能晚到三维开始后，已有网络记录不代表图片在屏幕上的实际停留时长。
