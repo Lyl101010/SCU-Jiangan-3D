@@ -92,3 +92,7 @@
   }
   [data-mode=walk][data-guided]:not([data-mini=off]) #smallMap{display:none}
 }
+
+#routeLink{margin-left:auto;margin-right:0;color:var(--scarlet)}
+#routeActions>div{min-width:0}
+#routeUrl{display:block;width:100%;max-width:52vw;border-radius:5px;background:#f0f2f2;color:var(--ink);font-size:12px;padding:3px 6px;user-select:text}

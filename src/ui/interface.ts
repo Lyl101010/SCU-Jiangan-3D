@@ -131,12 +131,9 @@ export class Interface {
       button.disabled=true
       button.setAttribute('aria-busy','true')
       try{
-        if(!this.directions){
-          const {Wayfinder}=await import('./wayfinder')
-          this.directions??=new Wayfinder(nav,this.plan,()=>this.paintMap())
-        }
+        const routes=await this.routePanel()
         if(key==='mapRoute'?!atlas.open:!selected||selected!==nav.selected||nav.framing)return
-        this.directions.open(key==='routeTo'?selected!:undefined)
+        routes.open(key==='routeTo'?selected!:undefined)
       }catch{
         if(atlas.open)get('atlasTip').textContent='路线加载失败，请稍后重试'
         else notify('路线加载失败，仍可直接到这里步行')
@@ -204,6 +201,22 @@ export class Interface {
     addEventListener('resize',()=>{this.paintMap();this.draw()})
     addEventListener('tileerror',()=>notify('部分近景暂时未能加载，基础地图仍可使用'))
     this.draw()
+  }
+  private async routePanel(){
+    if(!this.directions){
+      const {Wayfinder}=await import('./wayfinder')
+      this.directions??=new Wayfinder(this.nav,this.plan,()=>this.paintMap())
+    }
+    return this.directions
+  }
+  async sharedRoute(from:string,to:string){
+    const start=this.nav.index.get(from),end=this.nav.index.get(to)
+    if(!start||!end){notify('这个链接里的地点不存在，可以在校园地图重新选择路线');return}
+    try{
+      const routes=await this.routePanel()
+      if(this.nav.mode==='aerial'&&!this.nav.selected&&!this.nav.framing&&!this.finder.open&&
+        !document.querySelector('dialog[open]'))routes.open(end,start)
+    }catch{notify('路线加载失败，可以在校园地图里重试')}
   }
   private hint(){
     const nav=this.nav

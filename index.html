@@ -169,7 +169,7 @@
     <div id="sceneGrid"></div>
   </dialog>
   <dialog id="atlas" aria-labelledby="atlasTitle">
-    <div class="dialogHeader"><h2 id="atlasTitle">江安校区地图</h2><button class="unfilled" data-close aria-label="关闭地图"><i data-icon="X"></i></button></div>
+    <div class="dialogHeader"><h2 id="atlasTitle">江安校区地图</h2><button id="routeLink" title="复制路线链接" aria-label="复制路线链接" class="unfilled" hidden><i data-icon="Link2"></i></button><button class="unfilled" data-close aria-label="关闭地图"><i data-icon="X"></i></button></div>
     <div id="routeStops" hidden>
       <label><span>起</span><select id="routeStart" aria-label="选择步行起点"></select></label>
       <button id="swapStops" class="unfilled" title="交换起点和终点" aria-label="交换起点和终点"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
@@ -186,7 +186,7 @@
     </div>
     <div id="mapActions" class="atlasBottom"><span id="atlasTip">点击地图前往对应位置</span><button id="mapRoute" class="secondary" aria-label="规划步行路线"><i data-icon="Route"></i>路线</button><button class="secondary" id="bigView"><i data-icon="Layers"></i>全校鸟瞰</button></div>
     <div id="routeActions" class="atlasBottom" hidden>
-      <div><p id="routeSummary" role="status"></p><small id="routeNote">仅用于三维漫游</small></div>
+      <div><p id="routeSummary" role="status"></p><small id="routeNote">仅用于三维漫游</small><input id="routeUrl" type="url" aria-label="路线链接" readonly hidden></div>
       <button class="secondary" id="retryRoute" hidden>重试</button>
       <button class="primary" id="followRoute" disabled><i data-icon="Footprints"></i>开始步行</button>
     </div>

@@ -2783,3 +2783,8 @@
 
 - `fa38ee8d5fb6cb1d78ed8de338af2ab40b336604` 已用 Git 推送至 main。Pages 作业 `50976422496` 成功，101 个文件逐一检查通过，[正式站](docs/DEPLOYMENT.md)持续做桌面、触屏与天气复核。
 - [步行路线](docs/WALK_ROUTE.md)的上一版手机、限网重试与 247 条线检查全部通过。18 个门前站位的双侧余量和 16 个出发方向检查通过。自动回归现有 8 条样本。下一步运行 `node tests/routes.mjs --all` 复测新加的 36 条出入路线，然后全新安装、检查和回归 `tests/directions.mjs`。
+
+## 2026-12-22 UTC · 门前路线与可分享的地点
+
+- 门前往返加入后 [283 组实走](docs/WALK_ROUTE.md)全部通过。已增加 `?from=long&to=w599647565` 路线入口和复制按钮。当前步行位置及自选坐标不生成链接。调整了从当前位置出发后交换两端、再打开提示时的目标保留。
+- `fa38ee8` 正式站桌面、六种天气及八种二维地图尺寸通过。继续核对触屏与实拍。路线候选下一步用全新安装、`npm test`、生产构建、验包和 `node tests/routeLink.mjs route-clip copy` 检查。另跑 `node tests/directions.mjs mobile route-final` 与桌面无剪贴板权限的情况。

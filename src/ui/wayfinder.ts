@@ -41,6 +41,8 @@ export class Wayfinder {
   private attempt=-Infinity
   private restore?:{zoom:number,center:Point}
   private arrow=get('walkArrow')
+  private link=get('routeLink')
+  private field=get<HTMLInputElement>('routeUrl')
   get preview(){return !!this.restore&&this.dialog.open}
   get overlay(){return this.preview?this.draft?.trail:this.active?.trail}
   get line(){return this.active?.trail}
@@ -53,6 +55,24 @@ export class Wayfinder {
       this.from.value=this.to.value
       this.to.value=id
       void this.compute()
+    })
+    onclick('routeLink',async()=>{
+      const route=this.draft
+      if(!route||!this.nav.index.has(route.from.id)||!this.nav.index.has(route.to.id))return
+      const url=new URL(location.pathname,location.origin)
+      url.searchParams.set('from',route.from.id)
+      url.searchParams.set('to',route.to.id)
+      try{
+        await navigator.clipboard.writeText(url.href)
+        if(this.draft===route)setText('routeNote','已复制路线链接')
+      }catch{
+        if(this.draft!==route)return
+        get('routeNote').hidden=true
+        this.field.hidden=false
+        this.field.value=url.href
+        this.field.focus()
+        this.field.select()
+      }
     })
     onclick('retryRoute',()=>void this.compute())
     onclick('followRoute',()=>this.follow())
@@ -90,7 +110,7 @@ export class Wayfinder {
     this.from.value=start.id
     this.to.value=end.id
   }
-  open(destination?:Place){
+  open(destination?:Place,origin?:Place){
     const here=this.nav.routeOrigin
     if(this.nav.locked)document.exitPointerLock()
     this.nav.stopInput()
@@ -98,7 +118,7 @@ export class Wayfinder {
     this.restore??={zoom:this.map.zoom,center:[...this.map.center]}
     for(const id of this.stops.keys())if(id===startKey||id.startsWith(mapKey))this.stops.delete(id)
     const end=destination?this.place(destination):this.active?.to??this.stops.get('w599647565')!
-    const start=here?{...here,id:startKey,name:'当前步行位置'}:
+    const start=origin?this.place(origin):here?{...here,id:startKey,name:'当前步行位置'}:
       this.stops.get(end.id==='long'?'w599647565':'long')!
     this.dialog.dataset.routing=''
     get('mapActions').hidden=true
@@ -119,6 +139,7 @@ export class Wayfinder {
     this.map.center=this.restore.center
     this.restore=undefined
     delete this.dialog.dataset.routing
+    this.link.hidden=true
     get('mapActions').hidden=false
     get('routeStops').hidden=get('routeActions').hidden=true
     setText('atlasTitle','江安校区地图')
@@ -183,6 +204,8 @@ export class Wayfinder {
     const {signal}=this.search=new AbortController()
     const from=this.stops.get(this.from.value)!,to=this.stops.get(this.to.value)!
     this.draft=undefined
+    this.link.hidden=this.field.hidden=true
+    get('routeNote').hidden=false
     this.begin.disabled=true
     this.begin.hidden=false
     get('retryRoute').hidden=true
@@ -212,6 +235,7 @@ export class Wayfinder {
       const time=seconds<60?Math.round(seconds)+' 秒':Math.round(seconds/60)+' 分钟'
       this.summary.textContent=formatLength(route.length)+' · 约 '+time
       this.begin.disabled=false
+      this.link.hidden=!this.nav.index.has(from.id)||!this.nav.index.has(to.id)
       this.fit()
     }catch{
       if(signal.aborted)return
@@ -223,8 +247,10 @@ export class Wayfinder {
   }
   private follow(){
     if(!this.draft||this.begin.disabled)return
-    const {from,to,guide}=this.draft
+    const {from,guide}=this.draft
+    const to=this.draft.to.id===startKey?{...this.draft.to,id:mapKey+(++this.custom),name:'原步行位置'}:this.draft.to
     this.reroute?.abort()
+    this.reroute=undefined
     this.active=undefined
     if(!this.nav.walk(null,from.point,{point:from.point,look:guide.first,pitch:-.065,floor:from.floor})){
       this.stop()

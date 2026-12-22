@@ -46,4 +46,6 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   ui.frame(t,true)
   await new Promise(requestAnimationFrame)
   requestAnimationFrame(frame)
+  if(!place&&!scene&&!q.has('mode')&&q.has('from')&&q.has('to'))
+    void ui.sharedRoute(q.get('from')!,q.get('to')!)
 }
