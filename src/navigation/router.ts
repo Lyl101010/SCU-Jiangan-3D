@@ -145,11 +145,34 @@ function leg(ground:Ground,a:Landing,b:Landing,room=.19){
   return clearLine(ground,...a.point,a.floor,...b.point,b.floor,room)
 }
 
+// Let a visitor cross a broad plaza diagonally when the original path
+// and the chord are both paved. Do not turn this into a shortcut across
+// planting, courts, lawns or a parallel road. The collision sweep still
+// has the last word, even when both endpoints lie in a single plaza.
+function paved(grid:Uint8Array,raw:Landing[],i:number,j:number,squared:number){
+  const [x,z]=raw[i].point,[u,v]=raw[j].point
+  const n=Math.ceil(Math.sqrt(squared))
+  let total=0
+  for(let k=0;k<n;k++){
+    const f=(k+.5)/n
+    const cost=grid[cell(x+(u-x)*f,z+(v-z)*f)]>>4
+    if(!cost||cost>7)return false
+    total+=cost
+  }
+  let prior=0
+  for(let k=i;k<=j;k++){
+    const cost=grid[cell(...raw[k].point)]>>4
+    if(!cost||cost>7)return false
+    prior+=cost
+  }
+  return total*(j-i+1)<=1.055*prior*n
+}
+
 /** Remove grid zigzags without cutting through a wall, a bend in a road or
  * the side of an elevated walkway. Check even a two-point segment against
  * the active model, so an outdated graph cannot route through new walls. */
-async function straighten(ground:Ground,raw:Landing[],signal?:AbortSignal):Promise<Itinerary|null>{
-  const points:Point[]=[raw[0].point]
+async function straighten(ground:Ground,grid:Uint8Array,raw:Landing[],signal?:AbortSignal):Promise<Itinerary|null>{
+  const kept=[0]
   let length=0,until=performance.now()+7
   const pending=[raw.length-1]
   let i=0
@@ -172,15 +195,31 @@ async function straighten(ground:Ground,raw:Landing[],signal?:AbortSignal):Promi
     // Adjacent grid edges were checked with a wider berth offline. A
     // player can also start closer to a wall than the preferred margin.
     const room=j>i+1 ? .19 : i>0&&j<raw.length-1 ? .24 : 0
-    if(error<=1.35**2&&leg(ground,a,b,room)){
-      if(sq>0){points.push(b.point);length+=Math.sqrt(sq)}
+    const shortcut=error<=1.35**2||error<9**2&&sq<118**2&&paved(grid,raw,i,j,sq)
+    if(shortcut&&leg(ground,a,b,room)){
+      if(sq>0){
+        // Two adjacent runs may have been split by different sides of a
+        // larger turn. Revisit that joint on uniform paving, in particular
+        // after clearing a railing at the entrance to an open plaza.
+        if(kept.length>1){
+          const k=kept[kept.length-2],prior=raw[k]
+          const before=separation(prior.point,a.point),direct=separation(prior.point,b.point)
+          const deviation=Math.abs((prior.point[0]-x)*dz-(prior.point[1]-z)*dx)/Math.max(.001,direct)
+          if(direct>0&&direct<118&&deviation<=9&&paved(grid,raw,k,j,direct**2)&&leg(ground,prior,b)){
+            length-=before
+            kept.pop()
+          }
+        }
+        length+=separation(raw[kept[kept.length-1]].point,b.point)
+        kept.push(j)
+      }
       i=j
     }else{
       if(i+1===j)return null
       pending.push(j,split||((i+j)>>1))
     }
   }
-  return {points,length}
+  return {points:kept.map(k=>raw[k].point),length}
 }
 
 export async function plan(graph:Network,ground:Ground,start:Landing,end:Landing,signal?:AbortSignal){
@@ -203,5 +242,5 @@ export async function plan(graph:Network,ground:Ground,start:Landing,end:Landing
     raw.push({point,floor})
   }
   raw.push(end)
-  return straighten(ground,raw,signal)
+  return straighten(ground,graph.grid,raw,signal)
 }

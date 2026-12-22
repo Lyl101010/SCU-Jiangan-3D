@@ -61,7 +61,7 @@ try{
   await loaded()
   assert.equal(await value('routeStart'),'long')
   assert.equal(await value('routeEnd'),'w599647565')
-  assert.match(await read('routeSummary'),/^88 米/)
+  assert.match(await read('routeSummary'),/^84 米/)
   await dialogFit('short route')
   await shot('short')
   await button('swapStops')
@@ -93,9 +93,18 @@ try{
   await page.waitForSelector('#directions')
   assert.equal((await metrics()).mode,'walk')
   assert.equal(await page.isVisible('#info'),false)
-  assert.match(await read('distance'),/江安图书馆.*88 米/)
+  assert.match(await read('distance'),/江安图书馆.*84 米/)
   assert.equal(requests.filter(url=>graph.test(url)).length,failure?3:1)
   await stable()
+  assert.deepEqual(await page.evaluate(()=>{
+    const box=id=>document.getElementById(id).getBoundingClientRect()
+    const hud=box('directions')
+    return ['brand','topRight','mini','stick','centerDock'].filter(id=>{
+      const r=box(id)
+      return r.width&&r.left<hud.right&&r.right>hud.left&&r.top<hud.bottom&&r.bottom>hud.top
+    })
+  }),[],'guide covers another control')
+  if(phone)assert.equal(await page.isVisible('#mini'),true)
   await shot('follow')
   const [x,,z]=(await metrics()).camera
   console.log('Start',x,z,await read('instruction'),await read('distance'))

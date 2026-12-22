@@ -41,11 +41,15 @@
 [data-routing] #routeStops label:focus-within{outline:2px solid var(--scarlet)}
 #routeStops select:focus{outline:none}
 [data-info=yes] #directions,#top.searchOpen~#directions{display:none}
-@media(max-width:950px){
+@media(max-width:1220px) and (min-width:1010px){
+  #directions{left:59%;max-width:min(28vw,310px)}
+}
+@media(max-width:1009px){
   #directions{top:calc(var(--top) + 73px)}
 }
 @media(max-width:650px){
   #directions{top:calc(var(--top) + 58px);max-width:calc(100vw - 38px);padding:2px 6px 2px 2px}
+  #routeNote{max-width:155px}
   #readRoute{padding:4px 8px 4px 4px;gap:9px}
   #directions .walkIcon{width:36px;height:36px}
   #instruction{font-size:14px}

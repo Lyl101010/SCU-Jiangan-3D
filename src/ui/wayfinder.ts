@@ -163,7 +163,14 @@ export class Wayfinder {
   fit(){
     if(!this.preview)return
     const line=this.draft?.guide.path.points
-    if(line)fitTrail(this.map,line)
+    if(this.draft&&line){
+      const bounds=line.slice()
+      for(const stop of [this.draft.from,this.draft.to]){
+        const place=this.nav.index.get(stop.id)
+        if(place?.block&&separation(place.point,stop.point)<108)bounds.push(place.point)
+      }
+      fitTrail(this.map,bounds)
+    }
     else{
       const a=this.stops.get(this.from.value),b=this.stops.get(this.to.value)
       if(a&&b)fitTrail(this.map,[a.point,b.point])

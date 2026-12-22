@@ -2773,3 +2773,8 @@
 
 - [手机冷启动](docs/PERFORMANCE.md#2026-12-22-utc--不并行绘图时的竖屏首页)单独测完。正式站 13.905 秒收到首帧信号，38.756 秒全细节。商业街竖屏往两边平移均在预期位置停下，后续检查仍在进行。
 - [路线预览与步行提示](docs/WALK_ROUTE.md#如何使用)已接入，TypeScript 通过。运行 `npm run build`、`node scripts/verify.mjs`、`node tests/directions.mjs desktop routeD`，再做触屏和失败恢复，复核画面与窗口大小。暂未上线。
+
+## 2026-12-22 UTC · 广场内少转弯
+
+- `c79b8ba` 的桌面走路、偏离、重新规划、再检索与关闭全部通过，启用按钮之前没有加载寻路模块或数据。第一张预览里图书馆在地图框外。长桥至图书馆约 88 米，进入知识广场后还有多次不必要的转弯。
+- [开阔地直走](docs/WALK_ROUTE.md)使这条线缩到约 84 米，保留避开花池和栏杆的两处转向。东门牌坊到青春广场约 1.37 → 1.33 公里。给地图预览留出附近目的建筑的位置。对照七条样本，随后运行 `node tests/routes.mjs --all` 和 `node tests/directions.mjs mobile routeP`，核对手机旋转、缩放与偏离提示。

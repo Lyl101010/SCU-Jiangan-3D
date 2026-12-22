@@ -12,7 +12,7 @@ export function fitTrail(plan:MapPanel,points:Point[]){
   if(!w||!h)return
   const full=Math.min(w/extent[0],h/extent[1])
   // Leave room for start and end pins, the scale and right-hand buttons.
-  const k=Math.min(Math.max(60,w-130)/Math.max(48,r-l),Math.max(58,h-108)/Math.max(34,b-t))
+  const k=Math.min(Math.max(60,w-130)/Math.max(87,r-l),Math.max(58,h-108)/Math.max(84,b-t))
   plan.zoom=Math.min(22,Math.max(.7,k/full))
   plan.center=[(l+r)/2+15/(plan.zoom*full),(t+b)/2-7/(plan.zoom*full)]
 }

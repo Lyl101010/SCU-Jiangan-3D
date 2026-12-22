@@ -71,7 +71,7 @@ export class Guidance {
     const angle=wrap(bearing(a,target)-heading)
     const side=angle>0?'右':'左'
     let prompt=turn?formatLength(turn.at-along)+'后'+(turn.angle>0?'右转':'左转'):
-      remaining<12?'前方到达终点':'继续直行'
+      remaining<12?'前方到达终点':'沿箭头前进'
     if(Math.abs(angle)>2.47)prompt='请转身'
     else if(Math.abs(angle)>.8)prompt='向'+side+'转'
     else if(gap>2.6)prompt='靠'+side+'回到路线'

@@ -4,6 +4,7 @@ import type {Point} from '../src/core/types'
 import {overpass,type Ground} from '../src/navigation/ground'
 import {walkPoint,type Place} from '../src/navigation/places'
 import {Network,plan,separation,type Landing,type Itinerary} from '../src/navigation/router'
+import {Guidance} from '../src/navigation/guidance'
 import {count,neighbor} from '../src/navigation/walkGrid'
 
 function landing(ground:Ground,point:Point,from?:number):Landing{
@@ -18,6 +19,8 @@ function replay(ground:Ground,route:Itinerary,a:Landing,b:Landing,stride:number)
   assert.deepEqual(route.points[0],a.point)
   assert.deepEqual(route.points.at(-1),b.point)
   let length=0,steps=0,floor=a.floor
+  const guide=new Guidance(route,b)
+  if(route.length>=2.45)assert.ok(guide.update(ground,a,0),'different floors at the same position')
   for(let i=1;i<route.points.length;i++){
     const p=route.points[i-1],q=route.points[i]
     const metres=separation(p,q),n=stride?Math.ceil(metres/stride):1
@@ -31,10 +34,18 @@ function replay(ground:Ground,route:Itinerary,a:Landing,b:Landing,stride:number)
       const y=ground.at(...at,floor)
       assert.ok(y!==null,'blocked '+at)
       floor=y
+      if(j%23===0||j===n){
+        const hint=guide.update(ground,{point:at,floor},Math.atan2(q[0]-p[0],p[1]-q[1]))
+        if(hint){
+          assert.ok(!hint.off,'following own route must not demand a detour')
+          assert.ok(Number.isFinite(hint.remaining+hint.angle))
+        }
+      }
     }
   }
   assert.ok(Math.abs(length-route.length)<.0001)
   assert.ok(Math.abs(floor-b.floor)<.001,'end on wrong level')
+  assert.equal(guide.update(ground,b,0),null,'arrival not acknowledged')
   return steps
 }
 
