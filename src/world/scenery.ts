@@ -8,6 +8,7 @@ import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { outsideRiver } from './riverCut'
 import { MovingSurfaces } from './frustumRuns'
+import { MirrorPrograms } from './mirrorPrograms'
 import { MovingLandmarks } from './movingLandmarks'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
@@ -149,6 +150,7 @@ export class Scenery {
   private target?:MotionTarget
   private refinement?:Refinement
   private startup?:Startup
+  private mirrors?:MirrorPrograms
   private linked=false
   private fast=false
   private presentedFast=false
@@ -170,6 +172,7 @@ export class Scenery {
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
     const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
     this.software=!!info&&/swiftshader|llvmpipe|softpipe|software|lavapipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    if(this.software)this.mirrors=new MirrorPrograms()
     renderer.outputColorSpace=T.SRGBColorSpace
     renderer.toneMapping=T.ACESFilmicToneMapping
     this.camera.layers.enable(1)
@@ -677,20 +680,22 @@ export class Scenery {
     this.lights.tick(h,this.fast)
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
     if(this.populated)this.visitors.tick(camera,this.clock,this.quality,this.fast)
+    const shared=this.fast||this.quality==='low'?undefined:this.mirrors
+    shared?.prepare(this.scene)
     if(refine&&!this.linked){
       const level=this.water.preparePrograms(camera,this.quality,this.cameraFrustum)
       const y=camera.position.y
       const wet=this.weather==='rain'&&this.quality!=='low'&&y<=70&&y>=.32
-      this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh)
+      this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh,!!shared)
       this.dirty=false
       return false
     }
     this.renderer.info.reset()
     if(this.weather==='dawn'||this.weather==='golden')this.mat.crowns.draw(this.renderer,camera,this.env.sun.value)
     if(this.populated)this.visitors.drawShade(this.renderer,camera)
-    this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
+    this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast,shared)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
-    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening)
+    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening,shared)
     // A first-person arrival can render one real reflection even in fast
     // mode. Its view differs from the main camera, so trim only afterwards.
     if(this.fast)this.clipping?.select(this.cameraFrustum)

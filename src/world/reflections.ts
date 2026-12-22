@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {drawMirror,type MirrorPrograms} from './mirrorPrograms'
 import type { Quality } from '../core/types'
 
 /** Mirror across a horizontal surface, including a small overscan for
@@ -161,7 +162,7 @@ export class WetPaving {
   }
   get size(){return this.strength.value&&this.target?[this.target.width,this.target.height]:null}
   update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,
-         quality:Quality,rain:boolean,moved:boolean,fast:boolean){
+         quality:Quality,rain:boolean,moved:boolean,fast:boolean,shared?:MirrorPrograms){
     const h=camera.position.y
     if(!rain||quality==='low'||h>70||h<.32||fast){
       this.strength.value=0
@@ -192,8 +193,7 @@ export class WetPaving {
     this.strength.value=0
     renderer.shadowMap.needsUpdate=false
     try{
-      renderer.setRenderTarget(this.target)
-      renderer.render(scene,this.cam)
+      drawMirror(renderer,scene,this.cam,this.target,shared)
     }finally{
       renderer.setRenderTarget(saved)
       renderer.shadowMap.needsUpdate=shadow

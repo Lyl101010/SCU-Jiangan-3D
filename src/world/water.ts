@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {drawMirror,type MirrorPrograms} from './mirrorPrograms'
 import type { Materials } from './materials'
 import type { Area, Quality } from '../core/types'
 import { WaterPlanes,waterHeight,lakeLevel,canalWater } from '../core/elevation'
@@ -365,7 +366,7 @@ export class Lake {
   }
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
-  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false,arrival=false) {
+  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false,arrival=false,shared?:MirrorPrograms) {
     this.mesh.material=!fast?this.standard:quality==='low'?this.light:this.moving
     const h=camera.position.y
     // Seed a single reflection from the simplified geometry when opening
@@ -401,8 +402,7 @@ export class Lake {
     renderer.shadowMap.needsUpdate=false
     this.mesh.visible=false
     try {
-      renderer.setRenderTarget(this.rt)
-      renderer.render(scene,this.cam)
+      drawMirror(renderer,scene,this.cam,this.rt,shared)
     } finally {
       renderer.setRenderTarget(saved)
       renderer.shadowMap.needsUpdate=shadows

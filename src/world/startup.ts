@@ -14,7 +14,7 @@ export class Startup {
   private fence:WebGLSync|null=null
   private mirror=new T.PerspectiveCamera()
   constructor(private renderer:T.WebGLRenderer,private scene:T.Scene,private eye:T.PerspectiveCamera,
-    lake:number|undefined,wet:boolean,water:T.Mesh){
+    lake:number|undefined,wet:boolean,water:T.Mesh,private shared=false){
     this.gl=renderer.getContext() as WebGL2RenderingContext
     scene.updateMatrixWorld()
     const visible=(camera:T.PerspectiveCamera,list:T.Group,seen=new Set<string>())=>{
@@ -31,8 +31,8 @@ export class Startup {
         list.children.push(node)
       })
     }
-    visible(eye,this.display)
     const seen=new Set<string>()
+    visible(eye,this.display,this.shared?seen:undefined)
     this.mirror.layers.enable(2)
     if(wet){
       mirrorCamera(this.mirror,eye,.079)
@@ -57,11 +57,11 @@ export class Startup {
     if(!list.children.length)return true
     const previous=this.renderer.getRenderTarget()
     this.batch.children=list.children.splice(0,8)
-    if(linear)this.renderer.setRenderTarget(this.linear)
+    if(linear&&!this.shared)this.renderer.setRenderTarget(this.linear)
     try{
       this.renderer.compile(this.batch,linear?this.mirror:this.eye,this.scene)
     }finally{
-      if(linear)this.renderer.setRenderTarget(previous)
+      if(linear&&!this.shared)this.renderer.setRenderTarget(previous)
       this.batch.children.length=0
     }
     this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)

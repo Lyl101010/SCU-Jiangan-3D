@@ -3042,3 +3042,8 @@
 - 准备在隔离构建内交错开关 D230 比较，先固定场景状态核对画面，再用相同幅度的小位移计时。开场诊断中首次在湖边停下时还会链接大量显示与倒影材质。下一轮检查两者能否共用同一批程序，同时保留线性倒影、雾色及最终曝光。
 
 - `b8c77c1` 八个视角的运动画面[逐通道一致](docs/PERFORMANCE.md#2026-12-22-utc--视野以外的地标)。追加同一页面的计时检查。下一步在有 `dist` 的诊断归档内 `export LANDMARK_ONLY=1`，再执行 `RUN_TIMING=1 node tests/culling.mjs v86btiming all 6 home,walk,qimingGarden,jingxingLine,library,overview,street,bridgePhoto`、`node tests/culling.mjs v86bwide all`、`node tests/culling.mjs v86btall portrait`。
+
+## 2026-12-22 UTC · 共用倒影程序的试验
+
+- `a85ddeb` 交错[计时结果](docs/PERFORMANCE.md#2026-12-22-utc--视野以外的地标)尚未显示可靠提速。批次与面数下降，但对照组波动较大。正在独立运行全部相机。
+- D231 只进入工作分支。类型、脚本语法和模拟绘制中断时的恢复检查通过。接下来在 `VITE_PROFILE=1` 调试构建执行 `node tests/mirror-programs.mjs v86c bridgePhoto,sun@golden,fountain@night,library@rain`，另在正常构建执行 `node tests/startup.mjs v86c desktop medium probe dist`。地标筛选与共用倒影程序均待验收。

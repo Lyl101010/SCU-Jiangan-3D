@@ -1,0 +1,98 @@
+/** Switch just the program sharing policy on an unchanged campus frame.
+ * Check the raw reflectors as well as the display, including a repeat of
+ * the control to identify nondeterministic fragments. Offline build only. */
+import {strict as assert} from 'node:assert'
+import {writeFile} from 'node:fs/promises'
+import {open,entry} from './browser.mjs'
+assert(!process.env.CAMPUS_URL)
+const [tag='mirror',shots='bridgePhoto,sun@golden,fountain@night,library@rain',quality='medium']=process.argv.slice(2)
+const {browser,page,errors}=await open({width:960,height:640})
+page.setDefaultTimeout(120000)
+const measurements={}
+try{
+  for(const place of shots.split(',')){
+    const [shot,weather='sunny']=place.split('@')
+    await page.goto(entry+'?'+new URLSearchParams({shot,weather,quality}),{waitUntil:'domcontentloaded'})
+    await page.waitForFunction(()=>document.body.dataset.ready==='campus'&&!!window.profileScene)
+    await page.waitForFunction(()=>{
+      const m=window.__metrics()
+      return m.frames&&!m.fast&&!m.flight&&!m.drawing&&!m.loading&&m.scale===1
+    })
+    const {images,...result}=await page.evaluate(()=>{
+      document.body.dataset.ready='probe'
+      const w=window.profileScene
+      const {renderer:r,camera,scene,water,cameraFrustum,mirrors,quality,weather,mat:{wet}}=w
+      if(!w.software||!mirrors)throw Error('no shared programs')
+      const gl=r.getContext(),programs=()=>r.info.programs.length
+      const stamp=performance.now()*.001+30
+      const sizes={},images={}
+      function read(id,buffer){
+        r.setRenderTarget(buffer)
+        const width=buffer?.width??gl.drawingBufferWidth,height=buffer?.height??gl.drawingBufferHeight
+        const hdr=buffer&&gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE)!==gl.UNSIGNED_BYTE
+        const data=hdr?new Float32Array(width*height*4):new Uint8Array(width*height*4)
+        gl.readPixels(0,0,width,height,gl.RGBA,hdr?gl.FLOAT:gl.UNSIGNED_BYTE,data)
+        sizes[id]=[width,height,data.BYTES_PER_ELEMENT]
+        r.setRenderTarget(null)
+        if(gl.getError()!==gl.NO_ERROR)throw Error('cannot read '+id)
+        if(!data.some((v,i)=>i%4!==3&&v>0))throw Error('empty '+id)
+        return data
+      }
+      function draw(t,use,label){
+        const method=use?mirrors:undefined
+        const result={}
+        r.info.reset()
+        r.setRenderTarget(null)
+        if(weather==='rain'){
+          wet.update(r,scene,camera,t,quality,true,true,false,method)
+          if(!wet.size)throw Error('missing wet reflection')
+          result.wet=read('wet',wet.target)
+        }
+        water.update(r,scene,camera,t,quality,true,cameraFrustum,false,false,method)
+        if(water.reflectAmt.value>0)result.water=read('water',water.rt)
+        if(!result.water&&!result.wet)throw Error('No mirrors in this view')
+        if(mirrors.enabled.value)throw Error('reflection flag survived its draw')
+        r.render(scene,camera)
+        result.display=read('display',null)
+        if(label)images[label]=r.domElement.toDataURL('image/png').split(',')[1]
+        return result
+      }
+      function diff(a,b){
+        const rows={}
+        for(const id in a){
+          const x=a[id],y=b[id]
+          if(!y||x.length!==y.length)throw Error('mismatched images')
+          let n=0,sum=0,max=0,first
+          for(let i=0;i<x.length;i++){
+            if(x[i]===y[i])continue
+            n++
+            const d=Math.abs(x[i]-y[i])
+            if(!Number.isFinite(d))throw Error('bad fragment')
+            first??=[i,x[i],y[i]]
+            max=Math.max(max,d);sum+=d
+          }
+          rows[id]={n,max,mean:sum/x.length,first}
+        }
+        return rows
+      }
+      const begin=programs(),a=draw(stamp,true,'shared'),afterShared=programs()
+      const b=draw(stamp+2,false,'control'),afterControl=programs()
+      const c=draw(stamp+4,false),d=draw(stamp+6,true)
+      return {sizes,begin,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
+        second:diff(c,d),images}
+    })
+    measurements[place]=result
+    for(const [name,image] of Object.entries(images))
+      await writeFile('artifacts/'+tag+'-'+place+'-'+name+'.png',Buffer.from(image,'base64'))
+    await writeFile('artifacts/'+tag+'-mirror.json',JSON.stringify(measurements,null,2))
+    console.log(place,JSON.stringify(result))
+    assert.deepEqual(errors,[])
+  }
+  for(const [name,result] of Object.entries(measurements)){
+    for(const [kind,v] of Object.entries(result.difference)){
+      assert.equal(v.n,0,name+' '+kind+' initial difference')
+      assert.equal(result.repeat[kind].n,0,name+' '+kind+' control changed')
+      assert.equal(result.second[kind].n,0,name+' '+kind+' repeat difference')
+    }
+  }
+}finally{await browser.close()}
