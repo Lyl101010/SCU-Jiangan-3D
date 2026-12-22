@@ -128,3 +128,14 @@ python3 scripts/geo/context.py --import-sources context.osm part-00465.parquet W
 [试验分支的裁剪范围](https://github.com/Lyl101010/SCU-Jiangan-3D/blob/6d4f8f3/src/core/depth.ts)保留校内外建筑上方 128 米的空间。只在更高的位置，按视野对角线和高度算出不会截到建筑的距离，取其中 72%，再次限制到视点与目标距离的 45%。前述间距降到约 0.31 与 0.30 毫米。步行、首页和原有地面长焦保持原有计算。随相机移动的雨丝单独保留原近端间距。实测北侧 1,953 / 2,470，南侧 1,498 / 4,708。后者从 42.74% 下降到 31.82%，因此已撤销这组裁剪改动。
 
 [修订的地面网格](../src/world/riverCut.ts)保持原 14 个水面轮廓。它们均位于主地面面内，每片与其他水面没有重叠。周边数据加载完成时一次替换草地网格，从中扣掉 188,882.35 平方米，水面和岸线共用 X、Z 和地表高程。除去原先 18 毫米的绘制偏移，不改变校内的水位和标高。替换前照常显示未开孔的地面。运动时即使隐藏周围简模也保留这些水面，旧草地的几何资源和用于裁剪的索引一起释放。
+
+### 河道复拍与复现
+
+`2057cd9` 的 1,360 × 850 高清 PNG 在原图相同的像素位置，北段由 81.86% 升到 95.14%（2,350 / 2,470），南段由 42.74% 升到 100%（4,708 / 4,708）。北段其余 120 个像素的中位 RGB 为 205、218、223，主要集中在远处色差较小的雾区。以新的几何高度取样，比例为 95.15% 和 100%。390 × 844 均衡档竖屏晴天、雨天检查，南端和北段均连续。移动中保留校外河面，增加一次绘制。
+
+```sh
+node scripts/guide-photos.mjs auditRiver overview
+python3 scripts/geo/river_aerial.py --require .94 artifacts/auditRiver/overview.png
+# 与 045cb55 相同的像素范围
+python3 scripts/geo/river_aerial.py --level .018 artifacts/auditRiver/overview.png
+```
