@@ -1,4 +1,4 @@
-import { lakeLevel,poolIds } from '../core/elevation'
+import { lakeLevel,pavingLevel,poolIds } from '../core/elevation'
 import * as T from 'three'
 import type { Campus, Polygon, Layer, Point } from '../core/types'
 import { Triangles } from '../core/geometry'
@@ -19,8 +19,8 @@ import {paving as entryLevel} from '../../data/east-entrance.json'
 import {hillLawn,hillPavers} from '../model/hillSurface'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
-  road:[.045,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[.079,0xd5cebd,'paving',-3],
-  paving:[.092,0xe7ddd0,'stone',-7],plaza:[.056,0xb5a99b,'paving',-2],wood:[.014,0x658e5a,'grass',-1],
+  road:[.045,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[pavingLevel.curb,0xd5cebd,'paving',-3],
+  paving:[.092,0xe7ddd0,'stone',-7],plaza:[pavingLevel.plaza,0xb5a99b,'paving',-2],wood:[.014,0x658e5a,'grass',-1],
   grass:[.011,0x8eb164,'grass',-1],sport:[.086,0xb86753,'plaster',0],
   bridge:[.125,0xb7b7b4,'stone',-2]
 }
@@ -90,7 +90,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       continue
     }
     if(a.id==='mingyuan-apron'||a.id==='mingyuan-drive'){
-      square.face(a.plan,.056,0xffffff)
+      square.face(a.plan,pavingLevel.plaza,0xffffff)
       continue
     }
     if(a.id==='swim-apron'||a.id==='arena-apron'){

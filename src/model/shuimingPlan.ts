@@ -1,3 +1,4 @@
+import {pavingLevel} from '../core/elevation'
 import garden from '../../data/shuiming-garden.json'
 import type {Point,Polygon} from '../core/types'
 import {frame} from './api'
@@ -5,7 +6,7 @@ import {frame} from './api'
 const [dx,dz]=garden.edge
 export const shuimingYaw=Math.atan2(-dz,dx)
 export const shuimingFront=frame(garden.origin as Point,shuimingYaw)
-export const shuimingSlab=.056
+export const shuimingSlab=pavingLevel.plaza
 export const treeWells=garden.wells
 export const entranceRail=garden.rail
 const {q}=shuimingFront

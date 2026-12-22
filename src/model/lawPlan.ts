@@ -1,4 +1,5 @@
 import type {Building,Point,Polygon} from '../core/types'
+import {pavingLevel} from '../core/elevation'
 import {frame} from './api'
 import {ordered} from './collegeWall'
 import spec from '../../data/law.json'
@@ -8,8 +9,8 @@ const {along,origin}=spec.porch
 const lawYaw=Math.atan2(-along[1],along[0])
 export const lawFront=frame([origin[0],origin[1]],lawYaw)
 export const lawCycles=[
-  {origin:lawFront.q(24.71,1.893),level:.08,yaw:lawYaw-1.36,color:0xe65636},
-  {origin:lawFront.q(28.655,1.398),level:.07,yaw:lawYaw-1.474,color:0xe6ac31}
+  {origin:lawFront.q(24.71,1.893),level:pavingLevel.curb,yaw:lawYaw-1.36,color:0xe65636},
+  {origin:lawFront.q(28.655,1.398),level:pavingLevel.plaza,yaw:lawYaw-1.474,color:0xe6ac31}
 ]
 export function lawRing(b:Building){
   return ordered(b.plan[0],[300.67,-319.42],[256.57,-285.57])

@@ -1,6 +1,9 @@
 import { exposed,inside } from './polygon'
 import type { Area, Point } from './types'
 
+/** Rendered top faces. The walking grid rounds these heights separately. */
+export const pavingLevel={plaza:.056,curb:.079} as const
+
 /** Relative to nominal paving grade, not bathymetry. See docs/SHORE.md.
  * The long northern channel touches Mingyuan Lake and the western river.
  * The axial canal is shallower. Its water almost reaches the second

@@ -2,11 +2,14 @@ import * as T from 'three'
 import {OBB} from 'three/addons/math/OBB.js'
 import {parkedCycle} from '../src/model/arenaCycles'
 import {beamPose} from '../src/model/beam'
+import {bridgeFrame} from '../src/model/axialPlan'
+import {vergeAtlas} from '../src/world/vergeUV'
 import assert from 'node:assert/strict'
 import {projectedRow,rows,rowScale} from '../src/world/cycleShade'
 
 export function checkCycleShade(){
   const connected=checkAssembly()
+  checkVerge()
   let pixels=0,tubes=0,feet=0
   for(const row of Object.values(rows)){
     const texelsPerMetre=rowScale(row)
@@ -59,4 +62,26 @@ function checkAssembly(){
     if(!rubber.has(part)&&!rims.has(part))assert.ok(!tyre.intersectsOBB(part),
       'part passes through tyre at '+part.center.toArray())
   return connected.size
+}
+
+// Compare to an unpacked copy in world coordinates. No pipe can cross
+// a fold and all contact disks must stay within their half of the road.
+function checkVerge(){
+  const row=rows['knowledge-entry']
+  const atlas=projectedRow(row),original=projectedRow(row.slice())
+  const {edge,west,east,along,aisle}=vergeAtlas
+  const check=(a:number[],r:number)=>{
+    const [u,v]=bridgeFrame.local([a[0],a[1]])
+    const [lo,hi]=u>=edge?east:west
+    assert.ok(u-r>lo&&u+r<hi&&Math.abs(v+(u>=edge?along:0)-aisle)>r)
+  }
+  for(const [i,l] of original.lines.entries()){
+    const {a,b}=atlas.lines[i]
+    check(l.a,l.stroke*.5+.21);check(l.b,l.stroke*.5+.21)
+    const before=Math.hypot(l.a[0]-l.b[0],l.a[1]-l.b[1])
+    assert.ok(Math.abs(before-Math.hypot(a[0]-b[0],a[1]-b[1]))<1e-6)
+  }
+  for(const p of original.tyres)check(p,.33)
+  for(const {origin} of row)check(origin,1.04)
+  console.log('Jingxing contact atlas',atlas.width,atlas.height,rowScale(row),'px/m')
 }

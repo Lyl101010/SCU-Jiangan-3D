@@ -343,7 +343,7 @@ export class Motion {
       const entry=(name==='floor-paving0'||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
-      const ground=arch?archGround+contactLight:cycles?cycleShade+contactLight:
+      const ground=arch?archGround+contactLight:cycles?cycleShade(local)+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight
       const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);rgb+=.74*cityGlow(surfacePos.xz,night);`:''
       const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-clouds));':grass?`

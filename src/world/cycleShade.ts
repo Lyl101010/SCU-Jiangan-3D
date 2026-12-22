@@ -6,6 +6,8 @@ import {stadium,parkedBikes,arenaYaw} from '../model/arenaPlan'
 import {dining,diningYaw,yellowCycles} from '../model/youthPlan'
 import {labBikes} from '../model/shuimingPlan'
 import {jingxingCycles} from '../model/jingxingPlan'
+import {bridgeYaw} from '../model/axialPlan'
+import {vergeMapping,vergeUV} from './vergeUV'
 import {daylight} from './twilight'
 
 type Cycle={origin:Point,yaw:number,color:number}
@@ -19,17 +21,18 @@ export const rows:Record<string,Cycle[]>={
 export const texelsPerMetre=44
 // The large parking area shares a single small contact map. The other
 // rows cover at most a few metres and keep their previous sampling rate.
-export const rowScale=(row:Cycle[])=>row===jingxingCycles?11:texelsPerMetre
+export const rowScale=(row:Cycle[])=>row===jingxingCycles?24:texelsPerMetre
 // Draw the actual projected tubes into a common mask. Overlapping rims,
 // baskets, kickstands and handlebars should only block direct sun once.
 export function projectedRow(row:Cycle[]){
   const scale=rowScale(row)
+  const pack=row===jingxingCycles?vergeUV:(point:Point)=>point
   const lines:{a:Point,b:Point,stroke:number}[]=[]
   const tyres:Point[]=[]
-  const project=([x,y,z]:Vec):Point=>[x-y*daylight.x/daylight.y,z-y*daylight.z/daylight.y]
+  const project=([x,y,z]:Vec):Point=>pack([x-y*daylight.x/daylight.y,z-y*daylight.z/daylight.y])
   for(const {origin,yaw,color} of row){
     const {q}=frame(origin,yaw)
-    for(const z of [-.527,.527])tyres.push(q(0,z))
+    for(const z of [-.527,.527])tyres.push(pack(q(0,z)))
     parkedCycle({
       beam(from,to,w,h){
         const d=Math.hypot(w,h)*.78
@@ -52,14 +55,15 @@ export function projectedRow(row:Cycle[]){
   }
   const {min:x,size:width}=extent(0)
   const {min:z,size:height}=extent(1)
-  return {lines,tyres,x,z,width,height}
+  return {lines,tyres,x,z,width,height,pack}
 }
 
 // Red is ambient contact, green is the projection along the daylight ray.
 // Canvas y increases south, so texture v also increases south.
 export function cycleMap(site:string){
   const row=rows[site],scale=rowScale(row)
-  const {lines,tyres,x,z,width,height}=projectedRow(row)
+  const {lines,tyres,x,z,width,height,pack}=projectedRow(row)
+  const angle=row===jingxingCycles?bridgeYaw:0
   const canvas=document.createElement('canvas')
   canvas.width=width;canvas.height=height
   const ctx=canvas.getContext('2d',{alpha:false})!
@@ -77,9 +81,9 @@ export function cycleMap(site:string){
     ctx.fillRect(-1,-1,2,2)
     ctx.restore()
   }
-  for(const {origin,yaw} of row)spot(origin,yaw,.408,1.04,132)
+  for(const {origin,yaw} of row)spot(pack(origin),yaw-angle,.408,1.04,132)
   ctx.globalCompositeOperation='lighter'
-  for(const [i,p] of tyres.entries())spot(p,row[i>>1].yaw,.122,.286,213)
+  for(const [i,p] of tyres.entries())spot(p,row[i>>1].yaw-angle,.122,.286,213)
   ctx.lineCap='round'
   ctx.strokeStyle='#00ff00'
   for(const {a,b,stroke} of lines){
@@ -93,14 +97,18 @@ export function cycleMap(site:string){
   return {cycleMask:{value:map},cycleUV:{value:new T.Vector4(x,z,scale/width,scale/height)}}
 }
 
-export const cycleShade=/* glsl */`
+export function cycleShade(site:string){
+  const park=site==='knowledge-entry'
+  return /* glsl */`
 uniform sampler2D cycleMask;
 uniform vec4 cycleUV;
 vec3 parkedShade(vec3 p,float sun){
-  vec2 uv=(p.xz-cycleUV.xy)*cycleUV.zw;
+  ${park?vergeMapping:'vec2 packedPos=p.xz;'}
+  vec2 uv=(packedPos-cycleUV.xy)*cycleUV.zw;
   if(any(greaterThan(abs(uv-.5),vec2(.5)))||p.y>.13)return vec3(1.);
-  vec2 shade=texture2D(cycleMask,uv).rg;
+  vec2 shade=${park?'textureGrad(cycleMask,uv,dx,dy)':'texture2D(cycleMask,uv)'}.rg;
   float fade=1.-smoothstep(42.,84.,distance(cameraPosition,p));
   return mix(vec3(1.),(1.-.745*shade.r)*(1.-sun*vec3(.53,.477,.414)*shade.g),fade);
 }
 `
+}

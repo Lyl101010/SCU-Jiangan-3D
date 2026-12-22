@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {pavingLevel} from '../src/core/elevation'
 import {palms} from '../src/model/palms'
 import {pots} from '../src/model/canalBeds'
 import {colleges} from '../src/model/colleges'
@@ -185,10 +186,10 @@ export function checkLaw(data:Campus,ground:Ground){
   mat.dispose()
   for(const {origin,yaw,level} of lawCycles){
     const {q}=frame(origin,yaw)
-    for(const axis of [-.527,.527]){
-      const p=q(0,axis)
-      const kind=level===.08?'curb':'plaza'
-      assert.ok(data.areas.some(a=>a.layer===kind&&inside(p,a.plan)))
+    for(const [x,z] of [[0,-.527],[0,.527],[-.194,-.144]]){
+      const p=q(x,z)
+      const top=data.areas.find(a=>(a.layer==='curb'||a.layer==='plaza')&&inside(p,a.plan))
+      assert.ok(top&&level===pavingLevel[top.layer as keyof typeof pavingLevel])
       assert.equal(ground.at(...p),null)
     }
   }

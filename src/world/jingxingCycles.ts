@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pavingLevel} from '../core/elevation'
 import {parkedCycle} from '../model/arenaCycles'
 import {beamPose} from '../model/beam'
 import {jingxingCycles} from '../model/jingxingPlan'
@@ -72,7 +73,7 @@ export class JingxingCycles{
   private far?:T.InstancedMesh
   private rows=jingxingCycles.map(({origin:[x,z],yaw,color})=>({
     sphere:new T.Sphere(new T.Vector3(x,.57,z),1.07),
-    matrix:new T.Matrix4().makeRotationY(yaw).setPosition(x,.056,z),
+    matrix:new T.Matrix4().makeRotationY(yaw).setPosition(x,pavingLevel.plaza,z),
     paint:new T.Color(color)
   }))
   private bounds=new T.Box3().setFromPoints(this.rows.map(r=>r.sphere.center)).expandByScalar(1.07)

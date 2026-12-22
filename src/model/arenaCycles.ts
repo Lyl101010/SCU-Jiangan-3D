@@ -1,10 +1,11 @@
+import {pavingLevel} from '../core/elevation'
 import {frame,type Model} from './api'
 import type {Point} from '../core/types'
 import {arenaYaw,parkedBikes,stadium} from './arenaPlan'
 
 export function arenaCycles(m:Model,detail:boolean){
   for(const [u,v,turn,color] of parkedBikes)
-    parkedCycle(m,detail,stadium.q(u,v),.056,arenaYaw+turn,color)
+    parkedCycle(m,detail,stadium.q(u,v),pavingLevel.plaza,arenaYaw+turn,color)
 }
 
 // Local z points towards the front wheel. The hosting landmark owns
