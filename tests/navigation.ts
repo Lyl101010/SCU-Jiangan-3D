@@ -351,7 +351,13 @@ for(const key of Object.keys(portraits)){
 }
 assert.equal(frameView('__proto__',.46),undefined)
 assert.equal(frameView('home',.5),views.mobile)
-assert.ok(frameView('overview',.47)!.eye[1]>3000)
+// A portrait view looks along the campus from the east. The old 3,200 m
+// camera met an altitude threshold even though the campus occupied 15%.
+// checkOverview above tests actual perimeter, roof and area coverage.
+const full=frameView('overview',.47)!
+assert.ok(full.eye[0]-full.aim[0]>4*Math.abs(full.eye[2]-full.aim[2]))
+assert.ok(full.eye[1]>views.overview.eye[1]&&full.eye[1]<3000)
+assert.equal(full.aim[1],0)
 assert.equal(stops.length,new Set(stops).size)
 assert.equal(stops[0],'east')
 for(const id of ['culture-walk','w604433535','n8825322620','w953612114','w681334505'])assert.ok(stops.includes(id))
