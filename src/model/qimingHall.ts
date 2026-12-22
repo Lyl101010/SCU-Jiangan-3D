@@ -113,11 +113,19 @@ export function qimingHall(s:Site,detail:boolean){
   // catches light above it and a separate drip edge shadows the sill.
   quad([a+.136,deck,nose-inset],[b-.136,deck,nose-inset],
     [b-.136,top,lip-inset],[a+.136,top,lip-inset],0x617b79,'glass')
-  // Leave 29 mm behind the side panel. A 5.5 mm rebate z-fights at
-  // the distant bridge eye, where one depth increment is several mm.
-  for(const x of [a+.231,b-.231]){
-    beam([x,deck,nose-.19],[x,top,lip-.19],.403,.502,paper,'stone')
-    beam([x,deck+.51,glassZ(deck+.51)-.035],[x,top-.63,glassZ(top-.63)-.035],.078,.108,0xaca797)
+  // Fold the stone strip from the front edge of each side wall
+  // around to the glass. A closed box had a narrow rear face behind
+  // the cladding which leaked through in subpixel strips at grazing angles.
+  for(const edge of [a,b]){
+    const direction=edge===a?1:-1
+    const low=deck+.566,high=top-.69
+    const strip=(x0:number,v0:number,x1:number,v1:number,color:number)=>{
+      const end=(x:number,y:number,v:number):Vec=>[edge+direction*x,y,glassZ(y)+v]
+      quad(end(x0,low,v0),end(x1,low,v1),end(x1,high,v1),end(x0,high,v0),color,'stone')
+    }
+    strip(0,0,0,.059,paper)
+    strip(0,.059,.408,.059,paper)
+    strip(.408,.059,.408,-inset,0xaca797)
   }
   box(a,b,deck-.174,deck+.578,nose-.466,nose+.023,edge,'facingPanel')
   box(a+.057,b-.057,deck-.384,deck-.192,nose-.842,nose-.014,0x968879,'stone')
