@@ -5,6 +5,7 @@ import {parkedCycle} from '../model/arenaCycles'
 import {stadium,parkedBikes,arenaYaw} from '../model/arenaPlan'
 import {dining,diningYaw,yellowCycles} from '../model/youthPlan'
 import {labBikes} from '../model/shuimingPlan'
+import {marketCycles} from '../model/marketLane'
 import {jingxingCycles} from '../model/jingxingPlan'
 import {bridgeYaw} from '../model/axialPlan'
 import {vergeMapping,vergeUV} from './vergeUV'
@@ -15,6 +16,7 @@ export const rows:Record<string,Cycle[]>={
   'arena-entry':parkedBikes.map(([u,v,t,color])=>({origin:stadium.q(u,v),yaw:arenaYaw+t,color})),
   'cafe-entry':yellowCycles.map(([u,v,t,color])=>({origin:dining.q(u,v),yaw:diningYaw+t,color})),
   'office-entry':labBikes,
+  'market-entry':marketCycles,
   'knowledge-entry':jingxingCycles
 }
 

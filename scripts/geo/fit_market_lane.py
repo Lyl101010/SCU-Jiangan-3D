@@ -168,6 +168,20 @@ if __name__ == '__main__':
     assert np.mean(distance) < 10 and max(distance) < 36
     print('Wide eye, aim, vertical FOV', shot(p[:6]).round(3))
     print('Zoom eye, aim, vertical FOV', shot([*(p[:3]+zoom-wide), *p[3:6]]).round(3))
+    tight = np.array([*(p[:3]+close-wide), *p[3:6]])
+    print('Close eye, aim, vertical FOV', shot(tight).round(3))
+    # The high magnification separates the pole bases from the ground band.
+    # Fit the effective lamp height with the two bases visible. The near
+    # base is partly covered by the panorama controls, so test both heights.
+    for x, y, tx, ty in [(922,765,918,609),(1159,770,1152,603),(646,759,644,737)]:
+        foot = intersect(tight, x, y)
+        high = least_squares(lambda a: project(tight, [*foot, a[0]])-[tx, ty], [3.8]).x[0]
+        print('Street fixture', (x, y), foot.round(2), 'top', round(high, 2))
+    for height in [3.58, 3.72, 4.69]:
+        uv = intersect(p, 918, 348, height)
+        print('Near lamp', height, uv.round(2), 'predicted foot', project(p, [*uv,.102]).round(1))
+    for pixel in [(690,790),(1125,800),(1395,807)]:
+        print('Joint in close view', pixel, intersect(tight,*pixel).round(2))
     print('Floor intersection estimates, metres in the model')
     for x,y,z in [(340,696,.102),(407,690,.102),(530,677,.102),
                   (918,348,4.69),(920,400,4.07),(874,650,.102),(970,651,.102),

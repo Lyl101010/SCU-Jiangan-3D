@@ -28,7 +28,7 @@ export function checkCycleShade(){
     }
     pixels+=width*height;tubes+=lines.length;feet+=tyres.length
   }
-  assert.equal(feet,30+126)
+  assert.equal(feet,30+126+4)
   assert.ok(pixels<262144*2&&tubes>8200)
   console.log('Connected cycle parts',connected,'stationary cycle shading',feet,'wheels',tubes,'parts',pixels,'texels')
 }

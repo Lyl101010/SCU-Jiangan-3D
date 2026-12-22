@@ -6,6 +6,7 @@ import type {Campus,Vec} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {parking,portal,postFaces,studioAxis,threshold} from '../src/model/marketStudio'
+import {marketAxis,marketSurface,marketCycles,creamBike,hydrant,laneLights} from '../src/model/marketLane'
 import {market,marketBarriers,marketHeight,treeWells} from '../src/model/market'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -20,7 +21,7 @@ export function checkMarketEnd(data:Campus,ground:Ground){
   const front=basis(16),side=basis(17)
   const {p,q,w}=front
   const walls=marketBarriers(shops)
-  assert.equal(walls.length,71)
+  assert.equal(walls.length,76)
   for(const [r] of walls){
     const [x,z]=r[0]
     assert.equal(ground.at((x+r[2][0])*.5,(z+r[2][1])*.5),null)
@@ -52,7 +53,7 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       box(pos,size,c,yaw,s)
     }
     market(batch,shops,detail)
-    assert.equal(lamps.length,8)
+    assert.equal(lamps.length,9)
     if(detail){
       assert.ok(arcade.length>36)
       const src='data/market-lights.json',sample={lamps,arcade}
@@ -90,6 +91,60 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       assert.ok(!hit,'arcade '+offset)
       for(let i=0;i<80;i++)assert.ok(ground.at(...side.q(.28+i*(end-.28)/80,offset))!==null)
     }
+    // Match all three pole axes using two zoom levels. The foreground
+    // base is obscured by the panorama controls. Check the visible top.
+    const laneError:number[]=[]
+    for(const photo of [views.marketLane,views.marketLamps]){
+      const view=new T.PerspectiveCamera(photo.fov,1288/864,.05,200)
+      view.position.fromArray(photo.eye)
+      view.lookAt(...photo.aim)
+      view.updateMatrixWorld()
+      const read=(p:Vec,x:number,y:number)=>{
+        const mark=new T.Vector3(...p).project(view)
+        return Math.hypot(805+mark.x*644-x,540-mark.y*432-y)
+      }
+      if(photo===views.marketLane){
+        const {u,v,h}=laneLights[0]
+        laneError.push(read(marketAxis.p(u,h,v),918,348))
+        // Vehicle depths are constrained by the walls. Keep the complete
+        // model in front of the arcade rather than matching y exactly.
+        const parking=[...marketCycles,creamBike]
+        for(const [i,{origin:[x,z]}] of parking.entries()){
+          const [a,b]=[[340,696],[407,690],[530,677]][i]
+          assert.ok(read([x,marketSurface,z],a,b)<32)
+        }
+      }else{
+        for(const [i,[x,y,tx,ty]] of [[922,765,918,609],[1159,770,1152,603]].entries()){
+          const {u,v,h}=laneLights[i+1]
+          laneError.push(read(marketAxis.p(u,marketSurface,v),x,y),read(marketAxis.p(u,h,v),tx,ty))
+        }
+        assert.ok(read(marketAxis.p(hydrant[0],marketSurface,hydrant[1]),646,759)<18)
+      }
+    }
+    assert.ok(Math.max(...laneError)<6,'pole marks '+laneError)
+    for(const vehicle of [...marketCycles,creamBike]){
+      const at=frame(vehicle.origin,vehicle.yaw)
+      for(const z of vehicle===creamBike?[-.52,.536]:[-.527,.527]){
+        const [x,v]=at.q(0,z)
+        assert.equal(ground.at(x,v),null)
+        assert.equal(marketHeight(x,v),marketSurface)
+        ray.set(new T.Vector3(x,marketSurface+.11,v),new T.Vector3(0,-1,0))
+        ray.far=.14
+        const hit=ray.intersectObject(group,true)
+        for(const name of ['marketPaving','metal-instances'])
+          assert.ok(hit.some(o=>o.object.name===name&&Math.abs(o.point.y-marketSurface)<.005),'wheel contact '+name)
+      }
+    }
+    // Actual pedestrian radius is included in ground.at. Check both
+    // sides of the foreground pole, then the gap between the twin posts.
+    let n=0
+    for(const [l,r,s,t] of [[-27,-16,-1.9,-.14],[-27,-16,1.38,3.2],[-9,35,-1.92,1.49]]){
+      for(let u=l;u<=r;u+=.18)for(let v=s;v<=t;v+=.18){
+        assert.equal(ground.at(...marketAxis.q(u,v)),marketSurface,'west street '+[u,v])
+        n++
+      }
+    }
+    console.log('West street',laneError.length,'lamp marks, max',Math.max(...laneError).toFixed(2),'px, six tyres,',n,'crossings')
     // Compare the shopfront with the independent wide-angle panorama.
     const edge=shops.find(b=>b.id==='w599589114')!.plan[0]
     const tx=edge[21][0]-edge[20][0],tz=edge[21][1]-edge[20][1]

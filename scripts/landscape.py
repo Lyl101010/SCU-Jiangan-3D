@@ -716,7 +716,7 @@ for row in [[(-355,130),(-351,130),(-336,130)],[(-229,185),(-225,185),(-210,185)
 # Use actual model fixtures, in centimetres. A narrower lobe avoids
 # smearing the covered walks across the pedestrian street and the walls.
 market_light=json.loads((ROOT/'data/market-lights.json').read_text())
-assert (len(market_light['lamps']),len(market_light['arcade']))==(8,54)
+assert (len(market_light['lamps']),len(market_light['arcade']))==(9,54)
 # Closed lobby doors in East and West Garden. Centres are exported by
 # tests/eastTowers.ts from the same two lamp offsets used in each mesh.
 foyer_lights=json.loads((ROOT/'data/residence-lights.json').read_text())

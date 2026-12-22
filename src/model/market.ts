@@ -1,12 +1,10 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { parking,portal,postFaces,scooter,studio,studioAxis,studioBody,thresholdHeight } from './marketStudio'
+import {parkedCycle} from './arenaCycles'
+import {marketAxis as axis,marketYaw as yaw,marketSurface,marketCycles,creamBike,
+  laneLights,laneLamp,marketHydrant,hydrant} from './marketLane'
 
-// u follows the eastern leg of the pedestrian street towards Youth Plaza.
-// v crosses it, positive on the south side. The road junction is u = v = 0.
-const origin:Point=[-739.53,423.75]
-const yaw=.605
-const axis=frame(origin,yaw)
 const white=0xeee7d9, tile=0xe6ded0, smoke=0x6c7371, steel=0xa5afae, ink=0x28383e
 const red=0xa75140, tea=0x7d5440, green=0x406965, marine=0x30516f, amber=0xd99a40
 const sections:Record<string,1|2|3|4>={
@@ -46,8 +44,8 @@ function tools(m:Model,f:Basis){
 }
 
 // Positions are shared by both detail levels and the walking collision index.
-type ObjectKind='column'|'newel'|'stair'|'lamp'|'studio'|'scooter'
-type Obstacle={f:Basis;x:number;v:number;w:number;d:number;kind:ObjectKind;colour?:number}
+type ObjectKind='column'|'newel'|'stair'|'lamp'|'studio'|'scooter'|'cycle'|'lane'|'hydrant'
+type Obstacle={f:Basis;x:number;v:number;w:number;d:number;kind:ObjectKind;colour?:number;top?:number}
 const linkX=20.92,screenHeight=18.79
 const run=7.52,stairW=1.70
 const landings=[-6.45,4.16]
@@ -87,8 +85,16 @@ function obstacles(edges:Edge[]):Obstacle[] {
     }
   }
   if(edges.length){
-    for(const [u,v] of [[-93,-20.7],[-57,-8.5],[-26.442,4.538],[-11,-6.71],[11,6.95],
+    for(const [u,v] of [[-93,-20.7],[-57,-8.5],[-26.442,4.538],
       [40,-4.84],[68,3.69],[98,-5.35]])add(street,u,v,.27,.27,'lamp')
+    for(const {u,v,h} of laneLights)
+      list.push({f:street,x:u,v,w:.283,d:.283,kind:'lane',top:h})
+    for(const vehicle of [...marketCycles,creamBike]){
+      const {origin,yaw,color}=vehicle,bike=vehicle!==creamBike
+      list.push({f:{...frame(origin,yaw),yaw},x:0,v:0,w:bike?.674:.728,d:bike?1.749:1.712,
+        kind:bike?'cycle':'scooter',colour:color})
+    }
+    add(street,hydrant[0],hydrant[1],.273,.39,'hydrant')
   }
   return list
 }
@@ -112,7 +118,6 @@ const lines=[
     [64,-10.75,7.39],[91,-10.87,6.36],[100,-10.87,6.83],
     [111,-10.94,10.45],[127,-8.86,15.0]
 ]
-const marketSurface=.102
 // The two trees in the photographed passage pass through a small
 // iron grate, slightly raised above the red-and-cream tiled surface.
 export const treeWells:Point[]=[[-637,350],[-642.5,352.1]]
@@ -543,6 +548,9 @@ export function market(m:Model,blocks:Building[],detail:boolean){
   if(edges.some(e=>e.section===2))link(m,detail)
   for(const a of obstacles(edges)){
     if(a.kind==='scooter')scooter(m,a.f,marketSurface,a.colour!,detail)
+    else if(a.kind==='cycle')parkedCycle(m,detail,a.f.q(0,0),marketSurface,a.f.yaw,a.colour!)
+    else if(a.kind==='lane')laneLamp(m,detail,a.x,a.v,a.top!)
+    else if(a.kind==='hydrant')marketHydrant(m,detail)
     else if(a.kind==='lamp')light(m,a,detail)
     else if(a.kind==='stair')steps(m,detail,a.v)
     else{
@@ -582,6 +590,10 @@ export function marketVolumes(blocks:Building[],add:(p:Polygon,bottom:number,top
     }
   }
   for(const a of obstacles(edges)){
+    if(a.kind==='lane'){
+      add(footprint(a),0,a.top!-.25)
+      add(footprint({...a,w:.665,d:.665}),a.top!-.33,a.top!+.06)
+    }
     if(a.kind==='column'||a.kind==='studio'||a.kind==='newel')
       add(footprint(a),0,a.kind==='newel'?3.99:8.14)
   }

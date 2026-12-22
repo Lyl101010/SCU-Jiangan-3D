@@ -184,6 +184,7 @@ export const views:Record<string,View>={
   // Same-pose zooms down the market. See scripts/geo/fit_market_lane.py.
   marketLane:{eye:[-758.474,1.757,437.595],aim:[-740.706,8.166,413.422],fov:98.485},
   marketLaneZoom:{eye:[-758.474,1.757,437.595],aim:[-739.54,6.639,414.324],fov:66.675},
+  marketLamps:{eye:[-758.474,1.757,437.595],aim:[-739.54,6.64,414.324],fov:50.415},
   marketWindow:{eye:[-756.52,1.74,434],aim:[-759.4,3.71,424.58],fov:69},
   marketStudioPhoto:{eye:[-758.16,2.141,437.489],aim:[-745.635,7.64,464.749],fov:110.316},
   marketStudio:{eye:[-760.77,2.06,432.58],aim:[-754.92,4.98,445.66],fov:68},
