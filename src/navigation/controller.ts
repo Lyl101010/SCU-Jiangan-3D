@@ -39,6 +39,7 @@ export class Navigator {
   flight:Flight|null=null
   heading=0
   private pitch=0
+  private roll=0
   private walkTime=0
   private last=0
   private sway=0
@@ -119,7 +120,7 @@ export class Navigator {
     this.change()
   }
   get snapshot():View{
-    return {eye:this.camera.position.toArray(),aim:this.focus.toArray(),fov:this.camera.fov}
+    return {eye:this.camera.position.toArray(),aim:this.focus.toArray(),fov:this.camera.fov,...(this.roll?{roll:this.roll}:{})}
   }
   private bind(){
     const canvas=this.world.canvas
@@ -245,12 +246,19 @@ export class Navigator {
     else this.focus.lerpVectors(this.lastAim,this.focus,fraction)
     this.camera.lookAt(this.focus)
   }
+  // Both lookAt and OrbitControls.update give a level camera. Apply the
+  // measured image rotation once after either, never on top of itself.
+  private bank(degrees=0){
+    this.roll=degrees
+    if(degrees)this.camera.rotateZ(T.MathUtils.degToRad(degrees))
+  }
   private pose(v:View){
     this.focus.fromArray(v.aim)
     this.camera.position.fromArray(v.eye)
     this.rememberEye()
     this.camera.fov=v.fov||48
     this.camera.lookAt(this.focus)
+    this.bank(v.roll)
     this.camera.updateProjectionMatrix()
     this.world.reframe()
   }
@@ -267,7 +275,7 @@ export class Navigator {
   start(name:string,show=false){
     this.showScenic=show
     this.preset=Object.hasOwn(views,name)?name:'home'
-    this.pose(this.view(this.preset));this.orbit.update();this.updateHeading()
+    this.pose(this.view(this.preset));this.orbit.update();this.bank(this.roll);this.updateHeading()
   }
   chooseScene(s:Scenic){
     this.resetControls();this.mode='aerial';this.selected=null;this.previous=undefined
@@ -347,6 +355,7 @@ export class Navigator {
     const distance=Math.hypot(look[0]-x,look[1]-z)
     if(distance>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
     this.pitch=spot?.pitch??(p?.block?approachPitch(p.block.height,this.camera.position.y,distance):p?.id==='east'?.12:0)
+    this.roll=0
     this.sway=0;this.stride=0;this.camera.fov=69;this.walkTime=performance.now()
     this.updateWalk(0)
     this.change()
@@ -405,6 +414,7 @@ export class Navigator {
     this.camera.position.y+=arcHeight(f.path,k)
     this.camera.fov=T.MathUtils.lerp(source.fov||48,dest.fov||48,k)
     this.camera.lookAt(this.focus)
+    this.bank(T.MathUtils.lerp(source.roll||0,dest.roll||0,k))
     if(u>=1||!this.walls.clear(this.camera.position.toArray())){this.pose(dest);this.flight=null;this.change()}
   }
   private intent():Point{
@@ -485,6 +495,12 @@ export class Navigator {
         this.focus.x+=x;this.focus.z+=z
       }
       this.constrainOrbit()
+      if(this.roll){
+        // Ease back to level as soon as the visitor takes control.
+        const free=this.preset==='home'||dx||dz
+        const angle=free?this.roll*Math.exp(-14*dt):this.roll
+        this.bank(Math.abs(angle)<.004?0:angle)
+      }
     }
     this.rememberEye()
     this.updateHeading()

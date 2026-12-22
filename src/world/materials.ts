@@ -1016,7 +1016,7 @@ export class Materials {
         ${lampFace?'outgoingLight+=dawn*vec3(.94,.216,.014);':''}
         ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight,dawn);':''}
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight);':''}
-        ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'});`:''}
+        ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'},sun*golden);`:''}
         #include <opaque_fragment>`)
     }
     if(louvers){

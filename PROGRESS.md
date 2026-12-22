@@ -2814,3 +2814,8 @@
 
 - [八次串行开场记录](docs/PERFORMANCE.md)已完成。提前解码的两次竖屏尝试均较早画完全细节，桌面波动大，保留并复查正式站。归档 `89d333b` 的三张照片、南北两组杆影、行人与车轮检查通过。[对照说明](docs/EVENING.md)记录了亮带、天空和侧墙仍需改进的地方。
 - 补入低角度树影。首轮覆盖漏掉了外围树带，已扩展。形状和切换逻辑的快速检查、类型检查、逐栋核对通过。下一步用生产归档跑 `node scripts/guide-photos.mjs v81b golden,returnSpan 1000x667 medium`，用 `node tests/weather.mjs v81b-sky bridgeWalk mobile medium sunny,dawn,golden,dusk,night,rain,overcast,sunny` 核对切换和资源回收。用校方 35705、1700、1702 等多个角度交叉查验图书馆在画面上的偏差，保留其它角度已经核准的尺寸和位置。
+
+## 2026-12-22 UTC · 树影通过与两侧共同校准
+
+- 生产归档 `30e7478` 通过长桥两张照片检查，广场有长树影。390 × 844 触屏均衡档在桥上切换晴天、晨光、夕照、黄昏、夜间、雨天、阴天、晴天，全程通过，包含低角度树影分配与释放、雨天人物反射与回收。
+- [机位校准及太阳方向](docs/EVENING.md#长桥花池和图书馆共同确定的镜头)完成，复核镜像点、696 个灯箱角、98 种切换、52,284 个树影位置。已调整天空、桥面和西南玻璃的夕照。准备运行 `node scripts/guide-photos.mjs v81c golden,sunnyPlaza,mobileSun 1000x667 medium`，复测北栏杆、行人与影线。之后用设计方其它角度查门廊，验证低角度光影与近远切换。工作分支尚未发布。

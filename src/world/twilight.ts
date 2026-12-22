@@ -8,7 +8,7 @@ export const daylight=new T.Vector3(1.03,1,.21).normalize()
 export const sunrise=new T.Vector3(1,.2,-.14).normalize()
 // View sun, SCU 35705. Independent shadow directions and the clipped
 // solar aureole put the light almost due west. See scripts/geo/sun_plaza.py.
-export const westSun=new T.Vector3(-1,.198,-.015).normalize()
+export const westSun=new T.Vector3(-1,.221,-.009).normalize()
 export const sundown=new T.Vector3(-.862,.054,.504).normalize()
 export const moonlight=new T.Vector3(-.61,.50,-.71).normalize()
 
@@ -21,17 +21,28 @@ vec3 westSky(vec3 ray,vec3 light,float field,float detail){
   float h=max(0.,ray.y);
   float a=clamp(dot(ray,light),0.,1.);
   float west=a*a*a*a;
-  float path=exp(-h*6.1);
-  vec3 zenith=mix(vec3(.001,.053,.212),vec3(.014,.283,.584),exp(-2.19*h));
-  vec3 low=mix(vec3(.479,.536,.623),vec3(.917,.956,.764),west);
-  vec3 sky=mix(zenith,low,path);
-  float veil=smoothstep(.481,.72,detail*.74+field*.26);
-  float cloud=smoothstep(.449,.75,field)*smoothstep(.038,.22,h);
-  vec3 cirrus=mix(vec3(.395,.589,.683),vec3(1.10,1.018,.895),west);
-  sky=mix(sky,cirrus,clamp(.37*cloud+.40*veil,0.,.76));
-  float scatter=.36*pow(a,5.)+.436*pow(a,29.);
-  float core=.87*pow(a,235.)+1.97*pow(a,1024.)+4.*smoothstep(.99993,.999986,a);
-  return sky+vec3(1.,.948,.729)*scatter+vec3(1.,.961,.865)*core*(1.-.52*cloud);
+  float haze=exp(-6.8*h);
+  vec3 zenith=mix(vec3(.0,.046,.178),vec3(.0,.179,.469),exp(-1.75*h));
+  vec3 low=mix(vec3(.592,.731,.688),vec3(.792,.824,.682),west);
+  vec3 sky=mix(zenith,low,haze);
+  sky.r*=1.-smoothstep(.21,.49,h);
+  // A bank of feathered, high cloud runs from the western horizon
+  // towards the north. The long streaks share a plane in world space.
+  vec2 plane=(ray.xz+vec2(.003,.001)*clock)/(h+.075);
+  vec2 lane=vec2(dot(plane,vec2(1.,-.49)),dot(plane,vec2(-.49,-1.)));
+  float grain=texture2D(noises,lane*vec2(.004,.034)+.006*detail).g;
+  float curl=texture2D(noises,lane*vec2(.017,.096)-.003*field).b;
+  float ridge=lane.y-2.95+.65*(field-.5)+.23*(grain-.5);
+  float w=exp(-ridge*ridge*1.66)*smoothstep(.04,.15,h);
+  float feathers=smoothstep(.212,.731,grain*.39+curl*.19+detail*.42);
+  float stray=smoothstep(.573,.83,field*.59+detail*.41);
+  float cloud=(.24+.72*feathers)*w+.39*stray*smoothstep(.08,.31,h);
+  vec3 cirrus=mix(vec3(.489,.558,.534),vec3(.838,.878,.797),a);
+  sky=mix(sky,cirrus,clamp(cloud,0.,.958));
+  // Preserve colour around the sun. Only a small core clips to white.
+  float scatter=(.46*west*west+.405*pow(a,46.))*exp(-1.78*h);
+  float core=.63*pow(a,271.)+1.19*pow(a,1740.)+3.*smoothstep(.99993,.999986,a);
+  return sky+vec3(.979,1.,.837)*scatter+vec3(1.,.994,.968)*core*(1.-.41*cloud);
 }
 vec3 earlySky(vec3 ray,vec3 light,float field,float detail){
   float h=max(0.,ray.y);

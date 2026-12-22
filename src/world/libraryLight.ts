@@ -112,7 +112,7 @@ export const libraryBays=lakeReadingRoom+eastReadingRoom+/* glsl */`
 // Shift the ceiling and columns with the view inside the reading room,
 // and use the exterior reflection angle for the separate skyline layer.
 vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
-                 float facing,float cloud,float night,float twilight,float band,PanePixel px){
+                 float facing,float cloud,float night,float twilight,float band,PanePixel px,vec3 westLight){
   bool bend=p.z< -66.3;
   bool slit=(!bend&&p.z< -63.)||p.z> -21.;
   bool roundBay=p.z> -34.14&&p.z< -24.19&&p.x< -37.;
@@ -166,6 +166,16 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   float silver=horizon*(.11+.89*sky)*smoothstep(2.,12.,p.y);
   vec3 skyTint=mix(vec3(1.69,1.36,1.18),vec3(1.24,.848,.68),blue);
   outside=mix(outside,skyTint*(.773+.419*cloudlet.g),silver*.94);
+  if(westLight.y>.01){
+    // The west bay faces the low sun over the lake. Warm light reaches
+    // its curved panes while the main entrance is still in shade.
+    float lit=max(0.,dot(n,westLight));
+    float haze=1.-smoothstep(.06,.46,abs(reflected.y));
+    float glancing=smoothstep(.04,.66,view.z);
+    vec3 duskLake=vec3(1.09,.992,.685)*(.804+.46*cloudlet.g);
+    outside=mix(outside,duskLake,haze*glancing*smoothstep(.3,.93,lit)*.958);
+    outside+=vec3(1.,.789,.386)*lit*(.122+.47*haze)*(.437+.563*glancing);
+  }
   vec3 day=outside*(.69+.21*inward)+min(rgb,vec3(.68))*.193;
   day+=vec3(.052,.052,.045)*(.38+ceiling*.64+.97*tube+.31*fixture)*(1.-.47*beam-.25*fin);
   // Amber strips in the reading rooms leave the glazing above them cool.
@@ -189,7 +199,7 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
 }
 
 vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
-                    float alignSun,float haze,float nightMix,float cloud,float twilight,float band){
+                    float alignSun,float haze,float nightMix,float cloud,float twilight,float band,vec3 westSun){
   vec2 uv=entranceUV(world);
   vec3 local=vec3(uv.x,world.y,uv.y);
   vec3 r=toHall(gaze);
@@ -209,7 +219,7 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   if(abs(face.y)<.21&&local.y>.42&&local.z< -19.31&&
      ((local.x< -35.6&&local.z> -66.43&&local.z< -19.46&&local.x> -40.7)||
        (local.x< -18.79&&local.z<= -66.3))){
-    return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px);
+    return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px,toHall(westSun));
   }
   float y=local.y;
   if(local.z<-19.2||local.z>-13.43||abs(face.y)>.39||face.z<.61||y<7.42||y>30.)

@@ -1,6 +1,6 @@
 import type { Vec } from './types'
 import {overview} from './overview'
-export type View={eye:Vec,aim:Vec,fov?:number}
+export type View={eye:Vec,aim:Vec,fov?:number,roll?:number}
 export const views:Record<string,View>={
   // Three rotations about one SCU panorama station. See data/mingyuan.json.
   mingyuanPhoto:{eye:[103.3932,1.7192,361.6022],aim:[113.0381,4.3515,354.9654],fov:97.125},
@@ -246,7 +246,10 @@ export const views:Record<string,View>={
   river:{eye:[-487,44,15],aim:[-634,2,-45],fov:49},
   canteen:{eye:[-595.7,4.2,298.8],aim:[-640,6.6,310],fov:48},
   medium:{eye:[-39,83,246],aim:[-221,2,109],fov:57},
-  sun:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
+  // Original bridge-only camera and full-frame calibration against the
+  // square, library and both spans in SCU 35705. Angles in degrees.
+  sunBridge:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
+  sun:{eye:[-74.353,23.410,198.781],aim:[-294.801,0,61.619],fov:73.062,roll:1.315},
   sky:{eye:[-7,229,346],aim:[-236,3,111],fov:48},
   overview:overview(1.6),
   // Calibrated turns around the stone arch plaza, level horizons.
@@ -454,6 +457,7 @@ export const portraits:Record<string,View>={
   gateRelief:{...views.gateRelief,aim:[522.4827,6.23,-316.906],fov:59},
   gateDusk:{eye:[552.3,1.49,-339.38],aim:[521.02,9.8,-315.38],fov:68},
   studyLights:{eye:[-43.98,8.3,214.65],aim:[-126.3,18.42,81.37],fov:56},
+  sun:{eye:[-67.857,29,181.147],aim:[-238,0,205],fov:65},
   bridgePhoto:{eye:[-67.857,29,181.147],aim:[-184.274,0,197.882],fov:56},
   bridgeLights:{eye:[-124.39,51,229.44],aim:[-168.71,1,194.42],fov:54},
   eastPortal:{eye:[580.593,1.76,-361.1401],aim:[556.7175,2.84,-342.7778],fov:71},

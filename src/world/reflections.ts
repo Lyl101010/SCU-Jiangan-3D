@@ -7,7 +7,10 @@ export function mirrorCamera(cam:T.PerspectiveCamera,eye:T.PerspectiveCamera,pla
   cam.position.set(eye.position.x,2*plane-eye.position.y,eye.position.z)
   const f=eye.getWorldDirection(new T.Vector3())
   f.y=-f.y
-  cam.up.set(0,-1,0)
+  // Reflect both basis vectors. A level up vector misses camera roll
+  // and can cut the top corners out of the reflected frustum.
+  cam.up.setFromMatrixColumn(eye.matrixWorld,1)
+  cam.up.y*=-1
   cam.lookAt(f.add(cam.position))
   const matrix=cam.projectionMatrix.copy(eye.projectionMatrix)
   matrix.elements[0]*=.906

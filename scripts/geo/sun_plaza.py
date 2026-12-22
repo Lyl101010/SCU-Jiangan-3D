@@ -5,21 +5,23 @@ A clean shot at the same size can be compared with --frame. Neither image
 is stored or transmitted. The angle is for a visual preset, not an ephemeris.
 """
 import argparse
-from math import atan2, asin, degrees, radians, tan
+from math import atan2, asin, cos, degrees, radians, sin, tan
 import numpy as np
 
-# The documented sun view is fitted to 13 bridge control points independently
-# of the light. The fixed principal point approximates a centred perspective.
-eye = np.array([-71.7, 24.2, 198.2])
-aim = np.array([-261.2, 0., 89.])
+# Joint lens fit in fit_plaza.py, independent of the solar aureole.
+# The offline coordinate system has y pointing up, pixel rows point down.
+eye = np.array([-74.353, 23.410, 198.781])
+aim = np.array([-294.801, 0., 61.619])
+roll = radians(1.315)
 centre = np.array([500., 333.5])
-focal = centre[1] / tan(radians(69)/2)
+focal = centre[1] / tan(radians(73.062)/2)
 norm = np.linalg.norm
 front = (aim-eye)/norm(aim-eye)
 right = np.cross(front, [0, 1, 0])
 right /= norm(right)
 up = np.cross(right, front)
-sun = np.array([-1., .198, -.015])
+right, up = cos(roll)*right+sin(roll)*up, cos(roll)*up-sin(roll)*right
+sun = np.array([-1., .221, -.009])
 sun /= norm(sun)
 
 

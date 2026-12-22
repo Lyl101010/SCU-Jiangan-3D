@@ -449,3 +449,4 @@
 [fflate 0.8.4](https://github.com/101arrowz/fflate)按 [MIT 许可](public/licenses/fflate.txt)用于解压步行网。原来由 Three.js 的类型包间接安装，现锁定为直接依赖。浏览器不依赖额外服务。
 
 [知识广场夕照方向](docs/EVENING.md#2026-12-22-utc--知识广场的夕照)用校方[《江安》35705](https://www.scu.edu.cn/info/1935/35705.htm)的天空亮区和三处影线估计，与先前按桥面求得的镜头交叉复查。[复查脚本](scripts/geo/sun_plaza.py)保留少量像素坐标及运算过程。仅作方向、材质与相对明暗参考。未获校方照片再分发授权。
+[广场机位](scripts/geo/fit_plaza.py)新增 16 处校方 [35705](https://www.scu.edu.cn/info/1935/35705.htm) 的屋顶、翼窗和门廊读数。使用已有的 [1700](https://xcb.scu.edu.cn/info/1029/1700.htm)、[1702](https://xcb.scu.edu.cn/info/1029/1702.htm) 及桥头、花池读数复核。[比较和误差](docs/EVENING.md#长桥花池和图书馆共同确定的镜头)列明尺度与不确定性，未分发原图。

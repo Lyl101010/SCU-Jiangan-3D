@@ -229,7 +229,7 @@ void main(){
         rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight);
       #else
       float toward=max(0.,dot(normalize(reflectedRay.xz+vec2(.0001)),normalize(sunDirection.xz)));
-      rgb=libraryWindows(rgb,surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds,twilight,step(2.11,surface)*(1.-step(2.5,surface)));
+      rgb=libraryWindows(rgb,surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds,twilight,step(2.11,surface)*(1.-step(2.5,surface)),sunDirection*golden);
       // Compensate for the lightweight film curve and single-sample
       // texture on the moving pass. The foyer has a cooler lamp source.
       vec2 hall=entranceUV(surfacePos);

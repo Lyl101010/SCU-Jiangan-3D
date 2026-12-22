@@ -28,7 +28,7 @@ const views={
   hill:'scene=hillWalk', law:'shot=lawPhoto', lawShore:'scene=lawBank',
   wenBridge:'shot=wenBridge', wenGlass:'scene=wenGlass', rainGate:'scene=eastPortal',
   passage:'shot=eastPassage&weather=night', steps:'scene=libraryStepView', mobileStreet:'scene=street',
-  mobileBridge:'scene=cultureWalk', mobileRail:'scene=bridgeRail', mobileOverview:'shot=overview'
+  mobileBridge:'scene=cultureWalk', mobileRail:'scene=bridgeRail', mobileOverview:'shot=overview', mobileSun:'shot=sun&weather=golden'
 }
 // An unknown camera falls back to the home page for visitors. Refuse to
 // catalogue such a result, and compare the actual pose with the source.
@@ -38,7 +38,7 @@ const cards=JSON.parse(await readFile('data/scenic.json','utf8'))
 const picks=names==='all'?Object.keys(views):names.split(',')
 for(const name of picks)assert.ok(Object.hasOwn(views,name),'No guide entry '+name)
 for(const mobile of [false,true]){
-  const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge','mobileRail','mobileOverview'].includes(k)===mobile)
+  const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge','mobileRail','mobileOverview','mobileSun'].includes(k)===mobile)
   if(!list.length)continue
   const width=mobile?390:desktopWidth,height=mobile?844:desktopHeight
   const {browser,page,errors}=await open({width,height,mobile})
