@@ -193,7 +193,21 @@ try{
   }
   if(mobile)await press('#sceneBack')
   else await page.keyboard.press('ArrowLeft')
-  await settled(cards.at(-1).id)
+  const last=await settled(cards.at(-1).id)
+  assert.equal(await page.textContent('#sceneTitle'),cards.at(-1).title)
+  await controls()
+  if(cards.at(-1).id==='bridgeRail'){
+    await snap('rail')
+    await press('#walk')
+    const atRail=await settled('','walk')
+    for(const k of [0,2])near(last.camera[k],atRail.camera[k])
+    near(last.heading,atRail.heading)
+    await press('#aerial')
+    const again=await settled('bridgeRail')
+    near(last.fov,again.fov)
+    assert.equal(again.weather,last.weather)
+    console.log('PASS',device,'theatre from the bridge',atRail.camera)
+  }
   if(mobile)await press('#sceneClose')
   else await page.keyboard.press('Escape')
   assert.equal((await read()).scene,undefined)

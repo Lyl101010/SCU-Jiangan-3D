@@ -26,5 +26,6 @@
   {"id":"southGate","title":"南门远眺","place":"南大门","weather":"sunny","season":"summer","landing":"southGateWalk"},
   {"id":"hillWalk","title":"不高山","weather":"sunny","season":"summer"},
   {"id":"westCafe","title":"西园一餐厅","weather":"sunny","season":"summer"},
-  {"id":"street","title":"商业街夜景","place":"商业街","weather":"night","season":"summer"}
+  {"id":"street","title":"商业街夜景","place":"商业街","weather":"night","season":"summer"},
+  {"id":"bridgeRail","title":"水上报告厅","weather":"dusk","season":"summer"}
 ]

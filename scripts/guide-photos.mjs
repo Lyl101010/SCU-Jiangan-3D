@@ -13,7 +13,7 @@ const root='artifacts/'+folder+'/'
 await mkdir(root,{recursive:true})
 const views={
   home:'', overview:'shot=overview', library:'scene=libraryNorth', dusk:'scene=libraryMirror',
-  gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk',
+  gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk', rail:'scene=bridgeRail',
   qiming:'scene=qiming', mingyuan:'scene=mingyuanPhoto', east:'shot=eastLane&weather=overcast',
   west:'scene=westEightGate', youth:'scene=youthWalk', cafe:'shot=westCafe', street:'shot=street&weather=night',
   gym:'scene=gymPhoto', swimming:'scene=swimming', phone:'', entrance:'shot=eastSix&weather=night',
@@ -24,7 +24,7 @@ const views={
   hill:'scene=hillWalk', law:'shot=lawPhoto', lawShore:'scene=lawBank',
   wenBridge:'shot=wenBridge', wenGlass:'scene=wenGlass', rainGate:'scene=eastPortal',
   passage:'shot=eastPassage&weather=night', steps:'scene=libraryStepView', mobileStreet:'scene=street',
-  mobileBridge:'scene=cultureWalk'
+  mobileBridge:'scene=cultureWalk', mobileRail:'scene=bridgeRail'
 }
 // An unknown camera falls back to the home page for visitors. Refuse to
 // catalogue such a result, and compare the actual pose with the source.
@@ -34,7 +34,7 @@ const cards=JSON.parse(await readFile('data/scenic.json','utf8'))
 const picks=names==='all'?Object.keys(views):names.split(',')
 for(const name of picks)assert.ok(Object.hasOwn(views,name),'No guide entry '+name)
 for(const mobile of [false,true]){
-  const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge'].includes(k)===mobile)
+  const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge','mobileRail'].includes(k)===mobile)
   if(!list.length)continue
   const width=mobile?390:1360,height=mobile?844:850
   const {browser,page,errors}=await open({width,height,mobile})

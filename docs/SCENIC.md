@@ -1,6 +1,6 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [28 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [29 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
 
@@ -72,3 +72,9 @@ node tests/scenic.mjs phone-scenic mobile all
 原有 20 张卡保留编号。新版 28 张图共 366,848 字节。除雨中东门、法学院倒影、不高山等地面取景外，南门远眺保留校园外侧的较高机位。商业街夜景朝向两侧的橱窗和连廊。新卡共 118,652 字节。未选入的夜间街口和黄昏南门仍可用 `?shot=marketEnd&weather=night` 和 `?shot=southGateWalk&weather=dusk` 查看。
 
 6 种宽高比下，26 个取景都可起步向前直行 6 米。明远湖秋色面对水面，核验前 2 米，景观水道核验前 4 米。检查标题和天气图标、滚动加载、动作与分享可用 `node tests/scenic-layout.mjs` 和 `node tests/scenic.mjs newCards mobile new`。
+
+## 站在长桥看水上报告厅
+
+[打开第 29 张风景卡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail)。左手是报告厅与四根柱子，右手是近处的桥灯。默认黄昏，可以切换到晴天看清侧墙的小窗，或切到夜间看灯光。点「步行」会从镜头处沿当前方向起步。继续往前会走到护栏，顺着桥面转向即可沿桥散步。
+
+横屏使用[照片对照机位](AXIAL.md#2026-12-22-utc--近处看灯杆和水上报告厅)，手机竖屏向右移约 1.4 米、稍微放宽取景。用 320 × 844、390 × 844、760 × 960 复核，灯盘不再裁掉。新增水上报告厅、更新长桥散步的 [WebP 预览](../public/scenery)，由校园自己的 960 × 600 画面缩小得到。29 张合计 378,374 字节，进入风景菜单才加载。6 种宽高比共 174 次步行起点与朝向检查。
