@@ -33,6 +33,7 @@ try{
   const cdp=await page.context().newCDPSession(page)
   const touch=(type,...points)=>cdp.send('Input.dispatchTouchEvent',{type,
     touchPoints:points.map(([x,y],id)=>({x,y,id}))})
+  const wall=right=>mobile?(right?10.091:9.943):(right?7.311:8.547)
   const pan=async right=>{
     if(mobile){
       const x=right?304:58,delta=right?-246:246
@@ -43,7 +44,10 @@ try{
     }else{
       const key=right?'d':'a'
       await page.keyboard.down(key)
-      await wait(([right,x])=>{const a=window.__metrics().camera[0]-x;return right?a>4.98:a< -6.47},[right,init.camera[0]])
+      await wait(([right,eye,target])=>{
+        const a=window.__metrics().camera
+        return (a[0]-eye[0])*(right?1:-1)>0&&Math.hypot(a[0]-eye[0],a[2]-eye[2])>target
+      },[right,init.camera,.85*wall(right)])
       // Keep pushing against the wall. Release only after several updates.
       await page.evaluate(()=>new Promise(done=>{
         let i=0;const frame=()=>++i<5?requestAnimationFrame(frame):done(true)
@@ -59,9 +63,8 @@ try{
     const label=right?'right':'left'
     const m=await say(label)
     const lateral=distance(init.camera,m.camera)
-    // The portrait street camera looks further down the block, so a
-    // sideways pan intersects both facades at a different distance.
-    const stop=mobile?(right?8.692:11.514):(right?8.766:11.348)
+    // Portrait starts farther back to frame both lanterns.
+    const stop=wall(right)
     assert(Math.abs(lateral-stop)<.07,label+' pan overshoot or stuck '+lateral)
     assert(Math.abs(lateral-distance(init.focus,m.focus))<.05,'pan changed orbit arm')
     await photo(label)

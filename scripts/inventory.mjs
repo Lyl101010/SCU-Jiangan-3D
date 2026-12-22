@@ -80,8 +80,8 @@ const buildings=scene.buildings.map(b=>{
     ['w599535946','w599535947'].includes(b.id)?'[西北两排](docs/NORTHWEST_LABS.md)的外墙与门位待核，[估高比较](docs/HEIGHTS.md)保留原层数':
     ['w599537884','w599652563'].includes(b.id)?'[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)不足以判定层数或存续':
     ['e-east-services','e-east-annex'].includes(b.id)?'[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[2020 年资料](docs/HEIGHTS.md)未能独立确认':
-    b.id==='w599589114'?'楼梯间顶约 10.6 米，入口层数、室内、店面及车辆待核':
-    b.id==='w599589117'?'沿街局部三层，店面、栏板和顶层用途待核':
+    b.id==='w599589114'?'楼梯间顶约 10.6 米，[转角色砖](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，室内、用途和车辆待核':
+    b.id==='w599589117'?'沿街局部三层，[橱窗和栏板](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，顶层用途待核':
     b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':
     b.id==='w599571305'?'门厅桁架、弧窗分格、后墙及挑檐高度':
     b.id==='w604461377'?'各座分界、矮带用途、[内院](docs/MINGYUAN.md#明远楼后院的三排树)、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
@@ -140,7 +140,7 @@ assert.equal((inventory.match(/^\| \[.*\]\(https:\/\/lyl101010/gm)||[]).length,b
 if(process.argv.includes('--check')){
   assert((await read(article))===inventory,'Building index changed. Run npm run inventory.')
   const requirements=await read('PROJECT_REQUIREMENTS.md')
-  for(let i=1;i<=27;i++)assert(requirements.includes('**R'+String(i).padStart(2,'0')+'　'),'missing requirement '+i)
+  for(let i=1;i<=28;i++)assert(requirements.includes('**R'+String(i).padStart(2,'0')+'　'),'missing requirement '+i)
   for(const file of ['AGENTS.md','PROJECT_REQUIREMENTS.md','PROJECT_PLAN.md','PROGRESS.md','DATA_SOURCES.md','BUILDING_STATUS.md','DECISIONS.md']){
     const md=await read(file)
     assert(md.length>300,file+' is incomplete')

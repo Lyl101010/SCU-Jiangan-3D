@@ -96,6 +96,12 @@ interface Tile {
   x:number;z:number;root?:T.Group;pending?:AbortController;failed?:boolean
 }
 
+// Resolving inside rAF would run the next geometry batch in a microtask,
+// before the browser could paint this progress step or handle input.
+function showProgress(){
+  return new Promise<void>(done=>requestAnimationFrame(()=>setTimeout(done,0)))
+}
+
 export class Scenery {
   readonly scene=new T.Scene()
   readonly camera=new T.PerspectiveCamera(46,1,.15,5200)
@@ -206,7 +212,7 @@ export class Scenery {
     this.fountain=new Fountain(this.data,this.env)
     stage.add(this.fountain.root)
     progress(49,'绘制明远湖与校园道路')
-    await new Promise(requestAnimationFrame)
+    await showProgress()
     const {land,field}=terrain(this.data,earth,m)
     stage.add(this.water.mesh,land)
     if(this.software)this.surfaces=new MovingSurfaces(land)
@@ -225,7 +231,7 @@ export class Scenery {
       stage.add(item.current)
     }
     progress(65,'构建教学楼和学生园区')
-    await new Promise(requestAnimationFrame)
+    await showProgress()
     const members=(key:Family)=>this.data.buildings.filter(b=>family(b)===key)
     const shops=members('market')
     special('market',[-738,416],127,(g,d)=>market(g,shops,d))

@@ -107,13 +107,13 @@ export function checkOrbitWalls(data:Campus){
   const phoneStreet=frameView('street',390/844)!
   const phoneEye=new Vector3(...phoneStreet.eye)
   const phoneRight=new Vector3(...phoneStreet.aim).sub(phoneEye).setY(0).normalize().cross(new Vector3(0,1,0))
-  for(const [side,stop] of [[1,8.692],[-1,11.514]]){
+  for(const [side,stop] of [[1,10.091],[-1,9.943]]){
     const end=phoneEye.clone().addScaledVector(phoneRight,side*85)
     assert(Math.abs(walls.limit(phoneEye,end)*85-stop)<.014,'portrait street crossing '+side)
   }
   const from=new Vector3(...views.street.eye),aim=new Vector3(...views.street.aim)
   const across=aim.clone().sub(from).setY(0).normalize().cross(new Vector3(0,1,0))
-  for(const [side,stop] of [[1,8.766],[-1,11.348]]){
+  for(const [side,stop] of [[1,7.311],[-1,8.547]]){
     const end=from.clone().addScaledVector(across,side*85)
     const t=walls.limit(from,end)
     assert(Math.abs(t*85-stop)<.014,'swept street crossing '+side)
@@ -135,10 +135,19 @@ export function checkOrbitWalls(data:Campus){
       assert(walls.clear(zoom.toArray()),'slide through next obstacle')
       assert.equal(walls.limit(touch,zoom),1,'zoom chord clips a corner')
     }
-    const inside=from.clone().addScaledVector(across,side*14)
-    assert(!walls.clear(inside.toArray()))
+    // This part of the street has a column between the window and the
+    // open lane. Escaping a single solid must never bypass the next one.
+    const at=(d:number)=>from.clone().addScaledVector(across,side*d)
+    const post=at(stop+.45),aisle=at(stop+1.69),inside=at(14)
+    assert(!walls.clear(post.toArray())&&!walls.clear(inside.toArray()))
+    assert(walls.clear(aisle.toArray()),'arcade behind column')
     assert(walls.limit(inside.clone().setY(80),inside)<1,'vertical descent through roof')
-    assert.equal(walls.limit(inside,from),1,'can exit an interrupted arrival')
+    assert.equal(walls.limit(post,from),1,'can exit an interrupted arrival in the column')
+    assert.equal(walls.limit(inside,aisle),1,'can leave building for covered walk')
+    const column=walls.limit(inside,from)
+    assert(column>0&&column<1,'a second solid must still block the camera')
+    const exit=inside.clone().lerp(from,column)
+    assert(walls.clear(exit.toArray())&&exit.distanceTo(aisle)<.35,'stop at inner column face')
   }
   const pass=([x,z]:Point,[u,v]:Point,h:number)=>{
     assert(walls.clear([x,h,z]))

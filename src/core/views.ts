@@ -186,7 +186,6 @@ export const views:Record<string,View>={
   marketLaneZoom:{eye:[-758.474,1.757,437.595],aim:[-739.54,6.639,414.324],fov:66.675},
   marketLamps:{eye:[-758.474,1.757,437.595],aim:[-739.54,6.64,414.324],fov:50.415},
   marketApproach:{eye:[-758.19,1.77,439.23],aim:[-726.39,4.12,413.48],fov:67},
-  marketLink:{eye:[-752.38,1.82,433.29],aim:[-722.68,3.29,411.34],fov:63},
   marketWindow:{eye:[-756.52,1.74,434],aim:[-759.4,3.71,424.58],fov:69},
   marketStudioPhoto:{eye:[-758.16,2.141,437.489],aim:[-745.635,7.64,464.749],fov:110.316},
   marketStudio:{eye:[-760.77,2.06,432.58],aim:[-754.92,4.98,445.66],fov:68},
@@ -434,7 +433,7 @@ export const views:Record<string,View>={
   youth:{eye:[-512,59,363],aim:[-630,1,292],fov:47},
   southGate:{eye:[54.89,15.8,527.91],aim:[35.18,3.36,449.1],fov:57},
   stadium:{eye:[-429.41,1.7,485.74],aim:[-441.12,1.85,416.46],fov:56},
-  street:{eye:[-757.34,1.82,436.67],aim:[-724.72,3.46,413.51],fov:63},
+  street:{eye:[-752.38,1.82,433.29],aim:[-722.68,3.29,411.34],fov:63},
   shops:{eye:[-711.57,2,404.41],aim:[-723.5,3.25,411.77],fov:70},
   gym:{eye:[345,32,-185],aim:[424,9,-93],fov:44}
 }
@@ -505,8 +504,8 @@ export const portraits:Record<string,View>={
   westField:{eye:[-311.42,159.4,683.39],aim:[-394,0,464],fov:57},
   west:{eye:[-871.4,53,603.2],aim:[-806,9.25,648],fov:62},
   marketApproach:{eye:views.marketApproach.eye,aim:[-725.18,5.37,421.64],fov:68},
-  marketLink:{eye:views.marketLink.eye,aim:[-720.03,4.82,418.54],fov:64},
-  street:{eye:views.street.eye,aim:[-726.49,4.21,428.18],fov:64},
+  // Centre the two lanterns and keep the nearest pole behind the viewer.
+  street:{eye:[-755.09,1.71,433.95],aim:[-724.69,4.38,413.57],fov:70},
   // Frame both the raised inscription and two entrances between the tree rows.
   westCafe:{eye:[-611.38,1.93,295.55],aim:[-632.65,6.95,316.70],fov:75},
   youthWalk:{eye:[-553.27,2.54,288.69],aim:[-610.5,5.68,303.12],fov:60},
