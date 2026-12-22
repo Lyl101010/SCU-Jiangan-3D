@@ -276,7 +276,8 @@ def main():
              ROOT/'src/model/whiteBridge.ts', ROOT/'src/model/whitePlan.ts', ROOT/'data/white-bridge.json',
              ROOT/'src/model/shuimingPlan.ts', ROOT/'src/model/qizhiPlan.ts',
              ROOT/'data/shuiming-garden.json', ROOT/'data/qizhi-garden.json',
-             ROOT/'src/model/residencePlan.ts', ROOT/'src/model/eastResidences.ts'] + [
+             ROOT/'src/model/residencePlan.ts', ROOT/'src/model/eastResidences.ts',
+             ROOT/'src/core/views.ts', DATA/'boughs.json', DATA/'sprays.webp'] + [
         ROOT/'src/navigation'/name for name in ('directory.ts', 'places.ts', 'landings.ts', 'ground.ts', 'controller.ts')]
     inputs = [p.read_bytes() for p in files]
     fingerprints = {p.name: hashlib.sha256(raw).hexdigest()[:12] for p, raw in zip(files, inputs)}
@@ -291,7 +292,8 @@ def main():
     if any(p.read_bytes() != raw for p, raw in zip(files, inputs)):
         raise SystemExit('Inputs changed during review. Please run the checks again.')
     if args.json:
-        print(json.dumps(dict(sources=fingerprints, rows=rows, lake=inspection['lake'], north=inspection['north'],river=inspection['river']),
+        print(json.dumps(dict(sources=fingerprints, rows=rows, lake=inspection['lake'], north=inspection['north'],
+                              summer=inspection['summer'],river=inspection['river']),
                          ensure_ascii=False, allow_nan=False))
     else:
         print('检查指纹', fingerprints)
@@ -301,9 +303,13 @@ def main():
                   f"中心 {sample['central']}/9。")
         if north:=inspection['north']:
             print(f"图书馆对岸机位高 {north['height']:.2f} 米，70 米内枝叶遮挡 {north['blocked']}/{north['total']}。")
+        if summer:=inspection['summer']:
+            print('湖边柳树', pair(summer['start']), f"25 米内枝叶遮挡 {summer['blocked']}/{summer['total']}。")
         for name,probe_row in inspection['river'].items():
             print(f"江安河 {name} 近处枝叶遮挡 {probe_row['blocked']}/{probe_row['total']}。")
     north=inspection['north']
+    if args.strict and inspection['summer'] and inspection['summer']['blocked']:
+        raise SystemExit('Check the summer shoreline and willow branches.')
     if args.strict and any(s['blocked'] for s in inspection['river'].values()):
         raise SystemExit('Review the two river walks and lamp sightlines.')
     if args.strict and north and (north['blocked'] or not 1.5<north['height']<1.85):

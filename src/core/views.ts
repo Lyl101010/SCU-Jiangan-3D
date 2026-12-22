@@ -337,7 +337,7 @@ export const views:Record<string,View>={
   // SCU 35780, fitted from two buildings and the spans of both groves.
   // This eye is over the water. Use lakeBend for walking.
   lakeSummer:{eye:[-366.968,1.634,13.641],aim:[-193.490,43.749,103.817],fov:52.77854,roll:.45996},
-  lakeBend:{eye:[-377,2.019,31.5],aim:[-144,15.5,59],fov:62},
+  lakeBend:{eye:[-370,1.674,48],aim:[-144,15.5,59],fov:69},
   bridgeWalk:{eye:[-123.52,1.82,193.52],aim:[-131.25,1.50,196.4],fov:51},
   bridgeCycle:{eye:[-131.36,1.75,194.85],aim:[-128.6,1.21,191.1],fov:44},
   plazaWalk:{eye:[-105.25,1.58,129.59],aim:[-108.7,1.18,125.57],fov:44},

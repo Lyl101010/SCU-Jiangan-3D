@@ -42,6 +42,8 @@ async function webp(key,width,height){
 let previews=0
 for(const scene of scenes)previews+=await webp('scenery/'+scene.id+'.webp',384,240)
 console.log('Scenic previews:',scenes.length,'files,',previews,'bytes on demand.')
+const sky=await webp('data/cumulus.webp',1104,1104)
+console.log('Optional summer cloud data:',sky,'bytes.')
 const wide=await webp('opening/bridge-wide.webp',1440,900)
 const tall=await webp('opening/bridge-tall.webp',768,1440)
 assert.ok(wide<=96*1024&&tall<=68*1024,'Opening view is too large')

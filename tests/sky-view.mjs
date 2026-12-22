@@ -29,6 +29,8 @@ const bundle=await build({
       const scene=new T.Scene()
       const env=conditions()
       const world=new Atmosphere(scene,{env,noise:noiseTexture()},renderer)
+      await world.addClouds()
+      if(world.fieldState!=='ready')throw Error('Missing summer cloud map')
       const camera=new T.PerspectiveCamera(50,aspect,.1,5000)
       // Only the sky is drawn. The local rain segments live on layer one.
       window.skyView=({id,weather,season},t,motion)=>{

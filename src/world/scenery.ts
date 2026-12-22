@@ -524,6 +524,7 @@ export class Scenery {
   }
   private get pending(){
     let n=Number(!!this.mat?.pending)+Number(this.outside)+Number(!!this.grove?.pending)+Number(!!this.details?.pending)
+    if(this.atmosphere?.clearSummer&&this.atmosphere.fieldState==='loading')n++
     for(const v of this.tiles.values())if(v.pending)n++
     return n
   }
@@ -743,6 +744,16 @@ export class Scenery {
     this.lastTriangles=this.renderer.info.render.triangles
     this.dirty=false
     this.frames++
+    const air=this.atmosphere
+    if(air.fieldState==='idle'&&air.clearSummer){
+      // Allow the synchronous presentation and its timing marker to
+      // finish before issuing this optional request.
+      void Promise.resolve().then(()=>air.addClouds()).then(()=>{
+        if(!air.clearSummer||air.fieldState!=='ready')return
+        this.water.discard()
+        this.changed()
+      })
+    }
   }
   stats(){
     const info=this.renderer.info
@@ -754,7 +765,7 @@ export class Scenery {
       crownMask:!!this.mat?.crowns.active,crownUpdates:this.mat?.crowns.revisions??0,
       district:!!this.mat?.district.field.value,streetLight:!!this.mat?.district.streets.map.value,
       furniture:this.furniture.count,nearTrees:this.grove.count,plazaLeaves:this.grove.plazaLeaves,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
-      skyline:this.lastSkyline,fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
+      cloudField:this.atmosphere?.fieldState,skyline:this.lastSkyline,fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.
       updatingPeople:!!this.idleFence&&this.actorFence,

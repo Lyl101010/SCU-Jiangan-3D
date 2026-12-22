@@ -5,6 +5,8 @@ import { seeded } from '../core/geometry'
 
 import { daylight,twilightSky } from './twilight'
 import { lighting } from './skyPresets'
+import { summerSky } from './summerSky'
+import { loadMap } from '../core/assets'
 
 // The projected land ends far beyond campus. A ray below the real
 // horizon must resolve to the same haze as that land, not the zenith.
@@ -129,6 +131,21 @@ void main(){
   #include <colorspace_fragment>
 }`
 
+// The same warm-season sky is used while moving, stationary and reflected.
+// Other seasons and weather retain their original light and haze.
+const summerFS=`
+uniform sampler2D noises;
+uniform float night,clouds,clock;
+uniform vec3 sun;
+varying vec3 ray;
+${skyline}
+${summerSky}
+void main(){
+  vec3 d=normalize(ray);
+  gl_FragColor=vec4(distantSky(summerSky(d),d),1.);
+  #include <colorspace_fragment>
+}`
+
 /** Weather changes illumination and surfaces together; rain follows the viewer. */
 export class Atmosphere {
   readonly sun=new T.DirectionalLight(0xffefd3,2.65)
@@ -138,6 +155,8 @@ export class Atmosphere {
   private readonly sky:T.Mesh
   private skyMain:T.Material
   private skyMotion:T.Material
+  private skyDay:T.ShaderMaterial
+  private field:'idle'|'loading'|'ready'|'fallback'='idle'
   private weather:Weather='sunny'
   private dirty=true
   private last=new T.Vector3(1e5,1e5,1e5)
@@ -150,6 +169,9 @@ export class Atmosphere {
     const sky=this.skyMain=this.sky.material as T.ShaderMaterial
     this.skyMotion=new T.ShaderMaterial({uniforms:sky.uniforms,vertexShader:nearSkyVS,
       fragmentShader:nearSkyFS,side:T.BackSide,depthWrite:false,fog:false})
+    this.skyDay=new T.ShaderMaterial({
+      uniforms:{...sky.uniforms,summerField:{value:m.noise},cumulus:{value:0}},
+      vertexShader:skyVS,fragmentShader:summerFS,side:T.BackSide,depthWrite:false,fog:false})
     this.sky.frustumCulled=false
     this.sky.renderOrder=1001
     this.sun.position.copy(daylight).multiplyScalar(920)
@@ -192,6 +214,24 @@ export class Atmosphere {
     scene.add(this.rain)
     this.set('sunny')
   }
+  get clearSummer(){return this.weather==='sunny'&&this.m.env.autumn.value<.5}
+  get fieldState(){return this.field}
+  /** The first view draws the blue gradient and high wisps. Add the lower
+   * cloud deck after submission. A failure leaves a complete clear sky. */
+  async addClouds(){
+    if(!this.clearSummer||this.field!=='idle')return
+    this.field='loading'
+    try{
+      const map=await loadMap('cumulus.webp')
+      map.flipY=false
+      map.anisotropy=1
+      this.skyDay.uniforms.summerField.value=map
+      this.skyDay.uniforms.cumulus.value=1
+      this.field='ready'
+    }catch{
+      this.field='fallback'
+    }
+  }
   set(weather:Weather){
     const e=this.m.env,wet=weather==='rain'
     const preset=lighting(weather,e.autumn.value>.5)
@@ -228,7 +268,7 @@ export class Atmosphere {
     this.fog.far=(rain?910:this.weather==='night'?1550:1720)-veil*800+y*1.54
     this.rain.position.copy(camera.position)
     this.rain.scale.setScalar(Math.max(1,y/51))
-    this.sky.material=fast?this.skyMotion:this.skyMain
+    this.sky.material=this.clearSummer?this.skyDay:fast?this.skyMotion:this.skyMain
     if(fast)return
     const enable=level!=='low' && dist<960 && this.weather!=='rain'
     const range=dist>435?610:dist>170?325:dist>63?150:80

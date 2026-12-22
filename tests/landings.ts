@@ -354,6 +354,24 @@ async function northStudy(row:Landing){
   return {height:eye[1]-foot,total:samples.length,blocked:samples.filter(Boolean).length}
 }
 
+// Focus on the distant library and both groves from a walkable point.
+// A clear trunk collision test alone still allows low willow branches
+// to obscure the facade. Keep this independent from camera fitting.
+async function summerStudy(row:Landing){
+  const {eye:[x,,z],aim:[a,,b]}=views.lakeBend
+  const start:Point=[x,z],look:Point=[a,b],len=dist(start,look)
+  const y=ground.at(x,z)
+  if(y===null)throw Error('Unsafe lakeBend starting point')
+  const angles=Array.from({length:35},(_,i)=>.56*(i/34-.5))
+  const poses=Array.from({length:25},(_,i)=>({
+    ...row,id:'bend'+i,start,look,len,y,dx:(a-x)/len,dz:(b-z)/len,pitch:.014*i-.112
+  }))
+  const limits=Object.fromEntries(poses.map(r=>[r.id,angles.map(()=>['',25])]))
+  const rays=await treesInView(poses,limits,angles)
+  const hits=Object.values(rays).flat()
+  return {start,blocked:hits.filter(Boolean).length,total:hits.length}
+}
+
 // Look at two lamp globes from named viewpoints and along the usable
 // pavement. Restrict each ray to its own target on the near shore.
 async function riverStudy(row:Landing){
@@ -409,8 +427,9 @@ async function inspect(){
   const foliage=options.foliage?await treesInView(rows,rays):{}
   const lake=options.foliage?await lakeStudy(rows):[]
   const north=options.foliage?await northStudy(rows[0]):null
+  const summer=options.foliage?await summerStudy(rows[0]):null
   const river=options.foliage?await riverStudy(rows[0]):{}
   const decks=canalSite(data).map(pool=>pool.plan)
-  return {rows,walls:[...walls],decks,bridgeExits,rays,foliage,lake,north,river}
+  return {rows,walls:[...walls],decks,bridgeExits,rays,foliage,lake,north,summer,river}
 }
 process.stdout.write(JSON.stringify(options.routes?replay(options.routes):await inspect()))
