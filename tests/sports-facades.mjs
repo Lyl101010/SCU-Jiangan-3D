@@ -1,0 +1,103 @@
+/** Check each building in isolation, with its real surface programs and
+ * fixed SCU calibration. No campus imagery is used in the rendered frames. */
+import assert from 'node:assert/strict'
+import {writeFile} from 'node:fs/promises'
+import {build} from 'esbuild'
+import {open,entry} from './browser.mjs'
+
+const [tag='sports',shots='summer@overcast,opening@overcast,summer@sunny,gymPhoto@sunny',tier='medium']=process.argv.slice(2)
+assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
+const script=await build({
+  stdin:{resolveDir:process.cwd(),contents:`
+    import * as T from 'three'
+    import {loadData,loadMap} from './src/core/assets'
+    import {views} from './src/core/views'
+    import {conditions,Materials} from './src/world/materials'
+    import {Atmosphere} from './src/world/atmosphere'
+    import {arenaTrees} from './src/world/arenaLight'
+    import {Batch} from './src/model/batch'
+    import {arena} from './src/model/arena'
+    import {aquatic} from './src/model/aquatic'
+    import {swimFrame} from './src/model/swimPlan'
+    import pool from './data/aquatic.json'
+    import gym from './data/arena.json'
+
+    window.calibrate=async tier=>{
+      const [data,ground,atlas,plants]=await Promise.all([
+        loadData('layout.json'),loadMap('ground.webp'),
+        loadMap('trees.webp',true),loadData('canopy.json')])
+      const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+      renderer.toneMapping=T.ACESFilmicToneMapping
+      const env=conditions(),scene=new T.Scene()
+      const m=new Materials(env,ground,null,atlas,()=>arenaTrees(plants,atlas))
+      m.sampling(tier==='high'?4:1)
+      const air=new Atmosphere(scene,m,renderer)
+      air.sky.visible=false
+      const objects=[['arena',arena],['aquatic',aquatic]].map(([kind,model])=>{
+        const block=data.buildings.find(b=>b.kind===kind)
+        const batch=new Batch(m)
+        model(batch,block,true)
+        const mesh=batch.build(block.id)
+        scene.add(mesh)
+        return mesh
+      })
+      if(tier!=='low')await m.detail(()=>{})
+      window.draw=shot=>{
+        const [key,weather='overcast']=shot.split('@')
+        const hall=key==='gymPhoto'
+        const ref=hall?gym:pool[key]
+        if(!ref)throw Error('No calibration '+key)
+        const [width,height]=ref.viewport
+        renderer.setSize(width,height)
+        const eye=new T.PerspectiveCamera(50,width/height,.13,4700)
+        eye.layers.enable(1)
+        const focus=new T.Vector3()
+        if(hall){
+          const v=views.gymPhoto
+          eye.position.fromArray(v.eye)
+          focus.fromArray(v.aim)
+          eye.lookAt(focus)
+          eye.fov=v.fov
+          eye.updateProjectionMatrix()
+        }else{
+          const [x,y,z,f,yaw,pitch,roll,cx,cy]=ref.camera
+          const q=swimFrame.p,span=45*Math.cos(pitch)
+          eye.position.fromArray(q(x,y+.094,z))
+          focus.fromArray(q(x+span*Math.sin(yaw),y+.094+45*Math.sin(pitch),z-span*Math.cos(yaw)))
+          eye.lookAt(focus)
+          eye.rotateZ(roll)
+          eye.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*f)))
+          eye.updateProjectionMatrix()
+          eye.projectionMatrix.elements[8]=-2*cx/width
+          eye.projectionMatrix.elements[9]=2*cy/height
+          eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
+        }
+        eye.updateMatrixWorld()
+        objects[0].visible=hall
+        objects[1].visible=!hall
+        air.set(weather)
+        env.clock.value=.35
+        scene.background=null
+        air.rain.visible=false
+        air.tick(eye,focus,eye.position.distanceTo(focus),tier)
+        renderer.render(scene,eye)
+        const {calls,triangles}=renderer.info.render
+        return {png:renderer.domElement.toDataURL().split(',')[1],calls,triangles}
+      }
+    }
+  `},write:false,platform:'browser',bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
+})
+const {browser,page,errors}=await open({width:1300,height:881,root:'public'})
+try{
+  await page.route(entry+'sports.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
+  await page.goto(entry+'sports.html')
+  await page.addScriptTag({content:script.outputFiles[0].text})
+  await page.evaluate(level=>window.calibrate(level),tier)
+  for(const shot of shots.split(',')){
+    const {png,calls,triangles}=await page.evaluate(k=>window.draw(k),shot)
+    assert.ok(calls>0&&triangles>0)
+    await writeFile('artifacts/'+tag+'-'+shot+'.png',Buffer.from(png,'base64'))
+    console.log(shot,calls,triangles)
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}

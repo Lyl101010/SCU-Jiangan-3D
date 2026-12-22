@@ -131,3 +131,9 @@
 在正式地址测试[明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer)与[西岸步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer&mode=walk)，通过手机竖屏、横竖旋转、风景菜单、分享链接、前后翻页、晴天切换、西岸起步移动和返回。用 [scenic.mjs](../tests/scenic.mjs) 的 mobile summer 参数。
 
 [正式站回归](../tests/smoke.mjs)使用 Chromium 156.0.8078.79、SwiftShader、DPR 1，各自打开新浏览器。桌面 1136 × 720 流畅和触屏仿真 390 × 844 均衡，分别只取横版 `bridge-wide.webp?v=e39ce3d9f788`、竖版 `bridge-tall.webp?v=8763927a47f6`，就绪后图片已移除。两种布局均通过「一教」搜索、启明楼 A 座地点卡、步行前进和转向、鸟瞰、夜间、标签开关、画质、校园地图、全校、巡游、暂停、前后站、退出、重置与刷新。手机版走动用触摸摇杆和拖动。夜景时切流畅，刷新后回到均衡。二维入口 1136 × 720 通过地图、搜索、查看地点、重置、加减号和打开署名。四组均无未捕获浏览器错误和资源错误。云端软件绘制慢，脚本加长等待上限，不改变操作与断言。
+
+## 2026-12-22 · 午后、岸边和开场
+
+[`cddf798`](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/cddf79816a850f2a1ceab4c597ff754e7b0fe5fb) 的 [Pages 发布](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51090657183)已成功。[正式网站](https://lyl101010.github.io/SCU-Jiangan-3D/)的 110 个文件逐项与独立包的 SHA-256 一致，共 6,192,483 字节，首页 21,957 字节。版本包含 D266–D270，尚未加入体育馆和游泳馆广场高灯。
+
+云端 Chromium 与 SwiftShader 实测。手机竖屏仿真从夏季明远湖进入，分享、上下一景、切换光照、西岸步行并返回已通过。1136×720 桌面低画质从首页搜「一教」、去启明楼 A 座步行、夜景巡游、退出到全图、刷新已通过。无 WebGL 的二维入口通过。390×844 中画质手机仿真也走到刷新，但请求 `data/tiles/1_-2.json?v=f6280b7f0154` 曾收到 HTTP 503，首次整组按错误日志记失败。单独重取同一 URL 得到 HTTP 200，2,029 字节，SHA-256 与归档一致。保留原有错误断言，另开浏览器重测。
