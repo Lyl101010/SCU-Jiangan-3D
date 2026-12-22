@@ -98,6 +98,7 @@ export class CrownShade {
   private scene=new T.Scene()
   private mesh?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
   private forecourt?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+  private gardenBounds=new T.Box2()
   private mask?:T.WebGLRenderTarget
   private halfArea={value:new T.Vector2()}
   private origin={value:new T.Vector2()}
@@ -154,6 +155,20 @@ export class CrownShade {
     if(!this.mask)this.allocate(this.source)
     axes.copy(next)
     centre.copy(here)
+    const court=this.forecourt!,bounds=this.gardenBounds
+    if(full){
+      // The verge is long and asymmetric. Use its actual footprint in
+      // light space, recalculated only on allocation or a change of sun.
+      bounds.makeEmpty()
+      const {position,shape}=court.geometry.attributes
+      for(let i=0;i<position.count;i++){
+        const p=floorPoint(axes,position.getX(i),position.getY(i),position.getZ(i))
+        const side=shape.getY(i)
+        p.y+=side+Math.sign(side)*.12
+        bounds.expandByPoint(p)
+      }
+      bounds.expandByScalar(.5)
+    }
     const buffer=this.mask!,previous=renderer.getRenderTarget()
     const render=(local:boolean)=>{
       buffer.viewport.set(local?size/2:0,0,size/2,size)
@@ -166,12 +181,9 @@ export class CrownShade {
         this.halfArea.value.set(width/2,depth/2)
       }
       // The coarse half is for tree masses, not sub-metre masonry.
-      // Test the garden's bounds in light space, including its longest ray.
-      const court=this.forecourt!,bounds=court.geometry.boundingSphere!,p=bounds.center
-      const projected=floorPoint(axes,p.x,p.y,p.z)
-      const side=localSpan/2+bounds.radius+1
-      court.visible=local&&Math.abs(projected.y-centre.y)<side&&
-        Math.abs(projected.x-centre.x)<side+axes.z*3
+      const r=localSpan/2
+      court.visible=local&&bounds.max.x>=centre.x-r&&bounds.min.x<=centre.x+r&&
+        bounds.max.y>=centre.y-r&&bounds.min.y<=centre.y+r
       renderer.setRenderTarget(buffer)
       renderer.render(this.scene,camera)
     }

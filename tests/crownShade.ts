@@ -7,6 +7,8 @@ import type {Campus} from '../src/core/types'
 import {bridgeFrame} from '../src/model/axialPlan'
 import {plots,corners,gardenLamps} from '../src/model/bridgeBeds'
 import garden from '../data/forecourt.json'
+import {vergePlots} from '../src/model/jingxingPlan'
+import plan from '../data/qiming-garden.json'
 
 export function checkCrownShade(data:Campus,trees:Plant[]){
   const base=plantRoots(data),camera=new T.PerspectiveCamera()
@@ -29,7 +31,20 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       assert.equal(mesh.material.uniforms.treeSheet.value,sheet)
       assert.equal(mesh.material.uniforms.shadeAxes,stage.field.shadeAxes)
       const court=s.children[1] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
-      assert.equal(court.visible,drawn===1)
+      // The eastern end of the verge just reaches the 200 m camera's
+      // local shadow map at sunset, and leaves it at sunrise.
+      assert.equal(court.visible,drawn===1||drawn===2)
+      const axes=stage.field.shadeAxes.value,origin=stage.field.nearCrown.value
+      const projected=(u:number,y:number,z:number)=>{
+        const p=floorPoint(axes,...bridgeFrame.p(u,y,z)).sub(origin)
+        return Math.max(Math.abs(p.x),Math.abs(p.y))<localSpan/2
+      }
+      let hits=0
+      for(const {u,v,width,length} of vergePlots)for(const i of [-1,1])for(const j of [-1,1])
+        for(const y of [.046,.778])
+          if(projected(u+i*(width-.34)*.5,y,v+j*(length-.34)*.5))hits++
+      if(drawn===2)assert.ok(hits>0&&hits<vergePlots.length*8)
+      if(drawn===4||drawn===6)assert.equal(hits,0)
       assert.equal(court.material.uniforms.shadeAxes,stage.field.shadeAxes)
       assert.equal(court.material.blendEquation,T.MaxEquation)
       if(drawn===0||drawn===5){
@@ -46,6 +61,12 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
           assert.ok(i>=0,'missing garden shadow caster')
           return i
         }
+        for(const {u,v,width,length} of vergePlots)
+          for(const i of [-1,1])for(const j of [-1,1])
+            close(u+i*(width-.34)*.5,.778,v+j*(length-.34)*.5)
+        const h=plan.hedge
+        for(const v of h.centres)for(const i of [-1,1])for(const j of [-1,1])
+          close(h.u+i*(h.width-.23)*.5,h.top,v+j*(h.length-.24)*.5)
         for(const b of plots){
           for(const [x,z] of corners(b))close(x,.56,z)
           for(const [x,z] of corners(b,.335))close(x,b.topY,z)
