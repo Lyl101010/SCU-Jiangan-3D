@@ -49,7 +49,9 @@ for(const mobile of [false,true]){
       const args=new URLSearchParams(views[name])
       const scene=args.get('scene')
       const id=scene||args.get('shot')||'home'
-      const card=cards.find(c=>c.id===id)
+      // A raw shot selects a camera only. Weather and season defaults
+      // belong to a scenic card exclusively when opened via ?scene=.
+      const card=scene?cards.find(c=>c.id===scene):undefined
       if(scene)assert.ok(card,'Unknown card '+scene)
       assert.ok(Object.hasOwn(cameraModule.views,id),'Unknown camera '+id)
       const expected=cameraModule.frameView(id,width/height)??cameraModule.views[id]
