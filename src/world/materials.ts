@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {CrownShade,crownOcclusion} from './crownShade'
-import { shopVertex,shopWindow,shopSpill } from './marketLight'
+import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
 import {folioMap} from './canalPages'
 import {graniteLight,potLight} from './canalLight'
 import {riverStone,riverPost} from './riverLight'
@@ -1087,7 +1087,7 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=crownOcclusion+contactLight+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=crownOcclusion+contactLight+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1095,6 +1095,7 @@ export class Materials {
         vec3 sh = texture2D(groundMap,clamp(groundUV,.0001,.9999)).rgb;
         sh=mix(sh,vec3(1.,1.,0.),smoothstep(.457,.498,max(abs(groundUV.x-.5),abs(groundUV.y-.5))));
         float detail = texture2D(noiseMap,uvWorld*.000165).r*.66+texture2D(noiseMap,uvWorld*.00078).g*.34;
+        ${market?'diffuseColor.rgb=marketStone(diffuseColor.rgb,uvWorld);':''}
         ${arch?archFloor:''}
         ${grass?`
         float broad=texture2D(noiseMap,uvWorld*.000059+vec2(.15,.673)).b;

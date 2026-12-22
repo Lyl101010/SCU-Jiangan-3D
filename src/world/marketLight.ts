@@ -89,3 +89,34 @@ vec3 marketSpill(vec3 tint,vec3 pos,float lamp) {
   return vec3(.764,.596,.427)*(.036+tint)*glow*lamp;
 }
 `
+
+/** The brick apron ends at an oblique pale strip. Keep both kinds of
+ * paving in the same surface so the wet reflection has no depth seam. */
+export const shopFloor=/* glsl */`
+vec3 marketStone(vec3 brick,vec2 positionXZ){
+  vec2 st=mat2(.822502,.568762,-.568762,.822502)*(positionXZ-vec2(-739.53,423.75));
+  vec2 fw=max(fwidth(st),vec2(.0005));
+  float front=st.x+8.49-.078*st.y;
+  float taper=smoothstep(.0,17.,st.x);
+  float side=mix(6.82,4.53,taper)-abs(st.y+mix(.13,.86,taper));
+  float edge=min(side,min(front,34.56-st.x));
+  float blur=min(.52,max(fw.x,fw.y));
+  float cover=smoothstep(-blur*.51,blur*.51,edge);
+  vec2 uv=vec2(front,st.y+.21)/.64;
+  vec2 joint=abs(fract(uv+.5)-.5)*.64;
+  vec2 seam=(1.-smoothstep(vec2(.002),vec2(.005)+fw*.63,joint))*min(vec2(1.),.012/fw);
+  vec2 tile=floor(uv);
+  float value=fract(dot(fract(tile*vec2(.23531,.37671)),tile.yx+vec2(.235,.17)));
+  float speck=fract((value+.256)*(7.41+tile.y))*2.-1.;
+  vec3 stone=mix(vec3(.188,.169,.159),vec3(.302,.286,.269),.51+(value-.5)*.83+.153*speck);
+  stone=mix(stone,vec3(.412,.393,.348),1.-smoothstep(.407-blur*.54,.407+blur*.54,edge));
+  stone*=1.-.38*max(seam.x,seam.y);
+  // Two scooters at the studio and one beside the four-block storefront.
+  vec2 d=st-vec2(-17.38,-7.75);
+  vec2 wheel=vec2(dot(d,vec2(-.939,.344)),dot(d,vec2(.344,.939)))*vec2(1.06,2.45);
+  vec2 p=(st-vec2(-29.70,6.31))*vec2(2.45,1.06);
+  vec2 q=(st-vec2(-30.89,6.16))*vec2(2.45,1.06);
+  float shade=min(dot(wheel,wheel),min(dot(p,p),dot(q,q)));
+  return mix(brick,stone,cover)*(.42+.58*smoothstep(.04,1.,shade));
+}
+`

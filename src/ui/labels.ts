@@ -5,6 +5,7 @@ import type { Place } from '../navigation/places'
 import { lakeLevel,poolLevel,canalWater,poolIds } from '../core/elevation'
 import { inside, Triangles } from '../core/geometry'
 import {canalHit} from '../model/canalPlan'
+import {marketAxis} from '../model/marketLane'
 import { bridgeHeight, gateFrame } from '../model/axial'
 import { southLivingHeight } from '../model/southLiving'
 import { batchId } from '../model/registry'
@@ -153,6 +154,10 @@ export class Labels {
     // pin in that tiny opening until the visitor reaches the inner plaza.
     const [gateX,gateZ]=gateFrame.local([cam.position.x,cam.position.z])
     const approach=cam.position.y<10&&gateZ>2.5&&gateZ<108&&Math.abs(gateX)<24
+    // From beneath the arcade the pin on Youth Plaza projects over
+    // the upper walkway. Keep it once past the bridge, or if selected.
+    const [streetU,streetV]=marketAxis.local([cam.position.x,cam.position.z])
+    const beforeLink=cam.position.y<9&&streetU> -42&&streetU<20&&Math.abs(streetV)<12
     const count=nav.selected&&nav.selected.rank?this.objects.find(o=>o.place===nav.selected):null
     const queue=count?[count,...this.objects.filter(o=>o!==count)]:this.objects
     for(const o of queue){
@@ -161,6 +166,7 @@ export class Labels {
       let ok=false
       const test=()=>{
         if(approach&&!focused&&p.id==='culture-walk')return
+        if(beforeLink&&!focused&&p.id==='w925856181')return
         if(seen.length>=max||seen.includes(p.name))return
         const dist=cam.position.distanceTo(pos)
         if(!focused&&(dist>Math.max(164,cam.position.y*5+246)||dist<(walk?6:8)))return

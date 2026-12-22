@@ -8,7 +8,7 @@ import { labLight } from './labLight'
 import {southGlass,southLight} from './southLight'
 import {bridgeSun} from './bridgeSun'
 import { deckIllumination,bridgeSteel,bridgeConcrete,entranceLight,libraryFrame } from './twilight'
-import { shopVertex,shopWindow,shopSpill } from './marketLight'
+import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
 import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
@@ -179,7 +179,11 @@ void main(){
     #endif
   }
   #ifdef ENTRY_PAVING
-    rgb*=texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb;
+    vec3 pavingTint=texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb;
+    #ifdef SHOP_PAVING
+      pavingTint=marketStone(pavingTint,surfacePos.xz);
+    #endif
+    rgb*=pavingTint;
   #endif
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
@@ -349,7 +353,7 @@ export class Motion {
       const entry=(name==='floor-paving0'||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
-      const ground=arch?archGround+contactLight:cycles?cycleShade(local)+contactLight:
+      const ground=arch?archGround+contactLight:cycles?cycleShade(local)+(local==='market-entry'?shopFloor:'')+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight
       const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);rgb+=.74*cityGlow(surfacePos.xz,night);`:''
       const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-clouds));':grass?`

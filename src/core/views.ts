@@ -185,6 +185,8 @@ export const views:Record<string,View>={
   marketLane:{eye:[-758.474,1.757,437.595],aim:[-740.706,8.166,413.422],fov:98.485},
   marketLaneZoom:{eye:[-758.474,1.757,437.595],aim:[-739.54,6.639,414.324],fov:66.675},
   marketLamps:{eye:[-758.474,1.757,437.595],aim:[-739.54,6.64,414.324],fov:50.415},
+  marketApproach:{eye:[-758.19,1.77,439.23],aim:[-726.39,4.12,413.48],fov:67},
+  marketLink:{eye:[-752.38,1.82,433.29],aim:[-722.68,3.29,411.34],fov:63},
   marketWindow:{eye:[-756.52,1.74,434],aim:[-759.4,3.71,424.58],fov:69},
   marketStudioPhoto:{eye:[-758.16,2.141,437.489],aim:[-745.635,7.64,464.749],fov:110.316},
   marketStudio:{eye:[-760.77,2.06,432.58],aim:[-754.92,4.98,445.66],fov:68},
@@ -502,6 +504,8 @@ export const portraits:Record<string,View>={
   fountain:{eye:[34.1,4.08,433.92],aim:[23.26,2.91,397.61],fov:56},
   westField:{eye:[-311.42,159.4,683.39],aim:[-394,0,464],fov:57},
   west:{eye:[-871.4,53,603.2],aim:[-806,9.25,648],fov:62},
+  marketApproach:{eye:views.marketApproach.eye,aim:[-725.18,5.37,421.64],fov:68},
+  marketLink:{eye:views.marketLink.eye,aim:[-720.03,4.82,418.54],fov:64},
   street:{eye:views.street.eye,aim:[-726.49,4.21,428.18],fov:64},
   // Frame both the raised inscription and two entrances between the tree rows.
   westCafe:{eye:[-611.38,1.93,295.55],aim:[-632.65,6.95,316.70],fov:75},
