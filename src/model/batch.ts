@@ -243,9 +243,13 @@ export class Batch implements Model {
       const material=floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
+      mesh.userData.fixedSurface=true
       put(mesh,this.root,key!=='skylight'&&key!=='cafeGlass')
     }
-    for(const [key,items] of this.boxes)this.instances(sharedBox,key,name,items,key+'-instances')
+    for(const [key,items] of this.boxes){
+      const mesh=this.instances(sharedBox,key,name,items,key+'-instances')
+      if(mesh)mesh.userData.fixedBoxes=true
+    }
     this.tris.clear();this.boxes.clear()
     return this.root
   }

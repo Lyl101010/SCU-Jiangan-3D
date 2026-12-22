@@ -8,6 +8,7 @@ import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { outsideRiver } from './riverCut'
 import { MovingSurfaces } from './frustumRuns'
+import { MovingLandmarks } from './movingLandmarks'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
 import { crownScale,plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
@@ -143,6 +144,7 @@ export class Scenery {
   private motion!:Motion
   private distant?:DistantBuildings
   private surfaces?:MovingSurfaces
+  private clipping?:MovingLandmarks
   private skyline?:Skyline
   private target?:MotionTarget
   private refinement?:Refinement
@@ -315,6 +317,7 @@ export class Scenery {
       publicPlaces(g,this.data,d,'canal')
       if(d&&g instanceof Batch)attachFrondShade(g.root,m.cycadMap)
     })
+    if(this.software)this.clipping=new MovingLandmarks(this.landmarks.map(item=>item.coarse))
     for(const k of cells){
       const [i,j]=k.split('_').map(Number)
       this.tiles.set(k,{x:320*i+160,z:320*j+160})
@@ -490,6 +493,7 @@ export class Scenery {
     for(const tile of this.tiles.values())if(tile.root)tile.root.visible=!fast
     if(!fast){
       this.surfaces?.restore()
+      this.clipping?.restore()
       this.distant?.restore()
       this.lastTileCheck=-5
       this.changed()
@@ -687,6 +691,9 @@ export class Scenery {
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
     this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening)
+    // A first-person arrival can render one real reflection even in fast
+    // mode. Its view differs from the main camera, so trim only afterwards.
+    if(this.fast)this.clipping?.select(this.cameraFrustum)
     const live=this.software&&!active&&this.quality!=='high'&&this.populated&&
       this.visitors.nearby&&this.weather!=='rain'&&!this.pending
     if(refine){

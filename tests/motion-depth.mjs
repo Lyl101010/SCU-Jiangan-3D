@@ -86,12 +86,19 @@ try{
       }
       const rows=questions.map(q=>q.row).filter(row=>row.calls)
       const count=list=>[list.length,list.reduce((s,r)=>s+r.triangles,0),new Set(list.map(r=>r.program)).size]
-      return {eye:camera.position.toArray(),size:[buffer.width,buffer.height],all:count(rows),
+      let bytes=0,partial=0
+      for(const {items} of w.clipping?.groups??[])for(const {selection:s} of items){
+        if(!s)continue
+        partial++
+        const arrays=s.tints?[s.tints.source,s.transforms.source,s.bounds]:[s.stream.source,s.runs.bounds]
+        for(const a of arrays)bytes+=a.byteLength
+      }
+      return {eye:camera.position.toArray(),size:[buffer.width,buffer.height],all:count(rows),bytes,partial,
         passing:count(rows.filter(r=>r.passed)),rows}
     },name)
     assert.ok(record.passing[1]>100&&record.all[2]>2)
     results[name]=record
-    console.log(name,record.size.join('×'),'batches / triangles / programs',record.all.join('/'),'with samples',record.passing.join('/'))
+    console.log(name,record.size.join('×'),'batches / triangles / programs',record.all.join('/'),'with samples',record.passing.join('/'),'aux bytes',record.bytes)
   }
   assert.deepEqual(errors,[])
   await writeFile('artifacts/'+tag+'-depth.json',JSON.stringify(results))

@@ -11,7 +11,7 @@ export class IndexStream {
   private next=0
   private length=0
   private dirty=false
-  constructor(private source:Indices,private target:T.BufferAttribute){
+  constructor(private source:Indices|Float32Array,private target:T.BufferAttribute){
     // Constructed from a complete clone of the source.
     this.spans=[0,source.length]
   }
@@ -65,32 +65,57 @@ export class FrustumRuns {
     }
   }
   write(frustum:T.Frustum,stream:IndexStream){
-    const a=this.bounds
-    let open=-1
-    for(let i=this.start,j=0;i<this.end;i+=stride,j+=6){
-      let visible=true
-      for(const plane of frustum.planes){
-        const n=plane.normal
-        const d=n.x*a[j+(n.x>=0?3:0)]+n.y*a[j+(n.y>=0?4:1)]+n.z*a[j+(n.z>=0?5:2)]
-        if(d+plane.constant<0){visible=false;break}
-      }
-      if(visible){
-        if(open<0)open=i
-      }else if(open>=0){
-        stream.append(open,i)
-        open=-1
-      }
-    }
-    if(open>=0)stream.append(open,this.end)
+    writeVisible(frustum,this.bounds,stream,this.start,this.end,stride)
   }
 }
 
-type Piece={geometry:T.BufferGeometry;stream:IndexStream;runs:FrustumRuns}
+/** Extents are minXYZ, maxXYZ. Feed consecutive runs to the index stream
+ * or to matching matrix and colour streams in the original draw order. */
+export function writeVisible(frustum:T.Frustum,a:Float32Array,stream:Pick<IndexStream,'append'>,
+                             start=0,end=a.length/6,step=1){
+  let open=-1
+  for(let i=start,j=0;i<end;i+=step,j+=6){
+    let visible=true
+    for(const plane of frustum.planes){
+      const n=plane.normal
+      const d=n.x*a[j+(n.x>=0?3:0)]+n.y*a[j+(n.y>=0?4:1)]+n.z*a[j+(n.z>=0?5:2)]
+      if(d+plane.constant<0){visible=false;break}
+    }
+    if(visible){
+      if(open<0)open=i
+    }else if(open>=0){
+      stream.append(open,i)
+      open=-1
+    }
+  }
+  if(open>=0)stream.append(open,end)
+}
+
+export class MovingFaces {
+  private stream:IndexStream
+  private runs:FrustumRuns
+  constructor(readonly geometry:T.BufferGeometry){
+    const g=this.geometry,index=g.index!,full=index.array.slice() as Uint16Array|Uint32Array
+    this.stream=new IndexStream(full,index)
+    this.runs=new FrustumRuns(full,g.attributes.position.array as Float32Array)
+  }
+  select(frustum:T.Frustum){
+    this.stream.begin()
+    this.runs.write(frustum,this.stream)
+    const n=this.stream.finish()
+    this.geometry.setDrawRange(0,n)
+    return n>0
+  }
+  restore(){
+    this.stream.restore()
+    this.geometry.setDrawRange(0,Infinity)
+  }
+}
 
 /** Temporary compact index lists for static surfaces in the moving pass.
  * These are built only for large, world-space, non-instanced meshes. */
 export class MovingSurfaces {
-  private pieces:Piece[]=[]
+  private pieces:MovingFaces[]=[]
   constructor(group:T.Group){
     group.updateMatrixWorld(true)
     const identity=new T.Matrix4()
@@ -102,27 +127,17 @@ export class MovingSurfaces {
   private add(geometry:T.BufferGeometry){
     const index=geometry.index
     if(!index||index.count<540||geometry.groups.length||geometry.drawRange.count!==Infinity)return
-    const full=index.array.slice() as Indices
     index.setUsage(T.DynamicDrawUsage)
-    const runs=new FrustumRuns(full,geometry.attributes.position.array as Float32Array)
-    this.pieces.push({geometry,stream:new IndexStream(full,index),runs})
+    this.pieces.push(new MovingFaces(geometry))
   }
   replace(old:T.BufferGeometry,geometry:T.BufferGeometry){
     this.pieces=this.pieces.filter(p=>p.geometry!==old)
     this.add(geometry)
   }
   select(frustum:T.Frustum){
-    for(const p of this.pieces){
-      const {geometry,stream,runs}=p
-      stream.begin()
-      runs.write(frustum,stream)
-      geometry.setDrawRange(0,stream.finish())
-    }
+    for(const p of this.pieces)p.select(frustum)
   }
   restore(){
-    for(const p of this.pieces){
-      p.stream.restore()
-      p.geometry.setDrawRange(0,Infinity)
-    }
+    for(const p of this.pieces)p.restore()
   }
 }

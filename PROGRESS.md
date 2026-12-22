@@ -3025,3 +3025,8 @@
 
 - [八处深度诊断](docs/PERFORMANCE.md#2026-12-22-utc--运动时仍可见的绘制批次)已完成。首页有 53 批无深度样本，商业街 175 批。不可直接据此隐藏，换个角度可能可见。当前只在软件渲染时对地面和合并远楼做范围筛选，移动镜头仍完整提交大桥、岸线和部分近楼。
 - 计划在镜面反射之后对静态地标的三角形和重复物件增加保守的镜头范围判断。优先保证画面逐通道一致。用 `tests/culling.mjs` 和单独脚本对照。先核对 `d94d316` 独立构建与截图，接着采集启动与运动成本。正式站仍为 `b739ebb`。
+
+### 首批静态地标范围筛选
+
+- `d94d316` 的全新安装与三处晴天近景通过。对照 `ba4ce7d` 的 1,024 × 682 图，公园方向像素变化均在第 349 至 397 行，位于停车带。景行路车影更清楚。法学院两车均可见。通过 CLI 快进主分支并校验提交，已触发 [Pages](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51007823282)。08:15 UTC 旧首页仍在，尚需检查线上文件和浏览器。
+- D230 初版通过 `tests/distance.ts` 旋转盒、重复视角、全空、颜色对应、完整还原检查。运行 `npm run check` 与调试构建，先 `LANDMARK_ONLY=1 node tests/culling.mjs edge86 all 4 home,walk,street,library,jingxingLine,bridgePhoto,qimingGarden,overview`，再跑 `tests/motion-depth.mjs`。对照临时数组、像素与交错测时，满足条件后扩展到全部机位。只有 `resume/jiang-an` 在试验筛选。

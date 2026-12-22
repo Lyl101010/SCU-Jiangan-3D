@@ -2,11 +2,21 @@
  * of the public build. This is a group timing, not an interactive FPS test. */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
+import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL,'requires an isolated VITE_PROFILE=1 build')
 const [tag='runs',spots='home,walk,street@night,qimingDoor,overview',samples='6']=process.argv.slice(2)
 const sweep=spots==='all'||spots==='portrait'
-const keys=sweep?(process.argv[5]?.split(',')??Object.keys((await import('../src/core/views.ts')).views)):spots.split(',')
+// The camera list also imports the computed overview. Bundle it exactly
+// as the screenshot checks do, including extensionless TypeScript imports.
+const data=await build({entryPoints:['src/core/views.ts'],platform:'node',format:'esm',bundle:true,write:false})
+const {views}=await import('data:text/javascript;base64,'+Buffer.from(data.outputFiles[0].contents).toString('base64'))
+const keys=sweep?(process.argv[5]?.split(',')??Object.keys(views)):spots.split(',')
+for(const key of keys){
+  const view=key.split('@')[0]
+  assert(view==='walk'||Object.hasOwn(views,view),'Unknown view '+key)
+}
+const landmarks=process.env.LANDMARK_ONLY==='1'
 const {browser,page,errors}=await open(spots==='portrait'?{width:390,height:844,mobile:true}:{width:1280,height:800})
 page.setDefaultTimeout(100000)
 const result={}
@@ -23,11 +33,11 @@ try{
         return m.frames>0&&!m.loading&&!m.fast&&!m.flight&&!m.drawing
       })
     }
-    const r=await page.evaluate(({samples,cameraName})=>{
+    const r=await page.evaluate(({samples,cameraName,landmarks})=>{
       const w=window.profileScene,nav=window.profileNav
       if(!w?.software||!Number.isInteger(samples)||samples<1||samples>40)throw Error('check profile and samples')
       document.body.dataset.ready='probe'
-      const {surfaces,distant,camera,renderer,canvas}=w
+      const {surfaces,distant,camera,renderer,canvas,clipping}=w
       const ranges=distant.ranges.map(r=>r.runs)
       const original=distant.ranges.map(r=>({write:(_,stream)=>stream.append(r.first,r.end)}))
       const gl=renderer.getContext(),p=new Uint8Array(4)
@@ -36,12 +46,19 @@ try{
         if(!w.render(t,nav.focus,true)||!w.fast)throw Error('expected a moving frame')
       }
       const toggle=on=>{
+        if(!on)clipping.restore()
+        w.clipping=on?clipping:undefined
+        if(landmarks)return
         if(!on)surfaces.restore()
         w.surfaces=on?surfaces:undefined
         for(let i=0;i<ranges.length;i++)distant.ranges[i].runs=(on?ranges:original)[i]
       }
       const t=performance.now()*.001
-      if(cameraName)nav.start(cameraName)
+      if(cameraName){
+        nav.mode='aerial'
+        nav.start(cameraName==='walk'?'home':cameraName)
+        if(cameraName==='walk')nav.walkHere(true)
+      }
       // Two named angles can coincide. Force movement on the first call.
       camera.position.x+=.014
       w.lastActive=t
@@ -53,6 +70,7 @@ try{
         // full tick at the same time can update a pose or geometry.
         distant.select(camera,w.cameraFrustum,height)
         w.surfaces?.select(w.cameraFrustum)
+        w.clipping?.select(w.cameraFrustum)
         renderer.info.reset()
         w.target.draw(renderer,w.scene,camera)
         const data=new Uint8Array(width*height*4)
@@ -83,13 +101,17 @@ try{
         }
         toggle(false)
         const repeat=diff(read())
+        if(landmarks){toggle(true);return {...row,repeat,affected}}
         w.surfaces=surfaces
         const surfacesOnly=diff(read())
         toggle(false)
         for(let i=0;i<ranges.length;i++)distant.ranges[i].runs=ranges[i]
         const buildingsOnly=diff(read())
+        toggle(false)
+        w.clipping=clipping
+        const landmarksOnly=diff(read())
         toggle(true)
-        return {...row,repeat,surfacesOnly,buildingsOnly,affected}
+        return {...row,repeat,surfacesOnly,buildingsOnly,landmarksOnly,affected}
       }
       const ab=[],ba=[]
       const measure=(on,list)=>{
@@ -106,7 +128,7 @@ try{
       toggle(true)
       frame()
       return {width,height,before,after,difference,maximum,original:ab,clipped:ba}
-    },{samples:Number(samples),cameraName:sweep?key:''})
+    },{samples:Number(samples),cameraName:sweep?key:'',landmarks})
     if(!sweep||i%25===0||r.difference)console.log(i+1,key,JSON.stringify(r))
     result[key]=r
     if(!sweep||i%25===0||r.difference||i+1===keys.length)

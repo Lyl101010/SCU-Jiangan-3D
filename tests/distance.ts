@@ -5,6 +5,8 @@ import {homeView} from '../src/core/views'
 import { neighborhood, Skyline, type Adjacent } from '../src/world/neighbor'
 import { conditions,type Materials } from '../src/world/materials'
 import { MovingSurfaces,FrustumRuns,IndexStream } from '../src/world/frustumRuns'
+import {Batch} from '../src/model/batch'
+import {MovingLandmarks} from '../src/world/movingLandmarks'
 import { DistantBuildings } from '../src/world/distance'
 import { westCourt } from '../src/model/westCourts'
 import { library } from '../src/model/library'
@@ -14,6 +16,7 @@ import type { Campus } from '../src/core/types'
 export function checkDistance(data:Campus){
   skylineCheck()
   frustumCheck()
+  landmarkCheck()
   const distant=new DistantBuildings(new T.ShaderMaterial())
   const main=new T.Group(),court=new T.Group(),small=new T.Group()
   const lib=data.buildings.find(b=>b.id==='w599647565')!
@@ -202,4 +205,59 @@ function frustumCheck(){
   assert.equal(geo.drawRange.count,Infinity)
   assert.deepEqual(geo.index!.array,full)
   console.log('Ground clipping: edge, empty, order, partial range and full restoration')
+}
+
+/** Rotate thin boxes with different colours across the left and right
+ * edges. Verify containment, attribute pairing and exact restoration. */
+function landmarkCheck(){
+  const mat=new T.MeshStandardMaterial(),b=new Batch({use:()=>mat} as unknown as Materials)
+  for(let i=0;i<57;i++){
+    const x=i*4-112,z=-20-i%3
+    b.box([x,0,z],[1,.76,3+i%7],0x40a000+i,.73*i,'metal')
+    b.box([x,0,z],[2,3,1],0xd7bf6a,.31*i,'stone')
+  }
+  const root=b.build('fixed')
+  const mesh=root.children.find(m=>m instanceof T.InstancedMesh) as T.InstancedMesh
+  const stone=root.children.find(m=>!(m instanceof T.InstancedMesh)) as T.Mesh
+  const poses=mesh.instanceMatrix.array.slice(),tints=mesh.instanceColor!.array.slice()
+  const indices=stone.geometry.index!.array.slice()
+  const trim=new MovingLandmarks([root])
+  const cam=new T.PerspectiveCamera(49,1.2,.1,900),frustum=new T.Frustum()
+  const box=new T.Box3(),matrix=new T.Matrix4()
+  const unit=new T.Box3(new T.Vector3(-.5,-.5,-.5),new T.Vector3(.5,.5,.5))
+  for(const x of [0,-71,71,350,0,80,-50,0]){
+    cam.position.set(x,0,0)
+    cam.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+    trim.select(frustum)
+    const version=[mesh.instanceMatrix.version,mesh.instanceColor!.version,stone.geometry.index!.version]
+    trim.select(frustum)
+    assert.deepEqual([mesh.instanceMatrix.version,mesh.instanceColor!.version,stone.geometry.index!.version],version)
+    assert.equal(mesh.visible,x!==350)
+    assert.equal(stone.visible,x!==350)
+    if(!mesh.visible)continue
+    const ids=[]
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix)
+      const id=(matrix.elements[12]+112)/4
+      assert.ok(Number.isInteger(id)&&(!i||ids[i-1]<id))
+      assert.deepEqual(matrix.elements,[...poses.slice(16*id,16*id+16)])
+      assert.deepEqual([...mesh.instanceColor!.array.slice(i*3,i*3+3)],[...tints.slice(id*3,id*3+3)])
+      ids.push(id)
+    }
+    for(let i=0;i<57;i++){
+      box.copy(unit).applyMatrix4(matrix.fromArray(poses,i*16))
+      if(frustum.intersectsBox(box))assert.ok(ids.includes(i),'lost rotated instance '+i)
+    }
+    assert.ok(mesh.count<18&&stone.geometry.drawRange.count<indices.length)
+  }
+  root.visible=false
+  trim.restore()
+  assert.equal(root.visible,false)
+  assert.equal(mesh.count,57)
+  assert.deepEqual(mesh.instanceMatrix.array,poses)
+  assert.deepEqual(mesh.instanceColor!.array,tints)
+  assert.deepEqual(stone.geometry.index!.array,indices)
+  assert.equal(stone.geometry.drawRange.count,Infinity)
+  console.log('Landmarks: rotated boxes, matching tints, stable index uploads and full restoration')
 }
