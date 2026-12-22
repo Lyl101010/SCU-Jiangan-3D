@@ -435,6 +435,8 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  // Look past the roadside tree to the door, slit windows and glass link.
+  yimingWalk:{eye:[92.5,2.15,363.5],aim:[97.4,8.6,318.4],fov:69},
   lawEntry:{eye:views.lawEntry.eye,aim:[246.85,11.21,-207.34],fov:68},
   river:{eye:[-525.82,39.13,22.64],aim:[-613.44,2.34,-32.37],fov:62},
   lawBank:{eye:views.lawBank.eye,aim:[282.44,3.38,-139.78],fov:62},

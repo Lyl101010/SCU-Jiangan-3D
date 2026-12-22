@@ -6,7 +6,7 @@ import {heights,signedWidths} from '../data/mingyuan-court.json'
 import {officeCourt,officeProfile} from '../src/model/officeCourt'
 import {Triangles,inside,signedArea} from '../src/core/geometry'
 import type {Campus,Point,Vec} from '../src/core/types'
-import {views} from '../src/core/views'
+import {frameView,views} from '../src/core/views'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {colleges} from '../src/model/colleges'
@@ -310,6 +310,25 @@ export function checkYiming(data:Campus,ground:Ground){
   assert.equal(b.floors,5)
   const s=frame([101.4,326.64],Math.atan2(36.47,49.02))
   const stairs=frame([87.2,307.73],Math.atan2(-18.91,14.2))
+  // Before the phone composition the door was at 5% of the width and
+  // the foot of the stairs was outside the viewport. Keep both in view.
+  for(const aspect of [320/844,390/844,9/16,3/4,1.07]){
+    const v=frameView('yimingWalk',aspect)!
+    const eye=new T.PerspectiveCamera(v.fov,aspect,.1,1800)
+    eye.position.fromArray(v.eye)
+    eye.lookAt(...v.aim)
+    eye.updateMatrixWorld()
+    const project=(point:Vec)=>{
+      const q=vector(point).project(eye)
+      return [(1+q.x)/2,(1-q.y)/2]
+    }
+    const [x,y]=project(stairs.p(11.815,2.88,.4))
+    assert(x>.34&&x<.52&&y>.54&&y<.67,'Yiming phone door '+[aspect,x,y])
+    for(const mark of [stairs.p(11.82,0,6.1),stairs.p(11.82,20.26,.1),s.p(7.3,6.2,.87)]){
+      const [a,b]=project(mark)
+      assert(a>.14&&a<.96&&b>.17&&b<.74,'Yiming staircase, roof or link '+[aspect,a,b])
+    }
+  }
   const from=stairs.q(11.81,8.9),top=stairs.q(11.81,.82)
   const end=ground.move(from,top[0]-from[0],top[1]-from[1])
   assert.ok(Math.abs(ground.at(...end)!-1.65)<.02)

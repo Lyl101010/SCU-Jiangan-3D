@@ -3,9 +3,12 @@
 import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 
-const {browser,page,errors}=await open({width:1024,height:668})
-const [name='doors',quality='low',only='',weather='sunny']=process.argv.slice(2)
-const cases=[
+const [name='doors',quality='low',only='',weather='sunny',device='desktop']=process.argv.slice(2)
+const phone=device==='mobile'
+const {browser,page,errors}=await open(phone?{width:390,height:844,mobile:true}:{width:1024,height:668})
+const cases=phone?[
+  ['yimingWalk',149,498,'w604461377']
+]:[
   ['mingyuanPhoto',534,377,'w604461376'],
   ['qimingDoor',512,355,'w604436540'],
   ['westEightGate',222,322,'w599579631'],
@@ -48,7 +51,8 @@ try{
     assert.ok(!before.place)
     await page.screenshot({path:'artifacts/'+name+'-'+view+'.png',timeout:62000})
     assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[x,y]),'map')
-    await page.mouse.click(x,y)
+    if(phone)await page.touchscreen.tap(x,y)
+    else await page.mouse.click(x,y)
     const after=await page.evaluate(()=>window.__metrics())
     assert.equal(after.place,expected,view+' selected '+after.place)
     await page.waitForSelector('#info:not([hidden])')
