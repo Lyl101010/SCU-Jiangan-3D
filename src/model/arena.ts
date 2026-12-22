@@ -1,3 +1,4 @@
+import {sportsMast,sportsMasts} from './sportsLamp'
 import {arenaCycles} from './arenaCycles'
 import type { Building,Point } from '../core/types'
 import type { Model,Surface } from './api'
@@ -132,6 +133,7 @@ export function arena(m:Model,b:Building,detail:boolean){
   m.prism([arenaApron(b)],0,floor,0xffffff,'paving')
   roundHall(m,detail)
   arenaCycles(m,detail)
+  sportsMast(m,sportsMasts.arena,detail)
 
   // Pick the three canopy tips independently of OSM winding and start index.
   const outline = b.plan[0].map(local)

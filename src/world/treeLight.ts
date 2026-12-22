@@ -7,6 +7,7 @@ import {bridgeLamps} from '../model/axial'
 import {libraryLights} from '../model/library'
 import {qizhiLamps} from '../model/qizhiGarden'
 import {quayLamps} from '../model/quay'
+import {sportsMasts} from '../model/sportsLamp'
 import {lamps,roadBulb} from '../model/streetFurniture'
 import {westCourtNumber,westCourtLamps} from '../model/westCourts'
 
@@ -14,7 +15,7 @@ export function outdoorBulbs(data:Campus):Vec[]{
   const courts=new Set(data.buildings.map(b=>westCourtNumber(b.id)))
   // The single slope light already has an independent canopy treatment.
   return [...lamps.map(roadBulb),...canalLamps.map(l=>l.top),...bridgeLamps(),...whiteBulbs(),hillBulb,...riverBulbs(data),...quayLamps(data),
-    ...libraryLights(),...qizhiLamps,...[...courts].flatMap(n=>westCourtLamps(n))]
+    ...libraryLights(),...qizhiLamps,...sportsMasts.arena.bulbs,...sportsMasts.aquatic.bulbs,...[...courts].flatMap(n=>westCourtLamps(n))]
 }
 
 const radius=15

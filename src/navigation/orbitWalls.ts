@@ -4,6 +4,7 @@ import {gradeAt} from '../core/grades'
 import {canalSite} from '../model/canalPlan'
 import {riverSite} from '../model/riverPlan'
 import { touches } from '../core/geometry'
+import { sportsMasts,sportsMastVolumes } from '../model/sportsLamp'
 import { arenaBarriers,drum,gymRow,parkedBikes } from '../model/arenaPlan'
 import { piers,swimBarriers,terrace } from '../model/swimPlan'
 import { tennisVolumes } from '../model/services'
@@ -102,6 +103,7 @@ export class OrbitWalls {
         for(const p of parts)add(p,0,ceiling)
         add(plan,ceiling,height)
       }
+      if(kind==='arena'||kind==='aquatic')sportsMastVolumes(sportsMasts[kind],add)
       if(id==='w599562724')tennisVolumes(b,add)
       else if(kind==='arena'){
         const [hall,annex,,...rest]=arenaBarriers()

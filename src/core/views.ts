@@ -240,6 +240,9 @@ export const views:Record<string,View>={
   eastField:{eye:[595,128,176],aim:[530,0,65],fov:47},
   pools:{eye:[-753,142,251],aim:[-761,0,105],fov:47},
   swimming:{eye:[444.384,1.721,-189.984],aim:[486.274,17.606,-185.75],fov:65.396},
+  // Stand on the two plazas, clear of the light poles, for day/night
+  // comparisons. The calibrated building photographs stay unchanged.
+  swimPlaza:{eye:[468.077,1.71,-147.527],aim:[484.434,7.6,-160.057],fov:68},
   swimPorch:{eye:[476.89,1.734,-196.72],aim:[459.46,2.126,-184.3],fov:62},
   swimRoof:{eye:[398,75,-180],aim:[507.2,9,-178.39],fov:55},
   courts:{eye:[-690,224,416],aim:[-599,0,229],fov:55},
@@ -400,6 +403,7 @@ export const views:Record<string,View>={
   south:{eye:[570,270,510],aim:[928,8,215],fov:48},
   gymPhoto:{eye:[379.2473,1.5933,-146.1406],aim:[403.7396,9.6475,-127.1865],fov:89.9915},
   gymWalk:{eye:[380.49,1.72,-147.32],aim:[404.54,9.64,-128.78],fov:94},
+  gymPlaza:{eye:[389.676,1.71,-156.276],aim:[403.246,8.35,-135.919],fov:76},
   gymWing:{eye:[416.689,1.71,-157.997],aim:[434.707,6.12,-140.343],fov:65},
   gymPass:{eye:[434.707,1.734,-140.343],aim:[427.26,3.35,-136.904],fov:76},
   gymDoors:{eye:[379.036,1.71,-140.149],aim:[393.08,4.35,-128.15],fov:56},

@@ -1,3 +1,5 @@
+import {mastLight} from './sportsLighting'
+
 // West colonnade and the doors facing the square. Use metres in the
 // building frame for both the stationary and movement shaders.
 export const poolFrame=/* glsl */`
@@ -23,6 +25,7 @@ vec3 poolLight(vec3 p){
 // The forecourt includes the grey concrete outside the entrance and a
 // darker service strip along the west. Approximate contact at the kerbs.
 export const poolApron=/* glsl */`
+${mastLight('aquatic')}
 vec3 poolGround(vec3 rgb,vec3 pos,float nights){
   vec3 p=poolLocal(pos);
   float west=smoothstep(41.92,42.08,-p.x)*(1.-smoothstep(34.1,35.41,p.z));
@@ -34,13 +37,14 @@ vec3 poolGround(vec3 rgb,vec3 pos,float nights){
   float entry=1.-smoothstep(4.9,5.6,abs(p.x-1.77));
   shade*=1.-shadow*entry*.43;
   vec3 lit=rgb*shade*mix(vec3(1.),vec3(.342,.352,.351),west);
-  return lit+nights*poolLight(p)*vec3(.31,.299,.29);
+  return plazaLamp(lit+nights*poolLight(p)*vec3(.31,.299,.29),p,nights);
 }
 `
 
 export const poolMaterials=/* glsl */`
 vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk,float vegetation){
   vec3 p=poolLocal(pos);
+  if(p.z>36.65)return rgb;
   float day=(1.-nights)*(1.-.7*dusk);
   vec3 spill=poolLight(p)*nights;
   if(vegetation>.5){

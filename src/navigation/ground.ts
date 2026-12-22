@@ -12,6 +12,7 @@ import { bridgeFrame, bridgeBlocked, bridgeHeight, gateBlocked } from '../model/
 import { frame } from '../model/api'
 import { qizhiBarriers,qizhiFront } from '../model/qizhiPlan'
 import { shuimingBarriers,shuimingFront } from '../model/shuimingPlan'
+import { sportsMasts } from '../model/sportsLamp'
 import { arenaApron,arenaBarriers } from '../model/arenaPlan'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
@@ -116,6 +117,7 @@ export class Ground {
       if(b.id==='w604433537')continue // Keep the passage beneath the connecting gallery open.
       if(b.id==='w599640332')continue // recessed wall and individual piers below
       if(b.id==='w599562724'){insert(b.plan,'sport');continue}
+      if(b.kind==='arena'||b.kind==='aquatic')insert(sportsMasts[b.kind].stand,'building')
       if(b.kind==='arena'){
         for(const shape of arenaBarriers())insert(shape,'building')
         insert([arenaApron(b)],'covered')

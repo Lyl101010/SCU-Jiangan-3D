@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mastLight} from './sportsLighting'
 import {arenaYaw,stadium} from '../model/arenaPlan'
 import type {Plant} from './planting'
 
@@ -56,6 +57,7 @@ vec3 gymSpill(vec3 p){
 `
 
 export const arenaGround=/* glsl */`
+${mastLight('arena')}
 vec3 arenaTiles(vec3 rgb,vec3 pos,float nights){
   vec3 p=arenaLocal(pos);
   vec2 b=vec2(min(abs(p.x-2.),abs(p.x-6.34)),p.z-50.36);
@@ -67,13 +69,14 @@ vec3 arenaTiles(vec3 rgb,vec3 pos,float nights){
   float openSide=smoothstep(31.,45.,abs(p.x));
   rgb*=1.-.39*parked-.31*threshold;
   rgb*=1.-border*lobby*.45-.24*openSide*under;
-  return rgb+nights*gymSpill(p)*(.123+rgb*.63);
+  return plazaLamp(rgb+nights*gymSpill(p)*(.123+rgb*.63),p,nights);
 }
 `
 
 export const arenaMetal=/* glsl */`
 vec3 arenaPanel(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk){
   vec3 p=arenaLocal(pos);
+  if(p.z>57.)return rgb;
   float sunlit=(1.-nights)*(1.-.74*dusk);
   float cold=1.-smoothstep(.07,.23,paint.r-paint.b);
   float side=step(3.2,p.y)*smoothstep(.065,.31,paint.g)*cold;

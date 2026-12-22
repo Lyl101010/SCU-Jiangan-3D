@@ -29,6 +29,7 @@ import {canalGarden} from '../model/canalGarden'
 import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
 import { qizhi, shuiming, shuimingArc } from '../model/labs'
+import { sportsMasts } from '../model/sportsLamp'
 import { arena } from '../model/arena'
 import { aquatic } from '../model/aquatic'
 import { qiming, mingyuan } from '../model/teaching'
@@ -295,6 +296,7 @@ export class Scenery {
         const [radius,build]=singles[kind as keyof typeof singles]
         special(block.id,block.center,radius,(g,d)=>{
           build(g,block,d)
+          if(d&&(kind==='arena'||kind==='aquatic')&&g instanceof Batch)g.root.add(this.lights.cluster(sportsMasts[kind].bulbs))
           if(d&&kind==='qizhi'&&g instanceof Batch)g.root.add(this.lights.cluster(qizhiLamps))
         })
       }

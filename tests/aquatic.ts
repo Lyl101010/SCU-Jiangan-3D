@@ -12,6 +12,20 @@ import type {Ground} from '../src/navigation/ground'
 const {p,q,local}=swimFrame
 const close=(x:number,y:number)=>Math.abs(x-y)<.0001
 
+export function poolPixel(ref:typeof study.summer|typeof study.opening,xyz:Vec):Point{
+  const [x,y,z,f,yaw,pitch,roll,cx,cy]=ref.camera
+  const [w,h]=ref.viewport
+  const [a,b]=local([xyz[0],xyz[2]])
+  const height=xyz[1]-.094-y
+  const along=(a-x)*Math.sin(yaw)-(b-z)*Math.cos(yaw)
+  const across=(a-x)*Math.cos(yaw)+(b-z)*Math.sin(yaw)
+  const vertical=along*Math.sin(pitch)-height*Math.cos(pitch)
+  const scale=f/(along*Math.cos(pitch)+height*Math.sin(pitch))
+  const col=w/2+cx+scale*(across*Math.cos(roll)-vertical*Math.sin(roll))
+  const row=h/2+cy+scale*(across*Math.sin(roll)+vertical*Math.cos(roll))
+  return [col,row]
+}
+
 // Inspect the same boxes, moulding edges and labels that reach WebGL.
 // Keep the photo cameras fixed, independent of later modelling edits.
 function compare(marks:Record<string,Vec>){
@@ -22,19 +36,11 @@ function compare(marks:Record<string,Vec>){
   camera.updateMatrixWorld()
   const centred:number[]=[]
   const scores=Object.entries(study).map(([key,ref])=>{
-    const [x,y,z,f,yaw,pitch,roll,cx,cy]=ref.camera
     const [w,h]=ref.viewport
     const errors=Object.entries(ref.marks).map(([k,[u,v]])=>{
       const xyz=marks[k]
       assert.ok(xyz,'missing swim point '+k)
-      const [a,b]=local([xyz[0],xyz[2]])
-      const height=xyz[1]-.094-y
-      const along=(a-x)*Math.sin(yaw)-(b-z)*Math.cos(yaw)
-      const across=(a-x)*Math.cos(yaw)+(b-z)*Math.sin(yaw)
-      const vertical=along*Math.sin(pitch)-height*Math.cos(pitch)
-      const scale=f/(along*Math.cos(pitch)+height*Math.sin(pitch))
-      const col=w/2+cx+scale*(across*Math.cos(roll)-vertical*Math.sin(roll))
-      const row=h/2+cy+scale*(across*Math.sin(roll)+vertical*Math.cos(roll))
+      const [col,row]=poolPixel(ref,xyz)
       if(key==='summer'){
         const screen=new T.Vector3(...xyz).project(camera)
         centred.push(Math.hypot((screen.x+1)*w/2-u,(1-screen.y)*h/2-v))

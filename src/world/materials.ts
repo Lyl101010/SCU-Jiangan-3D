@@ -685,7 +685,7 @@ export class Materials {
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
     const arenaPane=owner==='w573621755'&&['glass','lit','darkGlass'].includes(key)
     const arenaSkin=owner==='w573621755'&&key==='metal'
-    const pool=owner==='w1174250744'
+    const pool=owner==='w1174250744'&&key!=='opal'
     const poolPane=pool&&['glass','lit','darkGlass'].includes(key)
     const poolGreen=pool&&key==='foliage'
     const classroom=owner==='w604436540'&&['paving','stone','facingPanel','metal'].includes(key)

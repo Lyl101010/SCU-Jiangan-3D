@@ -2,6 +2,7 @@ import type { Building } from '../core/types'
 import { frame,type Model,type Surface } from './api'
 import { floor,lower,terrace,roof,entry,entranceTop,piers,pierWidth,pierEdge,
   swimFrame,swimYaw,sideStair } from './swimPlan'
+import {sportsMast,sportsMasts} from './sportsLamp'
 import { swimGarden } from './swimGarden'
 
 const pearl=0xf1f1eb, chalk=0xdfe3e0, blue=0x739bad, steel=0xb5c3c3, vent=0x46575d
@@ -317,6 +318,7 @@ export function aquatic(m:Model,b:Building,detail:boolean){
   colonnade(m,detail)
   swimDoors(m,detail)
   swimGarden(m,detail)
+  sportsMast(m,sportsMasts.aquatic,detail)
   const yaw=swimYaw-Math.PI/2
   const sign=frame(q(-roof.x-.9,roof.z-6.5),yaw)
   for(const [text,y,h] of [['未来游泳馆',top-3.84,2.22],['FUTURE SWIMMING CENTER',top-5.072,.602]] as const){
