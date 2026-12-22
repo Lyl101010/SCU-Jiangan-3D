@@ -102,14 +102,17 @@ export function checkLakeSnapshot(data:Campus){
     return (lake.mesh.material as T.ShaderMaterial).uniforms.reflectAmt.value as number
   }
   const crest=()=>(lake.mesh.material as T.ShaderMaterial).uniforms.crestTime.value as number
+  const shore=()=>(lake.mesh.material as T.ShaderMaterial).uniforms.shoreTime.value as number
   assert.equal(render(1,true),0)
-  const first=crest()
+  const first=crest(),firstShore=shore()
   assert.equal(render(2,false),1)
-  const second=crest()
+  const second=crest(),secondShore=shore()
+  assert(Math.abs(secondShore-firstShore-.026)<1e-6)
   assert(Math.abs(second-first-.045)<1e-6)
   camera.rotateY(.02)
   assert.equal(render(2.02,true),1)
   assert(Math.abs(crest()-second-.02)<1e-6)
+  assert(Math.abs(shore()-secondShore-.02)<1e-6)
   camera.position.x+=.47
   assert.equal(render(2.05,true),1)
   assert.equal(passes,1)

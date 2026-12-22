@@ -4,11 +4,12 @@ import {strict as assert} from 'node:assert'
 import {readFile,writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
+import {waterWindows} from './waterWindows.mjs'
 
 const [mode,source,spots='bridgePhoto',tag='water-replay']=process.argv.slice(2)
 assert(!process.env.CAMPUS_URL&&source&&['record','replay'].includes(mode))
 const across=spots.split('@')[0]==='lakeSummer'&&!spots.includes(',')
-const [width,height]=across?[1000,667]:[1024,682]
+const {width,height,boxes}=waterWindows[across?'lakeSummer':'bridgePhoto']
 const {browser,page,errors}=await open({width,height,root:mode==='record'?(process.env.PROFILE_ROOT||'dist'):'public'})
 page.setDefaultTimeout(145000)
 
@@ -41,7 +42,7 @@ async function record(shot,key){
     for(let i=0;i<a.length;i+=24576)s+=String.fromCharCode(...a.subarray(i,i+24576))
     return {
       width,height,viewport,anisotropy:w.mat.groundMap.anisotropy,data:btoa(s),peak:bytes.reduce((m,v,i)=>i%4===3?m:Math.max(m,v),0),
-      sun:env.sun.value.toArray(),time:env.clock.value,crest:water.crestTime?.value,level:water.mirrorY.value,power:water.reflectAmt.value,
+      sun:env.sun.value.toArray(),time:env.clock.value,crest:water.crestTime?.value,shore:water.shoreTime?.value,level:water.mirrorY.value,power:water.reflectAmt.value,
       transform:water.transform.toArray(),fog:scene.fog.color.toArray(),near:scene.fog.near,far:scene.fog.far,
       exposure:renderer.toneMappingExposure,cam:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),
       weather:w.weather,season:w.season
@@ -104,6 +105,7 @@ async function prepare(){
           env.autumn.value=+(s.season==='autumn')
           env.clock.value=s.time
           const restore=()=>{
+            if(lake.shoreTime)lake.shoreTime.value=s.shore??s.crest??s.time
             if(lake.crestTime){lake.crestTime.value=s.crest??s.time;lake.lastCrest=s.time}
           }
           restore()
@@ -141,9 +143,7 @@ async function prepare(){
             }
             lake.mesh.material=lake.standard
             lake.reflectAmt.value=s.power
-            const boxes=id==='lakeSummer'
-              ?[[238,506,132,39],[575,506,231,40],[713,592,184,42],[281,654,529,12]]
-              :[[530,365,129,46],[568,302,109,32],[219,593,41,61],[9,457,160,61]]
+            const boxes=${JSON.stringify(boxes)}
             for(const step of [1/60,.18]){
               restore()
               let prev
