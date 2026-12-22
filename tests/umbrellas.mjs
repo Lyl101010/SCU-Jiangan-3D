@@ -102,7 +102,7 @@ assert.ok(spacing>.85&&others>4&&clearance>-.0001&&contact<.0001)
 // Verify visible students against a per-person reference with no route culling.
 const centre=crowd.centre.clone()
 let frames=0,peak=0
-for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch','qiming','qimingDoor']){
+for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch','qiming','qimingDoor','marketWindow','street','marketLane','marketEnd']){
   for(const phone of [false,true]){
     const view=phone&&portraits[id]||views[id]
     const camera=new PerspectiveCamera(view.fov??53,phone?390/844:16/9,.05,2220)

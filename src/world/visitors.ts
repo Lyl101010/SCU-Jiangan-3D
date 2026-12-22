@@ -5,6 +5,8 @@ import { bridgeFrame } from '../model/axialPlan'
 import { VisitorShade, afternoonLayout, morningLayout, shadowLayout, closeSlots } from './visitorShade'
 import { qimingFrame,qimingYaw } from '../model/qimingArcade'
 import { plazaHeight } from '../model/plaza'
+import {marketOrigin,marketYaw} from '../model/marketLane'
+import {marketHeight} from '../model/market'
 import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
 import type { Materials } from './materials'
 
@@ -24,6 +26,11 @@ const footway=(o:Point,yaw:number,l:number,r:number,v:number,radius:number,speed
   x:o[0],z:o[1],c:cos(yaw),s:-sin(yaw),start:l,length:r-l,v,radius,
   lap:2*(r-l)+tau*radius,bridge,speed
 })
+// Out towards Youth Plaza. Allow both umbrellas and people to pass each
+// side of the lamps. The sign before them leaves less room on the right.
+const marketRoute=footway(marketOrigin,marketYaw+.003,-34,89,-.025,1.72,1.28)
+const marketBend=2.72
+const rampSlope=(t:number)=>6*t*(1-t)
 type Location={x:number;z:number;c:number;s:number;turn:number;distance:number}
 const location=():Location=>({x:0,z:0,c:1,s:0,turn:0,distance:0})
 
@@ -58,7 +65,29 @@ function follow(o:Location,p:Course,d:number,offset:number,personal=false) {
     const k=tau*Math.max(1,Math.round(w/38))/w
     const t=sin(k*u)
     v+=amp*t*t*t
-    drift=q*amp*3*t*t*cos(k*u)*k
+    // The heading reverses along the second straight, but dv/du does not.
+    let slope=amp*3*t*t*cos(k*u)*k
+    if(p===marketRoute){
+      const x=p.start+u
+      if(q===1&&x< -2){
+        // Widen in two stages, passing on the inside of the direction post.
+        const a=clamp((x+33)/11.8),b=clamp((x+12.3)/10.3)
+        v+=.68*smooth(a)+(marketBend-.68)*smooth(b)
+        slope+=.68*rampSlope(a)/11.8+(marketBend-.68)*rampSlope(b)/10.3
+      }else{
+        // Approach the two lights from the north, or converge before the stairs.
+        const run=x< -2?30:-18,k=clamp(1+(x+2)/run)
+        v+=q*marketBend*smooth(k)
+        slope+=q*marketBend*rampSlope(k)/run
+      }
+    }
+    drift=Math.atan(slope)
+    if(p===marketRoute&&offset){
+      // Keep companions beside each other in the local normal direction.
+      // Displacing along v alone pinches a pair on the steeper bends.
+      u-=q*offset*sin(drift)
+      v+=q*offset*(cos(drift)-1)
+    }
   }
   const angle=theta-drift
   o.x=p.x+(p.start+u)*p.c-(p.v+v)*p.s
@@ -119,7 +148,7 @@ class Paving {
       for(let i=0;i<this.crossings.length;i++)if(contains(this.crossings[i],x,z))return .074
       return .056
     }
-    if(x< -530)return youthHeight(x,z)
+    if(x< -530)return marketHeight(x,z)||youthHeight(x,z)
     const dx=x-libraryX[0],dz=z-libraryX[1]
     const u=dx*lc-dz*ls,v=dx*ls+dz*lc-15.4
     const r2=u*u+v*v
@@ -631,6 +660,7 @@ function visitors() {
   add(qimingRoutes[0],[3,-8,14,19,-25,32,-38,44],false,[2,3,6])
   add(qimingRoutes[1],[-10,21,31,-48,59,69,-78,89,103,116],false,[1,2,5,6,9])
   add(qimingRoutes[2],[14,65,108],true)
+  add(marketRoute,[8,-32,62,91,125,154,185,-210,238],false,[0,3,5,8])
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }
@@ -852,7 +882,7 @@ export class Visitors {
     textile.name='织物与皮肤'
     this.figures=new Figures(textile)
     this.tyres=wheels(textile,2*this.people.filter(a=>a.ride).length)
-    this.root.name='长桥、知识广场和青春广场的同学'
+    this.root.name='长桥、知识广场、青春广场与商业街的同学'
     this.root.add(this.figures.mesh,this.tyres,this.contacts)
     // The camera enables layer 1. Exclude the moving extras from the cached
     // lake reflection and the static campus shadow map.
@@ -1098,7 +1128,8 @@ export class Visitors {
         const u=dx*p.c+dz*p.s-p.start,v=dz*p.c-dx*p.s-p.v
         // Distance to the segment through both turn centres. One metre
         // covers the partner offset, lateral drift and stance variation.
-        farAway=max(0,-u,u-p.length)**2+v*v+(eye.y-1)**2>(far+p.radius+1)**2
+        const margin=p.radius+1+(p===marketRoute?marketBend:0)
+        farAway=max(0,-u,u-p.length)**2+v*v+(eye.y-1)**2>(far+margin)**2
       }
       if(farAway)continue
       const slot=visible[n],at=slot.at
