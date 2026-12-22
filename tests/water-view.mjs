@@ -37,7 +37,7 @@ async function record(shot,key){
     let s=''
     for(let i=0;i<a.length;i+=24576)s+=String.fromCharCode(...a.subarray(i,i+24576))
     return {
-      width,height,data:btoa(s),peak:bytes.reduce((m,v,i)=>i%4===3?m:Math.max(m,v),0),
+      width,height,anisotropy:w.mat.groundMap.anisotropy,data:btoa(s),peak:bytes.reduce((m,v,i)=>i%4===3?m:Math.max(m,v),0),
       sun:env.sun.value.toArray(),time:env.clock.value,level:water.mirrorY.value,power:water.reflectAmt.value,
       transform:water.transform.toArray(),fog:scene.fog.color.toArray(),near:scene.fog.near,far:scene.fog.far,
       exposure:renderer.toneMappingExposure,cam:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),
@@ -68,12 +68,15 @@ async function prepare(){
         const camera=new T.PerspectiveCamera()
         const env=conditions()
         const groundMap=await new T.TextureLoader().loadAsync('data/ground.webp')
-        groundMap.anisotropy=4
         const {areas}=await (await fetch('data/layout.json')).json()
         const lake=new Lake(areas,{env,noise:noiseTexture(),groundMap},true)
         const scene=new T.Scene()
         scene.add(lake.mesh)
         window.replay=({sample:s,id})=>{
+          if(groundMap.anisotropy!==s.anisotropy){
+            groundMap.anisotropy=s.anisotropy
+            groundMap.needsUpdate=true
+          }
           const raw=Uint8Array.from(atob(s.data),ch=>ch.charCodeAt(0))
           const pixels=Uint16Array.from(new Float32Array(raw.buffer),T.DataUtils.toHalfFloat)
           const mirror=new T.DataTexture(pixels,s.width,s.height,T.RGBAFormat,T.HalfFloatType)
