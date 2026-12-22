@@ -123,3 +123,9 @@
 [3fbeb3a](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/3fbeb3a9ac1468e8b40b79242f23bcdba99393a9) 已经[构建和发布](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51046004841)。用这个提交重新安装依赖，检查逐栋清单、几何、寻路、构建资源、路径、夜灯和 11 组加载情形，另拍均衡档 1024 × 682 商业街夜景。两次缺失文件是错误恢复测试主动制造的。线上核对 108 个文件的内容，共 6,075,055 字节，与独立生产构建一致。首页 SHA-256 为 `8d6b7f75f17c2ee18cfe2a4b7b70427e2c80f1f497fe28b29ea1094ffb86c6b3`。
 
 直接以正式站为 `CAMPUS_URL`，从独立生产归档运行 [smoke.mjs](../tests/smoke.mjs) 加 `--opening`。1136 × 720 桌面流畅和 390 × 844 仿真触屏均衡分别只取了一张横屏或竖屏的图，资源就绪后封面释放。两组都通过启明楼搜索与点选、步行与转向、地图、夜景、巡游和刷新，未捕获浏览器或资源错误。手机测试在步行后从设置切至流畅，刷新后回到均衡。[录制开场](HOME.md#正式站的合成帧)另做两次。
+
+## 2026-12-22 UTC · 明远湖夏日
+
+[1a84ca5](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/1a84ca579d5a7756376e03a6aa4b1783d5834c94) [构建和发布](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51075982835)均成功。用独立干净构建对照 [Pages 项目地址](https://lyl101010.github.io/SCU-Jiangan-3D/)，110 个文件全部一致，共 6,186,944 字节。首页 SHA-256 为 `df45f14318436858b8ade90ddda7464723c93e8fd49ced49f1f032343dbce04c`。这是全站文件大小，首屏只取其中一部分。
+
+在正式地址测试[明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer)与[西岸步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer&mode=walk)，通过手机竖屏、横竖旋转、风景菜单、分享链接、前后翻页、晴天切换、西岸起步移动和返回。用 [scenic.mjs](../tests/scenic.mjs) 的 mobile summer 参数。
