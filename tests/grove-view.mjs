@@ -9,7 +9,7 @@ import {open,entry} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','all'].includes(group))
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
@@ -25,7 +25,11 @@ const bundle=await build({
         loadData('layout.json'),loadData('canopy.json'),loadMap('trees.webp',true),loadMap('crowns.webp',true)])
       const special=([x,z])=>!!(lakeWidth(x,z)||broadWidth(x,z))
       if(plants.filter(special).length!==47)throw Error('Unexpected stand size')
-      const selected=plants.filter(p=>group==='all'||special(p)===(group==='grove'))
+      // Isolate the peninsula and the island on the near side of the
+      // Qiming facade. Ignore unrelated trees behind its walls.
+      const banks=([x,z])=>x>=-303&&x< -140&&z>=31&&z<=202
+      const selected=plants.filter(p=>group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
+      if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
       renderer.setSize(1000,667)
       renderer.toneMapping=T.ACESFilmicToneMapping
