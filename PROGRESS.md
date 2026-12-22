@@ -3069,3 +3069,8 @@
 
 - D232 与 D233 [实施记录](docs/MINGYUAN.md#两端的接合和透景)。[已检查](tests/mingyuan.ts)两种精度下 19 个连廊主框横坐标、39 处原楼体标记、30 个净高点和 132 条接口射线。更新[逐栋记录](BUILDING_STATUS.md)。完整细节明远楼 37,332、易明楼 20,722 个三角形。
 - 交错开场计时仍在执行，暂不并行运行另一浏览器。下一步运行 `npm run check:records && npm test && npm run build && node scripts/verify.mjs`。在诊断归档内运行 `node tests/link-views.mjs link86 mingyuanPhoto,mingyuanPlaza,yimingWalk,yiming`，另查 `mingyuanUpper,mingyuanPhoto@rain,mingyuanPhoto@night`。对照[标定全景](data/mingyuan-link.json)检查透过与反射的色差。重新核对移动时的连廊边缘，尚未发布这次连廊模型。
+
+### 倒影链接与透景参考
+
+- [两份独立生产包](docs/PERFORMANCE.md#首页独立构建复核)的十次启动检查结束。首次可操作前两份都链接 46 个程序。首屏细节结束时从 201 减为 138。两份均衡桌面首帧均为 143,929 个三角形，触屏模拟为 49,451 个。独立冷启动波动很大，未证实提速。接下来核对静态绘制中断、画质切换和软件漫游。
+- [取色脚本与校方全景参考](docs/MINGYUAN.md#玻璃与门厅的颜色参考)已核查。连廊由西向东呈绿、青、浅蓝，门厅更蓝，两个方向一致。以 `cb198e3` 为首个完整几何和透景对照版本。在反序计时结束后通过归档重装和浏览器核查上一节点列出的命令。同框运行 `a85ddeb` 的 `tests/views.mjs` 留作原模型晴天基准。
