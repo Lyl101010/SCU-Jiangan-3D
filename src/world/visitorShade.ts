@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {bridgeFrame,bridgeYaw} from '../model/axialPlan'
-import {daylight,sunrise} from './twilight'
+import {daylight,sunrise,westSun} from './twilight'
 
 // One small monochrome image per nearby person. A person, their umbrella,
 // bicycle and both wheels share a tile, so overlapping parts cast one shadow.
@@ -21,6 +21,9 @@ function layout(sun:T.Vector3,span:number,depth:number,angle:number,anchor:numbe
 }
 export const shadowLayout=layout(daylight,4,3,-bridgeYaw,1)
 export const morningLayout=layout(sunrise,14.4,2.6,Math.atan2(sunrise.z,sunrise.x),1.08)
+export const afternoonLayout=layout(westSun,14.4,2.6,Math.atan2(westSun.z,westSun.x),1.08)
+export type SunLayout=typeof shadowLayout
+export const shadeCapacity=capacity
 const width=128*grid,height=96*grid
 
 // Calculate the same sun-space coordinates for the caster and the pavement.
@@ -108,7 +111,7 @@ export class VisitorShade {
   private readonly projection={
     sunlight:{value:shadowLayout.light},axes:{value:shadowLayout.axes}
   }
-  constructor(figures:T.Mesh,tyres:T.InstancedMesh,early=false){
+  constructor(figures:T.Mesh,tyres:T.InstancedMesh,slot:SunLayout=shadowLayout){
     const material=new T.ShaderMaterial({
       vertexShader:silhouette,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',
       uniforms:{anchor:{value:this.anchors},...this.projection},
@@ -142,11 +145,11 @@ export class VisitorShade {
     this.receiver.frustumCulled=false
     this.receiver.name='日光下的车轮与行人投影'
     this.receiver.layers.set(1)
-    this.reset(early)
+    this.reset(slot)
   }
 
-  reset(early=false){
-    this.slot=early?morningLayout:shadowLayout
+  reset(slot:SunLayout=shadowLayout){
+    this.slot=slot
     this.projection.sunlight.value=this.slot.light
     this.projection.axes.value=this.slot.axes
     this.ids.array.fill(0,0,this.end)

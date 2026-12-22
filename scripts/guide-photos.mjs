@@ -7,11 +7,15 @@ import {writeFile,mkdir,readFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
-const [folder='guide',names='all']=process.argv.slice(2)
+const [folder='guide',names='all',format='1360x850',quality='high']=process.argv.slice(2)
+assert.match(format,/^\d{3,4}x\d{3,4}$/)
+const [desktopWidth,desktopHeight]=format.split('x').map(Number)
+assert.ok(['high','medium','low'].includes(quality))
 assert.match(folder,/^[a-zA-Z0-9_-]+$/)
 const root='artifacts/'+folder+'/'
 await mkdir(root,{recursive:true})
 const views={
+  sunnyPlaza:'shot=sun', golden:'shot=sun&weather=golden', returnSpan:'shot=bridgeReturn&weather=golden',
   home:'', overview:'shot=overview', library:'scene=libraryNorth', dusk:'scene=libraryMirror',
   gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk', rail:'scene=bridgeRail', morning:'scene=bridgeRail&weather=dawn',
   qiming:'scene=qiming', mingyuan:'scene=mingyuanPhoto', east:'shot=eastLane&weather=overcast',
@@ -36,7 +40,7 @@ for(const name of picks)assert.ok(Object.hasOwn(views,name),'No guide entry '+na
 for(const mobile of [false,true]){
   const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge','mobileRail','mobileOverview'].includes(k)===mobile)
   if(!list.length)continue
-  const width=mobile?390:1360,height=mobile?844:850
+  const width=mobile?390:desktopWidth,height=mobile?844:desktopHeight
   const {browser,page,errors}=await open({width,height,mobile})
   page.setDefaultTimeout(100000)
   try{
@@ -49,7 +53,7 @@ for(const mobile of [false,true]){
       if(scene)assert.ok(card,'Unknown card '+scene)
       assert.ok(Object.hasOwn(cameraModule.views,id),'Unknown camera '+id)
       const expected=cameraModule.frameView(id,width/height)??cameraModule.views[id]
-      const url=entry+(regular?'':'?'+views[name]+'&quality=high')
+      const url=entry+(regular?'':'?'+views[name]+'&quality='+quality)
       await page.goto(url,{waitUntil:'domcontentloaded'})
       await page.waitForSelector('body[data-ready=campus]')
       await page.waitForSelector('#loader',{state:'hidden'})
@@ -86,7 +90,7 @@ for(const mobile of [false,true]){
       assert.equal(m.season,args.get('season')||card?.season||'summer')
       const delta=Math.hypot(...m.camera.map((x,i)=>x-expected.eye[i]),...m.focus.map((x,i)=>x-expected.aim[i]))
       assert.ok(delta<.002&&Math.abs(m.fov-(expected.fov||48))<.001,name+' incorrect framing')
-      if(!regular)assert.equal(m.quality,'high')
+      if(!regular)assert.equal(m.quality,quality)
       const w=png.readUInt32BE(16),h=png.readUInt32BE(20)
       assert.deepEqual([w,h],regular?[width,height]:[m.width,m.height])
       // Decode the actual download. Do not redraw the world or crop credits.

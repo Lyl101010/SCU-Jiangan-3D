@@ -331,6 +331,9 @@ export const views:Record<string,View>={
   islandEast:{eye:[-228.27,1.82,215.684],aim:[-223.565,-.58,209.766],fov:61},
   islandWest:{eye:[-274.158,1.82,217.673],aim:[-278.863,-.65,223.591],fov:61},
   islandBend:{eye:[-216.046,13,260.456],aim:[-252.427,1.6,230.382],fov:52},
+  // Northern span looking back to Knowledge Square, clear of the
+  // crossing at u = -39.2. The third interval catches the western sun.
+  bridgeReturn:{eye:[-160.822,1.82,184.494],aim:[-153.353,1.27,181.389],fov:51},
   bridgeLane:{eye:[-116.992,1.71,178.186],aim:[-107.17,1.59,184.079],fov:62},
   bridgeGarden:{eye:[-101.715,6,190.024],aim:[-113.963,.84,178.14],fov:51},
   bridgeNorth:{eye:[-118.013,1.71,171.009],aim:[-116.146,.95,165.285],fov:60},

@@ -6,12 +6,33 @@ export const daylight=new T.Vector3(1.03,1,.21).normalize()
 // 82.03° from north, elevation 11.20°. The lake theatre reflects
 // the low western skyline at this time, not the eastern disk.
 export const sunrise=new T.Vector3(1,.2,-.14).normalize()
+// View sun, SCU 35705. Independent shadow directions and the clipped
+// solar aureole put the light almost due west. See scripts/geo/sun_plaza.py.
+export const westSun=new T.Vector3(-1,.198,-.015).normalize()
 export const sundown=new T.Vector3(-.862,.054,.504).normalize()
 export const moonlight=new T.Vector3(-.61,.50,-.71).normalize()
 
 /** View-dependent colour in linear space. Use the original layered noise
  * in both sky paths. Thin, low clouds receive more amber than high ones. */
 export const twilightSky=/* glsl */`
+// Late afternoon, SCU 35705. Haze collects at low elevations and
+// around the solar direction. No screen-space flare is added to objects.
+vec3 westSky(vec3 ray,vec3 light,float field,float detail){
+  float h=max(0.,ray.y);
+  float a=clamp(dot(ray,light),0.,1.);
+  float west=a*a*a*a;
+  float path=exp(-h*6.1);
+  vec3 zenith=mix(vec3(.001,.053,.212),vec3(.014,.283,.584),exp(-2.19*h));
+  vec3 low=mix(vec3(.479,.536,.623),vec3(.917,.956,.764),west);
+  vec3 sky=mix(zenith,low,path);
+  float veil=smoothstep(.481,.72,detail*.74+field*.26);
+  float cloud=smoothstep(.449,.75,field)*smoothstep(.038,.22,h);
+  vec3 cirrus=mix(vec3(.395,.589,.683),vec3(1.10,1.018,.895),west);
+  sky=mix(sky,cirrus,clamp(.37*cloud+.40*veil,0.,.76));
+  float scatter=.36*pow(a,5.)+.436*pow(a,29.);
+  float core=.87*pow(a,235.)+1.97*pow(a,1024.)+4.*smoothstep(.99993,.999986,a);
+  return sky+vec3(1.,.948,.729)*scatter+vec3(1.,.961,.865)*core*(1.-.52*cloud);
+}
 vec3 earlySky(vec3 ray,vec3 light,float field,float detail){
   float h=max(0.,ray.y);
   float a=clamp(dot(ray,light),0.,1.);
@@ -117,7 +138,7 @@ vec3 doorSpill(vec3 p){
  * Keep the direct highlight and cloud occlusion from the standard BRDF. */
 export const bridgeSteel=/* glsl */`
 vec3 silverRail(vec3 rgb,vec3 tint,vec3 point,vec3 n,vec3 eye,vec3 light,
-    float clouds,float night,float dusk,float morning){
+    float clouds,float night,float dusk,float morning,float west){
   if(point.y<.31||point.y>6.13)return rgb;
   vec2 location=bridgeUV(point);
   if(location.x>0.||location.x< -379.1||abs(location.y)>13.84)return rgb;
@@ -144,6 +165,11 @@ vec3 silverRail(vec3 rgb,vec3 tint,vec3 point,vec3 n,vec3 eye,vec3 light,
     float western=clamp(dot(r.xz,-normalize(light.xz)),0.,1.);
     float bright=.28+.72*western*western;
     radiance+=vec3(4.51,1.004,.024)*line*glint*bright;
+  }
+  if(west>.5){
+    float alignment=clamp(dot(light,r),0.,1.);
+    radiance*=mix(vec3(.77,.63,.52),vec3(.96,.903,.812),top);
+    radiance+=vec3(1.,.76,.42)*(.82*pow(alignment,8.)+3.83*pow(alignment,68.));
   }
   if(dusk>.5){
     float bearing=clamp(dot(normalize(r.xz+vec2(1.e-5)),normalize(light.xz)),0.,1.);

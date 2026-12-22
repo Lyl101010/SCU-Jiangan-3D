@@ -1,6 +1,6 @@
 import type {Vector3} from 'three'
 import type {Weather} from '../core/types'
-import {daylight,moonlight,sundown,sunrise} from './twilight'
+import {daylight,moonlight,sundown,sunrise,westSun} from './twilight'
 
 // Colours are sRGB inputs to Three.js. The sky shader, water, foliage and
 // the shadow camera use the same normalized vector towards the light.
@@ -32,6 +32,10 @@ const presets:Record<Weather,Light>={
   dawn:{
     direction:sunrise,sky:0xb5d6ff,ground:0xd4ad93,ambient:1.03,
     sun:0xffae60,direct:4.68,fog:0xeacdb4,exposure:.99,clouds:0,night:0
+  },
+  golden:{
+    direction:westSun,sky:0xc9d8ed,ground:0xd5b098,ambient:1.01,
+    sun:0xffcb86,direct:5.34,fog:0xdacfc0,exposure:1.02,clouds:0,night:0
   },
   dusk:{
     direction:sundown,sky:0x9baacf,ground:0xa48077,ambient:.81,

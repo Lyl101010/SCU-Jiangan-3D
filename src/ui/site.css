@@ -114,6 +114,7 @@ p{line-height:1.73}
 #seasonLeaf svg{width:15px;height:15px}
 #weatherPanel [data-sky=sunny] svg{color:#e39710}
 [data-sky=dawn] svg{color:#d87218}
+[data-sky=golden] svg{color:#cb711c}
 [data-sky=dusk] svg{color:#bc572f}
 [data-sky=night] svg{color:#575099}
 [data-sky=rain] svg{color:#397dba}

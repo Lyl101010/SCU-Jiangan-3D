@@ -7,25 +7,26 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 
-const [tag='bridgeSun',quality='medium',skies='sunny,dawn,overcast,rain,dusk,night,sunny']=process.argv.slice(2)
+const [tag='bridgeSun',quality='medium',skies='sunny,dawn,overcast,rain,dusk,night,sunny',side='south']=process.argv.slice(2)
 await mkdir('artifacts',{recursive:true})
 await build({
   stdin:{contents:`export {bridgeFrame,bridgeSill} from './src/model/axialPlan'
     export {mast,mastU} from './src/model/bridgeHardware'
-    export {daylight,sunrise} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
+    export {daylight,sunrise,westSun} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
   external:['three'],bundle:true,platform:'node',format:'esm',outfile:'artifacts/bridge-sun.mjs'
 })
-const {bridgeFrame,bridgeSill,mast,mastU,daylight,sunrise}=await import('../artifacts/bridge-sun.mjs')
-const width=1040,height=668
+const {bridgeFrame,bridgeSill,mast,mastU,daylight,sunrise,westSun}=await import('../artifacts/bridge-sun.mjs')
+const width=1040,height=668,north=side==='north'
+assert.ok(north||side==='south')
 function samples(s,sky){
-  const light=sky==='dawn'?sunrise:daylight
+  const light=north?westSun:sky==='dawn'?sunrise:daylight
   const c=new PerspectiveCamera(s.fov,width/height,.1,5000)
   c.position.set(...s.camera)
   c.lookAt(...s.focus)
   c.updateMatrixWorld()
   return [-.35,0,.35].map(v=>Array.from({length:40},(_,i)=>{
     const h=1.75+2.25*i/39
-    const p=new Vector3(...bridgeFrame.p(mastU(1),bridgeSill+h,mast.v+v))
+    const p=new Vector3(...bridgeFrame.p(mastU(north?3:1),bridgeSill+h,(north?-1:1)*mast.v+v))
     p.addScaledVector(light,-h/light.y).project(c)
     assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y))<.93)
     return [Math.floor((1+p.x)*width/2),Math.floor((1-p.y)*height/2)]
@@ -35,7 +36,7 @@ const {browser,page,errors}=await open({width,height})
 try{
   page.setDefaultTimeout(95000)
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.goto(entry+'?quality='+quality+'&shot=bridgeWalk',{waitUntil:'domcontentloaded'})
+  await page.goto(entry+'?quality='+quality+'&shot='+(north?'bridgeReturn':'bridgeWalk'),{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
   await page.waitForSelector('#loader',{state:'hidden'})
   for(const [i,sky] of skies.split(',').entries()){
@@ -68,7 +69,9 @@ try{
     },{png:image.toString('base64'),lines:samples(s,sky)})
     const gap=(avg[0]+avg[2])*.5-avg[1]
     console.log(sky,quality,'mean 8-bit luma',avg.map(v=>+v.toFixed(2)),'difference',+gap.toFixed(2))
-    if(sky==='sunny')assert.ok(gap>15,'shaft shadow missing')
+    if(north&&sky==='golden')assert.ok(gap>5,'afternoon pole shadow missing')
+    else if(north)assert.ok(Math.abs(gap)<13,'western shadow left in '+sky)
+    else if(sky==='sunny')assert.ok(gap>15,'shaft shadow missing')
     else if(sky==='dawn')assert.ok(gap>5,'long shaft shadow missing')
     else assert.ok(Math.abs(gap)<13,'strong shaft shadow left in '+sky)
   }

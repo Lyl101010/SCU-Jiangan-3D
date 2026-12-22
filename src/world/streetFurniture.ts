@@ -81,12 +81,12 @@ varying vec4 surface;
 varying vec3 localP,worldP,worldN;
 uniform sampler2D groundMap;
 uniform vec3 sun;
-uniform float night,clouds,twilight,rain,dawn;
+uniform float night,clouds,twilight,rain,dawn,golden;
 void main(){
   vec3 shade=texture2D(groundMap,worldP.xz/vec2(3072.,-2048.)+.5).rgb;
   vec3 n=normalize(worldN),viewDir=normalize(cameraPosition-worldP);
   float up=n.y*.5+.5;
-  float lit=max(0.,dot(n,sun))*mix(shade.g,1.,max(dawn,smoothstep(1.,4.8,worldP.y)));
+  float lit=max(0.,dot(n,sun))*mix(shade.g,1.,max(max(dawn,golden),smoothstep(1.,4.8,worldP.y)));
   vec3 base=surface.rgb;
   bool wood=surface.a>.5&&surface.a<1.5;
   if(wood){
@@ -99,6 +99,7 @@ void main(){
   vec3 sky=mix(vec3(.235,.254,.295),vec3(.604,.72,.887),up);
   vec3 day=sky+lit*vec3(1.49,1.33,1.126);
   day=mix(day,sky*1.08,clouds);
+  if(golden>.5)day=sky*vec3(.692,.72,.783)+vec3(1.82,1.107,.419)*lit;
   if(dawn>.5)day=sky*vec3(.55,.64,.75)+vec3(1.63,.709,.168)*lit;
   day=mix(day,sky*vec3(.29,.211,.274)+vec3(1.92,.624,.22)*lit,twilight);
   float pool=max(shade.b,smoothstep(4.76,6.1,worldP.y)*.67);

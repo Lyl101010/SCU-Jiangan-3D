@@ -41,9 +41,9 @@ void main(){
 // occlusion elsewhere. Shallow pool edges have a weaker colour change.
 const waterColour=/* glsl */`
 varying float silt,canal;
-uniform float autumn,dawn;
+uniform float autumn,dawn,golden;
 float stillDay(){
-  return autumn*(1.-dawn)*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
+  return autumn*(1.-max(dawn,golden))*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
 }
 float openness(float r){
   return mix(.55+.45*r,r,step(world.y,-1.));
@@ -80,7 +80,12 @@ void main(){
   float gloss=.099+.139*horizon*horizon*horizon;
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,mix(basin.g,.83,dawn));
+  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,mix(basin.g,.83,max(dawn,golden)));
+  if(golden>.5){
+    vec3 r=reflect(normalize(world-cameraPosition),vec3(0.,1.,0.));
+    float facing=clamp(dot(r,sun),0.,1.);
+    rgb=rgb*vec3(.83,.93,.786)+gloss*vec3(1.,.879,.595)*(.88*pow(facing,9.)+3.12*pow(facing,96.));
+  }
   if(dawn>.5){
     vec3 r=reflect(normalize(world-cameraPosition),vec3(0.,1.,0.));
     float hot=pow(clamp(dot(r,sun),0.,1.),23.);
@@ -131,9 +136,9 @@ void main(){
   vec3 v=eye/d;
   float t=clock;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  float openWater=openness(basin.r),shade=mix(basin.g,.83,dawn);
+  float openWater=openness(basin.r),shade=mix(basin.g,.83,max(dawn,golden));
   float lowView=1.-smoothstep(.022,.197,v.y);
-  float calm=max(stillDay(),.57*dawn)*lowView;
+  float calm=max(stillDay(),.57*max(dawn,golden))*lowView;
   float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
@@ -210,6 +215,13 @@ void main(){
     float path=pow(east,32.)*exp(-abs(v.y-sun.y)*7.2);
     float wave=clamp(.63+2.*n.x-1.1*n.y,0.,1.);
     base+=sunColor*(.155+fresnel*.43)*wave*path*shade;
+  }
+  if(golden>.5){
+    sunColor=vec3(1.62,1.167,.568);
+    float west=clamp(dot(reflect(-v,vec3(0.,1.,0.)),sun),0.,1.);
+    float rough=clamp(.68+.42*n.y+.61*n.x,0.,1.);
+    base*=vec3(.937,.958,.826);
+    base+=sunColor*(.11*pow(west,8.)+.47*pow(west,84.))*(.65+fresnel)*rough*shade;
   }
   base+=sunColor*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
   if(twilight>.5){

@@ -50,7 +50,7 @@ varying vec3 shade;
 varying float top;
 varying vec2 raised;
 varying vec4 autumnLeaf;
-uniform float clock, night, rain, clouds, twilight, dawn;
+uniform float clock, night, rain, clouds, twilight, dawn, golden;
 uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
@@ -95,6 +95,7 @@ void main(){
   shade=pigment*mix(fill,.99,high)*(1.-.39*clouds);
   vec3 canopy=mix(vec3(1.),vec3(.049,.077,.155),night);
   if(dawn>.5)canopy=vec3(.272,.281,.352)+vec3(.88,.271,.022)*y*y*(.42+position.x*flank);
+  if(golden>.5)canopy=vec3(.496,.524,.506)+vec3(1.08,.639,.152)*y*(.54+position.x*flank);
   if(twilight>.5)canopy=vec3(.126,.118,.167)+vec3(.149,.034,.007)*y*(.54+position.x*flank);
   if(night>.01&&nightBulbs.x>.5){
     // Billboard corners are outside the crown. Sample at a representative

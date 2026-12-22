@@ -10,12 +10,12 @@ import { lighting } from './skyPresets'
 // horizon must resolve to the same haze as that land, not the zenith.
 const skyline=/* glsl */`
 uniform vec3 horizonColor;
-uniform float autumn,dawn;
+uniform float autumn,dawn,golden;
 // A pale, sunward veil close to the horizon. It fades towards the zenith.
 // Both the full and the reduced motion program use the same radiance.
 vec3 distantSky(vec3 radiance,vec3 d){
   float altitude=d.y;
-  if(autumn>.5&&night<.01&&clouds<.1&&dawn<.5){
+  if(autumn>.5&&night<.01&&clouds<.1&&max(dawn,golden)<.5){
     float az=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(sun.xz)));
     float path=1.-smoothstep(.035,.51,altitude);
     float veil=path*(.32+.47*az*az);
@@ -68,6 +68,7 @@ void main(){
   float disc=smoothstep(.99935,.99973,dot(d,sun));
   rgb+=vec3(3.4,2.63,1.85)*disc*(1.-clouds)*(1.-night);
   if(twilight>.5)rgb=eveningSky(d,sun,n,detail);
+  if(golden>.5)rgb=westSky(d,sun,n*.73+detail*.27,detail);
   if(dawn>.5)rgb=earlySky(d,sun,n*.73+detail*.27,detail);
   gl_FragColor=vec4(distantSky(rgb,d),1.);
   #include <colorspace_fragment>
@@ -122,6 +123,7 @@ void main(){
   float rnd=fract(sin(dot(floor(d.xz/max(h,.085)*512.),vec2(39.78,88.81)))*4235.5);
   dusk+=vec3(.75,.89,.98)*(moon+step(.9996,rnd)*smoothstep(.08,.6,h)*.5);
   vec3 lightSky=twilight>.5?eveningSky(d,sun,n,detail):mix(sky,dusk,night);
+  if(golden>.5)lightSky=westSky(d,sun,n,detail);
   if(dawn>.5)lightSky=earlySky(d,sun,n,detail);
   gl_FragColor=vec4(distantSky(lightSky,d),1.);
   #include <colorspace_fragment>
@@ -195,6 +197,7 @@ export class Atmosphere {
     const preset=lighting(weather,e.autumn.value>.5)
     this.weather=weather
     e.dawn.value=+(weather==='dawn')
+    e.golden.value=+(weather==='golden')
     e.twilight.value=+(weather==='dusk')
     e.sun.value.copy(preset.direction)
     this.sun.position.copy(this.sun.target.position).addScaledVector(e.sun.value,920)

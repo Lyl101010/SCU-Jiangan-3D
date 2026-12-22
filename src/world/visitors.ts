@@ -2,7 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
 import { bridgeFrame } from '../model/axialPlan'
-import { VisitorShade } from './visitorShade'
+import { VisitorShade, afternoonLayout, morningLayout, shadowLayout, shadeCapacity } from './visitorShade'
 import { qimingFrame,qimingYaw } from '../model/qimingArcade'
 import { plazaHeight } from '../model/plaza'
 import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
@@ -1073,10 +1073,11 @@ export class Visitors {
     const middle=fast?17:low?34:quality==='high'?78:53
     this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const weather=this.m.env
-    const early=!!weather.dawn?.value
+    const early=!!weather.dawn?.value,west=!!weather.golden?.value
+    const layout=west?afternoonLayout:early?morningLayout:shadowLayout
     const direct=!low&&!fast&&!weather.night.value&&!weather.clouds.value&&!weather.rain.value
-    const reach=quality==='high'?44:32
-    this.light?.reset(early)
+    const reach=west?(quality==='high'?74:65):quality==='high'?44:32
+    this.light?.reset(layout)
     this.nearest=Infinity
     contacts.material.opacity=.41-.08*weather.clouds.value-.12*weather.night.value
     // Reserve only the far geometry of people actually in view. In
@@ -1111,6 +1112,13 @@ export class Visitors {
       reserve+=slot.base
       n++
     }
+    // West-facing views see the bridge and square at once. The order
+    // of the routes should not favour a distant figure over a near one.
+    let last=reach*reach
+    if(direct&&west&&n>shadeCapacity){
+      const order=visible.slice(0,n).map(v=>v.d2).sort((a,b)=>a-b)
+      last=Math.min(last,order[shadeCapacity-1])
+    }
     for(let i=0;i<n;i++){
       const {at,id,d2,base,pair,shade}=visible[i],a=people[id],p=a.course
       this.at=at
@@ -1127,16 +1135,18 @@ export class Visitors {
       const h=this.paving.height(at.x,at.z,p.bridge)
       if(d2<this.nearest){this.nearest=d2;this.mirrorFoot.height=h}
       let cast=0
-      if(direct&&d2<reach*reach){
+      if(direct&&d2<=last){
         if(!this.light){
-          this.light=new VisitorShade(figures.mesh,tyres,early)
+          this.light=new VisitorShade(figures.mesh,tyres,layout)
           this.root.add(this.light.receiver)
         }
         const fade=smooth(clamp((reach-sqrt(d2))/(reach*.32)))
-        if(this.light.add(at.x,h,at.z,p.bridge,early?.83*fade:fade,start,figures.count,from,figures.elements,wheel,tyres.count))cast=fade
+        if(this.light.add(at.x,h,at.z,p.bridge,(early?.83:west?.96:1)*fade,start,figures.count,from,figures.elements,wheel,tyres.count))cast=fade
       }
       const shadowLength=1.85-.85*weather.clouds.value-.34*weather.night.value
-      this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength*(1-.52*cast),.708*(1-.27*cast))
+      if(west){
+        this.shadow(at.x+.21*shadowLength,at.z+.003*shadowLength,h,.99989,.015,shadowLength*(1-.52*cast),.708*(1-.27*cast))
+      }else this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength*(1-.52*cast),.708*(1-.27*cast))
     }
     if(this.light&&(!direct&&!fast||this.nearest>75*75))this.light.release()
     figures.finish()

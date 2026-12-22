@@ -8,6 +8,7 @@ export const gateFrame = frame(eastGateCenter, gateYaw)
 export const bridgeYaw = Math.atan(0.25)
 export const bridgeFrame = frame([-121.7, 184.3], bridgeYaw)
 export const bridgeLinks = [-376, -288.35, -201.9, -148.65, -118.45, -78.05, -39.2]
+export const lakeGate=[-290.8,-287] as const
 export const crossingHalfSpan=3,bridgeSill=.18
 
 // Same stone bases in the 2D plan, the 3D gate and walking collisions.

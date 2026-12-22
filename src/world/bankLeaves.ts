@@ -18,7 +18,7 @@ attribute vec4 rootSize;
 attribute vec3 inclination;
 attribute vec3 shade;
 uniform float autumn;
-uniform float clock,rain,clouds,night,twilight,dawn;
+uniform float clock,rain,clouds,night,twilight,dawn,golden;
 uniform sampler2D shadow;
 uniform vec3 sun;
 varying vec2 imageUv;
@@ -61,7 +61,7 @@ void main(){
   vec3 occlusion=texture2D(shadow,base.xz/vec2(3072.,-2048.)+.5).rgb;
   vec3 N=normalize(vec3(-inclination.x,1.,-inclination.y));
   float direct=max(0.,dot(N,sun))*.69+.31;
-  float glow=direct*mix(occlusion.g,1.,dawn)*(1.-clouds*.78);
+  float glow=direct*mix(occlusion.g,1.,max(dawn,golden))*(1.-clouds*.78);
   vec3 grass=mix(vec3(.17,.263,.049),vec3(.383,.429,.078),shade.y);
   grass=mix(grass,vec3(.128,.271,.048),leaf);
   grass=mix(grass,vec3(.538,.498,.175),plume);
@@ -88,6 +88,7 @@ void main(){
     grass=mix(grass,vec3(.547,.395,.18),autumn*.61);
   }
   tint=grass*(.317+.683*occlusion.r)*(.23+.79*bend)*(.56+.81*glow);
+  if(golden>.5)tint*=vec3(.646,.653,.683)+vec3(.957,.537,.116)*glow;
   if(dawn>.5)tint*=vec3(.54,.612,.731)+vec3(.846,.217,.035)*glow;
   tint*=mix(vec3(1.),vec3(.076,.129,.214),night);
   tint*=mix(vec3(1.),vec3(.398,.239,.237),twilight);

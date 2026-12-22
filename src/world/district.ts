@@ -77,4 +77,4 @@ vec3 districtScale(vec2 pos,float direct,float groundCover){
   return mix(vec3(1.),tint*shadow*ambient,city*inside);
 }
 `
-export const districtSun='(1.-max(max(dawn,twilight),max(night,clouds)))'
+export const districtSun='(1.-max(max(max(dawn,golden),twilight),max(night,clouds)))'
