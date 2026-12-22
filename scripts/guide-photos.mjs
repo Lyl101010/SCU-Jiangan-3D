@@ -15,6 +15,9 @@ assert.match(folder,/^[a-zA-Z0-9_-]+$/)
 const root='artifacts/'+folder+'/'
 await mkdir(root,{recursive:true})
 const views={
+  summer:'scene=lakeSummer', bank:'shot=lakeBend&weather=afternoon', mobileSummer:'scene=lakeSummer',
+  northBank:'shot=lakeNorthBank&weather=dusk', hall:'shot=hall&weather=afternoon',
+  qimingWest:'shot=qiming&weather=afternoon', grove:'shot=libraryGrove&weather=afternoon',
   front:'shot=library', westFront:'shot=library&weather=golden', blueFront:'shot=library&weather=night',
   bridgeDay:'shot=bridgePhoto', sunnyPlaza:'shot=sun', golden:'scene=sun', returnSpan:'shot=bridgeReturn&weather=golden',
   home:'', overview:'shot=overview', library:'scene=libraryNorth', dusk:'scene=libraryMirror',
@@ -39,7 +42,7 @@ const cards=JSON.parse(await readFile('data/scenic.json','utf8'))
 const picks=names==='all'?Object.keys(views):names.split(',')
 for(const name of picks)assert.ok(Object.hasOwn(views,name),'No guide entry '+name)
 for(const mobile of [false,true]){
-  const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge','mobileRail','mobileOverview','mobileSun'].includes(k)===mobile)
+  const list=picks.filter(k=>['phone','entrance','mobileStreet','mobileBridge','mobileRail','mobileOverview','mobileSun','mobileSummer'].includes(k)===mobile)
   if(!list.length)continue
   const width=mobile?390:desktopWidth,height=mobile?844:desktopHeight
   const {browser,page,errors}=await open({width,height,mobile})
