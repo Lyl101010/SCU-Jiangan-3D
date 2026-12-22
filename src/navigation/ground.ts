@@ -54,7 +54,7 @@ import { hill } from '../world/planting'
 
 export const eyeLevel=1.64
 const radius=.315
-const ramp=frame([738.5,94.5],Math.atan2(-59,45))
+export const overpass=frame([738.5,94.5],Math.atan2(-59,45))
 const design=frame([-133.49,-170.94],Math.atan2(-.78859115,.61491788))
 const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
@@ -193,7 +193,7 @@ export class Ground {
     if(gateBlocked(x,z)||bridgeBlocked(x,z))return null
     const deck=bridgeHeight(x,z)
     if(deck!==undefined)return deck
-    const [u,v]=ramp.local(p)
+    const [u,v]=overpass.local(p)
     if(Math.abs(u)<37&&Math.abs(v)<3.22){
       const upper=.12+5.84*Math.min(1,(37-Math.abs(u))/16)
       // A visitor arriving along the road stays below the overpass. A

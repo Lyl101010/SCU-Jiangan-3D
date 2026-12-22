@@ -443,3 +443,5 @@
 [街区地表数值图](docs/CONTEXT.md#街区地表)复用上述绿量、[校界和周边建筑](docs/CONTEXT.md)，未引入新的航片或底图。© OpenStreetMap contributors（ODbL），Overture Maps Foundation 及[各数据提供方](docs/CONTEXT.md)，Contains modified Copernicus Sentinel data 2026。投影和亮度是模拟结果。
 
 [校外道路灯光](docs/EVENING.md#2026-12-22-utc--校园外的夜间道路)使用已归档的 [OSM 路径](docs/CONTEXT.md#使用的数据)。© OpenStreetMap contributors，ODbL 1.0。只参考校方长桥夜景中路面亮暗变化，未取得校外夜间灯位或夜间遥感，照明分布按道路类型和路宽估算。
+
+[模型内步行线路](scripts/route/grid.ts)复用 `layout.json` 的江安地物、校界与路面多边形（© OpenStreetMap contributors，ODbL 1.0）、项目生成的树干和建筑、栏杆、家具碰撞体。没有采集用户位置或实际出入轨迹，通行代价是模型内取舍，未核验现场开放状态。派生路网沿用 ODbL。
