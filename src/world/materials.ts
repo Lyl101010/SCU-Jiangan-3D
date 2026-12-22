@@ -1115,7 +1115,7 @@ export class Materials {
         diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);
         diffuseColor.rgb=knollGrass(diffuseColor.rgb,uvWorld,noiseMap);
         diffuseColor.rgb*=districtScale(uvWorld,${districtSun},1.);
-        diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));`:`
+        diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds),afternoon);`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`

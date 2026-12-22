@@ -50,7 +50,11 @@ void main(){
   float wave=sin(phase+clock*1.61)+.4*cos(phase*1.8+clock*2.41);
   p.xz+=vec2(1.,.37)*h*bend*wave*(.073+.076*rain)*(1.-leaf*.67);
   vec2 cell=vec2(mod(shade.x,4.),1.-floor(shade.x/4.));
-  imageUv=(cell+uv*.968+.016)/vec2(4.,2.);
+  vec2 page=uv;
+  // The two planes of a grass tuft can expose either face of its fan.
+  // Keep the same orientation through wind, seasonal and camera changes.
+  if(shade.x>5.5&&fract(dot(base.xz,vec2(.692,.451))+position.z*.33)>.5)page.x=1.-page.x;
+  imageUv=(cell+page*.968+.016)/vec2(4.,2.);
   float metres=distance(base,cameraPosition);
   float distanceToEye=metres*min(1.,1.86/projectionMatrix[1][1]);
   // At the height of the bridge photo, a 60 cm clump is still several

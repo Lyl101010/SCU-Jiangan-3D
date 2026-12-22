@@ -26,6 +26,54 @@ def boughs(k, tree=None):
         clusters+=point(p)+[round(1e4*s*w)]
     return [branches,clusters]
 
+def ground_cover(pen, n, rng, tall):
+    """Small clumps of arching blades. As for trees, RGB carries relative
+    lighting. The shader supplies the seasonal colour, slope and wind."""
+    u = rng.uniform
+    blades = []
+    # Several fans share a root. Younger, upright blades between them
+    # leave gaps in the silhouette of each sprite.
+    for i in range(12):
+        root = .225 + (i + u(.1, .9)) * .55 / 12
+        vigour = u(.61, 1.)
+        yaw = (root - .5) * .78 + u(-.116, .116)
+        for j in range(16 if tall else 11):
+            x = root + u(-.053, .053)
+            y = u(.943, .99)
+            reach = vigour * u(.4, 1.) * (.965 if tall else .667)
+            curl = yaw + u(-.223, .223)
+            # Keep neighbouring cells clear of stems, including mip borders.
+            curl = min(.966 - x, max(.034 - x, curl))
+            pitch = curl * u(-.24, .36) + u(-.073, .073)
+            droop = abs(curl) * u(.49, 1.46)
+            if j % 5 == 0:
+                droop = u(.006, .066)
+            span = u(.0055, .0185) if tall else u(.004, .013)
+            blades.append((u(0, 1), x, y, reach, pitch, curl, droop, span))
+    def vertex(x, y):
+        return (round(n * x), round(n * y))
+    for depth, x, y, reach, pitch, curl, droop, span in sorted(blades):
+        light = u(152, 222) * (.78 + .23 * depth)
+        fold = u(.59, .88)
+        warm = u(.90, 1.085)
+        def colour(value):
+            return tuple(min(255, round(value * k)) for k in (warm, 1, .95 / warm))
+        for j in range(10):
+            t = j / 9
+            # A quadratic spine with a tapered cross section and two faces.
+            a = x + 2 * t * (1 - t) * pitch + curl * t * t
+            b = y - reach * t * (1 + droop * (1 - 2 * t))
+            dx = 2 * (pitch * (1 - 2 * t) + curl * t)
+            dy = -reach * (1 + droop * (1 - 4 * t))
+            w = span * (1 - t * t) ** .73 / max(.06, (dx * dx + dy * dy) ** .5)
+            face = [vertex(a - w * dy, b + w * dx), vertex(a, b),
+                    vertex(a + w * dy, b - w * dx)]
+            if j:
+                v = light * (.83 + .48 * t)
+                pen.polygon([last[0], last[1], face[1], face[0]], colour(v * fold))
+                pen.polygon([last[1], last[2], face[2], face[1]], colour(v * 1.13))
+            last = face
+
 def sprites(size=192):
     # Three broad-leaved shoots, a conifer fan, two hanging willow sprays
     # and two low ground covers. RGB describes light relative to a base hue.
@@ -87,10 +135,7 @@ def sprites(size=192):
                         leaf(a[0],a[1],u(.025,.061),pi*.5+side*u(.62,1.35),.117)
                     last=a
         else:
-            for i in range(107):
-                a=(u(.18,.82),.97)
-                angle=-pi*.5+u(-.69,.69)
-                leaf(*a,u(.11,.62) if species==6 else u(.25,.95),angle,u(.011,.046))
+            ground_cover(pen, N, rng, species == 7)
         im=im.resize((size,size),Image.Resampling.LANCZOS)
         atlas.paste(im,(size*(species%4),size*(species//4)))
     atlas.save(OUT/'sprays.webp',quality=85,method=6,alpha_quality=85)

@@ -19,19 +19,55 @@ export function checkBankCanopy(data:Campus){
   const shade=meadowShade(data)
   const {width,height,data:bytes}=shade.image
   assert.equal(bytes!.length,width*height*2)
+  assert.equal(width,512)
+  assert.equal(height,768)
   const counts:number[][]=[]
-  for(const half of [0,1]){
+  const spans=[256,256,128,128]
+  let offset=0
+  for(const [region,rows] of spans.entries()){
     const cover=[0,0]
-    const area=width*height/2
-    for(let i=half*area*2;i<(half+1)*area*2;i++)if(bytes![i]){
-      cover[i%2]++
-      const u=(i>>1)%width,v=Math.floor((i>>1)/width)%(height/2)
-      assert.ok(u>0&&u<width-1&&v>0&&v<height/2-1,'unbuffered meadow edge')
+    const area=width*rows
+    for(let j=0;j<area;j++){
+      const u=j%width,v=Math.floor(j/width)
+      const k=(j+offset)*2
+      if(region===3)assert.equal(bytes![k],bytes![k-2*area],'root contact must not move with the sun')
+      for(const c of [0,1])if(bytes![k+c]){
+        cover[c]++
+        assert.ok(u>0&&u<width-1&&v>0&&v<rows-1,'unbuffered meadow edge '+[region,u,v])
+      }
     }
     counts.push(cover)
-    assert.ok(cover[0]>10000&&cover[1]>cover[0]&&cover[1]<area*.28)
+    if(region<2)assert.ok(cover[0]>10000&&cover[1]>cover[0]&&cover[1]<area*.28)
+    else{
+      assert.ok(cover[0]>2000&&cover[1]>1000&&Math.max(...cover)<area*.52)
+    }
+    offset+=area
   }
+  assert.equal(offset,width*height)
   shade.dispose()
+  // A whole shore is the wrong control for direction. Some east-facing
+  // slopes get no direct afternoon sun. Isolate a level and a steep tuft.
+  for(const dx of [0,-1.4]){
+    const test=meadowShade(data,[[-366,0,50,.85,0,dx,0,7,.5]])
+    const field=test.image.data!
+    const centre=(preset:number,c:number)=>{
+      let weight=0,sum=0
+      for(let v=0;v<128;v++)for(let u=0;u<width;u++){
+        const value=field[2*((512+preset*128+v)*width+u)+c]
+        weight+=value;sum+=value*(v+.5)
+      }
+      return weight?sum/weight:null
+    }
+    const root=centre(0,0)!,sun=centre(0,1),late=centre(1,1)
+    assert.ok(Math.abs(root-64)<.02&&root===centre(1,0))
+    assert.ok(sun!==null&&sun<root-.4)
+    if(dx===0){
+      assert.ok(late!==null&&late>root+.4)
+      assert.ok(Math.abs(root-sun-8*.85*.338*1.03)<.08)
+    }else assert.equal(late,null,'no direct afternoon light on the steep face')
+    console.log('tuft projection',dx,sun?.toFixed(2),root.toFixed(2),late?.toFixed(2)??'shade')
+    test.dispose()
+  }
   const atlas=new T.Texture()
   const palette=new Planting({env:{}} as unknown as Materials,atlas,atlas,{value:new T.Vector4()})
   const layer=new BankCanopy(data,palette)
