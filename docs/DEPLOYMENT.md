@@ -109,3 +109,5 @@
 ## 2026-12-22 UTC · 明远楼后院与易明楼
 
 [889cf9e](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/889cf9e7acaa83282cd9542b227d9273a1bc7ae1) 从干净归档完成安装、清单、几何、6,880 个导航样本、构建、资源引用和手机点选测试。[构建与发布](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51027468467)均成功。比较[线上](https://lyl101010.github.io/SCU-Jiangan-3D/)全部 106 个文件，共 5,898,545 字节，差异 0。首页 SHA-256 为 `e59c3301d142c2f2e4554e449d37d489a05b50524d822ecebca25e26647dab0c`。
+
+正式站操作验收使用 Chromium 156，SwiftShader。桌面 1136 × 720 流畅、手机仿真 390 × 844 均衡完成搜索启明楼、传送、步行与转向、场景和地图切换、夜间、巡游、重置和刷新。另以 1024 × 682 均衡直达[夕照后院](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanCourt&weather=golden)、[树下](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanTrees)、[易明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=yimingWalk)、[雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanPhoto&weather=rain)，核对夏季、天气、画质、机位和几何。手机点选易明楼命中。上述测试未捕获资源、脚本或绘图错误。
