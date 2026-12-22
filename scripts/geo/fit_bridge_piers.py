@@ -60,6 +60,8 @@ if __name__ == "__main__":
         compare({key: p})
     print("Both, fitted square cameras")
     compare(cams)
+    print("Current bridgePhoto and sun")
+    compare({"1700": pose("1700"), "35705": cams["35705"]})
     print("Original bridge cameras")
     compare({key: pose(key) for key in samples})
     for level in [-2.3, -1.9]:

@@ -15,7 +15,7 @@ assert.match(folder,/^[a-zA-Z0-9_-]+$/)
 const root='artifacts/'+folder+'/'
 await mkdir(root,{recursive:true})
 const views={
-  sunnyPlaza:'shot=sun', golden:'scene=sun', returnSpan:'shot=bridgeReturn&weather=golden',
+  bridgeDay:'shot=bridgePhoto', sunnyPlaza:'shot=sun', golden:'scene=sun', returnSpan:'shot=bridgeReturn&weather=golden',
   home:'', overview:'shot=overview', library:'scene=libraryNorth', dusk:'scene=libraryMirror',
   gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk', rail:'scene=bridgeRail', morning:'scene=bridgeRail&weather=dawn',
   qiming:'scene=qiming', mingyuan:'scene=mingyuanPhoto', east:'shot=eastLane&weather=overcast',
