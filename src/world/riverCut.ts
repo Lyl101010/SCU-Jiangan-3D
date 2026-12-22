@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {turfBase} from '../core/groundCover'
 import {Triangles} from '../core/geometry'
 import type {Polygon} from '../core/types'
 
@@ -16,7 +17,7 @@ export function riverCut(earth:Polygon[],water:Polygon[]):Polygon[]{
 
 export function groundPlane(plans:Polygon[]){
   const g=new Triangles()
-  for(const p of plans)g.face(p,0,0x84ab6c)
+  for(const p of plans)g.face(p,0,turfBase.plain)
   return g
 }
 

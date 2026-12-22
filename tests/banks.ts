@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {bridgeBlocked} from '../src/model/axial'
 import {inside} from '../src/core/geometry'
+import {turfBase} from '../src/core/groundCover'
 import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
 import {checkTerrace} from './terrace'
@@ -15,7 +16,7 @@ import {terraceFrame} from '../src/model/libraryTerrace'
 import {hedgeDistance,terraceLeaves} from '../src/world/terraceLeaves'
 import {checkBankCanopy} from './bankCanopy'
 import {BankLeaves} from '../src/world/bankLeaves'
-import {bankMesh,continuousBanks} from '../src/model/bankSurface'
+import {bankGeometry,continuousBanks} from '../src/model/bankSurface'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
@@ -47,9 +48,10 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
   const surfaces=continuousBanks(strips)
   assert.equal(surfaces.length,14)
-  const slopes=surfaces.map(strip=>new T.Mesh(bankMesh(strip).bake(),mat))
+  const slopes=surfaces.map(strip=>new T.Mesh(bankGeometry(strip,data.areas),mat))
   let cells=0,walk=0,steep=0,wet=0,landed=0,cut=0,turf=0,cap=0,max=0,belowGrade=0
   let higher=0,upper=0
+  const joins={plain:0,wood:0,grass:0}
   for(const [i,mesh] of slopes.entries()){
     const {position,normal}=mesh.geometry.attributes
     const indices=mesh.geometry.index!.array
@@ -58,6 +60,31 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     assert.equal(indices.length,6*(points.length-1)*(points[0].length-1))
     for(let j=0;j<position.count;j++){
       assert.ok(Math.abs(new T.Vector3().fromBufferAttribute(normal,j).length()-1)<.0001)
+    }
+    if(!surfaces[i].profile.slot){
+      const {color,uv}=mesh.geometry.attributes
+      // Unlike the renderer, sample *all* end rows and the diagonal of each
+      // final quad. A future map change should expose any mixed land cover.
+      const expected=(x:number,z:number)=>{
+        const top=data.areas.find(a=>(a.layer==='wood'||a.layer==='grass')&&inside([x,z],a.plan))?.layer
+        return top==='wood'||top==='grass'?top:'plain'
+      }
+      for(const [r,section] of points.entries()){
+        for(const j of [11,12]){
+          const [x,,z]=section[j],idx=r*section.length+j
+          const key=expected(x,z)
+          joins[key]++
+          const tone=new T.Color().fromBufferAttribute(color,idx)
+          assert.equal(tone.getHex(),turfBase[key],'bank colour at '+[i,r,j])
+          assert.equal(uv.getX(idx),position.getX(idx))
+          assert.equal(uv.getY(idx),position.getZ(idx))
+          assert.equal(normal.getY(idx),1)
+          if(r&&j===12){
+            const [u,,v]=points[r-1][11]
+            assert.equal(expected((x+u)*.5,(z+v)*.5),key,'bank cover at '+[i,r])
+          }
+        }
+      }
     }
     const read=(k:number)=>new T.Vector3().fromBufferAttribute(position,indices[k])
     for(let j=0;j<indices.length;j+=3){
@@ -94,6 +121,9 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
       if(within([last[0],last[2]],flat))cap++
     }
   }
+  assert.equal(joins.wood+joins.grass+joins.plain,surfaces.filter(s=>!s.profile.slot).reduce((total,s)=>total+2*s.sections.length,0))
+  assert.ok(joins.plain&&joins.wood&&joins.grass)
+  console.log('bank shoulder vertices',joins)
   const stand=[...grove.east,...grove.west,...edge.broadleaf.filter(p=>p.length>4)]
   const registered=new Set<number>()
   for(const [x,z] of trees){

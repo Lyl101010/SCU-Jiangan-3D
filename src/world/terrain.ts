@@ -1,3 +1,4 @@
+import {turfBase} from '../core/groundCover'
 import { lakeLevel,pavingLevel,poolIds } from '../core/elevation'
 import * as T from 'three'
 import type { Campus, Polygon, Layer, Point } from '../core/types'
@@ -9,7 +10,7 @@ import {southLevel,southStone} from '../model/southGatePlan'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
 import { officeCourt } from '../model/officeCourt'
-import { bankMesh,continuousBanks } from '../model/bankSurface'
+import { bankGeometry,continuousBanks } from '../model/bankSurface'
 import {history} from '../model/canalGardenPlan'
 import {canalSurfaces} from '../model/canalSurface'
 import { riverMeshes } from '../model/riverSurface'
@@ -21,13 +22,13 @@ import {hillLawn,hillPavers} from '../model/hillSurface'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
   road:[.045,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[pavingLevel.curb,0xd5cebd,'paving',-3],
-  paving:[.092,0xe7ddd0,'stone',-7],plaza:[pavingLevel.plaza,0xb5a99b,'paving',-2],wood:[.014,0x658e5a,'grass',-1],
-  grass:[.011,0x8eb164,'grass',-1],sport:[.086,0xb86753,'plaster',0],
+  paving:[.092,0xe7ddd0,'stone',-7],plaza:[pavingLevel.plaza,0xb5a99b,'paving',-2],wood:[.014,turfBase.wood,'grass',-1],
+  grass:[.011,turfBase.grass,'grass',-1],sport:[.086,0xb86753,'plaster',0],
   bridge:[.125,0xb7b7b4,'stone',-2]
 }
-function addMesh(group:T.Group,g:Triangles,m:T.Material,name:string,ground=false) {
-  if(!g.indices.length)return
-  const mesh=new T.Mesh(g.bake(),m)
+function addMesh(group:T.Group,g:Triangles|T.BufferGeometry,m:T.Material,name:string,ground=false) {
+  if(g instanceof Triangles&&!g.indices.length)return
+  const mesh=new T.Mesh(g instanceof Triangles?g.bake():g,m)
   mesh.name=name
   if(name==='路面标识'||name==='curb')mesh.userData.stationary=true
   mesh.receiveShadow=true
@@ -55,7 +56,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   addMesh(group,river.stone,m.use('plaster','revetment'),'白石桥 · 河岸步道和护坡')
   for(const strip of continuousBanks(shoreSlopes(data))){
     const {zone,seed}=strip.profile
-    addMesh(group,bankMesh(strip),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
+    addMesh(group,bankGeometry(strip,data.areas),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
   }
   const square=new Triangles(),east=new Triangles(),qizhi=new Triangles(),south=new Triangles()
   const entry=new Triangles()
@@ -170,7 +171,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       // Keep its outline for the map and feather only the colour here.
       const start=g.positions.length
       g.face(a.plan,y,tint)
-      const base=new T.Color(0x84ab6c),paint=new T.Color()
+      const base=new T.Color(turfBase.plain),paint=new T.Color()
       for(let i=start;i<g.positions.length;i+=3){
         const r=Math.hypot(g.positions[i]+613,g.positions[i+2]+95)
         paint.setHex(tint).lerp(base,1-T.MathUtils.smoothstep(r,38,79)).toArray(g.colors,i)

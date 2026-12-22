@@ -1,7 +1,9 @@
+import * as T from 'three'
+import {turfBase} from '../core/groundCover'
 import {gradeTerrace} from './libraryTerrace'
 import { lakeLevel } from '../core/elevation'
-import { Triangles } from '../core/geometry'
-import type { BankProfile, Vec } from '../core/types'
+import { inside, Triangles } from '../core/geometry'
+import type { Area, BankProfile, Vec } from '../core/types'
 
 export type BankStrip={profile:BankProfile,sections:Vec[][]}
 const colors=[0x514838,0x6d603e,0x899037,0x789238,0x7a9f39,0x8eaa49,
@@ -84,7 +86,13 @@ export function continuousBanks(strips:BankStrip[]):BankStrip[]{
 /** Both triangles in each cell share the same diagonal as the height index.
  * Reuse vertices along and across the bank to interpolate colour and normals.
  * The vertical texture coordinate follows arc length down the whole slope. */
-export function bankMesh({profile,sections}:BankStrip){
+export function bankGeometry({profile,sections}:BankStrip,areas:Area[]){
+  // The clipped flat ground resumes under the landward shoulder. A whole
+  // continuous strip meets the same surface, checked at every row in tests.
+  const [sx,,sz]=sections[sections.length>>1][11]
+  const cover=areas.find(a=>(a.layer==='wood'||a.layer==='grass')&&inside([sx,sz],a.plan))?.layer
+  const edge=new T.Color(cover==='wood'?turfBase.wood:cover==='grass'?turfBase.grass:turfBase.plain)
+  const tint=new T.Color()
   const palette=profile.slot?earth:colors
   const g=new Triangles(),n=palette.length
   const tri=(a:number,b:number,c:number)=>{
@@ -96,6 +104,8 @@ export function bankMesh({profile,sections}:BankStrip){
   }
   for(let i=0;i<sections.length;i++){
     const t=profile.rows[i][5]
+    const [x0,z0,u,v]=profile.rows[i]
+    const length=Math.hypot(u-x0,v-z0)
     let arc=0
     for(let j=0;j<n;j++){
       const [x,y,z]=sections[i][j]
@@ -105,7 +115,17 @@ export function bankMesh({profile,sections}:BankStrip){
       }
       const grass=.96+.14*Math.sin(t*.251+arc*.328)+.097*Math.cos(arc*2.22+t*.404)
       const shade=j<3?.75+.22*Math.cos(t*.463+j):grass
-      g.vertex(x,y,z,t,arc,palette[j],shade)
+      if(profile.slot)g.vertex(x,y,z,t,arc,palette[j],shade)
+      else{
+        // Match the same metre-scale UV on the lawn. Add a little extra
+        // travel down the steep wet face, where a flat projection stretches.
+        const step=Math.min(0,y)*.39/length
+        g.vertex(x,y,z,x+(u-x0)*step,z+(v-z0)*step,palette[j],shade)
+        if(j>7){
+          const index=g.colors.length-3
+          tint.fromArray(g.colors,index).lerp(edge,T.MathUtils.smoothstep(j,7,11)).toArray(g.colors,index)
+        }
+      }
       if(i&&j){
         const c=i*n+j,a=c-n-1
         tri(a,c-1,c)
@@ -113,5 +133,21 @@ export function bankMesh({profile,sections}:BankStrip){
       }
     }
   }
-  return g
+  const geometry=g.bake()
+  // Both ends of the final triangle strip share the flat lawn normal.
+  // The topsoil and the actual walking / collision heights do not move.
+  if(!profile.slot){
+    const normals=geometry.attributes.normal,normal=new T.Vector3()
+    for(let i=0;i<normals.count;i++){
+      const j=i%n
+      if(j<=9)continue
+      normal.fromBufferAttribute(normals,i)
+      const k=T.MathUtils.smoothstep(j,9,11)
+      normal.multiplyScalar(1-k)
+      normal.y+=k
+      normal.normalize()
+      normals.setXYZ(i,normal.x,normal.y,normal.z)
+    }
+  }
+  return geometry
 }

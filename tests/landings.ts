@@ -24,7 +24,7 @@ import {canalGarden} from '../src/model/canalGarden'
 import {canalSite} from '../src/model/canalPlan'
 import {canalSurfaces} from '../src/model/canalSurface'
 import {riverMeshes} from '../src/model/riverSurface'
-import {bankMesh} from '../src/model/bankSurface'
+import {bankGeometry} from '../src/model/bankSurface'
 import {shoreline,shoreSlopes} from '../src/model/shore'
 import {publicPlaces} from '../src/model/landscape'
 import {library} from '../src/model/library'
@@ -221,7 +221,7 @@ function visibility(rows:Landing[]){
     add('shore-'+k,m=>shoreline(m,data,true,k))
   for(const s of shoreSlopes(data)){
     const group=new T.Group()
-    group.add(new T.Mesh(bankMesh(s).bake(),neutral))
+    group.add(new T.Mesh(bankGeometry(s,data.areas),neutral))
     cast('shore-'+s.profile.zone,group)
   }
   for(const block of causewayBlocks)add(block.id,m=>canalGarden({m,detail:true},block))
