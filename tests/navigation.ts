@@ -10,6 +10,7 @@ import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
 import {checkDistrict} from './district'
 import {checkHallView} from './hallView'
+import {checkLibraryView,compareWindows} from './libraryView'
 import {checkFootSlide} from './footSlide'
 import {checkRoutes} from './routeSteps'
 import {checkOrbitWalls} from './orbitWalls'
@@ -95,6 +96,8 @@ checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
 await checkDistrict()
 await checkHallView(data,trees)
+await checkLibraryView(data,trees)
+if(process.env.COMPARE_LIBRARY==='1')compareWindows(data,trees)
 const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)
 checkLaw(data,ground)
