@@ -425,3 +425,7 @@
 ### 2026-12-20 暂停留档
 
 [15 张实拍](docs/PAUSE-2026-12-20.md#已保存的画面)取自部署后的项目或相应工作分支的三维画面和二维地图。保留原署名及 OSM、Overture 等授权说明。未加入校方原图或新外部素材。
+
+### 2026-12-22 UTC · 长桥外灯与扶手
+
+复核[校方长桥](https://xcb.scu.edu.cn/info/1029/1700.htm)、[江安](https://www.scu.edu.cn/info/1935/35705.htm)与[江安晨曦](https://www.scu.edu.cn/info/1935/35749.htm)。来源及照片权利同[早期核查](docs/PHOTO_REFERENCES.md)。仓库只新增[手工像素位置](data/bridge-rail.json)与[相机、比例研究](docs/AXIAL.md#2026-12-22-utc--近处看灯杆和水上报告厅)。杆高、间距、立板分布和侧灯做法属图像推断，未取得施工图或现场测量。
