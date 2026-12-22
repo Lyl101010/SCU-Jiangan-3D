@@ -29,11 +29,27 @@ try{
     if(!materials.size)throw Error('missing fin surfaces')
     const images={},gl=r.getContext()
     const [x,y,width,height]=rect
+    // A strip inside the top storey of the angled wall. In yimingWalk
+    // this stays clear of slabs, link, sky and the last solid return.
+    // At this scale no individual tip there can be sampled reliably.
+    const strip={}
     const draw=(factor,name)=>{
       camera.setViewOffset(970*factor,650*factor,x*factor,y*factor,width*factor,height*factor)
       r.setRenderTarget(null)
       r.setSize(width*factor,height*factor,false)
       r.render(scene,camera)
+      if(shot==='yimingWalk'&&factor===1){
+        const rgba=new Uint8Array(width*height*4)
+        gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+        const green=[]
+        for(let i=154;i<226;i++)for(let v=1;v<14;v++){
+          const j=Math.floor(i*.567)+v
+          green.push(rgba[4*((height-1-j)*width+i)+1])
+        }
+        const mean=green.reduce((s,a)=>s+a,0)/green.length
+        const sigma=Math.sqrt(green.reduce((s,a)=>s+(a-mean)**2,0)/green.length)
+        strip[name]={count:green.length,mean,sigma}
+      }
       if(gl.getError()!==gl.NO_ERROR)throw Error(name+' draw failed')
       images[name]=canvas.toDataURL().split(',')[1]
     }
@@ -60,11 +76,16 @@ try{
       m.needsUpdate=true
     }
     draw(1,'mask')
-    return {images,edits,rect,materials:materials.size}
+    return {images,edits,strip,rect,materials:materials.size}
   },{shot,rect})
   for(const [name,image] of Object.entries(images))
     await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(image,'base64'))
   console.log(shot,quality,JSON.stringify(info))
   assert(info.edits>0)
+  if(shot==='yimingWalk'&&quality==='medium'){
+    const {native,mask}=info.strip
+    assert(native.count===936&&native.sigma<1.7,'excessive striping on distant fins')
+    assert(Math.abs(mask.mean-255*.27)<1&&mask.sigma<1,'incomplete area coverage')
+  }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

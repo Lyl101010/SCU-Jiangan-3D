@@ -20,7 +20,7 @@ import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
-import { yimingLight } from './yimingLight'
+import { yimingCoverage,yimingLight } from './yimingLight'
 import { foyerGlass,foyerSpill } from './foyerLight'
 import { gateLight } from './westLight'
 import { portalFrame,portalSurface } from './gateMasonry'
@@ -462,15 +462,16 @@ const relief:Partial<Record<Fabric,[string,number,number,number]>>={
   mosaic:['Concrete034',.59,.35,.2],roof:['Concrete034',.26,.2,.33]
 }
 const varying='varying vec3 vCampusPos;\n'
-export function campusShader(shader:T.WebGLProgramParametersWithUniforms,env:Conditions) {
+export function campusShader(shader:T.WebGLProgramParametersWithUniforms,env:Conditions,louvers=false) {
   Object.assign(shader.uniforms,env)
-  shader.vertexShader=varying+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.vertexShader=(louvers?yimingCoverage:'')+varying+shader.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
     vec4 wc = vec4(transformed,1.);
     #ifdef USE_INSTANCING
       wc=instanceMatrix*wc;
     #endif
-    vCampusPos=(modelMatrix*wc).xyz;`)
+    vCampusPos=(modelMatrix*wc).xyz;
+    ${louvers?'vYimingFace=vCampusPos.xz;':''}`)
   shader.fragmentShader=varying+'uniform float night, clouds, rain, clock, dawn, golden, twilight;uniform vec3 sun;\n'+shader.fragmentShader
 }
 function quaysideLight(lamps:number[][]){
@@ -954,7 +955,7 @@ export class Materials {
       if(key!=='foliage')this.wet.attach(shader)
     }
     if(gl)m.onBeforeCompile=shader=>{
-      campusShader(shader,this.env)
+      campusShader(shader,this.env,louvers)
       shader.uniforms.skyNoise={value:this.noise}
       if(shop)shader.vertexShader=shopVertex(shader.vertexShader)
       if(readingGlass){
@@ -1040,7 +1041,7 @@ export class Materials {
       const base=m.onBeforeCompile.bind(m)
       m.onBeforeCompile=(shader,renderer)=>{
         if(gl)base(shader,renderer)
-        else campusShader(shader,this.env)
+        else campusShader(shader,this.env,true)
         shader.fragmentShader=yimingLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
           outgoingLight=yimingFinish(outgoingLight,vCampusPos,sun,night,clouds,twilight);
           #include <opaque_fragment>`)

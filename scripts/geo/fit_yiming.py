@@ -60,12 +60,37 @@ def fins(image, target):
             yield level, len(peaks), round(float(np.median(np.diff(peaks))*.01), 3)
 
 
+def contrast(image, target):
+    """Compare lit edges and recesses, not individual pixels or exposures.
+    Average vertically within a storey before taking the horizontal spread.
+    The link hides some of the strips lower down, so use just the two
+    upper storeys and skip regions outside the reference field of view.
+    """
+    for height in (13.5, 17.2):
+        readings = []
+        for start, end in [(.66, 3.54), (3.54, 5.7), (6.06, 9.51), (10, 14.76), (14.78, 21.56)]:
+            band = rectify(image, target, np.arange(start, end, .01),
+                           np.arange(height, height+1.6, .025))
+            if np.isfinite(band).all():
+                readings.append(f'{start}m {band.mean():.1f}/{band.mean(axis=0).std():.1f}')
+        print('Level', height, 'G mean/SD', ' | '.join(readings))
+
+
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument('views', type=Path, nargs=3)
-    for path, aim in zip(parser.parse_args().views, targets):
+    parser.add_argument('--contrast', action='store_true', help='Front view(s) only, report green channel')
+    parser.add_argument('views', type=Path, nargs='+')
+    args = parser.parse_args()
+    if not args.contrast and len(args.views) != 3:
+        parser.error('supply front, up and left views')
+    for i, path in enumerate(args.views):
         with Image.open(path) as im:
             assert im.width == 970 and 500 <= im.height <= 650
+            if args.contrast:
+                print(path.name)
+                contrast(np.asarray(im.convert('RGB').getchannel('G'), dtype=float), targets[0])
+                continue
             data = np.asarray(im.convert('L'), dtype=float)
+        aim = targets[i]
         print('Bands (m)', bands(data, aim))
         print('Height / peaks / median pitch (m)', list(fins(data, aim)))
