@@ -3094,3 +3094,8 @@
 
 - `5d51ee4` 的[全校横竖屏 798 幅检查](docs/PERFORMANCE.md#连廊修改后的移动画面对照)全部通过。易明楼入口、雨天、夜景透景开关恢复后通道差 0。竖片远端仍有细小弧纹，待和高分辨率对照。
 - [院内网格](docs/WALK_ROUTE.md#明远楼后院)已重新生成。已核实 180 个落脚处与新增三条院内线路，等待 286 组全部回放。下一步用独立归档运行 `npm ci && npm run check:records && npm test && npm run build && node scripts/verify.mjs`，再运行 `node tests/views.mjs office mingyuanCourt,mingyuanTrees,mingyuanRows,yimingWalk,mingyuanPhoto 1068 712 medium` 及新增机位的横竖屏对照。
+
+### 286 组路径通过
+
+- `1d52d90` 已通过全部路径回放、全新安装、逐栋清单核对、`npm test`、生产构建与资源验证。路径数据 133,209 字节。静态包 5,897,270 字节。本地归档五处机位拍摄中。生产入口尚未更新。
+- 新增 [诊断测试](tests/yiming-filter.mjs)。下一步用 `VITE_PROFILE=1 npx vite build --outDir diagnostic` 的独立包运行 `node tests/yiming-filter.mjs yiming yimingWalk`。同一小块直接绘制普通分辨率和四倍宽高，另存片元实际覆盖和位置。检查楼层之间部分细小弧纹。复核院落在横竖屏启用 D230 前后的通道值。相同预设机位的截图另用普通生产包拍摄。
