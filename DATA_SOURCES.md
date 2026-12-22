@@ -480,3 +480,7 @@
 - [川大位置服务](https://gis.scu.edu.cn/)江安校区轴测图。已保存的两处缩放可见浅灰色内院、靠易明楼一侧沿长轴平行的三排树、一侧停车标签和明远楼背后的小雨棚。2026-12-22 UTC 尝试再放大时共享桌面未能连接。两处缩放来自同一图源，位置与树冠数量有概化。仅存人工读数，不发布原图。
 - 用[校区图](https://www.scu.edu.cn/info/1356/2435.htm)上的行政楼、教学楼和停车符号确认大致关系，按 [OSM 行政楼](https://www.openstreetmap.org/way/604461376)与[综合楼](https://www.openstreetmap.org/way/604461377)保持现有外边。© OpenStreetMap contributors，ODbL 1.0。图示不能证明停车位数量或停车规则。
 - 复用三期 [Sentinel-2 L2A](docs/VEGETATION.md) 已核验小窗读取绿度，包含修改后的 Copernicus Sentinel 数据（2026）。[比较及限制](docs/MINGYUAN.md#明远楼后院的三排树)。现场树高、品种、树数、树穴、铺面材质和相邻墙脚净距均为估计。
+
+### 开场图的拍摄范围
+
+[横竖两种画面](scripts/opening-view.mjs)只使用本站程序生成的 3D 校园及长桥夕照的两套相机。学校照片用于前述外观、透视与空间核对，不作为开场图片或纹理。地理数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，派生地图数据及其他估高和环境来源同[三维场景](docs/OSM.md)。开场保留直接署名与来源链接。

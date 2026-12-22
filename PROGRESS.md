@@ -3114,3 +3114,8 @@
 
 - `5b40261` 的 [936 点和两张局部 PNG](docs/COLLEGES.md#本地诊断构建的直接读数)及三处[连廊透景](docs/MINGYUAN.md#夕照秋色与调整后的透景)检查通过。夏季、秋季、院内夕照对照已完成。普通构建重新生成[雨中明远楼风景卡](docs/SCENIC.md#2026-12-22-utc--雨中明远楼)。保留原有入口，补充 README 机位链接。
 - 下一步在独立目录安装依赖、核对记录、`npm test && npm run build && node scripts/verify.mjs`，按[验收顺序](PROJECT_PLAN.md#明远楼与易明楼发布验收)运行 `tests/startup.mjs` 的 interrupt 模式、display、weather、officeWalk、refinement 和手机 views。实际部署仍是 `d94d316`。
+
+### 验收中 · 开场取景
+
+- `52fb29a` 已通过完整安装、逐栋、测试、构建和网站资源检查，5,898,482 字节。云端 Chromium 156 软件绘制桌面 1280 × 800 均衡，初始化中途输入检查通过。该次可操作标记 11.314 秒，首帧同步信号 18.265 秒，输入后静止细节 49.014 秒。不将软件绘制当作实际设备速度。继续本版其余五组运行检查，暂不更新正式入口。
+- [开场脚本](scripts/opening-view.mjs)语法检查通过。接下来在上述归档检查全部结束后对同一生产版本运行 `node scripts/opening-view.mjs`，单独输出到 `artifacts/opening`。先看两张图，再按 D237 采用合适文件。新界面作为下一版单独验证。
