@@ -407,3 +407,22 @@ body[data-moving] :is(.floating,#tip,#toast){backdrop-filter:none;-webkit-backdr
 #map+.planScale{top:calc(var(--top) + 56px);right:calc(var(--right) + 5px)}
 #plan+.planScale{bottom:12px;left:15px}
 @media(max-height:400px){#map+.planScale{display:none}}
+
+/* Quick travel, route preview and the 2D locator share a place card. */
+[data-ready=fallback] #routeTo{display:none}
+.infoActions{gap:7px}
+.infoActions button{padding:0 6px;gap:5px;font-size:13px}
+.infoActions .primary{flex:1.54}
+#mapRoute{margin-left:auto}
+#mapRoute[aria-busy],#routeTo[aria-busy]{opacity:.62;cursor:progress}
+@media(max-width:450px){
+  #mapActions{flex-wrap:wrap;gap:7px}
+  #mapActions button{padding-inline:11px}
+  #atlasTip{width:100%}
+  #mapRoute{margin-left:0}
+  #mapActions button{flex:1}
+}
+@media(max-width:355px),(max-height:560px){
+  .infoActions .secondary svg{display:none}
+  .infoActions .primary{flex:1.95}
+}

@@ -1,0 +1,90 @@
+#routeStops{
+  display:flex;align-items:center;gap:9px;padding:0 22px 15px;flex:none;
+}
+#routeStops label{
+  flex:1;min-width:0;position:relative;background:#f1f4f2;border-radius:11px;
+}
+#routeStops span{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;
+  background:#006956;color:white;border-radius:50%;text-align:center;line-height:20px;width:20px;font-size:12px;
+}
+#routeStops label:last-child span{background:var(--scarlet)}
+#routeStops select{
+  cursor:pointer;appearance:none;border:none;font:inherit;color:var(--ink);background:transparent;
+  font-weight:550;padding:8px 29px 8px 42px;width:100%;height:44px;text-overflow:ellipsis;border-radius:inherit;
+}
+#routeStops label::after{
+  position:absolute;content:"";width:6px;height:6px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;
+  right:15px;top:42%;transform:rotate(45deg);pointer-events:none;
+}
+#swapStops{width:40px;height:38px;color:var(--scarlet)}
+#swapStops svg{width:21px;height:21px}
+#routeActions{padding-block:16px;flex:none}
+#routeSummary{color:var(--ink);font-size:16px;line-height:1.5;font-weight:650}
+#routeNote{display:block;margin-top:3px;font-size:12px}
+#routeActions button{font-size:14px;min-height:44px;padding:0 21px}
+#followRoute:disabled{cursor:default;background:#e6e9e8;color:#586567}
+#atlas[data-routing] .atlasArea{height:min(51vw,57dvh);min-height:140px}
+#atlas[data-routing] #mapLocate{display:none}
+#directions{
+  top:var(--top);left:50%;transform:translateX(-50%);padding:4px 8px 4px 4px;display:flex;
+  max-width:min(92vw,310px);border-radius:17px;overflow:hidden;align-items:center;
+}
+#readRoute{justify-content:flex-start;padding:4px 12px 4px 5px;gap:11px;border-radius:12px;text-align:left}
+#endRoute{width:36px;height:36px;flex-shrink:0}
+#directions .walkIcon{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--scarlet);color:white;flex:none}
+#walkArrow{width:24px;height:24px}
+.turnInfo{min-width:115px}
+.turnInfo>*{display:block;overflow:hidden;text-overflow:ellipsis}
+#instruction{font-size:15px;line-height:1.36}
+#distance{font-size:12px;color:var(--soft);margin-top:2px}
+[data-routing] #routeStops label:focus-within{outline:2px solid var(--scarlet)}
+#routeStops select:focus{outline:none}
+[data-info=yes] #directions,#top.searchOpen~#directions{display:none}
+@media(max-width:950px){
+  #directions{top:calc(var(--top) + 73px)}
+}
+@media(max-width:650px){
+  #directions{top:calc(var(--top) + 58px);max-width:calc(100vw - 38px);padding:2px 6px 2px 2px}
+  #readRoute{padding:4px 8px 4px 4px;gap:9px}
+  #directions .walkIcon{width:36px;height:36px}
+  #instruction{font-size:14px}
+  #distance{font-size:11px}
+  #routeStops{flex-direction:column;padding:0 13px 12px;gap:6px;align-items:stretch;position:relative}
+  #routeStops select{height:40px;font-size:15px}
+  #routeStops label{margin-right:48px}
+  #swapStops{position:absolute;right:10px;top:24px;transform:rotate(90deg)}
+  #routeActions{padding:12px 13px}
+  #routeSummary{font-size:14px}
+  #routeNote{font-size:11px}
+  #routeActions button{padding:0 13px;flex-shrink:0;font-size:13px}
+  #atlas[data-routing] .atlasArea{height:54dvh}
+}
+@media(max-height:560px){
+  #atlas[data-routing]{max-height:97dvh}
+  #atlas[data-routing] .dialogHeader{padding:6px 15px}
+  #atlas[data-routing] .atlasArea{height:63dvh;min-height:105px}
+  #routeStops{padding:0 13px 7px;flex-direction:row;align-items:center;gap:5px}
+  #routeStops label{margin-right:0}
+  #routeStops select{height:35px;font-size:13px;padding-left:34px;padding-right:17px}
+  #routeStops span{left:8px}
+  #routeStops label::after{right:9px}
+  #routeActions{padding:7px 13px}
+  #routeActions button{min-height:36px}
+  #routeSummary{font-size:13px}
+  #routeNote{font-size:11px;margin:0}
+  #swapStops{position:static;transform:none;width:31px}
+  #directions{padding:2px 3px}
+  #readRoute{padding:3px;gap:6px}
+  #instruction{font-size:13px}
+  #distance{font-size:11px}
+  #directions .walkIcon{width:33px;height:33px}
+  #directions .turnInfo{min-width:96px;max-width:139px}
+}
+@media(min-width:748px) and (max-height:560px){#directions{top:calc(var(--top) + 2px)}}
+@media(max-width:650px) and (min-height:626px){
+  [data-mode=walk][data-guided]:not([data-mini=off])[data-info=no] #mini{
+    display:block;bottom:calc(var(--bottom) + 203px);height:83px;width:119px;
+  }
+  [data-mode=walk][data-guided]:not([data-mini=off]) #smallMap{display:none}
+}

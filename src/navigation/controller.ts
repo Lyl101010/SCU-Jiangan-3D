@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Point } from '../core/types'
+import type { Landing } from './router'
 import type { Scenery } from '../world/scenery'
 import { frameView,homeView,views,type View } from '../core/views'
 import { sceneById,station,type Scenic,type Station } from './scenic'
@@ -9,6 +10,7 @@ import { Ground, eyeLevel } from './ground'
 import { approachPitch } from './landings'
 import { catalog, type Place, stops, visit, walkPoint } from './places'
 
+export const walkSpeed=1.68
 export type Mode='aerial'|'walk'|'tour'
 type Flight={src:View;dest:View;time:number;duration:number;path:Arc}
 const clamp=T.MathUtils.clamp
@@ -50,6 +52,14 @@ export class Navigator {
   private previous?:View|'overview'
   private speed=0
   private floor=0
+  private stepOrigin?:{place:Place,spot:Landing}
+  walkId=0
+  get walker():Landing|undefined{
+    return this.mode==='walk'?{point:this.position,floor:this.floor}:undefined
+  }
+  get routeOrigin(){
+    return this.walker??(this.selected===this.stepOrigin?.place?this.stepOrigin?.spot:undefined)
+  }
   private readonly walls:OrbitWalls
   private readonly lastEye=new T.Vector3()
   private readonly lastAim=new T.Vector3()
@@ -294,6 +304,8 @@ export class Navigator {
     this.change()
   }
   select(p:Place,move=true,immediate=false){
+    const from=this.walker
+    this.stepOrigin=from?{place:p,spot:from}:undefined
     if(move||this.mode!=='walk')this.leaveView()
     if(move){
       this.resetControls();this.mode='aerial'
@@ -311,11 +323,12 @@ export class Navigator {
     if(link||samePose(src,this.homeView)||samePose(src,this.view('overview')))return this.walk(this.index.get('long')!)
     return this.walk()
   }
-  walk(p:Place|null=this.selected,point?:Point,spot?:Station){
+  walk(p:Place|null=this.selected,point?:Point,spot?:Station&{floor?:number}){
     const existing=this.mode==='walk'
     const aim=this.focus.clone()
     const here=point??(p?walkPoint(p):[aim.x,aim.z])
-    const start=this.ground.nearest(here as Point)
+    const start=point&&spot?.floor!==undefined&&this.ground.at(...point,spot.floor)!==null?
+      point:this.ground.nearest(here as Point)
     if(!start){this.message('这里超出了可步行范围，请在校园内重新选点');return false}
     const look:Point=spot?.look??p?.look??p?.point??[start[0]+Math.sin(this.heading)*40,start[1]-Math.cos(this.heading)*40]
     if(!existing){
@@ -327,7 +340,9 @@ export class Navigator {
     this.mode='walk';this.orbit.enabled=false
     this.selected=null
     const [x,z]=start
-    this.floor=this.ground.at(x,z)??0
+    this.walkId++
+    this.stepOrigin=undefined
+    this.floor=this.ground.at(x,z,spot?.floor)??0
     this.camera.position.set(x,this.floor+eyeLevel,z)
     const distance=Math.hypot(look[0]-x,look[1]-z)
     if(distance>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
@@ -413,7 +428,7 @@ export class Navigator {
   private updateWalk(dt:number) {
     const [dx,dz]=this.intent()
     const moving=Math.hypot(dx,dz)>.036
-    const target=moving?(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')?4.12:1.68):0
+    const target=moving?(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')?4.12:walkSpeed):0
     this.speed+=(target-this.speed)*(1-Math.exp(-dt*15))
     const length=this.speed*dt
     const floor=this.floor

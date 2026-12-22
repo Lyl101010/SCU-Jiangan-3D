@@ -6,6 +6,10 @@ import {Atlas,extent} from './atlas'
 
 export { Atlas }
 type Label={rect:number[];p:Place}
+export type Trail={
+  stamp:string
+  paint:(ctx:CanvasRenderingContext2D,x:(v:number)=>number,y:(v:number)=>number,small:boolean)=>(rect:number[])=>boolean
+}
 export class MapPanel {
   readonly ctx:CanvasRenderingContext2D
   private labels:Label[]=[]
@@ -57,11 +61,11 @@ export class MapPanel {
     return places.find(item=>item.block&&item.shape&&inside(p,item.shape))||
       places.find(item=>!item.block&&item.shape&&inside(p,item.shape))
   }
-  draw(point:Point|null,heading:number,places:Place[],selected:Place|null=null){
+  draw(point:Point|null,heading:number,places:Place[],selected:Place|null=null,trail?:Trail){
     const el=this.canvas,c=this.ctx,w=el.clientWidth,h=el.clientHeight
     if(!w||!h)return
     const dpr=Math.min(2.5,devicePixelRatio||1),ratio=this.compact?Math.max(2,dpr):dpr
-    const hash=[w,h,ratio,this.zoom,this.center.join(','),point?.map(Math.round).join(','),heading.toFixed(2),selected?.id].join('/')
+    const hash=[w,h,ratio,this.zoom,this.center.join(','),point?.map(Math.round).join(','),heading.toFixed(2),selected?.id,trail?.stamp].join('/')
     if(this.last===hash)return
     this.last=hash
     if(w!==this.w||h!==this.h||el.width!==Math.round(w*ratio)||el.height!==Math.round(h*ratio)){
@@ -74,6 +78,7 @@ export class MapPanel {
     const toX=(v:number)=>(v-this.center[0])*k+w/2
     const toY=(v:number)=>(v-this.center[1])*k+h/2
     this.atlas.draw(c,w,h,this.center,k,ratio,this.compact,selected?.id)
+    const crossing=trail?.paint(c,toX,toY,this.compact)
     const ruler=this.measure(k)
     this.labels=[]
     if(!this.compact){
@@ -91,7 +96,7 @@ export class MapPanel {
         const label=p.label||p.name,s=c.measureText(label).width+9
         const rect=[a-s/2,b-10,a+s/2,b+10]
         const overlaps=(l:number[])=>l[0]<rect[2]&&rect[0]<l[2]&&l[1]<rect[3]&&rect[1]<l[3]
-        if(a<s/2+3||b<10||a>w-3-s/2||b>h-10||ruler&&overlaps(ruler)||
+        if(a<s/2+3||b<10||a>w-3-s/2||b>h-10||ruler&&overlaps(ruler)||crossing?.(rect)||
           this.labels.some(l=>overlaps(l.rect)))continue
         this.labels.push({p,rect})
         if(p===selected){

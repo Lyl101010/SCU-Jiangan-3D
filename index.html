@@ -47,6 +47,7 @@
         <input id="placeUrl" type="url" aria-label="地点链接" readonly hidden>
         <div class="infoActions">
           <button id="find" class="secondary"><i data-icon="Scan"></i>定位</button>
+          <button id="routeTo" class="secondary" aria-haspopup="dialog" aria-controls="atlas" title="规划步行路线"><i data-icon="Route"></i>路线</button>
           <button id="walkHere" class="primary"><i data-icon="Footprints"></i>到这里步行</button>
         </div>
       </article>
@@ -140,6 +141,13 @@
     </div>
     <div id="stick" aria-label="虚拟摇杆" hidden><span></span></div>
     <div id="reticle" hidden></div>
+    <div id="directions" class="floating" hidden>
+      <button id="readRoute" aria-label="查看步行路线" title="查看步行路线" aria-haspopup="dialog">
+        <span class="walkIcon"><svg id="walkArrow" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M14 1 25 25 14 20 3 25Z"/></svg></span>
+        <span class="turnInfo"><strong id="instruction"></strong><small id="distance"></small></span>
+      </button>
+      <button id="endRoute" class="unfilled" aria-label="结束引路" title="结束引路"><i data-icon="X"></i></button>
+    </div>
     <div id="toast" role="status" hidden></div>
     <footer>
       <button id="about">非官方导览</button><span>·</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
@@ -162,6 +170,11 @@
   </dialog>
   <dialog id="atlas" aria-labelledby="atlasTitle">
     <div class="dialogHeader"><h2 id="atlasTitle">江安校区地图</h2><button class="unfilled" data-close aria-label="关闭地图"><i data-icon="X"></i></button></div>
+    <div id="routeStops" hidden>
+      <label><span>起</span><select id="routeStart" aria-label="选择步行起点"></select></label>
+      <button id="swapStops" class="unfilled" title="交换起点和终点" aria-label="交换起点和终点"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
+      <label><span>终</span><select id="routeEnd" aria-label="选择步行终点"></select></label>
+    </div>
     <div class="atlasArea">
       <canvas id="plan" tabindex="0" aria-label="校园地图。用方向键平移，加减键缩放，回车前往中央"></canvas>
       <div class="atlasTools floating">
@@ -171,7 +184,12 @@
         <button id="mapFit" title="显示整张地图" aria-label="显示整张地图"><i data-icon="Scan"></i></button>
       </div>
     </div>
-    <div class="atlasBottom"><span id="atlasTip">点击地图前往对应位置</span><button class="secondary" id="bigView"><i data-icon="Layers"></i>全校鸟瞰</button></div>
+    <div id="mapActions" class="atlasBottom"><span id="atlasTip">点击地图前往对应位置</span><button id="mapRoute" class="secondary" aria-label="规划步行路线"><i data-icon="Route"></i>路线</button><button class="secondary" id="bigView"><i data-icon="Layers"></i>全校鸟瞰</button></div>
+    <div id="routeActions" class="atlasBottom" hidden>
+      <div><p id="routeSummary" role="status"></p><small id="routeNote">仅用于三维漫游</small></div>
+      <button class="secondary" id="retryRoute" hidden>重试</button>
+      <button class="primary" id="followRoute" disabled><i data-icon="Footprints"></i>开始步行</button>
+    </div>
   </dialog>
   <dialog id="manual" aria-labelledby="manualTitle">
     <div class="dialogHeader"><h2 id="manualTitle">操作指南</h2><button class="unfilled" data-close aria-label="关闭操作指南"><i data-icon="X"></i></button></div>
@@ -179,6 +197,7 @@
       <section><i data-icon="Layers"></i><div><h3>鸟瞰</h3><p>拖动画面旋转，右键拖动平移，滚轮缩放。触屏用单指旋转、双指平移或捏合。点击右下方的取景框查看全校。竖屏从东向西看，红色指针指北。</p></div></section>
       <section><i data-icon="Search"></i><div><h3>找地点</h3><p>点击楼体或标签查看详情。按 / 搜索楼名、别名或道路，再按回车前往。也可以展开左下角的地图选点。</p></div></section>
       <section><i data-icon="Footprints"></i><div><h3>步行</h3><p>从首页或全校视角直接点步行，会从长桥出发。用 W A S D 或方向键行走，按住 Shift 快走。拖动转向，单击画面锁定鼠标，按 Esc 释放，按 E 查询正前方。手机用左下角摇杆移动，右手拖动画面转向。</p></div></section>
+      <section><i data-icon="Route"></i><div><h3>步行路线</h3><p>在地点详情或校园地图里点「路线」，选择起点和终点。也可以点地图更换终点。点「开始步行」后按箭头方向自己走，偏离时会重新规划。点上方提示看路线，点叉号结束引路。仅供三维漫游，不读取手机定位。</p></div></section>
       <section><i data-icon="Images"></i><div><h3>风景</h3><p>选一张图直接到达取景处。按左右键换景，点链接图标分享当前的天气和季节。点步行可从附近出发，水面和空中的镜头从长桥起步。</p></div></section>
       <section><i data-icon="Camera"></i><div><h3>取景拍照</h3><p>在显示设置里点「取景拍照」，也可按 H。拖动画面调整方向，点「拍照」或按空格预览。照片只在浏览器中生成。点叉号、按 Esc 或再按 H 恢复界面。</p></div></section>
       <section><i data-icon="Leaf"></i><div><h3>天气与季节</h3><p>点右上角的天气图标切换昼夜、雨晴和树木的夏绿或秋色。地点链接会带上所选天气和季节。树色按照片估算。</p></div></section>

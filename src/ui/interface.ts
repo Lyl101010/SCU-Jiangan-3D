@@ -5,6 +5,7 @@ import { Gallery } from './gallery'
 import { Labels } from './labels'
 import { all,Finder,get,icon,info,initUI,modal,notify,onclick,weatherText } from './components'
 import type { Navigator } from '../navigation/controller'
+import type { Wayfinder } from './wayfinder'
 
 const weather=Object.keys(weatherText) as Weather[]
 const levels:Record<Quality,string>={
@@ -28,6 +29,7 @@ export class Interface {
   readonly atlas:Atlas
   readonly mini:MapPanel
   readonly plan:MapPanel
+  private directions?:Wayfinder
   private watch=0
   private detailSince=-1
   private detailVisible=false
@@ -122,6 +124,27 @@ export class Interface {
     onclick('closeInfo',()=>nav.clear())
     onclick('find',()=>{if(nav.selected)nav.select(nav.selected)})
     onclick('walkHere',()=>nav.walk())
+    for(const key of ['routeTo','mapRoute'])onclick(key,async()=>{
+      const button=get<HTMLButtonElement>(key)
+      const selected=nav.selected
+      const atlas=get<HTMLDialogElement>('atlas')
+      button.disabled=true
+      button.setAttribute('aria-busy','true')
+      try{
+        if(!this.directions){
+          const {Wayfinder}=await import('./wayfinder')
+          this.directions??=new Wayfinder(nav,this.plan,()=>this.paintMap())
+        }
+        if(key==='mapRoute'?!atlas.open:!selected||selected!==nav.selected||nav.framing)return
+        this.directions.open(key==='routeTo'?selected!:undefined)
+      }catch{
+        if(atlas.open)get('atlasTip').textContent='路线加载失败，请稍后重试'
+        else notify('路线加载失败，仍可直接到这里步行')
+      }finally{
+        button.disabled=false
+        button.removeAttribute('aria-busy')
+      }
+    })
     onclick('aerial',()=>nav.aerial())
     onclick('walk',()=>{
       if(nav.mode==='walk'){this.hint();return}
@@ -134,12 +157,13 @@ export class Interface {
     onclick('next',()=>nav.tour(nav.step+1))
     for(const id of ['mini','smallMap'])onclick(id,()=>{
       get('atlasTip').textContent=nav.mode==='walk'?'点选位置前往附近步道':'点选前往，拖动或缩放地图'
-      this.panels();modal('atlas');this.paintMap()
+      nav.stopInput();this.panels();modal('atlas');this.paintMap()
     })
     onclick('bigView',()=>{get<HTMLDialogElement>('atlas').close();nav.campus()})
     const controls=bindPlan(this.plan,()=>this.paintMap(),(x,y)=>{
       const pos=this.plan.point(x,y)
       const hit=this.plan.hit(x,y,nav.places)
+      if(this.directions?.preview){this.directions.choose(pos,hit);return}
       if(!hit&&!this.atlas.visible(pos)){
         get('atlasTip').textContent='请在校园边界内选点'
         return
@@ -152,7 +176,7 @@ export class Interface {
     })
     onclick('mapPlus',()=>controls.zoom(1.55))
     onclick('mapMinus',()=>controls.zoom(1/1.55))
-    onclick('mapFit',()=>controls.reset())
+    onclick('mapFit',()=>this.directions?.preview?this.directions.fit():controls.reset())
     onclick('mapLocate',()=>{
       const [x,z]=nav.position
       this.plan.center=[Math.max(-1200,Math.min(1200,x)),Math.max(-780,Math.min(780,z))]
@@ -201,8 +225,14 @@ export class Interface {
   }
   private paintMap(){
     const nav=this.nav,p=nav.position
-    if(get('mini').clientWidth)this.mini.draw(p,nav.heading,[],nav.selected)
-    if(get<HTMLDialogElement>('atlas').open)this.plan.draw(p,nav.heading,nav.places,nav.selected)
+    const route=this.directions
+    if(get('mini').clientWidth){
+      this.mini.center=route?.line?[Math.round(p[0]),Math.round(p[1])]:[0,0]
+      this.mini.zoom=route?.line?16:1
+      this.mini.draw(p,nav.heading,[],nav.selected,route?.line)
+    }
+    if(get<HTMLDialogElement>('atlas').open)
+      this.plan.draw(route?.preview?null:p,nav.heading,nav.places,route?.preview?null:nav.selected,route?.overlay)
   }
   private draw(){
     const nav=this.nav,scene=nav.world
@@ -217,6 +247,7 @@ export class Interface {
     shown('modes',!tour);shown('tourPanel',tour)
     info(tour?null:nav.selected)
     this.gallery.draw()
+    this.directions?.tick()
     if(tour){
       get('counter').textContent=String(nav.step+1).padStart(2,'0')+' / '+nav.route.length
       get('tourTitle').textContent=nav.selected?.name||''
@@ -259,6 +290,7 @@ export class Interface {
     }
     if(render||t>this.watch+.3){
       this.watch=t
+      this.directions?.tick()
       get('needle').style.transform='rotate('+(-nav.heading)+'rad)'
       this.paintMap()
       this.labels.draw(t)
