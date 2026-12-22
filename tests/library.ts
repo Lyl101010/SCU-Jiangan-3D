@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import type {Building, Campus, Vec} from '../src/core/types'
+import {summerLibrary} from './lakeSummer'
 import frontBars from '../data/library-front-bars.json'
 import westGarden from '../data/library-arc.json'
 import type {Ground} from '../src/navigation/ground'
@@ -58,6 +59,7 @@ function libraryPhotos(scene:T.Group,detail:boolean){
     assert.ok(gap<.003,'missing library corner '+[x,y,z,Math.sqrt(gap)])
     return best.clone()
   }
+  summerLibrary(point)
   // Measure the top boundary of the actual panels, excluding fixtures,
   // the lightning rod and the separate square cap. Require the panel
   // vertices in the finished meshes, even at the low detail level.

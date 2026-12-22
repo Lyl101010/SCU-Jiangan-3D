@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { lakeLevel } from '../src/core/elevation'
+import {summerQiming} from './lakeSummer'
 import study from '../data/qiming.json'
 import {views} from '../src/core/views'
 import {inside} from '../src/core/geometry'
@@ -184,6 +185,7 @@ export function checkQiming(data:Campus,ground:Ground){
       if(v< -1.649)marks[left?top?'upstream':'downstream':top?'farRear':'farFoot']=pt
     }
     const errors=reprojection(marks)
+    summerQiming(marks,ground)
     assert.equal(openings.length,28)
     let deep=0
     for(const [x,y,v] of openings){

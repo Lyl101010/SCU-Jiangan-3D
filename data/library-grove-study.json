@@ -37,6 +37,19 @@
   "summer":{
     "source":"https://www.scu.edu.cn/info/1935/35780.htm",
     "size":[1000,667],
-    "note":"Two tall conical groups, central stair opening and low spreading trees in front of the high wing. Reference for the summer appearance and for a separate cross-check."
+    "note":"Approximate ends of each row of trunks under the two canopies. Use as intervals in the summer camera fit only. Tree tips, broadleaf trees, water and hall are withheld. Estimates to a few pixels at best.",
+    "marks":{
+      "eastBay":[213,391],"eastFold":[214,391],"waist":[215,392],"inner":[282,385],
+      "peak":[286,374],"end":[358,381],"west":[371,383],"corner":[549,433],
+      "low":[549,483],"edge":[557,433],"foot":[557,476],"ledgeLeft":[597,444],
+      "ledgeRight":[622,443],"holeFoot":[597,458],"holeEnd":[622,458],"split":[661,447],
+      "tiles":[672,455],"tail":[830,422],"last":[832,442],"endFoot":[833,482]
+    },
+    "baseColumns":[54,128,165,248],
+    "checks":{
+      "tipsY":[387,397],
+      "broadleafX":[292,358,402],
+      "hallCorners":[[850,443],[921,441]]
+    }
   }
 }

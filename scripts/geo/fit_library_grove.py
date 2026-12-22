@@ -26,7 +26,7 @@ banks=north.lake
 traces['winter']={'size':winter['size']}
 
 
-def winter_pose():
+def grove_marks():
     # Ground and eave observations span both the library and Qiming.
     # Work in the same local coordinates as fit_library_north.
     building=qiming.features([5.65,.41,15.88,-1.12,15.075,7.517,17.165,4.653,
@@ -37,6 +37,11 @@ def winter_pose():
                  waist=back['middle'][0],inner=back['middle'][-1],
                  step=[-17.69,27.24,-73.12],peak=back['right'][0],end=back['right'][-1],
                  west=[-38.39,27,-63.3],fin=[-5.04,37,-29.22],rod=[-5.04,39.685,-29.43])
+    return marks
+
+
+def winter_pose():
+    marks=grove_marks()
     obs=winter['marks']
     points=np.array([marks[k] for k in obs])
     xy=np.array(list(obs.values()))

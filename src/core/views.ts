@@ -334,6 +334,10 @@ export const views:Record<string,View>={
   libraryEntry:{eye:[-100.8,1.8,95.15],aim:[-107.5,5.95,88.2],fov:68},
   library:{eye:[-81.73,2.15,153.01],aim:[-125.63,14.81,81.34],fov:38.55},
   lake:{eye:[-375,6,85],aim:[-143,13,144],fov:42},
+  // SCU 35780, fitted from two buildings and the spans of both groves.
+  // This eye is over the water. Use lakeBend for walking.
+  lakeSummer:{eye:[-366.968,1.634,13.641],aim:[-193.490,43.749,103.817],fov:52.77854,roll:.45996},
+  lakeBend:{eye:[-377,2.019,31.5],aim:[-144,15.5,59],fov:62},
   bridgeWalk:{eye:[-123.52,1.82,193.52],aim:[-131.25,1.50,196.4],fov:51},
   bridgeCycle:{eye:[-131.36,1.75,194.85],aim:[-128.6,1.21,191.1],fov:44},
   plazaWalk:{eye:[-105.25,1.58,129.59],aim:[-108.7,1.18,125.57],fov:44},
@@ -497,6 +501,7 @@ export const portraits:Record<string,View>={
   library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
+  lakeSummer:{eye:views.lakeSummer.eye,aim:[-166.057,23.266,38.431],fov:68},
   hall:{eye:[-317.03,4.72,276.89],aim:[-188,9,270],fov:51},
   qiming:{eye:[-40.81,1.5,141.96],aim:[-73.1,13.66,211.78],fov:60},
   mingyuan:{eye:[59,9.1,397],aim:[125,18.5,353],fov:58},
