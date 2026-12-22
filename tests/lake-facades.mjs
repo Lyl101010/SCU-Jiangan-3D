@@ -1,0 +1,121 @@
+/** Compare lake-facing buildings under measured or explicitly hypothetical
+ * sun directions. The IMAGES omit everything else, including neighbouring
+ * shadows. Keep the building geometry, optics and production tone mapping. */
+import {strict as assert} from 'node:assert'
+import {writeFile} from 'node:fs/promises'
+import {build} from 'esbuild'
+import {open,entry} from './browser.mjs'
+const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium']=process.argv.slice(2)
+assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
+const bundle=await build({
+  stdin:{resolveDir:process.cwd(),contents:`
+    import * as T from 'three'
+    import {loadMap,loadData} from './src/core/assets'
+    import {views} from './src/core/views'
+    import {library} from './src/model/library'
+    import {qiming} from './src/model/teaching'
+    import {Batch} from './src/model/batch'
+    import {shoreSlopes} from './src/model/shore'
+    import {quayLamps} from './src/model/quay'
+    import {conditions,Materials} from './src/world/materials'
+    import {Atmosphere} from './src/world/atmosphere'
+    import {HallView} from './src/world/hallView'
+    import {LibraryView} from './src/world/libraryView'
+    import {meadowShade} from './src/world/meadowLight'
+    import {officeTrees} from './src/world/mingyuanLight'
+    import {lakeTrees} from './src/world/libraryLandscape'
+    import {arenaTrees} from './src/world/arenaLight'
+    import {foyerView} from './src/world/foyerView'
+    window.prepareLakeFaces=async(tier)=>{
+      const [data,ground,atlas,plants,special]=await Promise.all([
+        loadData('layout.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
+        loadData('canopy.json'),loadMap('lake-trees.webp',true)])
+      shoreSlopes(data)
+      const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+      renderer.outputColorSpace=T.SRGBColorSpace
+      renderer.toneMapping=T.ACESFilmicToneMapping
+      renderer.setSize(1000,667)
+      const scene=new T.Scene()
+      const env=conditions()
+      const mat=new Materials(env,ground,officeTrees(plants,atlas),atlas,
+        ()=>arenaTrees(plants,atlas),(a,b)=>lakeTrees(plants,atlas,a,b),
+        ()=>foyerView(data,plants),()=>meadowShade(data),
+        new HallView(data,plants),new LibraryView(data,plants),quayLamps(data))
+      mat.sampling(tier==='high'?4:1)
+      special.anisotropy=2
+      mat.setLakeAtlas(special)
+      const air=new Atmosphere(scene,mat,renderer)
+      air.sky.visible=false
+      const radius=tier==='low'?105:tier==='high'?344:211
+      const blocks=[['w599647565',library,56,1.71],['w604436540',qiming,100,1]].map(([id,model,size,f])=>{
+        const block=data.buildings.find(b=>b.id===id)
+        const variants=[false,true].map(detail=>{
+          const batch=new Batch(mat)
+          model(batch,block,detail)
+          const mesh=batch.build(id)
+          scene.add(mesh)
+          return mesh
+        })
+        return {block,variants,limit:radius*f+size}
+      })
+      if(tier!=='low')await mat.detail(()=>{})
+      const camera=new T.PerspectiveCamera(50,1000/667,.13,4700)
+      camera.layers.enable(1)
+      window.drawLakeFaces=({key,light})=>{
+        const [id,weather='sunny',season='summer']=key.split('@')
+        const v=views[id]
+        const focus=new T.Vector3(...v.aim)
+        camera.position.fromArray(v.eye)
+        const dist=focus.distanceTo(camera.position)
+        const [x,y,z]=v.eye
+        camera.fov=v.fov||48
+        const zoom=T.MathUtils.smoothstep(31-camera.fov,0,19)*T.MathUtils.smoothstep(dist,70,240)
+        camera.near=T.MathUtils.clamp(Math.min(y*(.039+1.72*zoom),dist*.037),.13,34)
+        camera.far=Math.max(4700,dist+3300)
+        camera.lookAt(focus)
+        camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld()
+        const details=blocks.map(({block,variants,limit})=>{
+          const [a,b]=block.center
+          const near=Math.hypot(x-a,y*.8,z-b)<limit
+          variants[0].visible=!near
+          variants[1].visible=near
+          return +near
+        })
+        env.autumn.value=+(season==='autumn')
+        air.set(weather)
+        env.clock.value=.36
+        scene.background=null
+        air.rain.visible=false
+        if(light){
+          const [longitude,altitude,energy]=light
+          const a=longitude*Math.PI/180,b=altitude*Math.PI/180
+          env.sun.value.set(Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b))
+          air.sun.intensity=energy
+        }
+        air.tick(camera,focus,dist,tier)
+        renderer.render(scene,camera)
+        const {calls,triangles}=renderer.info.render
+        return {png:renderer.domElement.toDataURL().split(',')[1],calls,triangles,details}
+      }
+    }
+  `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
+})
+const {browser,page,errors}=await open({width:1000,height:667,root:'public'})
+try{
+  await page.route(entry+'faces.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
+  await page.goto(entry+'faces.html')
+  await page.addScriptTag({content:bundle.outputFiles[0].text})
+  await page.evaluate(t=>window.prepareLakeFaces(t),tier)
+  for(const key of shots.split(','))for(const label of lights.split(',')){
+    const light=label==='default'?null:label.split(':').map(Number)
+    if(light)assert.equal(light.filter(Number.isFinite).length,3)
+    const {png,calls,triangles,details}=await page.evaluate(p=>window.drawLakeFaces(p),{key,light})
+    const name=[tag,key,label.replaceAll(':','_')].join('-')
+    await writeFile('artifacts/'+name+'.png',Buffer.from(png,'base64'))
+    assert(calls>0&&triangles>0)
+    console.log(name,calls,triangles,details)
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}
