@@ -1,8 +1,8 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [30 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [31 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
-[明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
+[明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
 
 [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath)
 
@@ -81,7 +81,7 @@ node tests/scenic.mjs phone-scenic mobile all
 
 ## 2026-12-22 UTC · 长桥夕照
 
-[第 30 张风景卡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)在知识广场上空望向长桥。左侧的桥面反光跟着视线移动，右侧能看见图书馆西南转角。原始横屏镜头按[校方广场照片](EVENING.md#长桥花池和图书馆共同确定的镜头)取景，竖屏则顺桥望向对岸。点「步行」会[站到南侧桥面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk)，回到鸟瞰时按当前屏幕方向取景。第 29 张水上报告厅和其它风景的顺序保持不变。
+[长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)在知识广场上空望向长桥。左侧的桥面反光跟着视线移动，右侧能看见图书馆西南转角。原始横屏镜头按[校方广场照片](EVENING.md#长桥花池和图书馆共同确定的镜头)取景，竖屏则顺桥望向对岸。点「步行」会[站到南侧桥面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk)，回到鸟瞰时按当前屏幕方向取景。它的前一张是水上报告厅。
 
 [预览图](../public/scenery/sun.webp)用 `63a3ba6` 生产版的 960 × 600 均衡档生成，缩至 384 × 240，大小 12,918 字节。全部 30 个视角在 6 种比例下都通过了落地点、方向、向前移动的[数值检查](../tests/scenic.ts)，小屏布局检查覆盖 16 种尺寸。
 
@@ -92,3 +92,11 @@ node tests/scenic.mjs phone-scenic mobile all
 ## 2026-12-22 UTC · 商业街两盏灯
 
 [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street)调整取景，避开正中的双杆灯。可以看到[橱窗、斜铺砖和连廊](MARKET.md#从两盏灯之间看连廊)，以及[经过灯下的两位同伴](VISITORS.md#经过路灯)。[新图](../public/scenery/street.webp)来自 `d521263` 的独立生产包，云端 Chromium 156，SwiftShader，960 × 600 夏季均衡夜景，由 [scenic-cards.mjs](../scripts/scenic-cards.mjs) 输出 384 × 240。原图 12,926 字节，新图 13,280 字节。共 30 张，392,012 字节，按需加载。
+
+## 明远湖夏日
+
+进入[明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer)，向右是启明楼与水上报告厅，左边是江安图书馆。竖屏对准图书馆和杉树林。点「步行」或打开[西岸草地](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer&mode=walk)就能在岸上朝图书馆走。点「鸟瞰」可回到画面。切到晴天、换季后，标题随之显示为「明远湖畔」。分享链接会记住这次换景后的天气和季节。
+
+- [校方 35780 的镜头](LIBRARY_GROVE.md)在水面上方，站立点另用柳树旁的 `lakeBend`。两点相距约 36 米，步行起点距地 1.64 米。以 32 个方向各行进 2 米，前方 6 米检查岸坡、树干、水岸等阻挡。对前方 25 米做了 875 次枝叶遮挡采样，均通过。
+- [缩略图](../public/scenery/lakeSummer.webp)取自 `afd37bc` 生产包。晴天、午后都保留，卡片默认用午后。该图 13,002 字节，384 × 240。风景按钮按需创建缩略图。菜单前两张分别是秋色和夏日，打开后用前后键可以来回切换。
+- [场景测试](../tests/scenic.ts)覆盖 31 张卡片在 6 种画幅的起点与朝向。另可在生产包上运行 `node tests/scenic.mjs lake desktop summer` 及 `node tests/scenic.mjs lakePhone mobile summer`，验证分享、前后切换、键盘或摇杆移动、转屏和回到湖面。

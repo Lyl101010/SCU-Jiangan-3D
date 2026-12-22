@@ -1,6 +1,7 @@
 /** Real interactions on a built snapshot, or on Pages via CAMPUS_URL. */
 import assert from 'node:assert/strict'
 import {open,entry} from './browser.mjs'
+import {walkInput} from './walkInput.mjs'
 import {readFile} from 'node:fs/promises'
 
 const [tag='scenic',device='desktop',survey='']=process.argv.slice(2)
@@ -48,7 +49,81 @@ const controls=async()=>{
 }
 const imgs=new Set()
 page.on('request',req=>{const url=new URL(req.url());if(url.pathname.includes('/scenery/'))imgs.add(url.pathname.split('/').at(-1))})
-try{
+async function copyLink(){
+  if(!mobile)await page.context().grantPermissions(['clipboard-write','clipboard-read'])
+  else await page.context().grantPermissions([])
+  await press('#sceneLink')
+  await page.waitForFunction(()=>!document.querySelector('#sceneUrl').hidden||
+    document.querySelector('#toast').textContent==='风景链接已复制')
+  return page.evaluate(()=>document.querySelector('#sceneUrl').hidden?
+    navigator.clipboard.readText():document.querySelector('#sceneUrl').value)
+}
+
+async function summer(){
+  const link=entry+'?scene=lakeSummer'
+  const checkBank=m=>{
+    near(m.camera[0],-373);near(m.camera[1],1.669);near(m.camera[2],49)
+    near(m.heading,Math.atan2(229,-10))
+    near(m.roll,0)
+    assert.equal(m.weather,'afternoon')
+    assert.equal(m.season,'summer')
+  }
+  await goto(link)
+  const first=await settled('lakeSummer')
+  assert.equal(first.weather,'afternoon')
+  assert.equal(first.season,'summer')
+  assert.equal(imgs.size,0,'Deep link requested the menu')
+  assert.equal(await page.textContent('#sceneTitle'),'明远湖夏日')
+  assert.equal(await page.getAttribute('#walk','title'),'从明远湖西岸起步')
+  const wide=size.width/size.height>=1.1
+  near(first.roll,wide?.45996:0)
+  await controls()
+  await snap('summer')
+  assert.equal(await copyLink(),link)
+  await press('#walk')
+  checkBank(await settled('','walk'))
+  await snap('bank')
+  const {drive}=walkInput(page,mobile,tag)
+  await drive(true,()=>page.waitForFunction(()=>window.__metrics().camera[0]>-371))
+  const moved=await settled('','walk')
+  assert.ok(moved.camera[0]>-371&&Math.abs(moved.camera[2]-49)<.42)
+  if(mobile)await page.setViewportSize(wide?portrait:landscape)
+  await press('#aerial')
+  const restored=await settled('lakeSummer')
+  near(restored.roll,mobile?(wide?0:.45996):first.roll)
+  for(const k of [0,1,2])near(first.camera[k],restored.camera[k])
+  if(mobile){
+    assert.ok(Math.abs(restored.fov-first.fov)>5)
+    await snap('rotated')
+    await page.setViewportSize(size)
+    await page.waitForFunction(f=>Math.abs(window.__metrics().fov-f)<.05,first.fov)
+    await settled('lakeSummer')
+  }
+  console.log('PASS',device,'shoreline walk, moved to',moved.camera,'and returned')
+  await press('#sceneBack')
+  const autumn=await settled('libraryNorth')
+  assert.equal(autumn.season,'autumn')
+  await press('#sceneNext')
+  near(first.fov,(await settled('lakeSummer')).fov)
+  await press('#sceneTitle')
+  const preview=page.locator('button[aria-current=true][data-scene-id=lakeSummer]')
+  assert.equal(await preview.getAttribute('aria-label'),'明远湖夏日，午后')
+  await preview.locator('img').evaluate(img=>img.decode())
+  await snap('summer-menu')
+  await press('[data-scene-id=lakeSummer]')
+  await settled('lakeSummer')
+  await press('#weather')
+  await press('[data-sky=sunny]')
+  const day=await settled('lakeSummer')
+  assert.equal(day.weather,'sunny')
+  assert.equal(await page.textContent('#sceneTitle'),'明远湖畔')
+  assert.equal(await copyLink(),link+'&weather=sunny')
+  await goto(link+'&mode=walk')
+  checkBank(await settled('','walk'))
+  console.log('PASS',device,'share, previous and next, menu, sunshine and walking link')
+}
+
+async function gallery(){
   await goto(entry+'?quality=medium')
   await settled()
   await controls()
@@ -115,13 +190,7 @@ try{
   await press('#weather')
   await press('[data-sky=dusk]')
   await settled('libraryNorth')
-  if(!mobile)await page.context().grantPermissions(['clipboard-write','clipboard-read'])
-  else await page.context().grantPermissions([])
-  await press('#sceneLink')
-  await page.waitForFunction(()=>!document.querySelector('#sceneUrl').hidden||
-    document.querySelector('#toast').textContent==='风景链接已复制')
-  const url=await page.evaluate(()=>document.querySelector('#sceneUrl').hidden?
-    navigator.clipboard.readText():document.querySelector('#sceneUrl').value)
+  const url=await copyLink()
   assert.equal(url,entry+'?scene=libraryNorth&season=summer&weather=dusk')
   await goto(url)
   const shared=await settled('libraryNorth')
@@ -263,6 +332,11 @@ try{
     near(low.heading,arrived.heading)
     console.log('PASS low viewpoint',low.camera,arrived.camera)
   }
+}
+
+try{
+  if(survey==='summer')await summer()
+  else await gallery()
   assert.deepEqual(errors,[])
   console.log('PASS scenic',device,entry)
 }finally{await browser.close()}

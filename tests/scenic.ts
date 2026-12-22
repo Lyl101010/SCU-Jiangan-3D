@@ -10,6 +10,10 @@ export function checkScenic(ground:Ground){
   const from=(q:string)=>sceneSettings(new URLSearchParams(q))
   for(const key of skies)assert.equal(from('weather='+key).weather,key)
   assert.equal(from('weather=bad').weather,'sunny')
+  const summer=from('scene=lakeSummer&mode=walk')
+  assert.equal(summer.scene?.landing,'lakeBend')
+  assert.equal(summer.weather,'afternoon')
+  assert.equal(summer.season,'summer')
   let n=0
   for(const s of scenes){
     assert.match(s.id,/^[a-z][A-Za-z0-9]+$/)

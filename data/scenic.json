@@ -1,5 +1,6 @@
 [
   {"id":"libraryNorth","title":"明远湖秋色","place":"明远湖畔","weather":"sunny","season":"autumn"},
+  {"id":"lakeSummer","title":"明远湖夏日","place":"明远湖畔","weather":"afternoon","season":"summer","landing":"lakeBend"},
   {"id":"gateDusk","title":"东门晚霞","place":"东门牌坊","weather":"dusk","season":"summer"},
   {"id":"libraryStepView","title":"湖边石阶","weather":"sunny","season":"summer"},
   {"id":"bridgePhoto","title":"长桥夜灯","place":"长桥远眺","weather":"night","season":"summer","landing":"bridgeWalk"},
