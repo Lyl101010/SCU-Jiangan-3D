@@ -7,7 +7,8 @@ import {open,entry} from './browser.mjs'
 
 const [mode,source,spots='bridgePhoto',tag='water-replay']=process.argv.slice(2)
 assert(!process.env.CAMPUS_URL&&source&&['record','replay'].includes(mode))
-const width=1024,height=682
+const across=spots.split('@')[0]==='lakeSummer'&&!spots.includes(',')
+const [width,height]=across?[1000,667]:[1024,682]
 const {browser,page,errors}=await open({width,height,root:mode==='record'?(process.env.PROFILE_ROOT||'dist'):'public'})
 page.setDefaultTimeout(145000)
 
@@ -138,7 +139,9 @@ async function prepare(){
             }
             lake.mesh.material=lake.standard
             lake.reflectAmt.value=s.power
-            const boxes=[[530,365,129,46],[568,302,109,32],[219,593,41,61],[9,457,160,61]]
+            const boxes=id==='lakeSummer'
+              ?[[238,506,132,39],[575,506,231,40],[713,592,184,42],[281,654,529,12]]
+              :[[530,365,129,46],[568,302,109,32],[219,593,41,61],[9,457,160,61]]
             for(const step of [1/60,.18]){
               restore()
               let prev
@@ -197,7 +200,7 @@ try{
     else{
       const sample=JSON.parse(await readFile(key+'.json','utf8'))
       const check=process.argv.includes('--dynamics')
-      if(check)assert.equal(shot,'bridgePhoto','Use the 1024 × 682 summer midday crop')
+      if(check)assert.equal(spots,across?'lakeSummer':'bridgePhoto','Choose one calibrated summer midday crop')
       const {images,report}=await page.evaluate(a=>window.replay(a),{sample,id:shot.split('@')[0],check})
       if(check){
         await writeFile('artifacts/'+tag+'-waves.json',JSON.stringify(report))

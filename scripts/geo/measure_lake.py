@@ -1,4 +1,4 @@
-"""Summarise visible water in 1024 x 682 SCU 1700 / bridgePhoto views.
+"""Summarise visible water in SCU 1700 (bridgePhoto) and 35780 (lakeSummer).
 
 Use only locally supplied images. No photography or pixel array is exported.
 Contrast is a screen-space cue, not a physical measure of reflectance or wind.
@@ -23,6 +23,23 @@ patches = {
     'north-near': (803, 496, 893, 540),
 }
 
+# SCU 35780 looks across the lake. Keep clear of the bank, mini-map,
+# view controls, help button and the bottom navigation strip.
+summer = {
+    'grove': (226, 505, 385, 546),
+    'opening': (405, 505, 538, 546),
+    'qiming': (569, 506, 822, 546),
+    'hall': (837, 507, 912, 546),
+    'centre': (228, 551, 897, 577),
+    'left': (227, 584, 288, 636),
+    'right': (708, 588, 918, 635),
+    'front': (278, 654, 909, 666),
+}
+views = {
+    'bridgePhoto': ((1024, 682), patches),
+    'lakeSummer': ((1000, 667), summer),
+}
+
 
 def levels(crop):
     luma = crop @ np.array([.2126, .7152, .0722])
@@ -38,23 +55,27 @@ def levels(crop):
     return [*crop.mean(axis=(0, 1)), luma.mean(), broad, fine, dx, dy]
 
 
-def evaluate(path):
-    img = np.array(Image.open(path).convert('RGB'), dtype=float)
-    if img.shape != (682, 1024, 3):
-        raise ValueError('Expected a 1024 x 682 bridgePhoto frame')
-    return np.array([levels(img[y0:y1, x0:x1]) for x0, y0, x1, y1 in patches.values()])
+def evaluate(path, view='bridgePhoto'):
+    (w, h), regions = views[view]
+    with Image.open(path) as image:
+        if image.size != (w, h):
+            raise ValueError(f'Expected a {w} x {h} {view} frame')
+        img = np.array(image.convert('RGB'), dtype=float)
+    return np.array([levels(img[y0:y1, x0:x1]) for x0, y0, x1, y1 in regions.values()])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--view', choices=views, default='bridgePhoto')
     parser.add_argument('images', nargs='+', type=Path)
     args = parser.parse_args()
+    regions = views[args.view][1]
     first = None
     for path in args.images:
         print(path.name)
-        current = evaluate(path)
+        current = evaluate(path, args.view)
         print('   patch           R       G       B       Y   broad    fine      dx      dy')
-        for key, values in zip([*patches, 'mean'], [*current, current.mean(axis=0)]):
+        for key, values in zip([*regions, 'mean'], [*current, current.mean(axis=0)]):
             print(f'{key:12}', *[f'{x:7.2f}' for x in values])
         if first is None:
             first = current

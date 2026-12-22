@@ -139,3 +139,18 @@ python scripts/geo/measure_lake.py artifacts/mirror-bridgePhoto.png artifacts/ch
 ### 完整画面与连续水纹
 
 独立生产版 `ef13bff`，云端 Chromium 与 SwiftShader，均衡档 1024 × 682。长桥固定机位从完整画面连续截取四帧，套用[相同八处区域](../scripts/geo/measure_lake.py)。四帧的水面平均亮度是 139.28、139.29、139.30、139.31，与照片逐块比较，平均绝对差为 4.46、4.45、4.46、4.47。原为 22.84。避开岸坡和人物的两处固定样本按相邻帧比较，开阔水域亮度绝对变化平均为 0.68 至 0.70，树影区域约 0.16。两处每帧平均亮度的漂移都小于 0.03。首张记录 885 次绘制和 879,290 个三角形，镜面复用后的三张均为 378 次和 470,417 个三角形。只在 [ripples.mjs](../tests/ripples.mjs) 的隔离副本中延长了云端软件绘制的等待上限，画质与断言保留。
+
+### 从低处望向对岸
+
+复用[校工会 35780](https://www.scu.edu.cn/info/1935/35780.htm)的夏景和[低机位估计](LIBRARY_GROVE.md#夏天从对岸望向两栋楼)。照片与完整网页均为 1000 × 667。该点在湖面上方约 3.73 米。取八处水面，远处四块对应树列、开口、启明楼、报告厅，另取中部和近处左、右、最下方。最后一块从第 278 列和第 654 行起，避开左下角署名和工具栏的主要阴影。仍有微弱的界面阴影。照片不能提供实际风速、水深或曝光参数，这些数据用于比较层次与色调。
+
+```sh
+# record 仅在独立 VITE_PROFILE=1 构建中使用
+node tests/water-view.mjs record waterStudy lakeSummer
+node tests/water-view.mjs replay waterStudy lakeSummer across --dynamics
+python3 scripts/geo/measure_lake.py --view lakeSummer "$PHOTO" artifacts/waterStudy-lakeSummer.png artifacts/across-lakeSummer-rest.png
+```
+
+在 `8cf72e0` 独立生产构建和分析构建，完整画面逐像素相同。录下 448 × 299 的浮点倒影和光照、时钟、镜头再单独重绘水面。八块水面与完整画面比较，各颜色通道最大差 2 / 255，单块平均亮度的最大差 0.41。保留长桥 1024 × 682 的默认用法。每次单独传一个取景即可同时测试快、慢两种帧间隔和其它天气。
+
+八块水面平均绝对亮度差，原版 `9441498` 为 48.56，加入晴天积云后为 50.61。远岸树影暗，楼的轮廓过于清楚。近处反光亮，缺少交错的深色横纹。照片中大块起伏和细波为 9.92、10.73，生产画面为 15.34、5.05。前版只调校过长桥视线，接下来同时检查两个方向。
