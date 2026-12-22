@@ -367,7 +367,7 @@ export class Motion {
           ...(local==='hill-paving'?{hillNoise:{value:this.m.noise},hillShade:{value:this.m.groundMap}}:{}),
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
-          ...(reading?{libraryPlanting:{value:this.m.libraryPlanting}}:{}),
+          ...(reading?{libraryPlanting:{value:this.m.libraryPlanting},libraryView:this.m.libraryView.texture}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
           ...(teaching?{hallView:this.m.hall.texture}:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),

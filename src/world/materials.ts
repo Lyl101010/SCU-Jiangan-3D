@@ -32,6 +32,7 @@ import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
 import {District,districtLight,districtSun} from './district'
+import type {LibraryView} from './libraryView'
 import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
 import { daylight,deckIllumination,bridgeSteel,bridgeConcrete,entranceLight,libraryFrame } from './twilight'
@@ -515,7 +516,7 @@ export class Materials {
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -547,7 +548,7 @@ export class Materials {
     }
   }
   preparing=false
-  get pending(){return this.district.pending||this.hall.pending||this.preparing&&!this.detailed}
+  get pending(){return this.district.pending||this.hall.pending||this.libraryView.pending||this.preparing&&!this.detailed}
   /** Share the five small CC0 height details between materials. The base
    * scene never waits for them; they only load when approaching the ground. */
   async detail(changed:()=>void) {
@@ -953,6 +954,7 @@ export class Materials {
       if(shop)shader.vertexShader=shopVertex(shader.vertexShader)
       if(readingGlass){
         shader.uniforms.libraryPlanting={value:this.libraryPlanting}
+        shader.uniforms.libraryView=this.libraryView.texture
         shader.vertexShader='varying vec2 lakePane;\n'+shader.vertexShader.replace(
           '#include <begin_vertex>','#include <begin_vertex>\nlakePane=uv;')
       }

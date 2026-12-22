@@ -70,6 +70,7 @@ import { hedgeLamp } from '../model/libraryHedges'
 import { Grove } from './grove'
 import { BankCanopy } from './bankCanopy'
 import { meadowShade } from './meadowLight'
+import {LibraryView} from './libraryView'
 import {HallView} from './hallView'
 import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
@@ -178,7 +179,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
-    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),new HallView(this.data,plants),quayside)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),new HallView(this.data,plants),new LibraryView(this.data,plants),quayside)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     const lighting=new TreeLights(outdoorBulbs(this.data),this.data)
@@ -416,6 +417,7 @@ export class Scenery {
     const c=this.camera.position
     this.details.detail(this.camera,this.cameraFrustum,this.canvas.clientHeight||innerHeight,()=>this.changed())
     this.mat.hall.detail(this.camera,this.cameraFrustum,()=>this.changed())
+    this.mat.libraryView.detail(this.camera,this.cameraFrustum,()=>this.changed(),this.weather==='golden')
     this.mat.district.detail(c.y,()=>this.changed())
     if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
     for(const o of this.landmarks) {

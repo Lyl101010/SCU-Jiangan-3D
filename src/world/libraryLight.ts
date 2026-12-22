@@ -1,3 +1,4 @@
+import {squareView} from './librarySquareLight'
 import {lakeReadingRoom} from './libraryLakeLight'
 import {eastReadingRoom} from './libraryEastLight'
 import {stationShift,wingBays} from '../model/librarySashes'
@@ -107,7 +108,7 @@ vec3 libraryFoyer(vec3 rgb,vec3 p,vec3 ray,vec3 reflected,float dusk,PanePixel p
 /** Recessed reading floors, transoms, piers and ceiling luminaires.
  * Intersect a refracted view ray with the next slab or a shallow back
  * plane. Horizontal coordinates follow the entrance, not the world grid. */
-export const libraryBays=lakeReadingRoom+eastReadingRoom+/* glsl */`
+export const libraryBays=lakeReadingRoom+eastReadingRoom+squareView+/* glsl */`
 // The blue bay beside the terrace has no large luminous room behind it.
 // Shift the ceiling and columns with the view inside the reading room,
 // and use the exterior reflection angle for the separate skyline layer.
@@ -174,7 +175,7 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
     float glancing=smoothstep(.17,.88,-view.z);
     float azimuth=clamp(dot(normalize(toHall(reflected).xz+vec2(.0001)),normalize(westLight.xz)),0.,1.);
     vec3 duskLake=vec3(1.72,1.594,1.097)*(.784+.51*cloudlet.g);
-    float glint=horizonBand*glancing*smoothstep(.057,.33,beamCos)*(.238+.762*pow(azimuth,5.));
+    float glint=horizonBand*glancing*smoothstep(.023,.16,beamCos)*(.42+.58*pow(azimuth,5.));
     outside=mix(outside,duskLake,glint);
     outside+=vec3(1.,.81,.376)*beamCos*(.104+.49*horizonBand)*(.326+.674*glancing);
   }
@@ -295,6 +296,7 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   courtyard+=vec3(.072,.066,.05)*inside;
   courtyard=mix(courtyard,vec3(.074,.109,.146),cloud*.62);
   daylight=mix(daylight,courtyard+min(vec3(.48),rgb)*.092,downward*.88);
+  if(westSun.y>.01&&!sash)daylight=squareWindows(daylight,local,toHall(reflected),state,central?1.:0.,inside,px);
   daylight*=.93+.14*recess-.21*edge-.091*cornice-.28*vertical*downward;
   // A continuous dark slab and upright piers break the glowing bands.
   vec3 gold=rgb*vec3(1.07,.88,.58)*(.33+.91*inside);
