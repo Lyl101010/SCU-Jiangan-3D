@@ -1,6 +1,6 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [29 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [30 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
 
@@ -78,3 +78,9 @@ node tests/scenic.mjs phone-scenic mobile all
 [打开第 29 张风景卡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail)。左手是报告厅与四根柱子，右手是近处的桥灯。默认黄昏，可以直接打开[晨光](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail&weather=dawn)，也能切换到晴天看清侧墙的小窗，或切到夜间看灯光。点「步行」会从镜头处沿当前方向起步。继续往前会走到护栏，顺着桥面转向即可沿桥散步。
 
 横屏使用[照片对照机位](AXIAL.md#2026-12-22-utc--近处看灯杆和水上报告厅)，手机竖屏向右移约 1.4 米、稍微放宽取景。用 320 × 844、390 × 844、760 × 960 复核，灯盘不再裁掉。新增水上报告厅、更新长桥散步的 [WebP 预览](../public/scenery)，由校园自己的 960 × 600 画面缩小得到。29 张合计 378,374 字节，进入风景菜单才加载。6 种宽高比共 174 次步行起点与朝向检查。
+
+## 2026-12-22 UTC · 长桥夕照
+
+[第 30 张风景卡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)在知识广场上空望向长桥。左侧的桥面反光跟着视线移动，右侧能看见图书馆西南转角。原始横屏镜头按[校方广场照片](EVENING.md#长桥花池和图书馆共同确定的镜头)取景，竖屏则顺桥望向对岸。点「步行」会[站到南侧桥面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk)，回到鸟瞰时按当前屏幕方向取景。第 29 张水上报告厅和其它风景的顺序保持不变。
+
+[预览图](../public/scenery/sun.webp)用 `63a3ba6` 生产版的 960 × 600 均衡档生成，缩至 384 × 240，大小 12,918 字节。全部 30 个视角在 6 种比例下都通过了落地点、方向、向前移动的[数值检查](../tests/scenic.ts)，小屏布局检查覆盖 16 种尺寸。

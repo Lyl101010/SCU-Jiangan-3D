@@ -15,7 +15,7 @@ assert.match(folder,/^[a-zA-Z0-9_-]+$/)
 const root='artifacts/'+folder+'/'
 await mkdir(root,{recursive:true})
 const views={
-  sunnyPlaza:'shot=sun', golden:'shot=sun&weather=golden', returnSpan:'shot=bridgeReturn&weather=golden',
+  sunnyPlaza:'shot=sun', golden:'scene=sun', returnSpan:'shot=bridgeReturn&weather=golden',
   home:'', overview:'shot=overview', library:'scene=libraryNorth', dusk:'scene=libraryMirror',
   gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk', rail:'scene=bridgeRail', morning:'scene=bridgeRail&weather=dawn',
   qiming:'scene=qiming', mingyuan:'scene=mingyuanPhoto', east:'shot=eastLane&weather=overcast',
@@ -28,7 +28,7 @@ const views={
   hill:'scene=hillWalk', law:'shot=lawPhoto', lawShore:'scene=lawBank',
   wenBridge:'shot=wenBridge', wenGlass:'scene=wenGlass', rainGate:'scene=eastPortal',
   passage:'shot=eastPassage&weather=night', steps:'scene=libraryStepView', mobileStreet:'scene=street',
-  mobileBridge:'scene=cultureWalk', mobileRail:'scene=bridgeRail', mobileOverview:'shot=overview', mobileSun:'shot=sun&weather=golden'
+  mobileBridge:'scene=cultureWalk', mobileRail:'scene=bridgeRail', mobileOverview:'shot=overview', mobileSun:'scene=sun'
 }
 // An unknown camera falls back to the home page for visitors. Refuse to
 // catalogue such a result, and compare the actual pose with the source.

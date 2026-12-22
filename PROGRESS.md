@@ -2824,3 +2824,8 @@
 
 - `a15158a` 的横竖画面、北栏杆近景和行人投影都通过。仍有[西南弧窗偏暗、天际过曝](docs/EVENING.md#逐块对照的方法)。结合新镜头测得的方位和高低重新估计散射和云层，按从眼睛指向玻璃的方向修正弧窗，降低桥面的宽反光。下次跑 `node scripts/guide-photos.mjs v81d golden,mobileSun 1000x667 medium`，再用上面记录的色彩检查统计。
 - [设计方图集](https://amanatarchitect.com/project/central-library/)中 026、chengdu-photo、Jiangan-Library 和 027 的门廊初步投影差异方向不一致，保留原位置。继续按单独视角判断实物开间和进深，优先核对有对照的罩棚与灯位。
+
+## 2026-12-22 UTC · 第 30 张风景卡
+
+- `63a3ba6` [夕照横屏对照](docs/EVENING.md#夕照第二轮屏幕结果)中天空平均通道差从 21.07 到 10.65。桥面亮斑面积 4.80%，参考为 5.07%。西南窗带和广场地面仍偏暗。新[长桥夕照](docs/SCENIC.md)卡片通过菜单 16 个屏幕尺寸和 180 组起步检查。准备独立归档安装、逐栋检查、完整几何测试、生产打包。
+- 使用 `node tests/scenic.mjs sunset-phone mobile` 和 `node tests/scenic.mjs sunset-desk desktop all` 核验风景、切换横竖屏、步行和镜头倾角。之后复查公开发布、实景证据与门廊细节。正式站目前仍为 `5c81748`。

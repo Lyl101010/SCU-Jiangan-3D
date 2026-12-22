@@ -152,7 +152,8 @@ try{
       assert.equal(view.weather,card.weather)
       assert.equal(await page.textContent('#sceneTitle'),card.title)
       const hint=card.landing==='southGateWalk'?'从南门内侧起步':
-        card.landing==='libraryStep'?'从长桥起步，面向图书馆':'从取景处起步'
+        card.landing==='libraryStep'?'从长桥起步，面向图书馆':
+        card.landing==='bridgeWalk'?'从长桥桥面起步':'从取景处起步'
       assert.equal(await page.getAttribute('#walk','title'),hint)
       assert.equal(view.season,card.season)
       await controls()
@@ -165,6 +166,9 @@ try{
       }else if(card.landing==='libraryStep'){
         near(walk.camera[0],-208.744);near(walk.camera[2],200.113)
         near(walk.heading,Math.atan2(35.796,93.374))
+      }else if(card.landing==='bridgeWalk'){
+        near(walk.camera[0],-123.52);near(walk.camera[2],193.52)
+        near(walk.heading,Math.atan2(-7.73,-2.88))
       }else{
         for(const k of [0,2])near(view.camera[k],walk.camera[k])
         near(view.heading,walk.heading)
@@ -193,10 +197,42 @@ try{
   }
   if(mobile)await press('#sceneBack')
   else await page.keyboard.press('ArrowLeft')
-  const last=await settled(cards.at(-1).id)
+  let last=await settled(cards.at(-1).id)
   assert.equal(await page.textContent('#sceneTitle'),cards.at(-1).title)
   await controls()
-  if(cards.at(-1).id==='bridgeRail'){
+  if(last.scene==='sun'){
+    const wide=size.width/size.height>=1.1
+    const angle=wide?1.315:0
+    near(last.roll,angle)
+    assert.equal(last.weather,'golden')
+    assert.equal(await page.getAttribute('#walk','title'),'从长桥桥面起步')
+    await snap('sun')
+    await press('#walk')
+    const deck=await settled('','walk')
+    near(deck.camera[0],-123.52);near(deck.camera[2],193.52)
+    near(deck.heading,Math.atan2(-7.73,-2.88))
+    near(deck.roll,0)
+    assert.equal(deck.weather,'golden')
+    await snap('sun-deck')
+    if(mobile)await page.setViewportSize(wide?portrait:landscape)
+    await press('#aerial')
+    const again=await settled('sun')
+    near(again.roll,mobile?1.315-angle:angle)
+    if(mobile){
+      await page.setViewportSize(size)
+      await page.waitForFunction(f=>Math.abs(window.__metrics().fov-f)<.05,last.fov)
+    }
+    const restored=await settled('sun')
+    near(restored.roll,angle)
+    near(restored.fov,last.fov)
+    near(restored.camera[0],last.camera[0])
+    assert.equal(restored.weather,last.weather)
+    console.log('PASS',device,'golden hour, deck and return',restored.camera,restored.roll)
+    await press('#sceneBack')
+    last=await settled('bridgeRail')
+    near(last.roll,0)
+  }
+  if(last.scene==='bridgeRail'){
     await snap('rail')
     await press('#walk')
     const atRail=await settled('','walk')
