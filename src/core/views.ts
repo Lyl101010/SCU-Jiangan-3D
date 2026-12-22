@@ -427,6 +427,8 @@ export const portraits:Record<string,View>={
   wenGlass:{eye:[510.559,1.71,-352.399],aim:[502.604,12.72,-374.38],fov:71},
   // Leave space for the moving pair and bicycles at the first few poses.
   bridgeWalk:{eye:[-123.52,1.82,193.52],aim:[-130.93,1.50,197.14],fov:60},
+  // A small step to the right brings the lamp clear of the phone tools.
+  bridgeRail:{eye:[-161.2229,1.9245,200.1795],aim:[-211.2096,7.5,274.5625],fov:66},
   bridgeCycle:{eye:[-131.77,1.75,195.41],aim:[-128.78,1.21,190.99],fov:58},
   plazaWalk:{eye:[-104.89,1.58,130.01],aim:[-108.03,1.18,125.08],fov:59},
   swimming:{eye:[438,1.73,-191.3],aim:[474,12,-191.2],fov:60},

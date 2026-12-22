@@ -9,7 +9,7 @@ import { focusBridge,mast,mastU,railCentres } from '../src/model/bridgeHardware'
 import marks from '../data/bridge-rail.json'
 import { cameras } from '../data/bridge-garden.json'
 import { bridgeSill } from '../src/model/axialPlan'
-import { views } from '../src/core/views'
+import { frameView,views } from '../src/core/views'
 import { Batch,release } from '../src/model/batch'
 import type { Materials } from '../src/world/materials'
 
@@ -51,6 +51,13 @@ function checkMasts(tips:T.Vector3[]){
   const close=project(tip).distanceTo(new T.Vector2(...marks.close.lamp[0]))
   console.log('Bridge mast errors, px. RMS, span median, close tip',...[rms,median,close].map(v=>v.toFixed(3)))
   assert.ok(rms<6.4&&median<1.85&&close<9)
+  for(const [w,h] of [[320,844],[390,844],[760,960]]){
+    const v=frameView('bridgeRail',w/h)!
+    const portrait=pixels(v.eye,v.aim,v.fov!,w,h)
+    const lip=portrait(tip),base=portrait(tip.clone().setY(.35))
+    assert.ok(lip.x>.6*w&&lip.x<w-56&&lip.y>.2*h&&lip.y<.43*h)
+    assert.ok(base.x<w-56&&base.y<.72*h)
+  }
 }
 
 /** A horizontal ray checks the actual side rails, independently of the
