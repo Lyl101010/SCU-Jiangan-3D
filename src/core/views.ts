@@ -181,6 +181,10 @@ export const views:Record<string,View>={
   southWings:{eye:[68.707,1.73,434.777],aim:[68.465,2.7,450.299],fov:62},
   southGateCourt:{eye:[25,42,421],aim:[37.42,1,458.06],fov:52},
   // Same view as SCU's 美食广场 panorama. Use a narrower lens in search.
+  // Same-pose zooms down the market. See scripts/geo/fit_market_lane.py.
+  marketLane:{eye:[-758.474,1.757,437.595],aim:[-740.706,8.166,413.422],fov:98.485},
+  marketLaneZoom:{eye:[-758.474,1.757,437.595],aim:[-739.54,6.639,414.324],fov:66.675},
+  marketWindow:{eye:[-756.52,1.74,434],aim:[-759.4,3.71,424.58],fov:69},
   marketStudioPhoto:{eye:[-758.16,2.141,437.489],aim:[-745.635,7.64,464.749],fov:110.316},
   marketStudio:{eye:[-760.77,2.06,432.58],aim:[-754.92,4.98,445.66],fov:68},
   marketSign:{eye:[-748.8,1.77,429.4],aim:[-746.27,2.48,433.69],fov:50},
