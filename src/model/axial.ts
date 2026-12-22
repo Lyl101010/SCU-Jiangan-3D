@@ -395,18 +395,8 @@ export function longBridge(m: Model, detail: boolean) {
     }
     bar(middle, 0.084, length + 0.03, 0.172, 0.237, 0xbec2bf, 'stone')
     if (detail) {
-      // Rounded bars catch a narrow highlight at grazing angles.
-      const tube=(y:number,radius:number,n:number)=>{
-        const point=(t:number,i:number)=>{
-          const a=i*Math.PI*2/n
-          const h=deckY+y+Math.sin(a)*radius,r=Math.cos(a)*radius
-          return across?p(offset-r,h,t):p(t,h,offset+r)
-        }
-        for(let i=0;i<n;i++)
-          m.quad(point(from,i),point(to,i),point(to,i+1),point(from,i+1),railTint,'metal')
-      }
-      tube(gripY,.055,12)
-      for(const y of railBars)tube(y,.021,6)
+      posts.tube(from,to,offset,across,gripY,.055)
+      for(const y of railBars)posts.tube(from,to,offset,across,y,.021)
     }else{
       bar(middle,gripY,length,.11,.116,railTint)
       const edge=(t:number,y:number)=>across?p(offset,deckY+y,t):p(t,deckY+y,offset)

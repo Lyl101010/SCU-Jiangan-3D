@@ -88,3 +88,33 @@ vec3 doorSpill(vec3 p){
   float steps=exp(-abs(uv.y-1.1)*.34)*(1.-smoothstep(4.,16.,u))*(1.-smoothstep(1.4,2.5,p.y));
   return (vec3(.97,.771,.48)*(inner+lintel)+vec3(.142,.112,.073)*steps)*cut;
 }`
+
+/** The rail's normal sweeps past the water, bank and sky as the eye
+ * moves around the tube. Use a blurred hemisphere for brushed metal.
+ * Keep the direct highlight and cloud occlusion from the standard BRDF. */
+export const bridgeSteel=/* glsl */`
+vec3 silverRail(vec3 rgb,vec3 tint,vec3 point,vec3 n,vec3 eye,vec3 light,
+    float clouds,float night,float dusk){
+  if(point.y<.31||point.y>6.13)return rgb;
+  vec2 location=bridgeUV(point);
+  if(location.x>0.||location.x< -379.1||abs(location.y)>13.84)return rgb;
+  float fade=1.-smoothstep(44.,84.,distance(point,cameraPosition));
+  vec3 r=reflect(-eye,n);
+  float horizon=1.-smoothstep(.027,.196,abs(r.y));
+  float top=smoothstep(-.041,.19,r.y);
+  float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+  vec3 floorColour=mix(vec3(.091,.139,.164),vec3(.37,.309,.249),smoothstep(-.58,.2,-r.y));
+  vec3 sky=mix(vec3(.722,.836,.993),vec3(.256,.43,.72),smoothstep(.08,.94,r.y));
+  vec3 radiance=mix(floorColour,sky,top);
+  radiance=mix(radiance,vec3(.206,.246,.166),horizon*.79);
+  radiance=mix(radiance,vec3(.27,.305,.343)*(.644+.681*top),clouds*.88);
+  radiance=mix(radiance,vec3(.032,.041,.083)*(.38+.63*top),night);
+  if(dusk>.5){
+    float bearing=clamp(dot(normalize(r.xz+vec2(1.e-5)),normalize(light.xz)),0.,1.);
+    float belt=exp(-7.1*abs(r.y-.054))*(.287+.713*bearing);
+    vec3 air=mix(vec3(.115,.079,.067),vec3(.21,.238,.361),top);
+    radiance=air+vec3(1.16,.38,.11)*belt+vec3(1.8,.59,.131)*belt*pow(bearing,12.);
+  }
+  return rgb+fade*(.38+.32*rim)*radiance*tint;
+}
+`

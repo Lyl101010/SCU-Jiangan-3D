@@ -108,8 +108,23 @@ export function focusBridge(root:T.Group,camera:T.PerspectiveCamera,height:numbe
 }
 
 export class RailPosts {
+  private pipes:{mat:T.Matrix4,color:number}[]=[]
   private placements:{mat:T.Matrix4,color:number,u:number}[]=[]
   constructor(private m:Model,private detail:boolean,private deck:number){}
+  tube(from:number,to:number,offset:number,across:boolean,y:number,r:number){
+    const center=(from+to)/2
+    const point=(t:number)=>across?bridgeFrame.p(offset,this.deck+y,t):bridgeFrame.p(t,this.deck+y,offset)
+    if(!(this.m instanceof Batch)){
+      this.m.beam(point(from),point(to),2*r,2*r,railTint)
+      return
+    }
+    // One shared tube with radial normals for every span, including
+    // all the short return rails. The cylinder starts out along Y.
+    const mat=new T.Matrix4().makeRotationY(bridgeYaw-(across?Math.PI/2:0))
+    mat.multiply(new T.Matrix4().makeRotationZ(-Math.PI/2))
+      .scale(new T.Vector3(r,to-from,r)).setPosition(...point(center))
+    this.pipes.push({mat,color:railTint})
+  }
   place(t:number,offset:number,across:boolean){
     const position=across?bridgeFrame.p(offset,this.deck,t):bridgeFrame.p(t,this.deck,offset)
     if(this.detail&&this.m instanceof Batch){
@@ -124,6 +139,9 @@ export class RailPosts {
   }
   finish(){
     if(!(this.m instanceof Batch)||!this.placements.length)return
+    const tube=new T.CylinderGeometry(1,1,1,12,1,false)
+    tube.setAttribute('color',new T.BufferAttribute(new Float32Array(tube.attributes.position.count*3).fill(1),3))
+    this.m.instances(tube,'metal','long',this.pipes,'长桥 · 圆管')
     const strip=new Triangles(),h=gripY+.054
     strip.quad([-.068,.168,0],[.068,.168,0],[.068,h,0],[-.068,h,0],postTint,.84)
     strip.quad([0,.168,-.079],[0,.168,.079],[0,h,.079],[0,h,-.079],postTint,.84)
