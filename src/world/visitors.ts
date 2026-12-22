@@ -581,7 +581,8 @@ function bridgeCadence(a:Student) {
 const crossing=(radius:number,speed:number)=>
   footway(bridgeX,bridgeAngle-PI/2,-41.25,10,-66.4,radius,speed)
 const qimingRoutes=[
-  footway(qimingFrame.q(0,0),qimingYaw,-1.46,24.2,6.59,2.78,1.22),
+  // Complete the turn west of the raised lawn at the yellow end wall.
+  footway(qimingFrame.q(0,0),qimingYaw,7.5,24.2,6.59,2.78,1.22),
   crossing(2.08,1.39),crossing(4.45,3.24)
 ]
 
@@ -627,7 +628,7 @@ function visitors() {
   // Keep the older paths first so their clothing and timing stay unchanged.
   add(footway(diningCenter,diningYaw-PI/2,33,95,0,4.65,1.31),[2,-17,36,54,-70,89,113,-133],false,[2,4,6])
   // Riders round the outside of the second row.
-  add(qimingRoutes[0],[3,-10,19,26,-34,45,-52,62],false,[2,3,6])
+  add(qimingRoutes[0],[3,-8,14,19,-25,32,-38,44],false,[2,3,6])
   add(qimingRoutes[1],[-10,21,31,-48,59,69,-78,89,103,116],false,[1,2,5,6,9])
   add(qimingRoutes[2],[14,65,108],true)
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)

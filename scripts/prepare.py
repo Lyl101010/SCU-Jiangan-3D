@@ -9,6 +9,7 @@ from shapely import affinity as af
 from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
 from geo.streets import surface_spec, surface_line, sections, MARKET, GROVE_LINKS, LOW_LINKS
+from geo.qiming_square import qiming_square
 from geo.library_walk import arc_surfaces, finishes, east_surface
 from west_gardens import west_courts, garden_paths, entrance_aprons
 
@@ -379,6 +380,9 @@ plazas += [
     rect(987.31,340.15,12,9,38),strip([(990.02,343.62),(968.64,316.26)],5.4),
     rect(1049.64,295.55,12,9,37.875),strip([(1052.35,299.03),(1029.43,269.57)],5.4),
 ]
+# The old rectangles left a narrow grass slot in the plaza between the
+# corner of Qiming A and the road. Restore the paving before clipping it.
+plazas.append(bridgeRect(52,65,12,53.5))
 # Preserve the circular lawn even where an estimated forecourt overlaps it.
 square_lawn=geoms['w920925179']
 plaza=unary_union(plazas).difference(water.buffer(.016,quad_segs=1).union(clear)).difference(asphalt).difference(square_lawn)
@@ -477,7 +481,11 @@ library_front=sh.set_precision(Polygon([library_xy(us[0],3.65)]+
     [library_xy(u,24.4-.00864*(u+4.2)**2) for u in us]+[library_xy(us[-1],3.65)]),.01)
 assert len(library_front.exterior.coords)==68 and library_front.difference(plaza).area<.01
 assert library_front.disjoint(ribbon)
-emit('knowledge','plaza',forecourt.difference(library_front))
+garden=json.loads((ROOT/'data/qiming-garden.json').read_text())
+patch=qiming_square(garden,bridgePoint,bridgeRect,forecourt,clear,ribbon,emit)
+assert patch.disjoint(library_front)
+remaining=sh.set_precision(forecourt.difference(library_front),.01)
+emit('knowledge','plaza',remaining.difference(patch))
 # Node the long straight back edge where the two plaza polygons meet.
 # The very same rounded vertex must belong to all three polygons.
 apron_parts=[sh.set_precision(g,.01) for g in (

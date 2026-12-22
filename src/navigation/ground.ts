@@ -15,6 +15,7 @@ import { shuimingBarriers,shuimingFront } from '../model/shuimingPlan'
 import { arenaApron,arenaBarriers } from '../model/arenaPlan'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
+import { hedgeBarriers } from '../model/qimingGarden'
 import { qimingBarriers,qimingHeight } from '../model/qimingArcade'
 import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
 import { serviceBarriers } from '../model/services'
@@ -174,7 +175,9 @@ export class Ground {
     for(const shape of marketBarriers(data.buildings))insert(shape,'building')
     if(furnish)for(const shape of furnitureObstacles())insert(shape,'building')
     for(const shape of courtBarriers(data))insert(shape,'building')
+    for(const hedge of hedgeBarriers())insert(hedge,'building')
     for(const a of data.areas){
+      if(a.id==='qiming-rim'){insert([a.plan[0]],'building');continue}
       if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue
       insert(a.plan,a.channel?'river':southStone(a.id)?'plaza':a.layer as Kind)
     }

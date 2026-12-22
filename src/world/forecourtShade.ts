@@ -1,5 +1,7 @@
 import * as T from 'three'
 import type {Point} from '../core/types'
+import {gardenHedges} from '../model/qimingGarden'
+import type {Model} from '../model/api'
 import {eastForecourt} from '../model/axial'
 import {frame} from '../model/api'
 
@@ -26,7 +28,7 @@ export function forecourtGeometry(){
       if(i>0&&i<n-1)indices.push(a+n,left+n,right+n)
     }
   }
-  eastForecourt({
+  const shapes:Pick<Model,'box'|'prism'|'cylinder'>={
     box([x,y,z],[w,h,d],_,yaw=0,surface){
       if(y+h*.5<.18)return
       const {q}=frame([x,z],yaw),r=w*.5,b=d*.5
@@ -46,7 +48,9 @@ export function forecourtGeometry(){
       }
       indices.push(a,a+1,a+3,a,a+3,a+2)
     }
-  },true)
+  }
+  eastForecourt(shapes,true)
+  gardenHedges(shapes)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
   g.setAttribute('shape',new T.Float32BufferAttribute(profile,2))

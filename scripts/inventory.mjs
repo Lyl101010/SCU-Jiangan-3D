@@ -17,7 +17,7 @@ const extra=Object.fromEntries((await json('data/geo/additions.geojson')).featur
 const group=(items,key)=>Object.groupBy(items,b=>b[key])
 const custom={
   library:['图书馆','library','LIBRARY','正面、侧廊、湖面四段玻璃及顶环有照片校核，门廊在多个角度仍有偏差，庭院进深、底层和转角估算'],
-  qiming:['启明 A 座及报告厅','teaching','TEACHING','门前三级高差、后院、悬挑底板与柱距'],
+  qiming:['启明 A 座及报告厅','teaching','TEACHING','门前三级高差、东侧弧形草坪与矮篱边界、后院、悬挑底板与柱距'],
   wings:['启明其余三翼','wings','WINGS','院内连廊高差'],
   mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、背面与前场边界'],
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],

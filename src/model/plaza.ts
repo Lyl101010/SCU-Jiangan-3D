@@ -1,4 +1,5 @@
 import type { Campus, Point, Ring, Vec } from '../core/types'
+import { gardenDetail } from './qimingGarden'
 import { frame, type Model, type Surface } from './api'
 
 const tau = 2*Math.PI
@@ -172,6 +173,7 @@ function insets(m:Model) {
 /** Base paving, paired stone strips and the central lawn are shared
  * terrain layers. This batch adds only their architectural details. */
 export function knowledgePlaza(m:Model,data:Campus,detail:boolean) {
+  gardenDetail(m,detail)
   const island=data.areas.find(a=>a.id==='grass-circle')
   if(island)lawn(m,data,island.plan[0],detail)
   const arc=data.areas.find(a=>a.id==='library-apron')

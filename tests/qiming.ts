@@ -6,6 +6,8 @@ import {views} from '../src/core/views'
 import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
+import {bridgeFrame} from '../src/model/axialPlan'
+import {gardenHedges,hedgeBarriers} from '../src/model/qimingGarden'
 import {midDoor} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
 import type {Ground} from '../src/navigation/ground'
@@ -50,7 +52,58 @@ function reprojection(parts:Record<string,Vec>){
   return results.join(' ')
 }
 
+function checkSquare(data:Campus,ground:Ground){
+  const by=(id:string)=>data.areas.filter(a=>a.id===id)
+  const turf=by('qiming-lawn')[0].plan
+  const rim=by('qiming-rim')[0].plan
+  assert.equal(rim.length,2)
+  assert.equal(by('qiming-light').length,3)
+  const edges=new Map<string,number>()
+  for(const area of data.areas){
+    if(area.id!=='knowledge'&&!area.id.startsWith('qiming-'))continue
+    for(const ring of area.plan)for(let i=0;i<ring.length;i++){
+      const key=[ring[i].join(','),ring[(i+1)%ring.length].join(',')].sort().join('/')
+      edges.set(key,1+(edges.get(key)??0))
+    }
+  }
+  for(const ring of rim)for(let i=0;i<ring.length;i++){
+    const key=[ring[i].join(','),ring[(i+1)%ring.length].join(',')].sort().join('/')
+    assert.equal(edges.get(key),2,'unsealed edge '+key)
+  }
+  const lanes=by('qiming-light')
+  const beds=hedgeBarriers()
+  assert.equal(beds.length,3)
+  const groundAt=(u:number,v:number)=>ground.at(...bridgeFrame.q(u,v))
+  let count=0
+  gardenHedges({box([x,y,z],[w,h,d],tint,yaw,key){
+    if(key!=='foliage')return
+    const basis=frame([x,z],yaw??0)
+    assert.ok(y+h/2>.7&&y+h/2<.9)
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const point=basis.q(i*w/2,j*d/2)
+      assert.ok(beds.some(b=>inside(point,b))&&lanes.some(a=>inside(point,a.plan)))
+      assert.equal(ground.at(...point),null)
+    }
+    count++
+  }})
+  assert.equal(count,3)
+  // The green rectangle in the old 390 x 844 library portrait was at
+  // (-60.66,185.12). It should now land on paving, ahead of the stone edge.
+  const sample:Point=[-60.66,185.12]
+  assert.equal(ground.at(...sample),.07)
+  assert.ok(lanes.some(a=>inside(sample,a.plan))||by('qiming-dark').some(a=>inside(sample,a.plan))||
+    by('knowledge').some(a=>inside(sample,a.plan)))
+  assert.ok(inside(bridgeFrame.q(59,22),turf))
+  assert.equal(groundAt(59,22),null)
+  for(const v of [7,16.32,24.78,33.24])for(const offset of [-1,0,1]){
+    const a=bridgeFrame.q(70,v+offset),b=bridgeFrame.q(80,v+offset)
+    assert.ok(distance(ground.move(a,b[0]-a[0],b[1]-a[1]),b)<.02,'blocked hedge aisle')
+  }
+  console.log('Qiming garden, shared paving edges, low hedges and 12 clear crossings')
+}
+
 export function checkQiming(data:Campus,ground:Ground){
+  checkSquare(data,ground)
   const building=data.buildings.find(b=>b.kind==='qiming')!
   for(const detail of [false,true]){
     const mat=new T.MeshBasicMaterial({side:T.DoubleSide})

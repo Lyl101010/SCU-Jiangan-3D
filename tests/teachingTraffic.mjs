@@ -13,7 +13,7 @@ const walkers=school.filter(a=>!a.ride)
 const bikes=school.filter(a=>a.ride)
 assert.equal(walkers.length,24)
 assert.equal(bikes.length,3)
-const slabs=data.areas.filter(a=>a.id==='knowledge'||a.id==='zigzag')
+const slabs=data.areas.filter(a=>a.id==='knowledge'||a.id==='zigzag'||a.id==='qiming-light'||a.id==='qiming-dark')
 // Use the actual base height and stone band elevations, which differ
 // from the rounded .07 m used by first-person navigation on this plaza.
 function pavement(x,z){
