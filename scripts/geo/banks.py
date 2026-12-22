@@ -54,21 +54,26 @@ def terrace_width(x,z,dx,dz):
     return (back-v)/dv
 
 
-def section(ring,spec,notch=True):
+def section(ring,spec,notch=True,join=True):
     # u and v are the original inland limit. Fit the lower grade inside
     # that width. Taper it where it meets a deck, terrace or retaining wall.
     data = list(samples(ring,spec['controls'],spec.get('spacing',5.8)))
-    # The two short cuts beside the stone lookout narrow towards its apron.
-    start,end = spec.get('taper',(11,11))
     total = data[-1][2]
     seed = spec['seed']
     left,right,rows = [],[],[]
-    for (x,z),(u,v,h),along in data:
+    for (x,z),(u,v,h,*width_at_station),along in data:
         run = math.hypot(u-x,v-z)
         dx,dz = (u-x)/run,(v-z)/run
         wave = .6*math.sin(.193*along+seed)+.4*math.sin(.398*along+.7*seed)
-        taper = min(1.,along/start,(total-along)/end)
+        taper = min(1.,along/11,(total-along)/11)
         width = min(run*(.428+.044*wave),4.32+.56*wave)*taper
+        # Return the grass bank into the side of the retaining wall
+        # instead of collapsing its width on a still-natural corner.
+        if width_at_station:
+            width, = width_at_station
+        elif join:
+            width += max(0.,1-along/11)*spec.get('startWidth',0.)
+            width += max(0.,1-(total-along)/11)*spec.get('endWidth',0.)
         first,last = terrace['rows']
         if notch and seed==terrace['bank'] and first<=len(rows)<=last:
             width = terrace_width(x,z,dx,dz)
@@ -108,17 +113,28 @@ def banks(areas):
     by_seed = {r['seed']:(r['rows'],p) for r,p in zip(rows,cuts)}
     stone = sh.box(-362.166,53.49,-358.881,64.91)
     wings = sh.union_all([by_seed[k][1] for k in (23,25)])
-    assert 9.05 < wings.difference(polygon(lake)).area < 9.13
-    assert Point(-364.007,48.292).distance(wings) > .10
+    assert 34.12 < wings.difference(polygon(lake)).area < 34.16
     for k,near,i in [(23,22,0),(25,26,-1)]:
         samples_here = by_seed[k][0]
-        assert samples_here[i][:5] == by_seed[near][0][-1-i][:5]
+        joint = by_seed[near][0][-1-i]
+        assert samples_here[i][:5] == joint[:5] and samples_here[i][-1] == joint[-1]
+        assert min(row[-1] for row in samples_here) > 2.5
         land = Polygon([q[:2] for q in samples_here]+[q[2:4] for q in samples_here[::-1]])
         assert land.is_valid and stone.distance(land) >= .109
     print('Lookout land cut',round(wings.difference(polygon(lake)).area,3),'m²')
     j = next(i for i,row in enumerate(rows) if row['seed']==terrace['bank'])
     old = section(rings[controls[j]['ring']],controls[j],False)[1]
-    prior = natural.difference(wings).difference(cuts[j]).union(old)
+    previous = sh.union_all([section(rings[s['ring']],s,join=False)[1]
+                             for s in controls if s['seed'] in (22,26)])
+    pair = sh.union_all([by_seed[k][1] for k in (22,23,25,26)])
+    delta = pair.difference(previous).difference(polygon(lake))
+    assert 66.85 < delta.area < 66.91 and previous.difference(pair).area < .001
+    # Keep the first six metres from the walkable view on dry land.
+    heading = math.atan2(59-49, -144+373)
+    forward = Point(-373+6*math.cos(heading),49+6*math.sin(heading))
+    assert forward.distance(pair) > .4
+    print('Lookout and adjoining bends',round(delta.area,3),'m²')
+    prior = natural.difference(pair).union(previous).difference(cuts[j]).union(old)
     assert 5100 < prior.difference(polygon(lake)).area < 5150
     notch = cuts[j].difference(old)
     assert old.difference(cuts[j]).area < .001

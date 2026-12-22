@@ -15,7 +15,7 @@ import {terraceFrame} from '../src/model/libraryTerrace'
 import {hedgeDistance,terraceLeaves} from '../src/world/terraceLeaves'
 import {checkBankCanopy} from './bankCanopy'
 import {BankLeaves} from '../src/world/bankLeaves'
-import {bankMesh} from '../src/model/bankSurface'
+import {bankMesh,continuousBanks} from '../src/model/bankSurface'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
@@ -45,13 +45,15 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   const within=(p:Point,g:Polygon[])=>g.some(plan=>inside(p,plan))
   const mat=new T.MeshBasicMaterial()
   const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
-  const slopes=strips.map(strip=>new T.Mesh(bankMesh(strip).bake(),mat))
+  const surfaces=continuousBanks(strips)
+  assert.equal(surfaces.length,14)
+  const slopes=surfaces.map(strip=>new T.Mesh(bankMesh(strip).bake(),mat))
   let cells=0,walk=0,steep=0,wet=0,landed=0,cut=0,turf=0,cap=0,max=0,belowGrade=0
   let higher=0,upper=0
   for(const [i,mesh] of slopes.entries()){
     const {position,normal}=mesh.geometry.attributes
     const indices=mesh.geometry.index!.array
-    const points=strips[i].sections
+    const points=surfaces[i].sections
     assert.equal(position.count,points.length*points[0].length)
     assert.equal(indices.length,6*(points.length-1)*(points[0].length-1))
     for(let j=0;j<position.count;j++){
@@ -114,14 +116,30 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   }
   console.log('Bank triangles',cells,'walk',walk,'steep',steep,'clip',cut,turf,'overlap',higher,upper,
     'water and land joints',wet,cap,'trees',landed,belowGrade,'delta',max.toFixed(5))
-  checkTerrace(data,ground,slopes.find((_,i)=>strips[i].profile.seed===1)!)
+  checkTerrace(data,ground,slopes.find((_,i)=>surfaces[i].profile.seed===1)!)
   assert.equal(cells,9336)
   const getStrip=(seed:number)=>strips.find(s=>s.profile.seed===seed)!
   // Shared seams, including all crests and toes. The two short banks
   // stop before the raised terrace and its back bevel, even in wind.
   for(const [seed,prev,end] of [[23,22,0],[25,26,-1]]){
     const strip=getStrip(seed)
-    assert.deepEqual(strip.sections.at(end),getStrip(prev).sections.at(-1-end))
+    const seam=strip.sections.at(end)!
+    assert.equal(seam,getStrip(prev).sections.at(-1-end))
+    const joined=surfaces.find(s=>s.sections.includes(seam))!
+    assert.equal(joined.sections.filter(row=>row===seam).length,1)
+    const joint=joined.sections.indexOf(seam)
+    assert.ok(joint>0&&joint+1<joined.sections.length,'split bank normal')
+    const stations=joined.profile.rows
+    assert.ok(stations.every((r,i)=>!i||r[5]>stations[i-1][5]))
+    assert.ok(strip.profile.rows.every(r=>r[6]>=2.5&&r[6]<=4),'vertical grass lip')
+    // Verify both halves of every quad before triangle winding is fixed.
+    for(let i=1;i<strip.sections.length;i++)for(let j=1;j<13;j++){
+      const a=strip.sections[i-1],b=strip.sections[i]
+      const direction=(u:number[],v:number[],w:number[])=>
+        (v[0]-u[0])*(w[2]-u[2])-(v[2]-u[2])*(w[0]-u[0])
+      assert.ok(direction(a[j-1],b[j-1],b[j])>.0001&&direction(a[j-1],b[j],a[j])>.0001,
+        'folded bank at '+[seed,i,j])
+    }
     for(const row of strip.sections)for(const [x,,z] of row)
       assert.ok(x<=-362.166||z<53.49||z>64.91,'sloping deck')
     const grass=bankPlants(strip)
@@ -141,7 +159,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   }
   assert.equal(higher,39) // only soil under the library steps
   assert.equal(upper,26) // raised terrace under the lakeside trees
-  assert.ok(wet===373&&cap===373&&steep>3200&&walk>4700&&cut>2800)
+  assert.ok(wet===375&&cap===375&&steep>3200&&walk>4700&&cut>2800)
   // Nine of the twelve island-side trees stand on a bank triangle.
   // Two of the nine are on its lower (negative) side.
   // Three of the seven moved trees are on the high side of the graded
@@ -218,10 +236,12 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   }
   checkBankCanopy(data)
   let tufts=0,rootDelta=0
-  const groups=[0,0,0,0]
+  const groups=Array<number>(8).fill(0)
   for(const strip of strips)for(const [x,y,z,h,,,,,hue,kind=0] of bankPlants(strip)){
     groups[kind]++
-    if(kind){
+    if(kind===5||kind===7){
+      assert.ok([22,23,25,26].includes(strip.profile.seed)&&h>0&&h<1.65&&hue>=0&&hue<=1)
+    }else if(kind){
       assert.ok(strip.profile.seed===1&&h>0&&h<3&&hue>=0&&hue<=1)
       assert.ok(!inStair(x,z,.13+.55*h),'reed over stone')
     }
@@ -230,7 +250,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     rootDelta=Math.max(rootDelta,Math.abs(level-y))
     tufts++
   }
-  assert.deepEqual(groups,[13313,329,227,484])
+  assert.deepEqual(groups,[12420,329,227,484,0,889,0,590])
   const grass=new BankLeaves(data,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
   const near=new T.Vector3(-182.6,1.79,136.5)
   // The east gate now contains the last three sets of tree wells.

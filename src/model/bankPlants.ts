@@ -7,7 +7,7 @@ import type {BankStrip} from './bankSurface'
 // x, y, z, height, rotation, slope along the two horizontal axes,
 // atlas cell, hue and optional seasonal palette. All positions come from the rendered triangles.
 export type BankPlant=[number,number,number,number,number,number,number,number,number,number?]
-const fringeDensity=[0,5,7,10,24,43,39,19,5,1.8,.95]
+const fringeDensity=[0,15,16,14,18,29,44,37,15,4,1.5]
 
 export function bankPlants({profile,sections}:BankStrip){
   const spots:BankPlant[]=[]
@@ -38,12 +38,14 @@ export function bankPlants({profile,sections}:BankStrip){
         const moss=.47+.19*Math.sin(3.02*X+.74*Z)+.18*Math.cos(3.74*Z)+.16*Math.sin(7.18*X-2.48*Z)
         const tuft=Math.min(1,Math.max(.06,patch*.46+moss*.75))
         if(rand()>.23+.79*tuft)continue
-        const h=(row<3?.62:row<5?.447:row<7?.305:row<8?.218:.143)
-          *(.59+.8*tuft)*(.64+.69*rand())
+        const nearWater=row<4
+        const h=(row<3?.763:nearWater?.492:row<6?.438:row<7?.274:row<8?.165:.081)
+          *(.56+.89*tuft)*(.66+.62*rand())
         // Include the bevel and allowance for wind at the ends of the rail.
         if(X> -362.166-h&&Z>53.49-h&&Z<64.91+h)continue
-        const cell=row<4&&rand()<.11?3:rand()<.64?6:7
-        spots.push([X,Y,Z,h,rand()*Math.PI,dx,dz,cell,.64*tuft+.36*rand()])
+        const cell=nearWater&&rand()<.046?3:rand()<.64?6:7
+        const colour=row>6?7:nearWater&&cell===3?0:5
+        spots.push([X,Y,Z,h,rand()*Math.PI,dx,dz,cell,.5*tuft+.43*rand(),colour])
         continue
       }
       if(rand()>Math.min(1,(open?.55:.29)+patch*.71))continue

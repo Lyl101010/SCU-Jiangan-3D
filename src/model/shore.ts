@@ -212,7 +212,20 @@ function lookout(site: View, wood: boolean) {
     m.box(p(0,(lakeLevel-.74)/2,(front+back)/2),[half*2-.02,-lakeLevel-.34,depth-.01],darkStone,yaw,'stone')
     // Follow the slight point of the peninsula with two low masonry faces.
     for (const s of [-1,1]) {
-      const a = p(s*half,.083,s<0 ? .093 : .012), b = p(0,.083,-.623)
+      const edge=s<0?.093:.012
+      const a = p(s*half,.083,edge), b = p(0,.083,-.623)
+      // Return the masonry along the ends of the two cut slopes. Meet
+      // the shore at z=53.38 and 65.13 without filling the grass shoulder.
+      const cut=s<0?.11:.22
+      const length=back-edge
+      const wall=(y:number,h:number,w:number,colour:number)=>
+        m.box(p(s*(half+cut*.5),y,(back+edge)*.5),[w,h,length],colour,yaw,'stone')
+      wall((lakeLevel-.19)/2,-lakeLevel+.27,cut+.015,0x837764)
+      wall(.082,.069,cut+.047,paleStone)
+      if(detail){
+        wall(lakeLevel+.116,.242,cut+.051,0x564e39)
+        wall(-.057,.092,cut+.025,0x6b6051)
+      }
       m.quad(a,b,p(0,.083,front),p(s*half,.083,front),tanStone,'stone')
       m.quad([a[0],lakeLevel-.24,a[2]],[b[0],lakeLevel-.24,b[2]],b,a,darkStone,'stone')
     }

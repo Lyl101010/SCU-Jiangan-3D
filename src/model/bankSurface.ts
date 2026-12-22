@@ -51,14 +51,34 @@ export function bankStrips(profiles:BankProfile[]):BankStrip[]{
     const strip=bankStrip(profile)
     for(const i of [0,profile.rows.length-1]){
       const [x,z,u,v,rise,,width]=profile.rows[i]
-      if(width||rise)continue
-      const key=[x,z,u,v].join(',')
+      if(rise)continue
+      const key=[x,z,u,v,width].join(',')
       const shared=ends.get(key)
       if(shared)strip.sections[i]=shared
       else ends.set(key,strip.sections[i])
     }
     return strip
   })
+}
+
+/** Weld neighbours when drawing, so normals, texture coordinates and
+ * colour are continuous. Keep the individual runs for contact tests,
+ * seeded planting and distance-dependent leaf buffers. */
+export function continuousBanks(strips:BankStrip[]):BankStrip[]{
+  const runs=strips.slice()
+  for(const left of strips){
+    const right=strips.find(s=>s!==left&&s.sections[0]===left.sections.at(-1))
+    if(!right)continue
+    const i=runs.findIndex(r=>r.sections.at(-1)===left.sections.at(-1))
+    const j=runs.findIndex(r=>r.sections[0]===right.sections[0])
+    if(i===j)continue
+    const a=runs[i],b=runs[j],offset=a.profile.rows.at(-1)![5]
+    const rows=a.profile.rows.concat(b.profile.rows.slice(1).map(([x,z,u,v,h,t,w])=>
+      [x,z,u,v,h,t+offset,w] as BankProfile['rows'][number]))
+    runs[i]={profile:{...a.profile,rows},sections:a.sections.concat(b.sections.slice(1))}
+    runs.splice(j,1)
+  }
+  return runs
 }
 
 /** Both triangles in each cell share the same diagonal as the height index.
