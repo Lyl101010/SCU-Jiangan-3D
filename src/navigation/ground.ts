@@ -1,5 +1,6 @@
 import type { Campus, Point, Polygon } from '../core/types'
 import { inside,touches } from '../core/geometry'
+import {Footprint} from './footprint'
 import { gradeAt,type Grades } from '../core/grades'
 import {canalLevel,canalSite} from '../model/canalPlan'
 import {hillBarriers} from '../model/hillGarden'
@@ -59,7 +60,7 @@ const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
 const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,river:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
 type Kind=keyof typeof surfaceHeight
-type Entry={shape:Polygon;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
+type Entry={shape:Polygon;fast?:Footprint;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
 const gridWidth=48
 const tile=(x:number,z:number)=>Math.floor(x/gridWidth)+Math.floor(z/gridWidth)*4096
 function level(x:number,z:number,bank:number) {
@@ -87,18 +88,20 @@ function level(x:number,z:number,bank:number) {
 export class Ground {
   private readonly canal:ReturnType<typeof canalSite>
   private readonly river:Grades
-  private campus:Polygon
+  private campus:Footprint
   private cells=new Map<number,Entry[]>()
   private trunks=new Map<number,Point[]>()
   constructor(data:Campus,trees:Iterable<[number,number,number,number][]>,furnish=true) {
     this.canal=canalSite(data)
     this.river=riverSite(data).walkable
-    this.campus=data.areas.find(a=>a.layer==='campus')!.plan
+    this.campus=new Footprint(data.areas.find(a=>a.layer==='campus')!.plan)
     const insert=(shape:Polygon,kind:Kind)=>{
       const xs=shape[0].map(v=>v[0]),zs=shape[0].map(v=>v[1])
       const minX=Math.min(...xs)-radius,minZ=Math.min(...zs)-radius
       const maxX=Math.max(...xs)+radius,maxZ=Math.max(...zs)+radius
-      const e={shape,kind,minX,minZ,maxX,maxZ}
+      const heavy=shape[0].length>48||shape.length>3
+      const fast=heavy?new Footprint(shape,kind==='building'?radius:kind==='water'?.28:0):undefined
+      const e={shape,kind,minX,minZ,maxX,maxZ,fast}
       for(let i=Math.floor(minX/gridWidth);i<=Math.floor(maxX/gridWidth);i++)
         for(let j=Math.floor(minZ/gridWidth);j<=Math.floor(maxZ/gridWidth);j++){
           const k=i+j*4096
@@ -186,7 +189,7 @@ export class Ground {
   /** Returns the walkable ground level in metres, or null for a collision. */
   at(x:number,z:number,fromHeight?:number):number|null {
     const p:Point=[x,z]
-    if(!Number.isFinite(x+z)||!inside(p,this.campus))return null
+    if(!Number.isFinite(x+z)||!this.campus.hit(x,z))return null
     if(gateBlocked(x,z)||bridgeBlocked(x,z))return null
     const deck=bridgeHeight(x,z)
     if(deck!==undefined)return deck
@@ -208,10 +211,10 @@ export class Ground {
     for(const e of this.cells.get(index)||[]){
       if(x<e.minX||x>e.maxX||z<e.minZ||z>e.maxZ)continue
       if(e.kind==='building'){
-        if(touches(p,e.shape,radius))return null
+        if(e.fast?e.fast.hit(x,z):touches(p,e.shape,radius))return null
       }else if(e.kind==='water'){
-        if(touches(p,e.shape,.28))water=true
-      }else if(inside(p,e.shape)){
+        if(e.fast?e.fast.hit(x,z):touches(p,e.shape,.28))water=true
+      }else if(e.fast?e.fast.hit(x,z):inside(p,e.shape)){
         if(e.kind==='river')banked=true
         if(e.kind==='bridge')over=true
         base=Math.max(base,surfaceHeight[e.kind])

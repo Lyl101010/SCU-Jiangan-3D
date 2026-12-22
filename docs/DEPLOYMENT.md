@@ -82,3 +82,5 @@
 
 - [045cb55 的 Pages 作业](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50965979060)于 2026-12-22 UTC 完成构建和发布。[长桥晨光](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail&weather=dawn)可用普通链接打开。干净构建与公网全部 100 份文件相同，解码后 5,451,105 字节，入口 SHA-256 为 `245fed602c7a027f0112600ae299e303928fb0c0e391f331090e72cc6de0eae7`。
   正式站 Chromium 156，像素比 1，SwiftShader。1,000 × 667 均衡档[长桥晨光](SCENIC.md)步行侧移约 1.44 米、切回取景、窗面与机位复查通过。390 × 844 均衡档六种天气、八种尺寸二维地图切换，以及 1,136 × 720 桌面流畅档和 390 × 844 竖屏模拟的检索、步行、夜景、巡游与刷新均通过。天气验收中重启了被环境重置中断的一轮，以完整重跑的结果为准。
+
+- [6fa8f41 的 Pages 作业](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50971967893)于 2026-12-22 UTC 完成构建和发布。[全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview)修正校外江安河、绿地、日影和手持构图。[逐文件比对](../scripts/check-site.mjs)通过 101 / 101，解码后 5,654,114 字节。页面 SHA-256 为 `3d757ade477bbab2020e7464458178349ec4ea3c1dbe810dea6fad7cdece76d0`。归档的 [10 种屏幕旋转检查](CONTEXT.md#屏幕实测)、延迟加载、六种时段天气、八种二维尺寸及横竖屏测试全部通过。

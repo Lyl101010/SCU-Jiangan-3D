@@ -65,6 +65,7 @@ import {checkEastTowers} from './eastTowers'
 import { checkNorthOffice } from './northOffice'
 import { checkVisitorShade } from './visitorShade'
 import { checkHome,checkOverview } from './home'
+import {checkFootprints} from './footprint'
 import {checkEastApron} from './eastEntrance'
 import {checkWenWater} from './wenWater'
 import {checkLaw} from './law'
@@ -79,6 +80,7 @@ import { frame } from '../src/model/api'
 const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 checkHome(data)
 checkOverview(data)
+checkFootprints(data)
 checkSurfaces(data)
 checkVisitorShade(data)
 checkDistance(data)

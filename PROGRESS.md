@@ -2731,3 +2731,9 @@
 - `6fa8f41` 通过 6,880 个导航样本和全量几何测试，归档生产包 5,654,114 字节。十种尺寸完整分辨率、长桥回程、方向、天气、延迟街区和二维回退已通过。待看桌面、触屏全流程，再按该提交发布和线上复查。
 - [夜间照明](docs/EVENING.md#2026-12-22-utc--校园外的夜间道路)另存一个候选，不影响上一个归档。用[屏幕取样](scripts/geo/street_aerial.py)得出原机位的四处亮度基线。光斑位置、估算强度、转弯、释放、重入和 TypeScript 检查通过。
 - 下一步用 `node tests/views.mjs street78 overview-night,overview 390 844 medium` 确认夜间变化、白天相同。对照 `6fa8f41` 构建拍摄的图运行 `python3 scripts/geo/street_aerial.py --compare artifacts/release77g-overview-3-night.png artifacts/street78-overview-night.png`，再做天气切换与资源回收。
+
+## 2026-12-22 UTC · 全校视角上线与步行检查
+
+- [正式站](docs/DEPLOYMENT.md)已发布 `6fa8f416fe3996859462b655c9b9adf89a975c30`，`50971967893` 成功。101 / 101 文件内容与归档构建相同。浏览器线上回归正在进行。
+- `509f039` 的[路面和河水对照](docs/EVENING.md#2026-12-22-utc--校园外的夜间道路)通过。校外灯光候选仍在工作分支。高处俯瞰有些路段光点过于分离，准备比较更平缓的路面照明。
+- 新增[分带测地面](docs/PERFORMANCE.md#2026-12-22-utc--脚下地面查询)，TypeScript 和 81,907 项逐点比较通过。下一步运行 `node tests/groundGrid.mjs`，以 `509f039` 的归档目录为参数，验证每个高度与不可走位置，再试算步行路线。
