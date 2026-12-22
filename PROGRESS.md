@@ -3135,3 +3135,8 @@
 - [889cf9e 已部署](docs/DEPLOYMENT.md#2026-12-22-utc--明远楼后院与易明楼)，106 个文件逐一相符。[手机移动对照](docs/PERFORMANCE.md#手机竖屏移动--889cf9e)八个视角全部相符。生产包点按易明楼入口命中正确楼宇。正式站继续测试桌面、触屏、刷新和四处近景。
 - `c11e3a2` 在 8 组启动条件下的图片请求和控件位置都符合预期，但横屏第一个截图可见图片尚未解码，显卡故障时的“查看二维地图”白字浅底。已改色和等待解码，增加启动脚本本身丢失及禁用脚本时的备用入口，保留原二维交互。TypeScript 和测试语法检查通过。
 - 下一步独立归档运行 `node tests/opening-view.mjs o88b`，复核 11 组画面及备用平面图。再按上述顺序检查慢网及中断，先不合入正式站。
+
+### 开场复查 · 备用入口
+
+- `9f23fe4` 模拟入口程序缺失成功切到静态平面图。另九组通过，含解码失败、图像 404、横竖转换、显卡中断、键盘焦点和低流量等条件。禁用脚本时有一项未通过，生产包把样式表移到了 noscript 样式之后，导致保留 0% 状态字样。现在限定加载容器，复查实际打包顺序。
+- 准备重新安装和构建，运行 `node tests/opening-view.mjs o88c nojs,entry,wide,tall,missing,decode,light,slow,nogl,plan,white`。随后分组执行 `node tests/slow-start.mjs o88c plan`（另测 wait、late）、`node tests/loading.mjs`、`node tests/opening-images.mjs`、`node tests/failures.mjs`、`node tests/startup.mjs o88desktop desktop medium timing dist` 和手机、输入版本。正式站仍指向 `889cf9e`。
