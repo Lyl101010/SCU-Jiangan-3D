@@ -12,7 +12,7 @@ export class District {
   get pending(){return this.high&&this.loading}
   constructor(private fetch=()=>loadMap('district.webp'),private deadline=14000){}
   detail(y:number,redraw:()=>void){
-    if(y<98){
+    if(y<121){
       this.high=this.missed=false
       this.field.value?.dispose()
       this.field.value=null

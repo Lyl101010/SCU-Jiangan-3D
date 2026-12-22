@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from rasterio.features import rasterize
-from rasterio.transform import from_origin
+from rasterio.transform import Affine
+from shapely import contains_xy
 from scipy.ndimage import gaussian_filter, zoom
 from shapely.geometry import Polygon
 
@@ -23,7 +24,9 @@ DATA = ROOT / 'public/data'
 FILE = DATA / 'district.webp'
 STEP = 2
 SIZE = (1900, 2600)  # 2 m calculation grid, 4 m saved grid
-TRANSFORM = from_origin(-2600., 1900., STEP, STEP)
+# Both local Z and the vegetation rows increase to the SOUTH.
+# A northing transform here would silently mirror just the vector layers.
+TRANSFORM = Affine(STEP, 0., -2600., 0., STEP, -1900.)
 
 
 def scan(polygons):
@@ -73,7 +76,29 @@ def check(values, path):
     print('WebP bytes', path.stat().st_size, 'mean and p95 channel errors',
           np.round(delta.mean((0,1)), 2), np.round(np.percentile(delta, 95, axis=(0,1)), 2))
     assert np.max(delta.mean((0,1))) < 9
-    # No accidental replacement of the campus in the browser.
+    # Independent of rasterio. Check every 4 m pixel centre with the
+    # same world orientation as TextureLoader (u=x, v=-z, flipY=true).
+    scene = json.loads((DATA / 'layout.json').read_bytes())
+    campus = next(p['plan'] for p in scene['areas'] if p['layer'] == 'campus')
+    x, z = np.arange(-2598, 2600, 4)[None, :], np.arange(-1898, 1900, 4)[:, None]
+    site = Polygon(campus[0], campus[1:])
+    protected = contains_xy(site.buffer(9), x, z)
+    covered = image[:, :, 2] <= 98
+    leaks = int(np.sum(protected & ~covered))
+    extra = int(np.sum(~protected & covered))
+    print('Protected centres, leaks, extras', int(protected.sum()), leaks, extra)
+    assert leaks == 0 and extra < 450
+    assert not np.any(covered & ~contains_xy(site.buffer(13), x, z))
+    # Test the shaded cores of the external buildings as well. A symmetric
+    # footprint or a point at the origin would miss a north/south inversion.
+    city = json.loads((DATA / 'context.json').read_bytes())
+    cores = [Polygon(r).buffer(-5.) for _, r in city['buildings']]
+    samples = np.asarray([p.representative_point().coords[0] for p in cores if not p.is_empty])
+    samples = samples[~contains_xy(site.buffer(17), *samples.T)]
+    cols, rows = ((samples + [2600., 1900.]) // 4).astype(int).T
+    sunlight = image[rows, cols, 1]
+    print('Shadow samples, mean sunlight', len(rows), round(float(sunlight.mean()), 2))
+    assert len(rows) > 1200 and sunlight.mean() < 139
     assert image[475, 650].max() < 12
     assert np.mean(image[:, :, 2] > 115) > .75
 
