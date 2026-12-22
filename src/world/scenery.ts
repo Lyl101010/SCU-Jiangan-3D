@@ -413,6 +413,7 @@ export class Scenery {
     const c=this.camera.position
     this.details.detail(this.camera,this.cameraFrustum,this.canvas.clientHeight||innerHeight,()=>this.changed())
     this.mat.hall.detail(this.camera,this.cameraFrustum,()=>this.changed())
+    this.mat.district.detail(c.y,()=>this.changed())
     if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
     for(const o of this.landmarks) {
       const d=o.id.startsWith('canal')?
@@ -723,7 +724,7 @@ export class Scenery {
       season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
-      furniture:this.furniture.count,nearTrees:this.grove.count,plazaLeaves:this.grove.plazaLeaves,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
+      district:!!this.mat?.district.field.value,furniture:this.furniture.count,nearTrees:this.grove.count,plazaLeaves:this.grove.plazaLeaves,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
       skyline:this.lastSkyline,fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.

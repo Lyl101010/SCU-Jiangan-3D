@@ -8,7 +8,7 @@ const read=file=>readFile(resolve(dist,file),'utf8')
 const json=file=>read(file).then(v=>JSON.parse(v))
 const files=await readdir(dist,{recursive:true})
 const required=new Set(['index.html','gate.svg','title.woff','campus-plan.svg','data/earth.json',
-  'data/layout.json','data/canopy.json','data/context.json','data/trees.webp','data/lake-trees.webp','data/crowns.webp','data/boughs.json','data/sprays.webp','data/ground.webp','data/cells.json'])
+  'data/layout.json','data/canopy.json','data/context.json','data/trees.webp','data/lake-trees.webp','data/crowns.webp','data/boughs.json','data/sprays.webp','data/ground.webp','data/district.webp','data/cells.json'])
 const html=await read('index.html')
 for(const file of files){
   const path=resolve(dist,file)

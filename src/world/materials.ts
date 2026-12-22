@@ -30,6 +30,7 @@ import { meadowLight } from './meadowLight'
 import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
+import {District,districtLight,districtSun} from './district'
 import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
 import { daylight,deckIllumination,bridgeSteel,entranceLight,libraryFrame } from './twilight'
@@ -485,6 +486,7 @@ function quaysideLight(lamps:number[][]){
 export class Materials {
   readonly noise=noiseTexture()
   readonly wet=new WetPaving(this.noise)
+  readonly district=new District()
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
   private parked=new Map<string,ReturnType<typeof cycleMap>>()
@@ -542,7 +544,7 @@ export class Materials {
     }
   }
   preparing=false
-  get pending(){return this.hall.pending||this.preparing&&!this.detailed}
+  get pending(){return this.district.pending||this.hall.pending||this.preparing&&!this.detailed}
   /** Share the five small CC0 height details between materials. The base
    * scene never waits for them; they only load when approaching the ground. */
   async detail(changed:()=>void) {
@@ -1046,8 +1048,11 @@ export class Materials {
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
       if(arch)s.uniforms.archMap={value:this.plazaMask}
-      if(grass)s.uniforms.meadow={value:this.meadow}
-      s.fragmentShader=contactLight+(arch?archGround:'')+(cycles?cycleShade:'')+(grass?turfColour+meadowLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      if(grass){
+        s.uniforms.meadow={value:this.meadow}
+        s.uniforms.districtMap=this.district.field
+      }
+      s.fragmentShader=contactLight+(arch?archGround:'')+(cycles?cycleShade:'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1066,6 +1071,7 @@ export class Materials {
         diffuseColor.rgb *= mix(vec3(1.),mix(vec3(1.1,1.04,.91),vec3(.41,.64,.57),clump),bank);
         diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);
         diffuseColor.rgb=knollGrass(diffuseColor.rgb,uvWorld,noiseMap);
+        diffuseColor.rgb*=districtScale(uvWorld,${districtSun},1.);
         diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(twilight,dawn))*(1.-.88*clouds));`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)

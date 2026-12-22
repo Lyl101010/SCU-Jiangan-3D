@@ -8,6 +8,7 @@ import { artsCenterBarriers } from '../src/model/artsCenter'
 import { mechanicsBarriers } from '../src/model/mechanics'
 import { energyBarriers } from '../src/model/energy'
 import { mailBarriers } from '../src/model/mail'
+import {checkDistrict} from './district'
 import {checkHallView} from './hallView'
 import {checkFootSlide} from './footSlide'
 import {checkOrbitWalls} from './orbitWalls'
@@ -87,6 +88,7 @@ checkLakeSnapshot(data)
 checkFountain(data)
 checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
+await checkDistrict()
 await checkHallView(data,trees)
 const ground=new Ground(data,[trees])
 checkFurniture(new Ground(data,[trees],false),ground)

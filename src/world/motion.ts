@@ -1,5 +1,6 @@
 import {graniteLight} from './canalLight'
 import {hillPaving,hillSandMotion} from './hillLight'
+import {districtLight,districtSun} from './district'
 import {meadowMotion} from './meadowLight'
 import {whiteLight} from './whiteLight'
 import { labLight } from './labLight'
@@ -326,24 +327,28 @@ export class Motion {
          rail?'rgb=silverRail(rgb,tint,surfacePos,normalize(paneNormal),normalize(cameraPosition-surfacePos),sunDirection,clouds,night,twilight,dawn);':'')+
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       // A separate value below 2.5 marks non-emissive spandrels.
-      const surface=reading&&name==='darkGlass'?2.25:name.startsWith('floor-grass')?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
+      const vegetation=name.startsWith('floor-grass')
+      const surface=reading&&name==='darkGlass'?2.25:vegetation?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
       const arch=name.startsWith('floor-archPaving')
       const entry=(name==='floor-paving0'||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
-      const ground=arch?archGround+contactLight:cycles?cycleShade+contactLight:grass?meadowMotion+contactLight:contactLight
+      const ground=arch?archGround+contactLight:cycles?cycleShade+contactLight:
+        (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight
+      const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);`:''
       const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(twilight,dawn))*(1.-clouds));':grass?`
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(twilight,dawn))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
         defines:rail?{RAIL_METAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
-        fragmentShader:surface<.5?ground+shader.replace('// GROUND_CONTACT',shade+'rgb*=groundContact(surfacePos);'):shader,
+        fragmentShader:surface<.5?ground+shader.replace('// GROUND_CONTACT',district+shade+'rgb*=groundContact(surfacePos);'):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(cycles?this.m.parking(local):{}),
+          ...(vegetation?{districtMap:this.m.district.field}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
           ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),

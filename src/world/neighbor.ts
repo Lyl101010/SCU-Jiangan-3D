@@ -1,7 +1,8 @@
 import * as T from 'three'
 import type { Point, Polygon, Ring } from '../core/types'
 import { Triangles, seeded } from '../core/geometry'
-import type { Materials } from './materials'
+import { campusShader,type Materials } from './materials'
+import {districtLight,districtSun} from './district'
 import { cityMaterial,fitWindows } from './cityWindows'
 
 export type Adjacent={
@@ -111,6 +112,13 @@ export function neighborhood(data:Adjacent,m:Materials,skyline?:Skyline){
   }
   const city=cityMaterial(m)
   const terrain=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  terrain.onBeforeCompile=s=>{
+    campusShader(s,m.env)
+    s.uniforms.districtMap=m.district.field
+    s.fragmentShader=districtLight+s.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight*=districtScale(vCampusPos.xz,${districtSun},0.);
+      #include <opaque_fragment>`)
+  }
   for(const [geo,mat] of [[blocks,city],[area,terrain]] as const){
     const mesh=new T.Mesh(geo.bake(),mat)
     if(geo===blocks){

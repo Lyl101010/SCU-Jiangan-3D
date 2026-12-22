@@ -439,3 +439,5 @@
 ### 2026-12-22 UTC · 周边街区的地表
 
 [扩大范围的绿量](docs/VEGETATION.md#周边街区的绿量)从同一组三期 COG 读取红光、近红外和分类区，日期 2026-09-05、10-20 和 11-21。Contains modified Copernicus Sentinel data 2026. [使用条款](https://dataspace.copernicus.eu/terms-and-conditions)。保留九项摘要和派生权重。没有上传彩色影像、原波段、整景或中间窗口。核对[周边 OSM、Overture 及高度估算](docs/CONTEXT.md)时以用地范围约束，不把绿量解读成地籍。
+
+[街区地表数值图](docs/CONTEXT.md#街区地表)复用上述绿量、[校界和周边建筑](docs/CONTEXT.md)，未引入新的航片或底图。© OpenStreetMap contributors（ODbL），Overture Maps Foundation 及[各数据提供方](docs/CONTEXT.md)，Contains modified Copernicus Sentinel data 2026。投影和亮度是模拟结果。
