@@ -454,3 +454,7 @@
 ### 2026-12-22 UTC · 图书馆门廊的多角度检查
 
 在[校方 1702](https://xcb.scu.edu.cn/info/1029/1702.htm)和[校方 35705](https://www.scu.edu.cn/info/1935/35705.htm)之外，对 [Amanat Architect 图集](https://amanatarchitect.com/project/central-library/)的[正面 026](https://amanatarchitect.com/wp-content/uploads/2005/04/026-copy-1.jpg)、[高处与花池](https://amanatarchitect.com/wp-content/uploads/2005/04/chengdu-photo.jpg)、[左前方](https://amanatarchitect.com/wp-content/uploads/2005/04/Jiangan-Library.jpg)、[右前方 027](https://amanatarchitect.com/wp-content/uploads/2005/04/027-copy.jpg)取数。仅保存[角点读数和复算方法](scripts/geo/check_portico.py)，未使用图片贴图或分发图像。受裁切、年代和遮挡影响，后两张不用于定位。[误差与取舍](docs/LIBRARY.md#2026-12-22-utc--门廊能否整体左移)。
+
+### 2026-12-22 UTC · 长桥桥墩
+
+在已登记的校方 [1700](https://xcb.scu.edu.cn/info/1029/1700.htm)、[35705](https://www.scu.edu.cn/info/1935/35705.htm)和[35706](https://www.scu.edu.cn/info/1935/35706.htm)上取七组可见面读数和一组侧面宽高。见[记录](data/bridge-piers.json)和[局限](docs/AXIAL.md#2026-12-22-utc--桥墩的可见面)。跨数、水位、截面和隐藏段均为推断。原图、放大图、照片与模型合成的对照图不分发。

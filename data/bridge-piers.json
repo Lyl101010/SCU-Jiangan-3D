@@ -1,0 +1,19 @@
+{
+  "source": {
+    "1700": "https://xcb.scu.edu.cn/info/1029/1700.htm",
+    "35705": "https://www.scu.edu.cn/info/1935/35705.htm",
+    "35706": "https://www.scu.edu.cn/info/1935/35706.htm"
+  },
+  "description": "Approximate centres of the light faces, as seen from Knowledge Square. Each row is [span counting from east, x, soffit y, last bright y]. Do not count the offset reflection in 35705. Distance between stations is inferred, especially where a crossing masks the pier. Heights are apparent, subject to water level, perspective and shadow.",
+  "oblique": {
+    "1700": [[1,556,557.5,575],[2,481.5,506,521.5],[5,351,415.2,425.8],[8,283.8,368.8,376.7]],
+    "35705": [[1,357,469,478],[2,314.5,446,454],[3,284,429,435.8]]
+  },
+  "side": {
+    "photo": "35706",
+    "note": "At the middle of three nearby supports. Side width read including the dark rim. The right support is partly hidden by an opening. Use local spacing only, not the absolute position.",
+    "centres": [16,238,436],
+    "face": [230,246],
+    "levels": [500.5,520,525]
+  }
+}
