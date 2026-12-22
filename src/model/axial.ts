@@ -1,4 +1,5 @@
 import {at,type Volume} from './placeFrame'
+import {RailPosts,bridgeMast,railCentres,gripY,railAxis,railBars,railTint,mast,mastU,faceDrop,faceReach} from './bridgeHardware'
 import {medianCore,medians} from './median'
 import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBeds'
 import { lakeLevel } from '../core/elevation'
@@ -58,11 +59,10 @@ const lakeGate = [-290.8, -287]
 const shoreRuns = [[-34.95, -13.78], [13.78, 27.14]]
 const shoreU = -0.14
 const rampWidth = 14.13, rampLength = 2.4, rampY = 0.096
-const lampPosition = (i:number) => -0.24 - 13.4 * i
 export function bridgeLamps(): Vec[] {
   const lights=gardenLamps.map(([x,z])=>bridgeFrame.p(x,lampLevel,z))
-  for(const side of [-1,1])for(let i=0;i<29;i++){
-    lights.push(bridgeFrame.p(lampPosition(i),deckY+4.55,side*(outer-.42-.82)))
+  for(const side of [-1,1])for(let i=0;i<mast.count;i++){
+    lights.push(bridgeFrame.p(mastU(i),deckY+mast.box-faceDrop,side*(mast.v-faceReach)))
   }
   return lights
 }
@@ -382,7 +382,7 @@ function eastForecourt(m: Model, detail: boolean) {
 export function longBridge(m: Model, detail: boolean) {
   const box = builder(m, bridgeFrame, bridgeYaw)
   const { p } = bridgeFrame
-  const railColor = 0xdce2e0, postColor = 0xb8c4c5
+  const posts=new RailPosts(m,detail,deckY)
   const midpoint = (outer + inner) / 2
   westApproach(m, detail)
   eastForecourt(m, detail)
@@ -398,57 +398,25 @@ export function longBridge(m: Model, detail: boolean) {
     }
     bar(middle, 0.084, length + 0.03, 0.172, 0.237, 0xbec2bf, 'stone')
     if (detail) {
-      // Six faces on the large round grip, four lighter bars beneath it.
-      const grip = (t: number, i: number) => {
-        const a = Math.PI * i / 3
-        const h = deckY + 1.275 + Math.sin(a) * 0.055, r = Math.cos(a) * 0.055
-        return across ? p(offset - r, h, t) : p(t, h, offset + r)
-      }
-      for (let i = 0; i < 6; ++i) {
-        m.quad(grip(from, i), grip(to, i), grip(to, i + 1), grip(from, i + 1), railColor, 'metal')
-      }
-      for (const y of [0.38, 0.604, 0.828, 1.052]) {
-        bar(middle, y, length, 0.036, 0.036, railColor)
-      }
-    } else {
-      bar(middle, 1.275, length, 0.11, 0.116, railColor)
-      const edge=(t:number,y:number)=>across?p(offset,deckY+y,t):p(t,deckY+y,offset)
-      for(const y of [.38,.604,.828,1.052]){
-        m.quad(edge(from,y-.021),edge(to,y-.021),edge(to,y+.021),edge(from,y+.021),railColor,'metal')
-      }
-    }
-    const segments = Math.max(1, Math.round(length / 2.48))
-    for (let i = 0; i <= segments; i++) {
-      const t = from + (0.08 + (length - 0.16) * i / segments)
-      if (!detail) {
-        // Crossed strips keep the profile from the side and along the rail.
-        const post=(u:number,r:number,h:number)=>across
-          ? p(offset-r,deckY+h,t+u) : p(t+u,deckY+h,offset+r)
-        for(const [u,r] of [[.064,0],[0,.087]])
-          m.quad(post(-u,-r,.168),post(u,r,.168),post(u,r,1.275),post(-u,-r,1.275),postColor,'metal')
-        continue
-      }
-      // Two thin, curved plates cradle the rail. The four round bars remain
-      // visible in the narrow gap between them, as in the close side views.
-      const point = (along: number, h: number, r: number) => across
-        ? p(offset - r, deckY + h, t + along) : p(t + along, deckY + h, offset + r)
-      for (const s of [-1,1]) {
-        const a = s * 0.063, b = s * 0.039
-        for (const r of [-0.081, 0.081]) {
-          m.quad(point(a,0.168,r),point(b,0.168,r),point(b,1.196,r),point(a,1.196,r),postColor,'metal')
+      // Rounded bars catch a narrow highlight at grazing angles.
+      const tube=(y:number,radius:number,n:number)=>{
+        const point=(t:number,i:number)=>{
+          const a=i*Math.PI*2/n
+          const h=deckY+y+Math.sin(a)*radius,r=Math.cos(a)*radius
+          return across?p(offset-r,h,t):p(t,h,offset+r)
         }
-        m.quad(point(a,0.168,-0.081),point(a,0.168,0.081),
-          point(a,1.196,0.081),point(a,1.196,-0.081),postColor,'metal')
-        m.quad(point(a,1.196,-0.081),point(a,1.196,0.081),
-          point(a,1.27,0.104),point(a,1.27,-0.104),postColor,'metal')
-        m.quad(point(a,1.27,-0.104),point(a,1.27,0.104),
-          point(a,1.364,0.041),point(a,1.364,-0.041),railColor,'metal')
-        m.quad(point(a,1.27,s*0.104),point(-a,1.27,s*0.104),
-          point(-a,1.364,s*0.041),point(a,1.364,s*0.041),postColor,'metal')
+        for(let i=0;i<n;i++)
+          m.quad(point(from,i),point(to,i),point(to,i+1),point(from,i+1),railTint,'metal')
       }
-      m.quad(point(-0.063,1.364,-0.041),point(-0.063,1.364,0.041),
-        point(0.063,1.364,0.041),point(0.063,1.364,-0.041),railColor,'metal')
+      tube(gripY,.055,12)
+      for(const y of railBars)tube(y,.021,6)
+    }else{
+      bar(middle,gripY,length,.11,.116,railTint)
+      const edge=(t:number,y:number)=>across?p(offset,deckY+y,t):p(t,deckY+y,offset)
+      for(const y of railBars)
+        m.quad(edge(from,y-.021),edge(to,y-.021),edge(to,y+.021),edge(from,y+.021),railTint,'metal')
     }
+    for(const t of railCentres(from,to,!across&&Math.abs(offset)===railAxis))posts.place(t,offset,across)
   }
 
   const pattern = [0xcecbc2, 0xc0c1bc, 0xbdbdb5, 0xcecfc9, 0xc8c6bc]
@@ -457,10 +425,10 @@ export function longBridge(m: Model, detail: boolean) {
     box(start / 2, deckY - 0.2, v, -start, 0.4, outer - inner, 0xdedbd1, 'paving')
     box(start / 2, deckY - 0.43, v, -start, 0.09, outer - inner - 0.55, 0x737d7d)
     if (side < 0) {
-      railing(start, lakeGate[0], -outer + 0.13)
-      railing(lakeGate[1], 0, -outer + 0.13)
+      railing(start, lakeGate[0], -railAxis)
+      railing(lakeGate[1], 0, -railAxis)
     } else {
-      railing(start, 0, outer - 0.13)
+      railing(start, 0, railAxis)
     }
     if (detail) {
       // The light granite bands around these square fields are the deck itself.
@@ -520,37 +488,7 @@ export function longBridge(m: Model, detail: boolean) {
   }
   medianCore(m,bridgeFrame,detail)
 
-  // Twin rows of slender silver poles with tilted, flared lamp housings.
-  // Face each light down and towards its own deck.
-  for (const side of [-1, 1]) {
-    const v = side * (outer - 0.42)
-    for (let i = 0; i < 29; ++i) {
-      // Approximate interval inferred from the first eight poles in the east-end photo.
-      const u = lampPosition(i)
-      if (detail) {
-        m.cylinder(p(u, deckY + 2.795, v), 0.087, 5.59, railColor, 'metal', 0.054, 8)
-        m.cylinder(p(u, deckY + 0.24, v), 0.147, 0.48, postColor, 'metal', 0.105, 8)
-        box(u, deckY + 5.378, v, 0.113, 0.106, 0.114, 0x545e5e, 'metal')
-      } else {
-        box(u, deckY + 2.795, v, 0.133, 5.59, 0.133, railColor, 'metal')
-      }
-      // Keep the tilted rectangular lamp visible against the sky while walking.
-      box(u, deckY + 4.446, v - side * 0.603, 0.058, 0.248, 0.063, 0x71797a, 'metal')
-      m.beam(p(u,deckY+4.238,v),p(u,deckY+4.342,v-side*0.627),0.064,0.061,postColor)
-      const casing = (i: number, front: boolean) => {
-        const h = front ? 0.149 : -0.139
-        const x = (i === 0 || i === 3 ? -1 : 1) * (front ? 0.227 : 0.148)
-        const t = (i < 2 ? -1 : 1) * (front ? 0.207 : 0.124)
-        return p(u+x, deckY+4.655+0.737*t-0.676*h, v-side*(0.692+0.676*t+0.737*h))
-      }
-      for (let k = 0; k < 4; k++) {
-        const j = (k + 1) % 4
-        m.quad(casing(k,false),casing(j,false),casing(j,true),casing(k,true),0xa2acae,'metal')
-      }
-      for (const front of [true,false]) {
-        m.quad(casing(0,front),casing(1,front),casing(2,front),casing(3,front),
-          front ? 0xffdf9e : postColor, front ? 'lit' : 'metal')
-      }
-    }
-  }
+  posts.finish()
+  for(const side of [-1,1])for(let i=0;i<mast.count;i++)
+    bridgeMast(m,mastU(i),side,deckY,detail)
 }

@@ -347,6 +347,8 @@ export const views:Record<string,View>={
   quay:{eye:[-150.91,1.74,242.3],aim:[-181,3.3,269.8],fov:64},
   quayWest:{eye:[-224.8,1.74,300.32],aim:[-194,3.35,274.5],fov:62},
   quayLower:{eye:[-202.04,1.74,289.56],aim:[-195,3.36,273.16],fov:64},
+  // SCU 35749, fitted jointly to the theatre, the rail and the fifth lamp.
+  bridgeRail:{eye:[-160.0609,1.9245,200.9604],aim:[-210.0476,10.2015,275.3434],fov:33.47999},
   hallGlass:{eye:[-168.3345,1.8596,207.5458],aim:[-214.7293,11.7201,284.033],fov:38.1875},
   wingB:{eye:[-195.01,2.05,335.43],aim:[-172.5,6.8,317.22],fov:68},
   wingC:{eye:[-111,36,380],aim:[-121,9.5,318],fov:51},
