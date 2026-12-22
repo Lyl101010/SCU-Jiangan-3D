@@ -19,7 +19,7 @@ const custom={
   library:['图书馆','library','LIBRARY','正面、侧廊、湖面四段玻璃及顶环有照片校核，门廊在多个角度仍有偏差，庭院进深、底层和转角估算'],
   qiming:['启明 A 座及报告厅','teaching','TEACHING','门前三级高差、东侧弧形草坪与矮篱边界、后院、悬挑底板与柱距'],
   wings:['启明其余三翼','wings','WINGS','院内连廊高差'],
-  mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、背面与前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影)'],
+  mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、[后院树列](docs/MINGYUAN.md#明远楼后院的三排树)、前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影)'],
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],
   hanya:['艺术学院','hanya','HANYA','坡道、屋面边界'],
   qizhi:['启智楼','labs','LABS','端塔估高与平台进深、院内树行和铺地'],
@@ -84,7 +84,7 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w599589117'?'沿街局部三层，店面、栏板和顶层用途待核':
     b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':
     b.id==='w599571305'?'门厅桁架、弧窗分格、后墙及挑檐高度':
-    b.id==='w604461377'?'各座分界、矮带用途、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
+    b.id==='w604461377'?'各座分界、矮带用途、[内院](docs/MINGYUAN.md#明远楼后院的三排树)、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
     ['w599573411','w599573412'].includes(b.id)?'十舍阳台深度、晾衣与设备数量、背立面':unknown
   facets.add(file)
   const status=key==='facade'?'通用':'专项'

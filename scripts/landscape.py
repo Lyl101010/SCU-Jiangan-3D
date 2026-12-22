@@ -479,6 +479,8 @@ from geo.arch_garden import planting as arch_planting
 spread.update(arch_planting(canopy,lights,benches,arch_slots,paths,shells,water,plaza))
 from geo.entrance_apron import planting as entrance_planting
 entrance_planting(canopy,benches,lights,campus,shells,water)
+from geo.office_court import planting as office_planting
+office_planting(canopy,lights+benches,campus,shells,water,paths)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

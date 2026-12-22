@@ -3084,3 +3084,8 @@
 
 - `5d51ee4` 两方向的[透景与滤色对照](docs/MINGYUAN.md#晴天复拍)已完成。正在该诊断包运行 `LANDMARK_ONLY=1 node tests/culling.mjs 脚本前缀 all 4` 与 `portrait` 两个方向，再看易明楼入口、雨天和夜间。新截图及交互尚未在正式站验收。
 - 校方图和三期绿度[后院复算](docs/MINGYUAN.md#明远楼后院的三排树)已通过。当前模型仅有墙脚的窄路沿，院内没有树。按 D235 准备让背门与易明楼内门之间的灰色铺地连通，三排树与树穴配对。保留前门高差、侧栏和现有建筑面。复算树间与墙边的步行余量、行走网格和光影，再做地面与空中检查。
+
+### 后院初版
+
+- [铺面与树穴检查](docs/MINGYUAN.md#后院铺地树穴和落脚点)通过。已跑 `python scripts/landscape.py`、`npm run inventory`、`npm run check:records`、`npm run check` 和单独的连廊、后院与易明楼检查。对照 `7c0901c`，除新铺面外所有楼体、地面、道路、标线、岸线完全一致，原树序列完整保留。重新生成地表阴影。
+- `5d51ee4` 横屏旧版全 399 个机位通过，37,210,186 → 32,393,934 个三角形，通道差异 0。竖屏和雨夜继续。新后院增加 `mingyuanCourt,mingyuanTrees,mingyuanRows`。必须再检查这三处。路线网格仍为上版，先 `node scripts/route/build.mjs --write && node tests/routes.mjs --all`，比较变化范围。之后全新安装执行测试、构建与资源检查，复拍三处机位及楼体正面、背面和侧面。

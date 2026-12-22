@@ -2,7 +2,8 @@ import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import survey from '../data/mingyuan-link.json'
 import study from '../data/mingyuan.json'
-import {inside,signedArea} from '../src/core/geometry'
+import {officeCourt} from '../src/model/officeCourt'
+import {Triangles,inside,signedArea} from '../src/core/geometry'
 import type {Campus,Point,Vec} from '../src/core/types'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
@@ -165,6 +166,71 @@ function walk(ground:Ground,scene:T.Group) {
   }
   for(const x of [-14,-10,-6])assert.notEqual(ground.at(...q(x,-6)),null)
   return worst
+}
+
+/** Verify the actual holes in the exported courtyard against the actual
+ * trunk positions. Walk the transverse and longitudinal paths, including
+ * both door aprons. Camera heights are approximate and in metres. */
+export function checkOfficeCourt(data:Campus,ground:Ground,trees:[number,number,number,number][]){
+  const area=data.areas.find(a=>a.id==='mingyuan-court')!
+  const {plan}=area
+  assert.equal(area.layer,'plaza')
+  assert.equal(plan.length,22)
+  const paved=plan.reduce((sum,ring,i)=>sum+(i?-1:1)*Math.abs(signedArea(ring)),0)
+  assert(Math.abs(paved-2316.90)<.1)
+  const groups=[new Triangles(),new Triangles(),new Triangles()] as const
+  officeCourt(plan,...groups)
+  const material=new T.MeshBasicMaterial()
+  const meshes=groups.map(g=>new T.Mesh(g.bake(),material))
+  const ray=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,1.2)
+  const cast=(site:Point,k:number,h:number)=>{
+    ray.ray.origin.set(site[0],1,site[1])
+    const hits=ray.intersectObjects(meshes)
+    assert(hits.length&&hits.every(hit=>hit.object===meshes[k]&&Math.abs(hit.point.y-h)<.001),
+      'court surface at '+site)
+  }
+  const stems=trees.filter(([x,z])=>inside([x,z],[plan[0]]))
+  assert.equal(stems.length,21)
+  let gap=Infinity,offset=0
+  for(const ring of plan.slice(1)){
+    const [tree,...extra]=stems.filter(([x,z])=>inside([x,z],[ring]))
+    assert(tree&&!extra.length,'expected one tree per well')
+    const [x,z,h]=tree
+    assert(h>5.3&&h<7)
+    const centre:Point=ring.reduce(([a,b],[s,t])=>[a+s/4,b+t/4] as Point,[0,0] as Point)
+    offset=Math.max(offset,Math.hypot(x-centre[0],z-centre[1]))
+    assert.equal(ground.at(x,z),null,'trunk did not stop a walker')
+    cast([x,z],2,.026)
+    for(const [a,b] of ring){
+      const side=(t:number):Point=>[centre[0]+(a-centre[0])*t,centre[1]+(b-centre[1])*t]
+      cast(side(.91),1,.082)
+      cast(side(1.11),0,.056)
+    }
+    for(const other of stems)if(other!==tree)gap=Math.min(gap,Math.hypot(other[0]-x,other[1]-z))
+  }
+  assert(gap>5.2&&offset<.078)
+  let samples=0
+  const through=(a:number,b:number,c:number,d:number)=>{
+    const start=q(a,b),end=q(c,d)
+    const steps=Math.ceil(Math.hypot(c-a,d-b)/.12)
+    for(let i=0;i<=steps;i++){
+      const here=q(a+(c-a)*i/steps,b+(d-b)*i/steps)
+      assert(inside(here,plan),'crossed a tree well '+here)
+      assert.equal(ground.at(...here),.07)
+      ++samples
+    }
+    const reach=ground.move(start,end[0]-start[0],end[1]-start[1])
+    assert(Math.hypot(end[0]-reach[0],end[1]-reach[1])<.001,'blocked aisle')
+  }
+  for(const off of [-.5,0,.5]){
+    for(const v of [-66,-58.775,-53.375,-43,-34])through(31,v+off,-13.8,v+off)
+    for(const u of [-9.4,4.72,11.78,18.82,25.88])through(u+off,-32.7,u+off,-67)
+    through(-11+off,-1,-11+off,-36)
+  }
+  for(const mesh of meshes)mesh.geometry.dispose()
+  material.dispose()
+  console.log('Office court',paved.toFixed(2),'m², min tree spacing',gap.toFixed(3),'max offset',
+    offset.toFixed(3),'m,',samples,'paving samples')
 }
 
 function checkOfficeGround(data:Campus,ground:Ground) {

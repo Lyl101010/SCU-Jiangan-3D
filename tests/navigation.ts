@@ -34,7 +34,7 @@ import {checkQizhi,checkQizhiCourt} from './qizhi'
 import {checkSouthStone,checkSouthGate} from './southGate'
 import {checkCycleShade} from './cycleShade'
 import {checkShuiming,checkShuimingGarden} from './shuiming'
-import {checkMingyuan,checkYiming} from './mingyuan'
+import {checkMingyuan,checkYiming,checkOfficeCourt} from './mingyuan'
 import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
@@ -135,6 +135,7 @@ checkMarketEnd(data,ground)
 checkArena(data,ground)
 checkBanks(data,ground,trees)
 checkMingyuan(data,ground)
+checkOfficeCourt(data,ground,trees)
 checkQiming(data,ground)
 checkJingxing(data,ground)
 checkQizhi(data,ground)

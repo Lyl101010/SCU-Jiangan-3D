@@ -6,6 +6,10 @@ export const views:Record<string,View>={
   mingyuanPhoto:{eye:[103.3932,1.7192,361.6022],aim:[113.0381,4.3515,354.9654],fov:97.125},
   mingyuanUpper:{eye:[103.3932,1.7192,361.6022],aim:[109.5115,11.2516,357.64],fov:97.125},
   mingyuanPlaza:{eye:[103.3932,1.7192,361.6022],aim:[108.3046,-3.5092,351.9823],fov:97.125},
+  // Rear courtyard, estimated from the SCU map and the two wings.
+  mingyuanCourt:{eye:[195.94,35,362.74],aim:[150.24,5.6,315.83],fov:54},
+  mingyuanTrees:{eye:[164.61,1.69,341.34],aim:[156.39,4.17,307.39],fov:64},
+  mingyuanRows:{eye:[180.98,1.68,335.18],aim:[151.48,3.4,296.3],fov:58},
   westEightSide:{eye:[-754.447,1.68,530.028],aim:[-758.092,3.21,526.855],fov:64},
   westTenSide:{eye:[-907.137,1.68,392.474],aim:[-911.836,4,390.162],fov:61},
   westEightPhoto:{eye:[-763.925,1.5,531.5148],aim:[-754.0885,1.1364,529.7507],fov:51.898},

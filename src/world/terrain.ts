@@ -8,6 +8,7 @@ import {whitePlan} from '../model/whitePlan'
 import {southLevel,southStone} from '../model/southGatePlan'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
+import { officeCourt } from '../model/officeCourt'
 import { bankMesh } from '../model/bankSurface'
 import {history} from '../model/canalGardenPlan'
 import {canalSurfaces} from '../model/canalSurface'
@@ -87,6 +88,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
     if(a.id==='east-entrance'||a.id==='east-sidewalk'){
       entry.face(a.plan,entryLevel,0xd6caba)
+      continue
+    }
+    if(a.id==='mingyuan-court'){
+      if(!mats.has('paving'))mats.set('paving',new Triangles())
+      if(!mats.has('grass'))mats.set('grass',new Triangles())
+      officeCourt(a.plan,square,mats.get('paving')!,mats.get('grass')!)
       continue
     }
     if(a.id==='mingyuan-apron'||a.id==='mingyuan-drive'){
