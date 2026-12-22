@@ -7,7 +7,8 @@ import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 
-const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove']=process.argv.slice(2)
+const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
+assert(['dawn','golden','sunny','overcast','rain','dusk','night'].includes(weather))
 assert(!process.env.CAMPUS_URL&&['grove','others','all'].includes(group))
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
@@ -60,10 +61,27 @@ const bundle=await build({
         new Promise(r=>close.tick(camera,'medium',false,r))
       ])
       if(trees.lakeState!=='ready'||close.state!=='ready')throw Error('Missing tree meshes')
-      window.drawStand=({id,autumn,fast})=>{
+      const readings=document.createElement('canvas')
+      readings.width=1000
+      readings.height=Math.ceil(667*.53)
+      const meter=readings.getContext('2d',{willReadFrequently:true})
+      function measure(){
+        meter.clearRect(0,0,1000,readings.height)
+        meter.drawImage(renderer.domElement,0,0)
+        const rgba=meter.getImageData(0,0,1000,readings.height).data
+        let n=0,light=0,green=0
+        for(let i=0;i<rgba.length;i+=4){
+          if(rgba[i+3]<=200)continue
+          light+=rgba[i]*.213+rgba[i+1]*.715+rgba[i+2]*.072
+          green+=+(rgba[i+1]-rgba[i+2]>20)
+          n++
+        }
+        return {n,green:green/Math.max(n,1),light:light/Math.max(n,1)}
+      }
+      window.drawStand=({id,autumn,fast,weather})=>{
         const focus=setLens(id)
         env.autumn.value=+autumn
-        air.set('sunny')
+        air.set(weather)
         env.clock.value=.36
         air.tick(camera,focus,camera.position.distanceTo(focus),'medium',fast)
         close.tick(camera,'medium',fast,()=>{})
@@ -71,6 +89,7 @@ const bundle=await build({
         renderer.render(scene,camera)
         const stats=renderer.info.render
         return {png:renderer.domElement.toDataURL().split(',')[1],
+          meter:group==='grove'&&weather==='sunny'&&!autumn&&['libraryBroad','libraryGrove'].includes(id)?measure():null,
           count:selected.length,close:close.count,calls:stats.calls,triangles:stats.triangles}
       }
     }
@@ -82,12 +101,20 @@ try{
   await page.goto(entry+'stand.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
   await page.evaluate(g=>window.createStand(g),group)
+  const still=new Map()
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
-    const {png,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn})
+    const {png,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
     const name=[tag,id,fast?'fast':'full',autumn?'autumn':'summer'].join('-')
     await writeFile('artifacts/'+name+'.png',bytes)
     assert(info.calls>0&&info.triangles>0)
+    if(info.meter){
+      const {n,green,light}=info.meter
+      console.log('view',name,n,green.toFixed(3),light.toFixed(2))
+      assert(n>75000&&green>.68,'Summer leaves have lost their green tint or silhouette')
+      if(!fast)still.set(id,light)
+      else assert(Math.abs(still.get(id)-light)<7,'Summer leaves pop when moving')
+    }
     console.log(name,info.count,info.close,info.calls,info.triangles,createHash('sha256').update(bytes).digest('hex'))
   }
   assert.deepEqual(errors,[])

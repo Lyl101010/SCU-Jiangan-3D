@@ -32,7 +32,7 @@ try{
     api.shaderSource=function(shader,code){
       if(!sources.has(code))sources.set(code,sources.size+1)
       const shaderName=code.match(/#define SHADER_NAME (\S+)/)?.[1]
-      const label=code.match(/\b(officeWindows|libraryWindows|labLights|treeSpill|teachingPane|poolPane|arenaPane|gateLights|bridgeLights|portalStone|marketWindow|skyNoise|autumnLeaf|lightSky|leafShade|meadow|wallDepth|skyline|catalog|turf|facing|bulb|foliage)\b/)?.[1]
+      const label=code.match(/\b(officeWindows|libraryWindows|labLights|treeSpill|teachingPane|poolPane|arenaPane|gateLights|bridgeLights|portalStone|marketWindow|skyNoise|treeTint|lightSky|leafShade|meadow|wallDepth|skyline|catalog|turf|facing|bulb|foliage)\b/)?.[1]
       shaders.set(shader,{id:sources.get(code),bytes:code.length,name:shaderName,label})
       return source.call(this,shader,code)
     }

@@ -10,7 +10,7 @@ import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
 import {canalLime,alleyTree} from '../model/canalGardenPlan'
 import {hillLime} from './hillLight'
-import { autumnColour } from './foliage'
+import { foliageColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { gradeAt } from '../core/grades'
 import { hillGround } from '../model/hillPlan'
@@ -45,7 +45,7 @@ export function plantRoots(data:Campus){
   return (x:number,z:number)=>gradeAt(cells,x,z)??plantBase(x,z)
 }
 const plantVs=archLime+canalLime+hillLime+canopyLamps+`
-${autumnColour}
+${foliageColour}
 attribute vec4 stem;
 attribute vec2 profile;
 attribute vec3 pigment;
@@ -53,7 +53,7 @@ varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
 varying vec2 raised;
-varying vec4 autumnLeaf;
+varying vec4 treeTint;
 uniform float clock, night, rain, clouds, twilight, dawn, golden;
 uniform vec3 sun;
 uniform vec4 region;
@@ -85,7 +85,7 @@ void main(){
   float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy))?
     max(.0001,uv.y*h/whiteLine):0.;
   raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
-  autumnLeaf=fallPalette(stem.xy,tower?6.:(k<6.?k:7.));
+  treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   float span=mix(h,w,high);
@@ -117,9 +117,12 @@ varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
 varying vec2 raised;
-varying vec4 autumnLeaf;
+varying vec4 treeTint;
 uniform sampler2D leafMap, crownMap, lakeMap;
-uniform float lakeReady;
+uniform float lakeReady,autumn;
+#ifdef MOVING
+uniform float night,clouds,dawn,golden;
+#endif
 #include <fog_pars_fragment>
 void main(){
  vec2 local=imageUv;
@@ -156,9 +159,15 @@ void main(){
  if(raised.x<0.){
    float base=(imageUv.y*2.-1.)*(-raised.x);
    float white=top>.5?0.:1.-smoothstep(${limeHeight}-.06,${limeHeight},base);
-   if(!special)c.rgb*=vec3(.30,.43,.56);
-   else{
-     // A wide crown has cooler shadows and small, sparse sunlit tips.
+   if(!special)c.rgb*=autumn<.5?vec3(.58,.55,.42):vec3(.30,.43,.56);
+   else if(autumn<.5){
+     // The atlas also contains the warm-tipped autumn crown.
+     // Restore green in the leaves but retain the low forks and trunk.
+     float leaf=smoothstep(.182,.302,imageUv.y*2.-1.);
+     float tips=smoothstep(.05,.268,c.g);
+     vec3 tint=mix(vec3(.433,.95,.172),vec3(.712,.968,.099),tips);
+     c.rgb=mix(c.rgb,c.g*tint+vec3(.003,.004,.003),leaf);
+   }else{
      float tips=smoothstep(.068,.36,c.g);
      c.rgb=c.rgb*mix(vec3(.88,.94,1.24),vec3(.52,.63,.86),tips)+vec3(.001,.003,.006);
    }
@@ -170,13 +179,20 @@ void main(){
    float lime=1.-smoothstep(.96,1.01,foot);
    c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
  }
- if(autumnLeaf.a>0.&&!trunk){
+ if(treeTint.a>0.&&!trunk){
    float leaf=smoothstep(.0,.017,c.g-c.r);
-   c.rgb=mix(c.rgb,autumnLeaf.rgb*c.g,autumnLeaf.a*leaf);
+   c.rgb=mix(c.rgb,treeTint.rgb*c.g,treeTint.a*leaf);
  }
  gl_FragColor=vec4(c.rgb*shade,1.);
  #ifdef MOVING
    vec3 a=gl_FragColor.rgb*.61;
+   // Match sunlit leaf contrast to the close branches while moving.
+   if(autumn<.5&&night<.01&&clouds<.1&&max(dawn,golden)<.5&&special&&!trunk){
+     float base=imageUv.y*2.-1.;
+     float leaf=smoothstep(.151,.286,base);
+     float gain=mix(1.34,.84,smoothstep(.008,.123,a.g));
+     a*=mix(1.,gain,leaf);
+   }
    gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
  #else
    #include <tonemapping_fragment>

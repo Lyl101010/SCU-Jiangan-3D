@@ -19,7 +19,7 @@ import {canalYaw} from '../model/canalPlan'
 import {archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
 import {hillLime} from './hillLight'
-import { autumnColour } from './foliage'
+import { foliageColour } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
 import { crownScale, specimenSeed, type Plant } from './planting'
 
@@ -62,7 +62,7 @@ function barkGeometry(limbs:number[]){
   return g
 }
 
-function sprays(clusters:number[],species:number,raised=false){
+function sprays(clusters:number[],species:number,raised=false,kind=raised?6:species){
   const xyz:number[]=[],uv:number[]=[],idx:number[]=[],rgb:number[]=[]
   const centre=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),pos=new T.Vector3()
   const rnd=seeded(2578+species),color=new T.Color(raised?0x6f9048:foliage[species])
@@ -102,20 +102,20 @@ function sprays(clusters:number[],species:number,raised=false){
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-  g.setAttribute('treeKind',new T.BufferAttribute(new Uint8Array(xyz.length/3).fill(raised?6:species),1))
+  g.setAttribute('treeKind',new T.BufferAttribute(new Uint8Array(xyz.length/3).fill(kind),1))
   g.setIndex(idx)
   return g
 }
 
 export function broadTreeParts([limbs,tips]:TreeShape){
-  return [barkGeometry(limbs),sprays(tips,1)]
+  return [barkGeometry(limbs),sprays(tips,1,false,7)]
 }
 export function lakeTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
 }
 
 const vs=archLime+canalLime+hillLime+hedgeSpill+canopyLamps+`
-${autumnColour}
+${foliageColour}
 #include <fog_pars_vertex>
 varying vec2 vImage;
 varying vec3 vLight;
@@ -140,9 +140,11 @@ void main(){
     float direct=smoothstep(-.59,.87,dot(norm,toSun));
     float cap=clamp(position.y,0.,1.);
     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
-    vec4 autumnLeaf=fallPalette(origin.xz,treeKind);
-    vec3 leaf=mix(color,autumnLeaf.rgb*color.g,autumnLeaf.a);
-    if(treeKind==1.&&length(instanceMatrix[0].xyz)>1.1*length(instanceMatrix[1].xyz))
+    vec4 treeTint=treePalette(origin.xz,treeKind);
+    vec3 leaf=mix(color,treeTint.rgb*color.g,treeTint.a);
+    if(treeKind==7.&&autumn<.5)
+      leaf*=vec3(.58,.55,.42);
+    else if((treeKind==1.||treeKind==7.)&&length(instanceMatrix[0].xyz)>1.1*length(instanceMatrix[1].xyz))
       leaf*=vec3(.30,.43,.56);
     if(treeKind==6.){
       // Skylight also reaches the open lower tiers.

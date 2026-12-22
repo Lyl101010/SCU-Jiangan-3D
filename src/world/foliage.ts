@@ -2,10 +2,16 @@
 // luminance channel, so leave bark and the painted bases out of the mix.
 // The tall grove is deciduous. The other conifers, darker evergreens and
 // clipped shrubs stay green in both palettes.
-export const autumnColour=`
+export const foliageColour=`
 uniform float autumn;
-vec4 fallPalette(vec2 positionXZ,float species){
-  if(autumn<.5)return vec4(0.);
+vec4 treePalette(vec2 positionXZ,float species){
+  if(autumn<.5){
+    // As in the fall view, more light reaches the stand west of
+    // the steps. Cones, exposed trunks and white feet keep their hue.
+    if(species!=6.)return vec4(0.);
+    float light=smoothstep(7.,21.,positionXZ.y);
+    return vec4(mix(vec3(.74,.914,.078),vec3(1.538,1.697,.087),light),.948);
+  }
   vec2 key=floor(positionXZ*10.+.5);
   float v=mod(dot(key,vec2(29.,31.)),137.)/137.;
   float u=mod(dot(key,vec2(-19.,23.)),103.)/103.;
