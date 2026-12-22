@@ -3140,3 +3140,8 @@
 
 - `9f23fe4` 模拟入口程序缺失成功切到静态平面图。另九组通过，含解码失败、图像 404、横竖转换、显卡中断、键盘焦点和低流量等条件。禁用脚本时有一项未通过，生产包把样式表移到了 noscript 样式之后，导致保留 0% 状态字样。现在限定加载容器，复查实际打包顺序。
 - 准备重新安装和构建，运行 `node tests/opening-view.mjs o88c nojs,entry,wide,tall,missing,decode,light,slow,nogl,plan,white`。随后分组执行 `node tests/slow-start.mjs o88c plan`（另测 wait、late）、`node tests/loading.mjs`、`node tests/opening-images.mjs`、`node tests/failures.mjs`、`node tests/startup.mjs o88desktop desktop medium timing dist` 和手机、输入版本。正式站仍指向 `889cf9e`。
+
+### 入口候选已通过 11 组检查 · 西园复核开始
+
+- `e1d4c88` 独立安装、清单、几何、构建和 98 个链接检查通过。生产目录 6,064,208 字节，4 个二维脚本合计 76,370 字节。[11 组开场](docs/HOME.md#开场的中断与备用入口)全通过。慢网、重试等组按上条顺序接续。正式站 `889cf9e` 已完成两种屏幕的操作和刷新，继续四幅场景和易明楼入口点选。
+- [西园四个街段](docs/MARKET.md)重新对照学校全景，现有模型在三段入口一侧已表现车位和台阶。新的近景比对针对另一侧店面及中央通道。先解算向一餐厅看的相机，记录误差，再决定哪些构造能可靠调整。
