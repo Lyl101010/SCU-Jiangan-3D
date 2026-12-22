@@ -6,6 +6,8 @@ import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 const [tag='boot',mode='desktop',quality='medium',trial='timing',root='dist',extra='']=process.argv.slice(2)
 if(trial==='probe'||trial==='unknown')assert.ok(!process.env.CAMPUS_URL,'Use the offline build to instrument GL')
+const switching=trial==='change',interrupt=switching||trial==='interrupt'
+const interaction=interrupt||trial==='input'
 const mobile=mode==='mobile'
 const viewport=mobile?{width:390,height:844,mobile}:{width:1280,height:800}
 const {page,browser,errors}=await open({...viewport,root})
@@ -101,7 +103,7 @@ try{
       if(m?.frames){
         if(m.frames!==marks.frames.at(-1)?.n){
           marks.frames.push({n:m.frames,at:now,fast:m.fast,scale:m.scale,width:m.width,height:m.height,
-            mode:m.mode,camera:m.camera,weather:m.weather,calls:m.draws,triangles:m.triangles,skyline:m.skyline,heap:performance.memory?.usedJSHeapSize})
+            mode:m.mode,camera:m.camera,scene:m.scene,season:m.season,weather:m.weather,calls:m.draws,triangles:m.triangles,skyline:m.skyline,heap:performance.memory?.usedJSHeapSize})
         }
         if(!marks.firstDone){
           if(!fence){
@@ -130,29 +132,32 @@ try{
       requestAnimationFrame(record)
     }
     requestAnimationFrame(record)
-  },trial==='input'||trial==='interrupt')
+  },interaction)
   await page.goto(entry+'?quality='+quality+(extra?'&'+extra:''),{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>window.boot?.firstDone&&window.boot.hidden)
   if(trial==='capture')await page.screenshot({path:'artifacts/'+tag+'-first.png'})
-  if(trial==='interrupt'){
+  if(interrupt){
     await page.waitForFunction(()=>{
       const m=window.__metrics()
       return m.drawing&&m.fast&&!m.loading&&!document.body.hasAttribute('data-moving')
     })
   }
-  if(trial==='input'||trial==='interrupt'){
-    const key=await page.evaluate(()=>{
-      const {camera,frames,mode}=window.__metrics()
-      window.early={eye:camera,n:frames,begin:performance.now(),drawing:window.__metrics().drawing}
-      return mode==='walk'?'w':'ArrowRight'
-    })
+  if(interaction){
+    const key=await page.evaluate(change=>{
+      const {camera,frames,mode,scene,drawing}=window.__metrics()
+      // The gallery reserves arrows for changing photographs. A pan must
+      // interrupt the gallery and keep the previous weather and season.
+      const key=mode==='walk'?'w':scene&&!change?'d':'ArrowRight'
+      window.early={eye:camera,n:frames,begin:performance.now(),drawing,key,change}
+      return key
+    },switching)
     await page.keyboard.down(key)
     try{
       await page.waitForFunction(()=>{
         const s=window.early,m=window.__metrics()
         if(m.frames<=s.n||m.camera.every((v,i)=>Math.abs(v-s.eye[i])<.05))return false
         s.ms??=Math.round(performance.now()-s.begin)
-        return m.frames>s.n+3
+        return s.change||m.frames>s.n+3
       })
     }finally{await page.keyboard.up(key)}
     await page.evaluate(()=>{window.early.released=true})
@@ -166,15 +171,26 @@ try{
   const info=await page.evaluate(()=>{
     const mark=k=>Math.round(performance.getEntriesByName('campus-'+k)[0].startTime)
     const m=window.__metrics()
-    return {...window.boot,probe:window.glCost,submitted:mark('submitted'),ready:mark('ready'),early:window.early?.ms,interrupted:window.early?.drawing,
+    return {...window.boot,probe:window.glCost,submitted:mark('submitted'),ready:mark('ready'),early:window.early?.ms,key:window.early?.key,interrupted:window.early?.drawing,
       threads:navigator.hardwareConcurrency,software:m.software,stable:[m.draws,m.triangles,m.width,m.height]}
   })
   assert.deepEqual(errors,[])
-  if(trial==='interrupt')assert.ok(info.interrupted&&info.early>=0,'did not observe a turn during enhancement')
+  if(interrupt)assert.ok(info.interrupted&&info.early>=0,'no input observed during enhancement')
   assert.ok(info.frames.length>0&&info.firstDone>0&&info.settled>0)
-  if(trial==='input'||trial==='interrupt')assert.ok(info.afterInput>=info.settled)
+  if(interaction)assert.ok(info.afterInput>=info.settled)
   if(trial==='unknown')assert.equal(info.software,false)
   const request=new URLSearchParams(extra)
+  if(interaction){
+    const first=info.frames[0],last=info.frames.at(-1)
+    if(switching){
+      assert.ok(first.scene&&last.scene&&last.scene!==first.scene,'gallery did not advance')
+    }else{
+      assert.equal(last.scene,undefined,'input did not release the gallery')
+      assert.equal(last.weather,first.weather)
+      assert.equal(last.season,first.season)
+      if(first.scene)assert.equal(info.key,'d')
+    }
+  }
   if(request.get('mode')==='walk'){
     const first=info.frames[0]
     assert.equal(first.mode,'walk')
