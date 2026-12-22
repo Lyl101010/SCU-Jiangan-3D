@@ -481,6 +481,23 @@ from geo.entrance_apron import planting as entrance_planting
 entrance_planting(canopy,benches,lights,campus,shells,water)
 from geo.office_court import planting as office_planting
 spread.update(office_planting(canopy,lights+benches,campus,shells,water,paths))
+# SCU 35780 and 40421 look along both edges of the water. Adjust the
+# heights of estimated plantings only after all seeded placements. Bake
+# shadows from these same plants and keep the root order and collisions.
+edges = json.loads((ROOT/'data/lake-edges.json').read_text())
+stems = edges['meadow'] + edges['island']
+adjust = {(x, z): (old, kind, h, form) for x, z, old, kind, h, form in stems}
+assert len(adjust) == len(stems)
+for tree in canopy:
+    key = tuple(tree[:2])
+    if key not in adjust:
+        continue
+    old, kind, h, form = adjust.pop(key)
+    assert tree[2:] == [old, kind] and 1.8 <= h <= 16 and form in range(6), tree
+    tree[2:] = h, form
+assert not adjust, adjust
+print('Lake edge height estimates', len(stems))
+
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
