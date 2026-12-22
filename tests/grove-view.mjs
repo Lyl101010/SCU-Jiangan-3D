@@ -1,0 +1,94 @@
+/** Fixed-clock colour comparison of the trees by the library.
+ * Uses the production tree meshes, impostors, lens, atmospheric fog
+ * and tone mapping, without buildings, ground or other occluders. */
+import {strict as assert} from 'node:assert'
+import {writeFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {build} from 'esbuild'
+import {open,entry} from './browser.mjs'
+
+const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove']=process.argv.slice(2)
+assert(!process.env.CAMPUS_URL&&['grove','others','all'].includes(group))
+const bundle=await build({
+  stdin:{resolveDir:process.cwd(),contents:`
+    import * as T from 'three'
+    import {Planting,plantRoots} from './src/world/planting'
+    import {Grove} from './src/world/grove'
+    import {lakeWidth,broadWidth} from './src/world/libraryGrove'
+    import {conditions,noiseTexture} from './src/world/materials'
+    import {Atmosphere} from './src/world/atmosphere'
+    import {views} from './src/core/views'
+    import {loadData,loadMap} from './src/core/assets'
+    window.createStand=async(group)=>{
+      const [layout,plants,atlas,top]=await Promise.all([
+        loadData('layout.json'),loadData('canopy.json'),loadMap('trees.webp',true),loadMap('crowns.webp',true)])
+      const special=([x,z])=>!!(lakeWidth(x,z)||broadWidth(x,z))
+      if(plants.filter(special).length!==47)throw Error('Unexpected stand size')
+      const selected=plants.filter(p=>group==='all'||special(p)===(group==='grove'))
+      const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+      renderer.setSize(1000,667)
+      renderer.toneMapping=T.ACESFilmicToneMapping
+      const env=conditions()
+      const mat={env,noise:noiseTexture(),setLakeAtlas(){}}
+      const air=new Atmosphere(new T.Scene(),mat,renderer)
+      const scene=new T.Scene()
+      scene.fog=air.fog
+      const base=plantRoots(layout)
+      const close=new Grove(mat,selected,base)
+      const trees=new Planting(mat,atlas,top,close.region,undefined,base)
+      scene.add(trees.forest(selected),close.root)
+      const camera=new T.PerspectiveCamera(50,1000/667,.1,5000)
+      camera.layers.enable(1)
+      const frustum=new T.Frustum()
+      function setLens(id){
+        const v=views[id]
+        const focus=new T.Vector3(...v.aim)
+        camera.position.fromArray(v.eye)
+        camera.fov=v.fov||48
+        camera.lookAt(focus)
+        camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld()
+        const clip=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+        frustum.setFromProjectionMatrix(clip)
+        return focus
+      }
+      setLens('lakeSummer')
+      // Warm the high-resolution silhouettes even for a control shot.
+      await Promise.all([
+        new Promise(r=>trees.detail(camera,frustum,667,r)),
+        new Promise(r=>close.tick(camera,'medium',false,r))
+      ])
+      if(trees.lakeState!=='ready'||close.state!=='ready')throw Error('Missing tree meshes')
+      window.drawStand=({id,autumn,fast})=>{
+        const focus=setLens(id)
+        env.autumn.value=+autumn
+        air.set('sunny')
+        env.clock.value=.36
+        air.tick(camera,focus,camera.position.distanceTo(focus),'medium',fast)
+        close.tick(camera,'medium',fast,()=>{})
+        trees.cull(camera,frustum,667,fast)
+        renderer.render(scene,camera)
+        const stats=renderer.info.render
+        return {png:renderer.domElement.toDataURL().split(',')[1],
+          count:selected.length,close:close.count,calls:stats.calls,triangles:stats.triangles}
+      }
+    }
+  `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
+})
+const {browser,page,errors}=await open({width:1000,height:667,root:'public'})
+try{
+  await page.route(entry+'stand.html',route=>route.fulfill({body:'<!doctype html><body></body>',contentType:'text/html'}))
+  await page.goto(entry+'stand.html')
+  await page.addScriptTag({content:bundle.outputFiles[0].text})
+  await page.evaluate(g=>window.createStand(g),group)
+  for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
+    const {png,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn})
+    const bytes=Buffer.from(png,'base64')
+    const name=[tag,id,fast?'fast':'full',autumn?'autumn':'summer'].join('-')
+    await writeFile('artifacts/'+name+'.png',bytes)
+    assert(info.calls>0&&info.triangles>0)
+    console.log(name,info.count,info.close,info.calls,info.triangles,createHash('sha256').update(bytes).digest('hex'))
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}
