@@ -67,7 +67,7 @@ float qimingBar(float x,float w){
   return 1.-smoothstep(w-fw*.48,w+fw*.5,abs(fract(x)-.5));
 }
 vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVector,
-                 float nights,float cloud,float dusk,float morning){
+                 float nights,float cloud,float dusk,float morning,float afternoon){
   vec3 p=teachingPoint(point);
   vec3 d=teachingAxis(gaze);
   vec2 tilt=d.xy/max(.18,-d.z);
@@ -225,6 +225,15 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     vec3 indoor=mix(vec3(.025,.043,.056),vec3(.084,.092,.096),pattern);
     indoor=mix(indoor,vec3(.16,.17,.16),blind*.86)*(1.-.49*interior);
     float spill=step(.72,pattern)*rowLight*(1.-interior);
+    // The clay bays are deep. Their reveals fill the glass at this
+    // angle. Above them the openings keep a more neutral sky colour.
+    if(afternoon>.5){
+      bool clay=p.x>66.7&&p.x<131.28&&p.y<12.8;
+      float veil=.87+.26*pattern;
+      vec3 wash=clay?vec3(.72,.32,.23):vec3(.84,.64,.52);
+      initial*=wash*veil;
+      indoor*=wash*veil;
+    }
     return initial*(.751+.121*pattern)+indoor*(1.-.81*nights)
           +nights*spill*vec3(.747,.561,.358);
   }

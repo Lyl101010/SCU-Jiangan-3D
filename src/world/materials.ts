@@ -1003,8 +1003,8 @@ export class Materials {
                    *low*sky*(1.-clouds)*transmittance*silver;
         if(golden>.5){
           float disc=clamp(dot(R,sun),0.,1.);
-          vec3 afternoon=blue*vec3(.641,.768,.914)+vec3(.29,.269,.154)*exp(-abs(R.y)*5.1);
-          reflected=mix(below*vec3(.972,.796,.593),afternoon,sky);
+          vec3 westernAir=blue*vec3(.641,.768,.914)+vec3(.29,.269,.154)*exp(-abs(R.y)*5.1);
+          reflected=mix(below*vec3(.972,.796,.593),westernAir,sky);
           reflected+=vec3(1.,.821,.499)*(.51*pow(disc,7.)+2.2*pow(disc,106.)+
                      5.3*pow(disc,960.))*transmittance*sky*silver;
         }
@@ -1039,9 +1039,9 @@ export class Materials {
         ${arenaPane?'outgoingLight=arenaPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${poolPane?'outgoingLight=poolPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${lampFace?'outgoingLight+=dawn*vec3(.94,.216,.014);':''}
-        ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight,dawn);':''}
+        ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight,dawn,afternoon);':''}
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight,sun,dawn,golden);':''}
-        ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'},sun*golden);`:''}
+        ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'},sun*golden,afternoon);`:''}
         #include <opaque_fragment>`)
     }
     if(louvers){

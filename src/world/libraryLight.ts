@@ -204,7 +204,7 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
 }
 
 vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
-                    float alignSun,float haze,float nightMix,float cloud,float twilight,float band,vec3 westSun){
+                    float alignSun,float haze,float nightMix,float cloud,float twilight,float band,vec3 westSun,float afternoon){
   vec2 uv=entranceUV(world);
   vec3 local=vec3(uv.x,world.y,uv.y);
   vec3 r=toHall(gaze);
@@ -214,7 +214,7 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   float levelOfSky=log2(max(1.,80.*max(length(rx),length(ry))));
   PanePixel px=PanePixel(abs(dx)+abs(dy),fwidth(lakePane.x),levelOfSky,dx,dy,rx,ry);
   if(lakePane.y<-.5&&local.z< -63.52&&abs(face.y)<.47)
-    return lakeWindows(local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px);
+    return lakeWindows(local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px,afternoon);
   if(local.z>-5.32&&local.z<-5.09&&abs(local.x)<6.48&&local.y<6.62&&face.z>.9)
     return libraryFoyer(rgb,local,r,reflected,nightMix,px);
   if(abs(face.y)<.23&&local.x>25.93&&local.z< -19.56&&local.z> -63.21&&

@@ -7,7 +7,7 @@ import {lakeRows} from '../model/libraryBack'
 export const lakeReadingRoom=libraryLandscape+/* glsl */`
 varying vec2 lakePane;
 vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
-                 float cloud,float night,float dusk,float band,PanePixel px){
+                 float cloud,float night,float dusk,float band,PanePixel px,float afternoon){
   float wall=-lakePane.y;
   bool high=abs(wall-4.)<.3;
   bool middle=abs(wall-3.)<.3;
@@ -60,6 +60,17 @@ vec3 lakeWindows(vec3 p,vec3 ray,vec3 n,vec3 reflected,float facing,
   vec3 pearl=air*vec3(1.43,1.09,.949)+vec3(.465,.243,.137)*(.6+.78*field.g);
   float skyWindow=(high?1.:folded?.82:middle?.27:.39)*(1.-.73*ripple);
   air=mix(air,pearl,golden*skyWindow);
+  if(afternoon>.5){
+    // Broad reflection of the sunlit western sky. The upper bend
+    // reflects a near-white cloud bank. The inset stays cooler. Leave
+    // the lower storeys, tilted vents and foreground trees in shade.
+    float horizon=1.-smoothstep(.115,.53,abs(reflected.y));
+    float aspect=.64+.36*facing*facing;
+    float height=smoothstep(3.5,14.,p.y);
+    float light=horizon*aspect*height*(1.-.56*autumn)*(.62+.79*field.g);
+    vec3 tint=high?vec3(1.37,2.89,2.36):vec3(.84,1.97,1.84);
+    air+=light*tint*(high?1.:middle?.96:folded?.82:low?.46:.67);
+  }
   vec3 ground=mix(vec3(.029,.067,.067),vec3(.154,.245,.263),field.g);
   vec3 image=mix(ground,air,sky);
   image*=.778+.47*field.r;

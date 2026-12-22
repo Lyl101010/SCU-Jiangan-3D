@@ -151,10 +151,12 @@ export function checkQiming(data:Campus,ground:Ground){
       else if(c===0xbabbb6){
         marks.ledgeLeft=edge(-dx,-dy)
         marks.ledgeRight=edge(dx,-dy)
-      }else if(c===0xce6849&&dx>5){
+      }else if(args[1]==='brick'&&dx>5&&dx<9&&pos[1]>13){
+        // Read the terrace lip and the full clay backing by material
+        // and size. Changing the finish must not move a survey point.
         marks.holeFoot=edge(-dx,dy)
         marks.holeEnd=edge(dx,dy)
-      }else if(c===0xb75b40){
+      }else if(args[1]==='brick'&&dx>30&&dy>5){
         marks.tiles=edge(-dx,dy)
         marks.redEnd=edge(dx,dy)
       }else if(c===0xe7e5da&&Math.abs(v)<.5&&dx>60)marks.tail=edge(dx,dy)

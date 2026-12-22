@@ -13,7 +13,7 @@ const concrete = 0xa4a398
 const sill = 0xc5c5be
 const graphite = 0x374550
 const yellow = 0xf1cc6a
-const clay = 0xce6849
+const clay = 0xf47c54
 const paleGlass = 0x72909c
 const blueGlass = 0x4e707f
 const darkGlass = 0x334d58
@@ -180,8 +180,15 @@ function qimingFacade(s:Site,detail:boolean){
       const edge=i===0||i===cuts.length-1
       const left=i===0?x:x-.46, right=i===cuts.length-1?x:x+.46
       box(left,right,y+.067,y+floor-.08,-.44,.042,0xd0cfc9,'plaster')
-      if(!detail||i===cuts.length-1)continue
+      if(i===cuts.length-1)continue
       const l=right+.043,r=cuts[i+1]-.497
+      if(!detail){
+        // The paired windows are legible even across the lake. Preserve
+        // the centre mullion and the transoms with three flat strips.
+        if(r-l>1.62)strip((l+r)/2-.055,(l+r)/2+.055,y+.544,3.162,z+.09,rim)
+        for(const h of [1.35,3.055])strip(l,r,y+h,.075,z+.068,rim)
+        continue
+      }
       const id=Math.round((x-start)/bay+.5)
       const rng=(id*37+f*19+f*id)%29
       const c=[0x586876,0x536b7d,0x465967,0x6b7981,0x506576][rng%5]
@@ -220,15 +227,15 @@ function qimingFacade(s:Site,detail:boolean){
     else band(f===0?6.5:0,16,f)
   }
   const pitch=(away-terra)/19
-  const clayWall=0xb75b40
+  const clayWall=0xe56e49
   box(terra,away,.06,12.81,-.456,-.236,clayWall,'brick')
   for(let i=0;i<19;i++){
     const x=terra+pitch*(i+.5)
-    const c=[0xd37557,0xc36045,0xbd5941,0xcc6b4b][i%4]
+    const c=[0xff9469,0xf3774e,0xed6d47,0xfc8459][i%4]
     const blind=i===17
     box(x-pitch/2,x-pitch/2+.436,.06,12.795,-.283,.126,c,'brick')
     if(blind){
-      box(x-pitch/2+.43,x+pitch/2,.16,12.782,-.272,.106,0xc46042,'brick')
+      box(x-pitch/2+.43,x+pitch/2,.16,12.782,-.272,.106,0xef794d,'brick')
       continue
     }
     box(x+.518,x+1.203,.08,12.782,-.289,.125,c,'brick')
@@ -238,16 +245,16 @@ function qimingFacade(s:Site,detail:boolean){
       const key=(i*37+f*13)%11<4?'lit':'darkGlass'
       box(l,r,y+.63,y+3.676,-.287,-.088,0x4b565c,key)
       box(x+1.205,x+pitch/2+.011,y+.56,y+3.67,-.244,-.094,0x35434b,'darkGlass')
-      if(!detail)continue
       for(const v of [1.44,3.123])strip(l,r,y+v,.077,-.026,0x7a7168)
       strip(x-.394,x-.33,y+.641,2.99,-.029,0x80776c)
+      if(!detail)continue
       box(l-.011,r+.01,y+.54,y+.665,-.205,.181,0x9d4f3c)
       for(const u of [l+.052,r-.052])strip(u-.051,u+.051,y+.637,3.038,-.017,0x693929)
     }
   }
   for(let i=0;i<=3;i++){
     const y=i*floor
-    box(terra,away,Math.max(.04,y-.45),y+(i===3?.254:.546),-.326,.056,0xc26043,'brick')
+    box(terra,away,Math.max(.04,y-.45),y+(i===3?.254:.546),-.326,.056,0xf67a51,'brick')
     if(detail)box(terra,away,y+.232,y+.282,.049,.116,0x994b3a,'metal')
   }
   for(const [l,r] of [[split,terra],[away,end]]){
