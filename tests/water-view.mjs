@@ -17,15 +17,17 @@ async function record(shot,key){
   await page.goto(entry+'?'+new URLSearchParams({shot:id,weather,season,quality:'medium'}),{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
   await page.waitForSelector('#loader',{state:'hidden'})
-  await page.waitForFunction(()=>{
+  await page.waitForFunction(wantClouds=>{
     const m=window.__metrics()
+    if(wantClouds&&m.cloudField!=='ready')return false
     return !m.loading&&!m.fast&&!m.flight&&!m.drawing&&m.frames&&m.scale===1
-  })
+  },weather==='sunny'&&season==='summer')
   const sample=await page.evaluate(()=>{
     const w=window.profileScene
     if(!w)throw Error('Use a separate VITE_PROFILE=1 build')
     document.body.dataset.ready='probe'
     const {renderer,scene,camera,water,env}=w
+    const viewport=[window.innerWidth,window.innerHeight]
     const {width,height}=water.rt
     const before=renderer.getRenderTarget()
     const gl=renderer.getContext()
@@ -38,7 +40,7 @@ async function record(shot,key){
     let s=''
     for(let i=0;i<a.length;i+=24576)s+=String.fromCharCode(...a.subarray(i,i+24576))
     return {
-      width,height,anisotropy:w.mat.groundMap.anisotropy,data:btoa(s),peak:bytes.reduce((m,v,i)=>i%4===3?m:Math.max(m,v),0),
+      width,height,viewport,anisotropy:w.mat.groundMap.anisotropy,data:btoa(s),peak:bytes.reduce((m,v,i)=>i%4===3?m:Math.max(m,v),0),
       sun:env.sun.value.toArray(),time:env.clock.value,crest:water.crestTime?.value,level:water.mirrorY.value,power:water.reflectAmt.value,
       transform:water.transform.toArray(),fog:scene.fog.color.toArray(),near:scene.fog.near,far:scene.fog.far,
       exposure:renderer.toneMappingExposure,cam:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),
@@ -199,6 +201,7 @@ try{
     if(mode==='record')await record(shot,key)
     else{
       const sample=JSON.parse(await readFile(key+'.json','utf8'))
+      if(sample.viewport)assert.deepEqual(sample.viewport,[width,height],'Replay at the same resolution')
       const check=process.argv.includes('--dynamics')
       if(check)assert.equal(spots,across?'lakeSummer':'bridgePhoto','Choose one calibrated summer midday crop')
       const {images,report}=await page.evaluate(a=>window.replay(a),{sample,id:shot.split('@')[0],check})
