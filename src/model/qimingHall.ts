@@ -1,11 +1,12 @@
+import {panel} from './auditoriumPlan'
 import { lakeLevel } from '../core/elevation'
 import type { Vec } from '../core/types'
 import type { Site } from './teaching'
 
 /** Position in the A block frame, from the lake and bridge views.
  * Keep the corners of the room on the mapped cantilever. */
-const a=136.94,b=161.47,root=-1.65
-const top=15.075,deck=7.517,bend=17.165,low=4.653,nose=22.06,lip=23.08
+const {a,b,top,deck,nose,lip,inset}=panel
+const root=-1.65,bend=17.165,low=4.653
 const glassZ=(y:number)=>nose+(y-deck)*(lip-nose)/(top-deck)
 const bottom=(v:number)=>low+Math.min(1,(v-root)/(bend-root))*(deck-low)
 const cols=[142.284,155.485],rows=[10.806,14.343]
@@ -110,7 +111,6 @@ export function qimingHall(s:Site,detail:boolean){
   box(a+.257,b-.257,top+.051,top+.134,root+.24,lip-.264,0x9b9e99,'roof')
   // One continuous tilted plane in a recessed perimeter frame. The roof
   // catches light above it and a separate drip edge shadows the sill.
-  const inset=.215
   quad([a+.136,deck,nose-inset],[b-.136,deck,nose-inset],
     [b-.136,top,lip-inset],[a+.136,top,lip-inset],0x617b79,'glass')
   for(const x of [a+.207,b-.207]){

@@ -30,6 +30,7 @@ import { meadowLight } from './meadowLight'
 import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
+import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
 import { daylight,deckIllumination,bridgeSteel,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
@@ -509,7 +510,7 @@ export class Materials {
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,spots:number[][]=[]){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -541,7 +542,7 @@ export class Materials {
     }
   }
   preparing=false
-  get pending(){return this.preparing&&!this.detailed}
+  get pending(){return this.hall.pending||this.preparing&&!this.detailed}
   /** Share the five small CC0 height details between materials. The base
    * scene never waits for them; they only load when approaching the ground. */
   async detail(changed:()=>void) {
@@ -936,6 +937,7 @@ export class Materials {
       }
       if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
       if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
+      if(teaching)shader.uniforms.hallView=this.hall.texture
       shader.fragmentShader='uniform sampler2D skyNoise;\n'+(gatePane?southGlass:shop?shopWindow:arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
@@ -993,7 +995,7 @@ export class Materials {
         ${shop?'outgoingLight=marketWindow(outgoingLight,vCampusPos,N,gaze,night,twilight);':''}
         ${arenaPane?'outgoingLight=arenaPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${poolPane?'outgoingLight=poolPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
-        ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight);':''}
+        ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight,dawn);':''}
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight);':''}
         ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'});`:''}
         #include <opaque_fragment>`)

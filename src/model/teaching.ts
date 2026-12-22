@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { northEnd,southEnd } from './auditoriumPlan'
 import { qimingHall } from './qimingHall'
 import { bay,cornerDepth,end,grid,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
@@ -423,8 +424,8 @@ function classroomBridge(s: Site, detail: boolean) {
 
 /** Qiming A (w604436540), including the over-water lecture room but excluding B/C/D. */
 export function qiming(m: Model, b: Building, detail: boolean) {
-  const o = control(b,[-62.49,197.81])
-  const r = control(b,[-173.14,277.70])
+  const o = control(b,northEnd)
+  const r = control(b,southEnd)
   const s = site(m,o,Math.atan2(o[1]-r[1],r[0]-o[0]))
   qimingShell(s,detail)
   qimingFacade(s,detail)

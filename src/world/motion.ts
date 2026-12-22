@@ -217,7 +217,7 @@ void main(){
       #elif defined(POOL_GLASS)
         rgb=poolPane(rgb,surfacePos,gaze,reflectedRay,night,clouds,twilight);
       #elif defined(TEACHING_GLASS)
-        rgb=teachingPane(rgb,surfacePos,gaze,reflectedRay,sunDirection,night,clouds,twilight);
+        rgb=teachingPane(rgb,surfacePos,gaze,reflectedRay,sunDirection,night,clouds,twilight,dawn);
       #elif defined(OFFICE_GLASS)
         rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight);
       #else
@@ -348,6 +348,7 @@ export class Motion {
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting}}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
+          ...(teaching?{hallView:this.m.hall.texture}:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(arch?{archMap:{value:this.m.plazaMask}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),

@@ -1,13 +1,16 @@
+import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
+import {glassHeight,stations,layers} from './hallView'
+
 /** Light seen from the three separate sides of Qiming A. The glass at
  * the lake leans outwards. It reflects water and the opposite shore, not
  * just sky. The hall, blinds and seating are optical depth approximations. */
 export const teachingFrame=/* glsl */`
 vec3 teachingAxis(vec3 v){
-  vec2 u=normalize(vec2(-110.65,79.89));
+  vec2 u=normalize(vec2(${(southEnd[0]-northEnd[0]).toFixed(4)},${(southEnd[1]-northEnd[1]).toFixed(4)}));
   return vec3(dot(v.xz,u),v.y,dot(v.xz,vec2(-u.y,u.x)));
 }
 vec3 teachingPoint(vec3 pos){
-  return teachingAxis(pos-vec3(-62.49,0.,197.81));
+  return teachingAxis(pos-vec3(${northEnd[0]},0.,${northEnd[1]}));
 }
 `
 export const teachingSpill=/* glsl */`
@@ -27,12 +30,21 @@ vec3 teachingLights(vec3 world){
 }
 `
 export const teachingGlass=/* glsl */`
+uniform sampler2D hallView;
+// Undo the perspective compression of the skyline. Move the ray's
+// origin from the middle of the glazing to the height of this pixel.
+float shoreMask(vec4 hit,float incline,float y,float soft){
+  float invD=hit.g/(110.*max(.006,1.-hit.g));
+  float h=.5+atan(4.*(incline+(y-${glassHeight.toFixed(4)})*invD))*.318309886;
+  float altitude=hit.r+hit.a/256.;
+  return smoothstep(0.,.05,hit.g)*smoothstep(-soft,soft,altitude-h)*smoothstep(-.006,.006,incline+y*invD);
+}
 float qimingBar(float x,float w){
   float fw=clamp(fwidth(x),.001,.49);
   return 1.-smoothstep(w-fw*.48,w+fw*.5,abs(fract(x)-.5));
 }
 vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVector,
-                 float nights,float cloud,float dusk){
+                 float nights,float cloud,float dusk,float morning){
   vec3 p=teachingPoint(point);
   vec3 d=teachingAxis(gaze);
   vec2 tilt=d.xy/max(.18,-d.z);
@@ -62,9 +74,41 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     vec3 trees=mix(vec3(.041,.092,.054),vec3(.166,.238,.172),glow);
     vec3 reflected=mix(lake,trees,skyline);
     reflected=mix(reflected,vec3(.159,.275,.363),smoothstep(.013,.106,r.y));
+    // Three rows per eye position. A roof beyond the first facade
+    // may be seen above it. Compare tree depth only to the visible wall.
+    vec3 outRay=teachingAxis(r);
+    float az=.5+atan(outRay.x,max(.00001,outRay.z))*.318309886;
+    float elevation=outRay.y/max(length(outRay.xz),.001);
+    float station=clamp((p.x-${panel.a})/${(panel.b-panel.a).toFixed(4)},0.,1.);
+    vec2 uv=vec2(az,(.5+station*${stations-1}.)/${layers*stations}.);
+    vec4 high=texture2D(hallView,uv);
+    vec4 nearWall=texture2D(hallView,uv+vec2(0.,1./3.));
+    vec4 crown=texture2D(hallView,uv+vec2(0.,2./3.));
+    float roof=shoreMask(high,elevation,p.y,.002);
+    float wall=shoreMask(nearWall,elevation,p.y,.002);
+    float outline=max(roof,wall);
+    float colour=mix(high.b,nearWall.b,wall);
+    float depth=mix(high.g,nearWall.g,wall)*outline;
+    float leaves=shoreMask(crown,elevation,p.y,.008)*smoothstep(-.016,.014,crown.g-depth);
+    vec3 facade=mix(vec3(.112,.141,.172),vec3(.375,.328,.272),colour);
+    vec3 bank=mix(lake,vec3(.349,.478,.613),smoothstep(-.013,.009,r.y));
+    bank=mix(bank,facade,outline);
+    bank=mix(bank,trees*(.707+.422*crown.b),leaves);
+    reflected=mix(reflected,bank,.84*smoothstep(0.,.05,max(high.g,crown.g)));
     reflected=mix(reflected,vec3(.227,.276,.305),.63*cloud);
     float fresnel=pow(clamp(1.+d.z,0.,1.),3.);
     vec3 day=space*(.52+.18*cap)+reflected*(.67+fresnel)*(.86+.25*glow);
+    if(morning>.5){
+      // The sun is behind the hall. Across the lake, east-facing walls
+      // are lit. The glowing clerestory is transmitted light, not a disc.
+      float alignment=clamp(dot(normalize(r.xz+vec2(.00001)),-normalize(sunVector.xz)),0.,1.);
+      float belt=exp(-5.2*abs(r.y-.014))*pow(alignment,3.);
+      float sunlit=outline*colour*(1.-leaves);
+      float path=.41+.91*cap+.32*bright+.72*sunlit-.39*leaves;
+      float framing=(1.-.49*col)*(1.-.24*glassTrim)*(1.-.81*chair)*(1.-.29*second);
+      vec3 warmth=vec3(1.55,.551,.081)*path*belt*framing;
+      day=space*vec3(1.04,.604,.267)+reflected*vec3(.462,.306,.192)+warmth;
+    }
     // At sundown the warm light arrives from the long bridge. The
     // tilt and bearing of the panel determine the strength of the band.
     float west=max(0.,dot(normalize(r.xz+vec2(.00001)),normalize(sunVector.xz)));
@@ -95,7 +139,19 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     vec3 light=mix(vec3(.129,.188,.196),vec3(.064,.109,.05),horizon);
     light=mix(light,vec3(.27,.366,.402),smoothstep(.013,.24,reflectedRay.y));
     vec3 reflected=mix(light,vec3(.54,.282,.086),dusk*.714)*(1.-.956*nights);
+    if(morning>.5){
+      float panels=smoothstep(143.,151.,p.x);
+      float strip=(.41+.62*seed)*(.15+.85*panels)*(.24+.76*smoothstep(1.56,3.42,p.y));
+      room=room*vec3(.928,.597,.316)+vec3(1.37,.379,.043)*strip;
+      reflected*=vec3(1.,.681,.537);
+    }
     return (.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
+  }
+  // The narrow slots nearest the lake admit more warm light.
+  if(morning>.5&&p.x>136.6&&p.x<161.8&&p.z> -.2&&p.z<21.3&&p.y>6.32&&p.y<14.14){
+    float sunward=smoothstep(9.93,20.18,p.z);
+    float shade=1.-smoothstep(12.27,12.74,p.y);
+    initial+=vec3(1.33,.391,.046)*sunward*(.126+.781*shade);
   }
   // Front doors. Show the shaded interior and layers of the reflection
   // in different planes so walking sideways reveals the second mullions.
