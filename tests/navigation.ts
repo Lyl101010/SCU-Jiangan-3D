@@ -11,6 +11,7 @@ import { mailBarriers } from '../src/model/mail'
 import {checkDistrict} from './district'
 import {checkHallView} from './hallView'
 import {checkFootSlide} from './footSlide'
+import {checkRoutes} from './routeSteps'
 import {checkOrbitWalls} from './orbitWalls'
 import {checkBanks} from './banks'
 import {checkYouth} from './youth'
@@ -160,6 +161,7 @@ assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')
 for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
+await checkRoutes(ground,places)
 // Only the walkthrough needs overrides for where to stand and where to look.
 const visibleFields=({walk,look,...rest}:typeof places[number])=>rest
 assert.deepEqual(directory(data).map(visibleFields),places.map(visibleFields),'map and walkthrough directory')

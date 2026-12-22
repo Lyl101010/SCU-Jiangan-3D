@@ -59,7 +59,10 @@ try{
     const label=right?'right':'left'
     const m=await say(label)
     const lateral=distance(init.camera,m.camera)
-    assert(Math.abs(lateral-(right?8.766:11.348))<.07,label+' pan overshoot or stuck '+lateral)
+    // The portrait street camera looks further down the block, so a
+    // sideways pan intersects both facades at a different distance.
+    const stop=mobile?(right?8.692:11.514):(right?8.766:11.348)
+    assert(Math.abs(lateral-stop)<.07,label+' pan overshoot or stuck '+lateral)
     assert(Math.abs(lateral-distance(init.focus,m.focus))<.05,'pan changed orbit arm')
     await photo(label)
   }

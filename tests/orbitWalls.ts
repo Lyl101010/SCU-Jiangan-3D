@@ -104,6 +104,13 @@ export function checkOrbitWalls(data:Campus){
   const covered=['tennis','tennisInside','swimPorch','qizhiPorch'].map(name=>name+' north')
   assert.deepEqual(cuts.sort(),[...covered,...covered].sort(),'only cut when the canopy blocks an upward flight')
   console.log('Camera transitions:',arcs,'arcs,',cuts.length,'direct cuts')
+  const phoneStreet=frameView('street',390/844)!
+  const phoneEye=new Vector3(...phoneStreet.eye)
+  const phoneRight=new Vector3(...phoneStreet.aim).sub(phoneEye).setY(0).normalize().cross(new Vector3(0,1,0))
+  for(const [side,stop] of [[1,8.692],[-1,11.514]]){
+    const end=phoneEye.clone().addScaledVector(phoneRight,side*85)
+    assert(Math.abs(walls.limit(phoneEye,end)*85-stop)<.014,'portrait street crossing '+side)
+  }
   const from=new Vector3(...views.street.eye),aim=new Vector3(...views.street.aim)
   const across=aim.clone().sub(from).setY(0).normalize().cross(new Vector3(0,1,0))
   for(const [side,stop] of [[1,8.766],[-1,11.348]]){
