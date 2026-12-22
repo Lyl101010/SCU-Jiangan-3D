@@ -36,6 +36,14 @@
   },
   "summer":{
     "source":"https://www.scu.edu.cn/info/1935/35780.htm",
+    "exposure": {
+      "dateTimeOriginal":"2017-09-07T17:06:36+08:00",
+      "focalLength35mm":24,
+      "iso":200,
+      "seconds":0.0015625,
+      "fNumber":6.3,
+      "sha256":"c1fc17369d1723ce636602aed881ee500568f5c9ae4721e852acf77536d100f7"
+    },
     "size":[1000,667],
     "note":"Approximate ends of each row of trunks under the two canopies. Use as intervals in the summer camera fit only. Tree tips, broadleaf trees, water and hall are withheld. Estimates to a few pixels at best.",
     "marks":{
