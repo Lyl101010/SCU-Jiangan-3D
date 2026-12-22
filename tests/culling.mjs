@@ -18,9 +18,12 @@ for(const key of keys){
 }
 const landmarks=process.env.LANDMARK_ONLY==='1'
 const timing=!sweep||process.env.RUN_TIMING==='1'
+const inspect=landmarks&&process.env.INSPECT_RUNS==='1'
+const rounds=Number(process.env.RUN_ROUNDS??1)
+assert(Number.isInteger(rounds)&&rounds>0&&rounds<=8)
 if(sweep)assert(!keys.some(k=>k.includes('@')),'sweep uses one sunny page for all viewpoints')
 const {browser,page,errors}=await open(spots==='portrait'?{width:390,height:844,mobile:true}:{width:1280,height:800})
-page.setDefaultTimeout(100000)
+page.setDefaultTimeout(180000)
 const result={}
 try{
   for(const [i,key] of keys.entries()){
@@ -35,7 +38,7 @@ try{
         return m.frames>0&&!m.loading&&!m.fast&&!m.flight&&!m.drawing
       })
     }
-    const r=await page.evaluate(({samples,cameraName,landmarks,timing})=>{
+    const r=await page.evaluate(({samples,cameraName,landmarks,timing,inspect,rounds})=>{
       const w=window.profileScene,nav=window.profileNav
       if(!w?.software||!Number.isInteger(samples)||samples<1||samples>40)throw Error('check profile and samples')
       document.body.dataset.ready='probe'
@@ -101,6 +104,36 @@ try{
           if(a[i]===b[i]&&a[i+1]===b[i+1]&&a[i+2]===b[i+2]&&a[i+3]===b[i+3])continue
           affected.push([i/4%width,height-Math.floor(i/4/width)-1,...a.slice(i,i+3),...b.slice(i,i+3)])
         }
+        if(inspect){
+          const groups=clipping.groups,parts=[]
+          for(const {root,items} of groups)if(root.visible){
+            for(const item of items){
+              const {mesh:m,selection:s}=item
+              if(!s||!m.visible)continue
+              const active=m.isInstancedMesh?m.count:m.geometry.drawRange.count
+              const total=m.isInstancedMesh?m.instanceMatrix.count:m.geometry.index.count
+              if(active>=total)continue
+              const mat=w.motion.regular.get(m)??m.material
+              parts.push({root,item,active,total,owner:w.landmarks.find(l=>l.coarse===root)?.id,
+                mat:mat.name,label:mat.userData.physicalArea,boxes:!!m.isInstancedMesh})
+            }
+          }
+          row.parts=[]
+          toggle(false)
+          const test=selected=>{
+            toggle(true)
+            clipping.groups=selected
+            const d=diff(read())
+            toggle(false)
+            clipping.groups=groups
+            return d
+          }
+          for(const {root,item,...summary} of parts){
+            const alone=test([{root,items:[item]}])
+            const rest=alone?test(groups.map(g=>g.root!==root?g:{root,items:g.items.filter(x=>x!==item)})):undefined
+            row.parts.push({...summary,alone,rest})
+          }
+        }
         toggle(false)
         const repeat=diff(read())
         if(landmarks){toggle(true);return {...row,repeat,affected}}
@@ -132,12 +165,15 @@ try{
         list.push(Math.round((performance.now()-start)/samples))
       }
       // Reverse the order to share cold and warm costs between both cases.
-      measure(false,ab);measure(true,ba);measure(true,ba);measure(false,ab)
+      for(let j=0;j<rounds;j++){
+        const order=j%2===0?[false,true,true,false]:[true,false,false,true]
+        for(const on of order)measure(on,on?ba:ab)
+      }
       toggle(true)
       camera.position.x=x
       frame()
       return {width,height,before,after,difference,maximum,original:ab,clipped:ba}
-    },{samples:Number(samples),cameraName:sweep?key:'',landmarks,timing})
+    },{samples:Number(samples),cameraName:sweep?key:'',landmarks,timing,inspect,rounds})
     if(timing||i%25===0||r.difference)console.log(i+1,key,JSON.stringify(r))
     result[key]=r
     if(timing||i%25===0||r.difference||i+1===keys.length)

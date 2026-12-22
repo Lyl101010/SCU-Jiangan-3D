@@ -3047,3 +3047,9 @@
 
 - `a85ddeb` 交错[计时结果](docs/PERFORMANCE.md#2026-12-22-utc--视野以外的地标)尚未显示可靠提速。批次与面数下降，但对照组波动较大。正在独立运行全部相机。
 - D231 只进入工作分支。类型、脚本语法和模拟绘制中断时的恢复检查通过。接下来在 `VITE_PROFILE=1` 调试构建执行 `node tests/mirror-programs.mjs v86c bridgePhoto,sun@golden,fountain@night,library@rain`，另在正常构建执行 `node tests/startup.mjs v86c desktop medium probe dist`。地标筛选与共用倒影程序均待验收。
+
+### 两个像素与第一张倒影
+
+- `a85ddeb` 的横屏检查在 `yiming` 视角观察到 2 个相邻像素共 4 个通道不同。原始画面重画时没有变化。使用实际的 529 × 330 缓冲宽高、1280 / 800 投影、视角向右偏 0.014 米，在相机上从左上角起第 (367, 206) 个像素中心投射一条线，首先交于[明远楼](docs/MINGYUAN.md)的玻璃连廊，场景坐标约 (116.98, 7.03, 341.07)。需要对照选取的材质，排除透明和相邻像素的影响。
+- [测试脚本](tests/culling.mjs)加了单独一组和排除一组时的双向比较。保留 `a85ddeb` 的调试包，运行 `LANDMARK_ONLY=1 INSPECT_RUNS=1 node tests/culling.mjs inspect86 all 4 yiming`。有差异的诊断会以非零码结束，另起 `portrait` 检查。多轮计时加 `RUN_TIMING=1 RUN_ROUNDS=3`。
+- `3c4cd85` 长桥日间的反射缓冲和最终 960 × 640 显示画面在两轮对照中完全相同。共用程序时已注册 87 个，改回独立程序后共 149 个。其余场景、正式构建和时间仍待核。
