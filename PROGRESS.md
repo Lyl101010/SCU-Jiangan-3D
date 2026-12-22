@@ -3155,3 +3155,8 @@
 
 - [三档成像和街面判断](docs/MARKET.md#沿街望向西园一餐厅)及三台比较相机已写入。脚本 `python3 scripts/geo/fit_market_lane.py` 通过，46 对读点平均 0.49 像素，34 个楼体点位允许调整柱位后为 6.53 像素。前景灯柱的两个高度读数对应的平面位置接近。车辆反投影部分落入墙内，采用视线和原轮廓共同约束。
 - 开场 `e1d4c88` 暂存包三种慢网情况，旧地址、控件、降级、图库加载失败、重试、地形缺失和 WebGL 中断已通过。首屏时间和移动输入还在独立测量。结束后用本检查点单独构建，检查相机通过 `tests/orbitWalls.ts`，用 `node tests/views.mjs lane marketLane,marketLaneZoom,marketWindow,street-night 1288 864 medium` 先存调整前的图，继续核对停车和地面。
+
+### e1d4c88 正式站文件通过 · 街面原图复核
+
+- `e1d4c88` 的[九组后续验证](docs/HOME.md#开场的中断与备用入口)均通过，包括中断后[实测恢复](docs/PERFORMANCE.md#开场画面与等待2026-12-22-utc)。已快进 main，[正式站 108 个文件逐一核对](docs/DEPLOYMENT.md#2026-12-22-utc--长桥夕照开场)。追加 `node tests/smoke.mjs desktop desk --opening` 与手机 mobile 版检查正式站实际请求、画面和释放，再对线上执行 `node tests/loading.mjs`。仅正式站使用 CAMPUS_URL，不注入故障。
+- `6a79a87` 通过 2,925 个视角与地点、1,616 段相机曲线。西园广角初图能对上两侧体量和横梁，中央的几盏灯和灰色铺装尚缺。放大画面中还可辨认两根细灯杆之间的路，先核对通行净宽、街道灯与停放车辆，再检查步行、阴影和静止场景。

@@ -10,6 +10,12 @@ const button=async id=>{
   if(touch)await page.tap('#'+id,{timeout:25000})
   else await page.click('#'+id,{timeout:25000})
 }
+const opening=process.argv.includes('--opening')&&!two
+const covers=[]
+if(opening)page.on('request',req=>{
+  const url=new URL(req.url())
+  if(url.pathname.startsWith(new URL('opening/',entry).pathname))covers.push(url)
+})
 const delay=ms=>page.waitForTimeout(ms)
 const settle=async()=>{
   await wait(()=>{
@@ -23,9 +29,24 @@ const moved=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
 try{
   page.setDefaultTimeout(30000)
   await page.goto(entry+(two?'?flat=1':phone?'':'?quality=low'),{waitUntil:'domcontentloaded',timeout:65000})
+  if(opening){
+    await page.waitForSelector('#loader.scenic',{timeout:28000})
+    const file='bridge-'+(phone?'tall':'wide')+'.webp'
+    assert.equal(covers.length,1)
+    assert.equal(covers[0].href.split('?')[0],new URL('opening/'+file,entry).href)
+    assert.match(covers[0].searchParams.get('v')||'',/^[0-9a-f]{12}$/)
+    const loaded=await page.locator('#openingView img').evaluate(el=>[el.naturalWidth,el.naturalHeight,el.currentSrc])
+    assert.deepEqual(loaded,[...(phone?[768,1440]:[1440,900]),covers[0].href])
+    await snap('opening')
+    console.log('Opening',file,covers[0].search)
+  }
   await page.waitForSelector('body[data-ready='+(two?'fallback':'campus')+']',{timeout:65000})
   if(!two)await settle()
   await page.waitForSelector('#loader',{state:'hidden'})
+  if(opening){
+    assert.equal(await page.locator('#openingView').count(),0)
+    assert.equal(covers.length,1)
+  }
   await snap('home')
   if(!two)await logged('ready')
   await button('magnify')
