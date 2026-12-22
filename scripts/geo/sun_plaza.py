@@ -70,6 +70,25 @@ def landscape(data):
     return result
 
 
+# Separate the vertical panes on the two sides of the entrance. Fixed
+# regions in the oblique view, as in docs/LIBRARY.md.
+glazing = {
+    "west flat": (659, 313, 663, 355),
+    "west curve": (663, 295, 675, 357),
+    "entrance left": (718, 300, 813, 351),
+    "entrance right": (857, 302, 971, 358),
+    "entrance centre": (815, 302, 848, 352),
+}
+
+
+def pane_levels(data):
+    for name, (x, y, u, v) in glazing.items():
+        p = data[y:v, x:u, :3].astype(float)
+        luma = p @ [.2126, .7152, .0722]
+        blue = np.mean(p[:, :, 2] - p[:, :, 0] > 39)
+        yield name, np.r_[np.percentile(luma, [50, 95]), 100*blue, 100*np.mean(luma > 129)]
+
+
 def features(image):
     from PIL import Image
     with Image.open(image) as raw:
@@ -96,6 +115,8 @@ def features(image):
               "bright", round((patch.min(2) > 245).mean(), 4))
     for name, values in landscape(data).items():
         print(name, "median RGB and luma p10/50/90", values.round(1))
+    for name, values in pane_levels(data):
+        print(name, "luma p50/95, blue % and bright %", values.round(1))
     return data
 
 
