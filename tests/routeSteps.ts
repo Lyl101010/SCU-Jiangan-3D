@@ -5,6 +5,7 @@ import {overpass,type Ground} from '../src/navigation/ground'
 import {approaches,destination} from '../src/navigation/destination'
 import {walkPoint,type Place} from '../src/navigation/places'
 import {Network,plan,separation,type Landing,type Itinerary} from '../src/navigation/router'
+import {officeFrame} from '../src/model/mingyuanPlaza'
 import {Guidance} from '../src/navigation/guidance'
 import {count,neighbor,clearLine} from '../src/navigation/walkGrid'
 
@@ -78,7 +79,11 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
   const abort=new Error('cancel')
   controller.abort(abort)
   await assert.rejects(plan(graph,ground,show('long'),show('east'),controller.signal),abort)
+  const courtyard=(u:number,v:number)=>landing(ground,officeFrame.q(u,v))
   const cases:[string,Landing,Landing][]=[
+    ['tree-rows',courtyard(29.4,-47),courtyard(29.4,-64.7)],
+    ['rear-doors',courtyard(25.9,-33),courtyard(-4.8,-68)],
+    ['skyway',courtyard(-10,2.16),courtyard(24,-45)],
     ['below',landing(ground,overpass.q(0,-8)),landing(ground,overpass.q(0,8))],
     ['start-below',street,landing(ground,overpass.q(0,20))],
     ['up',landing(ground,overpass.q(-39,0)),landing(ground,overpass.q(39,0))],
@@ -110,6 +115,10 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       const route=await plan(graph,ground,a,b)
       times.push(performance.now()-t)
       assert.ok(route,'no path')
+      if(name==='tree-rows'){
+        assert.ok(route.length>17.72&&route.length<27,'expected a local detour around three trunks')
+        assert.ok(route.points.length>2)
+      }
       if(name==='below'||name==='start-below')assert.ok(route.length<31,'underpass detour')
       if(name==='up')assert.ok(route.length<90,'upper deck detour')
       if(name==='return')assert.ok(route.length>60,'incorrect direct descent')

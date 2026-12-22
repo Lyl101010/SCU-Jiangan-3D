@@ -3089,3 +3089,8 @@
 
 - [铺面与树穴检查](docs/MINGYUAN.md#后院铺地树穴和落脚点)通过。已跑 `python scripts/landscape.py`、`npm run inventory`、`npm run check:records`、`npm run check` 和单独的连廊、后院与易明楼检查。对照 `7c0901c`，除新铺面外所有楼体、地面、道路、标线、岸线完全一致，原树序列完整保留。重新生成地表阴影。
 - `5d51ee4` 横屏旧版全 399 个机位通过，37,210,186 → 32,393,934 个三角形，通道差异 0。竖屏和雨夜继续。新后院增加 `mingyuanCourt,mingyuanTrees,mingyuanRows`。必须再检查这三处。路线网格仍为上版，先 `node scripts/route/build.mjs --write && node tests/routes.mjs --all`，比较变化范围。之后全新安装执行测试、构建与资源检查，复拍三处机位及楼体正面、背面和侧面。
+
+### 院内导航与连廊复核
+
+- `5d51ee4` 的[全校横竖屏 798 幅检查](docs/PERFORMANCE.md#连廊修改后的移动画面对照)全部通过。易明楼入口、雨天、夜景透景开关恢复后通道差 0。竖片远端仍有细小弧纹，待和高分辨率对照。
+- [院内网格](docs/WALK_ROUTE.md#明远楼后院)已重新生成。已核实 180 个落脚处与新增三条院内线路，等待 286 组全部回放。下一步用独立归档运行 `npm ci && npm run check:records && npm test && npm run build && node scripts/verify.mjs`，再运行 `node tests/views.mjs office mingyuanCourt,mingyuanTrees,mingyuanRows,yimingWalk,mingyuanPhoto 1068 712 medium` 及新增机位的横竖屏对照。
