@@ -8,7 +8,8 @@ import { plazaHeight } from '../model/plaza'
 import {marketOrigin,marketYaw} from '../model/marketLane'
 import {marketHeight} from '../model/market'
 import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
-import type { Materials } from './materials'
+import {campusShader,type Materials} from './materials'
+import {visitorLight} from './visitorLight'
 
 const { PI,cos,sin,hypot,min,max,abs,sqrt } = Math
 const tau=2*PI
@@ -844,7 +845,7 @@ const soles=[4,6,9].map((n,lod)=>Array.from({length:n},(_,i):Point=>[
   (lod?.049:.04)+(lod?.125:.139)*cos(tau*i/n),(lod?.049:.058)*sin(tau*i/n)
 ]))
 
-/** Lightweight animated extras for the pedestrian bridge and the two plazas.
+/** Animated visitors for the pedestrian bridge, plazas and shopping street.
  * t is elapsed scene time in seconds. Playback can resume at any time without
  * accumulating an integration error, even after a camera or quality change. */
 export class Visitors {
@@ -880,6 +881,19 @@ export class Visitors {
     this.paving=new Paving(data)
     const textile=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,metalness:.02})
     textile.name='织物与皮肤'
+    textile.userData.physicalArea='pedestrian'
+    textile.onBeforeCompile=shader=>{
+      campusShader(shader,m.env)
+      shader.uniforms.lightField={value:m.groundMap}
+      shader.fragmentShader='uniform sampler2D lightField;\n'+visitorLight+
+        shader.fragmentShader.replace('#include <opaque_fragment>',`
+          if(night>.001){
+            vec3 face=inverseTransformDirection(normal,viewMatrix);
+            vec2 panel=vCampusPos.xz/vec2(3072.,-2048.)+.5;
+            outgoingLight+=night*walkLight(lightField,panel,face,diffuseColor.rgb);
+          }
+          #include <opaque_fragment>`)
+    }
     this.figures=new Figures(textile)
     this.tyres=wheels(textile,2*this.people.filter(a=>a.ride).length)
     this.root.name='长桥、知识广场、青春广场与商业街的同学'

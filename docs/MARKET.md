@@ -136,3 +136,7 @@
 ```sh
 python scripts/geo/measure_market_paving.py --wide reverse.png --zoom bridge.png --side shopside.png --render marketLane.png
 ```
+
+## 从街面仰看灯盘
+
+三盏灯原先的深色托盘遮住了大部分发光面。保留灯杆和灯顶的位置，将托盘收窄，露出灯罩斜面。近远两档都用同一剖面。灯位索引、路面灯光和绕行点不变。人物身上的暖光随走位和面向改变，见[灯下对照](VISITORS.md#经过路灯)。灯盘下缘和发光强度为视觉估计。

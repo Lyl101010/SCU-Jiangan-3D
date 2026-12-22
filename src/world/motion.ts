@@ -9,6 +9,7 @@ import {southGlass,southLight} from './southLight'
 import {bridgeSun} from './bridgeSun'
 import { deckIllumination,bridgeSteel,bridgeConcrete,entranceLight,libraryFrame } from './twilight'
 import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
+import {visitorLight} from './visitorLight'
 import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
@@ -52,7 +53,7 @@ varying vec3 surfacePos;
   varying vec2 lakePane;
 #endif
 uniform vec3 sunDirection;
-#if defined(BRIDGE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
+#if defined(SURFACE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
   varying vec3 paneNormal;
 #endif
 #ifdef DISTANT_BUILDINGS
@@ -81,7 +82,7 @@ void main(){
   #endif
   vec3 normalWorld=normalize(mat3(modelMatrix)*n);
   facing=dot(normalWorld,sunDirection);
-  #if defined(BRIDGE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
+  #if defined(SURFACE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
     paneNormal=normalWorld;
   #endif
   #ifdef LIBRARY_STONE
@@ -320,6 +321,8 @@ export class Motion {
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='residence-frame'?foyerSpill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*entranceSpill(tint,surfacePos,texture2D(ground,coord).b);'):
+        local==='pedestrian'?'varying vec3 paneNormal;\n'+visitorLight+fragment.replace('// LANDMARK_SPILL',
+        'if(night>.001)rgb+=night*walkLight(ground,coord,normalize(paneNormal),tint);'):
         local==='shop-walk'?shopSpill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*marketSpill(tint,surfacePos,texture2D(ground,coord).b);'):
         local==='cafe-entry'?diningAxes+diningSpill+fragment.replace('// LANDMARK_SPILL',
@@ -360,7 +363,7 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:local==='yiming'?{YIMING_FINS:1}:rail||pier?{BRIDGE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?crownOcclusion+ground+shader.replace('// GROUND_CONTACT',district+shade+`
           if(max(dawn,golden)>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));

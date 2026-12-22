@@ -39,8 +39,9 @@ export function laneLamp(m:Model,detail:boolean,u:number,v:number,h:number){
     m.box(p(u,y,v),[.062,.085,.145],silver,marketYaw,'metal')
   ring(stop,.091,.139,dark)
   ring(stop+.098,.075,.135,edge,.091)
-  ring(h-.114,.08,.188,dark,.303)
-  ring(h-.036,.279,.029,0xfff0cc,.317,true)
+  // Leave the sloping underside of the diffuser visible from the ground.
+  ring(h-.148,.08,.129,dark,.202)
+  ring(h-.064,.182,.089,0xfff0cc,.317,true)
   ring(h-.008,.324,.03,edge,.32)
   if(!detail)return
   ring(h+.027,.32,.041,dark,.227)
