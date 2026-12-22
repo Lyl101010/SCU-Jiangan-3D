@@ -21,6 +21,17 @@ vec2 deckBasis(vec2 p){
   return mat2(${f(Math.cos(bridgeYaw))},${f(Math.sin(bridgeYaw))},
               ${f(-Math.sin(bridgeYaw))},${f(Math.cos(bridgeYaw))})*p;
 }
+// A view over the open lake should still see long waves. Between the
+// two spans the fetch is short and the inner faces cut off part of the
+// sky. Return the wind shelter and the exposure of the water column.
+vec2 bridgeShelter(vec3 surface){
+  if(abs(surface.y-(${f(lakeLevel)}))>.02)return vec2(0.);
+  vec2 p=deckBasis(surface.xz-${xy(...bridgeFrame.q(0,0))});
+  float end=max(${f(start)}-p.x,p.x);
+  float edge=${f(inner)}-abs(p.y);
+  float quiet=(1.-smoothstep(-1.,3.,end))*smoothstep(-3.55,-.12,edge);
+  return vec2(quiet,smoothstep(-.32,1.47,edge));
+}
 float deckDistance(vec2 p,vec2 halfSize,vec2 width,vec2 axis){
   vec2 distanceToAxis=abs(p)-halfSize-width;
   float across=abs(dot(axis,p))-dot(abs(axis),halfSize);

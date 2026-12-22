@@ -54,6 +54,16 @@ vec3 underDeck(vec3 light,vec2 cover){
   vec3 underside=warm*light/(warm+light)+bounce;
   return mix(light,underside,cover.y*(1.-night));
 }
+// In the steep 1700 view the sheltered channel shows olive water
+// through the surface. A shallow view mainly sees the reflected deck.
+// Retain reflections from the opening, piers, lights and crossing slabs.
+vec3 channelWater(vec3 light,vec2 shelter,float sunlit,float ripple,float elevation){
+  float clear=(1.-clouds)*(1.-night)*(1.-max(max(dawn,golden),twilight));
+  float visible=shelter.x*clear*smoothstep(.036,.253,elevation);
+  vec3 body=vec3(.045,.073,.021)*(.842+.309*ripple);
+  body*=mix(.19,1.,shelter.y)*mix(.21,1.,sunlit);
+  return mix(light,light*vec3(.174,.169,.093)+body*.85,visible);
+}
 // Near sunset, the bright horizon has a much stronger contribution
 // along the reflected view. Preserve submerged edges of inlets and the
 // ochre channel. The water under the camera gets no forward glare.
@@ -123,6 +133,7 @@ void main(){
   }
   rgb*=.75+.25*openSun;
   rgb=underDeck(rgb,cover);
+  rgb=channelWater(rgb,bridgeShelter(world),openSun,waves.r,view.y);
   rgb*=.61+(waves.g-.5)*.055;
   gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
   #include <colorspace_fragment>
@@ -170,9 +181,11 @@ void main(){
   // patch of sky. Treat that independently from the reflected slab.
   float direct=shade*openSun;
   float ambient=shade*(.77+.23*openSun);
+  vec2 shelter=bridgeShelter(world);
   float lowView=1.-smoothstep(.022,.197,v.y);
   float calm=max(stillDay(),.57*max(dawn,golden))*lowView;
   float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
+  wind*=1.-.58*shelter.x*(1.-rain)*(1.-night);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
   #ifndef MOVING_LAKE
@@ -253,6 +266,7 @@ void main(){
     base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.34+.29*skyBias)*(1.-.69*night)));
   }
   base=underDeck(base,cover);
+  base=channelWater(base,shelter,openSun,waves.r,v.y);
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
   base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*ambient)*(1.-.7*cover.y);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);

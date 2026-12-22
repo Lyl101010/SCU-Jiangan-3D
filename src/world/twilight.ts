@@ -123,6 +123,30 @@ vec3 bridgeLights(vec3 p){
   return vec3(1.,.307,.055)*pool*level*edge*span;
 }`
 
+// North and south supports look onto very different patches of sky.
+// Project the nearest slab edge onto a vertical section. West light also
+// bounces off the warm deck across the opening in the reference views.
+export const bridgeConcrete=/* glsl */`
+vec3 pierLight(vec3 rgb,vec3 pigment,vec3 point,vec3 n,float cloudAmount,
+               float nightAmount,float morning,float late){
+  if(point.y>=-.205||nightAmount>.98)return rgb;
+  vec2 at=bridgeUV(point);
+  if(at.x>0.||at.x< -379.1)return rgb;
+  float z=abs(at.y);
+  float setback=max(.06,min(z-3.2,13.8-z));
+  float below=max(0.,-.22-point.y);
+  float opening=below/(below+setback);
+  float facing=clamp((n.x*.25+n.z)*.9701425*sign(at.y)*sign(z-8.5),0.,1.);
+  float front=opening*facing;
+  float sky=.095+.155*opening+.69*front;
+  float sunset=max(morning*.67,late);
+  vec3 skylight=mix(vec3(.716,.854,1.133),vec3(.904,.917,.928),max(cloudAmount,sunset));
+  vec3 colour=rgb*sky*skylight;
+  colour+=pigment*vec3(1.,.697,.36)*(.083+.56*front)*sunset;
+  return mix(colour,rgb,nightAmount);
+}
+`
+
 /** u runs to the reader's right when facing the library from the plaza.
  * v is positive towards the forecourt. Geometry gives this basis directly. */
 export const libraryFrame=/* glsl */`

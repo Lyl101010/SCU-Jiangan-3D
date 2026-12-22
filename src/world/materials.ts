@@ -34,7 +34,7 @@ import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
 import {District,districtLight,districtSun} from './district'
 import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
-import { daylight,deckIllumination,bridgeSteel,entranceLight,libraryFrame } from './twilight'
+import { daylight,deckIllumination,bridgeSteel,bridgeConcrete,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
 import { resource } from '../core/resources'
 import type { Surface } from '../model/api'
@@ -666,6 +666,7 @@ export class Materials {
     const terrace=owner==='shore-library'&&['stone','grass','foliage','metal'].includes(key)
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
     const silver=owner==='long'&&key==='metal'
+    const pier=owner==='long'&&key==='stone'
     const deckTop=owner==='long'&&(key==='paving'||key==='mosaic')
     const deck=owner==='long'&&['mosaic','paving','metal','stone','foliage'].includes(key)
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
@@ -911,7 +912,7 @@ export class Materials {
     }
     if(classroom||quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
-      shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
       if(deckTop){
         Object.assign(shader.uniforms,this.crowns.field)
         shader.fragmentShader=crownOcclusion+shader.fragmentShader
@@ -936,6 +937,7 @@ export class Materials {
         #endif`)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         ${classroom?'if(dawn>.5)outgoingLight=hallBounce(outgoingLight,vCampusPos);':''}
+        ${pier?'outgoingLight=pierLight(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),clouds,night,dawn,golden);':''}
         ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight,dawn,golden);':''}
         ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,max(max(dawn,golden),night));':''}
         if(night>.001){
