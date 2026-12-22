@@ -5,7 +5,7 @@ import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBe
 import { lakeLevel } from '../core/elevation'
 import type { Point, Vec } from '../core/types'
 import type { Model, Surface } from './api'
-import { lakeGate, bridgeLinks as links,crossingHalfSpan as halfLink,bridgeSill as deckY,eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw, gatePiers, piers, plinthLip, plinthDepth, bookU, bookV, bookWidth, bookDepth } from './axialPlan'
+import { bridgeSlab, lakeGate, bridgeLinks as links,crossingHalfSpan as halfLink,bridgeSill as deckY,eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw, gatePiers, piers, plinthLip, plinthDepth, bookU, bookV, bookWidth, bookDepth } from './axialPlan'
 export { eastGateCenter, gateFrame, bridgeFrame, gatePiers } from './axialPlan'
 
 const lettering = 'KaiTi, STKaiti, "Noto Serif CJK SC", serif'
@@ -48,9 +48,7 @@ export function gateBlocked(x: number, z: number) {
 
 // u increases eastward from the site of the western abutment to the library
 // plaza. Both parallel decks and all seven connections share one datum.
-const start = -379
-const inner = 3.2
-const outer = 13.8
+const {start,inner,outer,thickness}=bridgeSlab
 // The short northbound footpath meets the bridge on the dry causeway.
 const shoreRuns = [[-34.95, -13.78], [13.78, 27.14]]
 const shoreU = -0.14
@@ -408,7 +406,7 @@ export function longBridge(m: Model, detail: boolean) {
   const pattern = [0xcecbc2, 0xc0c1bc, 0xbdbdb5, 0xcecfc9, 0xc8c6bc]
   for (const side of [-1, 1]) {
     const v = side * midpoint
-    box(start / 2, deckY - 0.2, v, -start, 0.4, outer - inner, 0xdedbd1, 'paving')
+    box(start / 2, deckY - thickness / 2, v, -start, thickness, outer - inner, 0xdedbd1, 'paving')
     box(start / 2, deckY - 0.43, v, -start, 0.09, outer - inner - 0.55, 0x737d7d)
     if (side < 0) {
       railing(start, lakeGate[0], -railAxis)
@@ -452,7 +450,7 @@ export function longBridge(m: Model, detail: boolean) {
 
   for (let i = 0; i < links.length; ++i) {
     const c = links[i], left = c + halfLink, right = i + 1 < links.length ? links[i + 1] - halfLink : 0
-    box(c, deckY - 0.2, 0, 2 * halfLink, 0.4, 2 * inner, 0xd6d6cf, 'paving')
+    box(c, deckY - thickness / 2, 0, 2 * halfLink, thickness, 2 * inner, 0xd6d6cf, 'paving')
     for (const side of [-1, 1]) railing(left - 0.12, right + (right ? 0.12 : 0), side * (inner + 0.13))
     railing(-inner - 0.13, inner + 0.13, left - 0.12, true)
     railing(-inner - 0.13, inner + 0.13, right + (right ? 0.12 : -0.12), true)

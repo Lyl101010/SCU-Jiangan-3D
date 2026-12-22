@@ -4,6 +4,7 @@ import type { Area, Quality } from '../core/types'
 import { WaterPlanes,waterHeight,lakeLevel,canalWater } from '../core/elevation'
 import { mirrorCamera,clipBelow } from './reflections'
 import {selectSpray} from './waterside'
+import {underBridge} from './underBridge'
 import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
@@ -42,6 +43,14 @@ void main(){
 const waterColour=/* glsl */`
 varying float silt,canal;
 uniform float autumn,dawn,golden;
+${underBridge}
+// The mirror also contains railings, footings and patches of dark
+// water. Limit only incident sky light obstructed by a concrete slab.
+vec3 underDeck(vec3 light,vec2 cover){
+  vec3 warm=mix(vec3(.075,.079,.079),vec3(.059,.042,.029),max(dawn,golden));
+  vec3 underside=warm*light/(warm+light);
+  return mix(light,underside,cover.y*(1.-night));
+}
 // Near sunset, the bright horizon has a much stronger contribution
 // along the reflected view. Preserve submerged edges of inlets and the
 // ochre channel. The water under the camera gets no forward glare.
@@ -106,6 +115,9 @@ void main(){
     float hot=pow(clamp(dot(gaze.xz,normalize(sun.xz)),0.,1.),9.);
     rgb=rgb*vec3(.92,.81,.72)+hot*vec3(.38,.154,.056)*gloss;
   }
+  vec2 cover=deckCover(world,normalize(cameraPosition-world),sun,distance(world,cameraPosition));
+  rgb*=1.-.68*cover.x*(1.-clouds)*(1.-night);
+  rgb=underDeck(rgb,cover);
   rgb*=.61+(waves.g-.5)*.055;
   gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
   #include <colorspace_fragment>
@@ -147,6 +159,9 @@ void main(){
   float t=clock;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
   float openWater=openness(basin.r),shade=mix(basin.g,.83,max(dawn,golden));
+  vec2 cover=deckCover(world,v,sun,d);
+  float openSun=1.-cover.x*(1.-clouds)*(1.-night);
+  shade*=openSun;
   float lowView=1.-smoothstep(.022,.197,v.y);
   float calm=max(stillDay(),.57*max(dawn,golden))*lowView;
   float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
@@ -229,6 +244,7 @@ void main(){
     }
     base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.34+.29*skyBias)*(1.-.69*night)));
   }
+  base=underDeck(base,cover);
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
   base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*shade);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
@@ -251,7 +267,7 @@ void main(){
     float band=pow(clamp(dot(normalize(-v.xz+.00001),normalize(sun.xz)),0.,1.),7.);
     float lightPath=band*exp(-max(0.,v.y-.027)*6.85);
     float breaks=clamp(.72+n.x*1.43+n.y*.65,0.,1.);
-    base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24+.76*shade);
+    base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24*openSun+.76*shade);
   }
   gl_FragColor=vec4(max(vec3(0.),base),1.);
   #if defined(MOVING_LAKE) && !defined(TONE_MAPPING)
