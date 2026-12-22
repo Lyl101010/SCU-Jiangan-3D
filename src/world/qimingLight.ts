@@ -1,3 +1,4 @@
+import {clayBays} from '../model/qimingArcade'
 import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
 import {glassHeight,stations,layers} from './hallView'
 
@@ -228,7 +229,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     // The clay bays are deep. Their reveals fill the glass at this
     // angle. Above them the openings keep a more neutral sky colour.
     if(afternoon>.5){
-      bool clay=p.x>66.7&&p.x<131.28&&p.y<12.8;
+      bool clay=p.x>${clayBays.left.toFixed(4)}&&p.x<${clayBays.right.toFixed(4)}&&p.y<12.81;
       float veil=.87+.26*pattern;
       vec3 wash=clay?vec3(.72,.32,.23):vec3(.84,.64,.52);
       initial*=wash*veil;

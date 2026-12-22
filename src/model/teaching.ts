@@ -2,7 +2,7 @@ import {skyway} from './mingyuanLink'
 import { frame } from './api'
 import { northEnd,southEnd } from './auditoriumPlan'
 import { qimingHall } from './qimingHall'
-import { bay,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
+import { bay,clayBays,clayPitch,classroomPier,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
@@ -163,7 +163,7 @@ function qimingShell(s: Site, detail: boolean) {
  * The red wall below the long transom has its own rhythm of paired slots. */
 function qimingFacade(s:Site,detail:boolean){
   const {box,quad}=s
-  const split=grid(16), terra=grid(17.5), away=grid(36)
+  const split=grid(16),{left:terra,right:away,grille}=clayBays
   const rim=0xabaeaa, joint=0x55605f
   const strip=(l:number,r:number,y:number,h:number,z:number,c:number)=>{
     quad([l,y,z],[r,y,z],[r,y+h,z],[l,y+h,z],c,'metal')
@@ -178,10 +178,11 @@ function qimingFacade(s:Site,detail:boolean){
     for(const [i,x] of cuts.entries()){
       // End piers meet their neighbours without closing the recessed terrace.
       const edge=i===0||i===cuts.length-1
-      const left=i===0?x:x-.46, right=i===cuts.length-1?x:x+.46
+      const half=classroomPier*.5
+      const left=i===0?x:x-half, right=i===cuts.length-1?x:x+half
       box(left,right,y+.067,y+floor-.08,-.44,.042,0xd0cfc9,'plaster')
       if(i===cuts.length-1)continue
-      const l=right+.043,r=cuts[i+1]-.497
+      const l=right+.043,r=cuts[i+1]-half-.037
       if(!detail){
         // The paired windows are legible even across the lake. Preserve
         // the centre mullion and the transoms with three flat strips.
@@ -226,27 +227,30 @@ function qimingFacade(s:Site,detail:boolean){
     else if(f===3){band(0,6.5,f);band(10.5,16,f)}
     else band(f===0?6.5:0,16,f)
   }
-  const pitch=(away-terra)/19
+  const pitch=clayPitch
   const clayWall=0xe56e49
   box(terra,away,.06,12.81,-.456,-.236,clayWall,'brick')
-  for(let i=0;i<19;i++){
-    const x=terra+pitch*(i+.5)
+  for(let i=0;i<clayBays.count;i++){
+    const x=terra+pitch*i
+    const l=x+clayBays.first,r=l+clayBays.wide
+    // SCU 40421 has one blank bay and a single broad opening against
+    // the stairwell jamb. A narrow slot there would run into the jamb.
+    const paired=i<clayBays.count-1
+    const second=x+pitch-(paired?clayBays.narrow:0)
     const c=[0xff9469,0xf3774e,0xed6d47,0xfc8459][i%4]
-    const blind=i===17
-    box(x-pitch/2,x-pitch/2+.436,.06,12.795,-.283,.126,c,'brick')
-    if(blind){
-      box(x-pitch/2+.43,x+pitch/2,.16,12.782,-.272,.106,0xef794d,'brick')
+    if(i===clayBays.blind){
+      box(x,x+pitch,.06,12.795,-.283,.126,0xef794d,'brick')
       continue
     }
-    box(x+.518,x+1.203,.08,12.782,-.289,.125,c,'brick')
+    box(x,l,.06,12.795,-.283,.126,c,'brick')
+    box(r,second,.08,12.782,-.289,.125,c,'brick')
     for(let f=0;f<3;f++){
       const y=f*floor
-      const l=x-pitch/2+.431,r=x+.523
       const key=(i*37+f*13)%11<4?'lit':'darkGlass'
       box(l,r,y+.63,y+3.676,-.287,-.088,0x4b565c,key)
-      box(x+1.205,x+pitch/2+.011,y+.56,y+3.67,-.244,-.094,0x35434b,'darkGlass')
+      if(paired)box(second,x+pitch,y+.56,y+3.67,-.244,-.094,0x35434b,'darkGlass')
       for(const v of [1.44,3.123])strip(l,r,y+v,.077,-.026,0x7a7168)
-      strip(x-.394,x-.33,y+.641,2.99,-.029,0x80776c)
+      strip((l+r)*.5-.032,(l+r)*.5+.032,y+.641,2.99,-.029,0x80776c)
       if(!detail)continue
       box(l-.011,r+.01,y+.54,y+.665,-.205,.181,0x9d4f3c)
       for(const u of [l+.052,r-.052])strip(u-.051,u+.051,y+.637,3.038,-.017,0x693929)
@@ -269,17 +273,23 @@ function qimingFacade(s:Site,detail:boolean){
       }
     }
   }
-  glazing(s,detail,terra+.06,away-.06,12.851,16.65,-.244,74,1,0x43525b,0x949995)
+  // The continuous fourth floor follows the upper classroom grid,
+  // four narrow panes per bay. It doesn't follow the red piers below.
+  const reveal=terra+.06,step=(away-terra-.12)/grille
+  glazing(s,false,reveal,away-.06,12.851,16.65,-.244,grille,1,0x43525b,0x949995)
+  for(let j=1;j<grille;j++){
+    const x=reveal+j*step,post=j%4===0
+    const half=post?.079:.046,hue=post?sill:0x949995
+    if(detail)box(x-half,x+half,12.851,16.65,-.271,post?.074:-.156,hue,'metal')
+    else strip(x-half,x+half,12.851,3.799,post?.074:-.156,hue)
+  }
+  for(const y of [13.62,16.01]){
+    if(detail)box(terra,away,y,y+.071,-.254,-.143,0x9d9d94,'metal')
+    else strip(reveal,away-.06,y,.071,-.143,0x9d9d94)
+  }
   box(terra-.14,terra+.19,.04,16.77,-.39,.213,clay,'brick')
   box(away-.22,away+.103,.04,16.77,-.397,.224,clay,'brick')
   box(split,end,16.63,17.084,-.45,.18,edge)
-  if(detail){
-    for(let j=0;j<=19;j++){
-      const x=terra+j*pitch
-      box(x-.079,x+.079,12.795,16.674,-.326,.074,sill,'metal')
-    }
-    for(const y of [13.62,16.01])box(terra,away,y,y+.071,-.254,-.143,0x9d9d94,'metal')
-  }
   box(slotL,end,.02,.379,-.464,.158,0x777874)
 }
 

@@ -10,6 +10,11 @@ export const qimingStorey=4.2
 export const start=5.65, end=136.48, bay=(end-start)/37.5
 export const grid=(i:number)=>start+i*bay
 export const slotL=grid(6.5), slotR=grid(10.5)
+// SCU 40421. Apparent openings across the lake include both the jambs
+// and some of the returns. Share the dimensions with library reflections.
+export const classroomPier=1.272
+export const clayBays={left:grid(17.5),right:grid(36),count:19,blind:17,first:.753,wide:1.34,narrow:.558,grille:74}
+export const clayPitch=(clayBays.right-clayBays.left)/clayBays.count
 export const cornerDepth=-1.38, notchFraction=.42, notchHeight=15.89
 export const midDoor=grid(3)
 const posts=Array.from({length:7},(_,i)=>grid(i+.5))

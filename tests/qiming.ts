@@ -9,7 +9,7 @@ import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
 import {bridgeFrame} from '../src/model/axialPlan'
 import {gardenHedges,hedgeBarriers} from '../src/model/qimingGarden'
-import {midDoor} from '../src/model/qimingArcade'
+import {midDoor,clayBays,clayPitch,grid,qimingStorey} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
 import type {Ground} from '../src/navigation/ground'
 import type {Campus, Point, Vec} from '../src/core/types'
@@ -17,6 +17,54 @@ import type {Materials} from '../src/world/materials'
 
 const {p,q,local}=frame([-62.49,197.81],Math.atan2(-79.89,-110.65))
 const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+
+// Test the built depth of every row, including at the model switch.
+// Walk from plaster to glazing to plaster on both sides of a pier.
+function checkLakeOpenings(root:T.Group,detail:boolean){
+  const axis=new T.Vector3(...p(0,0,0)).sub(new T.Vector3(...p(0,0,1))).normalize()
+  const ray=new T.Raycaster(new T.Vector3(),axis,0,1.46)
+  const visible=new Set(['metal','glass','lit','darkGlass','plaster','brick'])
+  const meshes=root.children.filter(o=>visible.has(o.name.split('-')[0]))
+  let hits=0
+  const probe=(u:number,height:number,kind:string)=>{
+    ray.ray.origin.fromArray(p(u,height,1))
+    const hit=ray.intersectObjects(meshes,false)[0]
+    assert.ok(hit,'gap at '+[u,height])
+    const label=hit.object.name.split('-')[0]
+    const pane=['glass','lit','darkGlass'].includes(label)
+    assert.equal(pane?'pane':label,kind,'wrong surface at '+[u,height])
+    if(kind==='brick'||kind==='plaster')assert.ok(hit.distance<1)
+    if(kind==='pane'&&height<16.6)assert.ok(hit.distance>1,'window is proud of wall')
+    hits++
+  }
+  const {left,right,count,grille,blind}=clayBays
+  for(let floor=0;floor<3;floor++)for(let i=0;i<count;i++){
+    const a=left+clayPitch*i,y=2.1+floor*qimingStorey
+    const glass=i===blind?'brick':'pane'
+    // The upper limits measured in SCU 40421 are 16 and 7 of 44 pixels,
+    // slightly less than the glass behind the returns.
+    for(const side of [-1,1]){
+      probe(a+clayPitch*(.42+.14*side),y,glass)
+      probe(a+clayPitch*(.918+.054*side),y,i===count-1?'brick':glass)
+    }
+    for(const t of [.14,.75])probe(a+clayPitch*t,y,'brick')
+  }
+  const step=(right-left-.12)/grille
+  for(let i=0;i<grille;i++){
+    const x=left+.06+i*step
+    if(i)probe(x,14.5,'metal')
+    probe(x+.5*step,14.5,'pane')
+  }
+  for(let i=1;i<=37;i++){
+    const x=grid(i)
+    probe(x,23.1,'metal')
+    for(const side of [-1,1]){
+      probe(x+.75*side,23.1,'pane')
+      probe(x+1.37*side,23.1,'plaster')
+    }
+  }
+  console.log('Lake openings',detail?'near':'far',hits,'surface rays')
+}
 
 function reprojection(parts:Record<string,Vec>){
   let count=0
@@ -170,6 +218,7 @@ export function checkQiming(data:Campus,ground:Ground){
     assert.equal(piers.length,7)
     const root=model.build(building.id)
     root.updateMatrixWorld(true)
+    checkLakeOpenings(root,detail)
     const ray=new T.Raycaster()
     const lake=data.areas.find(a=>a.id==='r9454822')!.plan
     assert.equal(supports.length,4)

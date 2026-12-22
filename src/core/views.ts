@@ -385,6 +385,7 @@ export const views:Record<string,View>={
   jingxing:{eye:[-50.3,3.42,164.7],aim:[-32.16,1.15,193.74],fov:57},
   jingxingLine:{eye:[-41.768,1.69,171.79],aim:[-38.35,.32,187.016],fov:69},
   jingxingPark:{eye:[-10.708,1.69,171.22],aim:[-26.085,1.12,175.064],fov:66},
+  qimingBays:{eye:[-159.052,3.12,205.858],aim:[-141.58,13.3,254.913],fov:49},
   qimingGarden:{eye:[-78.54,18.35,160.6],aim:[-51.36,1.22,192.95],fov:49},
   qimingDoor:{eye:[-79.4025,1.69,201.9174],aim:[-73.8004,3.27,209.6764],fov:72},
   mingyuan:{eye:[59,11.2,397],aim:[125,17,353],fov:48},

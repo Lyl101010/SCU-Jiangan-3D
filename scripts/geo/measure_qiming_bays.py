@@ -41,5 +41,17 @@ if __name__ == "__main__":
             raise ValueError("Use the original 8267 × 5511 view of Mingyuan Lake")
         # Ten visible periods, using a common sensor origin across floors.
         span = np.array(photo.crop((4675, 3049, 5102, 3373)).convert("RGB"), float)
+        # Frequency estimate for the narrow strip between the two types
+        # of masonry. Leave both stairwell returns outside the sample.
+        strip = np.array(photo.crop((4390, 3194, 5210, 3210)).convert("RGB"), float)
+        end = np.array(photo.crop((5155, 3049, 5245, 3373)).convert("RGB"), float)
+    row = strip[:, :, 0].mean(axis=0)
+    spectrum = np.abs(np.fft.rfft(row - row.mean()))
+    print("fourth-floor strip, cycles over 820 px:", np.argmax(spectrum[2:])+2)
     for a, b in [(54, 69), (95, 116), (205, 221), (247, 274), (297, 318)]:
         read_band(span, a, b, a >= 200)
+        if a >= 200:
+            tone = end[a:b].mean(axis=0)
+            # Across the blank bay, last window, jamb and dark stairwell.
+            print("  last four R-B means", [round(float((tone[i:j, 0]-tone[i:j, 2]).mean()), 1)
+                                             for i, j in [(0, 24), (33, 43), (50, 60), (70, 90)]])

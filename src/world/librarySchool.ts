@@ -1,4 +1,4 @@
-import {qimingFrame,start,end,bay,slotL,slotR,qimingStorey,grid} from '../model/qimingArcade'
+import {qimingFrame,start,end,bay,slotL,slotR,qimingStorey,classroomPier,clayBays,clayPitch} from '../model/qimingArcade'
 import {forecourt} from './libraryView'
 
 // Transform the actual teaching block into the same two axes as
@@ -39,14 +39,28 @@ vec3 oppositeLight(vec3 background,vec3 p,vec3 r,PanePixel px,float distanceToWa
   // A half-bay at the east end, then full width openings. A student
   // on the square sees the piers and dark glass in reversed order.
   float u=x-${n(start)};
-  float pier=solidFraction(u/pitch-.5+.46/pitch,.92/pitch,du/pitch);
+  const float pierWidth=${n(classroomPier)};
+  float pier=solidFraction(u/pitch-.5+.5*pierWidth/pitch,pierWidth/pitch,du/pitch);
   float slab=solidFraction((hit.y+.462)/level,1.018/level,dh/level);
   float covered=1.-(1.-pier)*(1.-slab);
   vec3 pane=vec3(.058,.068,.073);
   vec3 wall=vec3(.11,.094,.067)+direct*vec3(.486,.411,.302);
   if(x<${n(start)})wall*=vec3(1.08,.932,.53);
-  if(x>${n(grid(17.5))}&&x<${n(grid(36))}&&hit.y<12.81)
-    wall*=vec3(.73,.312,.217);
+  if(x>${n(clayBays.left)}&&x<${n(clayBays.right)}){
+    float s=x-${n(clayBays.left)};
+    if(hit.y<12.81){
+      const float w=${n(clayPitch)};
+      float wide=solidFraction((s-${n(clayBays.first)})/w,${n(clayBays.wide)}/w,du/w);
+      float narrow=solidFraction((s+${n(clayBays.narrow)})/w,${n(clayBays.narrow)}/w,du/w);
+      narrow*=1.-smoothstep(${n(clayPitch*(clayBays.count-1))}-du*.5,${n(clayPitch*(clayBays.count-1))}+max(du*.5,.005),s);
+      float closed=1.-smoothstep(.5*w-du*.5,.5*w+max(.005,du*.5),abs(s-${n((clayBays.blind+.5)*clayPitch)}));
+      covered=1.-clamp(wide+narrow,0.,1.)*(1.-slab)*(1.-closed);
+      wall*=vec3(.73,.312,.217);
+    }else if(hit.y<16.65){
+      const float stepWidth=${n((clayBays.right-clayBays.left-.12)/clayBays.grille)};
+      covered=solidFraction((s-.06)/stepWidth+.062,.124,du/stepWidth);
+    }
+  }
   if((x>${n(slotL)}&&x<${n(slotR)}&&hit.y>12.77&&hit.y<20.44)||
       (u>0.&&x<${n(slotL)}&&hit.y<level))
     covered*=.16;
