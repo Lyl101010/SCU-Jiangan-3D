@@ -515,3 +515,14 @@ Chromium 156.0.8078.79，SwiftShader、4 核 CPU 配额、16 GiB 内存。独立
 | 长桥斜俯视 | 111 / 50 | 138639 / 96447 | 46 / 26 |
 
 在本地依次执行 `VITE_PROFILE=1 npx --no-install vite build --outDir diagnostic` 与 `node tests/motion-depth.mjs depth85 home,walk,qimingGarden,jingxingLine,library,overview,street,bridgePhoto desktop diagnostic` 复查。正式包不包含相机控制与诊断查询。这一组只诊断可能的开销。商业街方向有几栋建筑完全挡住远处，停车区朝教学楼时也提交了长桥 9,762 个三角形，均没有样本通过。视野外判定与被遮挡判定需分别验证。
+
+### 景行路更新前后
+
+在云端 Chromium 156，SwiftShader，1280 × 800，DPR 1，均衡晴天，单独的生产构建目录上用 `node tests/startup.mjs <名> desktop medium probe dist` 记录。每版本只有一次，含检查脚本本身的开销。另以 `VITE_PROFILE=1` 在隔离目录执行 `node tests/draw-cost.mjs <名> home,qimingGarden,walk 7`，在 529 × 330 的运动目标上来回移动 1.4 厘米，每组七帧，开始和结束都等待读回。最后一栏的毫秒值用来比较绘制成本，没有模拟连续输入。
+
+| 版本 | ready / 首帧确认 / 稳定（秒） | 程序数（ready 前 / 最终） | 首页、花园、长桥步行（毫秒/帧） |
+|---|---|---|---|
+| b6dbb3a | 11.11 / 16.11 / 51.61 | 46 / 201 | 249、164、234 |
+| d94d316 | 13.00 / 18.71 / 63.92 | 46 / 201 | 255、180、262 |
+
+首页 160,734 → 160,746 个三角形，长桥步行仍为 167,587。两者提交次数分别保持在 143 和 122。花园 45,805 → 57,187，74 → 77 批，增加部分包括对面 49 辆简化自行车共 10,290 个三角形。即便绘制量相同，长桥步行也有约 12% 的时间差，不能据此把全部用时变化归于绿篱和自行车。

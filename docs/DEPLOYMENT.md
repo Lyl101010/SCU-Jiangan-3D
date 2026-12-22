@@ -99,3 +99,7 @@
 - [b739ebb 的 Pages 作业](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50998248681) 的构建与部署均于 2026-12-22 UTC 成功。正式网址返回的 106 个文件共 5,868,214 字节，解码后分别与该提交干净归档构建结果相同。入口 19,776 字节，SHA-256 为 `ef489914ed3e4292f4321ab2f240a9993f6df183d45b08366a786ff608900f4a`。修正了[桥墩](AXIAL.md)、[长桥光影](EVENING.md)和[图书馆正立面](LIBRARY.md)。
 
   正式站 Chromium 156、SwiftShader，桌面 1136 × 720 流畅、仿真手机 390 × 844 均衡完成搜索一教、进入教学楼前、步行、转向、地图和夜间、巡游、重置及刷新。1024 × 682 均衡检查了 [知识广场夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)、[长桥日景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=bridgePhoto)、[图书馆入口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library&weather=golden)。三处均已核对画质、天气、机位、季节和场景几何，未记录资源或脚本错误。
+
+## 2026-12-22 UTC · 启明楼东侧与景行路
+
+[正式部署](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51007823282)对应 [d94d316](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/d94d316afcf80ae007376e7731a52b3a609ca52d)。先从归档安装，清单、几何、6,880 个导航样本、构建、资源引用和三处近景通过。主分支快进后 08:15:30 UTC 报告发布成功。已比较[线上](https://lyl101010.github.io/SCU-Jiangan-3D/)全部 106 个文件，共 5,884,210 字节，差异 0。首页 SHA-256 为 `2cb85d0c52aa569a8f4cfd493c5fb5178352fb0062a3c3ab44e4c8c77b5ff28a`。
