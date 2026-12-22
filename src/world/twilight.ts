@@ -6,9 +6,9 @@ export const daylight=new T.Vector3(1.03,1,.21).normalize()
 // 82.03° from north, elevation 11.20°. The lake theatre reflects
 // the low western skyline at this time, not the eastern disk.
 export const sunrise=new T.Vector3(1,.2,-.14).normalize()
-// Summer lake view, SCU 35780. Estimated western light from the
-// relative brightness of the two facades, not a timestamp or a survey.
-const bearing=T.MathUtils.degToRad(273),elevation=T.MathUtils.degToRad(32)
+// SCU 35780, DateTimeOriginal 2017-09-07 17:06:36 +08:00.
+// The camera clock is approximate. Recompute with scripts/geo/lake_sun.py.
+const bearing=T.MathUtils.degToRad(259.9),elevation=T.MathUtils.degToRad(27.8)
 export const afternoonSun=new T.Vector3(
   Math.sin(bearing)*Math.cos(elevation),Math.sin(elevation),-Math.cos(bearing)*Math.cos(elevation)
 ).normalize()

@@ -22,7 +22,7 @@ const sunny:Light={
 }
 const presets:Record<Weather,Light>={
   sunny,
-  afternoon:{...sunny,direction:afternoonSun,direct:5},
+  afternoon:{...sunny,direction:afternoonSun,direct:7.4},
   overcast:{
     direction:daylight,sky:0xd6e0ee,ground:0xcac3b1,ambient:2.11,
     sun:0xe1eeff,direct:.85,fog:0xcbd8e0,exposure:.965,clouds:.86,night:0
@@ -52,7 +52,7 @@ const autumnSun:Light={
   ...presets.sunny,sky:0xebe9e6,ground:0xcab097,ambient:1.47,
   sun:0xffe3bb,direct:3.68,fog:0xefe8df
 }
-const autumnAfternoon:Light={...autumnSun,direction:afternoonSun,direct:5}
+const autumnAfternoon:Light={...autumnSun,direction:afternoonSun,direct:presets.afternoon.direct}
 export function lighting(sky:Weather,autumn:boolean){
   if(autumn&&sky==='sunny')return autumnSun
   if(autumn&&sky==='afternoon')return autumnAfternoon

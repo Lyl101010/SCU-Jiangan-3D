@@ -24,7 +24,7 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       assert.ok(target?.scissorTest&&target.scissor.equals(target.viewport))
       assert.equal(target.texture,stage.field.lowShade.value)
       assert.equal(target.texture.format,T.RedFormat)
-      assert.equal(target.viewport.x,[0,1024,1024,0,1024,0,1024,0,1024][drawn])
+      assert.equal(target.viewport.x,[0,1024,1024,0,1024,0,1024,0,1024,0,1024,0,1024][drawn])
       const mesh=s.children[0] as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
       assert.equal(mesh.geometry.instanceCount,trees.length)
       if(!drawn){
@@ -38,9 +38,9 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       assert.equal(mesh.material.uniforms.treeSheet.value,sheet)
       assert.equal(mesh.material.uniforms.shadeAxes,stage.field.shadeAxes)
       const court=s.children[1] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
-      // The eastern end of the verge just reaches the 200 m camera's
-      // local map in the afternoon and at sunset. It leaves at sunrise.
-      assert.equal(court.visible,drawn===1||drawn===2||drawn===8)
+      // At x=200 only sunset reaches the verge. At x=178 both
+      // western directions clip different parts of the verge.
+      assert.equal(court.visible,[1,2,10,12].includes(drawn))
       const axes=stage.field.shadeAxes.value,origin=stage.field.nearCrown.value
       const projected=(u:number,y:number,z:number)=>{
         const p=floorPoint(axes,...bridgeFrame.p(u,y,z)).sub(origin)
@@ -50,8 +50,9 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       for(const {u,v,width,length} of vergePlots)for(const i of [-1,1])for(const j of [-1,1])
         for(const y of [.046,.778])
           if(projected(u+i*(width-.34)*.5,y,v+j*(length-.34)*.5))hits++
-      if(drawn===2||drawn===8)assert.ok(hits>0&&hits<vergePlots.length*8)
-      if(drawn===4||drawn===6)assert.equal(hits,0)
+      if(drawn===2||drawn===10)assert.equal(hits,24)
+      if(drawn===12)assert.equal(hits,85)
+      if(drawn===4||drawn===6||drawn===8)assert.equal(hits,0)
       assert.equal(court.material.uniforms.shadeAxes,stage.field.shadeAxes)
       assert.equal(court.material.blendEquation,T.MaxEquation)
       if(drawn===0||drawn===5){
@@ -130,6 +131,9 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
   // even when the camera doesn't move. A steady view reuses both.
   run(200,afternoonSun,9)
   run(200,afternoonSun,9)
+  run(178,westSun,11)
+  run(178,afternoonSun,13)
+  run(178,afternoonSun,13)
   assert.ok(stage.field.shadeAxes.value.equals(lightAxes(afternoonSun)))
   stage.release()
   assert.equal(releasedParts,4)

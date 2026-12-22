@@ -42,8 +42,8 @@ function samples(s,sky){
       })
     }))
   }
-  // The nearer pole's shorter 32° shadow is behind this view. Pick the
-  // next visible post along the bridge for the afternoon comparison.
+  // Part of post 3's afternoon shadow falls outside the frame.
+  // Use post 2 to keep the entire 1.75–4 m interval and both flanks.
   const post=north?(sky==='afternoon'?2:3):1
   return [-.35,0,.35].map(v=>Array.from({length:40},(_,i)=>{
     const h=1.75+2.25*i/39

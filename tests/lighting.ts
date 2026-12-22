@@ -36,9 +36,12 @@ export function checkLight(){
     assert.equal(sky.clearSummer,!season&&(to==='sunny'||to==='afternoon'))
     if(to==='afternoon'){
       assert.equal(preset.direction,afternoonSun)
-      assert.equal(preset.direct,5)
-      assert.ok(Math.abs(T.MathUtils.radToDeg(Math.asin(direction.y))-32)<1e-8)
-      assert.ok(Math.abs(T.MathUtils.radToDeg(Math.atan2(direction.x,-direction.z))+87)<1e-8)
+      assert.equal(preset.direct,7.4)
+      assert.ok(Math.abs(T.MathUtils.radToDeg(Math.asin(direction.y))-27.8)<1e-8)
+      assert.ok(Math.abs(T.MathUtils.radToDeg(Math.atan2(direction.x,-direction.z))+100.1)<1e-8)
+      // Tip of the shadow of a 1 m post in campus coordinates.
+      assert.ok(Math.abs(-direction.x/direction.y-1.867)<.003)
+      assert.ok(Math.abs(-direction.z/direction.y+.333)<.003)
     }
     assert.equal(env.golden.value,+(to==='golden'))
     assert.equal(env.dawn.value,+(to==='dawn'))
