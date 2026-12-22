@@ -41,9 +41,15 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       if(s==='lit')lamps.push(point(pos))
       cylinder(pos,r,h,c,s,t,n)
     }
+    const bands:[Vec,Vec][]=[]
     let high=0
     batch.box=(pos,size,c,yaw,s)=>{
       if(s==='lit'&&pos[1]<4)arcade.push(point(pos))
+      if(c===0x066454){
+        const strip=frame([pos[0],pos[2]],yaw!)
+        const end=(s:number)=>strip.p(s*size[0]/2,pos[1],size[2]/2)
+        bands.push([end(-1),end(1)])
+      }
       if(c===0x222326&&size[1]===4.55){
         const screen=frame([pos[0],pos[2]],yaw!)
         for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)
@@ -104,6 +110,22 @@ export function checkMarketEnd(data:Campus,ground:Ground){
         return Math.hypot(805+mark.x*644-x,540-mark.y*432-y)
       }
       if(photo===views.marketLane){
+        // Compare the middle seam of the two long fascia panels to
+        // readings independent of the poles. Include the bend in the slab.
+        assert.equal(bands.length,4)
+        const stripe:number[]=[]
+        const screen=(p:Vec)=>{
+          const a=new T.Vector3(...p).project(view)
+          return [805+a.x*644,540-a.y*432]
+        }
+        const marks=[[397,503.5],[431,511],[505,526],[612,548],[631,552.5],[669,561]]
+        for(const [x,y] of marks){
+          const [[a,b],[c,d]]=bands[x<575?1:2].map(screen)
+          assert(a<x&&x<c)
+          stripe.push(Math.abs(b+(d-b)*(x-a)/(c-a)-y))
+        }
+        assert(Math.max(...stripe)<3.5,'storefront strip '+stripe)
+        console.log('Market fascia',marks.length,'readings, max',Math.max(...stripe).toFixed(2),'px')
         const {u,v,h}=laneLights[0]
         laneError.push(read(marketAxis.p(u,h,v),918,348))
         // Vehicle depths are constrained by the walls. Keep the complete

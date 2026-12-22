@@ -1,6 +1,7 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { parking,portal,postFaces,scooter,studio,studioAxis,studioBody,thresholdHeight } from './marketStudio'
+import {northBand,casework,southFrieze,topWindows,cloth} from './marketFront'
 import {parkedCycle} from './arenaCycles'
 import {marketAxis as axis,marketYaw as yaw,marketSurface,marketCycles,creamBike,
   laneLights,laneLamp,marketHydrant,hydrant} from './marketLane'
@@ -17,7 +18,7 @@ const street:Basis={...axis,yaw}
 const first=[0,17,7,17,14]
 const grid:Record<number,string>={
   117:'书店',120:'茶饮',122:'生活用品',208:'烘焙',210:'咖啡',
-  318:'图文打印',321:'文具',323:'创意工坊',415:'校园服务',420:'生活超市'
+  318:'图文打印',321:'文具',323:'创意工坊',415:'校园服务'
 }
 
 function frontage(b:Building):Edge[] {
@@ -214,12 +215,12 @@ function link(m:Model,detail:boolean){
       beam([u,2.82,v],[u,3.70,v+into*1.09],.28,white,.25)
     }
   }
-  box(linkX-1.64,4.58,-.86,.092,.95,13.73,red,'metal')
-  for(const y of [4.17,4.97])box(linkX-1.708,y,-.86,.058,.058,13.62,0xe8ce9b)
+  if(!detail)box(linkX-1.64,4.58,-.86,.092,.95,13.73,red,'metal')
   const across={...frame(axis.q(linkX,0),yaw-Math.PI/2),yaw:yaw-Math.PI/2}
   rail(m,across,detail,(landings[0]+landings[1])/2,-1.591,landings[1]-landings[0]-stairW-.14,4.2)
   rail(m,across,detail,-.85,1.568,13.92,4.2)
   if(detail){
+    cloth(m,across,-7.725,6.005,5.137,1.698,.916)
     for(let j=-2;j<=2;j++)box(linkX,3.801,-.76+2.43*j,1.16,.088,.25,0xeee7c9,'lit')
   }
   northLanding(m,detail)
@@ -258,7 +259,9 @@ function northLanding(m:Model,detail:boolean){
 function shops(m:Model,e:Edge,detail:boolean){
   const {p,n,w,outer:z,section,index}=e,{box}=tools(m,e)
   const mid=w/2,unit=w/n, north=section===4, code=section*100+index
-  const tone=north?(index<17?ink:green):section===3?marine:section===2?tea:0x7e4534
+  const band=north&&index>=19&&index<=22
+  const frieze=code===317||code===318||code===319
+  const tone=code===420?0x663e32:code===421?0x9b542e:north?(index<17?ink:green):section===3?marine:section===2?tea:0x7e4534
   // Shop glazing is set back from the edge of the second-storey gallery.
   for(let j=0;j<n;j++){
     const x=(j+.5)*unit
@@ -272,18 +275,13 @@ function shops(m:Model,e:Edge,detail:boolean){
   if(studio){
     for(let j=0;j<n;j++)box((j+.5)*unit,4.565,z-.064,unit-.048,.796,.087,
       (j+index)%2?0xe4ac49:0x58aeaf)
-  }else if(code!==210){
+  }else if(code!==210&&!band){
     box(mid,4.50,z-.062,w+.007,.753,.128,north?0xe7d8c8:tile,'plaster')
   }
-  // The four narrow stripes wrap around the two street-facing bays.
-  // No store logo or original sign panel is reproduced.
-  if(north&&index>=19&&index<=22){
-    box(mid,4.457,z+.023,w+.012,.779,.105,white,'plaster')
-    box(mid,4.74,z+.081,w+.012,.096,.046,0xcb6c40)
-    box(mid,4.456,z+.082,w+.012,.376,.046,0x13675d)
-    box(mid,4.176,z+.081,w+.012,.103,.046,0xbb3b39)
-  }
+  if(band)northBand(m,e,detail)
   if(!detail)return
+  if(code===420||code===421)casework(m,e)
+  if(frieze)southFrieze(m,e)
   const name=grid[code]
   if(name)m.sign(name,p(unit*.53,3.50,.317),Math.min(unit-.69,name.length*.643),.68,
     e.yaw,0xffefcd,'"Noto Sans CJK SC","Microsoft YaHei",sans-serif',0,.59)
@@ -291,14 +289,14 @@ function shops(m:Model,e:Edge,detail:boolean){
   // The connection interrupts the railing in bay 210.
   if(code===210){
     for(const [start,end] of [[0,8.36],[12.23,w]])rail(m,e,true,(start+end)/2,z-.052,end-start,4.20)
-  }else{
+  }else if(!band){
     box(mid,5.20,z-.036,w,.069,.076,steel)
     box(mid,4.94,z-.036,w,.037,.054,steel)
     const count=Math.ceil(w/1.74)
     for(let j=0;j<count;j++)box((j+.5)*w/count,4.99,z-.061,.048,.47,.069,steel)
   }
   for(let i=0;i<n;i++){
-    const a=unit*i,x=a+unit/2
+    const a=unit*i,mid=a+unit/2,x=code===420?w*.626:mid
     const door=Math.min(2.16,unit*.69)
     box(a+.12,3.77,.096,.25,7.47,.29,white,'plaster')
     box(x,1.44,.162,door,2.62,.128,0x223237,'darkGlass')
@@ -306,13 +304,14 @@ function shops(m:Model,e:Edge,detail:boolean){
     for(const s of [-1,0,1])box(x+door/2*s,1.43,.241,.065,2.64,.10,steel)
     for(const s of [-1,1]){
       box(x+.165*s,1.46,.341,.038,.62,.098,white)
-      if(unit>4.75)box(x+unit*.342*s,1.51,.136,.071,2.89,.096,ink)
+      if(unit>4.75&&code!==420)box(mid+unit*.342*s,1.51,.136,.071,2.89,.096,ink)
     }
+    if(code===420)box(1.866,1.51,.136,.071,2.89,.096,ink)
     for(const u of [.23,.49,.74])box(a+unit*u,5.815,.146,.087,2.74,.112,north?steel:smoke)
-    box(x,6.46,.133,unit-.18,.087,.143,ink)
-    box(x,3.82,1.20,1.49,.074,.203,0xf6da9a,'lit')
-    box(x,7.815,1.13,.61,.067,.193,0xe3ddc4,'lit')
-    if(studio){
+    box(mid,6.46,.133,unit-.18,.087,.143,ink)
+    box(mid,3.82,1.20,1.49,.074,.203,0xf6da9a,'lit')
+    box(mid,7.815,1.13,.61,.067,.193,0xe3ddc4,'lit')
+    if(studio&&!frieze){
       box(x,4.57,z-.007,unit*.58,.097,.033,0xfceab9)
       box(x,4.42,z-.007,unit*.41,.041,.033,0xfceab9)
     }
@@ -362,7 +361,7 @@ function arcadeSlab(m:Model,edges:Edge[],detail:boolean){
     if(!detail)continue
     const grid=e.section===3||e.section===2&&e.index>9
     if(grid)strip(trim,8.411,.96,.089,.062,steel)
-    const count=Math.max(2,Math.round(e.w/(e.section===3?.52:.824)))
+    const count=e.section===4&&e.index>=17?0:Math.max(2,Math.round(e.w/(e.section===3?.52:.824)))
     for(let j=0;j<count;j++){
       const x=(j+.5)*e.w/count
       if(i===split&&Math.abs(x-center)<lip)continue
@@ -403,9 +402,7 @@ function upperFour(m:Model,b:Building,edges:Edge[],detail:boolean){
     box(e.w/2,8.55,e.outer+.14,e.w-.065,.68,.308,e.index<21?0x958275:tile)
     box(e.w/2,11.79,e.outer*.46,e.w+.15,.207,e.outer+.55,0xb8b6af)
     if(!detail)continue
-    for(let j=0;j<4;j++){
-      box(.121+j*e.w/4,10.16,e.outer+.167,.08,2.38,.132,steel)
-    }
+    topWindows(m,e)
     box(.24,9.93,e.outer+.163,.386,4.06,.462,tile,'plaster')
     if(e.index===20)m.sign('运动空间',e.p(e.w/2,8.53,e.outer+.31),3.76,.704,e.yaw,0xffffed)
   }
