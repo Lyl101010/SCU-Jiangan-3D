@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Building, Campus, Polygon, Quality, Season, Weather, Vec, Point } from '../core/types'
+import { nearClip } from '../core/depth'
 import { loadMap, loadData } from '../core/assets'
 import { arenaTrees } from './arenaLight'
 import { lakeTrees } from './libraryLandscape'
@@ -535,12 +536,7 @@ export class Scenery {
     if(!this.warm)return false
     const camera=this.camera
     const dist=focus.distanceTo(camera.position)
-    // Telephoto shots from ground level resolve thin glazing across the
-    // lake. At 350 m a .13 m near plane quantises 24-bit depth in ~6 cm
-    // steps. Narrow fields with a distant subject have room to push it
-    // out. Walking is capped at 40 degrees and keeps the normal clearance.
-    const zoom=T.MathUtils.smoothstep(31-camera.fov,0,19)*T.MathUtils.smoothstep(dist,70,240)
-    camera.near=T.MathUtils.clamp(Math.min(camera.position.y*(.039+1.72*zoom),dist*.037),.13,34)
+    camera.near=nearClip(camera.position.y,dist,camera.fov,camera.aspect)
     camera.far=Math.max(4700,dist+3300)
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()

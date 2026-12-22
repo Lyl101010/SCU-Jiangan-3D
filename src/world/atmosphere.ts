@@ -176,6 +176,12 @@ export class Atmosphere {
           vec3 p=vec3(position.x+mod(clock*3.4,15.)-7.5,y-19.,position.z+mod(clock,8.)-4.);
           alpha=.41*smoothstep(0.,4.,y)*(1.-smoothstep(39.,49.,y))*(1.-smoothstep(14.,60.,length(p)));
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+          // Rain travels with the eye, inside the high-altitude near
+          // plane. Keep streaks at the front, retaining the old 34 m cap.
+          if(cameraPosition.y>128.){
+            float w=gl_Position.w;
+            gl_Position.z=max(gl_Position.z,-w+.001*(w-34.));
+          }
         }`,
       fragmentShader:`
         varying float alpha;
