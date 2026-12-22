@@ -67,6 +67,7 @@ def pave(areas, emit, clear, campus):
 def planting(canopy, furniture, campus, shells, water, paths):
     # Grow the middle row a little taller. Keep the two deciduous rows
     # outside it. Height, profile and seasonal palette are illustrative.
+    spread = {}
     for i, j, u, v in positions():
         point = [round(t, 1) for t in wall(u, v)]
         x, z = point
@@ -75,5 +76,7 @@ def planting(canopy, furniture, campus, shells, water, paths):
         assert water.distance(root) > 2 and paths.distance(root) > 2
         assert all((x-a)**2 + (z-b)**2 > 5.1**2 for a, b, *_ in canopy)
         assert all((x-a)**2 + (z-b)**2 > 2.5**2 for a, b, *_ in furniture)
-        height = (6.28 if i == 1 else 5.66) + .13*((3*j + i*2) % 6)
-        canopy.append([x, z, round(height, 2), 1 if i == 1 else 4])
+        height = court['heights'][i][j]
+        spread[x, z] = abs(court['signedWidths'][i][j])
+        canopy.append([x, z, height, 1 if i == 1 else 4])
+    return spread

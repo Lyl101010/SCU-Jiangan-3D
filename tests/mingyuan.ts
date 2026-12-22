@@ -2,7 +2,8 @@ import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import survey from '../data/mingyuan-link.json'
 import study from '../data/mingyuan.json'
-import {officeCourt} from '../src/model/officeCourt'
+import {heights,signedWidths} from '../data/mingyuan-court.json'
+import {officeCourt,officeProfile} from '../src/model/officeCourt'
 import {Triangles,inside,signedArea} from '../src/core/geometry'
 import type {Campus,Point,Vec} from '../src/core/types'
 import {views} from '../src/core/views'
@@ -191,6 +192,11 @@ export function checkOfficeCourt(data:Campus,ground:Ground,trees:[number,number,
   }
   const stems=trees.filter(([x,z])=>inside([x,z],[plan[0]]))
   assert.equal(stems.length,21)
+  const profiles=stems.map(([x,z,h])=>[h,officeProfile(x,z)])
+  assert.deepEqual(profiles,heights.flat().map((h,i)=>[h,signedWidths.flat()[i]]))
+  assert.equal(new Set(profiles.map(([h])=>h)).size,stems.length)
+  assert.equal(trees.filter(([x,z])=>officeProfile(x,z)!==undefined).length,21)
+  assert(!officeProfile(stems[0][0]+.2,stems[0][1]))
   let gap=Infinity,offset=0
   for(const ring of plan.slice(1)){
     const [tree,...extra]=stems.filter(([x,z])=>inside([x,z],[ring]))

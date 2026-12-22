@@ -38,6 +38,7 @@ varying float along;
 void main(){
   float h=profile.x+uv.y*plant.z;
   vec2 centre=vec2(dot(plant.xy,shadeAxes.xy),dot(plant.xy,vec2(-shadeAxes.y,shadeAxes.x)));
+  // Signed width also reflects the silhouette. The mask is double sided.
   vec2 projected=centre+vec2(-h*shadeAxes.z,profile.y*(uv.x-.5));
   gl_Position=vec4((projected-origin)/halfArea,0.,1.);
   texel=(vec2(mod(plant.w,4.),1.-floor(plant.w/4.))+.002+.996*uv)*vec2(.25,.5);

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Materials } from './materials'
 import type { Campus, Point } from '../core/types'
+import { officeProfile } from '../model/officeCourt'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
@@ -25,10 +26,13 @@ export function hill(x:number,z:number) {
 }
 // The thin inner avenue in SCU photo 1701 leaves all three arches visible.
 // Only narrow the row in its local planting pits. Keep the trunk height.
-export function crownScale(x:number,z:number){
+export function canopyProfile(x:number,z:number){
   if(x<0)return lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
-  return archTree(x,z)?.width??1
+  return archTree(x,z)?.width??officeProfile(x,z)??1
+}
+export function crownScale(x:number,z:number){
+  return Math.abs(canopyProfile(x,z))
 }
 // A change elsewhere on campus must not rotate or recolour this tree.
 export function specimenSeed(x:number,z:number){
@@ -75,7 +79,7 @@ void main(){
   float high=smoothstep(.38,.97,fwd.y);
   top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
-  float w=h*profile.y*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
+  float w=h*abs(profile.y)*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
   // Use the original local height. Species 4 and 5 use the lower
   // half of the texture atlas, where a global UV would paint the crown.
   float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy))?
@@ -88,7 +92,7 @@ void main(){
   vec3 loc=base+vec3(0.,h*(.5+.12*high),0.)+right*(position.x*w+swing)+upper*((y-.5)*span);
   vec4 mvPosition=viewMatrix*vec4(loc,1.);
   gl_Position=projectionMatrix*mvPosition;
-  imageUv=(vec2(mod(k,4.),1.-floor(k/4.))+vec2(uv.x,uv.y))*.25;
+  imageUv=(vec2(mod(k,4.),1.-floor(k/4.))+vec2(profile.y<0.?1.-uv.x:uv.x,uv.y))*.25;
   imageUv.y*=2.;
   float flank=dot(right.xz,normalize(sun.xz));
   float fill=mix(.68,1.11,y)+position.x*flank*.29;
@@ -230,7 +234,7 @@ export class Planting {
       if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
       const slot=side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
-      stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),crownScale(x,z))
+      stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),canopyProfile(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48
       pigments.push(scale*(.813+random()*.25),scale*.94,scale*(1.01+random()*.27))

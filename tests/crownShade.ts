@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import {CrownShade,lightAxes,floorPoint,localSpan,shadeSpan,shadowCentre} from '../src/world/crownShade'
 import {sunrise,westSun} from '../src/world/twilight'
-import {crownScale,plantRoots,type Plant} from '../src/world/planting'
+import {canopyProfile,plantRoots,type Plant} from '../src/world/planting'
 import type {Campus} from '../src/core/types'
 import {bridgeFrame} from '../src/model/axialPlan'
 import {plots,corners,gardenLamps} from '../src/model/bridgeBeds'
@@ -14,7 +14,7 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
   const base=plantRoots(data),camera=new T.PerspectiveCamera()
   const stage=new CrownShade()
   const sheet=new T.Texture()
-  stage.configure({trees,image:sheet,base,scale:crownScale})
+  stage.configure({trees,image:sheet,base,scale:canopyProfile})
   let drawn=0,visible=0,released=0,releasedParts=0
   let target:T.WebGLRenderTarget|null=null
   const renderer={
@@ -27,6 +27,13 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       assert.equal(target.viewport.x,[0,1024,1024,0,1024,0,1024][drawn])
       const mesh=s.children[0] as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
       assert.equal(mesh.geometry.instanceCount,trees.length)
+      if(!drawn){
+        const profile=mesh.geometry.attributes.profile
+        let reflected=0
+        for(let i=0;i<trees.length;i++)if(profile.getY(i)<0)reflected++
+        assert.equal(reflected,11)
+        assert.equal(mesh.material.side,T.DoubleSide)
+      }
       assert.equal(mesh.material.blendEquation,T.MaxEquation)
       assert.equal(mesh.material.uniforms.treeSheet.value,sheet)
       assert.equal(mesh.material.uniforms.shadeAxes,stage.field.shadeAxes)

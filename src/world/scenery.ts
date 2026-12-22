@@ -12,7 +12,7 @@ import { MirrorPrograms } from './mirrorPrograms'
 import { MovingLandmarks } from './movingLandmarks'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
-import { crownScale,plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
+import { canopyProfile,plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, gateFrame, longBridge } from '../model/axial'
@@ -190,7 +190,7 @@ export class Scenery {
     const stage=this.scene
     const lighting=new TreeLights(outdoorBulbs(this.data),this.data)
     const rootHeight=plantRoots(this.data)
-    m.crowns.configure({trees:plants,image:canopy,base:rootHeight,scale:crownScale})
+    m.crowns.configure({trees:plants,image:canopy,base:rootHeight,scale:canopyProfile})
     this.grove=new Grove(m,plants,rootHeight,this.data,lighting)
     stage.add(this.grove.root)
     // Bake the terrain height index before resolving the lamp on the slope.
