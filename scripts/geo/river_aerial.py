@@ -16,7 +16,7 @@ import shapely as sh
 from extract import ROOT
 
 
-def check(png):
+def check(png, level=0.):
     meta = json.loads(png.with_suffix('.json').read_bytes())
     assert meta['weather'] == 'sunny' and meta['name'] == 'overview'
     assert meta['camera'] == [505, 1640, 1540]
@@ -35,7 +35,8 @@ def check(png):
     a = (np.arange(w) + .5 - w/2) / focal
     b = (h/2 - np.arange(h) - .5)[:, None] / focal
     dx, dy, dz = [f + a*u + b*v for f, u, v in zip(forward, right, up)]
-    t = (.018-y)/dy
+    # The optional --level=.018 reproduces the pre-inset overlay.
+    t = (level-y)/dy
     px, pz = x+dx*t, z+dz*t
     data = json.loads((ROOT/'public/data/context.json').read_bytes())
     roads = sh.union_all([sh.LineString(p).buffer(.5*width+4, quad_segs=2)
@@ -60,6 +61,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('images', type=Path, nargs='+')
     parser.add_argument('--require', type=float, default=0, help='Minimum visible fraction, 0..1')
+    parser.add_argument('--level', type=float, default=0., help='Water elevation in metres')
     args = parser.parse_args()
-    values = [min(check(p)) for p in args.images]
+    values = [min(check(p, args.level)) for p in args.images]
     assert min(values) >= args.require

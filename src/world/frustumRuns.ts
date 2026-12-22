@@ -96,13 +96,20 @@ export class MovingSurfaces {
     const identity=new T.Matrix4()
     group.traverse(m=>{
       if(!(m instanceof T.Mesh)||m instanceof T.InstancedMesh||m.userData.stationary||!m.matrixWorld.equals(identity))return
-      const geometry=m.geometry as T.BufferGeometry,index=geometry.index
-      if(!index||index.count<540||geometry.groups.length||geometry.drawRange.count!==Infinity)return
-      const full=index.array.slice() as Indices
-      index.setUsage(T.DynamicDrawUsage)
-      const runs=new FrustumRuns(full,geometry.attributes.position.array as Float32Array)
-      this.pieces.push({geometry,stream:new IndexStream(full,index),runs})
+      this.add(m.geometry)
     })
+  }
+  private add(geometry:T.BufferGeometry){
+    const index=geometry.index
+    if(!index||index.count<540||geometry.groups.length||geometry.drawRange.count!==Infinity)return
+    const full=index.array.slice() as Indices
+    index.setUsage(T.DynamicDrawUsage)
+    const runs=new FrustumRuns(full,geometry.attributes.position.array as Float32Array)
+    this.pieces.push({geometry,stream:new IndexStream(full,index),runs})
+  }
+  replace(old:T.BufferGeometry,geometry:T.BufferGeometry){
+    this.pieces=this.pieces.filter(p=>p.geometry!==old)
+    this.add(geometry)
   }
   select(frustum:T.Frustum){
     for(const p of this.pieces){

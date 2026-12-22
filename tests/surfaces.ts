@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import type {Campus,Point,Polygon} from '../src/core/types'
+import {riverCut} from '../src/world/riverCut'
 import {Triangles,signedArea,inside} from '../src/core/geometry'
 
 /** Check actual indices. Valid GIS rings alone do not guarantee that
@@ -60,7 +61,16 @@ export function checkSurfaces(data:Campus){
   }
   assert(marks>0)
   console.log('Decks',bridges.length,'asphalt',asphalt.toFixed(2),'m², painted lines',marks)
-  for(const p of earth)test(p,'earth')
+  const landArea=earth.reduce((a,p)=>a+test(p,'earth'),0)
+  const outside:Polygon[]=JSON.parse(readFileSync('public/data/context.json','utf8')).water
+  const field=riverCut(earth,outside)
+  const dry=field.reduce((a,p)=>a+test(p,'outer soil'),0)
+  const wet=outside.reduce((a,p)=>a+test(p,'outside river'),0)
+  assert.equal(outside.length,14)
+  assert(Math.abs(landArea-dry-wet)<.001&&wet>188000)
+  for(const [ring] of outside)for(const point of ring)
+    assert(inside(point,earth[0]),'outer bank beyond the plain')
+  console.log('District water insets',outside.length,'channels',wet.toFixed(2),'m²')
   assert.ok(holed>10)
   console.log('Surface triangulation',covered,'plans',holed,'with holes',triangles,'triangles, max m²',maxError.toExponential(2))
 }

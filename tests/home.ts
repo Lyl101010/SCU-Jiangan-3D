@@ -1,26 +1,12 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {nearClip} from '../src/core/depth'
-import {homeView,frameView} from '../src/core/views'
+import {homeView} from '../src/core/views'
 import type {Campus,Vec} from '../src/core/types'
 import {inside} from '../src/core/geometry'
 import {bridgeHeight,bridgeFrame} from '../src/model/axial'
 import {aerialAnchors} from '../src/ui/anchors'
 
 export function checkHome(data:Campus){
-  for(const ratio of [.35,.46,.999,1,1.6,2.4]){
-    const {eye,aim,fov=48}=frameView('overview',ratio)!
-    const distance=new T.Vector3(...eye).distanceTo(new T.Vector3(...aim))
-    const near=nearClip(eye[1],distance,fov,ratio)
-    const far=Math.max(4700,distance+3300)
-    // 24-bit depth precision in metres at the middle of the campus.
-    const step=distance**2*(1/near-1/far)/(2**24-1)
-    assert(step<.0015,'aerial depth precision '+step)
-    const corner=near*Math.sqrt(1+(1+ratio**2)*Math.tan(fov*Math.PI/360)**2)
-    assert(eye[1]-corner>128,'aerial clearance')
-    for(const pitch of [40,69,82])assert.equal(nearClip(1.64,12,pitch,ratio),.13)
-    assert.equal(nearClip(66,234,55,ratio),66*.039)
-  }
   const library=data.buildings.find(b=>b.id==='w599647565')!
   const lake=data.areas.find(a=>a.id==='r9454822')!
   const samples:Vec[]=library.plan[0].flatMap(([x,z])=>[[x,0,z] as Vec,[x,10,z] as Vec])

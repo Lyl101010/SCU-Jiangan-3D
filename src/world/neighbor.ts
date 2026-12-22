@@ -82,7 +82,6 @@ export function neighborhood(data:Adjacent,m:Materials,skyline?:Skyline){
   const facade:number[]=[]
   const rand=seeded(1896)
   for(const ring of data.woods)area.face([ring],.012,0x739368)
-  for(const g of data.water)area.face(g,.018,0x518896)
   for(const [w,points] of data.roads) {
     const offset:Point[]=[]
     for(let i=0;i<points.length;i++){

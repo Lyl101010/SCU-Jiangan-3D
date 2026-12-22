@@ -14,6 +14,7 @@ import {canalSurfaces} from '../model/canalSurface'
 import { riverMeshes } from '../model/riverSurface'
 import { shoreSlopes } from '../model/shore'
 import { hill } from './planting'
+import { groundPlane } from './riverCut'
 import {paving as entryLevel} from '../../data/east-entrance.json'
 import {hillLawn,hillPavers} from '../model/hillSurface'
 
@@ -31,15 +32,15 @@ function addMesh(group:T.Group,g:Triangles,m:T.Material,name:string,ground=false
   mesh.receiveShadow=true
   if(ground)mesh.layers.set(1)
   group.add(mesh)
+  return mesh
 }
 export function terrain(data:Campus,earth:Polygon[],m:Materials){
-  const group=new T.Group(),features=new T.Group(),land=new Triangles(),bank=new Triangles()
+  const group=new T.Group(),features=new T.Group(),bank=new Triangles()
   group.name='草地、道路与岸线'
   for(const g of earth) {
-    land.face(g,0,0x84ab6c)
     bank.sides(g,lakeLevel-.42,0,0x8b805e,.54)
   }
-  addMesh(group,land,m.floor('grass'),'草坪',true)
+  const field=addMesh(group,groundPlane(earth),m.floor('grass'),'草坪',true)!
   addMesh(group,bank,m.use('stone'),'湖岸')
   const canal=canalSurfaces(data),granite=m.use('plaster','causeway')
   addMesh(group,canal.stone,granite,'历史文化长廊 · 石桥与两级水岸')
@@ -235,5 +236,5 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   for(const u of [-17,17])fixtures.cylinder(pi.p(u,2.8,0),.65,5.6,0xaaa7a0,'stone',1.05)
   features.add(fixtures.build('校门、护岸与南区天桥'))
   group.add(features)
-  return group
+  return {land:group,field}
 }

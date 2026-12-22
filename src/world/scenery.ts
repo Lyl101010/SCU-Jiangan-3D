@@ -1,12 +1,12 @@
 import * as T from 'three'
 import type { Building, Campus, Polygon, Quality, Season, Weather, Vec, Point } from '../core/types'
-import { nearClip } from '../core/depth'
 import { loadMap, loadData } from '../core/assets'
 import { arenaTrees } from './arenaLight'
 import { lakeTrees } from './libraryLandscape'
 import { foyerView } from './foyerView'
 import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
+import { outsideRiver } from './riverCut'
 import { MovingSurfaces } from './frustumRuns'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
@@ -199,7 +199,7 @@ export class Scenery {
     stage.add(this.fountain.root)
     progress(49,'绘制明远湖与校园道路')
     await new Promise(requestAnimationFrame)
-    const land=terrain(this.data,earth,m)
+    const {land,field}=terrain(this.data,earth,m)
     stage.add(this.water.mesh,land)
     if(this.software)this.surfaces=new MovingSurfaces(land)
     for(const p of plants){
@@ -329,7 +329,12 @@ export class Scenery {
       if(skyline){stage.add(skyline.mesh);this.skyline=skyline}
       neighbors.userData.stationary=true
       if(this.fast)neighbors.visible=false
-      stage.add(neighbors)
+      const {ground,river}=outsideRiver(earth,json.water)
+      const original=field.geometry
+      this.surfaces?.replace(original,ground)
+      field.geometry=ground
+      original.dispose()
+      stage.add(neighbors,river)
       this.dirty=true
     }).catch(()=>window.dispatchEvent(new Event('tileerror'))).finally(()=>{this.outside=false})
   }
@@ -536,7 +541,12 @@ export class Scenery {
     if(!this.warm)return false
     const camera=this.camera
     const dist=focus.distanceTo(camera.position)
-    camera.near=nearClip(camera.position.y,dist,camera.fov,camera.aspect)
+    // Telephoto shots from ground level resolve thin glazing across the
+    // lake. At 350 m a .13 m near plane quantises 24-bit depth in ~6 cm
+    // steps. Narrow fields with a distant subject have room to push it
+    // out. Walking is capped at 40 degrees and keeps the normal clearance.
+    const zoom=T.MathUtils.smoothstep(31-camera.fov,0,19)*T.MathUtils.smoothstep(dist,70,240)
+    camera.near=T.MathUtils.clamp(Math.min(camera.position.y*(.039+1.72*zoom),dist*.037),.13,34)
     camera.far=Math.max(4700,dist+3300)
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
