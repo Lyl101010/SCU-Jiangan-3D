@@ -1,0 +1,101 @@
+/* Text and controls stay in place while the optional view is decoded. */
+#loader{
+  --gutter:clamp(26px,6vw,112px);
+  --above:clamp(30px,7.1vh,90px);
+  --below:clamp(20px,4.8vh,68px);
+  position:absolute;inset:0;z-index:10;isolation:isolate;overflow:auto;
+  display:flex;flex-direction:column;justify-content:space-between;gap:26px;
+  padding:max(var(--above),env(safe-area-inset-top)) max(var(--gutter),env(safe-area-inset-right))
+    max(var(--below),env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left));
+  background:linear-gradient(150deg,#e3eee9,#f8f4e9 56%,#dfe9e6);
+  transition:opacity .32s;
+}
+body[data-ready] #loader{opacity:0;pointer-events:none}
+#openingView,#openingView img,#loader::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#openingView{z-index:-2;visibility:hidden;pointer-events:none}
+#loader::before{content:"";z-index:-1;pointer-events:none}
+#loader.plan::before{
+  background:linear-gradient(135deg,#e9f1eee8,#fff9eae3),url('/campus-plan.svg') center/cover
+}
+#loader.scenic #openingView{visibility:visible}
+#loader.scenic::before{
+  background:radial-gradient(ellipse 57% 48% at 5% 2%,#f5f7ef88,transparent 86%),
+    linear-gradient(0deg,#0c1d27ed,#0b1e2a9c 14%,#11203230 25%,transparent 38%);
+}
+.openingBrand{align-self:flex-start;color:#17323a}
+.openingSchool{display:flex;gap:.72em;align-items:center;font-size:clamp(14px,1.08vw,19px);font-weight:600;letter-spacing:.19em}
+.openingSchool img{width:clamp(33px,2.62vw,46px);height:auto}
+.openingSchool span{width:4px;height:4px;border-radius:50%;background:currentColor}
+#loader .loadingTitle{
+  font-size:clamp(48px,min(6.45vw,10.4vh),112px);line-height:1.22;
+  margin:.21em -.11em 0 -.045em;letter-spacing:.114em
+}
+.openingInfo{width:100%;display:flex;flex-direction:column;align-self:flex-end}
+.scenic .openingInfo{color:white;text-shadow:0 1px 4px #102029a6}
+#loadingStatus,.openingFooter{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#loadingStatus{font-size:clamp(14px,1.14vw,18px);line-height:1.5;letter-spacing:.047em;font-weight:500}
+#percent{font:600 1.17em/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#loadingTrack{margin:15px 0 19px;height:4px;overflow:hidden;border-radius:4px;background:#16363e26}
+#loadingTrack span{display:block;background:var(--scarlet);width:0;height:100%;border-radius:4px;transition:width .26s ease-out}
+.scenic #loadingTrack{background:#fff5}
+.scenic #loadingTrack span{background:#fff8dc}
+.openingFooter{min-height:44px}
+.openingCredit{display:flex;align-items:center;column-gap:22px;row-gap:4px;flex-wrap:wrap}
+.openingCredit a{font:400 12px/1.4 system-ui,sans-serif;color:inherit}
+.openingCredit a:hover{text-decoration:underline}
+.openingLocation{display:none;align-items:center;gap:6px;font-size:14px;letter-spacing:.075em}
+.scenic .openingLocation{display:flex}
+#quickPlan{
+  height:44px;background:#ffffffed;color:#15313a;gap:10px;border:1px solid #1b374824;
+  font-size:14px;letter-spacing:.03em;padding:0 17px;border-radius:24px
+}
+#quickPlan svg{width:16px;height:16px}
+.scenic #quickPlan{background:#0a222951;color:#fff;border-color:#fffc}
+#quickPlan:hover,.scenic #quickPlan:hover{color:#192f34;background:#fff}
+#recovery{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 10px}
+#recovery button{min-height:44px}
+#loader.error #percent,#loader.error #loadingTrack{display:none}
+#loader.error #loadingStatus{font-size:clamp(15px,1.25vw,20px);letter-spacing:.01em;max-width:34em;line-height:1.64}
+#loader.scenic.error::before{
+  background:linear-gradient(0deg,#091e28fc,#081d27d9 24%,#081d2773 38%,transparent 58%)
+}
+#loader.scenic :focus-visible{outline-color:#fff}
+@media(max-aspect-ratio:9/10){
+  #loader .loadingTitle{font-size:clamp(44px,12vw,86px);margin-top:.32em}
+  #loader.scenic::before{
+    background:radial-gradient(ellipse 90% 40% at 0 0,#f7f8ef8c,transparent),
+      linear-gradient(0deg,#0b1e27f7,#0d202cd9 12%,#0d1e2b3d 28%,transparent 45%)
+  }
+  #loadingTrack{margin:13px 0 20px}
+  .openingCredit{align-items:flex-start;flex-direction:column;row-gap:5px}
+}
+@media(max-width:650px){
+  #loader{--gutter:clamp(18px,6.15vw,34px);--below:clamp(20px,3.6vh,34px)}
+  #quickPlan{padding:0 13px;gap:6px;font-size:13px}
+  .openingCredit a{font-size:10px}
+  .openingLocation{font-size:13px;gap:4px}
+  .openingLocation svg{width:14px;height:14px}
+  .openingCredit{column-gap:10px;line-height:1.16}
+}
+@media(max-height:480px){
+  #loader{--above:clamp(15px,5.5vh,28px);--below:clamp(10px,3.6vh,18px);--gutter:clamp(16px,4.5vw,42px);gap:12px}
+  #loader .loadingTitle{font-size:clamp(30px,9.5vh,45px);margin-top:.18em}
+  .openingSchool{font-size:13px;gap:.55em}
+  .openingSchool img{width:26px}
+  .openingLocation{font-size:12px}
+  #loadingStatus{font-size:13px}
+  #loadingTrack{margin:8px 0 10px;height:3px}
+  #recovery{margin:8px 0}
+  #loader.scenic::before{background:linear-gradient(0deg,#091e28f7,#0b1e2abf 22%,transparent 44%)}
+  #loader.scenic.error::before{background:linear-gradient(0deg,#091e28fa,#0a1c29df 39%,transparent 65%)}
+}
+@media(max-width:365px){
+  .openingFooter{gap:6px}
+  .openingCredit a{font-size:10px;letter-spacing:-.02em}
+  #quickPlan{padding-inline:12px}
+  #quickPlan svg{display:none}
+  #recovery button{padding-inline:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  #loader,#loadingTrack span{transition:none}
+}

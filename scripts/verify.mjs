@@ -22,20 +22,30 @@ for(const file of files){
 }
 for(const cell of await json('data/cells.json'))required.add('data/tiles/'+cell+'.json')
 const scenes=JSON.parse(await readFile('data/scenic.json','utf8'))
-let previews=0
-for(const scene of scenes){
-  const key='scenery/'+scene.id+'.webp'
+async function webp(key,width,height){
   required.add(key)
-  const card=await readFile(resolve(dist,key))
-  assert.ok(card.length>=20&&card.toString('ascii',0,4)==='RIFF'&&card.toString('ascii',8,12)==='WEBP','Invalid thumbnail '+key)
-  assert.equal(card.readUInt32LE(4)+8,card.length,'Truncated thumbnail '+key)
-  if(card.toString('ascii',12,16)==='VP8X'){
-    assert.equal(card.readUIntLE(24,3)+1,384,'Card width '+key)
-    assert.equal(card.readUIntLE(27,3)+1,240,'Card height '+key)
+  const file=await readFile(resolve(dist,key))
+  assert.ok(file.length>=30&&file.toString('ascii',0,4)==='RIFF'&&file.toString('ascii',8,12)==='WEBP','Invalid image '+key)
+  assert.equal(file.readUInt32LE(4)+8,file.length,'Truncated image '+key)
+  // The browser encoder stores a colour profile with the extended header.
+  const type=file.toString('ascii',12,16)
+  if(type==='VP8X'){
+    assert.equal(file.readUIntLE(24,3)+1,width,'Width '+key)
+    assert.equal(file.readUIntLE(27,3)+1,height,'Height '+key)
+  }else{
+    assert.equal(type,'VP8 ','Expected a lossy WebP '+key)
+    assert.equal(file.readUInt16LE(26)&0x3fff,width,'Width '+key)
+    assert.equal(file.readUInt16LE(28)&0x3fff,height,'Height '+key)
   }
-  previews+=card.length
+  return file.length
 }
+let previews=0
+for(const scene of scenes)previews+=await webp('scenery/'+scene.id+'.webp',384,240)
 console.log('Scenic previews:',scenes.length,'files,',previews,'bytes on demand.')
+const wide=await webp('opening/bridge-wide.webp',1440,900)
+const tall=await webp('opening/bridge-tall.webp',768,1440)
+assert.ok(wide<=96*1024&&tall<=68*1024,'Opening view is too large')
+console.log('Optional opening view:',wide,'or',tall,'bytes.')
 // Check what Rollup actually bundled for the lightweight map. A tiny
 // shared coordinate helper can drag in the entire manual buildings chunk
 // even when the source graph of core/fallback.ts is free of Three.js.

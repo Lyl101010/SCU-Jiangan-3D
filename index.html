@@ -9,10 +9,11 @@
   <link rel="icon" href="./gate.svg" type="image/svg+xml"/>
   <link rel="preload" href="./title.woff" as="font" type="font/woff" crossorigin/>
   <link rel="stylesheet" href="./src/ui/site.css"/>
+  <link rel="stylesheet" href="./src/ui/opening.css"/>
   <link rel="stylesheet" href="./src/ui/gallery.css"/>
 </head>
 <body>
-  <canvas id="map" tabindex="0" aria-label="四川大学江安校区三维场景"></canvas>
+  <canvas id="map" tabindex="-1" aria-label="四川大学江安校区三维场景"></canvas>
   <div id="labels" aria-label="场景地点"></div>
   <div id="ui" hidden>
     <div id="top">
@@ -218,17 +219,44 @@
       <div><a href="https://github.com/Lyl101010/SCU-Jiangan-3D">项目仓库</a><a href="https://github.com/Lyl101010/SCU-Jiangan-3D/blob/main/DATA_SOURCES.md">核验与署名</a><a href="https://github.com/Lyl101010/SCU-Jiangan-3D/tree/main/data/geo">地理数据</a></div>
     </div>
   </dialog>
-  <section id="loader" aria-live="polite">
-    <div class="loadingCard">
-      <img src="./gate.svg" alt="" width="59" height="59"/>
-      <div class="loadingTitle">江安漫游</div>
-      <div class="caption">四川大学 · 江安校区</div>
-      <div id="loadingTrack"><span></span></div>
-      <div id="loadingStatus"><span id="stage">正在打开校园</span><b id="percent">0%</b></div>
-      <button id="quickPlan" hidden class="secondary">先看二维地图</button>
-      <div id="recovery" hidden><button id="retry" class="primary">重新加载</button><button id="flat" class="secondary">查看二维地图</button></div>
+  <section id="loader" aria-label="加载校园">
+    <picture id="openingView" aria-hidden="true">
+      <source media="(max-aspect-ratio: 9/10)"/>
+      <img alt="" decoding="async" fetchpriority="low"/>
+    </picture>
+    <div class="openingBrand">
+      <div class="openingSchool"><img src="./gate.svg" alt="" width="36" height="36"/>四川大学<span></span>江安校区</div>
+      <h1 class="loadingTitle">江安漫游</h1>
     </div>
-    <noscript>请开启浏览器的 JavaScript 以浏览校园。</noscript>
+    <div class="openingInfo">
+      <noscript>请开启浏览器的 JavaScript 以浏览校园。</noscript>
+      <div id="loadingStatus">
+        <span id="stage" role="status" aria-live="polite" aria-atomic="true">正在打开校园</span>
+        <b id="percent" aria-hidden="true">0%</b>
+      </div>
+      <div id="loadingTrack" role="progressbar" aria-label="校园加载进度" aria-valuenow="0"><span></span></div>
+      <div id="recovery" hidden>
+        <button id="retry" class="primary">重新加载</button>
+        <button id="flat" class="secondary">查看二维地图</button>
+      </div>
+      <div class="openingFooter">
+        <div class="openingCredit">
+          <span class="openingLocation">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M10 18S3.5 12.2 3.5 7.8a6.5 6.5 0 1 1 13 0C16.5 12.2 10 18 10 18Z"/>
+              <circle cx="10" cy="7.8" r="2.2"/>
+            </svg>
+            长桥夕照
+          </span>
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+        </div>
+        <button id="quickPlan" hidden class="secondary">先看二维地图
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10H17M11 4l6 6-6 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
   </section>
   <script type="module" src="./src/main.ts"></script>
 </body>

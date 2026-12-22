@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 const {page,browser,errors}=await open({width:896,height:584})
 page.setDefaultTimeout(75000)
-const files=[]
+const files=[],opening=[]
 const scripts=new Set()
 const root=new URL(entry)
 page.on('request',req=>{
@@ -14,10 +14,13 @@ page.on('request',req=>{
   if(u.origin===root.origin&&u.pathname.startsWith(root.pathname)){
     const file=u.pathname.slice(root.pathname.length)
     if(file.endsWith('.js'))scripts.add(file)
+    if(file.startsWith('opening/'))opening.push(file)
     if(/^(data|materials)\//.test(file))files.push([file,u.searchParams.get('v')])
   }
 })
 const validate=async name=>{
+  assert.deepEqual(opening,name==='campus'?['opening/bridge-wide.webp']:[],name+' opening view')
+  assert.equal(await page.locator('#openingView').count(),0,'loading sources detached')
   if(name==='fallback'){
     assert.ok(scripts.size>0,'no script requests captured')
     let bytes=0
@@ -50,6 +53,7 @@ const validate=async name=>{
 }
 async function stage(query,name){
   files.length=0
+  opening.length=0
   scripts.clear()
   await page.goto(entry+query,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready='+name+']')

@@ -1,14 +1,17 @@
 import type { Campus } from './core/types'
 import { loadData, warmBase } from './core/resources'
+import { openingView,releaseOpening } from './ui/opening'
 
 const get=(id:string)=>document.getElementById(id)!
 const params=new URLSearchParams(location.search)
 const canvas=get('map') as HTMLCanvasElement
+const loader=get('loader'),track=get('loadingTrack'),bar=track.querySelector('span')!
 let graphicsLost=false
 function progress(n:number,msg:string) {
-  if(graphicsLost||get('loader').classList.contains('error'))return
+  if(graphicsLost||loader.classList.contains('error'))return
   get('stage').textContent=msg;get('percent').textContent=n+'%'
-  get('loadingTrack').firstElementChild!.setAttribute('style','width:'+n+'%')
+  track.setAttribute('aria-valuenow',String(n))
+  bar.style.width=n+'%'
 }
 let quickTimer=0
 function stopTimers(){
@@ -22,22 +25,33 @@ function problem(text:string) {
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(d=>d.close())
   delete document.body.dataset.ready
   get('ui').hidden=true
-  get('loader').classList.add('error')
-  get('loader').hidden=false
+  canvas.tabIndex=-1
+  loader.inert=false
+  loader.classList.add('error')
+  if(!loader.querySelector('picture'))loader.classList.add('plan')
+  loader.hidden=false
   get('stage').textContent=text
   get('recovery').hidden=false
   get('flat').hidden=params.has('flat')
 }
 function ready(state:string){
   if(graphicsLost)return
+  const wasReading=loader.contains(document.activeElement)
   stopTimers()
-  get('loader').classList.remove('error')
+  loader.classList.remove('error')
   get('recovery').hidden=true
   progress(100,'已进入江安校区')
+  canvas.tabIndex=0
+  if(wasReading)canvas.focus({preventScroll:true})
+  loader.inert=true
   document.body.dataset.ready=state
   if(state!=='white')get('ui').hidden=false
   performance.mark('campus-ready')
-  setTimeout(()=>{if(document.body.dataset.ready)get('loader').hidden=true},480)
+  setTimeout(()=>{
+    if(!document.body.dataset.ready)return
+    loader.hidden=true
+    releaseOpening(loader)
+  },480)
 }
 get('retry').onclick=()=>location.reload()
 get('quickPlan').onclick=get('flat').onclick=()=>{
@@ -69,6 +83,7 @@ async function start(){
     quickTimer=window.setTimeout(()=>{get('quickPlan').hidden=false},8000)
     warmBase()
   }
+  openingView(loader,!flat&&!params.has('white'))
   const [data,module]=await Promise.all([layout.then(data=>{
     progress(25,'读取楼宇与道路')
     return data

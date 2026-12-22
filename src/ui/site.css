@@ -161,9 +161,9 @@ footer button:hover{text-decoration:underline}
 #tourTitle{font-size:16px;letter-spacing:.04em;font-weight:600;flex:1}
 #counter{font-size:12px;color:var(--scarlet);font-weight:650;font-variant-numeric:tabular-nums}
 #exitTour{margin-right:-5px}
-#tripBar,#loadingTrack{height:3px;background:#d6dddb;overflow:hidden;border-radius:4px}
+#tripBar{height:3px;background:#d6dddb;overflow:hidden;border-radius:4px}
 #tripBar{margin:10px 0}
-#tripBar span,#loadingTrack span{display:block;background:var(--scarlet);width:0;height:100%;border-radius:4px}
+#tripBar span{display:block;background:var(--scarlet);width:0;height:100%;border-radius:4px}
 .play{display:flex;justify-content:center;gap:14px;align-items:center}
 .play button{padding:0;border-radius:50%;width:38px;height:38px;min-height:38px}
 .play svg{width:16px;height:16px}
@@ -209,27 +209,6 @@ dialog::backdrop{background:#11202652;backdrop-filter:blur(4px)}
 [data-ready=fallback] #tools #reset{display:flex}
 [data-ready=fallback] footer{color:#3b4a4b;text-shadow:0 0 3px white}
 [data-ready=fallback] #map{cursor:grab}
-#loader{position:absolute;inset:0;display:grid;overflow:auto;place-items:center;background:linear-gradient(128deg,#edf3f0dd,#faf8f2ee),url('/campus-plan.svg') center/cover;z-index:10;transition:opacity .38s}
-body[data-ready] #loader{opacity:0;pointer-events:none}
-.loadingCard{position:relative;text-align:center;width:min(268px,78vw)}
-.loadingCard img{width:59px;height:59px;box-shadow:0 10px 25px #83262f20;border-radius:16px}
-.loadingTitle{font-size:32px;line-height:1.5;margin:13px -.12em 2px 0}
-.caption{letter-spacing:.19em;color:#596666;font-size:13px}
-#loadingTrack{margin:35px 0 11px;height:4px}
-#loadingTrack span{transition:width .27s}
-#loadingStatus{display:flex;gap:9px;align-items:center;color:var(--soft);justify-content:space-between;font-size:12px}
-#percent{font-weight:550;font-variant-numeric:tabular-nums}
-#quickPlan{position:absolute;top:calc(100% + 20px);left:0;right:0;margin:auto;width:fit-content;min-height:42px;border:1px solid var(--line);font-size:13px;font-weight:500;background:#ffffffc9;color:var(--dark-red);border-radius:22px}
-@media(max-height:365px){
-  .loadingCard img{width:42px;height:42px}
-  .loadingTitle{font-size:25px;margin-top:4px}
-  #loadingTrack{margin-top:14px}
-  #quickPlan{top:calc(100% + 10px)}
-}
-#recovery{display:flex;gap:8px;justify-content:center;margin-top:17px}
-#recovery button{font-size:13px}
-#loader.error #percent,#loader.error #loadingTrack{display:none}
-#loader.error #loadingStatus{margin-top:22px;text-align:left;line-height:1.65;font-size:14px;justify-content:center}
 @media (hover:hover){
   .secondary:hover,.utilities button:hover,.vButtons button:hover,.unfilled:hover,.menuAction:hover,.toggle:hover,.filter-scroll button:hover,#results>button:hover,
   #weatherPanel button:hover,#modes button:not([aria-pressed=true]):hover,.play button:not(.primary):hover{background:#e9eeec;color:#182428}

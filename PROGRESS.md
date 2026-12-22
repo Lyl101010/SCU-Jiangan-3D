@@ -3124,3 +3124,8 @@
 
 - `52fb29a` 已通过[六组浏览器回归](docs/PERFORMANCE.md#2026-12-22-utc--明远楼和后院的发布构建)，目视另见[手机机位](docs/COLLEGES.md#竖屏看到易明楼入口)挡住梯脚。调整竖屏机位后已有 5 个屏比通过投影检查。下一步按新的提交重新安装、测试与构建，`node tests/entrances.mjs yimingPhone medium yimingWalk sunny mobile`，再用诊断开关补做竖屏运动像素对照。通过后发布这一版，再处理开场样式的验收。
 - 已由 `52fb29a` 取得开场候选图长边 1440 像素的两幅，保存在云端的 `artifacts/opening`。入口改版的工作文件还在准备中，不随手机镜头发布。
+
+### 开场候选 · 两张图均已拍摄
+
+- [拍摄参数及画面](docs/HOME.md#2026-12-22-utc--开场设计与拍摄)来自 `52fb29a`，合计 158,608 字节，只按需显示。新增 `src/ui/opening.ts`、独立样式、进度条读数、首屏资源核对及启动测试。已通过 TypeScript 和脚本语法检查。易明楼手机取景修正 `889cf9e` 的生产归档仍在独立验收，计划先发布该提交。
+- 入口另建预发布包，运行 `node tests/opening-view.mjs opening`，对照 8 组网络和显示条件。继续检查 `tests/slow-start.mjs`、`tests/loading.mjs`、`tests/opening-images.mjs`、`tests/failures.mjs` 与首屏计时，复查正式站后再决定是否发布开场改动。
