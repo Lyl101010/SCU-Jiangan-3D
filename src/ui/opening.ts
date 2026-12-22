@@ -13,16 +13,22 @@ export function openingView(loader:HTMLElement,three:boolean){
   const picture=loader.querySelector('picture')!
   const image=picture.querySelector('img')!
   const source=picture.querySelector('source')!
-  image.onload=()=>{
-    if(!document.body.dataset.ready&&image.naturalWidth){
-      loader.classList.remove('plan')
-      loader.classList.add('scenic')
-    }
-  }
-  image.onerror=()=>{
+  const plan=()=>{
     loader.classList.remove('scenic')
     if(!document.body.dataset.ready)loader.classList.add('plan')
   }
+  image.onload=async()=>{
+    const url=image.currentSrc
+    // A network load can finish one frame before pixels are available.
+    // Wait only to change the colours of the loader, never to start 3D.
+    let decoded=true
+    try{await image.decode?.()}catch{decoded=false}
+    if(document.body.dataset.ready||!image.isConnected||url!==image.currentSrc)return
+    if(!decoded||!image.complete||!image.naturalWidth)return plan()
+    loader.classList.remove('plan')
+    loader.classList.add('scenic')
+  }
+  image.onerror=plan
   source.srcset=resource('opening/bridge-tall.webp')
   image.src=resource('opening/bridge-wide.webp')
 }

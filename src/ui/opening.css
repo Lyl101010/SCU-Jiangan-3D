@@ -53,7 +53,9 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
 .scenic #quickPlan{background:#0a222951;color:#fff;border-color:#fffc}
 #quickPlan:hover,.scenic #quickPlan:hover{color:#192f34;background:#fff}
 #recovery{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 10px}
-#recovery button{min-height:44px}
+#recovery button,#staticPlan{min-height:44px;text-shadow:none}
+#recovery .secondary{color:var(--ink)}
+#staticPlan{display:inline-flex;align-items:center}
 #loader.error #percent,#loader.error #loadingTrack{display:none}
 #loader.error #loadingStatus{font-size:clamp(15px,1.25vw,20px);letter-spacing:.01em;max-width:34em;line-height:1.64}
 #loader.scenic.error::before{
@@ -94,8 +96,8 @@ body[data-ready] #loader{opacity:0;pointer-events:none}
   .openingCredit a{font-size:10px;letter-spacing:-.02em}
   #quickPlan{padding-inline:12px}
   #quickPlan svg{display:none}
-  #recovery button{padding-inline:13px}
+  #recovery button,#staticPlan{padding-inline:13px}
 }
 @media(prefers-reduced-motion:reduce){
-  #loader,#loadingTrack span{transition:none}
+  #loader,#loadingTrack span,#loader button{transition:none}
 }

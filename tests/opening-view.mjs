@@ -6,15 +6,30 @@ import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 
 assert(!process.env.CAMPUS_URL,'Local build only')
-const [tag='opening',list='wide,tall,light,slow,missing,nogl,plan,white']=process.argv.slice(2)
+const [tag='opening',list='wide,tall,light,slow,missing,decode,nogl,plan,white,entry,nojs']=process.argv.slice(2)
 const root=new URL(entry)
 for(const mode of list.split(',')){
   const mobile=mode!=='wide'
   const size=mobile?{width:390,height:844,mobile}:{width:1360,height:800}
-  const {browser,page,errors}=await open(size)
+  const {browser,page,errors}=await open({...size,javaScriptEnabled:mode!=='nojs'})
   const images=[]
   page.setDefaultTimeout(28000)
-  const snap=key=>page.screenshot({path:'artifacts/'+tag+'-'+key+'.png'})
+  const snap=async key=>{
+    if(mode!=='nojs')await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+    await page.screenshot({path:'artifacts/'+tag+'-'+key+'.png'})
+  }
+  const legible=async id=>{
+    const contrast=await page.locator(id).evaluate(el=>{
+      const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).reduce((sum,c,i)=>{
+        const v=Number(c)/255
+        return sum+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+      },0)
+      const style=getComputedStyle(el)
+      const a=luminance(style.color),b=luminance(style.backgroundColor)
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+    })
+    assert(contrast>=4.5,'Low contrast '+id+' '+contrast.toFixed(2))
+  }
   page.on('request',req=>{
     const url=new URL(req.url())
     if(url.origin===root.origin&&url.pathname.startsWith(root.pathname+'opening/'))images.push(url)
@@ -25,8 +40,17 @@ for(const mode of list.split(',')){
     await gate
     await route.fallback().catch(()=>{})
   })
+  const main=/\/assets\/index-[\w-]+\.js$/
+  if(mode==='entry')await page.route(main,route=>route.fulfill({status:404,body:''}))
   if(mode==='missing')await page.route(/\/opening\//,route=>route.fulfill({status:404,body:''}))
   await page.addInitScript(mode=>{
+    if(mode==='decode'){
+      const decode=HTMLImageElement.prototype.decode
+      HTMLImageElement.prototype.decode=function(){
+        return this.id===''&&this.parentElement?.id==='openingView'?
+          Promise.reject(new DOMException('image unavailable','EncodingError')):decode.call(this)
+      }
+    }
     if(mode==='nogl')Object.defineProperty(window,'WebGL2RenderingContext',{value:undefined})
     if(mode==='light'||mode==='slow')Object.defineProperty(navigator,'connection',{
       value:{saveData:mode==='light',effectiveType:mode==='slow'?'2g':'4g'}})
@@ -35,9 +59,31 @@ for(const mode of list.split(',')){
   try{
     if(mode==='tall')await page.emulateMedia({reducedMotion:'reduce'})
     await page.goto(entry+(mode==='plan'?'?flat=1':mode==='white'?'?white=1':''),{waitUntil:'domcontentloaded'})
+    if(mode==='entry'||mode==='nojs'){
+      if(mode==='entry'){
+        await page.waitForSelector('#recovery')
+        assert.match(await page.innerText('#stage'),/程序未能启动/)
+        assert.ok(!await page.isVisible('#flat'))
+        assert.ok(errors.some(s=>s.includes('404')&&main.test(s)),errors.join(' '))
+        assert.ok(errors.every(s=>s.includes('404')),errors.join(' '))
+        errors.length=0
+        await legible('#retry')
+        await legible('#staticPlan')
+      }else assert.ok(!await page.isVisible('#loadingStatus'))
+      assert.ok(!await page.isVisible('#loadingTrack'))
+      assert.equal(images.length,0)
+      const link=page.getByRole('link',{name:'查看校园平面图'})
+      assert.equal(await link.evaluate(el=>el.href),new URL('campus-plan.svg',entry).href)
+      await snap(mode)
+      await link.click()
+      await page.waitForURL('**/campus-plan.svg')
+      assert.deepEqual(errors,[])
+      console.log('PASS',mode,'standalone SVG reachable')
+      continue
+    }
     await page.waitForSelector(scenic?'#loader.scenic':'#loader.plan')
     await page.evaluate(()=>document.fonts.ready)
-    assert.equal(images.length,Number(scenic||mode==='missing'),mode+' opening requests')
+    assert.equal(images.length,Number(scenic||mode==='missing'||mode==='decode'),mode+' opening requests')
     if(images.length){
       const file='opening/bridge-'+(mobile?'tall':'wide')+'.webp'
       assert.equal(images[0].href.split('?')[0],new URL(file,entry).href)
@@ -84,10 +130,15 @@ for(const mode of list.split(',')){
       await page.waitForSelector('#recovery')
       assert.ok(!await button.isVisible()&&!await bar.isVisible())
       for(const id of ['#retry','#flat']){
+        await legible(id)
         const box=await page.locator(id).boundingBox()
         assert(box&&box.height>=42&&box.y+box.height<=size.height)
       }
       await snap(mode+'-recovery')
+      await page.keyboard.press('Tab')
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'retry')
+      await page.keyboard.press('Tab')
+      assert.ok(await page.locator('#flat:focus-visible').isVisible())
     }else if(mode==='missing'){
       assert.ok(errors.some(s=>/404 .*opening\/bridge-tall/.test(s)))
       assert.ok(errors.every(s=>s.includes('404')))

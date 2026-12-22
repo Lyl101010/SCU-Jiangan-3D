@@ -7,10 +7,10 @@ import { mkdir } from 'node:fs/promises'
 const executablePath=process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
 export const entry=process.env.CAMPUS_URL||'https://campus.test/SCU-Jiangan-3D/'
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.geojson':'application/geo+json','.wasm':'application/wasm'}
-export async function open({width=1280,height=800,mobile=false,root='dist',deviceScaleFactor=1}={}) {
+export async function open({width=1280,height=800,mobile=false,root='dist',deviceScaleFactor=1,javaScriptEnabled=true}={}) {
   const dist=resolve(root)
   const browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-webgl','--enable-precise-memory-info']})
-  const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor,locale:'zh-CN'})
+  const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor,javaScriptEnabled,locale:'zh-CN'})
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e)})
   page.on('console',m=>{if(['error','warning'].includes(m.type())){if(m.type()==='error'||/GL_INVALID|INVALID_OPERATION|Shader Error/.test(m.text()))errors.push(m.text());console.error(m.type(),m.text().slice(0,900))}})

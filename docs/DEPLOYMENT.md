@@ -105,3 +105,7 @@
 [正式部署](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51007823282)对应 [d94d316](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/d94d316afcf80ae007376e7731a52b3a609ca52d)。先从归档安装，清单、几何、6,880 个导航样本、构建、资源引用和三处近景通过。主分支快进后 08:15:30 UTC 报告发布成功。已比较[线上](https://lyl101010.github.io/SCU-Jiangan-3D/)全部 106 个文件，共 5,884,210 字节，差异 0。首页 SHA-256 为 `2cb85d0c52aa569a8f4cfd493c5fb5178352fb0062a3c3ab44e4c8c77b5ff28a`。
 
 线上 Chromium 156，SwiftShader，桌面 1136 × 720 流畅和手机模拟 390 × 844 均衡。均完成搜索启明楼、到达近景、切换步行、转向、地图跳转、切换夜景、巡游及刷新。另以 1024 × 682 均衡在正式站检查[景行路](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingLine)、[公园夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingPark&weather=golden)、[教学楼前草坪](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=qimingGarden)与[法学院](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=lawCycles)。均确认视角、时间、夏季、画质和几何。景行路和法学院两张图与此提交归档部署前的 PNG 逐字节相同。公园过道能看到车排之间的留空，草坪视角能看到三排停车区。测试未捕获资源、脚本或绘图错误。
+
+## 2026-12-22 UTC · 明远楼后院与易明楼
+
+[889cf9e](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/889cf9e7acaa83282cd9542b227d9273a1bc7ae1) 从干净归档完成安装、清单、几何、6,880 个导航样本、构建、资源引用和手机点选测试。[构建与发布](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51027468467)均成功。比较[线上](https://lyl101010.github.io/SCU-Jiangan-3D/)全部 106 个文件，共 5,898,545 字节，差异 0。首页 SHA-256 为 `e59c3301d142c2f2e4554e449d37d489a05b50524d822ecebca25e26647dab0c`。

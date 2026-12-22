@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./src/ui/site.css"/>
   <link rel="stylesheet" href="./src/ui/opening.css"/>
   <link rel="stylesheet" href="./src/ui/gallery.css"/>
+  <noscript><style>#loadingStatus,#loadingTrack{display:none}</style></noscript>
 </head>
 <body>
   <canvas id="map" tabindex="-1" aria-label="四川大学江安校区三维场景"></canvas>
@@ -229,7 +230,7 @@
       <h1 class="loadingTitle">江安漫游</h1>
     </div>
     <div class="openingInfo">
-      <noscript>请开启浏览器的 JavaScript 以浏览校园。</noscript>
+      <noscript>三维漫游需要开启 JavaScript。<a href="./campus-plan.svg">查看校园平面图</a></noscript>
       <div id="loadingStatus">
         <span id="stage" role="status" aria-live="polite" aria-atomic="true">正在打开校园</span>
         <b id="percent" aria-hidden="true">0%</b>
@@ -238,6 +239,7 @@
       <div id="recovery" hidden>
         <button id="retry" class="primary">重新加载</button>
         <button id="flat" class="secondary">查看二维地图</button>
+        <a id="staticPlan" class="secondary" href="./campus-plan.svg" hidden>查看校园平面图</a>
       </div>
       <div class="openingFooter">
         <div class="openingCredit">
@@ -258,6 +260,19 @@
       </div>
     </div>
   </section>
+  <script>
+    // Keep a way out if a cached page points to a missing entry module.
+    document.addEventListener('DOMContentLoaded',function(){
+      function el(id){return document.getElementById(id)}
+      if(el('loadingTrack').getAttribute('aria-valuenow')!=='0')return
+      el('loader').classList.add('error','plan')
+      el('stage').textContent='漫游程序未能启动。请检查网络或使用新版浏览器。'
+      el('recovery').hidden=false
+      el('flat').hidden=true
+      el('staticPlan').hidden=false
+      el('retry').onclick=function(){location.reload()}
+    })
+  </script>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
