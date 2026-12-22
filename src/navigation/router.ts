@@ -141,8 +141,8 @@ async function search(graph:Network,from:Map<number,number>,to:Map<number,number
 }
 
 export function separation(a:Point,b:Point){return Math.hypot(a[0]-b[0],a[1]-b[1])}
-function leg(ground:Ground,a:Landing,b:Landing){
-  return clearLine(ground,...a.point,a.floor,...b.point,b.floor)
+function leg(ground:Ground,a:Landing,b:Landing,room=.19){
+  return clearLine(ground,...a.point,a.floor,...b.point,b.floor,room)
 }
 
 /** Remove grid zigzags without cutting through a wall, a bend in a road or
@@ -169,7 +169,10 @@ async function straighten(ground:Ground,raw:Landing[],signal?:AbortSignal):Promi
       const d=(u-dx*s)**2+(v-dz*s)**2
       if(d>error){split=k;error=d}
     }
-    if(error<=1.35**2&&leg(ground,a,b)){
+    // Adjacent grid edges were checked with a wider berth offline. A
+    // player can also start closer to a wall than the preferred margin.
+    const room=j>i+1 ? .19 : i>0&&j<raw.length-1 ? .24 : 0
+    if(error<=1.35**2&&leg(ground,a,b,room)){
       if(sq>0){points.push(b.point);length+=Math.sqrt(sq)}
       i=j
     }else{

@@ -48,7 +48,7 @@ export function createGrid(data:Campus,trees:[number,number,number,number][]):Wa
     grid[i]=w<<4
   }
   console.log('Cells',cells,'of',count,elapsed())
-  const pass=(i:number,j:number)=>clearLine(ground,nodeX(i),nodeZ(i),height[i],nodeX(j),nodeZ(j),height[j])
+  const pass=(i:number,j:number)=>clearLine(ground,nodeX(i),nodeZ(i),height[i],nodeX(j),nodeZ(j),height[j],.24)
   for(let i=0;i<count;i++){
     if(i%(cols*100)===0)console.log('Row',i/cols,edges,'edges',elapsed())
     if(!grid[i])continue

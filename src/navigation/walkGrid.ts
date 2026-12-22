@@ -20,15 +20,25 @@ export function neighbor(grid:Uint8Array,i:number,d:number){
   return ((d<4?grid[i]:grid[j])&(1<<(d&3)))!==0?j:-1
 }
 
-/** Same maximum stride and rise as walking, with no wall sliding. At an
+/** At most a walking stride, using the same rise limit and no wall sliding. At an
  * overpass both ends have to be on the requested floor. */
-export function clearLine(ground:Ground,x:number,z:number,from:number,u:number,v:number,to:number){
-  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/.19))
+export function clearLine(ground:Ground,x:number,z:number,from:number,u:number,v:number,to:number,room=0){
+  const length=Math.hypot(u-x,v-z)
+  // Odd samples are centred between the even ones in both directions.
+  // Probe both sides too, so a grazing line cannot clip the tip of a
+  // fence or post between two consecutive visits to the centreline.
+  const n=room?2*Math.max(1,Math.ceil(length/.38)):Math.max(1,Math.ceil(length/.075))
   const dx=(u-x)/n,dz=(v-z)/n
+  const sx=room*(v-z)/(length||1),sz=room*(x-u)/(length||1)
   let floor=from
   for(let k=1;k<=n;k++){
     const y=ground.at(k===n?u:x+k*dx,k===n?v:z+k*dz,floor)
     if(y===null||Math.abs(y-floor)>.46)return false
+    if(room&&(k&1)){
+      const a=x+k*dx,b=z+k*dz
+      const left=ground.at(a+sx,b+sz,y),right=ground.at(a-sx,b-sz,y)
+      if(left===null||right===null||Math.abs(left-y)>.46||Math.abs(right-y)>.46)return false
+    }
     floor=y
   }
   return Math.abs(floor-to)<.001
