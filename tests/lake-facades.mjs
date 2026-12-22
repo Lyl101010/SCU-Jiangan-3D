@@ -11,7 +11,7 @@ const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
     import {loadMap,loadData} from './src/core/assets'
-    import {views} from './src/core/views'
+    import {lakeLens} from './tests/lakeLens'
     import {library} from './src/model/library'
     import {qiming} from './src/model/teaching'
     import {Batch} from './src/model/batch'
@@ -63,7 +63,7 @@ const bundle=await build({
       camera.layers.enable(1)
       window.drawLakeFaces=({key,light})=>{
         const [id,weather='sunny',season='summer']=key.split('@')
-        const v=views[id]
+        const v=lakeLens(id)
         const focus=new T.Vector3(...v.aim)
         camera.position.fromArray(v.eye)
         const dist=focus.distanceTo(camera.position)

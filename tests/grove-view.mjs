@@ -18,7 +18,7 @@ const bundle=await build({
     import {lakeWidth,broadWidth} from './src/world/libraryGrove'
     import {conditions,noiseTexture} from './src/world/materials'
     import {Atmosphere} from './src/world/atmosphere'
-    import {views} from './src/core/views'
+    import {lakeLens} from './tests/lakeLens'
     import {loadData,loadMap} from './src/core/assets'
     window.createStand=async(group)=>{
       const [layout,plants,atlas,top]=await Promise.all([
@@ -46,7 +46,7 @@ const bundle=await build({
       camera.layers.enable(1)
       const frustum=new T.Frustum()
       function setLens(id){
-        const v=views[id]
+        const v=lakeLens(id)
         const focus=new T.Vector3(...v.aim)
         camera.position.fromArray(v.eye)
         camera.fov=v.fov||48

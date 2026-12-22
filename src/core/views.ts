@@ -334,11 +334,11 @@ export const views:Record<string,View>={
   libraryEntry:{eye:[-100.8,1.8,95.15],aim:[-107.5,5.95,88.2],fov:68},
   library:{eye:[-81.73,2.15,153.01],aim:[-125.63,14.81,81.34],fov:38.55},
   lake:{eye:[-375,6,85],aim:[-143,13,144],fov:42},
+  // North bank at pedestrian height. The lower optical centre inferred
+  // from SCU 40421 is confined to the two tests that use the photograph.
+  lakeNorthBank:{eye:[-422.062,1.64,-218.712],aim:[-246.911,26.727,23.517],fov:40.26337},
   // SCU 35780, fitted from two buildings and the spans of both groves.
   // This eye is over the water. Use lakeBend for walking.
-  // SCU 40421. An independent lens for the tree-line check. The height
-  // prior and the shore are approximate, so this is not a walking start.
-  lakeNorthBank:{eye:[-422.062,1.286,-218.712],aim:[-246.911,26.727,23.517],fov:40.26337},
   lakeSummer:{eye:[-366.968,1.634,13.641],aim:[-193.490,43.749,103.817],fov:52.77854,roll:.45996},
   lakeBend:{eye:[-373,1.669,49],aim:[-144,15.5,59],fov:69},
   // Look down both sides of the stone terrace and over its balustrade.
