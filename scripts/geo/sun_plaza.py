@@ -44,6 +44,32 @@ def angles(v):
     return np.array([degrees(atan2(v[0], -v[2])) % 360, degrees(asin(v[1]/norm(v)))])
 
 
+# Select independent windows before comparing different light settings.
+# Fixed pixel rectangles (left, top, right, bottom). The framing is close
+# but not pixel-registered, so compare distributions rather than exact pairs.
+regions = {
+    "west skyline": (262, 292, 403, 303),
+    "island skyline": (435, 297, 525, 311),
+    "left skyline": (0, 283, 58, 300),
+    "west trees": (214, 313, 398, 341),
+    "left trees": (5, 309, 59, 343),
+    "left water": (10, 391, 89, 538),
+    "inner water": (356, 371, 428, 399),
+    "grassy point": (510, 376, 593, 400),
+    "library front": (716, 313, 936, 345),
+    "near paving": (819, 569, 961, 657),
+}
+
+
+def landscape(data):
+    result = {}
+    for name, (x, y, u, v) in regions.items():
+        p = data[y:v, x:u, :3]
+        luma = p @ [.2126, .7152, .0722]
+        result[name] = np.r_[np.median(p, axis=(0, 1)), np.percentile(luma, [10, 50, 90])]
+    return result
+
+
 def features(image):
     from PIL import Image
     with Image.open(image) as raw:
@@ -68,6 +94,8 @@ def features(image):
         print(name, "rgb", np.median(patch, (0, 1)).round(1), "intensity percentiles",
               np.percentile(patch.mean(2), [5, 50, 95]).round(1),
               "bright", round((patch.min(2) > 245).mean(), 4))
+    for name, values in landscape(data).items():
+        print(name, "median RGB and luma p10/50/90", values.round(1))
     return data
 
 
