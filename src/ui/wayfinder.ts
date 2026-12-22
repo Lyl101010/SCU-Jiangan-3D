@@ -2,7 +2,8 @@ import './route.css'
 import type {Point} from '../core/types'
 import {loadData} from '../core/resources'
 import {walkSpeed,type Navigator} from '../navigation/controller'
-import {categories,popular,search,walkPoint,type Place} from '../navigation/places'
+import {categories,popular,search,type Place} from '../navigation/places'
+import {approaches,destination} from '../navigation/destination'
 import {Guidance,formatLength} from '../navigation/guidance'
 import {Network,plan,separation,type Landing} from '../navigation/router'
 import type {WalkData} from '../navigation/walkGrid'
@@ -62,9 +63,9 @@ export class Wayfinder {
   }
 
   private place(p:Place):Stop{
-    const point=walkPoint(p),floor=this.nav.ground.at(...point)
+    const point=destination(p),floor=this.nav.ground.at(...point)
     if(floor===null)throw new Error('无法在此处落脚')
-    const value={id:p.id,point,floor,name:p.name}
+    const value={id:p.id,point,floor,name:p.name+(approaches[p.id]?' · '+approaches[p.id][1]:'')}
     this.stops.set(p.id,value)
     return value
   }
@@ -82,7 +83,7 @@ export class Wayfinder {
       group.label=category
       const sorted=this.catalog.filter(p=>p.category===category&&!top.has(p.id))
         .sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}))
-      for(const p of sorted)group.append(new Option(p.name,p.id))
+      for(const p of sorted)group.append(new Option(this.stops.get(p.id)!.name,p.id))
       if(sorted.length)this.from.append(group)
     }
     this.to.replaceChildren(...Array.from(this.from.children,e=>e.cloneNode(true)))
@@ -277,7 +278,8 @@ export class Wayfinder {
     const step=current.guide.update(this.nav.ground,here,this.nav.heading)
     if(!step){this.stop('已到达'+current.to.name+'附近');return}
     this.arrow.style.transform='rotate('+step.angle.toFixed(3)+'rad)'
-    setText('distance',current.to.name+' · '+formatLength(step.remaining))
+    const label=this.nav.index.get(current.to.id)?.name||current.to.name
+    setText('distance',label+' · '+formatLength(step.remaining))
     if(step.off){
       if(performance.now()-this.attempt>2900)void this.realign(current,here)
       return

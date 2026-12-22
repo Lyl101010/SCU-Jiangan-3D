@@ -2,10 +2,11 @@ import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
 import type {Point} from '../src/core/types'
 import {overpass,type Ground} from '../src/navigation/ground'
+import {approaches,destination} from '../src/navigation/destination'
 import {walkPoint,type Place} from '../src/navigation/places'
 import {Network,plan,separation,type Landing,type Itinerary} from '../src/navigation/router'
 import {Guidance} from '../src/navigation/guidance'
-import {count,neighbor} from '../src/navigation/walkGrid'
+import {count,neighbor,clearLine} from '../src/navigation/walkGrid'
 
 function landing(ground:Ground,point:Point,from?:number):Landing{
   const floor=ground.at(...point,from)
@@ -84,6 +85,18 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
     ['return',upstairs,street],['bridge-library',show('long'),show('w599647565')],
     ['teaching',show('w604436540'),show('hall')],['far',show('east'),show('w925856181')]
   ]
+  for(const id of Object.keys(approaches)){
+    const p=places.find(p=>p.id===id)!
+    const goal=landing(ground,destination(p)),view=show(id)
+    assert.ok(clearLine(ground,...view.point,view.floor,...goal.point,goal.floor,.42),'doorway '+id)
+    for(let i=0;i<16;i++){
+      const [x,z]=goal.point
+      const step=ground.move([x,z],.72*Math.cos(i*Math.PI/8),.72*Math.sin(i*Math.PI/8))
+      assert.ok(separation(goal.point,step)>.7199,'insufficient space at '+id)
+    }
+    if(all||id==='w599647565')cases.push(['door-'+id,show('long'),goal])
+    if(all)cases.push(['leave-'+id,goal,show('long')])
+  }
   if(all){
     for(const p of places)cases.push([p.id,show('long'),show(p.id)])
     for(let k=0;k<places.length;k+=3)

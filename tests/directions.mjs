@@ -61,7 +61,7 @@ try{
   await loaded()
   assert.equal(await value('routeStart'),'long')
   assert.equal(await value('routeEnd'),'w599647565')
-  assert.match(await read('routeSummary'),/^84 米/)
+  assert.match(await read('routeSummary'),/^110 米/)
   await dialogFit('short route')
   await shot('short')
   await button('swapStops')
@@ -93,7 +93,7 @@ try{
   await page.waitForSelector('#directions')
   assert.equal((await metrics()).mode,'walk')
   assert.equal(await page.isVisible('#info'),false)
-  assert.match(await read('distance'),/江安图书馆.*84 米/)
+  assert.match(await read('distance'),/江安图书馆.*110 米/)
   assert.equal(requests.filter(url=>graph.test(url)).length,failure?3:1)
   await stable()
   assert.deepEqual(await page.evaluate(()=>{
