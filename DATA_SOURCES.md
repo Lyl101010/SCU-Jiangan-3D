@@ -445,3 +445,5 @@
 [校外道路灯光](docs/EVENING.md#2026-12-22-utc--校园外的夜间道路)使用已归档的 [OSM 路径](docs/CONTEXT.md#使用的数据)。© OpenStreetMap contributors，ODbL 1.0。只参考校方长桥夜景中路面亮暗变化，未取得校外夜间灯位或夜间遥感，照明分布按道路类型和路宽估算。
 
 [模型内步行线路](scripts/route/grid.ts)复用 `layout.json` 的江安地物、校界与路面多边形（© OpenStreetMap contributors，ODbL 1.0）、项目生成的树干和建筑、栏杆、家具碰撞体。没有采集用户位置或实际出入轨迹，通行代价是模型内取舍，未核验现场开放状态。派生路网沿用 ODbL。
+
+[fflate 0.8.4](https://github.com/101arrowz/fflate)按 [MIT 许可](public/licenses/fflate.txt)用于解压步行网。原来由 Three.js 的类型包间接安装，现锁定为直接依赖。浏览器不依赖额外服务。

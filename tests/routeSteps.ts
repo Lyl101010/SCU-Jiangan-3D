@@ -1,0 +1,103 @@
+import {strict as assert} from 'node:assert'
+import {readFileSync} from 'node:fs'
+import type {Point} from '../src/core/types'
+import {overpass,type Ground} from '../src/navigation/ground'
+import {walkPoint,type Place} from '../src/navigation/places'
+import {Network,plan,separation,type Landing,type Itinerary} from '../src/navigation/router'
+import {count,neighbor} from '../src/navigation/walkGrid'
+
+function landing(ground:Ground,point:Point,from?:number):Landing{
+  const floor=ground.at(...point,from)
+  assert.ok(floor!==null,'inaccessible endpoint '+point)
+  return {point,floor}
+}
+
+// Feed the polyline back into the movement controller. Any slide, stop,
+// change of deck or shortened step invalidates the path.
+function replay(ground:Ground,route:Itinerary,a:Landing,b:Landing,stride:number){
+  assert.deepEqual(route.points[0],a.point)
+  assert.deepEqual(route.points.at(-1),b.point)
+  let length=0,steps=0,floor=a.floor
+  for(let i=1;i<route.points.length;i++){
+    const p=route.points[i-1],q=route.points[i]
+    const metres=separation(p,q),n=stride?Math.ceil(metres/stride):1
+    length+=metres
+    steps+=n
+    let at=p
+    for(let j=1;j<=n;j++){
+      const x=p[0]+(q[0]-p[0])*j/n,z=p[1]+(q[1]-p[1])*j/n
+      at=ground.move(at,x-at[0],z-at[1],floor)
+      assert.ok(Math.hypot(at[0]-x,at[1]-z)<1e-6,'slid '+p+' to '+q+' at '+x+','+z+' actual '+at)
+      const y=ground.at(...at,floor)
+      assert.ok(y!==null,'blocked '+at)
+      floor=y
+    }
+  }
+  assert.ok(Math.abs(length-route.length)<.0001)
+  assert.ok(Math.abs(floor-b.floor)<.001,'end on wrong level')
+  return steps
+}
+
+export async function checkRoutes(ground:Ground,places:Place[],all=false){
+  const packed=JSON.parse(readFileSync('public/data/walk.json','utf8'))
+  const graph=new Network(packed)
+  const show=(id:string)=>landing(ground,walkPoint(places.find(p=>p.id===id)!))
+  let cells=0,edges=0
+  for(let i=0;i<count;i++){
+    if(!graph.grid[i])continue
+    cells++
+    assert.ok((graph.grid[i]>>4)>=4)
+    for(let d=0;d<4;d++){
+      const j=neighbor(graph.grid,i,d)
+      if(j<0)continue
+      edges++
+      assert.ok(graph.grid[j])
+      assert.equal(neighbor(graph.grid,j,d+4),i)
+    }
+  }
+  console.log('Walk grid',cells,edges,packed.links.length,'crossings')
+  assert.ok(cells>400000&&edges>1500000&&packed.links.length)
+  const middle=overpass.q(0,0)
+  const upstairs=landing(ground,middle),street=landing(ground,middle,0)
+  assert.ok(upstairs.floor>5&&street.floor<1)
+  assert.ok((await plan(graph,ground,street,upstairs))!.length>60,'wrong deck')
+  assert.equal(await plan(graph,ground,{point:[2000,2000],floor:0},street),null)
+  const controller=new AbortController()
+  const abort=new Error('cancel')
+  controller.abort(abort)
+  await assert.rejects(plan(graph,ground,show('long'),show('east'),controller.signal),abort)
+  const cases:[string,Landing,Landing][]=[
+    ['below',landing(ground,overpass.q(0,-8)),landing(ground,overpass.q(0,8))],
+    ['start-below',street,landing(ground,overpass.q(0,20))],
+    ['up',landing(ground,overpass.q(-39,0)),landing(ground,overpass.q(39,0))],
+    ['return',upstairs,street],['bridge-library',show('long'),show('w599647565')],
+    ['teaching',show('w604436540'),show('hall')],['far',show('east'),show('w925856181')]
+  ]
+  if(all){
+    for(const p of places)cases.push([p.id,show('long'),show(p.id)])
+    for(let k=0;k<places.length;k+=3)
+      cases.push(['pair-'+k,show(places[k].id),show(places[(k*37+113)%places.length].id)])
+  }
+  let metres=0,steps=0,misses=0
+  const times:number[]=[]
+  for(const [name,a,b] of cases){
+    try{
+      const t=performance.now()
+      const route=await plan(graph,ground,a,b)
+      times.push(performance.now()-t)
+      assert.ok(route,'no path')
+      if(name==='below'||name==='start-below')assert.ok(route.length<31,'underpass detour')
+      if(name==='up')assert.ok(route.length<90,'upper deck detour')
+      if(name==='return')assert.ok(route.length>60,'incorrect direct descent')
+      metres+=route.length
+      steps+=replay(ground,route,a,b,all ? .086 : .17)
+    }catch(e){
+      console.error('FAIL',name,a.point,b.point,(e as Error).message.slice(0,170))
+      misses++
+    }
+  }
+  times.sort((a,b)=>a-b)
+  console.log('Walk paths',times.length,'cases',Math.round(metres),'m',steps,'steps',
+    'plan ms p50 p95 max',...[.5,.95,1].map(q=>Math.round(times[Math.floor(q*(times.length-1))])))
+  assert.equal(misses,0)
+}
