@@ -912,12 +912,17 @@ export class Materials {
     if(classroom||quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      if(deckTop){
+        Object.assign(shader.uniforms,this.crowns.field)
+        shader.fragmentShader=crownOcclusion+shader.fragmentShader
+      }
       if(deckTop)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
           // Clamp the sun's unoccluded diffuse contribution. The large
           // shadow map can have already shaded this patch of paving.
           float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden);
+          if(vCampusPos.y<.17&&max(dawn,golden)>.5)penumbra=max(penumbra,treeShadow(vCampusPos));
           vec3 incident=directionalLights[0].color*max(0.,dot(normal,directionalLights[0].direction));
           vec3 openSun=incident*BRDF_Lambert(material.diffuseColor);
           reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,openSun*(1.-.89*penumbra));

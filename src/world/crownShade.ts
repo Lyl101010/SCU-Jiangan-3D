@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {Plant} from './planting'
+import {forecourtGeometry,forecourtVertex,forecourtFragment} from './forecourtShade'
 
 // A low sun sees the side of a tree, not the circular crown from above.
 // Store projected silhouettes in light coordinates. Long shadows can use
@@ -96,6 +97,7 @@ export class CrownShade {
   private source?:Source
   private scene=new T.Scene()
   private mesh?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
+  private forecourt?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
   private mask?:T.WebGLRenderTarget
   private halfArea={value:new T.Vector2()}
   private origin={value:new T.Vector2()}
@@ -118,13 +120,26 @@ export class CrownShade {
     this.mesh=new T.Mesh(canopy(source),material)
     this.mesh.frustumCulled=false
     this.scene.background=new T.Color(0)
-    this.scene.add(this.mesh)
+    const garden=new T.ShaderMaterial({
+      vertexShader:forecourtVertex,fragmentShader:forecourtFragment,transparent:true,side:T.DoubleSide,
+      blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+      depthTest:false,depthWrite:false,toneMapped:false,
+      uniforms:{shadeAxes:this.field.shadeAxes,origin:this.origin,halfArea:this.halfArea}
+    })
+    garden.forceSinglePass=true
+    this.forecourt=new T.Mesh(forecourtGeometry(),garden)
+    this.forecourt.frustumCulled=false
+    this.scene.add(this.mesh,this.forecourt)
     this.field.lowShade.value=this.mask.texture
   }
   release(){
     if(!this.mesh)return
     this.field.lowShade.value=null
-    this.scene.remove(this.mesh)
+    const court=this.forecourt!
+    this.scene.remove(this.mesh,court)
+    court.geometry.dispose()
+    court.material.dispose()
+    this.forecourt=undefined
     this.mesh.geometry.dispose()
     this.mesh.material.dispose()
     this.mask?.dispose()
@@ -150,6 +165,13 @@ export class CrownShade {
         this.origin.value.set(0,0)
         this.halfArea.value.set(width/2,depth/2)
       }
+      // The coarse half is for tree masses, not sub-metre masonry.
+      // Test the garden's bounds in light space, including its longest ray.
+      const court=this.forecourt!,bounds=court.geometry.boundingSphere!,p=bounds.center
+      const projected=floorPoint(axes,p.x,p.y,p.z)
+      const side=localSpan/2+bounds.radius+1
+      court.visible=local&&Math.abs(projected.y-centre.y)<side&&
+        Math.abs(projected.x-centre.x)<side+axes.z*3
       renderer.setRenderTarget(buffer)
       renderer.render(this.scene,camera)
     }

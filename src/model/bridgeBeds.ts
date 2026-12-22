@@ -60,7 +60,7 @@ export function gardenLevel(x:number,z:number){
   return courseHeight
 }
 
-function column(m:Model,f:Basis,x:number,z:number,detail:boolean){
+function column(m:Pick<Model,'cylinder'>,f:Basis,x:number,z:number,detail:boolean){
   const pole=(lo:number,hi:number,r:number,s:number,c:number,light=false)=>
     m.cylinder(f.p(x,(lo+hi)*.5,z),r,hi-lo,c,light?'lit':'metal',s,detail?10:6)
   if(detail){
@@ -79,7 +79,7 @@ function column(m:Model,f:Basis,x:number,z:number,detail:boolean){
   pole(top-.018,top,.231,.156,0xf3e0cb)
 }
 
-export function gardenStructure(m:Model,f:Basis,yaw:number,detail:boolean){
+export function gardenStructure(m:Pick<Model,'box'|'prism'|'cylinder'>,f:Basis,yaw:number,detail:boolean){
   const {p,q}=f
   // The paired white lines in the plaza end at u=18.9. Under the trees
   // the stone is darker, with long narrow courses towards the beds.

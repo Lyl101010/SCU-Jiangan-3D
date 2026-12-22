@@ -4,13 +4,16 @@ import {CrownShade,lightAxes,floorPoint,localSpan,shadeSpan,shadowCentre} from '
 import {sunrise,westSun} from '../src/world/twilight'
 import {crownScale,plantRoots,type Plant} from '../src/world/planting'
 import type {Campus} from '../src/core/types'
+import {bridgeFrame} from '../src/model/axialPlan'
+import {plots,corners,gardenLamps} from '../src/model/bridgeBeds'
+import garden from '../data/forecourt.json'
 
 export function checkCrownShade(data:Campus,trees:Plant[]){
   const base=plantRoots(data),camera=new T.PerspectiveCamera()
   const stage=new CrownShade()
   const sheet=new T.Texture()
   stage.configure({trees,image:sheet,base,scale:crownScale})
-  let drawn=0,visible=0,released=0
+  let drawn=0,visible=0,released=0,releasedParts=0
   let target:T.WebGLRenderTarget|null=null
   const renderer={
     getRenderTarget(){return target},
@@ -25,6 +28,36 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       assert.equal(mesh.material.blendEquation,T.MaxEquation)
       assert.equal(mesh.material.uniforms.treeSheet.value,sheet)
       assert.equal(mesh.material.uniforms.shadeAxes,stage.field.shadeAxes)
+      const court=s.children[1] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+      assert.equal(court.visible,drawn===1)
+      assert.equal(court.material.uniforms.shadeAxes,stage.field.shadeAxes)
+      assert.equal(court.material.blendEquation,T.MaxEquation)
+      if(drawn===0||drawn===5){
+        court.geometry.addEventListener('dispose',()=>releasedParts++)
+        court.material.addEventListener('dispose',()=>releasedParts++)
+      }
+      if(court.visible){
+        const g=court.geometry,p=g.attributes.position,v=g.attributes.shape
+        assert.ok(g.index&&g.index.count<4096&&p.count===v.count)
+        const samples=Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
+        const close=(u:number,y:number,z:number)=>{
+          const point=new T.Vector3(...bridgeFrame.p(u,y,z))
+          const i=samples.findIndex(q=>q.distanceTo(point)<.00002)
+          assert.ok(i>=0,'missing garden shadow caster')
+          return i
+        }
+        for(const b of plots){
+          for(const [x,z] of corners(b))close(x,.56,z)
+          for(const [x,z] of corners(b,.335))close(x,b.topY,z)
+        }
+        for(const [x,z] of gardenLamps){
+          const i=close(x,garden.top,z)
+          assert.ok(v.getY(i)<0&&v.getY(i+1)>0)
+        }
+        for(const y of [.389,.591,.801,1.014]){
+          for(const z of [-34.95,-13.78,13.78,27.14])close(-.14-.031,y+.0265,z)
+        }
+      }
       if(!drawn)target.addEventListener('dispose',()=>released++)
       drawn++
     }
@@ -66,5 +99,6 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
   assert.equal(released,1)
   run(200,sunrise,7)
   stage.release()
+  assert.equal(releasedParts,4)
   console.log('Tree projections',visible,'atlas passes',drawn,'releases verified')
 }

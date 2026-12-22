@@ -178,6 +178,7 @@ void main(){
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
     float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden);
+    if(surfacePos.y<.17&&max(dawn,golden)>.5)shade=max(shade,treeShadow(surfacePos));
     rgb*=mix(vec3(1.),vec3(.403,.452,.541),shade);
     if(golden>.5)rgb+=pavedGlint(surfacePos,sunDirection,1.-shade,tint);
   #endif
@@ -351,11 +352,11 @@ export class Motion {
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?crownOcclusion+ground+shader.replace('// GROUND_CONTACT',district+shade+`
           if(max(dawn,golden)>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
-          rgb*=groundContact(surfacePos);`):shader,
+          rgb*=groundContact(surfacePos);`):tiles?crownOcclusion+shader:shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
-          ...(surface<.5?this.m.crowns.field:{}),
+          ...(surface<.5||tiles?this.m.crowns.field:{}),
           ...(cycles?this.m.parking(local):{}),
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),

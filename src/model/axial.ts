@@ -85,7 +85,7 @@ export function bridgeBlocked(x: number, z: number): boolean {
   return a <= inner + 0.43 && !links.some(c => Math.abs(c - u) < halfLink - 0.43)
 }
 
-function builder(m: Model, basis: typeof gateFrame, yaw: number) {
+function builder(m: Pick<Model,'box'>, basis: typeof gateFrame, yaw: number) {
   return (u: number, y: number, v: number, w: number, h: number, d: number,
     color: number, surface: Surface = 'stone') => {
     m.box(basis.p(u, y, v), [w, h, d], color, yaw, surface)
@@ -356,7 +356,7 @@ function westApproach(m: Model, detail: boolean) {
 
 /** Forecourt beside the library. Tree pits are flush with the paving. The
  * triangular planters share their geometry with bridgeBlocked. */
-function eastForecourt(m: Model, detail: boolean) {
+export function eastForecourt(m: Pick<Model,'box'|'prism'|'cylinder'>, detail: boolean) {
   const box = builder(m, bridgeFrame, bridgeYaw)
   gardenStructure(m,bridgeFrame,bridgeYaw,detail)
   // The masonry railing follows the short straight stretch of the east bank.
