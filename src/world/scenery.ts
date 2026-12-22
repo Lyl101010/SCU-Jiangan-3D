@@ -64,6 +64,7 @@ import { eastResidence } from '../model/eastResidences'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
 import { serviceBlock } from '../model/services'
+import { roadVerge,vergeCenter } from '../model/jingxingGarden'
 import { knowledgePlaza } from '../model/plaza'
 import { shoreHeight,shoreSlopes,shoreline } from '../model/shore'
 import { hedgeLamp } from '../model/libraryHedges'
@@ -298,6 +299,7 @@ export class Scenery {
     stage.add(this.details.forest(plants))
     this.shorePlants=new BankCanopy(this.data,this.details)
     stage.add(this.shorePlants.root)
+    special('jingxing',vergeCenter,42,roadVerge)
     special('plaza',[-69,129],78,(g,d)=>knowledgePlaza(g,this.data,d))
     special('east',eastGateCenter,47,(g,d)=>{eastGate(g,d);gateGarden(g,d)})
     special('east-entrance',gateFrame.q(0,60),61,(m,detail)=>eastEntry({m,detail}))

@@ -20,6 +20,7 @@ import {checkMarketEnd} from './marketEnd'
 import {checkArena} from './arena'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
+import {checkJingxing} from './jingxing'
 import {checkQiming} from './qiming'
 import {canalHit} from '../src/model/canalPlan'
 import {checkCanal} from './canal'
@@ -133,6 +134,7 @@ checkArena(data,ground)
 checkBanks(data,ground,trees)
 checkMingyuan(data,ground)
 checkQiming(data,ground)
+checkJingxing(data,ground)
 checkQizhi(data,ground)
 checkQizhiCourt(data,ground,trees)
 checkSouthStone(data,ground,trees)

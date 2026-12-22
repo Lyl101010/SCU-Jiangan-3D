@@ -4,9 +4,8 @@ import { Triangles } from '../core/geometry'
 import type { Materials } from '../world/materials'
 import type { Model, Surface } from './api'
 import { gateCourses } from './gateCourses'
+import {beamPose} from './beam'
 
-const up=new T.Vector3(0,1,0)
-const unit=new T.Vector3(1,0,0)
 const sharedBox=new T.BoxGeometry(1,1,1)
 // vertexColors is shared with merged surfaces. An explicit white attribute
 // keeps instanceColor independent of previous WebGL attribute bindings.
@@ -124,17 +123,7 @@ export class Batch implements Model {
     }
   }
   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface:Surface='metal'){
-    const dir=new T.Vector3().fromArray(b).sub(new T.Vector3().fromArray(a)),length=dir.length()
-    if(length<.0001)return
-    dir.normalize()
-    scratch.scale.set(length,height,width)
-    scratch.position.fromArray(a).addScaledVector(dir,length*.5)
-    if(Math.abs(dir.y)>.999)scratch.quaternion.setFromUnitVectors(unit,dir)
-    else {
-      const z=dir.clone().cross(up).normalize()
-      scratch.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(dir,z.clone().cross(dir),z))
-    }
-    this.instance(surface,color)
+    if(beamPose(scratch,a,b,width,height))this.instance(surface,color)
   }
   sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false) {
     const canvas=document.createElement('canvas')

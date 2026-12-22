@@ -5,20 +5,25 @@ import {parkedCycle} from '../model/arenaCycles'
 import {stadium,parkedBikes,arenaYaw} from '../model/arenaPlan'
 import {dining,diningYaw,yellowCycles} from '../model/youthPlan'
 import {labBikes} from '../model/shuimingPlan'
+import {jingxingCycles} from '../model/jingxingPlan'
 import {daylight} from './twilight'
 
 type Cycle={origin:Point,yaw:number,color:number}
 export const rows:Record<string,Cycle[]>={
   'arena-entry':parkedBikes.map(([u,v,t,color])=>({origin:stadium.q(u,v),yaw:arenaYaw+t,color})),
   'cafe-entry':yellowCycles.map(([u,v,t,color])=>({origin:dining.q(u,v),yaw:diningYaw+t,color})),
-  'office-entry':labBikes
+  'office-entry':labBikes,
+  'knowledge-entry':jingxingCycles
 }
 
 export const texelsPerMetre=44
-const scale=texelsPerMetre
+// The large parking area shares a single small contact map. The other
+// rows cover at most a few metres and keep their previous sampling rate.
+export const rowScale=(row:Cycle[])=>row===jingxingCycles?11:texelsPerMetre
 // Draw the actual projected tubes into a common mask. Overlapping rims,
 // baskets, kickstands and handlebars should only block direct sun once.
 export function projectedRow(row:Cycle[]){
+  const scale=rowScale(row)
   const lines:{a:Point,b:Point,stroke:number}[]=[]
   const tyres:Point[]=[]
   const project=([x,y,z]:Vec):Point=>[x-y*daylight.x/daylight.y,z-y*daylight.z/daylight.y]
@@ -53,7 +58,7 @@ export function projectedRow(row:Cycle[]){
 // Red is ambient contact, green is the projection along the daylight ray.
 // Canvas y increases south, so texture v also increases south.
 export function cycleMap(site:string){
-  const row=rows[site]
+  const row=rows[site],scale=rowScale(row)
   const {lines,tyres,x,z,width,height}=projectedRow(row)
   const canvas=document.createElement('canvas')
   canvas.width=width;canvas.height=height

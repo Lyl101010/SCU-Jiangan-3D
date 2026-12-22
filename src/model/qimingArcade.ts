@@ -28,7 +28,8 @@ export function qimingBarriers(b:Building):Polygon[]{
     q(slotL,.15),q(last[0],.15),q(end,-1.24),q(161.6,-1.24),q(167.9,-1.09),
     q(170.65,-2.5),q(178.36,-27.24),q(127.52,-25.41),q(9.08,-23.13)
   ]
-  const parts:Polygon[]=[[body]]
+  const parts:Polygon[]=[[body],[[q(start-.12,cornerDepth-.08),q(start+.03,cornerDepth-.08),
+    q(start+.03,.047),q(start-.12,.047)]]]
   for(const x of posts)parts.push([[q(x-.33,-1.18),q(x+.33,-1.18),q(x+.33,-.51),q(x-.33,-.51)]])
   const back=frame(q(end,-25.58),qimingYaw+Math.PI+Math.atan(.01925))
   for(const center of [9.2,43.4,105.16])for(const x of [center-4.6,center+4.6]){
@@ -39,8 +40,10 @@ export function qimingBarriers(b:Building):Polygon[]{
 }
 
 export function qimingHeight(x:number,z:number){
-  if(x< -87||x> -62||z<197||z>219)return 0
+  if(x< -87||x> -61||z<197||z>219)return 0
   const [u,v]=qimingFrame.local([x,z])
+  if(u>=0&&u<left&&v>=cornerDepth-.04&&v<=.166)return .069
+  if(u>=start&&u<left&&v>=wall&&v<cornerDepth-.04)return .069
   if(u<left||u>right||v<wall||v>front+.17)return 0
   return .08+.36*Math.min(1,Math.max(0,(front+.17-v)/(width*3)))
 }
@@ -52,6 +55,10 @@ export function qimingArcade(s:Site,detail:boolean){
   box(start,slotL,3.87,4.12,.315,.381,0x919390,'metal')
   box(start,slotL,.04,3.96,wall-.21,wall,0x3c5660,'glass')
   box(left,right,.01,landing,wall-.24,rear,0xbcb7aa,'paving')
+  // The yellow reveal and the curtain wall are set back inside the OSM
+  // envelope. Connect the glazing to the first column and the plaza.
+  box(0,left,-.012,.069,cornerDepth-.04,.166,0xb2a594,'paving')
+  box(start,left,-.012,.069,wall-.04,cornerDepth-.04,0xb2a594,'paving')
   // The polygon of the plaza starts at v=0.12. Cover the intervening
   // strip with a narrow stone sill up to the first tread.
   box(left,right,-.012,.069,front-.028,.166,0xb2a594,'paving')

@@ -1059,7 +1059,7 @@ export class Materials {
     m.name=cache
     if(area)m.userData.physicalArea=area
     this.layer(m,kind)
-    const cycles=square||youth||arena
+    const cycles=square||youth||arena||knowledge
     if(gate)m.userData.physicalArea='south-stone'
     if(youth)m.userData.physicalArea='cafe-entry'
     if(court)m.userData.physicalArea='courtyard'

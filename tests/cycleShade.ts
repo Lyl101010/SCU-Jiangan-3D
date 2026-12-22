@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import {projectedRow,rows,texelsPerMetre} from '../src/world/cycleShade'
+import {projectedRow,rows,rowScale} from '../src/world/cycleShade'
 
 export function checkCycleShade(){
   let pixels=0,tubes=0,feet=0
   for(const row of Object.values(rows)){
+    const texelsPerMetre=rowScale(row)
     const {x,z,width,height,lines,tyres}=projectedRow(row)
     assert.ok(width<=512&&height<=512)
     assert.equal(tyres.length,row.length*2)
@@ -19,7 +20,7 @@ export function checkCycleShade(){
     }
     pixels+=width*height;tubes+=lines.length;feet+=tyres.length
   }
-  assert.equal(feet,30)
-  assert.ok(pixels<262144&&tubes>1600)
+  assert.equal(feet,30+126)
+  assert.ok(pixels<262144*2&&tubes>8200)
   console.log('Stationary cycle shading',feet,'wheels',tubes,'parts',pixels,'texels')
 }

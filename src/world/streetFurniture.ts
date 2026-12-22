@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Quality} from '../core/types'
 import {type Fixture,seats,lamps,roadBulb,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
 import type {Conditions,Materials} from './materials'
+import {JingxingCycles} from './jingxingCycles'
 import type {Streetlights} from './lights'
 
 // The same small indexed templates are used at all walking speeds. Their
@@ -65,6 +66,9 @@ varying vec4 surface;
 varying vec3 localP,worldP,worldN;
 void main(){
   surface=finish;
+  #ifdef USE_INSTANCING_COLOR
+    if(finish.a<-.5)surface.rgb=instanceColor;
+  #endif
   localP=position;
   worldP=(instanceMatrix*vec4(position,1.)).xyz;
   worldN=mat3(instanceMatrix)*normal;
@@ -164,6 +168,7 @@ export class StreetFurniture{
   private readonly chairs
   private readonly poles
   private readonly glow
+  private readonly cycles:JingxingCycles
   private readonly fixtures
   private readonly near:{d2:number,mount:T.Vector4}[]=[]
   private env:Conditions
@@ -178,9 +183,11 @@ export class StreetFurniture{
     this.glow.layers.set(1)
     this.glow.frustumCulled=false
     this.root.add(this.chairs.mesh,this.poles.mesh,this.glow)
+    this.cycles=new JingxingCycles(this.root,mat)
   }
   tick(camera:T.PerspectiveCamera,frustum:T.Frustum,q:Quality,fast:boolean){
     const r=fast?48:q==='low'?91:q==='medium'?156:212
+    this.cycles.tick(camera,frustum,q,fast)
     this.chairs.select(camera.position,frustum,r)
     this.poles.select(camera.position,frustum,fast?104:r*1.64,this.glow)
     const {mounts,mountCount}=this.env
