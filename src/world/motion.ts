@@ -261,10 +261,29 @@ void main(){
   #include <fog_fragment>
 }`
 
+// These additions have no effect in daytime. Keep the other treatments
+// (glass, wet stone, paving, rails and piers) on their own programs.
+const lampsOnly=new Set(['east-shelter','courtyard','foyer-frame','shop-walk','cafe-entry','lab-court',
+  'bridge-lamp','globe','knowledge-entry','office-entry','quay'])
+
 export class Motion {
   private readonly regular=new WeakMap<T.Mesh,T.Material>()
   private readonly materials=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
+  private readonly lamps=new Map<T.ShaderMaterial,string>()
+  private lit=false
   constructor(private m:Materials,private sun:T.Vector3){}
+  // Dusk and night light the entrances. The bridge lamps and Qiming
+  // overhang also respond to dawn. Update even during a continuous drag.
+  lighting(){
+    const {night,dawn}=this.m.env
+    const lit=night.value>0||dawn.value>0
+    if(lit===this.lit)return
+    this.lit=lit
+    for(const [mat,source] of this.lamps){
+      mat.fragmentShader=lit?source:fragment
+      mat.needsUpdate=true
+    }
+  }
   distant(){
     return new T.ShaderMaterial({
       vertexShader:vertex,fragmentShader:fragment,vertexColors:true,side:T.DoubleSide,fog:true,
@@ -319,7 +338,7 @@ export class Motion {
         'rgb=gatePane(rgb,surfacePos,night);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
-        local==='residence-frame'?foyerSpill+fragment.replace('// LANDMARK_SPILL',
+        local==='foyer-frame'?foyerSpill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*entranceSpill(tint,surfacePos,texture2D(ground,coord).b);'):
         local==='pedestrian'?'varying vec3 paneNormal;\n'+visitorLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*walkLight(ground,coord,normalize(paneNormal),tint);'):
@@ -388,11 +407,17 @@ export class Motion {
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })
+      if(surface>0&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
+          local==='entrance'&&!granite)){
+        this.lamps.set(item,item.fragmentShader)
+        if(!this.lit)item.fragmentShader=fragment
+      }
       this.materials.set(original,item)
     }
     return item
   }
   set(root:T.Object3D,active:boolean){
+    if(active)this.lighting()
     root.traverse(el=>{
       if(el.userData.stationary)el.visible=!active
       if(!(el instanceof T.Mesh))return

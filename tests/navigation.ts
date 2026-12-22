@@ -38,6 +38,7 @@ import {checkMingyuan,checkYiming,checkOfficeCourt} from './mingyuan'
 import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
+import {checkMotionLights} from './motionLights'
 import {checkMirrorPrograms} from './mirrorPrograms'
 import {checkLakeSnapshot} from './lakeSnapshot'
 import {checkFountain} from './fountain'
@@ -94,6 +95,7 @@ checkGateStone()
 await checkDataRequest()
 checkLakeSnapshot(data)
 checkMirrorPrograms()
+checkMotionLights()
 checkFountain(data)
 checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))

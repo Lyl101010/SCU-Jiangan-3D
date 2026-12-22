@@ -415,6 +415,7 @@ export class Scenery {
     if(this.weather!==weather)this.water?.discard()
     this.weather=weather
     this.atmosphere?.set(weather)
+    if(this.fast)this.motion.lighting()
     if(!projectTrees(weather))this.mat?.crowns.release()
     this.changed()
   }
