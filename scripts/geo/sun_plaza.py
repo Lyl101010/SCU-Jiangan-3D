@@ -62,11 +62,13 @@ def features(image):
     for name, x, y, w, h in (
             ("upper right", 650, 0, 350, 60), ("near sun", 0, 0, 140, 70),
             ("deck", 160, 365, 120, 134), ("library", 654, 302, 317, 56),
-            ("square", 604, 525, 231, 50)):
+            ("square", 604, 525, 231, 50), ("west glazed return", 663, 296, 14, 58),
+            ("lower sky", 60, 266, 85, 8)):
         patch = data[y:y+h, x:x+w]
         print(name, "rgb", np.median(patch, (0, 1)).round(1), "intensity percentiles",
               np.percentile(patch.mean(2), [5, 50, 95]).round(1),
               "bright", round((patch.min(2) > 245).mean(), 4))
+    return data
 
 
 if __name__ == "__main__":
@@ -92,8 +94,15 @@ if __name__ == "__main__":
         h = eye[1]+v[1]*norm((foot-eye)[::2])/norm(v[::2])-.18
         end = point((297.4, 541.2), .075)
         print("apparent height", round(h, 2), "elevation", round(angles(foot+[0, h, 0]-end)[1], 2))
+    samples = {}
     for name in ("photo", "frame"):
         image = getattr(options, name)
         if image:
             print("----", name)
-            features(image)
+            samples[name] = features(image)
+    if len(samples) == 2:
+        # Keep the same rectangle across trials. It also includes the
+        # tip of the rod and a narrow part of the crown on the right.
+        diff = abs(samples["photo"][:260] - samples["frame"][:260])
+        print("upper 260 rows, channel error mean and p98",
+              round(diff.mean(), 2), round(np.percentile(diff, 98), 2))

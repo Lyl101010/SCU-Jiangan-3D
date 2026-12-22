@@ -169,12 +169,14 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   if(westLight.y>.01){
     // The west bay faces the low sun over the lake. Warm light reaches
     // its curved panes while the main entrance is still in shade.
-    float lit=max(0.,dot(n,westLight));
-    float haze=1.-smoothstep(.06,.46,abs(reflected.y));
-    float glancing=smoothstep(.04,.66,view.z);
-    vec3 duskLake=vec3(1.09,.992,.685)*(.804+.46*cloudlet.g);
-    outside=mix(outside,duskLake,haze*glancing*smoothstep(.3,.93,lit)*.958);
-    outside+=vec3(1.,.789,.386)*lit*(.122+.47*haze)*(.437+.563*glancing);
+    float beamCos=max(0.,dot(n,westLight));
+    float horizonBand=1.-smoothstep(.087,.39,abs(reflected.y));
+    float glancing=smoothstep(.17,.88,-view.z);
+    float azimuth=clamp(dot(normalize(toHall(reflected).xz+vec2(.0001)),normalize(westLight.xz)),0.,1.);
+    vec3 duskLake=vec3(1.72,1.594,1.097)*(.784+.51*cloudlet.g);
+    float glint=horizonBand*glancing*smoothstep(.057,.33,beamCos)*(.238+.762*pow(azimuth,5.));
+    outside=mix(outside,duskLake,glint);
+    outside+=vec3(1.,.81,.376)*beamCos*(.104+.49*horizonBand)*(.326+.674*glancing);
   }
   vec3 day=outside*(.69+.21*inward)+min(rgb,vec3(.68))*.193;
   day+=vec3(.052,.052,.045)*(.38+ceiling*.64+.97*tube+.31*fixture)*(1.-.47*beam-.25*fin);

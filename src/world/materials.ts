@@ -923,7 +923,10 @@ export class Materials {
           reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,openSun*(1.-.89*penumbra));
           if(golden>.5){
             float visibility=clamp(reflectedLight.directDiffuse.g/max(.0001,openSun.g),0.,1.);
-            reflectedLight.directSpecular+=pavedGlint(vCampusPos,sun,visibility,diffuseColor.rgb);
+            // Replace the wide generic roughness highlight with the
+            // narrower, joint-filtered lobe on the sunlit paving.
+            reflectedLight.directSpecular=reflectedLight.directSpecular*.29+
+              pavedGlint(vCampusPos,sun,visibility,diffuseColor.rgb);
           }
         #endif`)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`

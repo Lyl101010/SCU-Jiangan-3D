@@ -21,28 +21,30 @@ vec3 westSky(vec3 ray,vec3 light,float field,float detail){
   float h=max(0.,ray.y);
   float a=clamp(dot(ray,light),0.,1.);
   float west=a*a*a*a;
-  float haze=exp(-6.8*h);
-  vec3 zenith=mix(vec3(.0,.046,.178),vec3(.0,.179,.469),exp(-1.75*h));
-  vec3 low=mix(vec3(.592,.731,.688),vec3(.792,.824,.682),west);
+  float haze=exp(-4.13*h)*(1.-.48*smoothstep(.21,.442,h)*(1.-smoothstep(.41,.955,a)));
+  vec3 zenith=mix(vec3(.0,.032,.185),vec3(.0,.071,.52),exp(-1.72*h));
+  vec3 low=mix(vec3(.456,.64,.46),vec3(.874,.90,.746),pow(a,1.08));
   vec3 sky=mix(zenith,low,haze);
-  sky.r*=1.-smoothstep(.21,.49,h);
-  // A bank of feathered, high cloud runs from the western horizon
-  // towards the north. The long streaks share a plane in world space.
+  sky.r*=1.-smoothstep(.158,.387,h);
+  // Thin streaks on a high cloud plane. The colour at a fixed bearing is
+  // continuous while turning around or switching to a narrower screen.
   vec2 plane=(ray.xz+vec2(.003,.001)*clock)/(h+.075);
   vec2 lane=vec2(dot(plane,vec2(1.,-.49)),dot(plane,vec2(-.49,-1.)));
   float grain=texture2D(noises,lane*vec2(.004,.034)+.006*detail).g;
   float curl=texture2D(noises,lane*vec2(.017,.096)-.003*field).b;
-  float ridge=lane.y-2.95+.65*(field-.5)+.23*(grain-.5);
-  float w=exp(-ridge*ridge*1.66)*smoothstep(.04,.15,h);
-  float feathers=smoothstep(.212,.731,grain*.39+curl*.19+detail*.42);
-  float stray=smoothstep(.573,.83,field*.59+detail*.41);
-  float cloud=(.24+.72*feathers)*w+.39*stray*smoothstep(.08,.31,h);
-  vec3 cirrus=mix(vec3(.489,.558,.534),vec3(.838,.878,.797),a);
+  float ridge=lane.y-3.14+.57*(field-.5)+.27*(grain-.5)+.086*(lane.x+1.);
+  float w=exp(-ridge*ridge*(.95-.747*a))*smoothstep(.039,.136,h);
+  float feathers=smoothstep(.252,.78,grain*.39+curl*.19+detail*.42);
+  float stray=smoothstep(.59,.872,field*.59+detail*.41);
+  float cloud=(.261+.721*feathers)*w*smoothstep(2.054,2.691,lane.y)+.193*stray*(1.-smoothstep(.25,.386,h));
+  vec3 cirrus=mix(vec3(.517,.56,.461),vec3(.843,.94,.87),a);
   sky=mix(sky,cirrus,clamp(cloud,0.,.958));
-  // Preserve colour around the sun. Only a small core clips to white.
-  float scatter=(.46*west*west+.405*pow(a,46.))*exp(-1.78*h);
-  float core=.63*pow(a,271.)+1.19*pow(a,1740.)+3.*smoothstep(.99993,.999986,a);
-  return sky+vec3(.979,1.,.837)*scatter+vec3(1.,.994,.968)*core*(1.-.41*cloud);
+  // Fade forward scattering in the thicker air on the horizon, keeping
+  // the bright core distinct from the pale strip of sky above the lake.
+  sky+=vec3(.229,.312,.177)*west*(1.-haze)*haze;
+  float scatter=(.623*west*west+.081*pow(a,47.))*smoothstep(.0,.396,h)*(1.-.51*smoothstep(.205,.526,h));
+  float core=.289*pow(a,181.)+.416*pow(a,646.)+3.*smoothstep(.99993,.999986,a);
+  return sky+vec3(.991,1.,.459)*scatter+vec3(1.,.991,.933)*core*(1.-.64*cloud);
 }
 vec3 earlySky(vec3 ray,vec3 light,float field,float detail){
   float h=max(0.,ray.y);

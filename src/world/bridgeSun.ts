@@ -63,7 +63,7 @@ vec3 pavedGlint(vec3 point,vec3 light,float sunlit,vec3 tile){
   float west=clamp(dot(normalize(-gaze.xz+.00001),normalize(light.xz)),0.,1.);
   float height=h-light.y;
   float facing=pow(west,163.)*exp(-abs(height)*6.9);
-  float peak=pow(west,1549.)*exp(-height*height*72.);
+  float peak=pow(west,1714.)*exp(-height*height*88.);
   // The larger inset fields are more reflective than the narrow stone
   // bands between them. Average their coverage in the distance.
   vec2 q=bridgeUV(point);
@@ -75,7 +75,7 @@ vec3 pavedGlint(vec3 point,vec3 light,float sunlit,vec3 tile){
   float inset=(1.-smoothstep(1.241-w,1.241+w,max(cell.x,cell.y)))*step(3.68,abs(q.y));
   float polish=mix(.149+.851*inset,.682,smoothstep(78.,196.,d));
   float shift=clamp(.545+dot(tile,vec3(.313,.715,.116)),.72,1.22);
-  return vec3(1.,.786,.389)*(.185*facing+10.2*peak*polish)*shift*sunlit*(1.-smoothstep(.35,.94,h));
+  return vec3(1.,.78,.40)*(.092*facing+14.48*peak*polish)*shift*sunlit*(1.-smoothstep(.35,.94,h));
 }
 float deckShade(vec3 point,float sky,float morning,float late){
   // The squares sit 13 mm above the granite. Both the projected height
