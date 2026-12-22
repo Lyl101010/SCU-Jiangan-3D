@@ -10,13 +10,13 @@ import {open,entry} from './browser.mjs'
 const [tag='bridgeSun',quality='medium',skies='sunny,dawn,overcast,rain,dusk,night,sunny',side='south']=process.argv.slice(2)
 await mkdir('artifacts',{recursive:true})
 await build({
-  stdin:{contents:`export {bridgeFrame,bridgeSill} from './src/model/axialPlan'
+  stdin:{contents:`export {bridgeFrame,bridgeSill,bridgeYaw} from './src/model/axialPlan'
     export {gardenLamps} from './src/model/bridgeBeds'
-    export {mast,mastU} from './src/model/bridgeHardware'
+    export {mast,mastU,railAxis,gripY} from './src/model/bridgeHardware'
     export {daylight,sunrise,afternoonSun,westSun} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
   external:['three'],bundle:true,platform:'node',format:'esm',outfile:'artifacts/bridge-sun.mjs'
 })
-const {bridgeFrame,bridgeSill,gardenLamps,mast,mastU,daylight,sunrise,afternoonSun,westSun}=await import('../artifacts/bridge-sun.mjs')
+const {bridgeFrame,bridgeSill,bridgeYaw,gardenLamps,mast,mastU,railAxis,gripY,daylight,sunrise,afternoonSun,westSun}=await import('../artifacts/bridge-sun.mjs')
 const garden=side==='garden',north=side==='north'
 const width=garden?1000:1040,height=garden?667:668
 assert.ok(north||garden||side==='south')
@@ -42,16 +42,23 @@ function samples(s,sky){
       })
     }))
   }
-  // Part of post 3's afternoon shadow falls outside the frame.
-  // Use post 2 to keep the entire 1.75–4 m interval and both flanks.
-  const post=north?(sky==='afternoon'?2:3):1
-  return [-.35,0,.35].map(v=>Array.from({length:40},(_,i)=>{
-    const h=1.75+2.25*i/39
+  // Near-parallel afternoon light brings the outer flank of a low
+  // post sample onto the rail. Require 9 cm beyond its projected top.
+  const afternoon=north&&sky==='afternoon'
+  const across=Math.abs(light.x*Math.sin(bridgeYaw)+light.z*Math.cos(bridgeYaw))/light.y
+  const strip=(post,lo,hi,offset)=>[-offset,0,offset].map(v=>Array.from({length:40},(_,i)=>{
+    const h=lo+(hi-lo)*i/39
+    if(afternoon)assert.ok(railAxis-mast.v+(h-gripY)*across+v>.09,'row falls within the rail projection')
     const p=new Vector3(...bridgeFrame.p(mastU(post),bridgeSill+h,(north?-1:1)*mast.v+v))
     p.addScaledVector(light,-h/light.y).project(c)
     assert.ok(p.z<1&&p.z> -1&&Math.max(Math.abs(p.x),Math.abs(p.y))<.93)
     return [Math.floor((1+p.x)*width/2),Math.floor((1-p.y)*height/2)]
   }))
+  if(afternoon)return [
+    ...strip(2,3.75,4.38,.35),...strip(3,3.75,4.38,.35),
+    ...strip(2,2.7,4,.20)
+  ]
+  return strip(north?3:1,1.75,4,.35)
 }
 const {browser,page,errors}=await open({width,height})
 try{
@@ -90,6 +97,13 @@ try{
     },{png:image.toString('base64'),lines:samples(s,sky)})
     const gap=(avg[0]+avg[2])*.5-avg[1]
     console.log(sky,quality,'mean 8-bit luma',avg.map(v=>+v.toFixed(2)),'difference',+gap.toFixed(2))
+    if(north&&sky==='afternoon'){
+      assert.equal(avg.length,9)
+      for(let row=0;row<9;row+=3){
+        const [a,b,c]=avg.slice(row,row+3)
+        assert.ok(Math.min(a,c)-b>5,'missing contrast on one side of afternoon strip '+row/3)
+      }
+    }
     if(garden){
       if(sky==='golden')assert.ok(gap>7,'garden lamps are not casting onto the plaza')
       else assert.ok(Math.abs(gap)<10,'unexpected western shadow in '+sky)
