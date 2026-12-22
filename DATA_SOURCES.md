@@ -435,3 +435,7 @@
 沿用上条第三张[校方参考图](https://www.scu.edu.cn/info/1935/35749.htm)、江安校界及 OSM 建筑轮廓，参见[光向与反射路径](docs/EVENING.md#2026-12-22-utc--站在长桥看晨光)。太阳位置为参考纬度下的示意值，树高、屋顶与玻璃斜率均沿用模型的估计。有文件修改时间，未找到足以还原实际拍摄时刻的记录。
 
 [窗外天际复核](docs/EVENING.md#报告厅的西岸倒影)仅用已有 OSM 建筑数据、模型高度与布置的树冠。近楼是西园一餐厅，远楼是西园11舍，指模型内的几何关系。窗内暖光和颜色参考同一校方晨景，未从原图拷贝纹理。
+
+### 2026-12-22 UTC · 周边街区的地表
+
+[扩大范围的绿量](docs/VEGETATION.md#周边街区的绿量)从同一组三期 COG 读取红光、近红外和分类区，日期 2026-09-05、10-20 和 11-21。Contains modified Copernicus Sentinel data 2026. [使用条款](https://dataspace.copernicus.eu/terms-and-conditions)。保留九项摘要和派生权重。没有上传彩色影像、原波段、整景或中间窗口。核对[周边 OSM、Overture 及高度估算](docs/CONTEXT.md)时以用地范围约束，不把绿量解读成地籍。

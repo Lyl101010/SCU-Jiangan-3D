@@ -60,3 +60,15 @@ python3 scripts/geo/vegetation.py --upstream
 ```
 
 若已有相同窗口的本地 NumPy 缓存，可改用 `--windows 缓存目录`，文件名格式为 `场景编号_red.npy`、`场景编号_nir.npy`、`场景编号_scl.npy`。两种重建方式均需额外指定 `--write` 才会写入 PNG。来源或输出像元摘要不符时停止写入。本次从三期缓存重新生成的 PNG 与初版逐字节一致。
+
+## 周边街区的绿量
+
+同三期数据增加 [5.2 × 3.8 千米的校外范围](../data/geo/vegetation/ring.json)。上游数据是 Contains modified Copernicus Sentinel data 2026. 处理范围、波段与 SHA-256 见该摘要，时间、分辨率、地址与分类同 [sources.json](../data/geo/vegetation/sources.json)。九个较大的读取窗口裁出原窗口后，原始值摘要全部吻合。UTM 窗口范围内，共有 1,776 个位置只有一期可用，5,388 个有两期，209,916 个有三期。没有空值。
+
+[重建脚本](../scripts/geo/context_green.py)共计算 520 × 380 格，每格 10 米。与校内重合的 308 × 206 格全部逐点一致。在 [ring.png](../data/geo/vegetation/ring.png) 中将中部留空，重建时填回原有的 `weights.png`。校外 [context.json](../public/data/context.json) 的建筑向内 6 米有 8,247 个样本，中位值为 0。绿地向内 6 米有 3,420 个样本，中位值 189.5。水域内缩 7 米有 937 个样本，中位值为 0。数值表示相对植被强度，同样的低值不足以区分屋顶、地面材料或水面。该资料不用来判定具体树冠、路权和地块用途。
+
+```sh
+python3 scripts/geo/context_green.py --check
+# 需要从上游重算时，使用与前节相同的 Rasterio 版本。
+python3 scripts/geo/context_green.py --upstream
+```

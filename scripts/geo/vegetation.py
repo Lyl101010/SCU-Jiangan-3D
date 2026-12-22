@@ -27,13 +27,13 @@ BANDS = {'B04': ('red', 10), 'B08': ('nir', 10), 'SCL': ('scl', 20),
          'B03': ('B03', 10), 'B11': ('B11', 20)}
 
 
-def grid_centres():
-    x = OUTPUT['west'] + (np.arange(OUTPUT['width']) + .5) * OUTPUT['step']
-    z = OUTPUT['north'] + (np.arange(OUTPUT['height']) + .5) * OUTPUT['step']
+def grid_centres(output=OUTPUT):
+    x = output['west'] + (np.arange(output['width']) + .5) * output['step']
+    z = output['north'] + (np.arange(output['height']) + .5) * output['step']
     return np.meshgrid(x, z)
 
 
-def fetch_window(url, resolution):
+def fetch_window(url, resolution, source=SOURCE):
     import os
     import ssl
     # Respect the host CA bundle before importing Rasterio. Some wheels
@@ -47,54 +47,57 @@ def fetch_window(url, resolution):
     with rio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR',
                  CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif', GDAL_HTTP_TIMEOUT='45'):
         with rio.open(url) as src:
-            assert src.crs.to_string() == SOURCE['projection']
+            assert src.crs.to_string() == source['projection']
             assert src.count == 1 and src.res == (resolution, resolution)
-            row, col = src.index(SOURCE['west'], SOURCE['north'])
-            window = Window(col, row, SOURCE['widthMetres'] // resolution,
-                            SOURCE['heightMetres'] // resolution)
+            row, col = src.index(source['west'], source['north'])
+            window = Window(col, row, source['widthMetres'] // resolution,
+                            source['heightMetres'] // resolution)
             transform = src.window_transform(window)
-            assert transform.c == SOURCE['west'] and transform.f == SOURCE['north']
+            assert transform.c == source['west'] and transform.f == source['north']
             assert transform.a == -transform.e == resolution
             assert transform.b == transform.d == 0
             return src.read(1, window=window)
 
 
-def window(scene, band, directory):
+def window(scene, band, directory, source=SOURCE):
     suffix, resolution = BANDS[band]
     if directory is not None:
         path = directory / f"{scene['id']}_{suffix}.npy"
         arr = np.load(path, allow_pickle=False)
     else:
-        arr = fetch_window(scene['path'] + band + '.tif', resolution)
-    assert arr.shape == (SOURCE['heightMetres'] // resolution, SOURCE['widthMetres'] // resolution)
+        arr = fetch_window(scene['path'] + band + '.tif', resolution, source)
+    assert arr.shape == (source['heightMetres'] // resolution, source['widthMetres'] // resolution)
     arr = arr.astype('u1' if band == 'SCL' else '<u2', copy=False)
     if hashlib.sha256(arr.tobytes()).hexdigest() != scene['sha256'][band]:
         raise ValueError(f"Review changed source window before use: {scene['id']} {band}")
     return arr
 
 
-def ndvi(scene, directory):
+def ndvi(scene, directory, source=SOURCE):
+    values = [window(scene, band, directory, source) for band in ('B04', 'B08', 'SCL')]
+    return band_index(scene, *values, source=source)
+
+
+def band_index(scene, red, nir, scl, source=SOURCE):
     # These specific COGs have the BOA offset already applied. The red versus
     # cached TCI fit and sample range were cross-checked. See VEGETATION.md.
     assert scene['earthsearch:boa_offset_applied'] and scene['redTCICorrelation'] > .999
-    red = window(scene, 'B04', directory).astype(np.float64)
-    nir = window(scene, 'B08', directory).astype(np.float64)
-    scl = window(scene, 'SCL', directory)
-    valid = np.isin(scl, SOURCE['validSCL']).repeat(2, axis=0).repeat(2, axis=1)
+    red, nir = red.astype(np.float64), nir.astype(np.float64)
+    valid = np.isin(scl, source['validSCL']).repeat(2, axis=0).repeat(2, axis=1)
     valid &= (red > 0) & (nir > 0)
     values = np.full(red.shape, np.nan)
     np.divide(nir - red, nir + red, where=valid, out=values)
     return values
 
 
-def reproject(grid):
+def reproject(grid, source=SOURCE, output=OUTPUT):
     # The projected UTM rows are slightly rotated relative to the campus.
     # Transform each output pixel centre instead of assuming a common north.
-    x, z = grid_centres()
-    transform = Transformer.from_crs(4326, SOURCE['projection'], always_xy=True)
+    x, z = grid_centres(output)
+    transform = Transformer.from_crs(4326, source['projection'], always_xy=True)
     easting, northing = transform.transform(LON0 + x / XK, LAT0 - z / ZK)
-    col = (easting - SOURCE['west']) / 10 - .5
-    row = (SOURCE['north'] - northing) / 10 - .5
+    col = (easting - source['west']) / 10 - .5
+    row = (source['north'] - northing) / 10 - .5
     assert col.min() >= 0 and col.max() < grid.shape[1] - 1
     assert row.min() >= 0 and row.max() < grid.shape[0] - 1
     j, i = np.floor(col).astype(int), np.floor(row).astype(int)

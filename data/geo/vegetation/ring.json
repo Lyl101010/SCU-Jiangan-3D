@@ -1,0 +1,38 @@
+{
+  "attribution": "Contains modified Copernicus Sentinel data 2026.",
+  "sources": "sources.json",
+  "input": {
+    "projection": "EPSG:32648",
+    "west": 401300,
+    "north": 3383280,
+    "widthMetres": 5400,
+    "heightMetres": 4020
+  },
+  "sha256": {
+    "S2B_48RVU_20260905_0_L2A": {
+      "B04": "2cfdcb9622341068e401b84ee6323fef4e9f5e3fcb72a8162cd3249ae01805e2",
+      "B08": "04cac1d387da6193c4fe25495b281d2abcc9bcf410bc08d570ff5504c126b724",
+      "SCL": "bf9b0fdb8a83366e678bf515aeea4f6b2cd3a08539a705734865e750228d366e"
+    },
+    "S2C_48RVU_20261020_0_L2A": {
+      "B04": "b3a0a1e740f6b300b208adf8709593a5cdd5a086c45b2ca4092e3ed55219c435",
+      "B08": "93bb617f54aa632c8c9514d8b631b37e931b332b3f61a442b14819ce9e201690",
+      "SCL": "15a1aaa24101dca2c413dc59dad6664535a0bd460376cc838c46df18e7736321"
+    },
+    "S2A_48RUU_20261121_1_L2A": {
+      "B04": "08df9a2ed74aace059367bff3250253203d5609c67409afecfbdceef11d713d8",
+      "B08": "de4cf3c192f8c7de0cb1cb7dbd10d41a50044630566a6aa9d70565f3a8db2fb6",
+      "SCL": "c0e59e3cc1dd24c5df3c5b8368d6b2b6c0d662533ac7a5faa3f6c4c40258a42a"
+    }
+  },
+  "output": {
+    "name": "ring.png",
+    "width": 520,
+    "height": 380,
+    "west": -2600,
+    "north": -1900,
+    "step": 10,
+    "stored": "Outer pixels only. Restore the central 308 x 206 samples at (106, 87) from weights.png before use.",
+    "sha256Restored": "7917794b0c20f2bd85c57c35694be2c956c503403afed3934603ad95874a9018"
+  }
+}
