@@ -516,3 +516,5 @@
 [校工会 35780](https://www.scu.edu.cn/info/1935/35780.htm)另取[五片树冠及三处环境](scripts/geo/measure_summer_grove.py)估计夏季用色和明暗。矩形中心随模型与照片中的树冠位置分别选定。测量针对画面颜色，树木品种和实际季节变化未知。
 
 本轮[夏日树色](docs/LIBRARY_GROVE.md#让移动和静止的夏叶接近)沿用校工会 35780 的五处色样和项目自行生成的树冠图集。只按树群估计叶色。保留原地理点、树高、树冠宽度和种属不确定性，不增加图像再发布。
+
+[明远湖西岸](docs/SHORE.md#西岸石栏平台两侧)沿用 OpenStreetMap 关系 [9454822](https://www.openstreetmap.org/relation/9454822) 的原水边，和 [四川大学 GIS](https://gis.scu.edu.cn/)「江安校区 → 校园航拍 → 风景之旅 → 湖畔」石栏、铺地的目视记录。修改 [林地 681334507](https://www.openstreetmap.org/way/681334507) 的地表裁切，保持 ODbL 归属。栏杆外缘的坡度、植被与土色没有单独的测绘资料，均为估算。

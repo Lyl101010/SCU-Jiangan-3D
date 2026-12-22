@@ -19,7 +19,7 @@ import {bankMesh} from '../src/model/bankSurface'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {shoreSlopes,shoreHeight,shoreline} from '../src/model/shore'
-import type {Ground} from '../src/navigation/ground'
+import {eyeLevel,type Ground} from '../src/navigation/ground'
 import {broadTreeParts,lakeTreeParts} from '../src/world/grove'
 import {broadView,broadWidth,lakeWidth,lakeCoverage} from '../src/world/libraryGrove'
 import {shuimingFront} from '../src/model/shuimingPlan'
@@ -32,7 +32,7 @@ import {plantBase,crownScale,type Plant} from '../src/world/planting'
  * surface, the separate clipped base plane, and the plant root heights. */
 export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   const strips=shoreSlopes(data)
-  assert.equal(strips.filter(s=>!s.profile.slot).length,12)
+  assert.equal(strips.filter(s=>!s.profile.slot).length,14)
   assert.equal(strips.filter(s=>s.profile.slot).length,2)
   for(const strip of strips.filter(s=>s.profile.slot)){
     assert.equal(bankPlants(strip).length,0)
@@ -115,10 +115,33 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   console.log('Bank triangles',cells,'walk',walk,'steep',steep,'clip',cut,turf,'overlap',higher,upper,
     'water and land joints',wet,cap,'trees',landed,belowGrade,'delta',max.toFixed(5))
   checkTerrace(data,ground,slopes.find((_,i)=>strips[i].profile.seed===1)!)
-  assert.equal(cells,8880)
+  assert.equal(cells,9336)
+  const getStrip=(seed:number)=>strips.find(s=>s.profile.seed===seed)!
+  // Shared seams, including all crests and toes. The two short banks
+  // stop before the raised terrace and its back bevel, even in wind.
+  for(const [seed,prev,end] of [[23,22,0],[25,26,-1]]){
+    const strip=getStrip(seed)
+    assert.deepEqual(strip.sections.at(end),getStrip(prev).sections.at(-1-end))
+    for(const row of strip.sections)for(const [x,,z] of row)
+      assert.ok(x<=-362.166||z<53.49||z>64.91,'sloping deck')
+    const grass=bankPlants(strip)
+    assert.ok(grass.filter(p=>p[1]>-.12).length>100,'bare lookout shoulder')
+    for(const [x,,z,h] of grass)
+      assert.ok(x+h<=-362.166||z+h<=53.49||z-h>=64.91,'plant on the landing')
+  }
+  const [ex,ey,ez]=views.bendStone.eye
+  assert.ok(Math.abs((ground.at(ex,ez)??-10)+eyeLevel-ey)<.001,'stone lookout height')
+  for(const z of [55,58.56,ez,60.3,62.4,64.03]){
+    const x=-367.5
+    const y=ground.at(x,z)
+    assert.ok(y!==null)
+    const [a,b]=ground.move([x,z],12,0,y)
+    assert.ok(a>ex&&a< -359.15&&Math.abs(b-z)<.01&&ground.at(a,b)===.122,
+      'blocked approach or open lookout rail '+[a,b])
+  }
   assert.equal(higher,39) // only soil under the library steps
   assert.equal(upper,26) // raised terrace under the lakeside trees
-  assert.ok(wet===356&&cap===356&&steep>3200&&walk>4700&&cut>2800)
+  assert.ok(wet===373&&cap===373&&steep>3200&&walk>4700&&cut>2800)
   // Nine of the twelve island-side trees stand on a bank triangle.
   // Two of the nine are on its lower (negative) side.
   // Three of the seven moved trees are on the high side of the graded
@@ -207,7 +230,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     rootDelta=Math.max(rootDelta,Math.abs(level-y))
     tufts++
   }
-  assert.deepEqual(groups,[12338,329,227,484])
+  assert.deepEqual(groups,[13313,329,227,484])
   const grass=new BankLeaves(data,new T.Texture(),{env:{},groundMap:new T.Texture()} as unknown as Materials)
   const near=new T.Vector3(-182.6,1.79,136.5)
   // The east gate now contains the last three sets of tree wells.

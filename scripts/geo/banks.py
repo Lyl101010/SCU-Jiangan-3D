@@ -19,7 +19,7 @@ def interpolate(a,b,t):
     return [a[i]+(b[i]-a[i])*t for i in range(len(a))]
 
 
-def samples(ring,lines):
+def samples(ring,lines,spacing=5.8):
     """Keep every shoreline bend, including across the island ring seam."""
     n = len(ring)
 
@@ -34,7 +34,7 @@ def samples(ring,lines):
         t = 0.
         for x,y in zip(edge,edge[1:]):
             step = math.dist(x,y)
-            count = math.ceil(step/5.8)
+            count = math.ceil(step/spacing)
             for k in range(count):
                 dist = t+step*k/count
                 yield interpolate(x,y,k/count),interpolate(a,b,dist/length),along+dist
@@ -57,7 +57,9 @@ def terrace_width(x,z,dx,dz):
 def section(ring,spec,notch=True):
     # u and v are the original inland limit. Fit the lower grade inside
     # that width. Taper it where it meets a deck, terrace or retaining wall.
-    data = list(samples(ring,spec['controls']))
+    data = list(samples(ring,spec['controls'],spec.get('spacing',5.8)))
+    # The two short cuts beside the stone lookout narrow towards its apron.
+    start,end = spec.get('taper',(11,11))
     total = data[-1][2]
     seed = spec['seed']
     left,right,rows = [],[],[]
@@ -65,7 +67,7 @@ def section(ring,spec,notch=True):
         run = math.hypot(u-x,v-z)
         dx,dz = (u-x)/run,(v-z)/run
         wave = .6*math.sin(.193*along+seed)+.4*math.sin(.398*along+.7*seed)
-        taper = min(1.,along/11,(total-along)/11)
+        taper = min(1.,along/start,(total-along)/end)
         width = min(run*(.428+.044*wave),4.32+.56*wave)*taper
         first,last = terrace['rows']
         if notch and seed==terrace['bank'] and first<=len(rows)<=last:
@@ -101,11 +103,22 @@ def banks(areas):
     natural = sh.union_all([p for row,p in zip(rows,cuts) if not row.get('slot')])
     slots = [p for row,p in zip(rows,cuts) if row.get('slot')]
     paving = [a for a in areas if a['layer'] in hard_layers]
-    # Check the original 12 strips, then prove that the only extra cut is
-    # a shallow extension on land, at the library stair. No ring changed.
+    # Check the original 12 strips and the shallow extension on land at
+    # the library stair independently of both sides of the stone lookout.
+    by_seed = {r['seed']:(r['rows'],p) for r,p in zip(rows,cuts)}
+    stone = sh.box(-362.166,53.49,-358.881,64.91)
+    wings = sh.union_all([by_seed[k][1] for k in (23,25)])
+    assert 9.05 < wings.difference(polygon(lake)).area < 9.13
+    assert Point(-364.007,48.292).distance(wings) > .10
+    for k,near,i in [(23,22,0),(25,26,-1)]:
+        samples_here = by_seed[k][0]
+        assert samples_here[i][:5] == by_seed[near][0][-1-i][:5]
+        land = Polygon([q[:2] for q in samples_here]+[q[2:4] for q in samples_here[::-1]])
+        assert land.is_valid and stone.distance(land) >= .109
+    print('Lookout land cut',round(wings.difference(polygon(lake)).area,3),'m²')
     j = next(i for i,row in enumerate(rows) if row['seed']==terrace['bank'])
     old = section(rings[controls[j]['ring']],controls[j],False)[1]
-    prior = natural.difference(cuts[j]).union(old)
+    prior = natural.difference(wings).difference(cuts[j]).union(old)
     assert 5100 < prior.difference(polygon(lake)).area < 5150
     notch = cuts[j].difference(old)
     assert old.difference(cuts[j]).area < .001

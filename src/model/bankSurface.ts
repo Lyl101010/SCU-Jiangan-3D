@@ -14,7 +14,7 @@ const earth=[0x433823,0x534128,0x6a5230,0x816435,0x978046,0x928752,0x87844a,
 // Every strip runs from a narrow submerged toe to the old path level.
 // The upper ground stops behind the first vertex above zero, hiding
 // centimetre rounding at the joint without covering the shore slope.
-export function bankStrip(profile:BankProfile):BankStrip{
+function bankStrip(profile:BankProfile):BankStrip{
   const seed=profile.seed
   const sections=profile.rows.map(([x,z,u,v,rise,t,width])=>{
     const span=Math.hypot(u-x,v-z)
@@ -41,6 +41,24 @@ export function bankStrip(profile:BankProfile):BankStrip{
   })
   sections.forEach((row,i)=>gradeTerrace(profile,i,row))
   return {profile,sections}
+}
+
+/** Successive reaches may meet at the same mapped corner. Use the
+ * original end profile for both, down to the irregular submerged toe. */
+export function bankStrips(profiles:BankProfile[]):BankStrip[]{
+  const ends=new Map<string,Vec[]>()
+  return profiles.map(profile=>{
+    const strip=bankStrip(profile)
+    for(const i of [0,profile.rows.length-1]){
+      const [x,z,u,v,rise,,width]=profile.rows[i]
+      if(width||rise)continue
+      const key=[x,z,u,v].join(',')
+      const shared=ends.get(key)
+      if(shared)strip.sections[i]=shared
+      else ends.set(key,strip.sections[i])
+    }
+    return strip
+  })
 }
 
 /** Both triangles in each cell share the same diagonal as the height index.

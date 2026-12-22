@@ -3,7 +3,7 @@ import {lakeHedges,hedgeWalk} from './libraryHedges'
 import {libraryUpper,upperWalk} from './libraryUpper'
 import {terraceTree} from './terraceTree'
 import {libraryStair,stairWalk} from './libraryTerrace'
-import { bankStrip, type BankStrip } from './bankSurface'
+import { bankStrips, type BankStrip } from './bankSurface'
 import { lakeLevel } from '../core/elevation'
 import type { Campus, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
@@ -289,7 +289,7 @@ function fittings(site: View) {
 
 function prepare(data: Campus) {
   if (current?.data === data) return current
-  const sites: Sites = {data,slopes:data.banks.map(bankStrip),land:{library:[],island:[],canal:[],quay:[]},cells:new Map(),obstacles:[]}
+  const sites: Sites = {data,slopes:bankStrips(data.banks),land:{library:[],island:[],canal:[],quay:[]},cells:new Map(),obstacles:[]}
   const lake = data.areas.find(a => a.id === 'r9454822')?.plan
   if (lake && lake.length >= 3) {
     grades(sites)

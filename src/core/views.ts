@@ -338,6 +338,10 @@ export const views:Record<string,View>={
   // This eye is over the water. Use lakeBend for walking.
   lakeSummer:{eye:[-366.968,1.634,13.641],aim:[-193.490,43.749,103.817],fov:52.77854,roll:.45996},
   lakeBend:{eye:[-370,1.674,48],aim:[-144,15.5,59],fov:69},
+  // Look down both sides of the stone terrace and over its balustrade.
+  bendNorth:{eye:[-354.62,.58,44.06],aim:[-362.27,-.55,50.76],fov:47},
+  bendSouth:{eye:[-354.99,.45,71.34],aim:[-360.15,-.46,66.31],fov:52},
+  bendStone:{eye:[-361.155,1.762,59.64],aim:[-164,6.81,108.7],fov:75},
   bridgeWalk:{eye:[-123.52,1.82,193.52],aim:[-131.25,1.50,196.4],fov:51},
   bridgeCycle:{eye:[-131.36,1.75,194.85],aim:[-128.6,1.21,191.1],fov:44},
   plazaWalk:{eye:[-105.25,1.58,129.59],aim:[-108.7,1.18,125.57],fov:44},
