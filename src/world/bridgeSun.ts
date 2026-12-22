@@ -1,6 +1,6 @@
 import {lakeGate,bridgeYaw,bridgeLinks,crossingHalfSpan,bridgeSill} from '../model/axialPlan'
 import {casePoint,forePosts,gripY,mast,railAxis,railBars} from '../model/bridgeHardware'
-import {daylight,sunrise,westSun} from './twilight'
+import {daylight,sunrise,afternoonSun,westSun} from './twilight'
 import type {Vec} from '../core/types'
 
 // Orthographic projection in bridge metres. Use the real along/across
@@ -36,9 +36,10 @@ export function deckProjection(light:typeof daylight){
   const extent=Math.max(...corners.map(p=>p[1]),mast.height*across)+railAxis-mast.v
   return {along,across,side,project,corners,edges,housing,bottom,extent}
 }
-const base=deckProjection(daylight),rise=deckProjection(sunrise),west=deckProjection(westSun)
+const base=deckProjection(daylight),rise=deckProjection(sunrise)
+const afternoon=deckProjection(afternoonSun),west=deckProjection(westSun)
 const slope=(p:typeof base)=>vec([p.along,p.across])
-const projected=(point:Vec)=>'(late>.5?'+vec(west.project(point))+':mix('+vec(base.project(point))+','+vec(rise.project(point))+',morning))'
+const projected=(point:Vec)=>'(afternoon>.5?'+vec(afternoon.project(point))+':late>.5?'+vec(west.project(point))+':mix('+vec(base.project(point))+','+vec(rise.project(point))+',morning))'
 
 export const bridgeSun=/* glsl */`
 float thinBar(float d,float radius,float blur){
@@ -77,17 +78,18 @@ vec3 pavedGlint(vec3 point,vec3 light,float sunlit,vec3 tile){
   float shift=clamp(.545+dot(tile,vec3(.313,.715,.116)),.72,1.22);
   return vec3(1.,.78,.40)*(.092*facing+14.48*peak*polish)*shift*sunlit*(1.-smoothstep(.35,.94,h));
 }
-float deckShade(vec3 point,float sky,float morning,float late){
+float deckShade(vec3 point,float sky,float morning,float late,float afternoon){
   // The squares sit 13 mm above the granite. Both the projected height
   // and the direction matter at a grazing angle.
-  vec2 slope=late>.5?${slope(west)}:mix(${slope(base)},${slope(rise)},morning);
-  vec2 p=bridgeUV(point)*vec2(1.,1.-2.*late)-slope*(point.y-${f(bridgeSill)});
+  float reversed=max(late,afternoon);
+  vec2 slope=afternoon>.5?${slope(afternoon)}:late>.5?${slope(west)}:mix(${slope(base)},${slope(rise)},morning);
+  vec2 p=bridgeUV(point)*vec2(1.,1.-2.*reversed)-slope*(point.y-${f(bridgeSill)});
   float grazing=max(morning,late);
   vec2 pixel=max(fwidth(p),vec2(.001));
   if(sky<.001||point.y<.17||point.y>.2||p.x< -379.||p.x>.01)return 0.;
   float d=p.y>0.?${f(railAxis)}-p.y:-3.33-p.y;
   float weight=sky*(1.-smoothstep(32.+late*29.,61.+late*46.,distance(point,cameraPosition)));
-  float limit=late>.5?${f(west.extent+.14)}:mix(${f(base.extent+.14)},${f(rise.extent+.14)},morning);
+  float limit=afternoon>.5?${f(afternoon.extent+.14)}:late>.5?${f(west.extent+.14)}:mix(${f(base.extent+.14)},${f(rise.extent+.14)},morning);
   if(d<.04||d>limit||weight<.001)return 0.;
   float cover=0.;
   float tangent=slope.x/slope.y;
@@ -96,7 +98,7 @@ float deckShade(vec3 point,float sky,float morning,float late){
     // Trace back to the rail plane before testing the seven openings.
     float s=p.x+d*tangent;
     float gap=p.y<0.?${crossing}:${f(crossingHalfSpan+1)};
-    if(late>.5&&p.y>0.&&s>${f(lakeGate[0])}&&s<${f(lakeGate[1])})gap=0.;
+    if(reversed>.5&&p.y>0.&&s>${f(lakeGate[0])}&&s<${f(lakeGate[1])})gap=0.;
     if(gap>${f(crossingHalfSpan-.12)}&&s<0.&&s> -379.){
       float w=.008+.47*pixel.y+grazing*.010*d;
       cover=thinBar(${bars},.021*barLength,w);
@@ -120,13 +122,13 @@ float deckShade(vec3 point,float sky,float morning,float late){
     vec2 acrossBeam=normalize(abs(slope.yx));
     float pen=.012+.44*dot(acrossBeam,pixel)+grazing*max(0.,inward-.2)*.025;
     cover=max(cover,beamShade(q,${projected([0,.17,0])},${projected([0,mast.height,0])},vec2(.073,.055),pen));
-    float baseY=late>.5?${f(west.bottom-.11)}:mix(${f(base.bottom-.11)},${f(rise.bottom-.11)},morning);
+    float baseY=afternoon>.5?${f(afternoon.bottom-.11)}:late>.5?${f(west.bottom-.11)}:mix(${f(base.bottom-.11)},${f(rise.bottom-.11)},morning);
     if(q.y>baseY){
       // The projecting arm is not in the mast plane. At low sun the
       // difference exceeds half a bay, so select by the height here.
       q.x=p.x-lampCell(p.x+${f(mast.box)}*slope.x);
       float soft=.028+.48*max(pixel.x,pixel.y)+.064*grazing;
-      float panel=late>.5?(${west.housing}):morning>.5?(${rise.housing}):(${base.housing});
+      float panel=afternoon>.5?(${afternoon.housing}):late>.5?(${west.housing}):morning>.5?(${rise.housing}):(${base.housing});
       cover=max(cover,1.-smoothstep(-soft,soft,panel));
       q.x=p.x-lampCell(p.x+${f(mast.arm)}*slope.x);
       cover=max(cover,beamShade(q,${projected([0,mast.arm,0])},${projected([0,mast.arm+.074,.627])},vec2(.046),soft));

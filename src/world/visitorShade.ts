@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {bridgeFrame,bridgeYaw} from '../model/axialPlan'
-import {daylight,sunrise,westSun} from './twilight'
+import {daylight,sunrise,afternoonSun,westSun} from './twilight'
 
 // One small monochrome image per nearby person. A person, their umbrella,
 // bicycle and both wheels share a tile, so overlapping parts cast one shadow.
@@ -26,7 +26,8 @@ function layout(sun:T.Vector3,span:number,depth:number,angle:number,anchor:numbe
 }
 export const shadowLayout=layout(daylight,4,3,-bridgeYaw,1)
 export const morningLayout=layout(sunrise,14.4,2.6,Math.atan2(sunrise.z,sunrise.x),1.08)
-export const afternoonLayout=layout(westSun,14.4,2.6,Math.atan2(westSun.z,westSun.x),1.08)
+export const afternoonLayout=layout(afternoonSun,6.8,2.95,Math.atan2(afternoonSun.z,afternoonSun.x),1.02)
+export const goldenLayout=layout(westSun,14.4,2.6,Math.atan2(westSun.z,westSun.x),1.08)
 export type SunLayout=typeof shadowLayout
 export const shadeCapacity=capacity
 const width=128*grid,high=96*grid,height=high+48*grid

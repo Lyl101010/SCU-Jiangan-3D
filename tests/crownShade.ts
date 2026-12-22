@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import {CrownShade,lightAxes,floorPoint,localSpan,shadeSpan,shadowCentre} from '../src/world/crownShade'
-import {sunrise,westSun} from '../src/world/twilight'
+import {sunrise,afternoonSun,westSun} from '../src/world/twilight'
 import {canopyProfile,plantRoots,type Plant} from '../src/world/planting'
 import type {Campus} from '../src/core/types'
 import {bridgeFrame} from '../src/model/axialPlan'
@@ -24,7 +24,7 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       assert.ok(target?.scissorTest&&target.scissor.equals(target.viewport))
       assert.equal(target.texture,stage.field.lowShade.value)
       assert.equal(target.texture.format,T.RedFormat)
-      assert.equal(target.viewport.x,[0,1024,1024,0,1024,0,1024][drawn])
+      assert.equal(target.viewport.x,[0,1024,1024,0,1024,0,1024,0,1024][drawn])
       const mesh=s.children[0] as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
       assert.equal(mesh.geometry.instanceCount,trees.length)
       if(!drawn){
@@ -39,8 +39,8 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       assert.equal(mesh.material.uniforms.shadeAxes,stage.field.shadeAxes)
       const court=s.children[1] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
       // The eastern end of the verge just reaches the 200 m camera's
-      // local shadow map at sunset, and leaves it at sunrise.
-      assert.equal(court.visible,drawn===1||drawn===2)
+      // local map in the afternoon and at sunset. It leaves at sunrise.
+      assert.equal(court.visible,drawn===1||drawn===2||drawn===8)
       const axes=stage.field.shadeAxes.value,origin=stage.field.nearCrown.value
       const projected=(u:number,y:number,z:number)=>{
         const p=floorPoint(axes,...bridgeFrame.p(u,y,z)).sub(origin)
@@ -50,7 +50,7 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       for(const {u,v,width,length} of vergePlots)for(const i of [-1,1])for(const j of [-1,1])
         for(const y of [.046,.778])
           if(projected(u+i*(width-.34)*.5,y,v+j*(length-.34)*.5))hits++
-      if(drawn===2)assert.ok(hits>0&&hits<vergePlots.length*8)
+      if(drawn===2||drawn===8)assert.ok(hits>0&&hits<vergePlots.length*8)
       if(drawn===4||drawn===6)assert.equal(hits,0)
       assert.equal(court.material.uniforms.shadeAxes,stage.field.shadeAxes)
       assert.equal(court.material.blendEquation,T.MaxEquation)
@@ -90,7 +90,7 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
       drawn++
     }
   } as unknown as T.WebGLRenderer
-  for(const sun of [sunrise,westSun]){
+  for(const sun of [sunrise,afternoonSun,westSun]){
     const axes=lightAxes(sun)
     for(const [x,z,h] of trees){
       // A point high in the crown and its footprint on a plane must
@@ -126,6 +126,11 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
   assert.equal(stage.field.lowShade.value,null)
   assert.equal(released,1)
   run(200,sunrise,7)
+  // Reselecting a western preset must invalidate both halves once,
+  // even when the camera doesn't move. A steady view reuses both.
+  run(200,afternoonSun,9)
+  run(200,afternoonSun,9)
+  assert.ok(stage.field.shadeAxes.value.equals(lightAxes(afternoonSun)))
   stage.release()
   assert.equal(releasedParts,4)
   console.log('Tree projections',visible,'atlas passes',drawn,'releases verified')

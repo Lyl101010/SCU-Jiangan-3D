@@ -13,15 +13,15 @@ await build({
   stdin:{contents:`export {bridgeFrame,bridgeSill} from './src/model/axialPlan'
     export {gardenLamps} from './src/model/bridgeBeds'
     export {mast,mastU} from './src/model/bridgeHardware'
-    export {daylight,sunrise,westSun} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
+    export {daylight,sunrise,afternoonSun,westSun} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
   external:['three'],bundle:true,platform:'node',format:'esm',outfile:'artifacts/bridge-sun.mjs'
 })
-const {bridgeFrame,bridgeSill,gardenLamps,mast,mastU,daylight,sunrise,westSun}=await import('../artifacts/bridge-sun.mjs')
+const {bridgeFrame,bridgeSill,gardenLamps,mast,mastU,daylight,sunrise,afternoonSun,westSun}=await import('../artifacts/bridge-sun.mjs')
 const garden=side==='garden',north=side==='north'
 const width=garden?1000:1040,height=garden?667:668
 assert.ok(north||garden||side==='south')
 function samples(s,sky){
-  const light=north||garden?westSun:sky==='dawn'?sunrise:daylight
+  const light=north&&sky==='afternoon'?afternoonSun:north||garden?westSun:sky==='dawn'?sunrise:daylight
   const c=new PerspectiveCamera(s.fov,width/height,.1,5000)
   c.position.set(...s.camera)
   c.lookAt(...s.focus)
@@ -37,16 +37,19 @@ function samples(s,sky){
         const p=new Vector3(...bridgeFrame.p(u,h,v))
         p.z+=side
         p.addScaledVector(light,(.065-h)/light.y).project(c)
-        assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y))<.93)
+        assert.ok(p.z<1&&p.z> -1&&Math.max(Math.abs(p.x),Math.abs(p.y))<.93)
         return [Math.floor((1+p.x)*width/2),Math.floor((1-p.y)*height/2)]
       })
     }))
   }
+  // The nearer pole's shorter 32° shadow is behind this view. Pick the
+  // next visible post along the bridge for the afternoon comparison.
+  const post=north?(sky==='afternoon'?2:3):1
   return [-.35,0,.35].map(v=>Array.from({length:40},(_,i)=>{
     const h=1.75+2.25*i/39
-    const p=new Vector3(...bridgeFrame.p(mastU(north?3:1),bridgeSill+h,(north?-1:1)*mast.v+v))
+    const p=new Vector3(...bridgeFrame.p(mastU(post),bridgeSill+h,(north?-1:1)*mast.v+v))
     p.addScaledVector(light,-h/light.y).project(c)
-    assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y))<.93)
+    assert.ok(p.z<1&&p.z> -1&&Math.max(Math.abs(p.x),Math.abs(p.y))<.93)
     return [Math.floor((1+p.x)*width/2),Math.floor((1-p.y)*height/2)]
   }))
 }
@@ -91,7 +94,7 @@ try{
       if(sky==='golden')assert.ok(gap>7,'garden lamps are not casting onto the plaza')
       else assert.ok(Math.abs(gap)<10,'unexpected western shadow in '+sky)
     }
-    else if(north&&sky==='golden')assert.ok(gap>5,'afternoon pole shadow missing')
+    else if(north&&(sky==='afternoon'||sky==='golden'))assert.ok(gap>5,'western pole shadow missing under '+sky)
     else if(north)assert.ok(Math.abs(gap)<13,'western shadow left in '+sky)
     else if(sky==='sunny')assert.ok(gap>15,'shaft shadow missing')
     else if(sky==='dawn')assert.ok(gap>5,'long shaft shadow missing')

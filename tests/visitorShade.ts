@@ -3,15 +3,15 @@ import * as T from 'three'
 import type {Campus} from '../src/core/types'
 import {views,frameView} from '../src/core/views'
 import {bridgeFrame,bridgeYaw} from '../src/model/axialPlan'
-import {daylight,sunrise,westSun} from '../src/world/twilight'
-import {closeSlots,shadeCapacity,shadowLayout,morningLayout,afternoonLayout} from '../src/world/visitorShade'
+import {daylight,sunrise,afternoonSun,westSun} from '../src/world/twilight'
+import {closeSlots,shadeCapacity,shadowLayout,morningLayout,afternoonLayout,goldenLayout} from '../src/world/visitorShade'
 import {Visitors} from '../src/world/visitors'
 import type {Materials} from '../src/world/materials'
 
 /** Intercept the two caster buffers immediately before rasterization. This
  * checks the actual animated poses. WebGL and blending need a browser test. */
 export function checkVisitorShade(data:Campus){
-  const env={golden:{value:0},dawn:{value:0},night:{value:0},rain:{value:0},clouds:{value:0}}
+  const env={golden:{value:0},afternoon:{value:0},dawn:{value:0},night:{value:0},rain:{value:0},clouds:{value:0}}
   const actors=new Visitors({env} as unknown as Materials,data)
   const camera=new T.PerspectiveCamera(52,1.53,.05,2220)
   const set=(id:string)=>{
@@ -25,8 +25,8 @@ export function checkVisitorShade(data:Campus){
   const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw)
   let close=0,framing=false
   const projection=(p:T.Vector3,a:T.Vector3)=>{
-    const light=env.golden.value?westSun:env.dawn.value?sunrise:daylight
-    const {span,depth,edge}=env.golden.value?afternoonLayout:env.dawn.value?morningLayout:shadowLayout
+    const light=env.golden.value?westSun:env.afternoon.value?afternoonSun:env.dawn.value?sunrise:daylight
+    const {span,depth,edge}=env.golden.value?goldenLayout:env.afternoon.value?afternoonLayout:env.dawn.value?morningLayout:shadowLayout
     const x=p.x-a.x-light.x/light.y*(p.y-a.y)
     const z=p.z-a.z-light.z/light.y*(p.y-a.y)
     if(framing&&Math.hypot(a.x+1.03-camera.position.x,a.z+.21-camera.position.z)<6.8){
@@ -34,9 +34,9 @@ export function checkVisitorShade(data:Campus){
       assert.ok(p.x>-.9&&p.x<.9&&p.y>-.68&&p.y<.82,'cropped portrait subject')
       close++
     }
-    if(env.dawn.value||env.golden.value){
+    if(env.dawn.value||env.afternoon.value||env.golden.value){
       const r=Math.hypot(light.x,light.z)
-      assert.ok(Math.abs(x*light.x+z*light.z)<span*edge*r&&Math.abs(x*light.z-z*light.x)<depth*edge*r,'low sun shadow atlas margin')
+      assert.ok(Math.abs(x*light.x+z*light.z)<span*edge*r&&Math.abs(x*light.z-z*light.x)<depth*edge*r,'oriented shadow atlas margin')
     }else assert.ok(Math.abs(x*c-z*s)<span*edge&&Math.abs(x*s+z*c)<depth*edge,'shadow atlas margin')
   }
   let frames=0,verified=0,tyres=0,peak=0,disposed=0
@@ -52,7 +52,7 @@ export function checkVisitorShade(data:Campus){
       const body=scene.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
       const wheels=scene.children[1] as T.InstancedMesh
       const anchors=body.material.uniforms.anchor.value
-      const slot=env.golden.value?afternoonLayout:env.dawn.value?morningLayout:shadowLayout
+      const slot=env.golden.value?goldenLayout:env.afternoon.value?afternoonLayout:env.dawn.value?morningLayout:shadowLayout
       const receiver=actors.root.children.at(-1) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
       for(const shader of [body.material,receiver.material]){
         assert.equal(shader.uniforms.axes.value,slot.axes)
@@ -99,9 +99,10 @@ export function checkVisitorShade(data:Campus){
       if(!frames++)target!.addEventListener('dispose',()=>disposed++)
     }
   } as unknown as T.WebGLRenderer
-  for(const sky of ['day','dawn','golden'])for(const id of ['sun','bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe','qimingDoor','qiming']){
+  for(const sky of ['day','dawn','afternoon','golden'])for(const id of ['sun','bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe','qimingDoor','qiming']){
     set(id)
     env.dawn.value=+(sky==='dawn')
+    env.afternoon.value=+(sky==='afternoon')
     env.golden.value=+(sky==='golden')
     for(let i=0;i<32;i++){
       actors.tick(camera,i?i*7.84:.18,'high',false)
@@ -121,7 +122,7 @@ export function checkVisitorShade(data:Campus){
       }
     }
   }
-  env.dawn.value=env.golden.value=0
+  env.dawn.value=env.afternoon.value=env.golden.value=0
   set('bridgeCycle')
   actors.tick(camera,.18,'medium',false)
   actors.drawShade(renderer,camera)
@@ -159,5 +160,5 @@ export function checkVisitorShade(data:Campus){
       assert.ok(close>1000,id+' has no close subject')
     }
   }
-  console.log('Sunny, morning and afternoon silhouettes',frames,'poses',verified,'vertices',tyres,'wheels, peak',peak)
+  console.log('Sunny, dawn, afternoon and golden silhouettes',frames,'poses',verified,'vertices',tyres,'wheels, peak',peak)
 }

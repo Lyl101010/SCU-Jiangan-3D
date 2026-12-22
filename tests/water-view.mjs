@@ -22,7 +22,7 @@ async function record(shot,key){
     const m=window.__metrics()
     if(wantClouds&&m.cloudField!=='ready')return false
     return !m.loading&&!m.fast&&!m.flight&&!m.drawing&&m.frames&&m.scale===1
-  },weather==='sunny'&&season==='summer')
+  },(weather==='sunny'||weather==='afternoon')&&season==='summer')
   const sample=await page.evaluate(()=>{
     const w=window.profileScene
     if(!w)throw Error('Use a separate VITE_PROFILE=1 build')
@@ -101,6 +101,7 @@ async function prepare(){
           env.rain.value=+(weather==='rain')
           env.twilight.value=+(weather==='dusk')
           env.dawn.value=+(weather==='dawn')
+          env.afternoon.value=+(weather==='afternoon')
           env.golden.value=+(weather==='golden')
           env.autumn.value=+(s.season==='autumn')
           env.clock.value=s.time
@@ -174,7 +175,7 @@ async function prepare(){
               env.sun.value.copy(l.direction)
               env.night.value=l.night
               env.clouds.value=l.clouds
-              for(const name of ['rain','dawn','golden','autumn'])env[name].value=+(key===name)
+              for(const name of ['rain','dawn','afternoon','golden','autumn'])env[name].value=+(key===name)
               env.twilight.value=+(key==='dusk')
               draw()
               const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',full))

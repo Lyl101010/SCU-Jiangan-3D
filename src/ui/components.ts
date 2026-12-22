@@ -1,5 +1,5 @@
 import {createElement, type IconNode, Search, X, ChevronDown, ChevronRight, SlidersHorizontal,
-  Scan, Footprints, Sun, Sunrise, SunDim, Sunset, MoonStar, CloudRain, Cloud, Plus, Minus, Expand, Maximize, Minimize,
+  Scan, Footprints, Sun, Sunrise, SunMedium, SunDim, Sunset, MoonStar, CloudRain, Cloud, Plus, Minus, Expand, Maximize, Minimize,
   Route, Layers, Map, MapPin, Info, CircleHelp, RotateCcw, Pause, Play, SkipBack, SkipForward,
   TreePine, Leaf, LibraryBig, School, Building2, Landmark, Volleyball, Bike, LocateFixed, Link2, Images, ChevronLeft, Camera, Download} from 'lucide'
 import type { Category,Weather } from '../core/types'
@@ -7,11 +7,11 @@ import {categories,popular,search,type Place} from '../navigation/directory'
 
 export const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as T
 export const all=<T extends HTMLElement=HTMLButtonElement>(query:string)=>Array.from(document.querySelectorAll<T>(query))
-const icons:Record<string,IconNode>={Search,X,ChevronDown,ChevronRight,SlidersHorizontal,Scan,Footprints,Sun,Sunrise,SunDim,Sunset,
+const icons:Record<string,IconNode>={Search,X,ChevronDown,ChevronRight,SlidersHorizontal,Scan,Footprints,Sun,Sunrise,SunMedium,SunDim,Sunset,
   Cloud,CloudRain,MoonStar,Plus,Minus,Expand,Maximize,Minimize,Route,Layers,Map,MapPin,Info,CircleHelp,
   RotateCcw,Pause,Play,SkipBack,SkipForward,TreePine,Leaf,LibraryBig,School,Building2,Landmark,Volleyball,Bike,LocateFixed,Link2,Images,ChevronLeft,Camera,Download}
 const types:Record<Category,string>={'校园风光':'TreePine','生活服务':'Building2','教学科研':'School','行政办公':'Landmark','图书文博':'LibraryBig','体育运动':'Volleyball'}
-export const weatherText:Record<Weather,[string,string,string]>={sunny:['晴天','Sun','#e59913'],overcast:['阴天','Cloud','#667981'],rain:['雨天','CloudRain','#3172ae'],dawn:['晨光','Sunrise','#df781d'],golden:['夕照','SunDim','#cb711c'],dusk:['黄昏','Sunset','#bd5b30'],night:['夜间','MoonStar','#635798']}
+export const weatherText:Record<Weather,[string,string,string]>={sunny:['晴天','Sun','#e59913'],overcast:['阴天','Cloud','#667981'],rain:['雨天','CloudRain','#3172ae'],dawn:['晨光','Sunrise','#df781d'],afternoon:['午后','SunMedium','#c67911'],golden:['夕照','SunDim','#cb711c'],dusk:['黄昏','Sunset','#bd5b30'],night:['夜间','MoonStar','#635798']}
 export function icon(name:string){return createElement(icons[name]||MapPin,{'stroke-width':1.87,'aria-hidden':'true',focusable:'false'})}
 export const onclick=(id:string,fn:(e:MouseEvent)=>void)=>get(id).addEventListener('click',fn)
 export function modal(id:string){get<HTMLDialogElement>(id).showModal()}

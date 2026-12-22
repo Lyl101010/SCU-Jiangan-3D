@@ -214,7 +214,7 @@ export class Atmosphere {
     scene.add(this.rain)
     this.set('sunny')
   }
-  get clearSummer(){return this.weather==='sunny'&&this.m.env.autumn.value<.5}
+  get clearSummer(){return (this.weather==='sunny'||this.weather==='afternoon')&&this.m.env.autumn.value<.5}
   get fieldState(){return this.field}
   /** The first view draws the blue gradient and high wisps. Add the lower
    * cloud deck after submission. A failure leaves a complete clear sky. */
@@ -237,6 +237,7 @@ export class Atmosphere {
     const preset=lighting(weather,e.autumn.value>.5)
     this.weather=weather
     e.dawn.value=+(weather==='dawn')
+    e.afternoon.value=+(weather==='afternoon')
     e.golden.value=+(weather==='golden')
     e.twilight.value=+(weather==='dusk')
     e.sun.value.copy(preset.direction)

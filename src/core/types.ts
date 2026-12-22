@@ -43,5 +43,5 @@ export interface Campus {
 }
 export type Quality = 'low'|'medium'|'high'
 export type Season = 'summer'|'autumn'
-export const skies=['sunny','overcast','rain','dawn','golden','dusk','night'] as const
+export const skies=['sunny','overcast','rain','dawn','afternoon','golden','dusk','night'] as const
 export type Weather = typeof skies[number]

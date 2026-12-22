@@ -9,7 +9,7 @@ import type {Materials} from './materials'
 const vertexShader=deckIllumination+/* glsl */`
 #include <fog_pars_vertex>
 uniform sampler2D shadeMap;
-uniform float clock,night,rain,clouds,twilight,dawn,golden;
+uniform float clock,night,rain,clouds,twilight,dawn,afternoon,golden;
 attribute vec4 centre;
 attribute vec4 pose;
 attribute vec3 pigment;
@@ -31,7 +31,7 @@ void main(){
   remain=(1.-smoothstep(78.,104.,d))*smoothstep(.22,.51,d);
   float sun=texture2D(shadeMap,base.xz/vec2(3072.,-2048.)+.5).g;
   // Baked shade includes the hedge itself. Retain light on its top.
-  float diffuse=.355+.261*mix(sun,.78,max(dawn,golden))-.126*rain;
+  float diffuse=.355+.261*mix(sun,.78,max(afternoon,max(dawn,golden)))-.126*rain;
   tint=pigment*diffuse*mix(vec3(1.),vec3(.069,.136,.201),night);
   if(golden>.5)tint*=vec3(1.12,.925,.559);
   if(dawn>.5)tint*=vec3(.94,.737,.53);

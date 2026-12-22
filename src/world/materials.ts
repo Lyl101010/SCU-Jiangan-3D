@@ -49,6 +49,7 @@ export interface Conditions {
   mountCount:{value:number}
   autumn:{value:number}
   dawn:{value:number}
+  afternoon:{value:number}
   golden:{value:number}
   twilight:{value:number}
   night: {value:number}
@@ -58,7 +59,7 @@ export interface Conditions {
 }
 export function conditions():Conditions {
   return {sun:{value:daylight.clone()},edgeBulb:{value:new T.Vector3()},
-    mounts:{value:Array.from({length:contactLimit},()=>new T.Vector4())},mountCount:{value:0},autumn:{value:0},dawn:{value:0},golden:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
+    mounts:{value:Array.from({length:contactLimit},()=>new T.Vector4())},mountCount:{value:0},autumn:{value:0},dawn:{value:0},afternoon:{value:0},golden:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {
   const c=document.createElement('canvas')
@@ -478,7 +479,7 @@ export function campusShader(shader:T.WebGLProgramParametersWithUniforms,env:Con
     #endif
     vCampusPos=(modelMatrix*wc).xyz;
     ${louvers?'vYimingFace=vCampusPos.xz;':''}`)
-  shader.fragmentShader=varying+'uniform float night, clouds, rain, clock, dawn, golden, twilight;uniform vec3 sun;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+'uniform float night, clouds, rain, clock, dawn, afternoon, golden, twilight;uniform vec3 sun;\n'+shader.fragmentShader
 }
 function quaysideLight(lamps:number[][]){
   const coordinates=lamps.map(([x,,z])=>
@@ -744,7 +745,7 @@ export class Materials {
         s.uniforms.hillNoise={value:this.noise}
         s.uniforms.hillShade={value:this.groundMap}
         s.fragmentShader=hillPaving+s.fragmentShader.replace('#include <opaque_fragment>',`
-          outgoingLight=hillFinish(outgoingLight,diffuseColor.rgb,vCampusPos,vColor.rgb,night,rain,clouds,max(max(dawn,golden),twilight));
+          outgoingLight=hillFinish(outgoingLight,diffuseColor.rgb,vCampusPos,vColor.rgb,night,rain,clouds,max(max(dawn,golden),max(afternoon,twilight)));
           #include <opaque_fragment>`)
         this.wet.attach(s)
       }
@@ -789,7 +790,7 @@ export class Materials {
       s.uniforms.redNoise={value:this.noise}
       s.uniforms.redShade={value:this.groundMap}
       s.fragmentShader=potLight+s.fragmentShader.replace('#include <opaque_fragment>',`
-        outgoingLight=redStone(outgoingLight,vCampusPos,vColor.rgb,rain,night,clouds,max(max(dawn,golden),twilight));
+        outgoingLight=redStone(outgoingLight,vCampusPos,vColor.rgb,rain,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));
         #include <opaque_fragment>`)
     }
     if(granitePath)m.onBeforeCompile=s=>{
@@ -805,7 +806,7 @@ export class Materials {
           #include <roughnessmap_fragment>
           roughnessFactor=mix(roughnessFactor,.286,rain);`)
         .replace('#include <opaque_fragment>',`
-          outgoingLight=graniteFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,max(max(dawn,golden),twilight));
+          outgoingLight=graniteFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,max(max(dawn,golden),max(afternoon,twilight)));
           #include <opaque_fragment>`)
     }
     if(river)m.onBeforeCompile=s=>{
@@ -820,7 +821,7 @@ export class Materials {
           #include <roughnessmap_fragment>
           roughnessFactor=mix(roughnessFactor,.246,rain);`)
         .replace('#include <opaque_fragment>',`
-          outgoingLight=riverFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,max(max(dawn,golden),twilight));
+          outgoingLight=riverFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,max(max(dawn,golden),max(afternoon,twilight)));
           #include <opaque_fragment>`)
     }
     if(white)m.onBeforeCompile=s=>{
@@ -869,7 +870,7 @@ export class Materials {
       shader.uniforms.libraryShade={value:this.groundMap}
       shader.fragmentShader='uniform sampler2D libraryShade;\n'+terraceLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec2 shade=texture2D(libraryShade,terraceUV(vCampusPos)).rg;
-        outgoingLight=terraceFinish(outgoingLight,diffuseColor.rgb,vCampusPos,shade,night,clouds,max(max(dawn,golden),twilight));
+        outgoingLight=terraceFinish(outgoingLight,diffuseColor.rgb,vCampusPos,shade,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));
         #include <opaque_fragment>`)
       if(key==='grass')shader.fragmentShader=turfColour+shader.fragmentShader.replace(
         '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=turf(diffuseColor.rgb,.5);')
@@ -935,8 +936,8 @@ export class Materials {
         #if NUM_DIR_LIGHTS > 0
           // Clamp the sun's unoccluded diffuse contribution. The large
           // shadow map can have already shaded this patch of paving.
-          float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden);
-          if(vCampusPos.y<.17&&max(dawn,golden)>.5)penumbra=max(penumbra,treeShadow(vCampusPos));
+          float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden,afternoon);
+          if(vCampusPos.y<.17&&max(afternoon,max(dawn,golden))>.5)penumbra=max(penumbra,treeShadow(vCampusPos));
           vec3 incident=directionalLights[0].color*max(0.,dot(normal,directionalLights[0].direction));
           vec3 openSun=incident*BRDF_Lambert(material.diffuseColor);
           reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,openSun*(1.-.89*penumbra));
@@ -1114,7 +1115,7 @@ export class Materials {
         diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);
         diffuseColor.rgb=knollGrass(diffuseColor.rgb,uvWorld,noiseMap);
         diffuseColor.rgb*=districtScale(uvWorld,${districtSun},1.);
-        diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-.88*clouds));`:`
+        diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
@@ -1125,7 +1126,7 @@ export class Materials {
         float mottling=texture2D(noiseMap,uvWorld*.017).r;
         float leafShade=smoothstep(.12,.53,1.-sh.g)*(1.-smoothstep(.79,.99,1.-sh.g));
         sh.g+=leafShade*(mottling-.43)*.225;
-        float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-max(twilight,max(dawn,golden)));
+        float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-max(max(twilight,afternoon),max(dawn,golden)));
         outgoingLight*=ao*mix(${youth?'vec3(.43,.49,.59)':arena?'vec3(.259,.391,.581)':swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
         ${arch?'if(night>.001)outgoingLight+=night*entryLight(archLocal(vCampusPos),vCampusPos.y)*(.08+diffuseColor.rgb);':''}
         ${gate?'outgoingLight=southFinish(outgoingLight,vCampusPos,diffuseColor.rgb,night);':''}
@@ -1142,9 +1143,9 @@ export class Materials {
           float glint=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           outgoingLight+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
         `}
-        ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-clouds));':''}
+        ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':''}
         ${grass?'outgoingLight+=.33*cityGlow(vCampusPos.xz,night);':''}
-        if(max(dawn,golden)>.5)outgoingLight*=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
+        if(max(afternoon,max(dawn,golden))>.5)outgoingLight*=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
         outgoingLight*=groundContact(vCampusPos);
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)

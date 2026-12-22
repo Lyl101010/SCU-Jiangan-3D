@@ -2,7 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
 import { bridgeFrame } from '../model/axialPlan'
-import { VisitorShade, afternoonLayout, morningLayout, shadowLayout, closeSlots } from './visitorShade'
+import { VisitorShade, afternoonLayout, goldenLayout, morningLayout, shadowLayout, closeSlots } from './visitorShade'
 import { qimingFrame,qimingYaw } from '../model/qimingArcade'
 import { plazaHeight } from '../model/plaza'
 import {marketOrigin,marketYaw} from '../model/marketLane'
@@ -1118,8 +1118,8 @@ export class Visitors {
     const middle=fast?17:low?34:quality==='high'?78:53
     this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const weather=this.m.env
-    const early=!!weather.dawn?.value,west=!!weather.golden?.value
-    const layout=west?afternoonLayout:early?morningLayout:shadowLayout
+    const early=!!weather.dawn?.value,afternoon=!!weather.afternoon?.value,west=!!weather.golden?.value
+    const layout=west?goldenLayout:afternoon?afternoonLayout:early?morningLayout:shadowLayout
     const direct=!low&&!fast&&!weather.night.value&&!weather.clouds.value&&!weather.rain.value
     // Looking down on the plaza, even the first bridge walkers are about
     // 64 m away. At eye level far shadows contract to a narrow strip.
@@ -1191,7 +1191,11 @@ export class Visitors {
         if(this.light.add(at.x,h,at.z,p.bridge,(early?.83:west?.96:1)*fade,start,figures.count,from,figures.elements,wheel,tyres.count))cast=fade
       }
       const shadowLength=1.85-.85*weather.clouds.value-.34*weather.night.value
-      if(west){
+      if(afternoon){
+        const {axes,span}=afternoonLayout
+        const tx=-axes.x*span,tz=-axes.y*span
+        this.shadow(at.x+tx*.21*shadowLength,at.z+tz*.21*shadowLength,h,tx,tz,shadowLength*(1-.52*cast),.708*(1-.27*cast))
+      }else if(west){
         this.shadow(at.x+.21*shadowLength,at.z+.003*shadowLength,h,.99989,.015,shadowLength*(1-.52*cast),.708*(1-.27*cast))
       }else this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength*(1-.52*cast),.708*(1-.27*cast))
     }

@@ -83,6 +83,9 @@ import type { Model } from '../model/api'
 import { Startup } from './startup'
 import { Refinement } from './refinement'
 
+// The permanent ground map only contains shadows for the default sun.
+const projectTrees=(weather:Weather)=>weather==='dawn'||weather==='afternoon'||weather==='golden'
+
 interface Landmark {
   id:string
   center:Point
@@ -412,7 +415,7 @@ export class Scenery {
     if(this.weather!==weather)this.water?.discard()
     this.weather=weather
     this.atmosphere?.set(weather)
-    if(weather!=='dawn'&&weather!=='golden')this.mat?.crowns.release()
+    if(!projectTrees(weather))this.mat?.crowns.release()
     this.changed()
   }
   changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed();this.mat?.wet.changed()}
@@ -698,7 +701,7 @@ export class Scenery {
       return false
     }
     this.renderer.info.reset()
-    if(this.weather==='dawn'||this.weather==='golden')this.mat.crowns.draw(this.renderer,camera,this.env.sun.value)
+    if(projectTrees(this.weather))this.mat.crowns.draw(this.renderer,camera,this.env.sun.value)
     if(this.populated)this.visitors.drawShade(this.renderer,camera)
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast,shared)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)

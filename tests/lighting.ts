@@ -10,7 +10,7 @@ import {lighting} from '../src/world/skyPresets'
 import {bridgeFrame,bridgeSill} from '../src/model/axialPlan'
 import {casePoint,mast,mastU} from '../src/model/bridgeHardware'
 import {deckProjection} from '../src/world/bridgeSun'
-import {daylight,sunrise,westSun} from '../src/world/twilight'
+import {daylight,sunrise,afternoonSun,westSun} from '../src/world/twilight'
 
 /** Check both the default and oblique sunlight after moving the shadow
  * camera. A retained light vector would move the sky but leave shadows
@@ -32,6 +32,14 @@ export function checkLight(){
     const preset=lighting(to,!!season)
     assert.equal(env.sun.value,direction)
     assert.ok(Math.abs(direction.length()-1)<1e-9)
+    assert.equal(env.afternoon.value,+(to==='afternoon'))
+    assert.equal(sky.clearSummer,!season&&(to==='sunny'||to==='afternoon'))
+    if(to==='afternoon'){
+      assert.equal(preset.direction,afternoonSun)
+      assert.equal(preset.direct,5)
+      assert.ok(Math.abs(T.MathUtils.radToDeg(Math.asin(direction.y))-32)<1e-8)
+      assert.ok(Math.abs(T.MathUtils.radToDeg(Math.atan2(direction.x,-direction.z))+87)<1e-8)
+    }
     assert.equal(env.golden.value,+(to==='golden'))
     assert.equal(env.dawn.value,+(to==='dawn'))
     assert.equal(env.night.value,to==='dusk'?.49:+(to==='night'))
@@ -50,6 +58,7 @@ export function checkLight(){
       assert.ok(lamp.distanceTo(direction)<1e-9&&direction.distanceTo(preset.direction)<1e-9)
       const m=scene.children.find(c=>c instanceof T.Mesh) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
       assert.equal(m.material.uniforms.sun.value,direction)
+      assert.equal(m.material.uniforms.afternoon,env.afternoon)
       assert.equal(m.material.uniforms.golden,env.golden)
       assert.equal(m.material.uniforms.dawn,env.dawn)
     }
@@ -65,9 +74,9 @@ export function checkLight(){
   // Reconstruct the world-space floor point independently of the
   // compact shadow function. Verify both parapets and the lamp case.
   let corners=0
-  for(const light of [daylight,sunrise,westSun]){
+  for(const light of [daylight,sunrise,afternoonSun,westSun]){
     const layout=deckProjection(light)
-    assert.equal(layout.side,light===westSun?-1:1)
+    assert.equal(layout.side,light===westSun||light===afternoonSun?-1:1)
     for(let i=0;i<mast.count;i++)for(const end of [-.139,.149])for(let c=0;c<4;c++){
       const local=casePoint(c,end)
       const [along,h,inward]=local
@@ -84,7 +93,7 @@ export function checkLight(){
   const west=(360+T.MathUtils.radToDeg(Math.atan2(westSun.x,-westSun.z)))%360
   const rise=T.MathUtils.radToDeg(Math.asin(westSun.y))
   assert.ok(Math.abs(west-270.52)<.02&&Math.abs(rise-12.46)<.02)
-  console.log('Afternoon bearing and elevation',west.toFixed(2),rise.toFixed(2))
+  console.log('Golden hour bearing and elevation',west.toFixed(2),rise.toFixed(2))
   // The lens is calibrated independently of the sun. Check Three's
   // rotation convention and the matching mirrored view through the lake.
   const shot=views.sun

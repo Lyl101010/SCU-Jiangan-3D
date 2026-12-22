@@ -3,7 +3,7 @@
 import {open,entry} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {createHash} from 'node:crypto'
-const [name='weather',shot='gate',device='desktop',quality='medium',list='sunny,dawn,golden,dusk,night,rain,overcast,sunny']=process.argv.slice(2)
+const [name='weather',shot='gate',device='desktop',quality='medium',list='sunny,dawn,afternoon,golden,dusk,night,rain,overcast,sunny']=process.argv.slice(2)
 const size=device==='mobile'?{width:390,height:844,mobile:true}:device==='landscape'?
   {width:844,height:390,mobile:true}:{width:1024,height:668}
 const {browser,page,errors}=await open(size)
@@ -22,7 +22,7 @@ try{
   await ready(0,'sunny')
   const ref=await read()
   assert.deepEqual(await page.locator('#weatherPanel [data-sky]').evaluateAll(nodes=>nodes.map(b=>b.dataset.sky)),
-    ['sunny','overcast','rain','dawn','golden','dusk','night'])
+    ['sunny','overcast','rain','dawn','afternoon','golden','dusk','night'])
   // Read synchronously after the menu handler but before requestAnimationFrame.
   // A rain frame can arrive between opening the menu and choosing a new sky.
   await page.evaluate(()=>{
@@ -52,8 +52,8 @@ try{
       assert.equal(after.district,true,'land cover loaded')
       assert.equal(after.streetLight,weather==='night','night road lighting at altitude')
     }else if(after.camera[1]<121)assert.equal(after.streetLight,false)
-    assert.equal(after.crownMask,weather==='dawn'||weather==='golden','wrong low sun tree allocation')
-    if((weather!=='sunny'&&weather!=='dawn'&&weather!=='golden')||quality==='low')assert.equal(after.sunPatches,0,'no direct silhouette')
+    assert.equal(after.crownMask,weather==='dawn'||weather==='afternoon'||weather==='golden','wrong tree projection allocation')
+    if((weather!=='sunny'&&weather!=='dawn'&&weather!=='afternoon'&&weather!=='golden')||quality==='low')assert.equal(after.sunPatches,0,'no direct silhouette')
     if(i===0&&weather==='sunny'&&quality!=='low'&&['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','qimingDoor'].includes(shot))
       assert.ok(after.sunPatches>0,'missing direct shadows on pedestrians')
     const expectWet=weather==='rain'&&after.quality!=='low'&&after.camera[1]>.32&&after.camera[1]<70

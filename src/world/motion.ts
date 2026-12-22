@@ -105,7 +105,7 @@ varying vec3 tint;
 varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
-uniform float night,clouds,rain,twilight,dawn,golden;
+uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
 #ifdef DECK_TILES
   uniform vec3 sunDirection;
 #endif
@@ -159,7 +159,7 @@ void main(){
       sh.rg=archContact(sh.rg,apron.rg);
       rgb*=mix(vec3(1.),vec3(.83,.96,.65),1.-apron.b);
     #endif
-    float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-max(twilight,max(dawn,golden)));
+    float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-max(max(twilight,afternoon),max(dawn,golden)));
     #ifdef ARENA_PAVING
       rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.291,.409,.585),direct);
     #elif defined(KNOWLEDGE_PAVING)
@@ -188,8 +188,8 @@ void main(){
   #endif
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
-    float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden);
-    if(surfacePos.y<.17&&max(dawn,golden)>.5)shade=max(shade,treeShadow(surfacePos));
+    float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden,afternoon);
+    if(surfacePos.y<.17&&max(afternoon,max(dawn,golden))>.5)shade=max(shade,treeShadow(surfacePos));
     rgb*=mix(vec3(1.),vec3(.403,.452,.541),shade);
     if(golden>.5)rgb+=pavedGlint(surfacePos,sunDirection,1.-shade,tint);
   #endif
@@ -297,7 +297,7 @@ export class Motion {
         varying vec3 paneNormal;
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
-        (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(max(dawn,golden),twilight));'):
+        (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='east-shelter'?portalFrame+porchLight+fragment.replace('// LANDMARK_SPILL',
           'if(night>.001)rgb+=night*(.15+tint)*entryLight(portalCoordinates(surfacePos).xz,surfacePos.y);'):
         local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
@@ -308,9 +308,9 @@ export class Motion {
         local==='palm-leaf'?fragment.replace('// LANDMARK_SPILL',
           'rgb+=tint*(.16+.098*abs(facing))*(1.-.9*night-.58*twilight);'):
         causeway?graniteLight+fragment.replace('// LANDMARK_SPILL',
-          'rgb=graniteFinish(rgb,tint,surfacePos,night,rain,clouds,max(max(dawn,golden),twilight));'):
+          'rgb=graniteFinish(rgb,tint,surfacePos,night,rain,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='hill-paving'?hillPaving+fragment.replace('// LANDMARK_SPILL',
-          'rgb=hillFinish(rgb,tint,surfacePos,tint,night,rain,clouds,max(max(dawn,golden),twilight));'):
+          'rgb=hillFinish(rgb,tint,surfacePos,tint,night,rain,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='white-stone'?whiteLight+fragment.replace('// LANDMARK_SPILL',
           'rgb=whiteFinish(rgb,tint,surfacePos,texture2D(ground,coord).b,night);'):
         local==='south-stone'?southLight+fragment.replace('// LANDMARK_SPILL',
@@ -359,14 +359,14 @@ export class Motion {
       const ground=arch?archGround+contactLight:cycles?cycleShade(local)+(local==='market-entry'?shopFloor:'')+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight
       const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);rgb+=.74*cityGlow(surfacePos.xz,night);`:''
-      const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-clouds));':grass?`
-        rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-.88*clouds));
+      const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':grass?`
+        rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
         defines:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
         fragmentShader:surface<.5?crownOcclusion+ground+shader.replace('// GROUND_CONTACT',district+shade+`
-          if(max(dawn,golden)>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
+          if(max(afternoon,max(dawn,golden))>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
           rgb*=groundContact(surfacePos);`):tiles?crownOcclusion+shader:shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,

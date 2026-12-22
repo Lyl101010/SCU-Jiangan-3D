@@ -8,7 +8,7 @@ import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
-assert(['dawn','golden','sunny','overcast','rain','dusk','night'].includes(weather))
+assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
 assert(!process.env.CAMPUS_URL&&['grove','others','all'].includes(group))
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`

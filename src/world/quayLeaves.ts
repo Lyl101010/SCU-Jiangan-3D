@@ -56,7 +56,7 @@ export function hedgeMesh(
     uniforms:{...m.env,atlas:{value:atlas},shadeMap:{value:m.groundMap}},side:T.DoubleSide,vertexColors:true,
     vertexShader:m.quayLight+hedgeSpill+`
       uniform sampler2D shadeMap;
-      uniform float clock,rain,clouds,night,twilight;
+      uniform float clock,rain,clouds,night,twilight,afternoon;
       varying vec2 tex;
       varying vec3 tint;
       varying float amount;
@@ -67,7 +67,7 @@ export function hedgeMesh(
         amount=1.-smoothstep(23.,66.,d);
         p.x+=sin(clock*1.46+p.x*.77-p.z*.3)*(.011+.035*rain)*(tex.y-.5);
         float shade=texture2D(shadeMap,p.xz/vec2(3072.,-2048.)+.5).g;
-        tint=color*(.257+.30*shade-.12*rain);
+        tint=color*(.257+.30*mix(shade,.84,afternoon)-.12*rain);
         tint*=twilight>.5?vec3(.31,.237,.174):mix(vec3(1.),vec3(.149,.135,.168),night);
         if(night>.01)tint+=night*(quayLights(p)+edgeLight(p))*color*.791;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);

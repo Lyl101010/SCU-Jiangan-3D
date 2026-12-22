@@ -85,12 +85,12 @@ varying vec4 surface;
 varying vec3 localP,worldP,worldN;
 uniform sampler2D groundMap;
 uniform vec3 sun;
-uniform float night,clouds,twilight,rain,dawn,golden;
+uniform float night,clouds,twilight,rain,dawn,afternoon,golden;
 void main(){
   vec3 shade=texture2D(groundMap,worldP.xz/vec2(3072.,-2048.)+.5).rgb;
   vec3 n=normalize(worldN),viewDir=normalize(cameraPosition-worldP);
   float up=n.y*.5+.5;
-  float lit=max(0.,dot(n,sun))*mix(shade.g,1.,max(max(dawn,golden),smoothstep(1.,4.8,worldP.y)));
+  float lit=max(0.,dot(n,sun))*mix(shade.g,1.,max(max(afternoon,max(dawn,golden)),smoothstep(1.,4.8,worldP.y)));
   vec3 base=surface.rgb;
   bool wood=surface.a>.5&&surface.a<1.5;
   if(wood){

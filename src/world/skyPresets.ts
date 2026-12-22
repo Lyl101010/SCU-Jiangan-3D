@@ -1,6 +1,6 @@
 import type {Vector3} from 'three'
 import type {Weather} from '../core/types'
-import {daylight,moonlight,sundown,sunrise,westSun} from './twilight'
+import {afternoonSun,daylight,moonlight,sundown,sunrise,westSun} from './twilight'
 
 // Colours are sRGB inputs to Three.js. The sky shader, water, foliage and
 // the shadow camera use the same normalized vector towards the light.
@@ -16,11 +16,13 @@ interface Light {
   clouds:number
   night:number
 }
+const sunny:Light={
+  direction:daylight,sky:0xe3edff,ground:0xcac3b1,ambient:1.62,
+  sun:0xffedce,direct:3.28,fog:0xd8e9f1,exposure:.965,clouds:0,night:0
+}
 const presets:Record<Weather,Light>={
-  sunny:{
-    direction:daylight,sky:0xe3edff,ground:0xcac3b1,ambient:1.62,
-    sun:0xffedce,direct:3.28,fog:0xd8e9f1,exposure:.965,clouds:0,night:0
-  },
+  sunny,
+  afternoon:{...sunny,direction:afternoonSun,direct:5},
   overcast:{
     direction:daylight,sky:0xd6e0ee,ground:0xcac3b1,ambient:2.11,
     sun:0xe1eeff,direct:.85,fog:0xcbd8e0,exposure:.965,clouds:.86,night:0
@@ -50,4 +52,9 @@ const autumnSun:Light={
   ...presets.sunny,sky:0xebe9e6,ground:0xcab097,ambient:1.47,
   sun:0xffe3bb,direct:3.68,fog:0xefe8df
 }
-export const lighting=(sky:Weather,autumn:boolean)=>sky==='sunny'&&autumn?autumnSun:presets[sky]
+const autumnAfternoon:Light={...autumnSun,direction:afternoonSun,direct:5}
+export function lighting(sky:Weather,autumn:boolean){
+  if(autumn&&sky==='sunny')return autumnSun
+  if(autumn&&sky==='afternoon')return autumnAfternoon
+  return presets[sky]
+}

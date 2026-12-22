@@ -45,7 +45,7 @@ void main(){
 // occlusion elsewhere. Shallow pool edges have a weaker colour change.
 const waterColour=/* glsl */`
 varying float silt,canal,lake;
-uniform float autumn,dawn,golden,shoreTime;
+uniform float autumn,dawn,afternoon,golden,shoreTime;
 ${underBridge}
 // The mirror also contains railings, footings and patches of dark
 // water. Limit only incident sky light obstructed by a concrete slab.
@@ -140,16 +140,17 @@ void main(){
   vec2 shelter=bridgeShelter(world);
   float openWater=openness(basin.r),day=openDay(openWater,shelter);
   float body=mix(waves.r,.5,.87*day);
-  vec3 rgb=lakeBase(openWater,body,gloss,mix(basin.g,.83,max(dawn,golden)));
+  float shade=mix(basin.g,.83,max(afternoon,max(dawn,golden)));
+  vec3 rgb=lakeBase(openWater,body,gloss,shade);
   if(clearSummer()>.0){
     float ripple=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(clock*.003,-clock*.004)).g-.5;
-    rgb+=deepSky(day,view.y,basin.g)+day*.098*ripple*basin.g;
-    rgb+=day*basin.g*smoothstep(.028,.14,view.y)*(vec3(.035,.061,.095)+vec3(.138,.139,.215)*lakeHorizon(view.y));
+    rgb+=deepSky(day,view.y,shade)+day*.098*ripple*shade;
+    rgb+=day*shade*smoothstep(.028,.14,view.y)*(vec3(.035,.061,.095)+vec3(.138,.139,.215)*lakeHorizon(view.y));
   }
   if(clearSummer()>0.&&shoreWeight()>0.){
     float low=lowLake(day,view.y,cover)*mix(.518,1.,downWind(view));
     float slope=windSlope(pos,shoreTime,view);
-    rgb=mix(rgb,shoreLight(view,slope,basin.g)*1.296,low);
+    rgb=mix(rgb,shoreLight(view,slope,shade)*1.296,low);
   }
   if(golden>.5){
     vec3 r=reflect(-view,vec3(0.,1.,0.));
@@ -225,7 +226,7 @@ void main(){
   vec3 v=eye/d;
   float t=clock;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  float openWater=openness(basin.r),shade=mix(basin.g,.83,max(dawn,golden));
+  float openWater=openness(basin.r),shade=mix(basin.g,.83,max(afternoon,max(dawn,golden)));
   vec2 cover=deckCover(world,v,sun,d);
   float openSun=1.-cover.x*(1.-clouds)*(1.-night);
   // Blocking the solar disk removes direct glints but leaves a broad
