@@ -143,7 +143,7 @@ vec3 silverRail(vec3 rgb,vec3 tint,vec3 point,vec3 n,vec3 eye,vec3 light,
     float glint=exp(-abs(r.y-.067)/spread);
     float western=clamp(dot(r.xz,-normalize(light.xz)),0.,1.);
     float bright=.28+.72*western*western;
-    radiance+=vec3(3.84,1.133,.134)*line*glint*bright;
+    radiance+=vec3(4.51,1.004,.024)*line*glint*bright;
   }
   if(dusk>.5){
     float bearing=clamp(dot(normalize(r.xz+vec2(1.e-5)),normalize(light.xz)),0.,1.);

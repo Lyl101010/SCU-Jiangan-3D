@@ -18,19 +18,24 @@ export const teachingSpill=/* glsl */`
 // on the folded soffit. Leave the long shaded cheek and the pier feet dark.
 vec3 hallBounce(vec3 rgb,vec3 point){
   vec3 p=teachingPoint(point);
+  vec3 face=cross(dFdx(p),dFdy(p));
   if(p.x<136.4||p.x>162.||p.z< -1.95||p.z>23.49||p.y>15.37)return rgb;
-  float rim=smoothstep(21.14,21.78,p.z);
-  float upper=smoothstep(6.88,7.39,p.y);
-  float reveal=1.-smoothstep(7.14,8.24,p.y);
-  float front=smoothstep(134.,138.,p.x);
-  float height=smoothstep(3.56,6.61,p.y);
-  float strip=smoothstep(8.16,14.32,p.y);
-  float plate=1.-smoothstep(0.,.64,max(136.98-p.x,p.x-161.46));
-  float raised=smoothstep(13.69,17.6,p.z);
-  float glow=.046*upper+.264*rim*upper+.123*height*reveal;
-  glow+=rim*plate*front*(.117+.211*strip);
-  glow+=.115*raised*height*reveal;
-  return rgb+vec3(1.17,.348,.049)*glow;
+  vec3 n=abs(face)/max(.000001,length(face));
+  float rim=smoothstep(21.08,21.86,p.z);
+  float upper=smoothstep(6.51,7.47,p.y);
+  float height=smoothstep(2.78,6.94,p.y);
+  float top=smoothstep(8.22,14.36,p.y);
+  float light=smoothstep(1.42,17.65,p.z);
+  float edge=1.-smoothstep(.07,.35,min(abs(p.x-136.94),abs(p.x-161.47)));
+  // Separate the shaded end wall from the glass returns and the
+  // soffit. Do not extend a bright horizontal band round the corner.
+  float cheek=edge*smoothstep(.81,.975,n.x);
+  float lip=rim*upper*(.23+.42*n.z)*(.784+.38*top);
+  float fold=height*(1.-smoothstep(6.99,7.77,p.y))*(.076+.113*light)*(.51+.49*n.y);
+  float glow=mix(lip+fold,.057,cheek);
+  float lower=(1.-rim)*height*(1.-smoothstep(7.12,7.54,p.y))*(1.-cheek);
+  vec3 reflected=vec3(1.12,.269,.018)*glow;
+  return rgb*mix(vec3(1.),vec3(.876,.598,.434),lower)+reflected;
 }
 vec3 teachingLights(vec3 world){
   vec3 a=teachingPoint(world);
@@ -78,7 +83,9 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     float glassTrim=qimingBar((bay.y-1.21)*.585,.024);
     float lamp=qimingBar((rear.x+.31)*.314,.104)*smoothstep(13.88,14.1,rear.y);
     float rail=smoothstep(.917,.991,cos((bay.y-8.98)*6.24));
-    float chair=1.-smoothstep(8.52,8.63,rear.y+.116*cos(9.5*rear.x));
+    float backs=abs(fract((bay.x+1.736)*1.747)-.5);
+    float seat=smoothstep(.294,.402,backs);
+    float chair=(1.-smoothstep(8.91,9.03,bay.y+.21*seat))*(1.-.61*seat);
     float bright=.53+.47*glow;
     vec3 steel=mix(vec3(.039,.057,.052),vec3(.174,.23,.214),smoothstep(8.55,13.42,bay.y));
     vec3 space=mix(steel,vec3(.385,.351,.277),cap);
@@ -124,8 +131,8 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
       float sunlit=outline*colour*(1.-leaves);
       float path=.387+.62*cap+.31*bright+.50*sunlit-.37*leaves;
       float framing=(1.-.49*col)*(1.-.24*glassTrim)*(1.-.81*chair)*(1.-.29*second);
-      vec3 warmth=vec3(1.45,.377,.029)*path*belt*framing;
-      day=space*vec3(1.01,.489,.096)+reflected*vec3(.446,.203,.071)+warmth;
+      vec3 warmth=vec3(1.404,.334,.006)*path*belt*framing;
+      day=space*vec3(1.01,.421,.048)+reflected*vec3(.446,.174,.036)+warmth;
     }
     // At sundown the warm light arrives from the long bridge. The
     // tilt and bearing of the panel determine the strength of the band.
@@ -160,8 +167,8 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     if(morning>.5){
       float panels=1.-.71*smoothstep(149.,158.,p.x);
       float strip=(.41+.62*seed)*(.15+.85*panels)*(.24+.76*smoothstep(1.56,3.42,p.y));
-      room=room*vec3(.928,.597,.316)+vec3(1.53,.337,.014)*strip;
-      reflected*=vec3(1.,.681,.537);
+      room=room*vec3(.921,.364,.108)+vec3(1.94,.268,.008)*strip;
+      reflected*=vec3(1.,.438,.167);
     }
     return (.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
   }

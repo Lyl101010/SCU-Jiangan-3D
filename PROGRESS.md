@@ -2657,3 +2657,8 @@
 - `41bd809` 的六张 1,000 × 667 机位实拍成功。晨光窗面转暖，门厅与窗带可见，校方参考角度下的金属管仍偏灰，窗格过黑，树冠过亮。
 - 调整了晨光时湖面风浪、树与天空明暗，补上坡板底部和窗框的间接光。栏杆在移动和停下时共用按反射方向变化的亮带。补了晨光直达链接与[专项步行测试](tests/hallWalk.mjs)。
 - 下一步用隔离构建运行 `node tests/hallWalk.mjs am76d medium` 并对比 `bridgeRail-dawn,bridgeWalk-dawn,library-dawn,gate-dawn` 和晴天。若通过则继续完整构建、天气切换与部署检查。
+
+## 2026-12-22 UTC · 穿过玻璃的光与扶手反光
+
+- `6f7fcdb` 独立生产包通过首次 `hallWalk`。1,000 × 667 均衡，侧移约 1.67 米后回到风景卡，位置、光向与玻璃色均恢复，未报脚本、着色或资源错误。移动时栏杆有了亮带。启明楼侧面多出一条与墙面方向无关的亮边，已按墙面朝向分开斜挑板、侧墙和正面受光。窗内靠前一排座椅改按近处透视计算。
+- 下一步用当前提交重新安装并验证发布候选版。`npm ci --prefer-offline --no-audit --no-fund && npm run check:records && npm test && npm run build && node scripts/verify.mjs`，再跑 `hallWalk`、`weather`、`bridgeShade`、`smoke` 两个设备和 `flat`。正式站仍为 `b619746`，不能用工作分支截图代表线上。
