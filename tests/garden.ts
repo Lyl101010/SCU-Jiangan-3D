@@ -87,6 +87,7 @@ export function checkGarden(ground:Ground){
       const cam=new T.PerspectiveCamera(v.fov,w/h,.1,2000)
       cam.position.fromArray(v.eye)
       cam.lookAt(...v.aim)
+      cam.rotateZ(T.MathUtils.degToRad(v.roll??0))
       cam.updateMatrixWorld()
       const points=[...edges[i*2],...edges[i*2+1],...hedges[i],p(gardenLamps[i][0],.63,gardenLamps[i][1]),heads[i]]
       const keys=[...'abcdefABC','base','head']

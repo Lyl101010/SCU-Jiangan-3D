@@ -17,6 +17,7 @@ export function checkVisitorShade(data:Campus){
   const set=(id:string)=>{
     camera.position.set(...views[id].eye)
     camera.lookAt(...views[id].aim)
+    camera.rotateZ(T.MathUtils.degToRad(views[id].roll??0))
     camera.updateMatrixWorld()
   }
   const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw)
@@ -131,6 +132,7 @@ export function checkVisitorShade(data:Campus){
     const v=frameView(id,aspect)!
     camera.position.set(...v.eye)
     camera.lookAt(...v.aim)
+    camera.rotateZ(T.MathUtils.degToRad(v.roll??0))
     camera.fov=v.fov!
     camera.aspect=aspect
     camera.updateMatrixWorld()

@@ -18,17 +18,20 @@ import type { Materials } from '../src/world/materials'
 function checkMasts(tips:T.Vector3[]){
   assert.equal(tips.length,58)
   const poles=tips.map(p=>({p,local:bridgeFrame.local([p.x,p.z])})).sort((a,b)=>b.local[0]-a.local[0])
-  function pixels(eye:number[],aim:number[],fov:number,width:number,height:number){
+  function pixels(eye:number[],aim:number[],fov:number,width:number,height:number,roll=0){
     const cam=new T.PerspectiveCamera(fov,width/height,.1,5000)
     cam.position.fromArray(eye)
     cam.lookAt(new T.Vector3().fromArray(aim))
+    cam.rotateZ(T.MathUtils.degToRad(roll))
     cam.updateMatrixWorld()
     return (p:T.Vector3)=>{
       const q=p.clone().project(cam)
       return new T.Vector2(width*(1+q.x)/2,height*(1-q.y)/2)
     }
   }
-  const errors:number[]=[],delta:number[]=[]
+  const errors:number[]=[],delta:number[]=[],plaza:number[]=[]
+  const sun=views.sun
+  const west=pixels(sun.eye,sun.aim,sun.fov!,1000,667,sun.roll)
   for(const id of ['1700','35705'] as const){
     const [eye,aim,fov,w,h]=cameras[id] as [number[],number[],number,number,number]
     const project=pixels(eye,aim,fov,w,h)
@@ -38,11 +41,15 @@ function checkMasts(tips:T.Vector3[]){
       for(const [i,[x,y]] of marks.tops[id][side].entries()){
         const p=row[i].p,tip=project(p)
         errors.push(tip.distanceToSquared(new T.Vector2(x,y)))
+        if(id==='35705')plaza.push(west(p).distanceToSquared(new T.Vector2(x,y)))
         const foot=marks.feet[id][side][i]
         if(foot)delta.push(Math.abs((tip.y-y)-(project(p.clone().setY(bridgeSill)).y-foot[1])))
       }
     }
   }
+  const oblique=Math.sqrt(plaza.reduce((a,b)=>a+b)/plaza.length)
+  console.log('Bridge and library lens',plaza.length,'tips, RMS px',oblique.toFixed(3))
+  assert.ok(plaza.length===14&&oblique<5)
   assert.equal(errors.length,28)
   assert.equal(delta.length,21)
   const rms=Math.sqrt(errors.reduce((a,b)=>a+b)/errors.length),median=delta.sort((a,b)=>a-b)[10]
