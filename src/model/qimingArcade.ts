@@ -6,6 +6,7 @@ import type { Building, Point, Polygon } from '../core/types'
  * Shared by the arcade masonry, street camera and walking clearance. */
 export const qimingYaw=Math.atan2(-79.89,-110.65)
 export const qimingFrame=frame([-62.49,197.81],qimingYaw)
+export const qimingStorey=4.2
 export const start=5.65, end=136.48, bay=(end-start)/37.5
 export const grid=(i:number)=>start+i*bay
 export const slotL=grid(6.5), slotR=grid(10.5)

@@ -175,7 +175,9 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
     float glancing=smoothstep(.17,.88,-view.z);
     float azimuth=clamp(dot(normalize(toHall(reflected).xz+vec2(.0001)),normalize(westLight.xz)),0.,1.);
     vec3 duskLake=vec3(1.72,1.594,1.097)*(.784+.51*cloudlet.g);
-    float glint=horizonBand*glancing*smoothstep(.023,.16,beamCos)*(.42+.58*pow(azimuth,5.));
+    float glint=horizonBand*glancing*(roundBay?
+      smoothstep(.023,.16,beamCos)*(.42+.58*pow(azimuth,5.)):
+      smoothstep(.057,.33,beamCos)*(.238+.762*pow(azimuth,5.)));
     outside=mix(outside,duskLake,glint);
     outside+=vec3(1.,.81,.376)*beamCos*(.104+.49*horizonBand)*(.326+.674*glancing);
   }

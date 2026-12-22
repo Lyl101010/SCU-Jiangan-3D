@@ -1,10 +1,11 @@
 import {forecourt} from './libraryView'
+import {oppositeSchool} from './librarySchool'
 import {radii} from './libraryLandscape'
 
 // Four rows per station. At the height of each fragment compare the
 // reflected line of sight with the top and base of the hit. Distance is
 // encoded in the green channel, with larger values for nearer objects.
-export const squareView=/* glsl */`
+export const squareView=oppositeSchool+/* glsl */`
 uniform sampler2D libraryView;
 float windowMask(vec4 hit,float slope,float y,float blur){
   float invD=hit.g/(110.*max(.006,1.-hit.g));
@@ -44,10 +45,11 @@ vec3 squareWindows(vec3 daylight,vec3 p,vec3 r,vec3 room,float recessed,float in
   float pixel=.232*(px.span.y+range*(abs(px.rx.y)+abs(px.ry.y)));
   float belt=.5+.5*cos(6.283185*storey)*(1.-smoothstep(.14,.72,pixel));
   float lit=light*smoothstep(.09,.49,depth);
-  vec3 facade=vec3(.117,.105,.081)+vec3(.58,.49,.318)*lit*(.54+.96*belt);
-  vec3 foliage=vec3(.024,.036,.016)+vec3(.067,.071,.031)*crown*(.39+room.g);
-  vec3 ground=vec3(.108,.088,.066)*(.67+.64*room.g);
-  vec3 sky=vec3(.388,.418,.396)*(.66+.58*room.r);
+  vec3 facade=vec3(.079,.066,.056)+vec3(.254,.209,.15)*lit*(.31+1.07*belt);
+  if(nearWall>.01)facade=mix(facade,oppositeLight(facade,p,r,px,range,light),nearWall);
+  vec3 foliage=vec3(.018,.022,.012)+vec3(.064,.053,.027)*crown*(.35+room.g);
+  vec3 ground=vec3(.09,.066,.044)*(.67+.64*room.g);
+  vec3 sky=vec3(.291,.288,.237)*(.59+.58*room.r);
   vec3 exterior=mix(ground,sky,smoothstep(-.016,.012,slope));
   exterior=mix(exterior,facade,built);
   exterior=mix(exterior,foliage,leaves);
@@ -57,9 +59,13 @@ vec3 squareWindows(vec3 daylight,vec3 p,vec3 r,vec3 room,float recessed,float in
   vec4 middleTree=hallRing(p,r,${radii[1]}.,1.,px);
   exterior=mix(exterior,outerTree.rgb*vec3(.83,.76,.57),outerTree.a*.86);
   exterior=mix(exterior,middleTree.rgb*vec3(.79,.71,.52),middleTree.a*.87);
-  exterior*=.66+.58*room.r+.16*room.b;
-  exterior+=vec3(.043,.032,.014)*interior;
-  exterior*=1.-recessed*.34;
-  return mix(daylight,exterior,.71*weight);
+  // At the horizon the warmer western light reaches the panes that
+  // face back towards Qiming. Recesses retain some interior colour.
+  exterior*=.72+.55*room.r+.12*room.b;
+  float west=1.-smoothstep(-.18,.87,r.x);
+  exterior*=mix(vec3(.83,.79,.765),vec3(1.074,1.01,.975),west);
+  exterior+=vec3(.036,.022,.011)*interior;
+  exterior*=1.-recessed*.42;
+  return mix(daylight,exterior,.755*weight);
 }
 `

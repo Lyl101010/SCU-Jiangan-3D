@@ -1,7 +1,7 @@
 import { frame } from './api'
 import { northEnd,southEnd } from './auditoriumPlan'
 import { qimingHall } from './qimingHall'
-import { bay,cornerDepth,end,grid,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
+import { bay,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
@@ -60,7 +60,6 @@ function glazing(s: Site, detail: boolean, x0: number, x1: number, y0: number, y
   }
 }
 
-const floor=4.2
 const back = (u: number) => -23.13 - (u-9.08)*.01925
 
 /** Build around the recessed two-storey opening. Its soffit, return walls and floor are real faces. */
