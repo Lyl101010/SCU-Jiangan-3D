@@ -1,0 +1,98 @@
+/** Count batches that reach the completed motion depth buffer. Diagnostic
+ * only: no query is used to hide objects in the production renderer. */
+import {strict as assert} from 'node:assert'
+import {writeFile} from 'node:fs/promises'
+import {open,entry} from './browser.mjs'
+
+assert(!process.env.CAMPUS_URL,'local VITE_PROFILE=1 build only')
+const [tag='depth',spots='home,walk,qimingGarden,jingxingLine,library,overview',device='desktop',root='dist']=process.argv.slice(2)
+const mobile=device==='phone'
+const {browser,page,errors}=await open({...(mobile?{width:390,height:844,mobile}:{width:1280,height:800}),root})
+const results={}
+try{
+  await page.goto(entry+'?quality=medium',{waitUntil:'domcontentloaded'})
+  await page.waitForFunction(()=>{
+    const m=window.__metrics?.()
+    return m?.frames>0&&!m.fast&&!m.flight&&!m.drawing&&!m.loading
+  },null,{timeout:125000})
+  for(const name of spots.split(',')){
+    const record=await page.evaluate(async name=>{
+      const w=window.profileScene,nav=window.profileNav
+      if(!w?.software)throw Error('Use the diagnostic build on a software renderer')
+      document.body.dataset.ready='probe'
+      const {scene,renderer,camera}=w
+      const gl=renderer.getContext()
+      const time=performance.now()/1000
+      nav.mode='aerial'
+      nav.start(name==='walk'?'home':name)
+      if(name==='walk')nav.walkHere(true)
+      else if(nav.preset!==name)throw Error('Unknown view '+name)
+      camera.position.x+=.014
+      w.lastActive=time
+      if(!w.render(time,nav.focus,true)||!w.fast)throw Error('No movement frame')
+      const questions=[]
+      const buffer=w.target.buffer
+      const original=renderer.renderBufferDirect,saved=renderer.getRenderTarget()
+      const background=scene.background,clear=renderer.autoClear
+      const groups=new Map(w.landmarks.map(item=>[item.coarse,item.id]))
+      groups.set(w.distant.mesh,'远景合并')
+      // Draw into the original target without clearing it, updating the
+      // scene, writing colour or changing the depth buffer. A positive
+      // result can also be a depth tie or a depth-independent overlay.
+      const owners=mesh=>{
+        let o=mesh
+        while(o.parent&&o.parent!==scene)o=o.parent
+        return groups.get(o)||o.name||mesh.name||'other'
+      }
+      renderer.renderBufferDirect=function(cam,s,g,m,o,group){
+        if(cam!==camera)return original.call(this,cam,s,g,m,o,group)
+        const query=gl.createQuery(),draw=renderer.info.render
+        const start=draw.triangles
+        const depth=m.depthWrite,colour=m.colorWrite
+        const before=draw.calls
+        m.depthWrite=false
+        m.colorWrite=false
+        gl.beginQuery(gl.ANY_SAMPLES_PASSED,query)
+        try{original.call(this,cam,s,g,m,o,group)}finally{
+          gl.endQuery(gl.ANY_SAMPLES_PASSED)
+          m.depthWrite=depth
+          m.colorWrite=colour
+        }
+        const row={owner:owners(o),name:o.name,program:renderer.properties.get(m).currentProgram?.id,
+          calls:draw.calls-before,triangles:draw.triangles-start,instances:o.isInstancedMesh?o.count:0,
+          depth:m.depthTest,passed:false}
+        questions.push({query,row})
+      }
+      renderer.autoClear=false
+      scene.background=null
+      try{
+        renderer.setRenderTarget(buffer)
+        renderer.render(scene,camera)
+        gl.flush()
+      }finally{
+        renderer.renderBufferDirect=original
+        renderer.setRenderTarget(saved)
+        scene.background=background
+        renderer.autoClear=clear
+      }
+      const start=performance.now()
+      while(!questions.every(({query})=>gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE))){
+        if(performance.now()-start>24000)throw Error('No depth answers')
+        await new Promise(requestAnimationFrame)
+      }
+      for(const {query,row} of questions){
+        row.passed=!!gl.getQueryParameter(query,gl.QUERY_RESULT)
+        gl.deleteQuery(query)
+      }
+      const rows=questions.map(q=>q.row).filter(row=>row.calls)
+      const count=list=>[list.length,list.reduce((s,r)=>s+r.triangles,0),new Set(list.map(r=>r.program)).size]
+      return {eye:camera.position.toArray(),size:[buffer.width,buffer.height],all:count(rows),
+        passing:count(rows.filter(r=>r.passed)),rows}
+    },name)
+    assert.ok(record.passing[1]>100&&record.all[2]>2)
+    results[name]=record
+    console.log(name,record.size.join('×'),'batches / triangles / programs',record.all.join('/'),'with samples',record.passing.join('/'))
+  }
+  assert.deepEqual(errors,[])
+  await writeFile('artifacts/'+tag+'-depth.json',JSON.stringify(results))
+}finally{await browser.close()}
