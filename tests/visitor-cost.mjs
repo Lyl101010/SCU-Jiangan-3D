@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict'
 import {open,entry} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL)
-const [device='desktop',shot='bridgeCycle']=process.argv.slice(2)
+const [device='desktop',shot='bridgeCycle',weather='sunny']=process.argv.slice(2)
 const mobile=device==='mobile'
 const {page,browser,errors}=await open(mobile?{width:390,height:844,mobile}:{width:1024,height:668})
 page.setDefaultTimeout(90000)
 try{
-  await page.goto(entry+'?quality=medium&shot='+shot,{waitUntil:'domcontentloaded'})
+  await page.goto(entry+'?quality=medium&shot='+shot+'&weather='+weather,{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>{
     const m=window.__metrics?.()
     return m&&m.frames&&!m.drawing&&!m.loading&&!m.fast
@@ -38,14 +38,19 @@ try{
       const pixels=new Uint8Array(w*h*4)
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
       r.setRenderTarget(screen)
-      let ink=0,edge=0
+      let ink=0,edge=0,small=0
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         if(pixels[(x+w*y)*4]<128)continue
         ink++
-        if(x%128<2||x%128>125||y%96<2||y%96>93)edge++
+        if(y<384){
+          if(x%128<2||x%128>125||y%96<2||y%96>93)edge++
+        }else{
+          small++
+          if(x%64<1||x%64>62||y%48<1||y%48>46)edge++
+        }
       }
       if(edge||!ink)throw Error('mask edge or empty '+[ink,edge])
-      return {ink,edge}
+      return {ink,edge,small}
     }
     try{
       r.setRenderTarget(screen)
@@ -85,6 +90,7 @@ try{
   console.log(device,shot,JSON.stringify(result))
   assert.equal(result.error,0)
   assert.ok(result.first.ink>50&&result.first.ink!==result.second.ink)
+  if(weather==='golden'&&shot==='sun'&&!mobile)assert.ok(result.first.small>50)
   assert.equal(result.first.ink,result.restored.ink)
   assert.ok([2,3].includes(result.first.calls))
   assert.equal(result.fast+result.low,0)

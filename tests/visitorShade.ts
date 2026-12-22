@@ -4,7 +4,7 @@ import type {Campus} from '../src/core/types'
 import {views,frameView} from '../src/core/views'
 import {bridgeFrame,bridgeYaw} from '../src/model/axialPlan'
 import {daylight,sunrise,westSun} from '../src/world/twilight'
-import {shadowLayout,morningLayout,afternoonLayout} from '../src/world/visitorShade'
+import {closeSlots,shadeCapacity,shadowLayout,morningLayout,afternoonLayout} from '../src/world/visitorShade'
 import {Visitors} from '../src/world/visitors'
 import type {Materials} from '../src/world/materials'
 
@@ -16,6 +16,8 @@ export function checkVisitorShade(data:Campus){
   const camera=new T.PerspectiveCamera(52,1.53,.05,2220)
   const set=(id:string)=>{
     camera.position.set(...views[id].eye)
+    camera.fov=views[id].fov??52
+    camera.updateProjectionMatrix()
     camera.lookAt(...views[id].aim)
     camera.rotateZ(T.MathUtils.degToRad(views[id].roll??0))
     camera.updateMatrixWorld()
@@ -45,6 +47,8 @@ export function checkVisitorShade(data:Campus){
     setRenderTarget(t:T.WebGLRenderTarget|null){target=t},
     render(scene:T.Scene){
       assert.equal(target?.texture.format,T.RedFormat)
+      assert.equal(target?.width,512)
+      assert.equal(target?.height,576)
       const body=scene.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
       const wheels=scene.children[1] as T.InstancedMesh
       const anchors=body.material.uniforms.anchor.value
@@ -65,6 +69,17 @@ export function checkVisitorShade(data:Campus){
       }
       assert.equal(used.size,actors.sunPatches)
       peak=Math.max(peak,used.size)
+      if(used.size>closeSlots&&(env.dawn.value||env.golden.value)){
+        let previous=0
+        for(let k=0;k<used.size;k++){
+          const p=anchors[k]
+          const dx=p.x+slot.light.x*slot.anchor-camera.position.x
+          const dz=p.z+slot.light.y*slot.anchor-camera.position.z
+          const d2=dx*dx+dz*dz
+          assert.ok(d2>=previous,'a far silhouette took a nearer cell')
+          previous=d2
+        }
+      }
       for(let i=0;i<cells.count;i++){
         const n=cells.getX(i)
         if(!n)continue
@@ -126,7 +141,7 @@ export function checkVisitorShade(data:Campus){
     if(dim)dim.value=0
   }
   assert.equal(frames,before)
-  assert.ok(peak>2&&peak<=16&&verified>200000&&tyres>0)
+  assert.ok(peak>closeSlots&&peak<=shadeCapacity&&verified>200000&&tyres>0)
   framing=true
   for(const id of ['bridgeWalk','plazaWalk','bridgeCycle'])for(const aspect of [.38,.46,.55]){
     const v=frameView(id,aspect)!

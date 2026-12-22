@@ -4,10 +4,15 @@ import {daylight,sunrise,westSun} from './twilight'
 
 // One small monochrome image per nearby person. A person, their umbrella,
 // bicycle and both wheels share a tile, so overlapping parts cast one shadow.
-// Keep a three texel border for filtering. Morning shadows are long and
+// Reserve three texels (1.5 at half size). Morning shadows are long and
 // narrow. Align the long side of the *same* tile with their projection
 // instead of enlarging the texture or cutting off the top of a head.
-const grid=4,capacity=grid*grid
+// The nearest four rows keep 128 x 96 samples per person. A second
+// strip has 32 half-resolution cells for the smaller, distant walkers.
+// Both share one R8 target, one batch of bodies and one of wheels.
+const grid=4
+export const closeSlots=grid*grid
+const capacity=closeSlots*3
 const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw),edge=.46875
 function layout(sun:T.Vector3,span:number,depth:number,angle:number,anchor:number){
   const light=new T.Vector2(sun.x/sun.y,sun.z/sun.y)
@@ -24,7 +29,7 @@ export const morningLayout=layout(sunrise,14.4,2.6,Math.atan2(sunrise.z,sunrise.
 export const afternoonLayout=layout(westSun,14.4,2.6,Math.atan2(westSun.z,westSun.x),1.08)
 export type SunLayout=typeof shadowLayout
 export const shadeCapacity=capacity
-const width=128*grid,height=96*grid
+const width=128*grid,high=96*grid,height=high+48*grid
 
 // Calculate the same sun-space coordinates for the caster and the pavement.
 // The projection along the light ray is independent of the surface height.
@@ -35,8 +40,14 @@ const project=/* glsl */`
     vec2 d=p.xz-sunlight*p.y;
     return vec2(dot(d,axes.xy),dot(d,axes.zw));
   }
-  vec2 tileCentre(float k){
-    return (vec2(mod(k,${grid}.0),floor(k/${grid}.0))+.5)/${grid}.0;
+  vec4 tileBox(float k){
+    float small=step(${closeSlots}.0,k);
+    k-=small*${closeSlots}.0;
+    float columns=${grid}.0*(1.+small);
+    vec2 size=vec2(128.,96.)*(1.-.5*small)/vec2(${width}.0,${height}.0);
+    vec2 uv=(vec2(mod(k,columns),floor(k/columns))+.5)*size;
+    uv.y+=small*(${high}.0/${height}.0);
+    return vec4(uv,size);
   }
 `
 const silhouette=/* glsl */`
@@ -51,7 +62,8 @@ const silhouette=/* glsl */`
       p=(instanceMatrix*vec4(p,1.)).xyz;
     #endif
     vec2 local=clamp(projectPoint(p-anchor[int(k)]),vec2(-${edge}),vec2(${edge}));
-    gl_Position=vec4(2.*(tileCentre(k)+local/${grid}.0)-1.,0.,1.);
+    vec4 area=tileBox(k);
+    gl_Position=vec4(2.*(area.xy+local*area.zw)-1.,0.,1.);
   }
 `
 const receive=/* glsl */`
@@ -62,7 +74,8 @@ const receive=/* glsl */`
   varying vec3 patchData;
   void main(){
     offset=projectPoint(position-centre);
-    patchData=vec3(tileCentre(place.x),place.y);
+    vec4 area=tileBox(place.x);
+    patchData=vec3(area.xy+offset*area.zw,place.y);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   }
 `
@@ -72,7 +85,7 @@ const shade=/* glsl */`
   varying vec3 patchData;
   void main(){
     if(max(abs(offset.x),abs(offset.y))>.49)discard;
-    vec2 uv=patchData.xy+offset/${grid}.0;
+    vec2 uv=patchData.xy;
     vec2 du=vec2(.68/${width}.0,0.);
     vec2 dv=vec2(0.,.68/${height}.0);
     float opacity=.4*texture2D(mask,uv).r+.15*(

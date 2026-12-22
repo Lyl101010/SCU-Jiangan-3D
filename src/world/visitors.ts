@@ -2,7 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
 import { bridgeFrame } from '../model/axialPlan'
-import { VisitorShade, afternoonLayout, morningLayout, shadowLayout, shadeCapacity } from './visitorShade'
+import { VisitorShade, afternoonLayout, morningLayout, shadowLayout, closeSlots } from './visitorShade'
 import { qimingFrame,qimingYaw } from '../model/qimingArcade'
 import { plazaHeight } from '../model/plaza'
 import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
@@ -1076,7 +1076,10 @@ export class Visitors {
     const early=!!weather.dawn?.value,west=!!weather.golden?.value
     const layout=west?afternoonLayout:early?morningLayout:shadowLayout
     const direct=!low&&!fast&&!weather.night.value&&!weather.clouds.value&&!weather.rain.value
-    const reach=west?(quality==='high'?74:65):quality==='high'?44:32
+    // Looking down on the plaza, even the first bridge walkers are about
+    // 64 m away. At eye level far shadows contract to a narrow strip.
+    const elevation=smooth(clamp((eye.y-2)/20))
+    const reach=west||early?(quality==='high'?74+121*elevation:65+104*elevation):quality==='high'?44:32
     this.light?.reset(layout)
     this.nearest=Infinity
     contacts.material.opacity=.41-.08*weather.clouds.value-.12*weather.night.value
@@ -1112,15 +1115,13 @@ export class Visitors {
       reserve+=slot.base
       n++
     }
-    // West-facing views see the bridge and square at once. The order
-    // of the routes should not favour a distant figure over a near one.
-    let last=reach*reach
-    if(direct&&west&&n>shadeCapacity){
-      const order=visible.slice(0,n).map(v=>v.d2).sort((a,b)=>a-b)
-      last=Math.min(last,order[shadeCapacity-1])
-    }
+    // Near-first placement keeps the largest silhouettes in full cells.
+    // Do not reorder the source list or change anyone's pose or route.
+    const order=direct&&(west||early)&&n>closeSlots?
+      visible.slice(0,n).sort((a,b)=>a.d2-b.d2):visible
+    const last=reach*reach
     for(let i=0;i<n;i++){
-      const {at,id,d2,base,pair,shade}=visible[i],a=people[id],p=a.course
+      const {at,id,d2,base,pair,shade}=order[i],a=people[id],p=a.course
       this.at=at
       reserve-=base
       let lod=d2<detail*detail?2:d2<middle*middle?1:0
@@ -1148,7 +1149,7 @@ export class Visitors {
         this.shadow(at.x+.21*shadowLength,at.z+.003*shadowLength,h,.99989,.015,shadowLength*(1-.52*cast),.708*(1-.27*cast))
       }else this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength*(1-.52*cast),.708*(1-.27*cast))
     }
-    if(this.light&&(!direct&&!fast||this.nearest>75*75))this.light.release()
+    if(this.light&&(!direct&&!fast||this.nearest>max(75,reach+10)**2))this.light.release()
     figures.finish()
     this.reflectedWheels.count=tyres.count
     this.reflectedWheels.visible=tyres.visible=tyres.count>0
