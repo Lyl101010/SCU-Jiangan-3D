@@ -9,7 +9,7 @@ import {underBridge} from './underBridge'
 import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
-varying float silt,canal;
+varying float silt,canal,lake;
 uniform mat4 mirror;
 #ifdef MOVING_LAKE
 uniform vec4 reuseWater;
@@ -21,6 +21,7 @@ varying vec3 world;
 #include <fog_pars_vertex>
 void main(){
   world=position;
+  lake=1.-color.b;
   silt=1.-color.r;
   canal=1.-color.g;
   // A different-height distant pool shares the same sky direction.
@@ -42,7 +43,7 @@ void main(){
 // The red channel stores bank shelter inside water polygons and ground
 // occlusion elsewhere. Shallow pool edges have a weaker colour change.
 const waterColour=/* glsl */`
-varying float silt,canal;
+varying float silt,canal,lake;
 uniform float autumn,dawn,golden;
 ${underBridge}
 // The mirror also contains railings, footings and patches of dark
@@ -80,6 +81,24 @@ float stillDay(){
 float openness(float r){
   return mix(.55+.45*r,r,step(world.y,-1.));
 }
+
+// Open, sunlit lake water. A steep eye sees the water body; a shallower
+// view receives a bluer sky reflection. Retain the real mirror at eye
+// level and the warmer, calmer water in the sheltered channel.
+float clearSummer(){
+  float overcast=max(autumn,smoothstep(.0,.8,clouds));
+  return 1.-max(overcast,max(max(dawn,golden),max(night,twilight)));
+}
+float openDay(float basin,vec2 shelter){
+  return lake*clearSummer()*(1.-shelter.x)*smoothstep(.20,.766,basin);
+}
+float lakeHorizon(float elevation){
+  float angle=max(0.,.427-elevation);
+  return 13.6*angle*angle*smoothstep(.034,.154,elevation);
+}
+vec3 deepSky(float day,float elevation,float shade){
+  return vec3(.032,.171,.424)*day*lakeHorizon(elevation)*shade;
+}
 vec3 lakeBase(float openWater,float wave,float gloss,float shade){
   vec3 clear=mix(vec3(.012,.069,.128),vec3(.036,.149,.198),wave);
   vec3 reed=mix(vec3(.021,.046,.022),vec3(.062,.122,.070),wave);
@@ -115,7 +134,15 @@ void main(){
   float gloss=.099+.139*horizon*horizon*horizon;
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,mix(basin.g,.83,max(dawn,golden)));
+  vec2 shelter=bridgeShelter(world);
+  float openWater=openness(basin.r),day=openDay(openWater,shelter);
+  float body=mix(waves.r,.5,.87*day);
+  vec3 rgb=lakeBase(openWater,body,gloss,mix(basin.g,.83,max(dawn,golden)));
+  if(clearSummer()>.0){
+    float ripple=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(clock*.003,-clock*.004)).g-.5;
+    rgb+=deepSky(day,view.y,basin.g)+day*.098*ripple*basin.g;
+    rgb+=day*basin.g*smoothstep(.028,.14,view.y)*(vec3(.035,.061,.095)+vec3(.138,.139,.215)*lakeHorizon(view.y));
+  }
   if(golden>.5){
     vec3 r=reflect(-view,vec3(0.,1.,0.));
     float facing=clamp(dot(r,sun),0.,1.);
@@ -134,7 +161,7 @@ void main(){
   }
   rgb*=.75+.25*openSun;
   rgb=underDeck(rgb,cover);
-  rgb=channelWater(rgb,bridgeShelter(world),openSun,waves.r,view.y);
+  rgb=channelWater(rgb,shelter,openSun,waves.r,view.y);
   rgb*=.61+(waves.g-.5)*.055;
   gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
   #include <colorspace_fragment>
@@ -143,7 +170,7 @@ void main(){
 
 const fragment=`
 uniform sampler2D reflection, noiseMap, shadowMap2D;
-uniform float clock, night, rain, clouds, reflectAmt, twilight;
+uniform float clock, night, rain, clouds, reflectAmt, twilight,crestTime;
 #ifdef MOVING_LAKE
 varying float waterCoverage;
 #endif
@@ -156,6 +183,21 @@ varying vec4 screen;
 varying vec3 world;
 #include <fog_pars_fragment>
 ${waterColour}
+
+// Short, crossing wind waves in metres. The wave crest breaks up over
+// the slower current, then fades when a pixel covers half a wavelength.
+float shortWaves(vec2 pos,float time,vec3 eye){
+  // Gravity-wave frequencies use f = sqrt(g |k| / (2π)), k in cycles/m.
+  vec4 cycles=pos.x*vec4(.49,1.72,1.2,2.93)+pos.y*vec4(-.11,2.1,-2.46,-2.19);
+  vec4 footprint=max(abs(dFdx(cycles)),abs(dFdy(cycles)));
+  vec4 visible=1.-smoothstep(.35,.56,footprint);
+  // Slopes along the view have more effect on reflected elevation.
+  vec4 facing=abs(eye.x*vec4(.976,.634,.438,.801)+eye.z*vec4(-.219,.774,-.899,-.599));
+  visible*=.284+.716*facing;
+  vec4 flow=texture2D(noiseMap,pos*.00265+time*vec2(.00073,-.00052));
+  vec4 phase=cycles+flow*1.22-time*vec4(.89,2.06,2.07,2.39);
+  return dot(sin(6.2831853*phase)*visible,vec4(.0061,.0214,.0217,.0246));
+}
 // A small expanding ring in each active cell. The phase, offset and
 // lifetime are decorrelated so showers do not form a regular lattice.
 vec2 rainRing(vec2 position,float tick){
@@ -213,7 +255,10 @@ void main(){
   float fresnel=.113+.63*pow(1.-incidence,3.54);
   float sparkle=pow(max(0.,dot(reflect(-sun,normal),v)),212.);
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
-  vec3 base=lakeBase(openWater,waves.r,.068+fresnel*.153,ambient);
+  float day=openDay(openWater,shelter);
+  float body=mix(waves.r,.5,.87*day);
+  vec3 base=lakeBase(openWater,body,.068+fresnel*.153,ambient);
+  float skylight=1.;
   #ifdef MOVING_LAKE
     edged*=waterCoverage;
     bool canReflect=screen.w>.01&&edged>0.;
@@ -253,6 +298,8 @@ void main(){
     reflected=mix(reflected,max(vec3(.006),reflected-vec3(.023,.020,.015))*lakeLight,calm);
     if(dawn>.5)reflected*=vec3(.884,.748,.678);
     float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
+    skylight=mix(1.,mix(.10,1.,skyBias),edged*reflectAmt);
+    reflected=mix(reflected,vec3(.158,.402,.711),day*.339*skyBias*smoothstep(.092,.24,v.y));
     float fill=mix(.32,.115,openWater*(1.-night));
     float reflectionAmt=mix(min(.935,fresnel+fill),fresnel*.43,skyBias);
     float power=reflectionAmt*(.41+.59*ambient);
@@ -266,10 +313,18 @@ void main(){
     }
     base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.34+.29*skyBias)*(1.-.69*night)));
   }
+  base+=deepSky(day,v.y,ambient)*skylight;
+  float clearView=smoothstep(.028,.14,v.y);
+  // Parts of the surface outside the mirror still return sky light.
+  float missing=1.-(canReflect?edged*reflectAmt:0.);
+  base+=day*ambient*missing*clearView*(vec3(.017,.022,.037)+vec3(.056,.063,.082)*lakeHorizon(v.y));
   base=underDeck(base,cover);
   base=channelWater(base,shelter,openSun,waves.r,v.y);
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
-  base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*ambient)*(1.-.7*cover.y);
+  float dayRipple=day*smoothstep(.032,.156,v.y)*(1.-smoothstep(.42,.68,v.y));
+  glints*=1.+dayRipple*(-.23+2.21*lakeHorizon(v.y));
+  if(clearSummer()>.0)glints+=dayRipple*shortWaves(pos,crestTime,v);
+  base+=mix(vec3(.93,1.,1.06),vec3(.578,1.,1.22),dayRipple)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*ambient)*(1.-.7*cover.y);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
   if(dawn>.5){
     sunColor=vec3(1.94,.946,.263);
@@ -310,6 +365,8 @@ export class Lake {
   private cam=new T.PerspectiveCamera()
   private transform=new T.Matrix4()
   private readonly snapshot=new LakeSnapshot()
+  private crestTime={value:0}
+  private lastCrest=-Infinity
   private reflectAmt={value:0}
   private needs=true
   private last=-5
@@ -329,14 +386,18 @@ export class Lake {
       if(a.channel){
         const outline=a.plan[0]
         g.face([a.channel.map(([x,z],j)=>[x+.01*(outline[j][0]-x),z+.01*(outline[j][1]-z)])],wl,0x00ffff)
-      }else g.face(a.plan,wl,wl===canalWater?0xff00ff:0xffffff)
+      }else{
+        // A zero green channel marks a canal. Zero blue marks the main
+        // lake only, preserving the level and tint of the long waterway.
+        g.face(a.plan,wl,wl===canalWater?0xff00ff:a.id==='r9454822'?0xffff00:0xffffff)
+      }
       // Bounds of small pools are kept separate. A road without a body
       // of water in its view does not need to draw another campus.
       this.boundaries.push(new T.Box3().setFromPoints(a.plan[0].map(([x,z])=>new T.Vector3(x,wl,z))))
     })
     const shader=new T.ShaderMaterial({uniforms:{
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
-      ...m.env,mirrorY:this.mirrorY,reuseWater:{value:this.snapshot.sample},mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
+      ...m.env,crestTime:this.crestTime,mirrorY:this.mirrorY,reuseWater:{value:this.snapshot.sample},mirror:{value:this.transform},reflection:{value:this.rt.texture},noiseMap:{value:m.noise},
       shadowMap2D:{value:m.groundMap},reflectAmt:this.reflectAmt
     },vertexShader:vertex,fragmentShader:fragment,fog:true,vertexColors:true,side:T.FrontSide})
     this.standard=shader
@@ -364,9 +425,16 @@ export class Lake {
     const p=camera.position,y=this.planes.nearest(p.x,p.z)
     if(p.y>y)return y
   }
+  // At 2.39 Hz the fastest crest can cross nearly half a period in
+  // a slow .18 s scene step. Limit only this short component.
+  private advanceCrests(t:number){
+    this.crestTime.value+=Math.max(0,Math.min(.045,t-this.lastCrest))
+    this.lastCrest=t
+  }
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
   update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false,arrival=false,shared?:MirrorPrograms) {
+    this.advanceCrests(t)
     this.mesh.material=!fast?this.standard:quality==='low'?this.light:this.moving
     const h=camera.position.y
     // Seed a single reflection from the simplified geometry when opening

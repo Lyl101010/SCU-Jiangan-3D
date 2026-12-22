@@ -67,6 +67,23 @@ export function checkLakeSnapshot(data:Campus){
   assert.equal(cache.reuse(m.clone().setY(lakeLevel),25),0)
 
   const lake=new Lake(data.areas,{env:{}} as unknown as Materials,false)
+  // All waters share this buffer, including the northern waterway at
+  // exactly the same level. Only the actual lake should receive short waves.
+  const color=lake.mesh.geometry.getAttribute('color')
+  let start=0,marked=0
+  for(const area of data.areas.filter(a=>a.layer==='water')){
+    const n=area.channel?.length??area.plan.reduce((m,r)=>m+r.length,0)
+    const main=area.id==='r9454822'
+    for(let i=start;i<start+n;i++){
+      assert.equal(color.getZ(i),main?0:1)
+      assert.equal(color.getX(i),area.channel?0:1)
+      assert.equal(color.getY(i),['w604526845','w953475819'].includes(area.id)?0:1)
+      if(main)marked++
+    }
+    start+=n
+  }
+  assert.equal(color.count,start)
+  assert(marked>280&&marked<start)
   const camera=new T.PerspectiveCamera(46,1.5,.1,4000)
   camera.position.copy(m)
   camera.lookAt(-169,12,85)
@@ -84,10 +101,15 @@ export function checkLakeSnapshot(data:Campus){
     lake.update(driver,scene,camera,time,low?'low':'medium',true,f,fast)
     return (lake.mesh.material as T.ShaderMaterial).uniforms.reflectAmt.value as number
   }
+  const crest=()=>(lake.mesh.material as T.ShaderMaterial).uniforms.crestTime.value as number
   assert.equal(render(1,true),0)
+  const first=crest()
   assert.equal(render(2,false),1)
+  const second=crest()
+  assert(Math.abs(second-first-.045)<1e-6)
   camera.rotateY(.02)
   assert.equal(render(2.02,true),1)
+  assert(Math.abs(crest()-second-.02)<1e-6)
   camera.position.x+=.47
   assert.equal(render(2.05,true),1)
   assert.equal(passes,1)
@@ -98,5 +120,6 @@ export function checkLakeSnapshot(data:Campus){
   assert.equal(render(2.14,true),0)
   assert.equal(passes,2)
   assert.ok(driver.shadowMap.needsUpdate&&lake.mesh.visible)
+  console.log('Lake wave vertices',marked,'of',start)
   console.log('Reflection reprojection',checked,'intersections, max error',worst.toExponential(2),'m,',passes,'mirror passes')
 }
