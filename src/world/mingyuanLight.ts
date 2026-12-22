@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {linkGlass} from './skywayLight'
 import {officeFrame,officeOrigin,officeYaw,lobbyHeight,lampU,lampV,uplights} from '../model/mingyuanPlaza'
 import type {Plant} from './planting'
 
@@ -51,10 +52,11 @@ vec3 officePosition(vec3 p){
 `
 
 export const officeGlass=/* glsl */`
+${linkGlass}
 uniform sampler2D squareTrees;
-vec3 gardenLayer(vec3 sky,vec3 p,vec2 slope,float depth,vec2 scale,float row){
+vec3 gardenLayer(vec3 sky,vec3 p,vec2 slope,float depth,vec2 scale,float row,float lod){
   vec2 uv=(p.xy+(depth-p.z)*slope-vec2(7.7,0.))/scale+vec2(.5,0.);
-  vec4 tree=texture2D(squareTrees,vec2(uv.x,.5*clamp(uv.y,.008,.992)+row));
+  vec4 tree=textureLod(squareTrees,vec2(uv.x,.5*clamp(uv.y,.008,.992)+row),lod);
   float edge=smoothstep(.45,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
   vec3 green=vec3(.003,.011,.018)+tree.rgb*vec3(.062,.156,.228);
   return mix(sky,green,tree.a*(1.-edge));
@@ -94,29 +96,49 @@ vec3 officeHall(vec3 p,vec3 gaze,float night){
   return room*mix(vec3(.187,.264,.337),vec3(1.42,1.36,1.28),night);
 }
 vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
-                   float nights,float cloud,float dusk){
+                   float nights,float cloud,float dusk,vec3 lightDir,float dawnMix,float amber){
   vec3 p=officePosition(pos);
   vec3 normalLocal=officeAxes(normalWorld);
   vec3 r=officeAxes(refl);
+  // Take derivatives on uninterrupted coordinates, before testing the
+  // edge of the hall, passage or blinds. Neighbouring pixels can fall
+  // under different pieces of glass.
+  vec3 ray=officeAxes(gaze);
+  vec3 outside=linkHit(p,r),through=linkHit(p,ray);
+  vec2 bladeSpan=fwidth(vec2(outside.x,through.x));
+  vec2 span=fwidth(p.xz);
+  vec2 mirrorSlope=r.xy/max(.22,abs(r.z));
+  vec2 field=fwidth(p.xy+(132.-p.z)*mirrorSlope);
+  vec2 grove=fwidth(p.xy+(24.-p.z)*mirrorSlope);
+  float farLod=log2(max(1.,max(field.x,field.y)*2.844));
+  float nearLod=log2(max(1.,max(grove.x,grove.y)*9.846));
+  float radius=256.*max(length(dFdx(r.xy)),length(dFdy(r.xy)));
   if(abs(normalLocal.y)>.55)return rgb;
   float front=step(.82,normalLocal.z);
   float foyer=step(-.35,p.z)*step(p.z,.19)*step(-.035,p.x)*step(p.x,15.44)*step(p.y,8.86)*front;
-  float link=step(p.x,-.035)*step(-8.22,p.z)*step(4.72,p.y)*step(p.y,8.46);
+  bool link=onLink(p,normalLocal);
   float upper=step(p.y,22.71)*step(p.y,29.66)*step(22.85,p.x)*step(-7.52,p.z);
-  if(foyer+link+upper>.5){
+  if(link||foyer+upper>.5){
     // A little panel-to-panel misalignment breaks up the reflections.
     vec2 pane=floor(vec2(p.x*1.052,(p.y-1.91)*.821));
-    float k=texture2D(skyNoise,(pane+.5)/256.).r;
-    vec2 slope=r.xy/max(.22,abs(r.z));
+    float k=textureLod(skyNoise,(pane+.5)/256.,0.).r;
+    vec2 slope=mirrorSlope;
     slope+=vec2(.009,.012)*(k-.5);
-    float haze=texture2D(skyNoise,r.xy*.024+vec2(.11,.147)).r;
-    float cloudsNear=texture2D(skyNoise,r.xy*.081+.336).b;
+    float haze=textureLod(skyNoise,r.xy*.024+vec2(.11,.147),log2(max(1.,radius*.024))).r;
+    float cloudsNear=textureLod(skyNoise,r.xy*.081+.336,log2(max(1.,radius*.081))).b;
     float cloudPatch=smoothstep(.24,.9,haze*.74+cloudsNear*.26);
     float high=smoothstep(.04,.73,r.y);
     vec3 sky=mix(vec3(.049,.353,.791),vec3(.011,.164,.531),high);
     sky+=vec3(.092,.138,.164)*cloudPatch*(1.-high*.59);
     sky=mix(sky,vec3(.255,.361,.402)*(.61+.5*cloudPatch),cloud);
     sky=mix(sky,vec3(.541,.243,.127)*exp(-max(0.,r.y)*4.)+vec3(.013,.032,.091),dusk);
+    if(amber+dawnMix>.5){
+      float disc=max(0.,dot(refl,lightDir));
+      float mist=exp(-4.7*max(0.,r.y));
+      sky=sky*vec3(.62,.76,.94)+vec3(.345,.268,.138)*mist;
+      sky+=mix(vec3(1.,.396,.086),vec3(1.,.821,.499),amber)
+           *(.37*pow(disc,6.)+1.93*pow(disc,103.)+3.36*pow(disc,863.));
+    }
     float drive=smoothstep(-.222,-.012,r.y);
     sky=mix(vec3(.114,.117,.115)*(.61+.29*cloudsNear),sky,drive);
     if(foyer>.5){
@@ -126,43 +148,23 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
       float edge=smoothstep(-.93,.23,ht-.53*(haze-.5));
       vec3 garden=mix(vec3(.015,.048,.047),vec3(.039,.087,.078),cloudsNear);
       sky=mix(garden,sky,edge);
-      sky=gardenLayer(sky,p,slope,132.,vec2(360.,45.),0.);
+      sky=gardenLayer(sky,p,slope,132.,vec2(360.,45.),0.,farLod);
       float endAt=p.y/max(-.001-slope.y,.001);
       vec2 ground=vec2(p.x+endAt*slope.x,p.z+endAt);
       vec2 line=abs(fract((ground-vec2(.45,.20))/.65)-.5);
       float joint=smoothstep(.452,.5,max(line.x,line.y));
       vec3 stone=vec3(.116,.147,.182)*(.92+.14*haze-.273*joint);
       sky=mix(stone,sky,smoothstep(19.6,26.4,endAt));
-      sky=gardenLayer(sky,p,slope,24.,vec2(104.,13.),.5);
+      sky=gardenLayer(sky,p,slope,24.,vec2(104.,13.),.5,nearLod);
     }
-    if(link>.5){
-      // Where the reflected ray actually meets the neighbouring louvres,
-      // replace the sky by the warm, striped screen at the end of the link.
-      float t=(-20.07-p.x)/min(-.01,r.x);
-      vec2 wall=p.zy+t*r.zy;
-      float onWall=step(r.x,-.01)*step(0.,t)*step(-61.63,wall.x)*step(wall.x,-.56)
-        *step(.12,wall.y)*step(wall.y,20.26);
-      float rhythm=(wall.x+.57)/.3594;
-      float bars=cos(6.2832*rhythm)*(1.-smoothstep(.156,.59,fwidth(rhythm)));
-      float bands=smoothstep(.915,.99,cos(1.733*(wall.y-1.65)));
-      vec3 reflectedWall=vec3(.301,.357,.283)*(.82+.21*bars+.32*bands+.173*k);
-      sky=mix(sky,reflectedWall*(1.-dusk*.62),onWall);
-      // The second set of frames and the ceiling visible through both panes.
-      vec3 viewLocal=officeAxes(gaze);
-      vec3 behind=p+viewLocal*(3.44/max(.16,abs(viewLocal.z)));
-      float trimBack=smoothstep(.415,.49,abs(fract((behind.x+21.08)/1.42)-.5));
-      float clear=step(4.94,behind.y)*step(behind.y,8.09);
-      vec3 passage=mix(vec3(.074,.086,.096),vec3(.114,.202,.177),clear)*(1.-.38*trimBack);
-      sky=sky*vec3(.68,.729,.618)*(.61+.23*clear)*(1.-.32*clear*trimBack)
-        +passage*(.62+.27*k)*(1.-.67*dusk);
-    }
+    if(link)return linkPane(p,ray,r,sky,rgb,outside,through,bladeSpan,cloud,nights,dusk,k);
     // The deep entrance on the right receives much less sky than the
     // upper transom. The visible stair hall stays dim under the glass roof.
     float doors=foyer*(1.-smoothstep(4.19,4.24,p.y));
     float bay=1.-smoothstep(.88,.94,abs(p.x-11.69));
     float trim=1.-smoothstep(6.14,7.04,p.y);
     float reflectance=(1.-doors*(.105+.846*bay))*(.82+.23*k);
-    reflectance*=(1.-link*.46)*(1.-upper*.34)*(.92+.08*trim);
+    reflectance*=(1.-upper*.34)*(.92+.08*trim);
     vec3 day=sky*reflectance+rgb*.139;
     if(foyer>.5){
       vec3 hall=officeHall(p,gaze,nights);
@@ -174,7 +176,7 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
     float lamp=smoothstep(.96,.999,cos((p.y-3.977)*5.38))*(1.-post);
     vec3 indoors=vec3(.68,.399,.173)*(.31+.27*k+.37*lamp)*(.97-post*.54);
     indoors*=mix(.55,1.,trim)*(1.-bay*doors*.71);
-    indoors*=1.-.72*upper-.56*link;
+    indoors*=1.-.72*upper;
     return mix(day,rgb*.23+indoors,nights);
   }
   // Inset office bays. Compute axes independently on the four elevations so
@@ -184,18 +186,17 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
   float width=(mix(30.71,29.89,endWall)-.48)/16.;
   vec2 cell=vec2((along-.24)/width,(p.y-1.91)/3.47);
   vec2 address=floor(cell)+vec2(137.,84.)+floor(normalLocal.xz+.25)*23.;
-  vec3 options=texture2D(skyNoise,(address+.5)/256.).rgb;
+  vec3 options=textureLod(skyNoise,(address+.5)/256.,0.).rgb;
   vec2 local=(fract(cell)-vec2(.5,0.))*vec2(width,3.47);
   float low=1.-smoothstep(1.381,1.412,local.y);
   float ledge=1.-smoothstep(.115,.15,abs(local.y-1.41));
   float rim=1.-smoothstep(.39,.54,abs(local.x));
   float inner=mix(.64,1.,rim)*(.58+.42*(1.-smoothstep(2.36,3.33,local.y)));
-  vec3 ray=officeAxes(gaze);
   float slope=mix(ray.x,ray.z,endWall)/max(.24,abs(dot(normalWorld,gaze)));
   float track=local.x+.14*clamp(slope,-1.7,1.7);
   float profile=abs(track+.184*(options.b-.5));
   float cover=smoothstep(.015,.047,profile-(options.x*.92-.11));
-  float detail=1.-smoothstep(.035,.16,fwidth(track));
+  float detail=1.-smoothstep(.035,.16,mix(span.x,span.y,endWall));
   float wave=cos(track*43.7+options.z*5.3+sin(track*9.)*.58);
   float folds=.94+detail*(wave*.21+.051*sin(track*89.3));
   vec3 fabric=mix(vec3(.078,.126,.178),vec3(.266,.293,.336),options.y)*folds;

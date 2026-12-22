@@ -1,3 +1,4 @@
+import {skyway} from './mingyuanLink'
 import { frame } from './api'
 import { northEnd,southEnd } from './auditoriumPlan'
 import { qimingHall } from './qimingHall'
@@ -545,31 +546,6 @@ function towerFace(s: Site, side: number, length: number, detail: boolean, level
     box(.002,length-.002,crown-.1,crown,-.55,.1,0x87817c,'metal')
     // A discreet perimeter gutter where the paving abuts the dark facade.
     box(.04,length-.04,0,.09,-.16,.44,0x595c5b,'paving')
-  }
-}
-
-/** Enclosed walkway to Yiming Hall on the northwest side. Street level is clear. */
-function skyway(s: Site, detail: boolean) {
-  const { box, beam } = s
-  const a = -21.08, b = .22
-  const l = -7.77, r = -4.15
-  box(a,b,4.2,4.84,l,r,steel,'metal')
-  box(a,b,8.17,8.36,l-.11,r+.11,0x74878b,'roof')
-  box(a,b,4.82,8.22,l+.09,r-.09,0x5b929b,'glass')
-  const count = detail ? 15 : 10
-  for (let i=0; i<=count; i++) {
-    const x = a+(b-a)*i/count
-    box(x-.061,x+.061,4.27,8.42,l-.06,r+.06,steel,'metal')
-  }
-  if (!detail) return
-  for (const z of [l,r]) {
-    for (const y of [4.31,4.91,5.98,7.52,8.19])
-      beam([a,y,z],[b,y,z],.079,.087,steel)
-    box(a,b,4.21,4.66,z-.051,z+.051,0x556270,'metal')
-  }
-  for (let j=0; j<7; j++) {
-    const x = a+1.7+j*2.91
-    box(x-.65,x+.65,8.36,8.435,l+.14,r-.14,0x81a1a9,'glass')
   }
 }
 

@@ -227,7 +227,7 @@ void main(){
       #elif defined(TEACHING_GLASS)
         rgb=teachingPane(rgb,surfacePos,gaze,reflectedRay,sunDirection,night,clouds,twilight,dawn);
       #elif defined(OFFICE_GLASS)
-        rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight);
+        rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight,sunDirection,dawn,golden);
       #else
       float toward=max(0.,dot(normalize(reflectedRay.xz+vec2(.0001)),normalize(sunDirection.xz)));
       rgb=libraryWindows(rgb,surfacePos,gaze,reflectedRay,normalWorld,toward,.55,night,clouds,twilight,step(2.11,surface)*(1.-step(2.5,surface)),sunDirection*golden);

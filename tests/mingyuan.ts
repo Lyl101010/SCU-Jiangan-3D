@@ -1,5 +1,6 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
+import survey from '../data/mingyuan-link.json'
 import study from '../data/mingyuan.json'
 import {inside,signedArea} from '../src/core/geometry'
 import type {Campus,Point,Vec} from '../src/core/types'
@@ -68,6 +69,70 @@ function reprojection(parts:Part[]){
     assert.ok(mean<6)
     return mean.toFixed(2)+'/'+Math.max(...errors).toFixed(2)
   })
+}
+
+/** Reproject the actual outer face of the modelled steel posts onto the
+ * same horizontal scan line at both headings of the panorama. */
+function skywayStudy(parts:Part[],scene:T.Group,ground:Ground){
+  const [w,h]=survey.viewport,[left,top]=survey.offset
+  const posts=parts.filter(b=>b.key==='metal'&&b.a<0&&b.lo>4&&b.hi-b.lo>4&&b.w< -5&&b.w> -7)
+    .sort((a,b)=>a.a-b.a)
+  assert.equal(posts.length,11)
+  const [wall]=parts.filter(b=>b.key==='glass'&&b.b-b.a>20&&b.w< -5)
+  assert.ok(wall&&wall.w<posts[0].w&&wall.w>posts[0].v)
+  const report:string[]=[]
+  for(const mark of survey.views){
+    const shot=views[mark.name]
+    assert.deepEqual(shot.eye,survey.eye)
+    assert.deepEqual(shot.aim,mark.aim)
+    assert.equal(shot.fov,survey.fov)
+    const eye=new T.PerspectiveCamera(shot.fov,w/h,.1,800)
+    eye.position.fromArray(shot.eye)
+    eye.lookAt(...shot.aim)
+    eye.updateMatrixWorld()
+    const dx=mark.postsX.flatMap((x,i)=>{
+      if(x===null)return []
+      const b=posts[i]
+      const pt=(y:number)=>vector(p((b.a+b.b)/2,y,b.w)).project(eye)
+      const low=pt(b.lo),high=pt(b.hi)
+      const fraction=(1-2*(mark.postsY-top)/h-low.y)/(high.y-low.y)
+      assert.ok(fraction>0&&fraction<1)
+      return [Math.abs(x-left-w*(low.x+(high.x-low.x)*fraction+1)*.5)]
+    })
+    const mean=dx.reduce((a,b)=>a+b,0)/dx.length
+    assert.ok(mean<1.1&&Math.max(...dx)<2.1,mark.name+' posts '+dx)
+    report.push(dx.length+' posts '+mean.toFixed(2)+'/'+Math.max(...dx).toFixed(2)+' px')
+  }
+  // Probe from the actual pedestrian plane. The soffit must stay clear
+  // even at the cross beams, under the entrance and below both edges.
+  const ray=new T.Raycaster(),up=new T.Vector3(0,1,0)
+  let clearance=Infinity
+  for(const post of posts.slice(0,-1))for(const z of [wall.v,wall.w,(wall.v+wall.w)*.5]){
+    const x=(post.a+post.b)*.5
+    const y=ground.at(...q(x,z))
+    assert.notEqual(y,null,'blocked walkway '+x+' '+z)
+    ray.set(vector(p(x,y!,z)),up)
+    const hit=ray.intersectObject(scene)[0]
+    assert.ok(hit&&hit.distance>4&&hit.distance<4.4,'unexpected underside '+hit?.distance)
+    clearance=Math.min(clearance,hit.distance)
+  }
+  console.log('Skyway',report.join(', '),'30 clearances, minimum',clearance.toFixed(3))
+}
+
+/** A ray through each row and column of the new contact area must reach
+ * the inner wall, not a shade fin or projecting shelf. */
+function skywayOpening(root:T.Group){
+  const ray=new T.Raycaster()
+  const across=vector(p(-21,0,0)).sub(vector(p(-19,0,0))).normalize()
+  let checked=0
+  for(let i=0;i<=32;i++)for(const y of [4.28,5.276,6.54,8.46]){
+    const z=-6.5-3.74*i/32
+    ray.set(vector(p(-19,y,z)),across)
+    const hit=ray.intersectObject(root)[0]
+    assert.ok(hit&&hit.distance>1.55&&hit.distance<2.08,'screen protrudes into skyway at '+[z,y,hit?.distance])
+    checked++
+  }
+  console.log('Skyway to Yiming, clear of fins and shelves',checked)
 }
 
 function walk(ground:Ground,scene:T.Group) {
@@ -159,6 +224,7 @@ export function checkMingyuan(data:Campus,ground:Ground){
       const n=geo.attributes.normal
       for(let i=0;i<n.count;i++)assert.ok(new T.Vector3().fromBufferAttribute(n,i).lengthSq()>.98,obj.name)
     }
+    skywayStudy(front,root,ground)
     const errors=reprojection(front)
     const off=walk(ground,root)
     console.log('Mingyuan',detail?'near':'far',triangles,'triangles, steps',off.toFixed(3),'m, 39 marks',errors.join(' '),'px')
@@ -201,6 +267,7 @@ export function checkYiming(data:Campus,ground:Ground){
   for(let i=1;i<fins.length;i++)assert.ok(Math.abs(fins[i]-fins[i-1]-.36)<.005)
   const root=model.build(b.id)
   root.updateMatrixWorld(true)
+  skywayOpening(root)
   const tri=root.children.reduce((sum,el)=>{
     const mesh=el as T.Mesh
     return sum+mesh.geometry.index!.count/3*(mesh instanceof T.InstancedMesh?mesh.count:1)

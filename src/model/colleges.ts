@@ -1,3 +1,4 @@
+import {linkOpening} from './mingyuanLink'
 import {lawRing,lawSpec,lawTreads} from './lawPlan'
 import {lawWing} from './lawWing'
 import {lawBed,lawHardware} from './lawEntrance'
@@ -160,6 +161,7 @@ function shortWall(f:Plane,w:number,h:number,entrance:boolean) {
  * the enclosed bridge modelled with Mingyuan, leaving the ground below clear. */
 function louvers(f:Plane,w:number,h:number,bridge:boolean) {
   const {box,detail} = f
+  const {left,right,low,high}=linkOpening
   const plinth=1.65, step=(h-.48-plinth)/5
   const count=Math.round(w/(detail?.36:1.08))
   box(0,w,.02,h,-.15,.087,0x4c6472,'glass')
@@ -174,7 +176,7 @@ function louvers(f:Plane,w:number,h:number,bridge:boolean) {
         box(a,b,y-.061,y+.129,.907,.933,0xfff5da,'plaster')
       }
     }
-    if(bridge&&j===1){shelf(0,3.39);shelf(7.43,w)}
+    if(bridge&&j===1){shelf(0,left);shelf(right,w)}
     else shelf(0,w)
     if(!detail||j===5)continue
     box(.03,w-.03,y+2.61,y+2.7,.067,.165,metalTrim,'metal')
@@ -196,16 +198,16 @@ function louvers(f:Plane,w:number,h:number,bridge:boolean) {
       blade.box(-.049,.049,lo,hi,.344,.389,0xfffcee,'plaster')
       blade.quad([-.049,lo,.344],[-.049,hi,.344],[-d,hi,.244],[-d,lo,.244],0xccba93,'metal')
     }
-    if(bridge&&x>3.36&&x<7.44){panel(.06,4.122);panel(8.515,h-.23)}
+    if(bridge&&x>left-.06&&x<right+.06){panel(.06,low);panel(high,h-.23)}
     else panel(.06,h-.24)
-    if(detail&&i%10===5&&!(bridge&&x<7.71)){
+    if(detail&&i%10===5&&!(bridge&&x+.173>left&&x<right)){
       box(x+.118,x+.173,.12,h,.053,.31,iron,'metal')
     }
   }
   for(const x of [0,w-.252])box(x,x+.252,.06,h,-.038,.949,0xe8e4da)
   if(bridge){
-    for(const x of [3.39,7.43])box(x-.066,x+.066,4.101,8.58,.04,.917,iron,'metal')
-    box(3.31,7.49,8.463,8.64,.015,.876,metalTrim,'metal')
+    for(const x of [left,right])box(x-.066,x+.066,low-.02,high,.04,.917,iron,'metal')
+    box(left-.082,right+.082,high-.096,high+.043,.015,.876,metalTrim,'metal')
   }
   box(0,w,h,h+.063,-.1,.962,silver,'metal')
 }

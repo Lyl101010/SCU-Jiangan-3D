@@ -3064,3 +3064,8 @@
 
 - `a85ddeb` 竖屏 399 / 399 逐通道一致，横屏 398 / 399 已记录。 `3c4cd85` 雨天图书馆水面、积水和显示画面通过，四种场景均连续比较两遍。详见[结果](docs/PERFORMANCE.md#2026-12-22-utc--共用倒影程序)。
 - [连廊复算](scripts/geo/fit_skyway.py)和[标记](data/mingyuan-link.json)已保存。按 D232 同步调整两端楼体和玻璃，运行几何与浏览器实测。先独立交错取样 `a85ddeb` 与 `3c4cd85` 的 `tests/startup.mjs`，再在同一隔离诊断包内反序计时地标筛选。
+
+### 两端构件完成
+
+- D232 与 D233 [实施记录](docs/MINGYUAN.md#两端的接合和透景)。[已检查](tests/mingyuan.ts)两种精度下 19 个连廊主框横坐标、39 处原楼体标记、30 个净高点和 132 条接口射线。更新[逐栋记录](BUILDING_STATUS.md)。完整细节明远楼 37,332、易明楼 20,722 个三角形。
+- 交错开场计时仍在执行，暂不并行运行另一浏览器。下一步运行 `npm run check:records && npm test && npm run build && node scripts/verify.mjs`。在诊断归档内运行 `node tests/link-views.mjs link86 mingyuanPhoto,mingyuanPlaza,yimingWalk,yiming`，另查 `mingyuanUpper,mingyuanPhoto@rain,mingyuanPhoto@night`。对照[标定全景](data/mingyuan-link.json)检查透过与反射的色差。重新核对移动时的连廊边缘，尚未发布这次连廊模型。

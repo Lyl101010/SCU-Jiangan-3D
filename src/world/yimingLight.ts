@@ -1,3 +1,5 @@
+import {linkOpening} from '../model/mingyuanLink'
+
 /** Analytic area of the pale tips across one pixel footprint. The two
  * fields of narrow vertical sunshades converge rapidly from the plaza.
  * Project onto the tips before measuring pixel width, so the window
@@ -22,7 +24,7 @@ vec3 yimingFinish(vec3 original,vec3 pos,vec3 sunDir,float nightAmount,float clo
   float center=(u+(z-.870)*across-.041)/pitch-.5+.135;
   float width=clamp(fwidth(center),.002,4.);
   if(z<-.007||z>.89||u<.252||u>(farSide?91.498:60.846)||pos.y<.163||pos.y>19.75)return original;
-  if(!farSide&&u>3.31&&u<7.51&&pos.y>4.10&&pos.y<8.64)return original;
+  if(!farSide&&u>${linkOpening.left-.08}&&u<${linkOpening.right+.08}&&pos.y>${linkOpening.low-.02}&&pos.y<${linkOpening.high+.04})return original;
   float filtered=smoothstep(.071,.316,width);
   if(filtered<.001)return original;
   float cap=(bladeArea(center+width*.5)-bladeArea(center-width*.5))/width;
