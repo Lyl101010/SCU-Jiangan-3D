@@ -38,7 +38,7 @@ async function record(shot,key){
     for(let i=0;i<a.length;i+=24576)s+=String.fromCharCode(...a.subarray(i,i+24576))
     return {
       width,height,anisotropy:w.mat.groundMap.anisotropy,data:btoa(s),peak:bytes.reduce((m,v,i)=>i%4===3?m:Math.max(m,v),0),
-      sun:env.sun.value.toArray(),time:env.clock.value,level:water.mirrorY.value,power:water.reflectAmt.value,
+      sun:env.sun.value.toArray(),time:env.clock.value,crest:water.crestTime?.value,level:water.mirrorY.value,power:water.reflectAmt.value,
       transform:water.transform.toArray(),fog:scene.fog.color.toArray(),near:scene.fog.near,far:scene.fog.far,
       exposure:renderer.toneMappingExposure,cam:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),
       weather:w.weather,season:w.season
@@ -72,7 +72,7 @@ async function prepare(){
         const lake=new Lake(areas,{env,noise:noiseTexture(),groundMap},true)
         const scene=new T.Scene()
         scene.add(lake.mesh)
-        window.replay=({sample:s,id})=>{
+        window.replay=async({sample:s,id,check})=>{
           if(groundMap.anisotropy!==s.anisotropy){
             groundMap.anisotropy=s.anisotropy
             groundMap.needsUpdate=true
@@ -100,6 +100,10 @@ async function prepare(){
           env.golden.value=+(weather==='golden')
           env.autumn.value=+(s.season==='autumn')
           env.clock.value=s.time
+          const restore=()=>{
+            if(lake.crestTime){lake.crestTime.value=s.crest??s.time;lake.lastCrest=s.time}
+          }
+          restore()
           lake.transform.fromArray(s.transform)
           lake.mirrorY.value=s.level
           lake.standard.uniforms.reflection.value=mirror
@@ -113,8 +117,67 @@ async function prepare(){
             renderer.render(scene,camera)
             images[name]=renderer.domElement.toDataURL().split(',')[1]
           }
+          // Compare the same pixels at short playback steps and at the
+          // browser's maximum step. The fixed reflection is intentional.
+          const report={timeline:[],controls:{}}
+          if(check){
+            const gl=renderer.getContext()
+            const full=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4)
+            function draw(){
+              renderer.render(scene,camera)
+              gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,full)
+              if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL read failed')
+            }
+            function windowLight([x,y,w,h]){
+              const a=[]
+              for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){
+                const k=4*((gl.drawingBufferHeight-j-1)*gl.drawingBufferWidth+i)
+                a.push(.2126*full[k]+.7152*full[k+1]+.0722*full[k+2])
+              }
+              return a
+            }
+            lake.mesh.material=lake.standard
+            lake.reflectAmt.value=s.power
+            const boxes=[[530,365,129,46],[568,302,109,32],[219,593,41,61],[9,457,160,61]]
+            for(const step of [1/60,.18]){
+              restore()
+              let prev
+              for(let k=0;k<5;k++){
+                env.clock.value=s.time+k*step
+                lake.advanceCrests?.(env.clock.value)
+                draw()
+                const samples=boxes.map(windowLight)
+                if(k){
+                  const windows=samples.map((arr,i)=>{
+                    const delta=arr.map((v,n)=>v-prev[i][n])
+                    const avg=a=>a.reduce((m,v)=>m+v,0)/a.length
+                    const abs=delta.map(Math.abs).sort((a,b)=>a-b)
+                    return [avg(delta),avg(abs),abs[Math.floor(.99*abs.length)]].map(n=>+n.toFixed(3))
+                  })
+                  report.timeline.push({step,k,windows})
+                }
+                prev=samples
+              }
+            }
+            env.clock.value=s.time
+            restore()
+            // Keep the same mirror and sky inputs across builds. Change
+            // only the selected state on the material in this control.
+            for(const key of ['overcast','rain','night','dusk','golden','dawn','autumn']){
+              const weather=key==='autumn'?'sunny':key
+              const l=lighting(weather,key==='autumn')
+              env.sun.value.copy(l.direction)
+              env.night.value=l.night
+              env.clouds.value=l.clouds
+              for(const name of ['rain','dawn','golden','autumn'])env[name].value=+(key===name)
+              env.twilight.value=+(key==='dusk')
+              draw()
+              const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',full))
+              report.controls[key]=[...digest].map(x=>x.toString(16).padStart(2,'0')).join('')
+            }
+          }
           mirror.dispose()
-          return images
+          return {images,report}
         }
       }
     `},write:false,bundle:true,format:'iife',target:'es2022',
@@ -133,7 +196,18 @@ try{
     if(mode==='record')await record(shot,key)
     else{
       const sample=JSON.parse(await readFile(key+'.json','utf8'))
-      const images=await page.evaluate(a=>window.replay(a),{sample,id:shot.split('@')[0]})
+      const check=process.argv.includes('--dynamics')
+      if(check)assert.equal(shot,'bridgePhoto','Use the 1024 × 682 summer midday crop')
+      const {images,report}=await page.evaluate(a=>window.replay(a),{sample,id:shot.split('@')[0],check})
+      if(check){
+        await writeFile('artifacts/'+tag+'-waves.json',JSON.stringify(report))
+        assert.equal(Object.keys(report.controls).length,7)
+        assert.equal(report.timeline.length,8)
+        for(const {windows} of report.timeline){
+          assert(windows.every(([shift])=>Math.abs(shift)<2),'Sudden change in brightness')
+          assert(windows.some(([,motion])=>motion>.01),'Still water')
+        }
+      }
       for(const [name,data] of Object.entries(images)){
         await writeFile('artifacts/'+tag+'-'+shot+'-'+name+'.png',Buffer.from(data,'base64'))
       }

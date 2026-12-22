@@ -88,3 +88,7 @@ node tests/scenic.mjs phone-scenic mobile all
 ## 2026-12-22 UTC · 雨中明远楼
 
 [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto)使用[更新后的连廊](MINGYUAN.md#透景开关实测)和[易明楼的遮阳片](COLLEGES.md#易明楼远处的波纹)。从 `5b40261` 独立生产包运行 `node scripts/scenic-cards.mjs mingyuanPhoto`，均衡档，夏季雨天，960 × 600。目视对照时，浅色墙上的玻璃连廊起点向门厅方向内收，窗框数减少。新 [WebP](../public/scenery/mingyuanPhoto.webp) 为 384 × 240，12,590 字节。30 张卡共 391,658 字节，按需取用。
+
+## 2026-12-22 UTC · 商业街两盏灯
+
+[商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street)调整取景，避开正中的双杆灯。可以看到[橱窗、斜铺砖和连廊](MARKET.md#从两盏灯之间看连廊)，以及[经过灯下的两位同伴](VISITORS.md#经过路灯)。[新图](../public/scenery/street.webp)来自 `d521263` 的独立生产包，云端 Chromium 156，SwiftShader，960 × 600 夏季均衡夜景，由 [scenic-cards.mjs](../scripts/scenic-cards.mjs) 输出 384 × 240。原图 12,926 字节，新图 13,280 字节。共 30 张，392,012 字节，按需加载。
