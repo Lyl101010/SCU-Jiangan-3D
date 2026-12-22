@@ -13,7 +13,7 @@ const root='artifacts/'+folder+'/'
 await mkdir(root,{recursive:true})
 const views={
   home:'', overview:'shot=overview', library:'scene=libraryNorth', dusk:'scene=libraryMirror',
-  gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk', rail:'scene=bridgeRail',
+  gate:'scene=gateDusk', bridge:'scene=bridgePhoto', walk:'scene=bridgeWalk', rail:'scene=bridgeRail', morning:'scene=bridgeRail&weather=dawn',
   qiming:'scene=qiming', mingyuan:'scene=mingyuanPhoto', east:'shot=eastLane&weather=overcast',
   west:'scene=westEightGate', youth:'scene=youthWalk', cafe:'shot=westCafe', street:'shot=street&weather=night',
   gym:'scene=gymPhoto', swimming:'scene=swimming', phone:'', entrance:'shot=eastSix&weather=night',

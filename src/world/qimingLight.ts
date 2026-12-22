@@ -14,6 +14,24 @@ vec3 teachingPoint(vec3 pos){
 }
 `
 export const teachingSpill=/* glsl */`
+// Light returned from glazing and water is strongest at the sill and
+// on the folded soffit. Leave the long shaded cheek and the pier feet dark.
+vec3 hallBounce(vec3 rgb,vec3 point){
+  vec3 p=teachingPoint(point);
+  if(p.x<136.4||p.x>162.||p.z< -1.95||p.z>23.49||p.y>15.37)return rgb;
+  float rim=smoothstep(21.14,21.78,p.z);
+  float upper=smoothstep(6.88,7.39,p.y);
+  float reveal=1.-smoothstep(7.14,8.24,p.y);
+  float front=smoothstep(134.,138.,p.x);
+  float height=smoothstep(3.56,6.61,p.y);
+  float strip=smoothstep(8.16,14.32,p.y);
+  float plate=1.-smoothstep(0.,.64,max(136.98-p.x,p.x-161.46));
+  float raised=smoothstep(13.69,17.6,p.z);
+  float glow=.046*upper+.264*rim*upper+.123*height*reveal;
+  glow+=rim*plate*front*(.117+.211*strip);
+  glow+=.115*raised*height*reveal;
+  return rgb+vec3(1.17,.348,.049)*glow;
+}
 vec3 teachingLights(vec3 world){
   vec3 a=teachingPoint(world);
   if(a.z< -3.66||a.z>15.||a.x< -.5||a.x>34.||a.y>5.)return vec3(0.);
@@ -104,10 +122,10 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
       float alignment=clamp(dot(normalize(r.xz+vec2(.00001)),-normalize(sunVector.xz)),0.,1.);
       float belt=exp(-5.2*abs(r.y-.014))*pow(alignment,3.);
       float sunlit=outline*colour*(1.-leaves);
-      float path=.41+.91*cap+.32*bright+.72*sunlit-.39*leaves;
+      float path=.387+.62*cap+.31*bright+.50*sunlit-.37*leaves;
       float framing=(1.-.49*col)*(1.-.24*glassTrim)*(1.-.81*chair)*(1.-.29*second);
-      vec3 warmth=vec3(1.55,.551,.081)*path*belt*framing;
-      day=space*vec3(1.04,.604,.267)+reflected*vec3(.462,.306,.192)+warmth;
+      vec3 warmth=vec3(1.45,.377,.029)*path*belt*framing;
+      day=space*vec3(1.01,.489,.096)+reflected*vec3(.446,.203,.071)+warmth;
     }
     // At sundown the warm light arrives from the long bridge. The
     // tilt and bearing of the panel determine the strength of the band.
@@ -140,9 +158,9 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     light=mix(light,vec3(.27,.366,.402),smoothstep(.013,.24,reflectedRay.y));
     vec3 reflected=mix(light,vec3(.54,.282,.086),dusk*.714)*(1.-.956*nights);
     if(morning>.5){
-      float panels=smoothstep(143.,151.,p.x);
+      float panels=1.-.71*smoothstep(149.,158.,p.x);
       float strip=(.41+.62*seed)*(.15+.85*panels)*(.24+.76*smoothstep(1.56,3.42,p.y));
-      room=room*vec3(.928,.597,.316)+vec3(1.37,.379,.043)*strip;
+      room=room*vec3(.928,.597,.316)+vec3(1.53,.337,.014)*strip;
       reflected*=vec3(1.,.681,.537);
     }
     return (.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
@@ -151,7 +169,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
   if(morning>.5&&p.x>136.6&&p.x<161.8&&p.z> -.2&&p.z<21.3&&p.y>6.32&&p.y<14.14){
     float sunward=smoothstep(9.93,20.18,p.z);
     float shade=1.-smoothstep(12.27,12.74,p.y);
-    initial+=vec3(1.33,.391,.046)*sunward*(.126+.781*shade);
+    initial+=vec3(1.33,.391,.046)*sunward*(.055+.69*shade);
   }
   // Front doors. Show the shaded interior and layers of the reflection
   // in different planes so walking sideways reveals the second mullions.

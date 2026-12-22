@@ -2651,3 +2651,9 @@
 - `970c6c7` 长桥竖屏切换晴、晨、暮、夜、雨、阴、晴完成，隐藏与恢复时检查雨面，未出现报错。
 - [报告厅](docs/EVENING.md#报告厅的西岸倒影)新用三层数据计算窗外景物。近处楼顶原本偏高，利用原纹理的透明通道保留高度小数后，射线能越过食堂看到后方楼。三层高度、分布、远离和返回释放与恢复的快速测试已通过。专项模型数和高度不变。
 - 下一步在本次提交的独立构建上运行 `node tests/views.mjs am76c bridgeRail-dawn,bridgeRail-dusk,bridgeRail,hallGlass-dawn,bridgeRail-night,bridgeRail-rain 1000 667 medium`，和 `970c6c7` 的同角度截图对比。正式站仍为 `b619746`。
+
+## 2026-12-22 UTC · 长桥晨景的第二轮实拍
+
+- `41bd809` 的六张 1,000 × 667 机位实拍成功。晨光窗面转暖，门厅与窗带可见，校方参考角度下的金属管仍偏灰，窗格过黑，树冠过亮。
+- 调整了晨光时湖面风浪、树与天空明暗，补上坡板底部和窗框的间接光。栏杆在移动和停下时共用按反射方向变化的亮带。补了晨光直达链接与[专项步行测试](tests/hallWalk.mjs)。
+- 下一步用隔离构建运行 `node tests/hallWalk.mjs am76d medium` 并对比 `bridgeRail-dawn,bridgeWalk-dawn,library-dawn,gate-dawn` 和晴天。若通过则继续完整构建、天气切换与部署检查。

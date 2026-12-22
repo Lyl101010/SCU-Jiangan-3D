@@ -133,7 +133,7 @@ void main(){
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
   float openWater=openness(basin.r),shade=mix(basin.g,.83,dawn);
   float lowView=1.-smoothstep(.022,.197,v.y);
-  float calm=stillDay()*lowView;
+  float calm=max(stillDay(),.57*dawn)*lowView;
   float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
@@ -191,6 +191,7 @@ void main(){
     float leaves=smoothstep(.051,.298,reflected.r-reflected.b);
     lakeLight+=vec3(.212,.167,.052)*leaves*(1.-smoothstep(.47,.83,diffuse));
     reflected=mix(reflected,max(vec3(.006),reflected-vec3(.023,.020,.015))*lakeLight,calm);
+    if(dawn>.5)reflected*=vec3(.884,.748,.678);
     float skyBias=smoothstep(.22,.81,reflected.b+reflected.r*.3);
     float fill=mix(.32,.115,openWater*(1.-night));
     float reflectionAmt=mix(min(.935,fresnel+fill),fresnel*.43,skyBias);

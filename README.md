@@ -12,7 +12,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 | 体验 | 打开实景对应的三维视角 |
 | --- | --- |
-| 明远湖与图书馆 | [湖畔秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [水边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) |
+| 明远湖与图书馆 | [湖畔秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [水边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥晨光](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail&weather=dawn) · [水上报告厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) |
 | 东大门 | [从门外看向牌坊](https://lyl101010.github.io/SCU-Jiangan-3D/?place=east-entrance) · [步行入校](https://lyl101010.github.io/SCU-Jiangan-3D/?place=east-entrance&mode=walk) · [石墙和文襄楼](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastRight) · [门房夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastPassage&weather=night) |
 | 校门与教学楼 | [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) |
 | 南门和实验楼 | [南门](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=southGateWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) |
@@ -26,7 +26,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 - **步行**　WASD 或方向键行走，按住 Shift 快走。拖动转向，单击锁定鼠标，Esc 释放，E 查询正前方。手机用左下角摇杆移动，另一只手拖动转向。
 - **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在[校园地图](docs/MAP_VIEW.md)上选点。放大后能看清校门、楼体内院和桥面间隙。[180 个导览地点](docs/LANDINGS.md)中有 156 项带名称，合并同名项后可搜到 122 项。[22 站巡游](src/navigation/directory.ts)支持暂停和切站。[29 张风景卡](docs/SCENIC.md)可切换和分享。
 - **取景拍照**　在显示设置中点「取景拍照」或按 H。调整角度后点「拍照」或按空格，预览满意再保存。用叉号、Esc 或 H 恢复界面。照片由浏览器生成，详见[取景说明](docs/SCENIC.md#取景拍照)。
-- **光线和画质**　支持晴天、阴天、雨天、黄昏、夜间，夏秋两种植被配色及流畅、均衡、高清三档。移动期间可暂时降低分辨率和反射细节。画面静止后恢复细节需要时间。
+- **光线和画质**　支持晴天、阴天、雨天、晨光、黄昏、夜间，夏秋两种植被配色及流畅、均衡、高清三档。移动期间可暂时降低分辨率和反射细节。画面静止后恢复细节需要时间。
 
 ## 覆盖与证据
 

@@ -17,16 +17,16 @@ vec3 earlySky(vec3 ray,vec3 light,float field,float detail){
   float a=clamp(dot(ray,light),0.,1.);
   float east=pow(a,5.);
   float air=exp(-5.7*h);
-  vec3 upper=mix(vec3(.025,.109,.257),vec3(.158,.481,.847),exp(-h*3.25));
-  vec3 lower=mix(vec3(.555,.621,.664),vec3(1.05,.534,.226),east);
+  vec3 upper=mix(vec3(.014,.103,.235),vec3(.119,.368,.724),exp(-h*3.25));
+  vec3 lower=mix(vec3(.459,.512,.572),vec3(1.05,.534,.226),east);
   vec3 sky=mix(upper,lower,air);
   // The first light grazes the lower edges of cloud. Keep a blue
   // anti-solar sky across the lake instead of tinting every direction.
-  float g=field*.69+detail*.31;
-  float cover=smoothstep(.399,.68,g)*smoothstep(.015,.119,h);
-  float rim=1.-smoothstep(.46,.682,g);
-  vec3 cool=mix(vec3(.123,.229,.386),vec3(.448,.523,.68),.73*air+.27*detail);
-  vec3 cloud=cool+rim*mix(vec3(.236,.276,.298),vec3(.795,.412,.167),east);
+  float g=field*.61+detail*.39;
+  float cover=smoothstep(.357,.615,g)*smoothstep(.021,.123,h);
+  float rim=1.-smoothstep(.434,.651,g);
+  vec3 cool=mix(vec3(.087,.181,.289),vec3(.306,.383,.505),.73*air+.27*detail);
+  vec3 cloud=cool+rim*mix(vec3(.287,.337,.385),vec3(.791,.428,.183),east);
   cloud+=east*vec3(.318,.105,.034)*exp(-abs(h-.152)*4.8);
   sky=mix(sky,cloud,cover*.86);
   float glare=.19*pow(a,8.)+.59*pow(a,66.)+.84*pow(a,860.);
@@ -135,7 +135,15 @@ vec3 silverRail(vec3 rgb,vec3 tint,vec3 point,vec3 n,vec3 eye,vec3 light,
   if(morning>.5){
     float alignment=clamp(dot(light,r),0.,1.);
     radiance*=mix(vec3(.67,.508,.436),vec3(.92,.909,.972),top);
-    radiance+=vec3(1.,.472,.128)*(.72*pow(alignment,7.)+2.7*pow(alignment,58.));
+    radiance+=vec3(1.,.387,.081)*(.72*pow(alignment,7.)+2.7*pow(alignment,58.));
+    // The tubes also return a broad, low band of warm light from the
+    // opposite shore. Smooth by the angular pixel footprint on thin rods.
+    float line=1.-smoothstep(1.51,1.61,point.y);
+    float spread=clamp(.246+.47*fwidth(r.y),.246,.76);
+    float glint=exp(-abs(r.y-.067)/spread);
+    float western=clamp(dot(r.xz,-normalize(light.xz)),0.,1.);
+    float bright=.28+.72*western*western;
+    radiance+=vec3(3.84,1.133,.134)*line*glint*bright;
   }
   if(dusk>.5){
     float bearing=clamp(dot(normalize(r.xz+vec2(1.e-5)),normalize(light.xz)),0.,1.);
