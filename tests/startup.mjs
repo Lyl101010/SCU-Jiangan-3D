@@ -174,13 +174,27 @@ try{
   assert.ok(info.frames.length>0&&info.firstDone>0&&info.settled>0)
   if(trial==='input'||trial==='interrupt')assert.ok(info.afterInput>=info.settled)
   if(trial==='unknown')assert.equal(info.software,false)
-  if(new URLSearchParams(extra).get('mode')==='walk'){
+  const request=new URLSearchParams(extra)
+  if(request.get('mode')==='walk'){
     const first=info.frames[0]
     assert.equal(first.mode,'walk')
     assert.equal(first.fast,info.software&&quality!=='high'&&first.weather!=='rain')
     const last=info.frames.at(-1)
     assert.ok(last.mode==='walk'&&!last.fast&&last.scale===1)
     if(info.early===undefined)assert.ok(first.camera.every((v,i)=>Math.abs(v-last.camera[i])<.01),'moving before input')
+  }
+  if(!request.has('place')&&!request.has('mode')){
+    const view=request.get('shot')??request.get('scene')
+    const expected={lakeSummer:'afternoon',bridgePhoto:'night',library:'sunny'}
+    if(Object.hasOwn(expected,view)&&(view!=='library'||request.has('shot'))){
+      const first=info.frames[0],last=info.frames.at(-1)
+      assert.equal(first.mode,'aerial')
+      const staged=info.software&&quality!=='high'&&request.get('season')!=='autumn'&&first.weather===expected[view]
+      assert.equal(first.fast,staged,'wrong opening detail for '+view)
+      assert.ok(last.mode==='aerial'&&!last.fast&&last.scale===1,'incomplete recovery')
+      const moved=first.camera.some((v,i)=>Math.abs(v-last.camera[i])>.05)
+      assert.equal(moved,info.early!==undefined,'unexpected camera displacement')
+    }
   }
   if(trial==='unknown'||quality==='high'){
     assert.ok(!info.frames[0].fast&&info.frames[0].scale===1&&info.frames[0].skyline===0)
