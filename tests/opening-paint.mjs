@@ -67,6 +67,20 @@ for(const mode of modes.split(',')){
       frames.push({path,at:metadata.timestamp})
       writes.push(writeFile(path,Buffer.from(data,'base64')))
     })
+    await page.addInitScript(()=>{
+      const timeline=window.coverTimeline=[]
+      const mark=name=>timeline.push([name,Math.round(performance.now())])
+      document.addEventListener('load',e=>{
+        if(e.target?.parentElement?.id==='openingView')mark('image-load')
+      },true)
+      const changes=new MutationObserver(events=>{
+        for(const {target} of events){
+          if(target.id==='loader')mark('loader '+target.className)
+          if(target.id==='loadingTrack')mark('step '+target.getAttribute('aria-valuenow'))
+        }
+      })
+      changes.observe(document,{attributes:true,attributeFilter:['class','aria-valuenow'],subtree:true})
+    })
     await client.send('Page.enable')
     await client.send('Page.startScreencast',{format:'jpeg',quality:86,maxWidth:1136,maxHeight:844,everyNthFrame:1})
     await page.goto(entry+(mobile?'':'?quality=low'),{waitUntil:'domcontentloaded'})
@@ -85,7 +99,7 @@ for(const mode of modes.split(',')){
     await client.send('Page.stopScreencast')
     await Promise.all(writes)
     const stats=await page.evaluate(()=>({
-      origin:performance.timeOrigin,paint:window.paintSamples,
+      origin:performance.timeOrigin,paint:window.paintSamples,timeline:window.coverTimeline,
       first:performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
       ready:performance.getEntriesByName('campus-ready')[0]?.startTime,
       images:performance.getEntriesByType('resource').filter(e=>e.name.includes('/opening/')).map(e=>[e.name,e.responseEnd])

@@ -17,20 +17,28 @@ export function openingView(loader:HTMLElement,three:boolean){
     loader.classList.remove('scenic')
     if(!document.body.dataset.ready)loader.classList.add('plan')
   }
-  image.onload=async()=>{
-    const url=image.currentSrc
-    // A network load can finish one frame before pixels are available.
-    // Wait only to change the colours of the loader, never to start 3D.
+  let pending=''
+  const paint=async(url:string)=>{
+    if(!url||pending===url)return
+    pending=url
     let decoded=true
     try{await image.decode?.()}catch{decoded=false}
+    if(pending!==url)return
+    pending=''
     if(document.body.dataset.ready||!image.isConnected||url!==image.currentSrc)return
-    if(!decoded||!image.complete||!image.naturalWidth)return plan()
+    if(!image.complete)return // the load event can retry an early decode hint
+    if(!decoded||!image.naturalWidth)return plan()
     loader.classList.remove('plan')
     loader.classList.add('scenic')
   }
-  image.onerror=plan
-  source.srcset=resource('opening/bridge-tall.webp')
-  image.src=resource('opening/bridge-wide.webp')
+  image.onload=()=>{void paint(image.currentSrc)}
+  image.onerror=()=>{pending='';plan()}
+  const tall=resource('opening/bridge-tall.webp'),wide=resource('opening/bridge-wide.webp')
+  source.srcset=tall
+  image.src=wide
+  // Submit the decode while the scene modules are still downloading.
+  // The application never waits for this work or for a second frame.
+  if(typeof image.decode==='function')void paint(matchMedia(source.media).matches?tall:wide)
 }
 
 /** Hidden pictures still respond to orientation changes. Disconnect both
