@@ -1073,7 +1073,7 @@ export class Visitors {
     const middle=fast?17:low?34:quality==='high'?78:53
     this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const weather=this.m.env
-    const direct=!low&&!fast&&!weather.night.value&&!weather.clouds.value&&!weather.rain.value
+    const direct=!low&&!fast&&!weather.dawn?.value&&!weather.night.value&&!weather.clouds.value&&!weather.rain.value
     const reach=quality==='high'?44:32
     this.light?.reset()
     this.nearest=Infinity

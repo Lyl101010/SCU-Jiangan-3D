@@ -4,12 +4,36 @@
 import * as T from 'three'
 import {gardenLamps} from '../model/bridgeBeds'
 export const daylight=new T.Vector3(1.03,1,.21).normalize()
+// 102.84° from north, elevation 11.25°. The lake theatre reflects
+// the low western skyline at this time, not the eastern disk.
+export const sunrise=new T.Vector3(1,.204,.228).normalize()
 export const sundown=new T.Vector3(-.862,.054,.504).normalize()
 export const moonlight=new T.Vector3(-.61,.50,-.71).normalize()
 
 /** View-dependent colour in linear space. Use the original layered noise
  * in both sky paths. Thin, low clouds receive more amber than high ones. */
 export const twilightSky=/* glsl */`
+vec3 earlySky(vec3 ray,vec3 light,float field,float detail){
+  float h=max(0.,ray.y);
+  float a=clamp(dot(ray,light),0.,1.);
+  float east=pow(a,5.);
+  float air=exp(-5.7*h);
+  vec3 upper=mix(vec3(.025,.109,.257),vec3(.158,.481,.847),exp(-h*3.25));
+  vec3 lower=mix(vec3(.555,.621,.664),vec3(1.05,.534,.226),east);
+  vec3 sky=mix(upper,lower,air);
+  // The first light grazes the lower edges of cloud. Keep a blue
+  // anti-solar sky across the lake instead of tinting every direction.
+  float g=field*.69+detail*.31;
+  float cover=smoothstep(.399,.68,g)*smoothstep(.015,.119,h);
+  float rim=1.-smoothstep(.46,.682,g);
+  vec3 cool=mix(vec3(.123,.229,.386),vec3(.448,.523,.68),.73*air+.27*detail);
+  vec3 cloud=cool+rim*mix(vec3(.236,.276,.298),vec3(.795,.412,.167),east);
+  cloud+=east*vec3(.318,.105,.034)*exp(-abs(h-.152)*4.8);
+  sky=mix(sky,cloud,cover*.86);
+  float glare=.19*pow(a,8.)+.59*pow(a,66.)+.84*pow(a,860.);
+  float disk=smoothstep(.999936,.999984,a);
+  return sky+vec3(1.,.581,.193)*(glare+disk*vec3(4.,5.,7.))*(1.-cover*.84);
+}
 vec3 eveningSky(vec3 viewDir,vec3 sunDir,float field,float detail){
   float h=max(0.,viewDir.y);
   float a=clamp(dot(viewDir,sunDir),0.,1.);
@@ -94,7 +118,7 @@ vec3 doorSpill(vec3 p){
  * Keep the direct highlight and cloud occlusion from the standard BRDF. */
 export const bridgeSteel=/* glsl */`
 vec3 silverRail(vec3 rgb,vec3 tint,vec3 point,vec3 n,vec3 eye,vec3 light,
-    float clouds,float night,float dusk){
+    float clouds,float night,float dusk,float morning){
   if(point.y<.31||point.y>6.13)return rgb;
   vec2 location=bridgeUV(point);
   if(location.x>0.||location.x< -379.1||abs(location.y)>13.84)return rgb;
@@ -109,6 +133,11 @@ vec3 silverRail(vec3 rgb,vec3 tint,vec3 point,vec3 n,vec3 eye,vec3 light,
   radiance=mix(radiance,vec3(.206,.246,.166),horizon*.79);
   radiance=mix(radiance,vec3(.27,.305,.343)*(.644+.681*top),clouds*.88);
   radiance=mix(radiance,vec3(.032,.041,.083)*(.38+.63*top),night);
+  if(morning>.5){
+    float alignment=clamp(dot(light,r),0.,1.);
+    radiance*=mix(vec3(.67,.508,.436),vec3(.92,.909,.972),top);
+    radiance+=vec3(1.,.472,.128)*(.72*pow(alignment,7.)+2.7*pow(alignment,58.));
+  }
   if(dusk>.5){
     float bearing=clamp(dot(normalize(r.xz+vec2(1.e-5)),normalize(light.xz)),0.,1.);
     float belt=exp(-7.1*abs(r.y-.054))*(.287+.713*bearing);

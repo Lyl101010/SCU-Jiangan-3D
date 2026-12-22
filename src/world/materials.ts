@@ -42,6 +42,7 @@ export interface Conditions {
   mounts:{value:T.Vector4[]}
   mountCount:{value:number}
   autumn:{value:number}
+  dawn:{value:number}
   twilight:{value:number}
   night: {value:number}
   clouds: {value:number}
@@ -50,7 +51,7 @@ export interface Conditions {
 }
 export function conditions():Conditions {
   return {sun:{value:daylight.clone()},edgeBulb:{value:new T.Vector3()},
-    mounts:{value:Array.from({length:contactLimit},()=>new T.Vector4())},mountCount:{value:0},autumn:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
+    mounts:{value:Array.from({length:contactLimit},()=>new T.Vector4())},mountCount:{value:0},autumn:{value:0},dawn:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {
   const c=document.createElement('canvas')
@@ -464,7 +465,7 @@ export function campusShader(shader:T.WebGLProgramParametersWithUniforms,env:Con
       wc=instanceMatrix*wc;
     #endif
     vCampusPos=(modelMatrix*wc).xyz;`)
-  shader.fragmentShader=varying+'uniform float night, clouds, rain, clock, twilight;uniform vec3 sun;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+'uniform float night, clouds, rain, clock, dawn, twilight;uniform vec3 sun;\n'+shader.fragmentShader
 }
 function quaysideLight(lamps:number[][]){
   const coordinates=lamps.map(([x,,z])=>
@@ -722,7 +723,7 @@ export class Materials {
         s.uniforms.hillNoise={value:this.noise}
         s.uniforms.hillShade={value:this.groundMap}
         s.fragmentShader=hillPaving+s.fragmentShader.replace('#include <opaque_fragment>',`
-          outgoingLight=hillFinish(outgoingLight,diffuseColor.rgb,vCampusPos,vColor.rgb,night,rain,clouds,twilight);
+          outgoingLight=hillFinish(outgoingLight,diffuseColor.rgb,vCampusPos,vColor.rgb,night,rain,clouds,max(dawn,twilight));
           #include <opaque_fragment>`)
         this.wet.attach(s)
       }
@@ -767,7 +768,7 @@ export class Materials {
       s.uniforms.redNoise={value:this.noise}
       s.uniforms.redShade={value:this.groundMap}
       s.fragmentShader=potLight+s.fragmentShader.replace('#include <opaque_fragment>',`
-        outgoingLight=redStone(outgoingLight,vCampusPos,vColor.rgb,rain,night,clouds,twilight);
+        outgoingLight=redStone(outgoingLight,vCampusPos,vColor.rgb,rain,night,clouds,max(dawn,twilight));
         #include <opaque_fragment>`)
     }
     if(granitePath)m.onBeforeCompile=s=>{
@@ -783,7 +784,7 @@ export class Materials {
           #include <roughnessmap_fragment>
           roughnessFactor=mix(roughnessFactor,.286,rain);`)
         .replace('#include <opaque_fragment>',`
-          outgoingLight=graniteFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,twilight);
+          outgoingLight=graniteFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,max(dawn,twilight));
           #include <opaque_fragment>`)
     }
     if(river)m.onBeforeCompile=s=>{
@@ -798,7 +799,7 @@ export class Materials {
           #include <roughnessmap_fragment>
           roughnessFactor=mix(roughnessFactor,.246,rain);`)
         .replace('#include <opaque_fragment>',`
-          outgoingLight=riverFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,twilight);
+          outgoingLight=riverFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,rain,clouds,max(dawn,twilight));
           #include <opaque_fragment>`)
     }
     if(white)m.onBeforeCompile=s=>{
@@ -847,7 +848,7 @@ export class Materials {
       shader.uniforms.libraryShade={value:this.groundMap}
       shader.fragmentShader='uniform sampler2D libraryShade;\n'+terraceLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec2 shade=texture2D(libraryShade,terraceUV(vCampusPos)).rg;
-        outgoingLight=terraceFinish(outgoingLight,diffuseColor.rgb,vCampusPos,shade,night,clouds,twilight);
+        outgoingLight=terraceFinish(outgoingLight,diffuseColor.rgb,vCampusPos,shade,night,clouds,max(dawn,twilight));
         #include <opaque_fragment>`)
       if(key==='grass')shader.fragmentShader=turfColour+shader.fragmentShader.replace(
         '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=turf(diffuseColor.rgb,.5);')
@@ -909,14 +910,14 @@ export class Materials {
         #if NUM_DIR_LIGHTS > 0
           // Clamp the sun's unoccluded diffuse contribution. The large
           // shadow map can have already shaded this patch of paving.
-          float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))));
+          float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,max(twilight,dawn)))));
           vec3 incident=directionalLights[0].color*max(0.,dot(normal,directionalLights[0].direction));
           vec3 openSun=incident*BRDF_Lambert(material.diffuseColor);
           reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,openSun*(1.-.89*penumbra));
         #endif`)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight);':''}
-        ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,night);':''}
+        ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight,dawn);':''}
+        ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,max(dawn,night));':''}
         if(night>.001){
           vec3 spill=${classroom?'teachingLights':quay?'quayLights':deck?'bridgeLights':forecourt?'officeLights':'doorSpill'}(vCampusPos);
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);
@@ -962,6 +963,12 @@ export class Materials {
         vec3 reflected=mix(below,mix(blue,vec3(.284,.348,.398),clouds*.73),sky);
         reflected+=vec3(1.,.966,.879)*(sheen*.41+strip*1.84+centre*2.3)
                    *low*sky*(1.-clouds)*transmittance*silver;
+        if(dawn>.5){
+          float disc=clamp(dot(R,sun),0.,1.);
+          reflected=mix(below*vec3(.746,.628,.549),blue*vec3(.882,.794,.753),sky);
+          vec3 ember=vec3(1.,.396,.086)*(.45*pow(disc,6.)+1.62*pow(disc,92.)+3.8*pow(disc,776.));
+          reflected+=ember*transmittance*sky*silver;
+        }
         reflected+=twilight*sky*exp(-abs(R.y)*5.7)*
           (vec3(.49,.134,.026)*pow(facing,5.)+vec3(.147,.054,.018));
         vec2 panel=vec2((vCampusPos.x-vCampusPos.z*.83)*.53,
@@ -1054,7 +1061,7 @@ export class Materials {
         diffuseColor.rgb *= mix(vec3(1.),mix(vec3(1.1,1.04,.91),vec3(.41,.64,.57),clump),bank);
         diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);
         diffuseColor.rgb=knollGrass(diffuseColor.rgb,uvWorld,noiseMap);
-        diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-twilight)*(1.-.88*clouds));`:`
+        diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(twilight,dawn))*(1.-.88*clouds));`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
@@ -1065,7 +1072,7 @@ export class Materials {
         float mottling=texture2D(noiseMap,uvWorld*.017).r;
         float leafShade=smoothstep(.12,.53,1.-sh.g)*(1.-smoothstep(.79,.99,1.-sh.g));
         sh.g+=leafShade*(mottling-.43)*.225;
-        float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-twilight);
+        float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-max(twilight,dawn));
         outgoingLight*=ao*mix(${youth?'vec3(.43,.49,.59)':arena?'vec3(.259,.391,.581)':swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
         ${arch?'if(night>.001)outgoingLight+=night*entryLight(archLocal(vCampusPos),vCampusPos.y)*(.08+diffuseColor.rgb);':''}
         ${gate?'outgoingLight=southFinish(outgoingLight,vCampusPos,diffuseColor.rgb,night);':''}
@@ -1082,7 +1089,7 @@ export class Materials {
           float glint=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           outgoingLight+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
         `}
-        ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-twilight)*(1.-clouds));':''}
+        ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(twilight,dawn))*(1.-clouds));':''}
         outgoingLight*=groundContact(vCampusPos);
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)

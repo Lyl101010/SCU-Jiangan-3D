@@ -125,7 +125,7 @@ varying vec3 coord;
 #else
  varying float whiteFoot;
 #endif
-uniform float clock,night,rain,clouds,twilight;
+uniform float clock,night,rain,clouds,twilight,dawn;
 uniform vec3 sun;
 void main(){
   vec3 origin=instanceMatrix[3].xyz;
@@ -157,6 +157,7 @@ void main(){
     whiteFoot=hillAvenue(origin.xz)||canalAvenue(origin.xz)||archRow(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
   #endif
   vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
+  if(dawn>.5)canopy=vec3(.489,.526,.665)+vec3(.953,.341,.035)*direct;
   if(twilight>.5)canopy=vec3(.103,.102,.155)+vec3(.235,.059,.013)*direct*direct;
   if(night>.01){
     vec3 offsets=vec3(local.x-origin.x,local.y,local.z-origin.z);

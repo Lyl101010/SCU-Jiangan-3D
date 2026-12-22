@@ -96,7 +96,7 @@ varying vec3 tint;
 varying vec2 coord;
 varying float facing;
 varying vec3 surfacePos;
-uniform float night,clouds,rain,twilight;
+uniform float night,clouds,rain,twilight,dawn;
 #ifndef READING_ROOM
   ${turfColour}
 #endif
@@ -134,6 +134,7 @@ void main(){
   float sun=max(gl_FrontFacing?facing:-facing,0.);
   vec3 rgb=tint*(vec3(.329,.366,.404)+sun*vec3(.856,.747,.569)*(1.-clouds*.70));
   rgb*=mix(vec3(1.),vec3(.10,.149,.25),night)*(1.-rain*.25);
+  if(dawn>.5)rgb=tint*(vec3(.201,.229,.286)+sun*vec3(1.257,.579,.162));
   if(twilight>.5)rgb=tint*(vec3(.145,.159,.222)+sun*vec3(.437,.168,.058));
   #ifndef READING_ROOM
     if(surface<-.5)rgb=turf(rgb,.5);
@@ -145,7 +146,7 @@ void main(){
       sh.rg=archContact(sh.rg,apron.rg);
       rgb*=mix(vec3(1.),vec3(.83,.96,.65),1.-apron.b);
     #endif
-    float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-twilight);
+    float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-max(twilight,dawn));
     #ifdef ARENA_PAVING
       rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.291,.409,.585),direct);
     #elif defined(KNOWLEDGE_PAVING)
@@ -170,7 +171,7 @@ void main(){
   #endif
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
-    float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))));
+    float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,max(twilight,dawn)))));
     rgb*=mix(vec3(1.),vec3(.403,.452,.541),shade);
   #endif
   if(surface>1.5){
@@ -275,7 +276,7 @@ export class Motion {
         varying vec3 paneNormal;
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
-        (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,twilight);'):
+        (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(dawn,twilight));'):
         local==='east-shelter'?portalFrame+porchLight+fragment.replace('// LANDMARK_SPILL',
           'if(night>.001)rgb+=night*(.15+tint)*entryLight(portalCoordinates(surfacePos).xz,surfacePos.y);'):
         local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
@@ -286,9 +287,9 @@ export class Motion {
         local==='palm-leaf'?fragment.replace('// LANDMARK_SPILL',
           'rgb+=tint*(.16+.098*abs(facing))*(1.-.9*night-.58*twilight);'):
         causeway?graniteLight+fragment.replace('// LANDMARK_SPILL',
-          'rgb=graniteFinish(rgb,tint,surfacePos,night,rain,clouds,twilight);'):
+          'rgb=graniteFinish(rgb,tint,surfacePos,night,rain,clouds,max(dawn,twilight));'):
         local==='hill-paving'?hillPaving+fragment.replace('// LANDMARK_SPILL',
-          'rgb=hillFinish(rgb,tint,surfacePos,tint,night,rain,clouds,twilight);'):
+          'rgb=hillFinish(rgb,tint,surfacePos,tint,night,rain,clouds,max(dawn,twilight));'):
         local==='white-stone'?whiteLight+fragment.replace('// LANDMARK_SPILL',
           'rgb=whiteFinish(rgb,tint,surfacePos,texture2D(ground,coord).b,night);'):
         local==='south-stone'?southLight+fragment.replace('// LANDMARK_SPILL',
@@ -317,7 +318,7 @@ export class Motion {
           'if(night>.001)rgb+=night*labLights(surfacePos)*(.024+tint);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         granite?spill+libraryCourseLines+rimLight+fragment.replace('// LANDMARK_SPILL',
-          'rgb=hallSun(entryStone(rgb,surfacePos,twilight,night),surfacePos,autumn,clouds,night);if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):
+          'rgb=hallSun(entryStone(rgb,surfacePos,twilight,night),surfacePos,autumn,clouds,max(dawn,night));if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       // A separate value below 2.5 marks non-emissive spandrels.
@@ -328,8 +329,8 @@ export class Motion {
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
       const ground=arch?archGround+contactLight:cycles?cycleShade+contactLight:grass?meadowMotion+contactLight:contactLight
-      const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-twilight)*(1.-clouds));':grass?`
-        rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-twilight)*(1.-.88*clouds));
+      const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(twilight,dawn))*(1.-clouds));':grass?`
+        rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(twilight,dawn))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
         defines:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},

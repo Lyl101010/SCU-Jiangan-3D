@@ -67,6 +67,7 @@ import {checkEastApron} from './eastEntrance'
 import {checkWenWater} from './wenWater'
 import {checkLaw} from './law'
 import { checkFurniture } from './furniture'
+import { checkLight } from './lighting'
 import { checkScenic } from './scenic'
 import { Ground,eyeLevel } from '../src/navigation/ground'
 import { approachPitch } from '../src/navigation/landings'
@@ -95,6 +96,7 @@ checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)
 checkEastTowers(data,ground,trees)
+checkLight()
 checkScenic(ground)
 let checked=0
 function sample(p:Point,open:boolean,desc:string,y?:number){

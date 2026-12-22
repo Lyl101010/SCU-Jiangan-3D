@@ -3,7 +3,7 @@
 import {open,entry} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {createHash} from 'node:crypto'
-const [name='weather',shot='gate',device='desktop',quality='medium',list='sunny,dusk,night,rain,overcast,sunny']=process.argv.slice(2)
+const [name='weather',shot='gate',device='desktop',quality='medium',list='sunny,dawn,dusk,night,rain,overcast,sunny']=process.argv.slice(2)
 const size=device==='mobile'?{width:390,height:844,mobile:true}:device==='landscape'?
   {width:844,height:390,mobile:true}:{width:1024,height:668}
 const {browser,page,errors}=await open(size)
@@ -21,7 +21,8 @@ try{
   await page.waitForSelector('#loader',{state:'hidden'})
   await ready(0,'sunny')
   const ref=await read()
-  assert.equal(await page.locator('#weatherPanel [data-sky]').count(),5)
+  assert.deepEqual(await page.locator('#weatherPanel [data-sky]').evaluateAll(nodes=>nodes.map(b=>b.dataset.sky)),
+    ['sunny','overcast','rain','dawn','dusk','night'])
   // Read synchronously after the menu handler but before requestAnimationFrame.
   // A rain frame can arrive between opening the menu and choosing a new sky.
   await page.evaluate(()=>{

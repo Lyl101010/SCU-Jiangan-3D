@@ -20,7 +20,7 @@ vec2 hillUV(vec3 point){
   vec2 axis=vec2(${Math.cos(hillYaw).toFixed(9)},-${Math.sin(hillYaw).toFixed(9)});
   return vec2(dot(v,axis),dot(v,vec2(-axis.y,axis.x)));
 }
-vec3 hillFinish(vec3 rgb,vec3 colour,vec3 point,vec3 tint,float dark,float wet,float overcast,float sunset){
+vec3 hillFinish(vec3 rgb,vec3 colour,vec3 point,vec3 tint,float dark,float wet,float overcast,float lowSun){
   vec2 uv=hillUV(point);
   vec3 shade=texture2D(hillShade,point.xz/vec2(3072.,-2048.)+.5).rgb;
   float focus=1.-smoothstep(11.,42.,distance(cameraPosition,point));
@@ -48,7 +48,7 @@ vec3 hillFinish(vec3 rgb,vec3 colour,vec3 point,vec3 tint,float dark,float wet,f
     rgb*=mix(vec3(1.),tone,focus)*(1.-focus*.71*gap);
     rgb*=1.+.188*(fine.b-.5)+.22*(marks.r-.5);
   }
-  float sun=1.-(1.-shade.g)*(1.-dark)*(1.-sunset)*(1.-.81*overcast);
+  float sun=1.-(1.-shade.g)*(1.-dark)*(1.-lowSun)*(1.-.81*overcast);
   rgb*=mix(vec3(.289,.357,.48),vec3(1.),sun);
   rgb*=mix(.72,1.,shade.r)*(1.-.153*wet);
   rgb+=dark*shade.b*vec3(1.21,.711,.364)*(.074+colour);

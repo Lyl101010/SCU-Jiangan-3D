@@ -17,13 +17,13 @@ vec2 terraceUV(vec3 p){
   vec2 xy=p.xz-p.y*vec2(1.03,.21);
   return xy/vec2(3072.,-2048.)+.5;
 }
-vec3 terraceFinish(vec3 rgb,vec3 albedo,vec3 p,vec2 shade,float nightMix,float cover,float dusk){
+vec3 terraceFinish(vec3 rgb,vec3 albedo,vec3 p,vec2 shade,float nightMix,float cover,float lowSun){
   vec2 delta=p.xz-vec2(-209.34,13.41);
   float fade=1.-smoothstep(17.,25.,length(delta));
   float sun=smoothstep(.18,.931,shade.g);
   vec3 cool=vec3(.465,.516,.613);
   vec3 gold=vec3(1.53,1.41,1.27);
-  float noon=(1.-nightMix)*(1.-.8*cover)*(1.-dusk);
+  float noon=(1.-nightMix)*(1.-.8*cover)*(1.-lowSun);
   vec3 light=mix(vec3(1.),mix(cool,gold,sun),noon);
   light*=.63+.37*shade.r;
   // Warm light from the open lake reaches the exposed risers. The

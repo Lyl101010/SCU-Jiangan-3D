@@ -9,7 +9,7 @@ float stoneJoint(vec2 cell,vec2 aa,float thickness){
   return max(seam.x,seam.y)*(1.-smoothstep(.19,.59,max(aa.x,aa.y)));
 }
 
-vec3 riverFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float rain,float cloudy,float dusk){
+vec3 riverFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float rain,float cloudy,float lowSun){
   vec3 shade=texture2D(riverShade,p.xz/vec2(3072.,-2048.)+.5).rgb;
   float group=floor(riverUV.y*.5+.001);
   float v=clamp(riverUV.y-group*2.,0.,1.);
@@ -70,7 +70,7 @@ vec3 riverFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float rain,float clou
   }
   dark+=decay*(.425*joint+.158*(blockTone-.5)+.268*(grain.g-.5));
   float mottling=.81+.21*broken.r+.146*broken.a;
-  float cover=1.-(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-dusk);
+  float cover=1.-(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-lowSun);
   rgb*=mix(vec3(.235,.306,.414),vec3(1.),cover);
   rgb*=mottling*(1.-.22*rain);
   rgb+=evening*shade.b*vec3(1.24,.718,.321)*(.096+colour);

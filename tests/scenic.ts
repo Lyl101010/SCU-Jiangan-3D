@@ -2,17 +2,20 @@ import assert from 'node:assert/strict'
 import { bridgeHeight } from '../src/model/axial'
 import { views,frameView } from '../src/core/views'
 import { scenes,sceneSettings,station } from '../src/navigation/scenic'
+import {skies} from '../src/core/types'
 import type { Ground } from '../src/navigation/ground'
 
 export function checkScenic(ground:Ground){
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
   const from=(q:string)=>sceneSettings(new URLSearchParams(q))
+  for(const key of skies)assert.equal(from('weather='+key).weather,key)
+  assert.equal(from('weather=bad').weather,'sunny')
   let n=0
   for(const s of scenes){
     assert.match(s.id,/^[a-z][A-Za-z0-9]+$/)
     assert.ok(s.title.length>0&&s.title.length<=7)
     assert.ok(Object.hasOwn(views,s.id))
-    assert.ok(['sunny','overcast','rain','dusk','night'].includes(s.weather))
+    assert.ok(skies.includes(s.weather))
     assert.ok(['summer','autumn'].includes(s.season))
     const start=from('scene='+s.id)
     assert.equal(start.scene,s)

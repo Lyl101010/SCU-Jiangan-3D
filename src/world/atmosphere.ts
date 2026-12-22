@@ -3,18 +3,19 @@ import type { Weather, Quality } from '../core/types'
 import type { Materials } from './materials'
 import { seeded } from '../core/geometry'
 
-import { daylight,moonlight,sundown,twilightSky } from './twilight'
+import { daylight,twilightSky } from './twilight'
+import { lighting } from './skyPresets'
 
 // The projected land ends far beyond campus. A ray below the real
 // horizon must resolve to the same haze as that land, not the zenith.
 const skyline=/* glsl */`
 uniform vec3 horizonColor;
-uniform float autumn;
+uniform float autumn,dawn;
 // A pale, sunward veil close to the horizon. It fades towards the zenith.
 // Both the full and the reduced motion program use the same radiance.
 vec3 distantSky(vec3 radiance,vec3 d){
   float altitude=d.y;
-  if(autumn>.5&&night<.01&&clouds<.1){
+  if(autumn>.5&&night<.01&&clouds<.1&&dawn<.5){
     float az=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(sun.xz)));
     float path=1.-smoothstep(.035,.51,altitude);
     float veil=path*(.32+.47*az*az);
@@ -67,6 +68,7 @@ void main(){
   float disc=smoothstep(.99935,.99973,dot(d,sun));
   rgb+=vec3(3.4,2.63,1.85)*disc*(1.-clouds)*(1.-night);
   if(twilight>.5)rgb=eveningSky(d,sun,n,detail);
+  if(dawn>.5)rgb=earlySky(d,sun,n*.73+detail*.27,detail);
   gl_FragColor=vec4(distantSky(rgb,d),1.);
   #include <colorspace_fragment>
 }`
@@ -120,6 +122,7 @@ void main(){
   float rnd=fract(sin(dot(floor(d.xz/max(h,.085)*512.),vec2(39.78,88.81)))*4235.5);
   dusk+=vec3(.75,.89,.98)*(moon+step(.9996,rnd)*smoothstep(.08,.6,h)*.5);
   vec3 lightSky=twilight>.5?eveningSky(d,sun,n,detail):mix(sky,dusk,night);
+  if(dawn>.5)lightSky=earlySky(d,sun,n,detail);
   gl_FragColor=vec4(distantSky(lightSky,d),1.);
   #include <colorspace_fragment>
 }`
@@ -188,22 +191,25 @@ export class Atmosphere {
     this.set('sunny')
   }
   set(weather:Weather){
-    const e=this.m.env,night=weather==='night',wet=weather==='rain',cloud=weather==='overcast',dusk=weather==='dusk'
-    const amber=weather==='sunny'&&e.autumn.value>.5
+    const e=this.m.env,wet=weather==='rain'
+    const preset=lighting(weather,e.autumn.value>.5)
     this.weather=weather
-    e.twilight.value=+dusk
-    e.sun.value.copy(dusk?sundown:night?moonlight:daylight)
+    e.dawn.value=+(weather==='dawn')
+    e.twilight.value=+(weather==='dusk')
+    e.sun.value.copy(preset.direction)
     this.sun.position.copy(this.sun.target.position).addScaledVector(e.sun.value,920)
-    e.night.value=dusk?.49:+night;e.rain.value=+wet;e.clouds.value=wet?1:cloud?.86:0
-    this.hemi.color.setHex(night?0x819ce5:dusk?0x9baacf:wet?0xb2c5d1:cloud?0xd6e0ee:amber?0xebe9e6:0xe3edff)
-    this.hemi.groundColor.setHex(night?0x5c659a:dusk?0xa48077:amber?0xcab097:0xcac3b1)
-    this.hemi.intensity=night?.72:dusk?.81:wet?1.75:cloud?2.11:amber?1.47:1.62
-    this.sun.intensity=night?.23:dusk?1.34:wet?.55:cloud?.85:amber?3.68:3.28
-    this.sun.color.setHex(night?0xaabfff:dusk?0xffad64:cloud||wet?0xe1eeff:amber?0xffe3bb:0xffedce)
-    this.fog.color.setHex(night?0x35466a:dusk?0x946e66:wet?0xa1b5c3:cloud?0xcbd8e0:amber?0xefe8df:0xd8e9f1)
+    e.night.value=preset.night
+    e.rain.value=+wet
+    e.clouds.value=preset.clouds
+    this.hemi.color.setHex(preset.sky)
+    this.hemi.groundColor.setHex(preset.ground)
+    this.hemi.intensity=preset.ambient
+    this.sun.intensity=preset.direct
+    this.sun.color.setHex(preset.sun)
+    this.fog.color.setHex(preset.fog)
     this.scene.background=this.fog.color
     this.rain.visible=wet
-    this.renderer.toneMappingExposure=night?1.08:dusk?1.01:wet?.89:.965
+    this.renderer.toneMappingExposure=preset.exposure
     this.dirty=true
   }
   changed(){this.dirty=true}

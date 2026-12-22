@@ -41,9 +41,9 @@ void main(){
 // occlusion elsewhere. Shallow pool edges have a weaker colour change.
 const waterColour=/* glsl */`
 varying float silt,canal;
-uniform float autumn;
+uniform float autumn,dawn;
 float stillDay(){
-  return autumn*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
+  return autumn*(1.-dawn)*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
 }
 float openness(float r){
   return mix(.55+.45*r,r,step(world.y,-1.));
@@ -80,7 +80,12 @@ void main(){
   float gloss=.099+.139*horizon*horizon*horizon;
   vec2 waves=texture2D(noiseMap,pos*vec2(.00053,.00085)+clock*.001).rg;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,basin.g);
+  vec3 rgb=lakeBase(openness(basin.r),waves.r,gloss,mix(basin.g,.83,dawn));
+  if(dawn>.5){
+    vec3 r=reflect(normalize(world-cameraPosition),vec3(0.,1.,0.));
+    float hot=pow(clamp(dot(r,sun),0.,1.),23.);
+    rgb=rgb*vec3(.81,.723,.621)+hot*vec3(1.39,.686,.155)*gloss;
+  }
   if(twilight>.5){
     vec3 gaze=normalize(world-cameraPosition);
     float hot=pow(clamp(dot(gaze.xz,normalize(sun.xz)),0.,1.),9.);
@@ -126,7 +131,7 @@ void main(){
   vec3 v=eye/d;
   float t=clock;
   vec2 basin=texture2D(shadowMap2D,pos/vec2(3072.,-2048.)+.5).rg;
-  float openWater=openness(basin.r),shade=basin.g;
+  float openWater=openness(basin.r),shade=mix(basin.g,.83,dawn);
   float lowView=1.-smoothstep(.022,.197,v.y);
   float calm=stillDay()*lowView;
   float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
@@ -198,6 +203,13 @@ void main(){
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;
   base+=vec3(.93,1.,1.06)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*shade);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
+  if(dawn>.5){
+    sunColor=vec3(1.94,.946,.263);
+    float east=clamp(dot(normalize(-v.xz+vec2(.00001)),normalize(sun.xz)),0.,1.);
+    float path=pow(east,32.)*exp(-abs(v.y-sun.y)*7.2);
+    float wave=clamp(.63+2.*n.x-1.1*n.y,0.,1.);
+    base+=sunColor*(.155+fresnel*.43)*wave*path*shade;
+  }
   base+=sunColor*sparkle*2.05*(1.-clouds)*(1.-night)*shade;
   if(twilight>.5){
     float band=pow(clamp(dot(normalize(-v.xz+.00001),normalize(sun.xz)),0.,1.),7.);

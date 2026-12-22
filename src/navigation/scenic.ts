@@ -1,6 +1,6 @@
 import entries from '../../data/scenic.json'
 import { views,type View } from '../core/views'
-import type { Point,Season,Weather } from '../core/types'
+import { skies,type Point,type Season,type Weather } from '../core/types'
 import type { Ground } from './ground'
 
 export interface Scenic {
@@ -19,7 +19,7 @@ export function sceneSettings(q:URLSearchParams){
   const season=q.get('season')
   return {
     scene,
-    weather:['sunny','overcast','rain','dusk','night'].includes(sky)?sky:scene?.weather??'sunny',
+    weather:skies.includes(sky)?sky:scene?.weather??'sunny',
     season:season==='summer'||season==='autumn'?season as Season:scene?.season??'summer'
   }
 }

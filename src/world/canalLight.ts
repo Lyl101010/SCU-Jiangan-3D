@@ -6,7 +6,7 @@ export const graniteLight=pavementMask+/* glsl */`
 varying vec2 canalUV;
 uniform sampler2D canalNoise,canalShade;
 
-vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float cloudy,float dusk){
+vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float cloudy,float lowSun){
   float band=floor((canalUV.y+64.)/128.);
   vec2 q=canalUV-vec2(0.,band*128.);
   vec2 pixel=max(fwidth(canalUV),vec2(.0001));
@@ -69,10 +69,10 @@ vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float
     float bed=max(14.67-abs(q.x),0.)+max(0.,abs(q.y+1.32)-21.7);
     float toBase=min(length(vec2(dx,dy)),bed);
     contact=.486*exp(-19.*toBase)+.195*exp(-3.28*toBase);
-    float leaves=cycadShadow(q)*(1.-cloudy*.92)*(1.-evening)*(1.-dusk);
+    float leaves=cycadShadow(q)*(1.-cloudy*.92)*(1.-evening)*(1.-lowSun);
     rgb*=mix(vec3(1.),vec3(.247,.301,.362),leaves);
   }
-  float dark=(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-dusk);
+  float dark=(1.-shade.g)*(1.-evening)*(1.-.81*cloudy)*(1.-lowSun);
   rgb*=mix(vec3(1.),vec3(.238,.309,.384),dark);
   rgb*=mix(vec3(1.),vec3(.423,.458,.358),
     (1.-smoothstep(-.57,-.285,p.y+.098*broad.r))*.87);
@@ -83,7 +83,7 @@ vec3 graniteFinish(vec3 rgb,vec3 colour,vec3 p,float evening,float drizzle,float
 
 export const potLight=/* glsl */`
 uniform sampler2D redNoise,redShade;
-vec3 redStone(vec3 rgb,vec3 pos,vec3 tint,float wet,float dark,float cloud,float dusk){
+vec3 redStone(vec3 rgb,vec3 pos,vec3 tint,float wet,float dark,float cloud,float lowSun){
   vec2 q=pos.xz+pos.y*vec2(.68,1.35);
   vec4 spot=texture2D(redNoise,q*.376);
   vec4 top=texture2D(redNoise,q*.376+vec2(.003,.001));
@@ -98,7 +98,7 @@ vec3 redStone(vec3 rgb,vec3 pos,vec3 tint,float wet,float dark,float cloud,float
   float red=smoothstep(.118,.293,tint.r-tint.b);
   float value=1.03+fade*(.26*(spot.b-.5)+.36*(grit.b-.5)+.129*lip-.617*pits-.429*fracture-.247*iron)*red;
   vec3 shade=texture2D(redShade,pos.xz/vec2(3072.,-2048.)+.5).rgb;
-  float direct=(1.-shade.g)*(1.-cloud*.86)*(1.-dark)*(1.-dusk);
+  float direct=(1.-shade.g)*(1.-cloud*.86)*(1.-dark)*(1.-lowSun);
   rgb*=mix(vec3(1.),vec3(.454,.537,.6),direct);
   rgb+=dark*shade.b*(.138+tint)*vec3(.82,.52,.23);
   return rgb*(value-base)*(1.-.21*wet);

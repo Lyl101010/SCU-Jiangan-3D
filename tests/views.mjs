@@ -9,7 +9,7 @@ const {views,frameView}=await import('data:text/javascript;base64,'+Buffer.from(
 const cases=shots.split(',').map(name=>{
   const [v,weather='sunny',...extra]=name.split(/[-@]/)
   assert(Object.hasOwn(views,v),'Unknown view '+v)
-  assert(!extra.length&&['sunny','overcast','dusk','night','rain'].includes(weather),'Unknown weather in '+name)
+  assert(!extra.length&&['sunny','overcast','dawn','dusk','night','rain'].includes(weather),'Unknown weather in '+name)
   return {name,v,weather,expected:frameView(v,+w/+h)??views[v]}
 })
 const {browser,page,errors}=await open({width:+w,height:+h,mobile:+w<600})
