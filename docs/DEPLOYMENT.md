@@ -88,3 +88,5 @@
 
 - [fa38ee8 的 Pages 作业](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50976422496)于 2026-12-22 UTC 发布成功。[夜里的道路](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview&weather=night)和[分带的地面查询](PERFORMANCE.md#2026-12-22-utc--脚下地面查询)上线。正式站与无缓存目录生产包 101 / 101 份文件相同，解码后共 5,657,731 字节。入口 SHA-256 为 `5a99fec360b3061fa59152cb4855150a099b2b366b0773d41aab1c0f2f06337c`。桌面及触屏商业街平移、近墙缩放和回家操作对归档复核通过。
   正式站云端 Chromium 156，SwiftShader 软件绘制，像素比 1。1,136 × 720 桌面流畅、390 × 844 触屏模拟均衡完成检索、转身、行走、地图、夜间、巡游和刷新。六种天气、缩放后释放街区数据、八种二维尺寸都通过。另保存全校夜间与长桥晨光的原始画面用于比对。
+
+- [5c81748 的 Pages 作业](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50978440557)于 2026-12-22 UTC 成功。[长桥到图书馆](https://lyl101010.github.io/SCU-Jiangan-3D/?from=long&to=w599647565)使用按需加载的路线数据。独立归档的 105 个文件与公网逐一比对成功，解码后 5,824,863 字节。入口 SHA-256 为 `b1da0423cf8bfdbb186153109e481e5c95dd3988983f030b45ae351596bf1bc8`。

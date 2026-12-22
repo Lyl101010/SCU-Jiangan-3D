@@ -17,16 +17,26 @@ function fetchData<T>(file:string,signal?:AbortSignal,priority:RequestPriority='
 // Begin small 3D base files at the same time as the code. Store each promise
 // only until it has been consumed. Retained tile data belongs to Scenery.
 const startup=new Map<string,Promise<unknown>>()
+const maps=new Map<string,Promise<HTMLImageElement>>()
+export function takeOpeningMap(file:string){
+  const image=maps.get(file)
+  maps.delete(file)
+  return image
+}
 export function warmBase(){
-  // The renderer always consumes these three maps. Start them alongside
-  // the module download, without holding the optional close-up maps.
-  for(const image of ['ground.webp','trees.webp','crowns.webp']){
-    const link=document.createElement('link')
-    link.rel='preload'
-    link.as='image'
-    link.crossOrigin='anonymous'
-    link.href=resource('data/'+image)
-    document.head.append(link)
+  // Fetch once and let the decoder work during module loading and geometry
+  // creation. A failed decode hint must not discard a usable loaded image.
+  for(const file of ['ground.webp','trees.webp','crowns.webp']){
+    const image=new Image()
+    const pending=new Promise<HTMLImageElement>((resolve,reject)=>{
+      image.onload=()=>resolve(image)
+      image.onerror=()=>reject(new Error(file+' 加载失败'))
+    })
+    maps.set(file,pending)
+    void pending.catch(()=>{})
+    image.crossOrigin='anonymous'
+    image.src=resource('data/'+file)
+    void image.decode?.().catch(()=>{})
   }
   // A soft horizon is visible in the opening views. Fetch its optional
   // building data behind the main scene assets. Never wait for it at start.

@@ -1,6 +1,6 @@
 # 江安漫游 · 四川大学江安校区三维校园
 
-[**进入三维校园**](https://lyl101010.github.io/SCU-Jiangan-3D/)　[全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview)　[长桥步行](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=walk)　[自动巡游](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=tour)　[渲染截图](docs/SCREENSHOTS.md)
+[**进入三维校园**](https://lyl101010.github.io/SCU-Jiangan-3D/)　[全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview)　[从长桥走到图书馆](https://lyl101010.github.io/SCU-Jiangan-3D/?from=long&to=w599647565)　[自动巡游](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=tour)　[渲染截图](docs/SCREENSHOTS.md)
 
 SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University’s Jiang’an Campus in Chengdu.
 
@@ -12,6 +12,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 | 体验 | 打开实景对应的三维视角 |
 | --- | --- |
+| 跟着箭头走 | [长桥起步](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=walk) · [从东门牌坊去青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?from=east&to=w925856181) · [从图书馆到启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?from=w599647565&to=w604436540) |
 | 明远湖与图书馆 | [湖畔秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [水边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥晨光](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail&weather=dawn) · [水上报告厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) |
 | 东大门 | [从门外看向牌坊](https://lyl101010.github.io/SCU-Jiangan-3D/?place=east-entrance) · [步行入校](https://lyl101010.github.io/SCU-Jiangan-3D/?place=east-entrance&mode=walk) · [石墙和文襄楼](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastRight) · [门房夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastPassage&weather=night) |
 | 校门与教学楼 | [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) |

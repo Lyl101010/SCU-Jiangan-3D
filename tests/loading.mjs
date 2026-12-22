@@ -39,6 +39,9 @@ const validate=async name=>{
   }
   if(name!=='campus')assert.deepEqual(files.map(f=>f[0]),['data/layout.json'])
   else {
+    for(const file of ['ground','trees','crowns']){
+      assert.equal(files.filter(([s])=>s==='data/'+file+'.webp').length,1,'one request for '+file)
+    }
     assert(files.some(f=>f[0].startsWith('data/tiles/')))
     assert(files.some(f=>f[0].startsWith('materials/')))
   }

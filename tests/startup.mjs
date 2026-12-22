@@ -22,7 +22,7 @@ try{
   if(trial==='probe')await page.addInitScript(()=>{
     // Separate diagnostics from timing. GPU work from earlier commands may
     // turn up at a later synchronous query or an implicit driver flush.
-    const probe=window.glCost={totals:{},long:[],programs:[]}
+    const probe=window.glCost={totals:{},long:[],programs:[],uploads:[]}
     const api=WebGL2RenderingContext.prototype
     let start=0,last=0,n=0,current
     // Count only our isolated production build. Compare complete shader
@@ -62,6 +62,16 @@ try{
         row[1]+=cost
         row[2]=Math.max(row[2],cost)
         if(cost>=10)probe.long.push([n,Math.round(start),Math.round(t),key,Math.round(cost),last])
+        if(key==='texSubImage2D'||key==='texImage2D'){
+          // Use JS arguments alone. Reading any GL state here can stall a
+          // later frame or change which method appears to be blocking.
+          const data=args.at(-1)
+          const image=data instanceof HTMLImageElement
+          const width=image?data.naturalWidth:data?.width??args[4],height=image?data.naturalHeight:data?.height??args[5]
+          const path=image?(data.currentSrc||data.src).split('/').at(-1).split('?')[0].slice(0,40):undefined
+          if(width*height>=65536||cost>=8)probe.uploads.push({at:Math.round(t),ms:Math.round(cost),width,height,
+            file:path,source:data?.constructor?.name||'none',program:last})
+        }
         if(key==='linkProgram'){
           const item={i:++last,at:Math.round(t),shaders:links.get(args[0]),draws:0,total:0}
           probe.programs.push(item)
