@@ -119,8 +119,9 @@ function checkStreets(roads:Parameters<typeof alongStreets>[0]){
   const a=field()!
   assert(!a.flipY&&a.image.data.length===1235000)
   const read=(x:number,z:number)=>Number(a.image.data[(475+Math.floor(z/4))*1300+650+Math.floor(x/4)])
+  assert.equal(read(64,-608),55,'between lamps at the corner')
   for(const [x,z] of coords){
-    assert(read(x,z)>205)
+    assert.equal(read(x,z),192,'wide road peak')
     assert.equal(read(x,-z),0,'north and south')
     assert.equal(read(-x,z),0,'east and west')
   }

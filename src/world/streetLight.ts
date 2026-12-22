@@ -54,7 +54,11 @@ export function streetField(roads:Roads){
       let at=0
       for(let j=-6;j<=7;j++)for(let i=-6;i<=7;i++){
         const r=(i*step-sx)**2+(j*step-sz)**2
-        stamp[at++]=255*strength*(.732*Math.exp(-r/51)+.268*Math.exp(-r/222))
+        // Broader, slightly fainter pools on the major roads. Keep
+        // the interval between poles readable at the aerial pixel size.
+        const profile=strength>.8?.46*Math.exp(-r/68)+.365*Math.exp(-r/336):
+          .732*Math.exp(-r/51)+.268*Math.exp(-r/222)
+        stamp[at++]=255*strength*profile
       }
       kernels.set(key,stamp)
     }
