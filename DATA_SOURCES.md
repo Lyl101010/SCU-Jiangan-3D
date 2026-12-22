@@ -447,3 +447,5 @@
 [模型内步行线路](scripts/route/grid.ts)复用 `layout.json` 的江安地物、校界与路面多边形（© OpenStreetMap contributors，ODbL 1.0）、项目生成的树干和建筑、栏杆、家具碰撞体。没有采集用户位置或实际出入轨迹，通行代价是模型内取舍，未核验现场开放状态。派生路网沿用 ODbL。
 
 [fflate 0.8.4](https://github.com/101arrowz/fflate)按 [MIT 许可](public/licenses/fflate.txt)用于解压步行网。原来由 Three.js 的类型包间接安装，现锁定为直接依赖。浏览器不依赖额外服务。
+
+[知识广场夕照方向](docs/EVENING.md#2026-12-22-utc--知识广场的夕照)用校方[《江安》35705](https://www.scu.edu.cn/info/1935/35705.htm)的天空亮区和三处影线估计，与先前按桥面求得的镜头交叉复查。[复查脚本](scripts/geo/sun_plaza.py)保留少量像素坐标及运算过程。仅作方向、材质与相对明暗参考。未获校方照片再分发授权。
