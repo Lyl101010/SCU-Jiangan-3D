@@ -450,3 +450,7 @@
 
 [知识广场夕照方向](docs/EVENING.md#2026-12-22-utc--知识广场的夕照)用校方[《江安》35705](https://www.scu.edu.cn/info/1935/35705.htm)的天空亮区和三处影线估计，与先前按桥面求得的镜头交叉复查。[复查脚本](scripts/geo/sun_plaza.py)保留少量像素坐标及运算过程。仅作方向、材质与相对明暗参考。未获校方照片再分发授权。
 [广场机位](scripts/geo/fit_plaza.py)新增 16 处校方 [35705](https://www.scu.edu.cn/info/1935/35705.htm) 的屋顶、翼窗和门廊读数。使用已有的 [1700](https://xcb.scu.edu.cn/info/1029/1700.htm)、[1702](https://xcb.scu.edu.cn/info/1029/1702.htm) 及桥头、花池读数复核。[比较和误差](docs/EVENING.md#长桥花池和图书馆共同确定的镜头)列明尺度与不确定性，未分发原图。
+
+### 2026-12-22 UTC · 图书馆门廊的多角度检查
+
+在[校方 1702](https://xcb.scu.edu.cn/info/1029/1702.htm)和[校方 35705](https://www.scu.edu.cn/info/1935/35705.htm)之外，对 [Amanat Architect 图集](https://amanatarchitect.com/project/central-library/)的[正面 026](https://amanatarchitect.com/wp-content/uploads/2005/04/026-copy-1.jpg)、[高处与花池](https://amanatarchitect.com/wp-content/uploads/2005/04/chengdu-photo.jpg)、[左前方](https://amanatarchitect.com/wp-content/uploads/2005/04/Jiangan-Library.jpg)、[右前方 027](https://amanatarchitect.com/wp-content/uploads/2005/04/027-copy.jpg)取数。仅保存[角点读数和复算方法](scripts/geo/check_portico.py)，未使用图片贴图或分发图像。受裁切、年代和遮挡影响，后两张不用于定位。[误差与取舍](docs/LIBRARY.md#2026-12-22-utc--门廊能否整体左移)。
