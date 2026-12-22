@@ -150,15 +150,17 @@ def blocks(z, eye=1.60):
     return k
 
 
-def bank_scale(z):
+def bank_scale(z, station_u=None):
     """Assume the long polygon edges mark the highest tread. Explore below."""
     poly = next(a['plan'][0] for a in campus['areas'] if a['id'] == study['anchor']['east'])
+    if station_u is None:
+        station_u = study['culture']['stationU']
     sides = []
     coord = axes(poly)
     for a, b in zip(coord, np.roll(coord, -1, axis=0)):
         if abs(b[0] - a[0]) < 30:
             continue
-        weight = (study['culture']['stationU'] - a[0])/(b[0] - a[0])
+        weight = (station_u - a[0])/(b[0] - a[0])
         sides.append(a[1] + (b[1] - a[1])*weight)
     near, far = sorted(sides)
     sections = {-1: [], 1: []}
