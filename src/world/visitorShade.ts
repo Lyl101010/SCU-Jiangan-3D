@@ -1,25 +1,36 @@
 import * as T from 'three'
 import {bridgeFrame,bridgeYaw} from '../model/axialPlan'
-import {daylight} from './twilight'
+import {daylight,sunrise} from './twilight'
 
 // One small monochrome image per nearby person. A person, their umbrella,
 // bicycle and both wheels share a tile, so overlapping parts cast one shadow.
-// Coordinates in bridge-local metres. The mask leaves at least a three
-// texel border for filtering without touching the neighbouring tile.
-export const shadowLayout={span:4,depth:3,edge:.46875} as const
-const {span,depth,edge}=shadowLayout
+// Keep a three texel border for filtering. Morning shadows are long and
+// narrow. Align the long side of the *same* tile with their projection
+// instead of enlarging the texture or cutting off the top of a head.
 const grid=4,capacity=grid*grid
-const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw)
-const light=new T.Vector2(daylight.x/daylight.y,daylight.z/daylight.y)
+const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw),edge=.46875
+function layout(sun:T.Vector3,span:number,depth:number,angle:number,anchor:number){
+  const light=new T.Vector2(sun.x/sun.y,sun.z/sun.y)
+  const u=Math.cos(angle),v=Math.sin(angle)
+  const axes=new T.Vector4(u/span,v/span,-v/depth,u/depth)
+  // A receiving strip on the ground still has to follow the bridge axes
+  // to split at the ramps and clamp against the two railings.
+  const along=Math.abs(c*u-s*v),cross=Math.abs(s*u+c*v)
+  const coverU=span*along+depth*cross,coverV=span*cross+depth*along
+  return {span,depth,edge,anchor,light,axes,coverU,coverV}
+}
+export const shadowLayout=layout(daylight,4,3,-bridgeYaw,1)
+export const morningLayout=layout(sunrise,14.4,2.6,Math.atan2(sunrise.z,sunrise.x),1.08)
 const width=128*grid,height=96*grid
 
 // Calculate the same sun-space coordinates for the caster and the pavement.
 // The projection along the light ray is independent of the surface height.
 const project=/* glsl */`
   uniform vec2 sunlight;
+  uniform vec4 axes;
   vec2 projectPoint(vec3 p){
     vec2 d=p.xz-sunlight*p.y;
-    return vec2(dot(d,vec2(${c},${-s}))/${span.toFixed(1)},dot(d,vec2(${s},${c}))/${depth.toFixed(1)});
+    return vec2(dot(d,axes.xy),dot(d,axes.zw));
   }
   vec2 tileCentre(float k){
     return (vec2(mod(k,${grid}.0),floor(k/${grid}.0))+.5)/${grid}.0;
@@ -93,10 +104,14 @@ export class VisitorShade {
   count=0
   private vertices=0
   private end=0
-  constructor(figures:T.Mesh,tyres:T.InstancedMesh){
+  private slot=shadowLayout
+  private readonly projection={
+    sunlight:{value:shadowLayout.light},axes:{value:shadowLayout.axes}
+  }
+  constructor(figures:T.Mesh,tyres:T.InstancedMesh,early=false){
     const material=new T.ShaderMaterial({
       vertexShader:silhouette,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',
-      uniforms:{anchor:{value:this.anchors},sunlight:{value:light}},
+      uniforms:{anchor:{value:this.anchors},...this.projection},
       side:T.DoubleSide,depthWrite:false,depthTest:false,blending:T.NoBlending
     })
     this.stage.background=new T.Color(0)
@@ -121,16 +136,19 @@ export class VisitorShade {
     this.faces.setAttribute('place',this.places.setUsage(T.DynamicDrawUsage)).setIndex(indices)
     this.receiver=new T.Mesh(this.faces,new T.ShaderMaterial({
       vertexShader:receive,fragmentShader:shade,
-      uniforms:{mask:{value:this.mask.texture},sunlight:{value:light}},
+      uniforms:{mask:{value:this.mask.texture},...this.projection},
       transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
     }))
     this.receiver.frustumCulled=false
     this.receiver.name='日光下的车轮与行人投影'
     this.receiver.layers.set(1)
-    this.reset()
+    this.reset(early)
   }
 
-  reset(){
+  reset(early=false){
+    this.slot=early?morningLayout:shadowLayout
+    this.projection.sunlight.value=this.slot.light
+    this.projection.axes.value=this.slot.axes
     this.ids.array.fill(0,0,this.end)
     this.wheelIds.array.fill(0,0,this.rims.count)
     this.vertices=this.count=this.rims.count=this.end=0
@@ -145,7 +163,8 @@ export class VisitorShade {
     first:number,end:number,from:number,to:number,w0:number,w1:number){
     if(this.count===capacity)return false
     const k=this.count++,a=this.anchors[k]
-    a.set(x-light.x,y,z-light.y)
+    const {light,anchor}=this.slot
+    a.set(x-light.x*anchor,y,z-light.y*anchor)
     this.ids.array.fill(k+1,first,end)
     this.end=end
     const start=k?this.bodyGeometry.drawRange.start:from
@@ -160,6 +179,7 @@ export class VisitorShade {
 
   private pavement(k:number,bridge:boolean,x:number,y:number,fade:number){
     const a=this.anchors[k],[u,v]=bridgeFrame.local([a.x,a.z])
+    const {coverU:span,coverV:depth}=this.slot
     const p=u-span*.5,q=u+span*.5
     const line=(across:number,level:number,side:number)=>{
       const i=this.vertices++

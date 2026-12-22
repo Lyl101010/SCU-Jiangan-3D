@@ -3,15 +3,15 @@ import * as T from 'three'
 import type {Campus} from '../src/core/types'
 import {views,frameView} from '../src/core/views'
 import {bridgeFrame,bridgeYaw} from '../src/model/axialPlan'
-import {daylight} from '../src/world/twilight'
-import {shadowLayout} from '../src/world/visitorShade'
+import {daylight,sunrise} from '../src/world/twilight'
+import {shadowLayout,morningLayout} from '../src/world/visitorShade'
 import {Visitors} from '../src/world/visitors'
 import type {Materials} from '../src/world/materials'
 
 /** Intercept the two caster buffers immediately before rasterization. This
  * checks the actual animated poses. WebGL and blending need a browser test. */
 export function checkVisitorShade(data:Campus){
-  const env={night:{value:0},rain:{value:0},clouds:{value:0}}
+  const env={dawn:{value:0},night:{value:0},rain:{value:0},clouds:{value:0}}
   const actors=new Visitors({env} as unknown as Materials,data)
   const camera=new T.PerspectiveCamera(52,1.53,.05,2220)
   const set=(id:string)=>{
@@ -19,18 +19,22 @@ export function checkVisitorShade(data:Campus){
     camera.lookAt(...views[id].aim)
     camera.updateMatrixWorld()
   }
-  const {span,depth,edge}=shadowLayout
   const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw)
   let close=0,framing=false
   const projection=(p:T.Vector3,a:T.Vector3)=>{
-    const x=p.x-a.x-daylight.x/daylight.y*(p.y-a.y)
-    const z=p.z-a.z-daylight.z/daylight.y*(p.y-a.y)
+    const light=env.dawn.value?sunrise:daylight
+    const {span,depth,edge}=env.dawn.value?morningLayout:shadowLayout
+    const x=p.x-a.x-light.x/light.y*(p.y-a.y)
+    const z=p.z-a.z-light.z/light.y*(p.y-a.y)
     if(framing&&Math.hypot(a.x+1.03-camera.position.x,a.z+.21-camera.position.z)<6.8){
       p.project(camera)
       assert.ok(p.x>-.9&&p.x<.9&&p.y>-.68&&p.y<.82,'cropped portrait subject')
       close++
     }
-    assert.ok(Math.abs(x*c-z*s)<span*edge&&Math.abs(x*s+z*c)<depth*edge,'shadow atlas margin')
+    if(env.dawn.value){
+      const r=Math.hypot(light.x,light.z)
+      assert.ok(Math.abs(x*light.x+z*light.z)<span*edge*r&&Math.abs(x*light.z-z*light.x)<depth*edge*r,'dawn shadow atlas margin')
+    }else assert.ok(Math.abs(x*c-z*s)<span*edge&&Math.abs(x*s+z*c)<depth*edge,'shadow atlas margin')
   }
   let frames=0,verified=0,tyres=0,peak=0,disposed=0
   const point=new T.Vector3(),matrix=new T.Matrix4()
@@ -43,6 +47,12 @@ export function checkVisitorShade(data:Campus){
       const body=scene.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
       const wheels=scene.children[1] as T.InstancedMesh
       const anchors=body.material.uniforms.anchor.value
+      const slot=env.dawn.value?morningLayout:shadowLayout
+      const receiver=actors.root.children.at(-1) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+      for(const shader of [body.material,receiver.material]){
+        assert.equal(shader.uniforms.axes.value,slot.axes)
+        assert.equal(shader.uniforms.sunlight.value,slot.light)
+      }
       const p=body.geometry.getAttribute('position'),cells=body.geometry.getAttribute('cell')
       const idx=body.geometry.index!,{start,count}=body.geometry.drawRange
       const used=new Set<number>()
@@ -73,8 +83,9 @@ export function checkVisitorShade(data:Campus){
       if(!frames++)target!.addEventListener('dispose',()=>disposed++)
     }
   } as unknown as T.WebGLRenderer
-  for(const id of ['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe','qimingDoor','qiming']){
+  for(const early of [false,true])for(const id of ['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe','qimingDoor','qiming']){
     set(id)
+    env.dawn.value=+early
     for(let i=0;i<32;i++){
       actors.tick(camera,i?i*7.84:.18,'high',false)
       actors.drawShade(renderer,camera)
@@ -93,6 +104,7 @@ export function checkVisitorShade(data:Campus){
       }
     }
   }
+  env.dawn.value=0
   set('bridgeCycle')
   actors.tick(camera,.18,'medium',false)
   actors.drawShade(renderer,camera)
@@ -129,5 +141,5 @@ export function checkVisitorShade(data:Campus){
       assert.ok(close>1000,id+' has no close subject')
     }
   }
-  console.log('Sunny silhouettes',frames,'poses',verified,'vertices',tyres,'wheels, peak',peak)
+  console.log('Sunny and morning silhouettes',frames,'poses',verified,'vertices',tyres,'wheels, peak',peak)
 }
