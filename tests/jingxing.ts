@@ -79,6 +79,8 @@ export function checkJingxing(data:Campus,ground:Ground){
     if(i)for(const e of [-.34,0,.34]){
       const z=(vergePlots[i-1].v+v)*.5+e
       cross(q(101,z),q(110,z))
+      for(let j=0;j<=34;j++)
+        assert.equal(ground.at(...q(101+j*.25,z)),.07,'unsealed path between beds '+i)
     }
   }
   for(const v of [16.38,25.54,34.78])for(const e of [-.36,0,.36])cross(q(77.6,v+e),q(101,v+e))

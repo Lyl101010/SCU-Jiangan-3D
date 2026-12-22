@@ -1,4 +1,5 @@
 import { bridgeFrame,bridgeYaw } from './axialPlan'
+import {verge} from '../../data/qiming-garden.json'
 import type { Point,Polygon } from '../core/types'
 
 // The short face of Qiming A and the first part of Jingxing Road run
@@ -29,8 +30,8 @@ for(const [g,[u,v,n,side]] of slots.entries()){
   obstacles.push(strip(u-.99,u+.99,v-.408,v+(n-1)*space+.408))
 }
 
-export const vergePlots=Array.from({length:11},(_,i)=>({
-  u:106.34+.011*i,v:2.92+7.54*i,length:5.97,width:6.12
+export const vergePlots=Array.from({length:verge.rows},(_,i)=>({
+  u:verge.u+verge.stepU*i,v:verge.v+verge.stepV*i,length:verge.length,width:verge.width
 }))
 for(const {u,v,length:l,width:w} of vergePlots)
   obstacles.push(strip(u-w/2,u+w/2,v-l/2,v+l/2))

@@ -496,9 +496,24 @@ assert all(g.disjoint(well) for g in (water,asphalt,path,paved,fields))
 # Union the two former front plazas with the newly verified stone strip.
 # Leave every unrelated plaza on its original precision grid.
 squares=plaza.difference(forecourt).difference(well).difference(library_front)
+# Continue the pale walk through the spaces between the ten pairs of
+# planters. Its rear edge follows the park side, just past the last kerb.
+row=garden['verge']
+start=row['u']-row['width']/2-.8
+stop=row['u']+row['width']/2+row['stepU']*(row['rows']-1)+.128
+rear=row['v']+row['stepV']*(row['rows']-1)+row['length']/2+.315
+park_lane=sh.set_precision(bridgeRect(start,stop,-.32,rear),.01)
+assert park_lane.disjoint(unary_union([clear,asphalt,path,paved,water,forecourt]))
+joined=0
 pads=[sh.set_precision(office_front.difference(clear),.01)]
 for g in parts(sh.set_precision(squares,.01)):
     if g.area<=.15:continue
+    if g.intersects(park_lane):
+        # Keep the original square order and all unrelated gridded edges.
+        edge=g.union(park_lane)
+        assert edge.geom_type=='Polygon' and 459<edge.area-g.area<463
+        g=edge
+        joined+=1
     if g.intersects(office_front):
         pads.append(g)
     elif g.covers(Point(468.89,-150.64)):
@@ -510,7 +525,7 @@ for g in parts(sh.set_precision(squares,.01)):
     else:areas.append(dict(id='square',layer='plaza',plan=plan(g)))
 assert sum(a['id']=='arena-apron' for a in areas)==1
 assert sum(a['id']=='swim-apron' for a in areas)==1
-assert len(pads)==3
+assert len(pads)==3 and joined==1
 stone_front=sh.union_all(pads).difference(stone_drive).difference(bitumen)
 assert stone_front.geom_type=='Polygon' and 780<stone_front.area<921
 assert stone_front.intersection(stone_drive).area<1e-6
