@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mastLight} from './sportsLighting'
-import {arenaYaw,stadium} from '../model/arenaPlan'
+import {arenaYaw,stadium,rx,rz} from '../model/arenaPlan'
 import type {Plant} from './planting'
 
 /** Project only the trees across the forecourt. Each horizontal strip
@@ -89,16 +89,27 @@ vec3 arenaPanel(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
   float joint=.5+.5*cos(floor(atan(p.x,p.z)*41.3)*78.2+floor(p.y*.83)*6.91);
   float edge=smoothstep(18.2,19.94,p.y);
   float soft=.594+.148*across+.098*glint+.1*joint-.324*edge;
+  // The stair and the oblique pier sit outside the drum. They do not
+  // share its recessed balcony, ring fairing, or circular panel joints.
+  vec2 radial=p.xz/vec2(${rx},${rz});
+  float hall=1.-smoothstep(1.045,1.11,dot(radial,radial));
+  hall*=1.-smoothstep(20.,20.12,p.y);
+  covered*=hall;
   vec3 blue=mix(vec3(.202,.221,.31),vec3(.082,.242,.504),above*(1.-cloud));
   blue+=vec3(.06,.084,.139)*glint*above;
   vec3 sheen=paint*soft*blue*sunlit;
   vec3 face=rgb*mix(vec3(.948,.971,1.),vec3(.655,.96,1.174),above*(1.-cloud));
   face+=sheen*(1.-ridge*.78);
+  face*=mix(vec3(1.),vec3(.955,.758,.72),sunlit*(1.-cloud));
+  vec3 plate=rgb*vec3(.915,.943,.982)+paint*sunlit*
+    mix(vec3(.109,.166,.235),vec3(.076,.083,.091),cloud);
+  plate*=1.-.12*smoothstep(18.,22.,p.y);
+  face=mix(plate,face,hall);
   face*=1.-.57*covered;
-  float sheltered=1.-smoothstep(.004,.022,abs(p.y-18.27));
+  float sheltered=hall*(1.-smoothstep(.004,.022,abs(p.y-18.27)));
   face=mix(face,vec3(.858,.737,.58)*rgb,sheltered*.84);
   face*=mix(vec3(1.),vec3(.86,.94,1.),sunlit*(1.-cloud));
-  face*=1.-.31*(1.-smoothstep(.01,.412,abs(p.y-18.29)));
+  face*=1.-.31*hall*(1.-smoothstep(.01,.412,abs(p.y-18.29)));
   float band=smoothstep(3.25,3.48,p.y)*(1.-smoothstep(4.01,4.68,p.y));
   face+=nights*vec3(.073,.068,.09)*paint*(1.+band+.31*glint);
   vec3 outColor=mix(rgb,face,side);

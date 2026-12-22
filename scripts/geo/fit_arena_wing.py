@@ -120,6 +120,32 @@ def roof(photos):
 
 
 
+def stairs():
+    """Four outside landings, four visible noses, four opposite landings.
+
+    Assume all front edges are on the same vertical plane. A family of
+    similar stairs gives the same photograph. Retain the existing depth.
+    """
+    from scipy.optimize import least_squares
+
+    cam, _, _ = hall.fit()
+    src = study['stairs']
+    observed = np.array([src[key] for key in ('outside', 'start', 'end')])
+
+    def offsets(x, v):
+        start, width, run, first, rise = x
+        corners = [(0, start), (0, start+width), (1, start+width+run)]
+        points = np.array([[[u, first+(i*2+j)*rise, v] for i in range(4)]
+                           for j, u in corners])
+        return (hall.project(cam, points)-observed).ravel()
+
+    for depth in [src['front'], src['front']+4]:
+        result = least_squares(offsets, [-45, 1.18, 3.7, 2.56, 2.05], args=(depth,))
+        dev = np.linalg.norm(result.fun.reshape(-1, 2), axis=1)
+        print('stair front', depth, 'u, width, run, first, rise', result.x.round(3),
+              'mean/max px', np.round([dev.mean(), dev.max()], 2))
+
+
 def sensitivity(photos):
     """A stress check, not a confidence interval or survey uncertainty."""
     a, b = photos
@@ -141,6 +167,7 @@ if __name__ == '__main__':
         local = (point-xyz0) @ basis.T
         print(label, 'world', point.round(2), 'local', local.round(2),
               'heights', np.round(y, 2), 'angle', round(angle, 2))
+    stairs()
     roof(views)
     print('tip sensitivity', sensitivity(views).round(2))
     eye, axes, focal, _ = views[1]

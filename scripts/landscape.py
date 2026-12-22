@@ -11,7 +11,8 @@ from shapely.ops import unary_union
 from west_gardens import garden_planting
 from geo.library_walk import path as garden_row, point as library_point, east as east_layout
 from geo.streets import MARKET, surface_spec
-from prepare import (ROOT,law,wen,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
+from geo.arena_shadow import arena_shadow
+from prepare import (ROOT,law,wen,arena_roof,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
                      buildings,asphalt,plaza,office_front,library_garden,east_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -604,6 +605,9 @@ def wen_shade(r,part):
 
 
 for b in buildings:
+    if b['kind']=='arena':
+        arena_shadow(arena_roof,a,s,pixels)
+        continue
     for ring in b['plan']:
         a.line(pixels(ring+[ring[0]]),fill=51,width=5,joint='curve')
         if b['id']==law['id']:law_shade(ring)

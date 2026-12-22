@@ -101,7 +101,7 @@ export function checkOrbitWalls(data:Campus){
     assert.ok(walls.clear(p.toArray()),'blocked law awning exit')
     assert.ok(Math.abs(arcHeight(lift,k)-arcHeight(land,1-k))<1e-6,'reversible approach')
   }
-  const covered=['tennis','tennisInside','swimPorch','qizhiPorch'].map(name=>name+' north')
+  const covered=['tennis','tennisInside','swimPorch','qizhiPorch','gymPass'].map(name=>name+' north')
   assert.deepEqual(cuts.sort(),[...covered,...covered].sort(),'only cut when the canopy blocks an upward flight')
   console.log('Camera transitions:',arcs,'arcs,',cuts.length,'direct cuts')
   const phoneStreet=frameView('street',390/844)!
@@ -205,7 +205,7 @@ export function checkOrbitWalls(data:Campus){
     const {eye,aim}=views[key]
     const start=new Vector3(...eye),end=new Vector3(...aim)
     assert.equal(walls.limit(start,start.clone().lerp(end,.52)),1,key+' passage')
-    if(key!=='gymPass')assert(walls.limit(start,start.clone().setY(36))<1,key+' canopy')
+    assert(walls.limit(start,start.clone().setY(36))<1,key+' canopy')
   }
   // An empty courtyard is a legitimate camera position even below the roof.
   const test=data.buildings.find(b=>b.plan.length>1)!

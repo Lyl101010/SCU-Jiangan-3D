@@ -45,6 +45,7 @@ def ids(layer):return [i for i,t in tags.items() if t['layerName']==layer]
 campus=geoms['w342761481']
 # The confidence of the plan and the height are deliberately independent.
 # Floor estimates describe the rendering, not surveyed storey counts.
+arena_roof=json.loads((ROOT/'data/arena-roof.json').read_text())
 law=json.loads((ROOT/'data/law.json').read_text())
 wen=json.loads((ROOT/'data/wenxiang.json').read_text())
 special={
@@ -71,7 +72,7 @@ special={
     'w604433537':('arts',6,24.85),wen['tall']['id']:('arts',7,wen['tall']['height']),
     **{f'w{i}':('arts',5,22.5) for i in range(604433539,604433542)},
     wen['short']['id']:('arts',6,wen['short']['height']),
-    'w573621755':('arena',3,20.0),'w599562724':('tennis',1,16.5),
+    'w573621755':('arena',3,max(y for _,y,_ in arena_roof['tips'])),'w599562724':('tennis',1,16.5),
     'w914373394':('canteen',4,18.0),'w599571305':('canteen',3,14.2),
     'w599579626':('canteen',3,13.0),'w599573415':('clinic',4,14.6),
     'w1174250744':('aquatic',2,18.0),

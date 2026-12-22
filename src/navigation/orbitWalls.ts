@@ -5,7 +5,7 @@ import {canalSite} from '../model/canalPlan'
 import {riverSite} from '../model/riverPlan'
 import { touches } from '../core/geometry'
 import { sportsMasts,sportsMastVolumes } from '../model/sportsLamp'
-import { arenaBarriers,drum,gymRow,parkedBikes } from '../model/arenaPlan'
+import { arenaBarriers,arenaRoofVolumes,drum,gymRow,parkedBikes,stairLevel } from '../model/arenaPlan'
 import { piers,swimBarriers,terrace } from '../model/swimPlan'
 import { tennisVolumes } from '../model/services'
 import { qizhiVolumes } from '../model/qizhiPlan'
@@ -106,9 +106,11 @@ export class OrbitWalls {
       if(kind==='arena'||kind==='aquatic')sportsMastVolumes(sportsMasts[kind],add)
       if(id==='w599562724')tennisVolumes(b,add)
       else if(kind==='arena'){
-        const [hall,annex,,...rest]=arenaBarriers()
+        const [hall,annex,stair,...rest]=arenaBarriers()
+        arenaRoofVolumes(add)
+        add(stair,0,stairLevel(7)+1.21)
         add(hall,0,gymRow.lintel)
-        add(annex,0,height)
+        add(annex,0,gymRow.rim)
         for(const post of rest.slice(parkedBikes.length))add(post,0,gymRow.lintel)
         add([drum(.04,.04,6)],gymRow.lintel,gymRow.ledge)
         add([drum(0,-3.25,6)],gymRow.ledge,gymRow.head)

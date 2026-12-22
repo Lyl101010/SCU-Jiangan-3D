@@ -5,7 +5,7 @@ import {writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 
-const [tag='sports',shots='summer@overcast,opening@overcast,summer@sunny,gymPhoto@sunny',tier='medium']=process.argv.slice(2)
+const [tag='sports',shots='summer@overcast,opening@overcast,summer@sunny,gymPhoto@sunny,gymCanal@sunny',tier='medium']=process.argv.slice(2)
 assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
 const script=await build({
   stdin:{resolveDir:process.cwd(),contents:`
@@ -21,6 +21,7 @@ const script=await build({
     import {swimFrame} from './src/model/swimPlan'
     import pool from './data/aquatic.json'
     import gym from './data/arena.json'
+    import wing from './data/arena-wing.json'
 
     window.calibrate=async tier=>{
       const [data,ground,atlas,plants]=await Promise.all([
@@ -44,15 +45,22 @@ const script=await build({
       if(tier!=='low')await m.detail(()=>{})
       window.draw=shot=>{
         const [key,weather='overcast']=shot.split('@')
-        const hall=key==='gymPhoto'
-        const ref=hall?gym:pool[key]
+        const canal=key==='gymCanal',hall=key==='gymPhoto'||canal
+        const ref=canal?wing.canal:hall?gym:pool[key]
         if(!ref)throw Error('No calibration '+key)
         const [width,height]=ref.viewport
         renderer.setSize(width,height)
         const eye=new T.PerspectiveCamera(50,width/height,.13,4700)
         eye.layers.enable(1)
         const focus=new T.Vector3()
-        if(hall){
+        if(canal){
+          const [right,down,forward]=ref.axes.map(row=>new T.Vector3(...row))
+          eye.position.fromArray(ref.eye)
+          focus.copy(eye.position).addScaledVector(forward,73)
+          eye.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,down.negate(),forward.negate()))
+          eye.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*ref.focal)))
+          eye.updateProjectionMatrix()
+        }else if(hall){
           const v=views.gymPhoto
           eye.position.fromArray(v.eye)
           focus.fromArray(v.aim)
