@@ -2952,3 +2952,8 @@
 
 - `b739ebb23aa951bcf26d234a59d7dfab37d9e9c0` 的同一干净归档通过 1024 × 682 均衡档长桥回望和图书馆正面、390 × 844 模拟竖屏夕照。已逐文件比对并快进 main，Git CLI 核实远端。待确认 [Pages 构建和部署](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/50998248681)及运行效果。竖屏正门广场近处有小块绿色待查。
 - 下一步 `node --use-env-proxy scripts/check-site.mjs --json`，设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/` 后分别运行 `tests/smoke.mjs`、`tests/views.mjs`、`tests/performance.mjs` 和 `tests/startup.mjs`。每次只运行一个 Chromium 进程组。性能比较时区分网页可响应与 GPU 执行完第一帧。清除 CAMPUS_URL 后再做本地 probe。
+
+### 正式发布成功，入口广场有待修正
+
+- `b739ebb` [部署与 106 个文件核对](docs/DEPLOYMENT.md)通过。桌面、触屏及机位检查正在串行执行。性能测试待这些结束后单独运行。
+- 从宽 390 高 844 的图书馆夕照画面 (224,736) 反推地面约 (−60.66,185.12)。此处距最近广场铺地约 0.88 米。检查 layout 确认两条约 2.66 米间隔的长边露出了默认草地。航拍和 34851 确认该区域有圆弧草坪、短篱与浅色条带，形状和范围有出入。下一步用资料中已有的道路、端墙与广场控制点确定相对布局，修正此处。
