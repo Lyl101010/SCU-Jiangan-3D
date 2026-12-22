@@ -218,8 +218,14 @@ export class Atmosphere {
   changed(){this.dirty=true}
   tick(camera:T.PerspectiveCamera,focus:T.Vector3,dist:number,level:Quality,fast=false) {
     const rain=this.weather==='rain',y=camera.position.y
-    this.fog.near=rain?51+Math.max(0,y*.81):Math.max(y*.85,132)+Math.max(0,y-140)*.43
-    this.fog.far=(rain?910:this.weather==='night'?1550:1720)+y*1.54
+    // In the west-facing view, air over the lake softens the opposite
+    // tree line well before the distant buildings. As the camera rises,
+    // bring the normal aerial range back to keep the whole campus legible.
+    const high=T.MathUtils.smoothstep(y,32,440)
+    const veil=this.weather==='golden'?1-high:0
+    const near=rain?51+Math.max(0,y*.81):Math.max(y*.85,132)+Math.max(0,y-140)*.43
+    this.fog.near=T.MathUtils.lerp(near,18,veil)
+    this.fog.far=(rain?910:this.weather==='night'?1550:1720)-veil*800+y*1.54
     this.rain.position.copy(camera.position)
     this.rain.scale.setScalar(Math.max(1,y/51))
     this.sky.material=fast?this.skyMotion:this.skyMain

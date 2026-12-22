@@ -42,6 +42,15 @@ void main(){
 const waterColour=/* glsl */`
 varying float silt,canal;
 uniform float autumn,dawn,golden;
+// Near sunset, the bright horizon has a much stronger contribution
+// along the reflected view. Preserve submerged edges of inlets and the
+// ochre channel. The water under the camera gets no forward glare.
+float westReflection(vec3 eye,float ripple){
+  float alignment=clamp(dot(reflect(-eye,vec3(0.,1.,0.)),sun),0.,1.);
+  float grazing=1.-smoothstep(.16,.304,eye.y);
+  float sheen=(.146+1.18*grazing)*(.928+.178*(ripple-.5));
+  return sheen*pow(alignment,6.)*(1.-.86*silt-.67*canal);
+}
 float stillDay(){
   return autumn*(1.-max(dawn,golden))*(1.-smoothstep(.01,.74,clouds))*(1.-smoothstep(.01,.37,night));
 }
@@ -84,6 +93,7 @@ void main(){
   if(golden>.5){
     vec3 r=reflect(normalize(world-cameraPosition),vec3(0.,1.,0.));
     float facing=clamp(dot(r,sun),0.,1.);
+    rgb+=vec3(.825,.834,.764)*(.36+.64*openness(basin.r))*westReflection(normalize(cameraPosition-world),waves.r);
     rgb=rgb*vec3(.83,.93,.786)+gloss*vec3(1.,.879,.595)*(.88*pow(facing,9.)+3.12*pow(facing,96.));
   }
   if(dawn>.5){
@@ -173,6 +183,14 @@ void main(){
   #else
     bool canReflect=true;
   #endif
+  float sheen=0.;
+  if(golden>.5){
+    sheen=westReflection(v,1.-smoothstep(.04,.21,length(n)));
+    // If moving without a current mirror or on low quality, use the
+    // sky estimate only. Fade it out as the actual image takes over.
+    float missing=1.-(canReflect?reflectAmt*edged:0.);
+    base+=vec3(.69,.707,.655)*sheen*(.27+.73*openWater)*missing;
+  }
   if(reflectAmt>0.&&canReflect){
     // Spread the reflection predominantly along the screen-space vertical
     // at grazing angles. Keep a crisp core to retain lamps and window lights.
@@ -204,6 +222,11 @@ void main(){
     power=mix(power,min(.87,power+.23*(1.-skyBias)),canal*(1.-night));
     float horizon=mix(.977,.78,skyBias*smoothstep(-.09,.15,reflected.b-reflected.r*.53));
     power=mix(power,mix(horizon,.987,calm),low*(1.-night*.77));
+    if(golden>.5){
+      // Only the sky portion is lifted. Dark shores, piers and tree
+      // reflections retain their contrast at water level.
+      power=mix(power,max(power,min(.968,power+skyBias*sheen)),smoothstep(.038,.155,v.y));
+    }
     base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.34+.29*skyBias)*(1.-.69*night)));
   }
   float glints=(.39*n.y+.23*n.x+capillary.y*wind*.74)*.069;

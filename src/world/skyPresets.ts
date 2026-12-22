@@ -35,7 +35,7 @@ const presets:Record<Weather,Light>={
   },
   golden:{
     direction:westSun,sky:0xc9d8ed,ground:0xd5b098,ambient:1.01,
-    sun:0xffcb86,direct:5.34,fog:0xdacfc0,exposure:1.02,clouds:0,night:0
+    sun:0xffcb86,direct:5.34,fog:0xc7d1ca,exposure:1.02,clouds:0,night:0
   },
   dusk:{
     direction:sundown,sky:0x9baacf,ground:0xa48077,ambient:.81,

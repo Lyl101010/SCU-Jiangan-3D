@@ -44,6 +44,8 @@ export function checkLight(){
     assert.equal(renderer.toneMappingExposure,preset.exposure)
     for(const fast of [true,false]){
       sky.tick(camera,new T.Vector3(-212,10,271),77,'medium',fast)
+      assert.equal(sky.fog.near,to==='golden'?18:to==='rain'?51+camera.position.y*.81:132)
+      assert.equal(sky.fog.far,(to==='golden'?920:to==='rain'?910:to==='night'?1550:1720)+camera.position.y*1.54)
       const lamp=sky.sun.position.clone().sub(sky.sun.target.position).normalize()
       assert.ok(lamp.distanceTo(direction)<1e-9&&direction.distanceTo(preset.direction)<1e-9)
       const m=scene.children.find(c=>c instanceof T.Mesh) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
@@ -52,6 +54,13 @@ export function checkLight(){
       assert.equal(m.material.uniforms.dawn,env.dawn)
     }
     n++
+  }
+  camera.position.y=600
+  for(const frame of ['sunny','golden'] as const){
+    sky.set(frame)
+    sky.tick(camera,new T.Vector3(),920,'high')
+    assert.equal(sky.fog.far,1720+camera.position.y*1.54)
+    assert.ok(sky.fog.near>camera.position.y)
   }
   // Reconstruct the world-space floor point independently of the
   // compact shadow function. Verify both parapets and the lamp case.
