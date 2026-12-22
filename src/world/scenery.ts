@@ -542,13 +542,12 @@ export class Scenery {
   /** On a software driver, rendering while each of the neighbouring tiles
    * arrives can block input for multiple seconds. Batch the initial wave,
    * with a short ceiling so a slow connection never blocks the first view. */
-  async prime(walking:boolean){
+  async prime(stageNear:boolean){
     if(!this.software)return
-    // Walking links need a responsive first step. A photographic viewpoint
-    // at the same height still opens with full planting and mirrored water.
-    // Use the actual navigation mode after resolving the requested landing.
+    // Navigation resolves walking landings and the small set of checked
+    // photographic views after applying any place or tour override.
     this.stagedStart=this.quality!=='high'&&this.camera.fov>=32&&
-      (this.camera.position.y>=48||walking&&this.weather!=='rain')
+      (this.camera.position.y>=48||stageNear&&this.weather!=='rain')
     if(this.stagedStart)return
     this.prepare(performance.now()*.001)
     const deadline=performance.now()+500

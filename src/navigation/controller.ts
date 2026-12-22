@@ -111,6 +111,10 @@ export class Navigator {
     this.change()
   }
   get route(){return stops}
+  get activePreset(){
+    if(this.mode!=='aerial'||this.selected||this.flight)return
+    return samePose(this.snapshot,this.view(this.preset))?this.preset:undefined
+  }
   get scenic(){
     return this.showScenic&&this.mode==='aerial'&&!this.selected?sceneById(this.preset):undefined
   }

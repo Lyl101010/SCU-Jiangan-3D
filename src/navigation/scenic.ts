@@ -13,6 +13,14 @@ export interface Scenic {
 }
 export const scenes:readonly Scenic[]=entries as Scenic[]
 export const sceneById=(id:string|null)=>scenes.find(s=>s.id===id)
+/** Only the checked ground-level views can trade the first frame of
+ * fine planting for earlier controls on slow software renderers. */
+export function stagedPhoto(preset:string|undefined,season:Season,weather:Weather){
+  return season==='summer'&&(
+    preset==='lakeSummer'&&weather==='afternoon'||
+    preset==='bridgePhoto'&&weather==='night'||
+    preset==='library'&&weather==='sunny')
+}
 export function sceneSettings(q:URLSearchParams){
   const scene=q.has('place')||q.has('shot')||q.get('mode')==='tour'?undefined:sceneById(q.get('scene'))
   const sky=q.get('weather') as Weather

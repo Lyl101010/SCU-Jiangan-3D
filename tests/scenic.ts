@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { bridgeHeight } from '../src/model/axial'
 import { views,frameView } from '../src/core/views'
-import { scenes,sceneSettings,station } from '../src/navigation/scenic'
+import { scenes,sceneSettings,stagedPhoto,station } from '../src/navigation/scenic'
 import {skies} from '../src/core/types'
 import type { Ground } from '../src/navigation/ground'
 
@@ -14,6 +14,13 @@ export function checkScenic(ground:Ground){
   assert.equal(summer.scene?.landing,'lakeBend')
   assert.equal(summer.weather,'afternoon')
   assert.equal(summer.season,'summer')
+  for(const season of ['summer','autumn'] as const)for(const weather of skies){
+    const active=[...scenes.map(s=>s.id),'library','libraryNorth','home',undefined]
+      .filter(id=>stagedPhoto(id,season,weather))
+    const expected=season==='autumn'?[]:weather==='afternoon'?['lakeSummer']:
+      weather==='night'?['bridgePhoto']:weather==='sunny'?['library']:[]
+    assert.deepEqual(active,expected)
+  }
   let n=0
   for(const s of scenes){
     assert.match(s.id,/^[a-z][A-Za-z0-9]+$/)

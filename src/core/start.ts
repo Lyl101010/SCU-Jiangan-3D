@@ -1,5 +1,5 @@
 import { Scenery } from '../world/scenery'
-import { sceneSettings } from '../navigation/scenic'
+import { sceneSettings,stagedPhoto } from '../navigation/scenic'
 import { placeId } from '../navigation/places'
 import { Navigator } from '../navigation/controller'
 import { Interface } from '../ui/interface'
@@ -39,7 +39,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
     }
     requestAnimationFrame(frame)
   }
-  await world.prime(nav.mode==='walk')
+  await world.prime(nav.mode==='walk'||stagedPhoto(nav.activePreset,season,weather))
   await new Promise(requestAnimationFrame)
   const t=performance.now()*.001
   world.render(t,nav.focus,true)
