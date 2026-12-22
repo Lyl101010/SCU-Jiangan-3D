@@ -9,6 +9,21 @@ export const floor=.094
 export const lower={left:-29.45,right:32.99,front:29.38,rear:-26.72,bay:4.46}
 export const terrace={u:39.3,v:29.90,base:floor+4.84,deck:floor+6.32}
 export const roof={u:37.45,v:29.65,x:34,z:26.25}
+// Pairs of top and cut-back edges in the two SCU views. The far side
+// repeats the front, and the east repeats the observed west return.
+export const fins={front:.42,side:.48,notch:.15,width:.134,count:80,returnCount:60}
+
+// Heights read at intervals in the rectified facade. The recesses climb
+// towards the end walls. Only the front and west elevations are in view.
+export const frontSlots=[
+  [[10.46,9.68,9.61,10.12,11.56,13.73,15.40,15.68],[.32,.41,.49,.39,.32,.12,0,0]],
+  [[12.85,13.11,14.03,15.05,15.5,15.68,15.68,15.68],[.33,.44,.45,.39,.19,0,0,0]]
+]
+export const sideSlots=[
+  [[10.42,9.48,8.86,8.81,9.19,9.36,9.95,11.37],[.37,.28,.14,.11,.06,.08,.20,.34]],
+  [[12.95,11.84,11.37,11.32,11.85,13.32,14.83,15.60],[.38,.31,.21,.14,.11,.15,.16,0]]
+]
+
 export const entry={
   x:lower.left+7*lower.bay,half:5.05,foot:33.86,
   count:4,run:.375,rise:.124,rails:[-4.91,0,4.91]

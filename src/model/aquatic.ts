@@ -1,7 +1,7 @@
 import type { Building } from '../core/types'
 import { frame,type Model,type Surface } from './api'
-import { floor,lower,terrace,roof,entry,entranceTop,piers,pierWidth,pierEdge,
-  swimFrame,swimYaw,sideStair } from './swimPlan'
+import { floor,lower,terrace,roof,fins,entry,entranceTop,piers,pierWidth,pierEdge,
+  swimFrame,swimYaw,sideStair,frontSlots,sideSlots } from './swimPlan'
 import {sportsMast,sportsMasts} from './sportsLamp'
 import { swimGarden } from './swimGarden'
 
@@ -75,16 +75,6 @@ function mouldings(m:Model,side:number,h:number,detail:boolean){
   }
 }
 
-// Heights read at intervals in the rectified facade. The recesses climb
-// towards the end walls. Only the front and west elevations are in view.
-const frontSlots=[
-  [[10.46,9.68,9.61,10.12,11.56,13.73,15.40,15.68],[.32,.41,.49,.39,.32,.12,0,0]],
-  [[12.85,13.11,14.03,15.05,15.5,15.68,15.68,15.68],[.33,.44,.45,.39,.19,0,0,0]]
-]
-const sideSlots=[
-  [[10.42,9.48,8.86,8.81,9.19,9.36,9.95,11.37],[.37,.28,.14,.11,.06,.08,.20,.34]],
-  [[12.95,11.84,11.37,11.32,11.85,13.32,14.83,15.60],[.38,.31,.21,.14,.11,.15,.16,0]]
-]
 function interpolate(values:number[],t:number){
   const u=t*(values.length-1),i=Math.min(values.length-2,Math.floor(u))
   return values[i]+(values[i+1]-values[i])*(u-i)
@@ -92,10 +82,11 @@ function interpolate(values:number[],t:number){
 function blades(m:Model,side:number,h:number,detail:boolean){
   const {panel,p}=elevation(m,side)
   const [w,d]=side%2?[roof.z,roof.x]:[roof.x,roof.z]
-  const n=side%2?60:80,spacing=2*w/n
+  const n=side%2?fins.returnCount:fins.count,spacing=2*w/n
+  const depth=side%2?fins.side:fins.front
   const eave=h-1.76,top=eave-.8
   const slots=side%2?sideSlots:frontSlots
-  const piece=(x:number,start:number,end:number,depth:number,c:number,width=.147)=>{
+  const piece=(x:number,start:number,end:number,depth:number,c:number,width=fins.width)=>{
     if(end-start>.025)panel(x,(start+end)/2,d+depth/2,width,end-start,depth,c)
   }
   // Horizontal joints remain visible behind the gaps in the near mesh.
@@ -108,7 +99,7 @@ function blades(m:Model,side:number,h:number,detail:boolean){
     const x=-w+spacing*(i+.65),t=side===3?1-i/(n-1):i/(n-1)
     const color=oxide[(i+side)%oxide.length]
     if(!detail){
-      piece(x,deck,top,.67,color,.168)
+      piece(x,deck,top,depth,color)
       continue
     }
     let bottom=deck
@@ -116,11 +107,11 @@ function blades(m:Model,side:number,h:number,detail:boolean){
       const at=interpolate(centres,t),span=interpolate(spans,t)
       if(span<.035||at-span>=top)continue
       const low=Math.min(top,Math.max(bottom,at-span)),high=Math.min(top,at+span)
-      piece(x,bottom,low,.81,color)
-      piece(x,low,high,.285,color)
+      piece(x,bottom,low,depth,color)
+      piece(x,low,high,fins.notch,color)
       bottom=high
     }
-    piece(x,bottom,top,.81,color)
+    piece(x,bottom,top,depth,color)
     piece(x,top,eave,.165,pearl,.069)
     panel(x,(eave+deck)/2,d+.012,.068,eave-deck,.055,0x293c46)
     // Tilted transom windows behind the screen. Frame and projecting
@@ -259,7 +250,7 @@ function colonnade(m:Model,detail:boolean){
       const y=floor+j*.605
       panel(x,y,v,pierWidth+.009,.015,pierWidth+.009,0xb4bcb7)
     }
-    panel(-32.27,base-.093,v,7.61,.192,.396,chalk)
+    panel(-31.97,base-.093,v,7.01,.192,.396,chalk)
     for(const offset of [-1.45,1.45]){
       panel(-32.486,base-.036,v+offset,.368,.065,.34,0xb7b8ad)
       panel(-32.486,base-.077,v+offset,.255,.038,.272,0xffecc9,'lit')
@@ -320,9 +311,16 @@ export function aquatic(m:Model,b:Building,detail:boolean){
   swimGarden(m,detail)
   sportsMast(m,sportsMasts.aquatic,detail)
   const yaw=swimYaw-Math.PI/2
-  const sign=frame(q(-roof.x-.9,roof.z-6.5),yaw)
+  const centre=roof.z-6.5,outset=.9
+  const sign=frame(q(-roof.x-outset,centre),yaw)
   for(const [text,y,h] of [['未来游泳馆',top-3.84,2.22],['FUTURE SWIMMING CENTER',top-5.072,.602]] as const){
-    if(detail)m.box(sign.p(0,y,-.071),[8.75,.105,.112],0x4b332e,yaw,'metal')
+    // Each rail is held back to the west wall, through four blade axes.
+    // Retain the support on the simplified mesh as well.
+    m.box(sign.p(0,y,-.071),[8.78,.119,.14],0x4b332e,yaw,'metal')
+    for(const i of [48,51,54,56]){
+      const v=-roof.z+2*roof.z*(i+.65)/fins.returnCount
+      m.box(sign.p(v-centre,y,-(outset+.09)/2),[.082,.093,outset-.09],0x453d39,yaw,'metal')
+    }
     m.sign(text,sign.p(0,y,0),8.77,h,yaw,0xfffdf9,'sans-serif',0,.49)
   }
 }

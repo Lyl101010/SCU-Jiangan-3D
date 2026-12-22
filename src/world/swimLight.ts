@@ -1,3 +1,4 @@
+import {fins,roof,frontSlots,sideSlots} from '../model/swimPlan'
 import {mastLight} from './sportsLighting'
 
 // West colonnade and the doors facing the square. Use metres in the
@@ -54,29 +55,102 @@ vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
     vec3 bounce=paint*(.245+.157*above+.085*cloud);
     return rgb*.61+bounce*day+paint*(spill*1.61+nights*.154);
   }
-  float under=(1.-smoothstep(4.51,5.23,p.y))*smoothstep(-40.,-34.6,p.x);
+  float under=1.-smoothstep(4.93,5.04,p.y);
   float west=1.-smoothstep(-32.41,-28.9,p.x);
   float inward=1.-smoothstep(27.7,32.3,p.z);
-  float shelter=under*inward*(.73+.27*west);
+  float shelter=under*inward*(.73+.27*west)*smoothstep(-39.3,-33.6,p.x);
   float stone=1.-smoothstep(.19,.56,p.y);
   float apron=1.-smoothstep(.08,1.12,abs(p.x+35.46));
   float along=p.z-27.84;
   along+=9.73*clamp(floor(.5-along/9.73),0.,4.);
   float contact=stone*apron*(1.-smoothstep(.48,1.52,abs(along)));
   float edge=1.-smoothstep(2.,5.,abs(p.x+34.));
-  float up=smoothstep(6.,9.,p.y);
-  float red=step(.095,paint.r-paint.g)*up;
+  float up=smoothstep(6.,6.414,p.y);
+  vec2 panel=abs(p.xz)-vec2(34.,26.25);
+  float push=max(panel.x,panel.y);
+  float red=step(.095,paint.r-paint.g)*up*step(push,.51)
+    *step(-.02,push)*(1.-step(15.45,p.y));
   float strip=.5+.5*cos(p.y*1.52+.42*p.z);
   float rim=step(15.9,p.y)+step(4.92,p.y)*(1.-step(6.48,p.y));
   float glow=smoothstep(8.,14.2,p.y)*(1.-smoothstep(14.9,17.9,p.y));
   vec3 diffuse=paint*vec3(.953,1.,1.06)*(.059+rim*.153+red*(.136+.04*strip))+red*vec3(.005,.01,.015);
   vec3 frameLight=paint*(.088*rim+red*glow*(.13+.03*strip)+.061*edge)*vec3(1.,.86,.736);
   vec3 finish=(rgb+day*diffuse)*(1.-shelter*.38)*(1.-.52*contact);
+  vec3 n=cross(dFdx(p),dFdy(p));
+  n=abs(n)*inversesqrt(max(dot(n,n),1.e-17));
+  // Rolled edges receive much less of the sky at the roof soffit than
+  // at the exposed lip. The terrace curves upwards in the other direction.
+  float cornice=smoothstep(16.07,16.24,p.y);
+  float turn=clamp((p.y-16.24)/1.668,0.,1.);
+  float roofGain=.28+.815*pow(turn,.63);
+  finish*=mix(vec3(1.),roofGain*vec3(.905,.999,1.021),day*cornice);
+  float reveal=smoothstep(4.94,5.06,p.y)*(1.-smoothstep(6.31,6.46,p.y));
+  float white=smoothstep(.45,.68,paint.g);
+  float flare=smoothstep(0.,.95,n.y);
+  finish+=paint*day*white*reveal*vec3(.474,.647,.67)*(.71+.29*flare);
+  // West piers can see the open sky, unlike the soffit between them.
+  float post=(1.-smoothstep(.586,.614,abs(p.x+35.46)))*(1.-smoothstep(.586,.614,abs(along)));
+  float outside=post*(1.-n.y)*under;
+  float front=smoothstep(22.,28.4,p.z);
+  float clear=1.-smoothstep(3.3,5.21,p.y);
+  float rear=smoothstep(-11.,22.,p.z);
+  float wash=.016*rear+front*(.272*n.x+1.138*n.z);
+  finish+=paint*day*outside*white*vec3(.99,1.11,1.036)*wash*clear*(1.-.72*contact);
+  // The open west apron can see the street. Directly above it the
+  // soffit only gets bounce light, which tapers off towards the glazing.
+  float back=(1.-smoothstep(-29.55,-29.27,p.x))*(1.-smoothstep(28.31,29.54,p.z));
+  float porch=under*max(west,back)*(1.-smoothstep(29.69,29.91,p.z));
+  float inset=max(0.,min(p.x+39.3,29.9-p.z));
+  float exposure=1./(1.+inset*.59);
+  float ceiling=smoothstep(4.48,4.83,p.y);
+  float frame=(.135+.751*exposure)*mix(1.,.62,smoothstep(2.93,4.24,p.y));
+  float corridor=mix(frame,.147+.416*exposure,ceiling);
+  float apronLight=.089+3.33*exposure*exposure+.64*front;
+  corridor=mix(corridor,apronLight,stone);
+  corridor=mix(corridor,.68+.25*rear+.05*front+.09*n.z-.49*ceiling,outside);
+  finish*=mix(vec3(1.),corridor*vec3(.955,1.03,.97),day*porch);
+  // Separate the narrow leading edge of the oxide blades from their
+  // shaded flanks. Both materials share this in still and motion frames.
+  if(red>.001){
+    float tip=panel.x>panel.y?n.x:n.z;
+    float depth=panel.x>panel.y?${fins.side}:${fins.front};
+    vec3 toward=poolRotate(normalize(cameraPosition-pos));
+    float facing=abs(panel.x>panel.y?toward.x:toward.z);
+    float ambient=smoothstep(.28,.69,facing);
+    float rimLight=tip*(.91+.09*strip);
+    float occluded=1.-smoothstep(.02,depth,push);
+    float openSide=smoothstep(.36,1.86,p.y-6.414);
+    vec3 base=finish*vec3(.643,.867,.91)*(.967-.586*occluded);
+    vec3 glint=(paint*vec3(.71,.775,.854)+vec3(.245,.182,.186))*(2.07-1.73*ambient);
+    base+=vec3(.008,.008,.009)*cloud+rimLight*glint;
+    base+=vec3(.009,.021,.024)*ambient*ambient*cloud*(1.-rimLight);
+    if(panel.x>panel.y)base*=mix(1.216,3.12,rimLight)*(.7+.63*smoothstep(.08,depth,push));
+    finish=mix(finish,base,red*day);
+    finish+=rgb*red*.117*openSide*day*rimLight;
+  }
   return finish+nights*frameLight+spill*(.039+paint)*(.76+.16*stone);
 }
 `
 
+// Same centre and half-height samples as the cut-outs in the mesh.
+// Interpolate the neighbouring knots once for the blade hit by the ray.
+function slotTable(name:string,rows:number[][][]){
+  const columns=rows.flat()
+  const values=columns[0].map((_,i)=>'vec4('+columns.map(row=>row[i].toFixed(2)).join(',')+')')
+  return 'const vec4 '+name+'['+values.length+']=vec4[]('+values.join(',')+');'
+}
+
 export const poolGlazing=/* glsl */`
+${slotTable('frontCuts',frontSlots)}
+${slotTable('returnCuts',sideSlots)}
+float poolCut(bool side,float index,float y){
+  float t=clamp(index,0.,1.)*${(frontSlots[0][0].length-1).toFixed(1)};
+  int i=int(floor(min(t,${(frontSlots[0][0].length-2).toFixed(1)})));
+  float f=t-float(i);
+  vec4 cuts=side?mix(returnCuts[i],returnCuts[i+1],f):mix(frontCuts[i],frontCuts[i+1],f);
+  vec2 band=cuts.yw-abs(cuts.xz-y);
+  return smoothstep(.001,.049,max(band.x,band.y));
+}
 vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud,float dusk){
   vec3 p=poolLocal(point),r=poolRotate(bounced),d=poolRotate(ray);
   float day=(1.-nights)*(1.-.57*dusk);
@@ -91,6 +165,32 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
     float room=.56+.35*sin(floor((uv+slope*.26)*.37)*13.81);
     vec3 shade=vec3(.06,.136,.177)*(1.+.51*inner+behind+.57*haze);
     vec3 glow=vec3(.537,.32,.142)*room*(.34+.39*inner);
+    if(abs(p.x)<34.89 && abs(p.z)<27.32 && p.y>6.41){
+      // Ray from a glass panel to the next fin. Its flank occludes the
+      // reflected sky before the physical fin occludes the view itself.
+      bool w=abs(p.x)>33.96 && abs(p.z)<26.24;
+      float along=w?-sign(p.x)*p.z:sign(p.z)*p.x;
+      float tangent=w?-sign(p.x)*r.z:sign(p.z)*r.x;
+      float outwards=max(.055,abs(w?r.x:r.z));
+      float spacing=w?${roof.z*2/fins.returnCount}:${roof.x*2/fins.count};
+      float depth=w?${fins.side}:${fins.front};
+      float cell=(along+(w?26.25:34.))/spacing-.65;
+      float stepTo=step(0.,tangent);
+      float index=(floor(cell)+stepTo)/(w?${(fins.returnCount-1).toFixed(1)}:${(fins.count-1).toFixed(1)});
+      if(w&&p.x<0.)index=1.-index;
+      float freeSpan=mix(fract(cell),1.-fract(cell),stepTo)*spacing-${fins.width/2};
+      float at=p.y+freeSpan*r.y/max(.001,abs(tangent));
+      float push=w?abs(p.x)-34.:abs(p.z)-26.25;
+      float lengthLeft=mix(depth,${fins.notch},poolCut(w,index,at))-push;
+      float reach=max(0.,lengthLeft)*abs(tangent)/outwards;
+      float clearSpan=smoothstep(-.038,.058,freeSpan-reach);
+      float optical=.79+.28*haze+.067*room;
+      float hood=smoothstep(15.9,16.38,p.y+3.28*r.y/outwards);
+      vec3 reflected=mix(vec3(.283,.65,1.16),vec3(1.09,1.42,1.63),cloud);
+      vec3 flank=vec3(.031,.059,.064)*(.83+.40*behind);
+      shade=mix(flank,reflected,clearSpan)*optical*(1.-.91*hood);
+      rgb*=.369+.631*clearSpan;
+    }
     return rgb*.65+shade*day+nights*glow;
   }
   bool front=p.z>29.;
@@ -139,6 +239,20 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
   interior+=door*(.041*divider+.037*beam+.026*below)*vec3(.906,.969,1.);
   vec3 glow=vec3(.489,.308,.143)*(.31+door*.69);
   glow*=.73+.18*sin(floor(depth*1.36)*13.915)+.09*ceiling;
-  return reflected*(.74+.26*shade)+interior*(.31+.65*day)+nights*glow*(1.-.59*backPost);
+  vec3 interiorPane=reflected*(.74+.26*shade)+interior*(.31+.65*day);
+  if(!front&&p.x<-29.){
+    // Columns reflected by the glazing behind the arcade.
+    float dist=(p.x+35.46)/max(.001,-r.x);
+    float s=p.z+dist*r.z-27.84;
+    float y=p.y+dist*r.y;
+    s+=9.73*clamp(floor(.5-s/9.73),0.,4.);
+    float pier=(1.-smoothstep(.52,.65,abs(s)))*(1.-smoothstep(4.87,4.94,y))*step(.1,y);
+    float light=smoothstep(21.,29.,p.z);
+    float wash=.074+.163*light;
+    interiorPane*=1.-day*(.68-.255*light);
+    interiorPane+=day*(vec3(.112,.13,.12)*wash+vec3(.134,.151,.139)*pier)
+      *(1.-smoothstep(3.27,4.93,y))*(.23+.77*light);
+  }
+  return interiorPane+nights*glow*(1.-.59*backPost);
 }
 `

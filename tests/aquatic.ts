@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import study from '../data/aquatic.json'
+import screens from '../data/aquatic-screens.json'
 import {views} from '../src/core/views'
 import {aquatic} from '../src/model/aquatic'
-import {swimFrame,swimYaw,entry,lower,piers,swimBeds,swimApproach} from '../src/model/swimPlan'
+import {swimFrame,swimYaw,fins,entry,lower,piers,swimBeds,swimApproach} from '../src/model/swimPlan'
 import {Batch,release} from '../src/model/batch'
 import type {Campus,Point,Vec} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
@@ -59,6 +60,37 @@ function compare(marks:Record<string,Vec>){
   return scores.join(' ')+' px, web '+mean.toFixed(2)+'/'+Math.max(...centred).toFixed(2)
 }
 
+type FinEdge={root:Vec,tip:Vec}
+
+// Compare the projected length and direction of a blade, separately from
+// the pose of the building. The pairs are measured in the full originals.
+function compareEdges(front:FinEdge[],west:FinEdge[],cuts:FinEdge[]){
+  const errors:number[]=[],slots:number[]=[]
+  for(const shot of screens){
+    const view=study[shot.view as keyof typeof study]
+    const [sx,sy]=view.viewport.map((size,i)=>size/shot.size[i])
+    const error=(edge:FinEdge,root:number[],tip:number[])=>{
+      const a=poolPixel(view,edge.root),b=poolPixel(view,edge.tip)
+      return Math.hypot(b[0]-a[0]-(tip[0]-root[0])*sx,b[1]-a[1]-(tip[1]-root[1])*sy)
+    }
+    for(const face of ['front','west'] as const){
+      const {roots,tips}=shot[face]
+      // An extra short bay is visible between the west group and corner.
+      roots.forEach((r,i)=>errors.push(error(face==='front'?front[i]:west[west.length-2-i],r,tips[i])))
+    }
+    const {inner,cuts:outer}=shot.front
+    if(inner&&outer&&cuts.length)inner.forEach((r,i)=>slots.push(error(cuts[i],r,outer[i])))
+  }
+  assert.equal(errors.length,28)
+  const stats=(samples:number[])=>{
+    const mean=samples.reduce((a,b)=>a+b,0)/samples.length,max=Math.max(...samples)
+    const limit=samples===errors?[1.08,2.4]:[.5,.92]
+    assert.ok(mean<limit[0]&&max<limit[1],'blade projection '+mean+'/'+max)
+    return mean.toFixed(2)+'/'+max.toFixed(2)
+  }
+  return 'edges '+stats(errors)+(slots.length?', recess '+stats(slots):'')
+}
+
 export function checkAquatic(data:Campus,ground:Ground){
   const block=data.buildings.find(b=>b.kind==='aquatic')!
   assert.deepEqual(block.center,[507.2,-178.39])
@@ -86,7 +118,11 @@ export function checkAquatic(data:Campus,ground:Ground){
     const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     const marks:Record<string,Vec>={}
     const box=batch.box.bind(batch),quad=batch.quad.bind(batch)
-    let columns=0,front=0,west=0
+    let columns=0,beams=0
+    const front:FinEdge[]=[],west:FinEdge[]=[],cuts:FinEdge[]=[]
+    const notches:Vec[]=[],upper:Vec[]=[]
+    const mounts:{inside:number,outside:number,v:number,y:number}[]=[]
+    const rails:{left:number,right:number,u:number,y:number}[]=[]
     batch.box=(xyz,size,c,yaw,s)=>{
       const [u,v]=local([xyz[0],xyz[2]]),[w,h,d]=size
       const y=xyz[1]
@@ -103,15 +139,29 @@ export function checkAquatic(data:Campus,ground:Ground){
         if(i<3)marks[['wall','next','bay'][i]]=p(u,y+h/2,v)
       }
       if(close(w,8.16)&&s==='lit')marks.portal=p(u,y+h/2,v+d/2)
-      if(close(d,.81)&&close(y-h/2,6.414)){
+      const top=y+h/2
+      if(close(w,fins.width)){
         if(close(yaw!,swimYaw)){
-          front++
-          marks.glassF=p(u,15.44,v+d/2)
+          const i=Math.round((u+34)/.85-.65)
+          const tip=p(u,top,v+d/2)
+          const previous=front[i]
+          if(!previous||top>previous.tip[1])front[i]={root:p(u,top,v-d/2),tip}
+          if(i<8&&close(d,fins.notch)&&top>12&&top<14)notches[i]=tip
+          if(i<8&&d>fins.notch&&y-h/2>12&&y-h/2<14)upper[i]=p(u,y-h/2,v+d/2)
         }
         if(close(yaw!,swimYaw+1.5*Math.PI)){
-          if(!west)marks.glassW=p(u-d/2,15.44,v)
-          west++
+          const i=Math.round((v+26.25)/.875-.65)
+          const previous=west[i]
+          if(!previous||top>previous.tip[1])west[i]={root:p(u+d/2,top,v),tip:p(u-d/2,top,v)}
         }
+      }
+      if(close(yaw!,swimYaw-Math.PI/2)){
+        if(close(w,8.78))rails.push({left:v-w/2,right:v+w/2,u:u+d/2,y})
+        if(close(w,.082))mounts.push({inside:u+d/2,outside:u-d/2,v,y})
+      }
+      if(close(h,.192)&&close(d,.396)&&w>4){
+        assert.ok(u-w/2>-36.04&&u-w/2<-34.88,'pier/beam overlap')
+        beams++
       }
       box(xyz,size,c,yaw,s)
     }
@@ -136,8 +186,26 @@ export function checkAquatic(data:Campus,ground:Ground){
     const root=batch.build(block.id)
     root.updateMatrixWorld(true)
     assert.equal(columns,5)
-    if(detail)assert.deepEqual([front,west],[80,60])
-    const report=detail?compare(marks):''
+    assert.equal(beams,detail?5:0)
+    assert.equal(rails.length,2)
+    assert.equal(mounts.length,8)
+    for(const rail of rails){
+      const pins=mounts.filter(m=>close(m.y,rail.y))
+      assert.equal(pins.length,4)
+      for(const pin of pins){
+        assert.ok(close(pin.inside,-34)&&pin.outside<rail.u)
+        assert.ok(rail.left<pin.v&&pin.v<rail.right)
+        assert.ok(west.some(e=>close(local([e.root[0],e.root[2]])[1],pin.v)))
+      }
+    }
+    assert.deepEqual([front.filter(Boolean).length,west.filter(Boolean).length],[80,60])
+    if(detail)for(let i=0;i<8;i++){
+      assert.ok(upper[i]&&notches[i]&&close(upper[i][1],notches[i][1]))
+      cuts.push({root:notches[i],tip:upper[i]})
+    }
+    marks.glassF=front[79].tip
+    marks.glassW=west[0].tip
+    const report=(detail?compare(marks)+' ':'')+compareEdges(front,west,cuts)
     const targets=root.children.filter(o=>o.name==='stone'||o.name==='paving')
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
     let max=0,n=0

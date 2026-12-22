@@ -62,6 +62,16 @@ def pool_samples(ref):
         'apron': front(-32, -12, 5.08, 6.15, 29.87),
         'eaves': side(1, 21, 5.16, 6.16, -39.2),
         'pier': front(-35.91, -35.08, .52, 4.15, 28.42),
+        # Inspect the west return separately. The first metre of the
+        # soffit in front of the columns gets light from two sides.
+        'soffit': region((-38.7, 4.84, 29.42), (-36.21, 4.84, 29.42),
+                         (-36.21, 4.84, 25.18), (-38.7, 4.84, 25.18)),
+        'inner': side(24.4, 27.6, 1.45, 3.68, -29.68),
+        'return': side(27.38, 28.26, .48, 4.13, -36.04),
+        'second': front(-35.90, -35.09, .56, 4.03, 18.69),
+        'fifth': front(-35.90, -35.09, .56, 4.03, -10.5),
+        'ground': region((-38.79, .018, 29.41), (-36.11, .018, 29.41),
+                         (-36.11, .018, 24.44), (-38.79, .018, 24.44)),
         'lower': front(-28.5, -9, 1.6, 4.17, 29.38),
         'entrance': front(-2.25, 6, 1.2, 3.29, 29.87)
     }
