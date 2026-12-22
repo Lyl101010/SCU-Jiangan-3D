@@ -1,7 +1,12 @@
+import * as T from 'three'
+import {OBB} from 'three/addons/math/OBB.js'
+import {parkedCycle} from '../src/model/arenaCycles'
+import {beamPose} from '../src/model/beam'
 import assert from 'node:assert/strict'
 import {projectedRow,rows,rowScale} from '../src/world/cycleShade'
 
 export function checkCycleShade(){
+  const connected=checkAssembly()
   let pixels=0,tubes=0,feet=0
   for(const row of Object.values(rows)){
     const texelsPerMetre=rowScale(row)
@@ -22,5 +27,36 @@ export function checkCycleShade(){
   }
   assert.equal(feet,30+126)
   assert.ok(pixels<262144*2&&tubes>8200)
-  console.log('Stationary cycle shading',feet,'wheels',tubes,'parts',pixels,'texels')
+  console.log('Connected cycle parts',connected,'stationary cycle shading',feet,'wheels',tubes,'parts',pixels,'texels')
+}
+
+function checkAssembly(){
+  const boxes:OBB[]=[],obj=new T.Object3D()
+  const rubber=new Set<OBB>(),rims=new Set<OBB>()
+  const add=()=>boxes.push(new OBB(obj.position.clone(),obj.scale.clone().multiplyScalar(.5),
+    new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(obj.quaternion))))
+  parkedCycle({
+    box(p,size,_,yaw=0){
+      obj.position.fromArray(p);obj.rotation.set(0,yaw,0);obj.scale.fromArray(size)
+      add()
+    },
+    beam(a,b,w,h){
+      assert.ok(beamPose(obj,a,b,w,h))
+      add()
+      if(w===.037&&h===.036)rubber.add(boxes.at(-1)!)
+      if(w===.024&&h===.019)rims.add(boxes.at(-1)!)
+    }
+  },true,[0,0],0,0,0)
+  // A frame can look aligned in profile while small bars float beside it.
+  // Follow physically intersecting parts starting at the back tyre.
+  const connected=new Set([boxes[0]])
+  for(const a of connected)for(const b of boxes)
+    if(!connected.has(b)&&b.intersectsOBB(a))connected.add(b)
+  const gaps=boxes.filter(b=>!connected.has(b)).map(b=>b.center.toArray())
+  assert.deepEqual(gaps,[],'unconnected bicycle parts: '+JSON.stringify(gaps.slice(0,6)))
+  assert.equal(rubber.size,36)
+  for(const tyre of rubber)for(const part of boxes)
+    if(!rubber.has(part)&&!rims.has(part))assert.ok(!tyre.intersectsOBB(part),
+      'part passes through tyre at '+part.center.toArray())
+  return connected.size
 }

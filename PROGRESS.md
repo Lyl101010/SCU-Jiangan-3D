@@ -2999,3 +2999,8 @@
 
 - `dbd4797` 的独立构建和五个机位均通过，雨水与车辆同在。公园的[过道](docs/PLAZA.md#2026-12-22-utc--景行路的过道铺面)已补齐。运行 `python scripts/prepare.py`、复核区域与 1,050 个路径采样，均通过。
 - 下一步 `node scripts/route/build.mjs --write` 与 `node tests/routes.mjs --all`，保存复走结果。自行车改进只改变原停车范围内的近景模型。接着复看公园与停车行人视角并对照移动开销。
+
+### 路线和近景车架
+
+- `6ad5c9b` 补路后的[路线复核](docs/WALK_ROUTE.md#公园过道铺装复核)已通过，只有 5 格代价变化。近景[单车](docs/PLAZA.md#2026-12-22-utc--车篮中轴及脚撑)的 135 个部件连通，无车体穿胎，车轮与支脚落地。稍调 `jingxingLine`，让左前车轮离开地图角落，保留道路和右侧绿篱。
+- 下面按当前提交全新安装，运行 `npm run check:records && npm test && npm run build && node scripts/verify.mjs`，复核景行路、体育馆、水明楼、食堂与法学院，再对照 `b6dbb3a` 的诊断组。记录实测结果后决定发版。

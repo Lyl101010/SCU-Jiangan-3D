@@ -111,6 +111,14 @@ export function checkJingxing(data:Campus,ground:Ground){
   assert.equal(meshes.length,2)
   for(const mesh of meshes){
     const p=mesh.geometry.getAttribute('position')
+    const triangles=mesh.geometry.index!.count/3
+    if(triangles>300){
+      let bottom=Infinity
+      for(let i=0;i<p.count;i++)if(p.getX(i)<-.176&&Math.abs(p.getZ(i)+.144)<.048)
+        bottom=Math.min(bottom,p.getY(i))
+      assert.ok(Math.abs(bottom)<.0001,'kickstand is not level with the wheels')
+      assert.ok(triangles<=1700,'keep close cycles small')
+    }else assert.ok(triangles<=210,'do not add near parts to distant cycles')
     for(const sign of [-1,1]){
       let low=Infinity
       for(let i=0;i<p.count;i++)if(p.getZ(i)*sign>.4)low=Math.min(low,p.getY(i))
