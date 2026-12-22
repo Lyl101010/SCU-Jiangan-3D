@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {CrownShade,crownOcclusion} from './crownShade'
 import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
+import {marketYaw} from '../model/marketLane'
 import {folioMap} from './canalPages'
 import {graniteLight,potLight} from './canalLight'
 import {riverStone,riverPost} from './riverLight'
@@ -397,20 +398,25 @@ function surfaceMap(fabric:Fabric):T.Texture {
     return tex
   }
   if(fabric==='marketPaving'){
-    const tex=repeatTexture(512,.25,(ctx,n)=>{
-      ctx.fillStyle='#9e9284'
+    // The long joint runs obliquely across the lane. Keep each staggered
+    // brick intact where it crosses the wrapping boundary of the texture.
+    const tex=repeatTexture(512,1/sizes.marketPaving,(ctx,n)=>{
+      ctx.fillStyle='#998173'
       ctx.fillRect(0,0,n,n)
-      const w=n/12,h=n/24
-      for(let i=0;i<24;i++)for(let j=0;j<=12;j++){
-        const v=Math.floor(rng()*18)-9
-        const [r,g,b]=rng()<.74?[177,111,96]:[223,193,154]
-        ctx.fillStyle='rgb('+(r+v)+','+(g+v)+','+(b+v)+')'
-        const x=(j-(i%2)*.5)*w,y=i*h
-        ctx.fillRect(x,y,w-1.02,h-1.03)
-        ctx.fillStyle='rgba(250,231,224,.16)'
-        ctx.fillRect(x+.1,y+.2,w-1.4,.81)
-        ctx.fillStyle='rgba(40,28,14,.19)'
-        ctx.fillRect(x+.3,y+h-1.85,w-1.4,.95)
+      const w=n/16,h=n/32
+      for(let i=0;i<32;i++)for(let j=0;j<16;j++){
+        const value=Math.floor(rng()*22)-11
+        const [r,g,b]=rng()<.704?[189,126,111]:[244,220,187]
+        const face='rgb('+(r+value)+','+(g+value)+','+(b+value)+')'
+        const y=i*h
+        for(let x=(j-(i%2)*.5)*w;x<n;x+=n){
+          ctx.fillStyle=face
+          ctx.fillRect(x,y,w-.91,h-.87)
+          ctx.fillStyle='rgba(255,240,220,.24)'
+          ctx.fillRect(x+.09,y+.11,w-1.14,.86)
+          ctx.fillStyle='rgba(49,29,23,.18)'
+          ctx.fillRect(x+.17,y+h-1.68,w-1.32,.86)
+        }
       }
       const image=ctx.getImageData(0,0,n,n)
       for(let i=0;i<image.data.length;i+=4){
@@ -419,7 +425,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
       }
       ctx.putImageData(image,0,0)
     })
-    tex.rotation=-.605
+    tex.rotation=-marketYaw-21*Math.PI/180
     return tex
   }
   return repeatTexture(grass?512:256,1/sizes[fabric],(ctx,n)=>{
