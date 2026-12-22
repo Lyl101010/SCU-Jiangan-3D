@@ -10,7 +10,7 @@ import { outsideRiver } from './riverCut'
 import { MovingSurfaces } from './frustumRuns'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
-import { plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
+import { crownScale,plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, gateFrame, longBridge } from '../model/axial'
@@ -183,6 +183,7 @@ export class Scenery {
     const stage=this.scene
     const lighting=new TreeLights(outdoorBulbs(this.data),this.data)
     const rootHeight=plantRoots(this.data)
+    m.crowns.configure({trees:plants,image:canopy,base:rootHeight,scale:crownScale})
     this.grove=new Grove(m,plants,rootHeight,this.data,lighting)
     stage.add(this.grove.root)
     // Bake the terrain height index before resolving the lamp on the slope.
@@ -396,6 +397,7 @@ export class Scenery {
     if(this.weather!==weather)this.water?.discard()
     this.weather=weather
     this.atmosphere?.set(weather)
+    if(weather!=='dawn'&&weather!=='golden')this.mat?.crowns.release()
     this.changed()
   }
   changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed();this.mat?.wet.changed()}
@@ -676,6 +678,7 @@ export class Scenery {
       return false
     }
     this.renderer.info.reset()
+    if(this.weather==='dawn'||this.weather==='golden')this.mat.crowns.draw(this.renderer,camera,this.env.sun.value)
     if(this.populated)this.visitors.drawShade(this.renderer,camera)
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
@@ -726,6 +729,7 @@ export class Scenery {
       season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
+      crownMask:!!this.mat?.crowns.active,crownUpdates:this.mat?.crowns.revisions??0,
       district:!!this.mat?.district.field.value,streetLight:!!this.mat?.district.streets.map.value,
       furniture:this.furniture.count,nearTrees:this.grove.count,plazaLeaves:this.grove.plazaLeaves,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
       skyline:this.lastSkyline,fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),

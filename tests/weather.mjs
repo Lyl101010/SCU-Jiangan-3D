@@ -52,6 +52,7 @@ try{
       assert.equal(after.district,true,'land cover loaded')
       assert.equal(after.streetLight,weather==='night','night road lighting at altitude')
     }else if(after.camera[1]<121)assert.equal(after.streetLight,false)
+    assert.equal(after.crownMask,weather==='dawn'||weather==='golden','wrong low sun tree allocation')
     if((weather!=='sunny'&&weather!=='dawn'&&weather!=='golden')||quality==='low')assert.equal(after.sunPatches,0,'no direct silhouette')
     if(i===0&&weather==='sunny'&&quality!=='low'&&['bridgeCycle','bridgeWalk','plazaWalk','youthWalk','qimingDoor'].includes(shot))
       assert.ok(after.sunPatches>0,'missing direct shadows on pedestrians')

@@ -1,3 +1,4 @@
+import {crownOcclusion} from './crownShade'
 import {graniteLight} from './canalLight'
 import {hillPaving,hillSandMotion} from './hillLight'
 import {districtLight,districtSun} from './district'
@@ -348,10 +349,13 @@ export class Motion {
       item=new T.ShaderMaterial({
         defines:rail?{RAIL_METAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
-        fragmentShader:surface<.5?ground+shader.replace('// GROUND_CONTACT',district+shade+'rgb*=groundContact(surfacePos);'):shader,
+        fragmentShader:surface<.5?crownOcclusion+ground+shader.replace('// GROUND_CONTACT',district+shade+`
+          if(max(dawn,golden)>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
+          rgb*=groundContact(surfacePos);`):shader,
         fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
+          ...(surface<.5?this.m.crowns.field:{}),
           ...(cycles?this.m.parking(local):{}),
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),

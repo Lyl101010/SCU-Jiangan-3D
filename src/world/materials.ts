@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {CrownShade,crownOcclusion} from './crownShade'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import {folioMap} from './canalPages'
 import {graniteLight,potLight} from './canalLight'
@@ -488,6 +489,7 @@ export class Materials {
   readonly noise=noiseTexture()
   readonly wet=new WetPaving(this.noise)
   readonly district=new District()
+  readonly crowns=new CrownShade()
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
   private parked=new Map<string,ReturnType<typeof cycleMap>>()
@@ -1059,13 +1061,14 @@ export class Materials {
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
+      Object.assign(s.uniforms,this.crowns.field)
       if(arch)s.uniforms.archMap={value:this.plazaMask}
       if(grass){
         s.uniforms.meadow={value:this.meadow}
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=contactLight+(arch?archGround:'')+(cycles?cycleShade:'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=crownOcclusion+contactLight+(arch?archGround:'')+(cycles?cycleShade:'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1115,6 +1118,7 @@ export class Materials {
         `}
         ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(twilight,max(dawn,golden)))*(1.-clouds));':''}
         ${grass?'outgoingLight+=.33*cityGlow(vCampusPos.xz,night);':''}
+        if(max(dawn,golden)>.5)outgoingLight*=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
         outgoingLight*=groundContact(vCampusPos);
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)

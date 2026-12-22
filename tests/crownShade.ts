@@ -1,0 +1,70 @@
+import {strict as assert} from 'node:assert'
+import * as T from 'three'
+import {CrownShade,lightAxes,floorPoint,localSpan,shadeSpan,shadowCentre} from '../src/world/crownShade'
+import {sunrise,westSun} from '../src/world/twilight'
+import {crownScale,plantRoots,type Plant} from '../src/world/planting'
+import type {Campus} from '../src/core/types'
+
+export function checkCrownShade(data:Campus,trees:Plant[]){
+  const base=plantRoots(data),camera=new T.PerspectiveCamera()
+  const stage=new CrownShade()
+  const sheet=new T.Texture()
+  stage.configure({trees,image:sheet,base,scale:crownScale})
+  let drawn=0,visible=0,released=0
+  let target:T.WebGLRenderTarget|null=null
+  const renderer={
+    getRenderTarget(){return target},
+    setRenderTarget(rt:T.WebGLRenderTarget|null){target=rt},
+    render(s:T.Scene){
+      assert.ok(target?.scissorTest&&target.scissor.equals(target.viewport))
+      assert.equal(target.texture,stage.field.lowShade.value)
+      assert.equal(target.texture.format,T.RedFormat)
+      assert.equal(target.viewport.x,[0,1024,1024,0,1024,0,1024][drawn])
+      const mesh=s.children[0] as T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
+      assert.equal(mesh.geometry.instanceCount,trees.length)
+      assert.equal(mesh.material.blendEquation,T.MaxEquation)
+      assert.equal(mesh.material.uniforms.treeSheet.value,sheet)
+      assert.equal(mesh.material.uniforms.shadeAxes,stage.field.shadeAxes)
+      if(!drawn)target.addEventListener('dispose',()=>released++)
+      drawn++
+    }
+  } as unknown as T.WebGLRenderer
+  for(const sun of [sunrise,westSun]){
+    const axes=lightAxes(sun)
+    for(const [x,z,h] of trees){
+      // A point high in the crown and its footprint on a plane must
+      // share the same pair of texture coordinates, including on a slope.
+      const origin=new T.Vector3(x,base(x,z)+.74*h,z)
+      const a=floorPoint(axes,origin.x,origin.y,origin.z)
+      for(const y of [origin.y-.74*h,origin.y+.26*h]){
+        const end=floorPoint(axes,x,y,z)
+        assert.ok(Math.abs(end.x)<shadeSpan[0]*.475&&Math.abs(end.y)+h*.66<shadeSpan[1]*.475)
+      }
+      for(const level of [-2.95,.079,1.55]){
+        const p=origin.clone().addScaledVector(sun,(level-origin.y)/sun.y)
+        const b=floorPoint(axes,p.x,level,p.z)
+        assert.ok(a.distanceTo(b)<1e-8)
+        visible++
+      }
+    }
+    const q=shadowCentre(camera.position,axes)
+    for(const t of [q.x,q.y])assert.equal(t/(localSpan/1024),Math.round(t/(localSpan/1024)))
+  }
+  const run=(x:number,source:T.Vector3,n:number)=>{
+    camera.position.set(x,1.72,146)
+    stage.draw(renderer,camera,source)
+    assert.equal(drawn,n)
+    assert.equal(target,null)
+  }
+  run(-74,westSun,2)
+  run(-71,westSun,2)
+  run(200,westSun,3)
+  run(200,sunrise,5)
+  stage.release()
+  assert.equal(stage.active,false)
+  assert.equal(stage.field.lowShade.value,null)
+  assert.equal(released,1)
+  run(200,sunrise,7)
+  stage.release()
+  console.log('Tree projections',visible,'atlas passes',drawn,'releases verified')
+}
