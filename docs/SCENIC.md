@@ -84,3 +84,7 @@ node tests/scenic.mjs phone-scenic mobile all
 [第 30 张风景卡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)在知识广场上空望向长桥。左侧的桥面反光跟着视线移动，右侧能看见图书馆西南转角。原始横屏镜头按[校方广场照片](EVENING.md#长桥花池和图书馆共同确定的镜头)取景，竖屏则顺桥望向对岸。点「步行」会[站到南侧桥面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk)，回到鸟瞰时按当前屏幕方向取景。第 29 张水上报告厅和其它风景的顺序保持不变。
 
 [预览图](../public/scenery/sun.webp)用 `63a3ba6` 生产版的 960 × 600 均衡档生成，缩至 384 × 240，大小 12,918 字节。全部 30 个视角在 6 种比例下都通过了落地点、方向、向前移动的[数值检查](../tests/scenic.ts)，小屏布局检查覆盖 16 种尺寸。
+
+## 2026-12-22 UTC · 雨中明远楼
+
+[雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto)使用[更新后的连廊](MINGYUAN.md#透景开关实测)和[易明楼的遮阳片](COLLEGES.md#易明楼远处的波纹)。从 `5b40261` 独立生产包运行 `node scripts/scenic-cards.mjs mingyuanPhoto`，均衡档，夏季雨天，960 × 600。目视对照时，浅色墙上的玻璃连廊起点向门厅方向内收，窗框数减少。新 [WebP](../public/scenery/mingyuanPhoto.webp) 为 384 × 240，12,590 字节。30 张卡共 391,658 字节，按需取用。

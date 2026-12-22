@@ -3109,3 +3109,8 @@
 
 - `683a272` 的院内俯视和人行视角已看到树冠与树枝变化。继续核对秋季和夕照。
 - [遮阳片检验](docs/COLLEGES.md#易明楼远处的波纹)发现远处的弧纹原因为边缘越界。按 D236 分开判断位置和计算宽度，调整仍能辨认的遮阳片的明暗对比。类型与脚本检查通过。下一步独立 `VITE_PROFILE=1` 构建运行 `node tests/yiming-filter.mjs fins yimingWalk`、`node tests/link-views.mjs link mingyuanPhoto,mingyuanPlaza,yimingWalk`。通过后重拍雨中明远楼风景卡，并复核走路、画质、天气、首次加载和退出。
+
+### 2026-12-22 UTC · 明远楼与易明楼发布候选
+
+- `5b40261` 的 [936 点和两张局部 PNG](docs/COLLEGES.md#本地诊断构建的直接读数)及三处[连廊透景](docs/MINGYUAN.md#夕照秋色与调整后的透景)检查通过。夏季、秋季、院内夕照对照已完成。普通构建重新生成[雨中明远楼风景卡](docs/SCENIC.md#2026-12-22-utc--雨中明远楼)。保留原有入口，补充 README 机位链接。
+- 下一步在独立目录安装依赖、核对记录、`npm test && npm run build && node scripts/verify.mjs`，按[验收顺序](PROJECT_PLAN.md#明远楼与易明楼发布验收)运行 `tests/startup.mjs` 的 interrupt 模式、display、weather、officeWalk、refinement 和手机 views。实际部署仍是 `d94d316`。

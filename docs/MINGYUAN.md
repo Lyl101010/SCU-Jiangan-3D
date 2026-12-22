@@ -121,3 +121,9 @@
 `1d52d90` 的生产包在 Chromium 156、SwiftShader、均衡、1068 × 712 中运行。俯视 `mingyuanCourt` 看到中间七棵树的枝杈明显重复。平视 `mingyuanTrees` 和从斜对角 `mingyuanRows` 看，靠近的细枝已有独立旋转，轴线尽头的远景仍保留了同一轮廓。
 
 按[院落估计表](../data/mingyuan-court.json)替换每行只取两种高度的循环，把宽度变化限制在 0.85 到 1.11，11 株远景树交换左右轮廓。近景枝干、远景贴片、晨昏树影和地表暗部共用冠幅绝对值。两行秋色树和中行深绿树的区别保留。重复树形属于程序树的限制。未从图像判定具体哪一棵偏高或枝条朝哪边。
+
+### 夕照、秋色与调整后的透景
+
+- `683a272` 生产构建的[院内俯视](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanCourt)与[站在侧门附近](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanTrees)同角度核对。树干的左右分叉和冠幅出现变化。另查[秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanRows&season=autumn)和[秋季夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanCourt&season=autumn&weather=golden)，外侧两排变黄，中排保持深绿。前排石框未被遮成连续一条，立面投影横贯院内地面。检查环境为 Chromium 156、SwiftShader、均衡，1068 × 712。四张画面分别约 78.7、87.2、86.3、86.3 万个三角形，包含其它场景物体。
+- `5b40261` [易明楼细纹调整](COLLEGES.md#易明楼远处的波纹)后，970 × 650 同方向再次读取玻璃。正面三段与门厅的绿减蓝为 +22、0、−17、−56，斜看台阶为 +23、+1、−17、−56。运动时分别为 +27、0、−17、−64 和 +28、+1、−17、−64。停下前的玻璃略偏绿，门厅更蓝。
+- 同一版本关掉后层透景再重复绘制，在明远楼正面、斜面及易明楼入口分别有 1,105、1,060、2,392 个像素变化。三处恢复到原样，又绘制一次。恢复和重复的逐通道差异都为 0。
