@@ -2,6 +2,7 @@ import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {District} from '../src/world/district'
+import {alongStreets,StreetLight} from '../src/world/streetLight'
 import {outsideRiver} from '../src/world/riverCut'
 import {MovingSurfaces} from '../src/world/frustumRuns'
 
@@ -75,7 +76,9 @@ export async function checkDistrict(){
   slow.detail(30,changed)
   assert.equal(freed,5)
   const read=(name:string)=>JSON.parse(readFileSync('public/data/'+name+'.json','utf8'))
-  const {ground,river}=outsideRiver(read('earth'),read('context').water)
+  const context=read('context')
+  checkStreets(context.roads)
+  const {ground,river}=outsideRiver(read('earth'),context.water)
   const original=new T.PlaneGeometry(100,100,48,48)
   const land=new T.Group()
   land.add(new T.Mesh(original))
@@ -95,4 +98,54 @@ export async function checkDistrict(){
   assert.equal(ground.drawRange.count,Infinity)
   assert(river.visible&&river.layers.isEnabled(1))
   console.log('District load, return, timeout, fallback, disposal and river inset indices',index.length)
+}
+
+function checkStreets(roads:Parameters<typeof alongStreets>[0]){
+  const lamps=new StreetLight()
+  const field=()=>lamps.map.value
+  lamps.update(1850,true)
+  assert(!field(),'not before city data')
+  const bent:typeof roads=[[12,[[64,-640],[64,-608],[96,-608]]]]
+  const coords:number[][]=[]
+  alongStreets(bent,(x,z)=>coords.push([x,z]))
+  assert.deepEqual(coords,[[67.24,-624],[80,-604.76]])
+  const split:number[][]=[]
+  alongStreets([[12,[[64,-640],[64,-635],[64,-619],[64,-608],[80,-608],[96,-608]]]],(x,z)=>split.push([x,z]))
+  assert.deepEqual(coords,split)
+  lamps.roads=bent
+  lamps.update(115,true);lamps.update(1800,false)
+  assert(!field())
+  lamps.update(1800,true)
+  const a=field()!
+  assert(!a.flipY&&a.image.data.length===1235000)
+  const read=(x:number,z:number)=>Number(a.image.data[(475+Math.floor(z/4))*1300+650+Math.floor(x/4)])
+  for(const [x,z] of coords){
+    assert(read(x,z)>205)
+    assert.equal(read(x,-z),0,'north and south')
+    assert.equal(read(-x,z),0,'east and west')
+  }
+  lamps.update(130,true)
+  assert.equal(field(),a)
+  let released=0
+  a.addEventListener('dispose',()=>released++)
+  lamps.update(115,true)
+  assert.equal(released,1)
+  lamps.roads=roads
+  lamps.update(1600,true)
+  const b=field()!
+  assert.notEqual(b,a)
+  const counts:Record<string,number>={}
+  alongStreets(roads,(x,z,p)=>{
+    assert(Math.abs(x)<2610&&Math.abs(z)<1910)
+    counts[p]=(counts[p]||0)+1
+  })
+  assert.deepEqual(counts,{'0.15':986,'0.36':1177,'0.57':845,'0.96':2999})
+  let lit=0
+  for(const x of b.image.data)if(x>0)lit++
+  assert(lit>425000&&lit<490000)
+  b.addEventListener('dispose',()=>released++)
+  lamps.update(1700,false);lamps.update(1700,false)
+  assert.equal(released,2)
+  assert(!field())
+  console.log('Night street pools',Object.values(counts).reduce((n,x)=>n+x,0),'lit texels',lit,'release',released)
 }

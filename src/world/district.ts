@@ -1,10 +1,12 @@
 import * as T from 'three'
 import {loadMap} from '../core/assets'
+import {StreetLight} from './streetLight'
 
 /** Late and optional. The campus view and ordinary walking do not need
  * the surrounding district's land cover. Keep the two thresholds apart
  * to avoid thrashing on wheel events at the boundary. */
 export class District {
+  readonly streets=new StreetLight()
   readonly field={value:null as T.Texture|null}
   private high=false
   private loading=false
@@ -50,7 +52,16 @@ export class District {
 // The red channel is the vegetation index. Green carries the projection
 // of the nearby buildings for the sunny preset. Blue stores contact shade.
 export const districtLight=/* glsl */`
-uniform sampler2D districtMap;
+uniform sampler2D districtMap, districtLamps;
+vec3 cityGlow(vec2 pos,float night){
+  if(night<.9||cameraPosition.y<145.)return vec3(0.);
+  vec2 p=pos/vec2(5200.,3800.);
+  float edge=1.-smoothstep(.452,.5,max(abs(p.x),abs(p.y)));
+  float outside=smoothstep(.172,.494,texture2D(districtMap,p*vec2(1.,-1.)+.5).b);
+  float power=texture2D(districtLamps,p+.5).r;
+  float intensity=power*edge*outside*smoothstep(145.,314.,cameraPosition.y);
+  return mix(vec3(.141,.096,.055),vec3(.258,.114,.039),power)*intensity;
+}
 vec3 districtScale(vec2 pos,float direct,float groundCover){
   float altitude=smoothstep(145.,314.,cameraPosition.y);
   if(altitude<=.001)return vec3(1.);

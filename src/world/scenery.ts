@@ -326,6 +326,7 @@ export class Scenery {
     void loadData<Adjacent>('context.json').then(json=>{
       const skyline=this.software?new Skyline():undefined
       const neighbors=neighborhood(json,m,skyline)
+      m.district.streets.roads=json.roads
       if(skyline){stage.add(skyline.mesh);this.skyline=skyline}
       neighbors.userData.stationary=true
       if(this.fast)neighbors.visible=false
@@ -542,6 +543,7 @@ export class Scenery {
     if(!this.warm)return false
     const camera=this.camera
     const dist=focus.distanceTo(camera.position)
+    this.mat.district.streets.update(camera.position.y,this.weather==='night'&&!!this.mat.district.field.value)
     // Telephoto shots from ground level resolve thin glazing across the
     // lake. At 350 m a .13 m near plane quantises 24-bit depth in ~6 cm
     // steps. Narrow fields with a distant subject have room to push it
@@ -724,7 +726,8 @@ export class Scenery {
       season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,
       wetReflection:this.mat?.wet.size,wetPasses:this.mat?.wet.passes,wetAllocated:this.mat?.wet.allocated,
-      district:!!this.mat?.district.field.value,furniture:this.furniture.count,nearTrees:this.grove.count,plazaLeaves:this.grove.plazaLeaves,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
+      district:!!this.mat?.district.field.value,streetLight:!!this.mat?.district.streets.map.value,
+      furniture:this.furniture.count,nearTrees:this.grove.count,plazaLeaves:this.grove.plazaLeaves,lakeTrees:this.details.lakeState,geometry:info.memory.geometries,textures:info.memory.textures,
       skyline:this.lastSkyline,fast:this.settling,detail:this.landmarks.filter(o=>o.detail).map(o=>o.id),active:Array.from(this.tiles).filter(([,v])=>v.root).map(([k])=>k),
       // A menu click or incoming tile may invalidate the last frame
       // between animation callbacks, before the next pass has even begun.

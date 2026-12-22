@@ -115,8 +115,10 @@ export function neighborhood(data:Adjacent,m:Materials,skyline?:Skyline){
   terrain.onBeforeCompile=s=>{
     campusShader(s,m.env)
     s.uniforms.districtMap=m.district.field
+    s.uniforms.districtLamps=m.district.streets.map
     s.fragmentShader=districtLight+s.fragmentShader.replace('#include <opaque_fragment>',`
       outgoingLight*=districtScale(vCampusPos.xz,${districtSun},0.);
+      outgoingLight+=cityGlow(vCampusPos.xz,night);
       #include <opaque_fragment>`)
   }
   for(const [geo,mat] of [[blocks,city],[area,terrain]] as const){

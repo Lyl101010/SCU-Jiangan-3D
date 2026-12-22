@@ -336,7 +336,7 @@ export class Motion {
       const cycles=surface===0&&rows[local]
       const ground=arch?archGround+contactLight:cycles?cycleShade+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight
-      const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);`:''
+      const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);rgb+=.74*cityGlow(surfacePos.xz,night);`:''
       const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(twilight,dawn))*(1.-clouds));':grass?`
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(twilight,dawn))*(1.-.88*clouds));
       `:''
@@ -348,7 +348,7 @@ export class Motion {
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(cycles?this.m.parking(local):{}),
-          ...(vegetation?{districtMap:this.m.district.field}:{}),
+          ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
           ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),

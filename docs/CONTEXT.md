@@ -180,3 +180,7 @@ python3 scripts/geo/overview.py --write
 node tests/overview.mjs screen
 node scripts/guide-photos.mjs guide overview,mobileOverview
 ```
+
+#### 屏幕实测
+
+`6fa8f41` 在云端 Chromium 156、SwiftShader、设备像素比 1 模拟触屏。生产包均衡档，用[连续转屏检查](../tests/overview.mjs)要求画布尺寸和屏幕一致，再保存画面。390 × 844、390 × 754、360 × 640、320 × 897、768 × 1024、860 × 1000、1000 × 1000、1024 × 768、1360 × 850、844 × 390 的 2,761 个投影点均未被顶栏、设置区、工具栏、小地图和模式按钮挡住。此检查不包含随相机改变位置的名称标签，也未验证真机安全区。手动放大、转屏、重新查看全校、步行到长桥、在步行中转屏再回到全校，镜头符合预期。六种时段天气往返通过。

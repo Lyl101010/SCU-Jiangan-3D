@@ -1051,6 +1051,7 @@ export class Materials {
       if(grass){
         s.uniforms.meadow={value:this.meadow}
         s.uniforms.districtMap=this.district.field
+        s.uniforms.districtLamps=this.district.streets.map
       }
       s.fragmentShader=contactLight+(arch?archGround:'')+(cycles?cycleShade:'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
@@ -1101,6 +1102,7 @@ export class Materials {
           outgoingLight+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
         `}
         ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(twilight,dawn))*(1.-clouds));':''}
+        ${grass?'outgoingLight+=.33*cityGlow(vCampusPos.xz,night);':''}
         outgoingLight*=groundContact(vCampusPos);
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)
