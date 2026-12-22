@@ -17,6 +17,8 @@ for(const key of keys){
   assert(view==='walk'||Object.hasOwn(views,view),'Unknown view '+key)
 }
 const landmarks=process.env.LANDMARK_ONLY==='1'
+const timing=!sweep||process.env.RUN_TIMING==='1'
+if(sweep)assert(!keys.some(k=>k.includes('@')),'sweep uses one sunny page for all viewpoints')
 const {browser,page,errors}=await open(spots==='portrait'?{width:390,height:844,mobile:true}:{width:1280,height:800})
 page.setDefaultTimeout(100000)
 const result={}
@@ -33,7 +35,7 @@ try{
         return m.frames>0&&!m.loading&&!m.fast&&!m.flight&&!m.drawing
       })
     }
-    const r=await page.evaluate(({samples,cameraName,landmarks})=>{
+    const r=await page.evaluate(({samples,cameraName,landmarks,timing})=>{
       const w=window.profileScene,nav=window.profileNav
       if(!w?.software||!Number.isInteger(samples)||samples<1||samples>40)throw Error('check profile and samples')
       document.body.dataset.ready='probe'
@@ -89,7 +91,7 @@ try{
         difference++
         maximum=Math.max(maximum,Math.abs(a[i]-b[i]))
       }
-      if(cameraName){
+      if(!timing||difference){
         const row={width,height,before,after,difference,maximum}
         if(!difference)return row
         // Determine whether terrain or distant buildings changed.
@@ -113,27 +115,34 @@ try{
         toggle(true)
         return {...row,repeat,surfacesOnly,buildingsOnly,landmarksOnly,affected}
       }
-      const ab=[],ba=[]
+      const ab=[],ba=[],x=camera.position.x
+      // Repeat the same tiny sideways steps in both directions. Keep the
+      // clock fixed and include the work of selecting new geometry each time.
       const measure=(on,list)=>{
         toggle(on)
+        camera.position.x=x
         frame()
         sync()
         const start=performance.now()
-        for(let i=0;i<samples;i++)frame()
+        for(let i=0;i<samples;i++){
+          camera.position.x=x-(i%2===0?.014:0)
+          frame()
+        }
         sync()
         list.push(Math.round((performance.now()-start)/samples))
       }
       // Reverse the order to share cold and warm costs between both cases.
       measure(false,ab);measure(true,ba);measure(true,ba);measure(false,ab)
       toggle(true)
+      camera.position.x=x
       frame()
       return {width,height,before,after,difference,maximum,original:ab,clipped:ba}
-    },{samples:Number(samples),cameraName:sweep?key:'',landmarks})
-    if(!sweep||i%25===0||r.difference)console.log(i+1,key,JSON.stringify(r))
+    },{samples:Number(samples),cameraName:sweep?key:'',landmarks,timing})
+    if(timing||i%25===0||r.difference)console.log(i+1,key,JSON.stringify(r))
     result[key]=r
-    if(!sweep||i%25===0||r.difference||i+1===keys.length)
+    if(timing||i%25===0||r.difference||i+1===keys.length)
       await writeFile('artifacts/'+tag+'-runs.json',JSON.stringify(result,null,2))
-    if(!sweep)assert.equal(r.difference,0,'moving pixels differ at '+key)
+    if(timing)assert.equal(r.difference,0,'moving pixels differ at '+key)
     assert.ok(r.after<=r.before)
     assert.deepEqual(errors,[])
   }

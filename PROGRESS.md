@@ -3035,3 +3035,10 @@
 
 - 主分支 [d94d316](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/d94d316afcf80ae007376e7731a52b3a609ca52d) 真实地址[文件复核](docs/DEPLOYMENT.md#2026-12-22-utc--启明楼东侧与景行路) 106 / 106 通过。桌面搜索、步行转向、夜景、地图、巡游和刷新均通过。余下手机与四张线上图，仍需单独核对。
 - [新旧绘制量](docs/PERFORMANCE.md#景行路更新前后)主要差异在花园视角。程序总数相同，速度波动大。`b8c77c1` 的类型检查通过，待浏览器对照。
+
+### 景行路正式站验收通过
+
+- `d94d316` [两种窗口交互与四处实景检查](docs/DEPLOYMENT.md#2026-12-22-utc--启明楼东侧与景行路)完成。手机模拟完成搜索、步行转向、夜景、地图、巡游与刷新，四张图没有发现资源缺失或渲染异常。当前线上版本保持不变。
+- 准备在隔离构建内交错开关 D230 比较，先固定场景状态核对画面，再用相同幅度的小位移计时。开场诊断中首次在湖边停下时还会链接大量显示与倒影材质。下一轮检查两者能否共用同一批程序，同时保留线性倒影、雾色及最终曝光。
+
+- `b8c77c1` 八个视角的运动画面[逐通道一致](docs/PERFORMANCE.md#2026-12-22-utc--视野以外的地标)。追加同一页面的计时检查。下一步在有 `dist` 的诊断归档内 `export LANDMARK_ONLY=1`，再执行 `RUN_TIMING=1 node tests/culling.mjs v86btiming all 6 home,walk,qimingGarden,jingxingLine,library,overview,street,bridgePhoto`、`node tests/culling.mjs v86bwide all`、`node tests/culling.mjs v86btall portrait`。
