@@ -26,7 +26,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   else if(q.get('mode')==='tour')nav.tour()
   progress(92,'绘制第一帧')
   Object.assign(window,{__metrics:()=>({...world.stats(),mode:nav.mode,place:nav.selected?.id,scene:nav.scenic?.id,
-    heading:nav.heading,focus:nav.focus.toArray(),fov:nav.camera.fov,flight:!!nav.flight,
+    heading:nav.heading,focus:nav.focus.toArray(),mapPoint:nav.position,fov:nav.camera.fov,flight:!!nav.flight,
     step:nav.step,paused:nav.paused,locked:nav.locked,labels:ui.labels.enabled,
     visits:nav.places.length})})
   addEventListener('resize',()=>nav.resize())

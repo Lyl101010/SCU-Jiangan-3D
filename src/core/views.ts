@@ -1,4 +1,5 @@
 import type { Vec } from './types'
+import {overview} from './overview'
 export type View={eye:Vec,aim:Vec,fov?:number}
 export const views:Record<string,View>={
   // Three rotations about one SCU panorama station. See data/mingyuan.json.
@@ -247,7 +248,7 @@ export const views:Record<string,View>={
   medium:{eye:[-39,83,246],aim:[-221,2,109],fov:57},
   sun:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
   sky:{eye:[-7,229,346],aim:[-236,3,111],fov:48},
-  overview:{eye:[505,1640,1540],aim:[-18,0,0],fov:45},
+  overview:overview(1.6),
   // Calibrated turns around the stone arch plaza, level horizons.
   archTrees:{eye:[541.0151,1.9476,-330.8347],aim:[534.8124,2.6335,-349.8485],fov:72.615},
   archTips:{eye:[541.0151,1.9476,-330.8347],aim:[527.1321,18.6762,-345.2314],fov:72.615},
@@ -518,8 +519,7 @@ export function homeView(ratio:number):View{
 export function frameView(name:string,ratio:number):View|undefined{
   if(!Object.hasOwn(views,name))return
   if(name==='home')return homeView(ratio)
-  if(name==='overview')return ratio<1?
-    {eye:[61,3200,640],aim:[-20,0,-6],fov:Math.min(99,2*Math.atan(1280/(3260*ratio))*180/Math.PI)}:views.overview
+  if(name==='overview')return overview(ratio)
   if(ratio>=1.1)return views[name]
   const narrow=portraits[name]
   if(!narrow)return

@@ -76,7 +76,10 @@ export class Navigator {
   get focus(){return this.orbit.target}
   get position():Point{
     const p=this.camera.position
-    return [p.x,p.z]
+    // The eye in the overview can be two kilometres beyond the map.
+    // Locate the point the visitor is looking at. Blend as they zoom.
+    const k=this.mode==='walk'?0:T.MathUtils.smoothstep(p.y,121,340)
+    return [p.x+k*(this.focus.x-p.x),p.z+k*(this.focus.z-p.z)]
   }
   get locked(){return document.pointerLockElement===this.world.canvas}
   get homeView(){return homeView(this.camera.aspect)}
@@ -87,7 +90,7 @@ export class Navigator {
     this.world.resize()
     const after=this.camera.aspect
     if(this.mode==='walk'||Math.abs(before-after)<1e-6)return
-    if((this.selected||this.preset!=='home')&&(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
+    if((this.selected||this.preset!=='home'&&this.preset!=='overview')&&(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
     const preset=(r:number)=>this.selected?visit(this.selected,r):this.view(this.preset,r)
     const prior=preset(before)
     const current=this.flight?.dest??this.snapshot
