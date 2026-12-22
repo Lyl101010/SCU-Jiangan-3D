@@ -20,7 +20,7 @@ export function skyway({box}:Site,detail:boolean){
   // Leave the road clear. A steel sill and separate recessed blue-grey
   // panels support the window line, with a narrow strip above the roof.
   box(a,b,base,base+.24,back+.06,front-.06,steel,'metal')
-  box(a,b,base+.24,sill,back+.14,front-.14,0x697989,'metal')
+  box(a,b,base+.24,sill,back+.14,front-.14,0x778ea6,'metal')
   box(a,b,sill-.012,head,back+d,front-d,0x5b929b,'glass')
   box(a,b,head,head+.113,back+.053,front-.053,cap,'roof')
   for(const [z,sign] of [[front,-1],[back,1]]){
@@ -30,7 +30,7 @@ export function skyway({box}:Site,detail:boolean){
     }
     for(let i=0;i<=10;i++){
       const x=linkPost(i)
-      face(x,.114,base+.046,top,.0,d+.038,steel)
+      face(x,.114,base+.046,top,0,d+.038,steel)
       if(detail){
         face(x,.028,base+.069,head+.04,-.015,.003,edge)
         face(x,.112,head+.08,head+.19,.051,.303,steel)
@@ -43,7 +43,7 @@ export function skyway({box}:Site,detail:boolean){
     if(!detail)continue
     for(let i=0;i<10;i++){
       const x=(linkPost(i)+linkPost(i+1))*.5
-      face(x,1.697,base+.19,sill-.032,.093,.156,i%3===0?0x657883:0x768492)
+      face(x,1.697,base+.19,sill-.032,.093,.156,i%3===0?0x869fbd:0x91acc9)
       face(x,1.637,base+.27,base+.321,.076,.121,edge)
     }
     face((a+b)/2,b-a,sill+.052,sill+.074,.032,.173,cap)

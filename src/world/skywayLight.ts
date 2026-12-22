@@ -27,10 +27,12 @@ vec3 linkFins(vec3 at,float blur,float cloud){
   float phase=6.283185*(at.x-.041)/.35940268;
   float detail=1.-smoothstep(.058,.314,blur);
   float rhythm=cos(phase)*detail;
-  float ribs=smoothstep(.918,.998,cos(1.733*(at.y-1.65)));
+  float level=(at.y-1.65)/3.626;
+  float ribs=smoothstep(.918,.998,cos(6.283185*level));
+  float ledge=smoothstep(.765,.95,fract(level));
   float bay=floor(at.x/3.69);
-  float lit=.84+.16*fract(bay*.736+floor((at.y-1.65)/3.626)*.481);
-  vec3 wall=vec3(.562,.495,.316)*(.88-.42*rhythm+.27*ribs)*lit;
+  float lit=.84+.16*fract(bay*.736+floor(level)*.481);
+  vec3 wall=vec3(.562,.495,.316)*(.91-.42*rhythm+.35*ribs-.26*ledge)*lit;
   return wall*mix(1.,.64,cloud);
 }
 bool onLink(vec3 p,vec3 n){
@@ -56,13 +58,25 @@ vec3 linkPane(vec3 p,vec3 viewRay,vec3 refl,vec3 sky,vec3 rgb,vec3 outside,vec3 
   float rim=pow(1.-clamp(abs(refl.z),0.,1.),3.);
   vec3 front=mix(sky,linkFins(outside,blur.x,cloud),outside.z);
   vec3 rear=mix(vec3(.136,.218,.281),linkFins(inside,blur.y,cloud),inside.z);
-  rear*=vec3(.657,.944,.776)*(1.-.72*max(post,rail));
+  // The fins seen beyond the far pane become less prominent behind the
+  // blue reflection as the intersection recedes down the side of Yiming.
+  float receding=smoothstep(17.,36.,inside.x)*inside.z;
+  rear*=vec3(.657,.944,.776)*mix(vec3(1.),vec3(.237,.467,.746),receding);
+  rear*=1.-.83*max(post,rail);
   vec3 corridor=mix(vec3(.062,.092,.108),rear,clear);
   float ceiling=step(${f.head},farPane.y)*(1.-high);
   corridor+=vec3(.047,.079,.077)*(1.-.72*post)*ceiling;
   vec3 tint=vec3(.394,.621,.617);
   vec3 daylight=(front*tint*(.53+.31*rim)+corridor*(.86-.35*rim))
     *(.83+.25*noise)*(.98-.36*end-.33*rib)*(.94-.48*dusk)+rgb*.061;
+  // Deeper shade and green double glazing at the junction with Yiming.
+  float recess=1.-smoothstep(2.2,10.6,p.x+${-f.start});
+  vec3 glass=mix(vec3(.924,.975,.906),vec3(.59,.619,.423),recess);
+  daylight*=mix(glass,vec3(.913,.96,.952),max(cloud,dusk));
+  #ifdef OFFICE_GLASS
+    // Match the lower contrast of the moving film curve on this glass.
+    daylight*=vec3(1.213,1.227,1.206);
+  #endif
   float lamp=smoothstep(.95,.997,cos((p.x+${-f.first})*1.785-1.57));
   vec3 glow=vec3(.644,.421,.219)*(.19+.25*noise+.44*ceiling*lamp+.14*clear);
   glow*=1.-.63*max(post*clear,rib);

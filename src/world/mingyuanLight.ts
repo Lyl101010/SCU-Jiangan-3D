@@ -169,6 +169,15 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
     if(foyer>.5){
       vec3 hall=officeHall(p,gaze,nights);
       float clarity=.69+.19*doors+.22*doors*bay;
+      // The sky in the lobby glass is distinctly bluer than the passage.
+      // Limit the coating to sky reflections. Leave the planting, warm
+      // sunset, room and the opening doors in their own light.
+      float blue=smoothstep(.026,.145,r.y)*(1.-doors*bay)
+        *(1.-max(max(dawnMix,amber),max(dusk,cloud)));
+      day*=mix(vec3(1.),vec3(.262,.758,1.199),blue);
+      #ifdef OFFICE_GLASS
+        day*=mix(vec3(1.),vec3(1.34,1.159,1.233),blue);
+      #endif
       vec3 cover=mix(day*.944,rgb*.151+sky*.062,nights);
       return cover+hall*clarity;
     }
