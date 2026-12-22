@@ -129,3 +129,5 @@
 [1a84ca5](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/1a84ca579d5a7756376e03a6aa4b1783d5834c94) [构建和发布](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51075982835)均成功。用独立干净构建对照 [Pages 项目地址](https://lyl101010.github.io/SCU-Jiangan-3D/)，110 个文件全部一致，共 6,186,944 字节。首页 SHA-256 为 `df45f14318436858b8ade90ddda7464723c93e8fd49ced49f1f032343dbce04c`。这是全站文件大小，首屏只取其中一部分。
 
 在正式地址测试[明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer)与[西岸步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer&mode=walk)，通过手机竖屏、横竖旋转、风景菜单、分享链接、前后翻页、晴天切换、西岸起步移动和返回。用 [scenic.mjs](../tests/scenic.mjs) 的 mobile summer 参数。
+
+[正式站回归](../tests/smoke.mjs)使用 Chromium 156.0.8078.79、SwiftShader、DPR 1，各自打开新浏览器。桌面 1136 × 720 流畅和触屏仿真 390 × 844 均衡，分别只取横版 `bridge-wide.webp?v=e39ce3d9f788`、竖版 `bridge-tall.webp?v=8763927a47f6`，就绪后图片已移除。两种布局均通过「一教」搜索、启明楼 A 座地点卡、步行前进和转向、鸟瞰、夜间、标签开关、画质、校园地图、全校、巡游、暂停、前后站、退出、重置与刷新。手机版走动用触摸摇杆和拖动。夜景时切流畅，刷新后回到均衡。二维入口 1136 × 720 通过地图、搜索、查看地点、重置、加减号和打开署名。四组均无未捕获浏览器错误和资源错误。云端软件绘制慢，脚本加长等待上限，不改变操作与断言。
