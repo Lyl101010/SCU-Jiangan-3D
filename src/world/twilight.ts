@@ -1,12 +1,11 @@
-/** Stable optical approximation for the campus in the last few minutes
- * of sunlight. Coordinates use X east and Z south. The sky, surface
- * highlights and fast path share the same winter-facing sun. */
+/** Fixed presets in campus coordinates (X east, Z south). The sky,
+ * highlights, shadows and fast path share the selected light vector. */
 import * as T from 'three'
 import {gardenLamps} from '../model/bridgeBeds'
 export const daylight=new T.Vector3(1.03,1,.21).normalize()
-// 102.84° from north, elevation 11.25°. The lake theatre reflects
+// 82.03° from north, elevation 11.20°. The lake theatre reflects
 // the low western skyline at this time, not the eastern disk.
-export const sunrise=new T.Vector3(1,.204,.228).normalize()
+export const sunrise=new T.Vector3(1,.2,-.14).normalize()
 export const sundown=new T.Vector3(-.862,.054,.504).normalize()
 export const moonlight=new T.Vector3(-.61,.50,-.71).normalize()
 

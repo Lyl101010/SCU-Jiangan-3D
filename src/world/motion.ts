@@ -171,7 +171,7 @@ void main(){
   #endif
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
-    float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,max(twilight,dawn)))));
+    float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn);
     rgb*=mix(vec3(1.),vec3(.403,.452,.541),shade);
   #endif
   if(surface>1.5){

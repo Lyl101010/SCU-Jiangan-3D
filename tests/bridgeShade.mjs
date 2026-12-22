@@ -7,17 +7,18 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 
-const [tag='bridgeSun',quality='medium',skies='sunny,overcast,rain,dusk,night,sunny']=process.argv.slice(2)
+const [tag='bridgeSun',quality='medium',skies='sunny,dawn,overcast,rain,dusk,night,sunny']=process.argv.slice(2)
 await mkdir('artifacts',{recursive:true})
 await build({
   stdin:{contents:`export {bridgeFrame,bridgeSill} from './src/model/axialPlan'
     export {mast,mastU} from './src/model/bridgeHardware'
-    export {daylight} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
+    export {daylight,sunrise} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
   external:['three'],bundle:true,platform:'node',format:'esm',outfile:'artifacts/bridge-sun.mjs'
 })
-const {bridgeFrame,bridgeSill,mast,mastU,daylight}=await import('../artifacts/bridge-sun.mjs')
+const {bridgeFrame,bridgeSill,mast,mastU,daylight,sunrise}=await import('../artifacts/bridge-sun.mjs')
 const width=1040,height=668
-function samples(s){
+function samples(s,sky){
+  const light=sky==='dawn'?sunrise:daylight
   const c=new PerspectiveCamera(s.fov,width/height,.1,5000)
   c.position.set(...s.camera)
   c.lookAt(...s.focus)
@@ -25,7 +26,7 @@ function samples(s){
   return [-.35,0,.35].map(v=>Array.from({length:40},(_,i)=>{
     const h=1.75+2.25*i/39
     const p=new Vector3(...bridgeFrame.p(mastU(1),bridgeSill+h,mast.v+v))
-    p.addScaledVector(daylight,-h/daylight.y).project(c)
+    p.addScaledVector(light,-h/light.y).project(c)
     assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y))<.93)
     return [Math.floor((1+p.x)*width/2),Math.floor((1-p.y)*height/2)]
   }))
@@ -64,10 +65,11 @@ try{
         const k=(y*canvas.width+x)*4
         return sum+.2126*p[k]+.7152*p[k+1]+.0722*p[k+2]
       },0)/row.length)
-    },{png:image.toString('base64'),lines:samples(s)})
+    },{png:image.toString('base64'),lines:samples(s,sky)})
     const gap=(avg[0]+avg[2])*.5-avg[1]
     console.log(sky,quality,'mean 8-bit luma',avg.map(v=>+v.toFixed(2)),'difference',+gap.toFixed(2))
     if(sky==='sunny')assert.ok(gap>15,'shaft shadow missing')
+    else if(sky==='dawn')assert.ok(gap>5,'long shaft shadow missing')
     else assert.ok(Math.abs(gap)<13,'strong shaft shadow left in '+sky)
   }
   assert.deepEqual(errors,[])

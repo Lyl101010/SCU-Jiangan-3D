@@ -910,7 +910,7 @@ export class Materials {
         #if NUM_DIR_LIGHTS > 0
           // Clamp the sun's unoccluded diffuse contribution. The large
           // shadow map can have already shaded this patch of paving.
-          float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,max(twilight,dawn)))));
+          float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn);
           vec3 incident=directionalLights[0].color*max(0.,dot(normal,directionalLights[0].direction));
           vec3 openSun=incident*BRDF_Lambert(material.diffuseColor);
           reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,openSun*(1.-.89*penumbra));

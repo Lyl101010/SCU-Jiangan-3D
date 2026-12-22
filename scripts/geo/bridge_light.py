@@ -6,6 +6,7 @@ the actual shooting date, brightness, trees or uses of distant buildings.
 """
 
 import json
+from collections import Counter
 from math import asin, atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
 
@@ -67,14 +68,43 @@ def trace(u, y):
           f'first building {min(blocks, default=None)}, first crown {min(leaves, default=None)}')
 
 
+def direct(u, light, height=1.455, v=13.67):
+    """Horizontal ray trace through extruded outlines and coarse crowns."""
+    x, z = -121.7+(4*u+v)/hypot(4,1), 184.3+(4*v-u)/hypot(4,1)
+    dx, dz = unit((light[0], light[2]))
+    slope = light[1]/hypot(light[0],light[2])
+
+    def local(px, pz):
+        return (px-x)*dx+(pz-z)*dz, (pz-z)*dx-(px-x)*dz
+
+    hits = []
+    for b in buildings:
+        pts = [local(*p) for p in b['plan'][0]]
+        for (s, m), (t, n) in zip(pts, pts[1:]+pts[:1]):
+            if (m < 0) == (n < 0):
+                continue
+            d = s + (t-s)*m/(m-n)
+            if d > 0 and height+d*slope < b['height']:
+                hits.append((d, b['id']))
+    for px, pz, h, _ in trees:
+        d, offset = local(px, pz)
+        if d > 0 and abs(offset) < h*.25 and .32*h < height+slope*d < h:
+            hits.append((d, 'tree'))
+    return min(hits)[1] if hits else 'clear'
+
+
 if __name__ == '__main__':
     print('normal bearing and elevation', *(round(v, 2) for v in angles(normal)))
     for u in (139., 149.205, 159.):
         trace(u, 11.296)
-    for name, ray in [('early', (1., .204, .228)), ('day', (1.03, 1., .21)),
+    for name, ray in [('trial', (1., .204, .228)), ('early', (1., .2, -.14)),
+                      ('day', (1.03, 1., .21)),
                       ('dusk', (-.862, .054, .504))]:
         x, y, z = unit(ray)
         dec = degrees(asin(y*sin(latitude)-z*cos(latitude)))
         a, h = angles((x, y, z))
         print(f'{name} bearing {a:.2f}, altitude {h:.2f}, normal dot sun '
               f'{dot(normal,(x,y,z)):.3f}, equivalent declination {dec:.2f}')
+        if name in ('early', 'trial'):
+            positions = [-14, -25, -35, -45, -52, -55, -59, -64, -68, -73, -78, -82, -90]
+            print('Bridge rail:', dict(Counter(direct(u, ray) for u in positions)))

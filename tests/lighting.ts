@@ -48,6 +48,6 @@ export function checkLight(){
   }
   const bearing=T.MathUtils.radToDeg(Math.atan2(sunrise.x,-sunrise.z))
   const elevation=T.MathUtils.radToDeg(Math.asin(sunrise.y))
-  assert.ok(Math.abs(bearing-102.84)<.02&&Math.abs(elevation-11.25)<.02)
+  assert.ok(Math.abs(bearing-82.03)<.02&&Math.abs(elevation-11.20)<.02)
   console.log('Skies',n,'transitions, both render paths. Morning bearing and elevation',bearing.toFixed(2),elevation.toFixed(2))
 }
