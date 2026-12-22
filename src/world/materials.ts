@@ -25,6 +25,7 @@ import { foyerGlass,foyerSpill } from './foyerLight'
 import { gateLight } from './westLight'
 import { portalFrame,portalSurface } from './gateMasonry'
 import { turfColour } from './foliage'
+import { hedgeLeaf } from './hedgeLeaf'
 import { contactLight,contactLimit } from './contact'
 import { cycleMap,cycleShade } from './cycleShade'
 import { meadowLight } from './meadowLight'
@@ -581,9 +582,12 @@ export class Materials {
     })
     changed()
   }
-  texture(kind:Fabric) {
+  texture(kind:Fabric|'hedge') {
     let map=this.maps.get(kind)
-    if(!map){map=surfaceMap(kind);map.anisotropy=this.samples;this.maps.set(kind,map)}
+    if(!map){
+      map=kind==='hedge'?repeatTexture(256,1.09,hedgeLeaf):surfaceMap(kind)
+      map.anisotropy=this.samples;this.maps.set(kind,map)
+    }
     return map
   }
   use(key:Surface,owner='') {
@@ -707,7 +711,8 @@ export class Materials {
     const outcrop=owner==='hill'&&key==='plaster'
     const palms=owner==='palms'&&key==='foliage',rind=(owner==='hill'||owner==='canal')&&key==='wood'
     const variant=shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
-    const cache=key+variant
+    const hedge=key==='foliage'&&(owner==='plaza'||owner==='jingxing')
+    const cache=hedge?'cut-hedges':key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
@@ -715,7 +720,7 @@ export class Materials {
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
-      map:textured?this.texture(basin||portal&&key==='stone'?'plaster':key==='foliage'?'grass':key as Fabric):null
+      map:textured?this.texture(basin||portal&&key==='stone'?'plaster':hedge?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
     if(shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key

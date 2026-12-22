@@ -7,9 +7,50 @@ import {qimingFrame} from '../src/model/qimingArcade'
 import {jingxingCycles,jingxingBarriers,vergePlots} from '../src/model/jingxingPlan'
 import {JingxingCycles} from '../src/world/jingxingCycles'
 import type {Ground} from '../src/navigation/ground'
-import type {Campus,Point} from '../src/core/types'
+import type {Campus,Point,Vec} from '../src/core/types'
+import type {Model} from '../src/model/api'
+import {gardenDetail,hedgeBarriers} from '../src/model/qimingGarden'
+import {roadVerge} from '../src/model/jingxingGarden'
+
+function checkClipping(){
+  const plan=[...hedgeBarriers(),...jingxingBarriers.slice(-vergePlots.length)]
+  let panels=0,shoots=0
+  for(const detailed of [true,false]){
+    const edges=new Map<string,number>()
+    const mesh:Pick<Model,'quad'|'box'>={
+      box(){},
+      quad(a,b,c,d,colour,surface,uv){
+        if(surface!=='foliage')return
+        const pts=[a,b,c,d]
+        const bed=plan.find(poly=>inside([a[0],a[2]],poly))
+        assert.ok(bed)
+        for(const [x,y,z] of pts)assert.ok(y<.86&&inside([x,z],bed),'hedge beyond kerb')
+        assert.ok(uv&&uv[2]>uv[0]&&uv[3]>uv[1])
+        const distance=(p:Vec,q:Vec)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])
+        if(distance(a,c)<.08&&distance(b,d)<.08){
+          shoots++
+          return
+        }
+        for(let i=0;i<4;i++){
+          const p=pts[i],q=pts[(i+1)%4]
+          assert.ok(distance(p,q)>.003)
+          if(Math.max(p[1],q[1])<.18)continue // hidden in the soil
+          const key=[p.join(','),q.join(',')].sort().join('/')
+          edges.set(key,(edges.get(key)||0)+1)
+        }
+        panels++
+      }
+    }
+    gardenDetail(mesh,detailed)
+    roadVerge(mesh,detailed)
+    for(const [key,count] of edges)assert.equal(count,2,'open or doubled edge '+key)
+  }
+  assert.ok(shoots>200&&panels>2000&&panels+shoots<6000)
+  console.log('Clipped hedges',panels,'closed surface panels,',shoots,'tips')
+}
 
 export function checkJingxing(data:Campus,ground:Ground){
+  checkClipping()
   const plaza=data.areas.filter(a=>a.id==='knowledge')
   const {q}=bridgeFrame
   assert.equal(jingxingCycles.length,63)
