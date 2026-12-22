@@ -4,6 +4,7 @@ import {meadowMotion} from './meadowLight'
 import {whiteLight} from './whiteLight'
 import { labLight } from './labLight'
 import {southGlass,southLight} from './southLight'
+import {bridgeSun} from './bridgeSun'
 import { deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { shopVertex,shopWindow,shopSpill } from './marketLight'
 import { diningAxes,diningSpill } from './diningLight'
@@ -169,6 +170,8 @@ void main(){
   #endif
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
+    float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))));
+    rgb*=mix(vec3(1.),vec3(.403,.452,.541),shade);
   #endif
   if(surface>1.5){
     // Closely match the darker ground and blue sky bands on angled glazing.
@@ -257,7 +260,7 @@ export class Motion {
       const local=original.userData.physicalArea
       const causeway=local==='causeway'
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
-      const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination:local==='entrance'?libraryFrame+entranceLight:''
+      const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:''):local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
       const reading=local==='reading-room'

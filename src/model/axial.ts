@@ -5,7 +5,7 @@ import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBe
 import { lakeLevel } from '../core/elevation'
 import type { Point, Vec } from '../core/types'
 import type { Model, Surface } from './api'
-import { eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw, gatePiers, piers, plinthLip, plinthDepth, bookU, bookV, bookWidth, bookDepth } from './axialPlan'
+import { bridgeLinks as links,crossingHalfSpan as halfLink,bridgeSill as deckY,eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw, gatePiers, piers, plinthLip, plinthDepth, bookU, bookV, bookWidth, bookDepth } from './axialPlan'
 export { eastGateCenter, gateFrame, bridgeFrame, gatePiers } from './axialPlan'
 
 const lettering = 'KaiTi, STKaiti, "Noto Serif CJK SC", serif'
@@ -49,11 +49,8 @@ export function gateBlocked(x: number, z: number) {
 // u increases eastward from the site of the western abutment to the library
 // plaza. Both parallel decks and all seven connections share one datum.
 const start = -379
-const deckY = 0.18
 const inner = 3.2
 const outer = 13.8
-const links = [-376, -288.35, -201.9, -148.65, -118.45, -78.05, -39.2]
-const halfLink = 3
 // The short northbound footpath meets the bridge on the dry causeway.
 const lakeGate = [-290.8, -287]
 const shoreRuns = [[-34.95, -13.78], [13.78, 27.14]]

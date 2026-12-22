@@ -30,6 +30,7 @@ import { meadowLight } from './meadowLight'
 import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
+import {bridgeSun} from './bridgeSun'
 import { daylight,deckIllumination,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
 import { resource } from '../core/resources'
@@ -657,6 +658,7 @@ export class Materials {
     const portal=owner==='east'&&key==='brick'||(owner==='east'||owner==='east-entrance')&&key==='stone'
     const terrace=owner==='shore-library'&&['stone','grass','foliage','metal'].includes(key)
     const quay=owner==='shore-quay'&&['stone','metal','paving','ashlar','plaster'].includes(key)
+    const deckTop=owner==='long'&&(key==='paving'||key==='mosaic')
     const deck=owner==='long'&&['mosaic','paving','metal','stone','foliage'].includes(key)
     const louvers=owner==='w604461377'&&['plaster','metal','lit','glass'].includes(key)
     const arenaPane=owner==='w573621755'&&['glass','lit','darkGlass'].includes(key)
@@ -707,7 +709,7 @@ export class Materials {
     if(shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
-    m.customProgramCacheKey=()=>(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
+    m.customProgramCacheKey=()=>deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
     if(hillPath){
       m.userData.physicalArea=variant
       m.polygonOffset=true
@@ -899,7 +901,17 @@ export class Materials {
     }
     if(classroom||quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
-      shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination:forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      if(deckTop)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+          // Clamp the sun's unoccluded diffuse contribution. The large
+          // shadow map can have already shaded this patch of paving.
+          float penumbra=deckShade(vCampusPos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))));
+          vec3 incident=directionalLights[0].color*max(0.,dot(normal,directionalLights[0].direction));
+          vec3 openSun=incident*BRDF_Lambert(material.diffuseColor);
+          reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,openSun*(1.-.89*penumbra));
+        #endif`)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,night);':''}
         if(night>.001){
