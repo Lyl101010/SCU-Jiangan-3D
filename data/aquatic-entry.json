@@ -1,0 +1,26 @@
+{
+  "summer": {
+    "size": [3812, 2583], "origin": [3052, 1780],
+    "posts": [
+      {"flight":0, "side":-1, "foot":[293,319], "top":[287,271], "bend":[215,248]},
+      {"flight":0, "side": 1, "foot":[411,311], "top":[404,271], "bend":[338,244]},
+      {"flight":1, "side": 0, "foot":[485,302], "top":[478,265], "bend":[419,237]},
+      {"flight":1, "side": 1, "foot":[520,296], "top":[513,255], "bend":[451,235]},
+      {"flight":2, "side":-1, "foot":[616,290], "top":[608,250], "bend":[553,234]},
+      {"flight":2, "side": 1, "foot":[670,275], "top":[665,245], "bend":[593,224]},
+      {"flight":3, "side":-1, "foot":[722,273], "top":[718,238], "bend":[676,222]}
+    ],
+    "leftEdge": [447,307],
+    "rightClip": 760
+  },
+  "opening": {
+    "size": [794,465], "origin": [605,338],
+    "footChecks": [
+      {"flight":0, "side": 1, "point":[57,32]},
+      {"flight":1, "side": 1, "point":[76,30]},
+      {"flight":2, "side":-1, "point":[91,28]},
+      {"flight":2, "side": 1, "point":[100,27]},
+      {"flight":3, "side": 1, "point":[118,26]}
+    ]
+  }
+}
