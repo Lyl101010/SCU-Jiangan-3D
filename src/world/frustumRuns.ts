@@ -16,6 +16,7 @@ export class IndexStream {
     // Constructed from a complete clone of the source.
     this.spans=[0,source.length]
   }
+  get queued(){return this.length}
   begin(){
     this.next=0;this.length=0;this.dirty=false
   }

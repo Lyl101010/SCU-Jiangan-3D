@@ -103,6 +103,13 @@ try{
         camera.position.x+=.014
         w.lastActive=t
         report={draws:0,triangles:0,units:{}}
+        if(!w.coverage){
+          // Initialise optional scratch with a throwaway submission. Measure
+          // the original, unfiltered geometry even on builds with coverage.
+          w.render(t,nav.focus,true)
+          report={draws:0,triangles:0,units:{}}
+          if(w.coverage)w.coverage.prepare=()=>undefined
+        }
         if(!w.render(t,nav.focus,true)||!w.fast)throw Error('expected moving frame')
         report.size=[w.canvas.width,w.canvas.height]
         result[name]=report

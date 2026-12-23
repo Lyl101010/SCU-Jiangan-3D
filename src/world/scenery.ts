@@ -688,7 +688,7 @@ export class Scenery {
       // Arrival can also use these buffers for a different mirror camera.
       samples=opening||this.renderer.shadowMap.needsUpdate?undefined:(this.coverage??=new SampleCoverage()).prepare(
         this.clipMatrix,this.canvas.width,this.canvas.height,camera.projectionMatrix.elements[5])
-      this.distant?.select(camera,this.cameraFrustum,h,samples)
+      samples=this.distant?.select(camera,this.cameraFrustum,h,samples)
       this.surfaces?.select(this.cameraFrustum,samples)
     }
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)

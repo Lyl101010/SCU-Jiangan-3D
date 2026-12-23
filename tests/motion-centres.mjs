@@ -50,7 +50,7 @@ try{
         try{gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,array)}
         finally{renderer.setRenderTarget(null)}
         if(gl.getError()!==gl.NO_ERROR||!array.some((a,i)=>i%4!==3&&a))throw Error('Empty or failed motion pass')
-        return {calls,triangles,array}
+        return {calls,triangles,array,far:w.distant.mesh.geometry.drawRange.count/3}
       }
       const difference=(a,b)=>{
         let changed=0,delta=0
@@ -64,7 +64,7 @@ try{
       try{
         for(const offset of [.014,-.09]){
           const a=pixels(false,offset),b=pixels(true,offset),c=pixels(false,offset)
-          raw.push({offset,triangles:[a.triangles,b.triangles,c.triangles],calls:[a.calls,b.calls,c.calls],
+          raw.push({offset,far:[a.far,b.far,c.far],triangles:[a.triangles,b.triangles,c.triangles],calls:[a.calls,b.calls,c.calls],
             filtered:difference(a,b),restored:difference(a,c)})
         }
         const marker=new Uint8Array(4)
@@ -118,6 +118,7 @@ try{
       assert.equal(r.filtered.changed,0,'motion pixels')
       assert.equal(r.restored.changed,0,'restoration')
       assert.equal(r.triangles[0],r.triangles[2])
+      if(r.far[0]<6000)assert.equal(r.triangles[0],r.triangles[1],'near-view bypass')
       assert(r.triangles[1]<=r.triangles[0])
     }
   }

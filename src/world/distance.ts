@@ -153,9 +153,14 @@ export class DistantBuildings implements Model {
       if(!r.far||!frustum.intersectsSphere(r.bounds))continue
       r.runs!.write(frustum,stream)
     }
-    const n=stream.finish(samples,this.mesh.geometry.attributes.position.array as Float32Array)
+    // Short views through courtyards contain too little distant geometry
+    // to amortise the projection work. The pre-filter count is already
+    // available here and provides a single decision for all static groups.
+    const selected=stream.queued>=6000*3?samples:undefined
+    const n=stream.finish(selected,this.mesh.geometry.attributes.position.array as Float32Array)
     this.mesh.visible=n>0
     this.mesh.geometry.setDrawRange(0,n)
+    return selected
   }
   restore(){
     this.mesh.visible=false

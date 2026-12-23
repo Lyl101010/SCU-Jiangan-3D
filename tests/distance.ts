@@ -34,7 +34,9 @@ export function checkDistance(data:Campus){
     camera.lookAt(u,0,v)
     camera.updateMatrixWorld()
     const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-    distant.select(camera,frustum,330)
+    const samples=new SampleCoverage().prepare(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),330,330,camera.projectionMatrix.elements[5])
+    assert.equal(distant.select(camera,frustum,330,samples),undefined,'small batches keep the original motion path')
   }
   const g=distant.mesh.geometry
   const {position,color,normal,kind}=g.attributes
