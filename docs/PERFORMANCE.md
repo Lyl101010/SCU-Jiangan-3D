@@ -750,3 +750,9 @@ Chromium 156，SwiftShader，1280 × 800，均衡晴天。529 × 330 运动画�
 
 
 平移保留了各自的时段、季节和相机类型。桌面右移反应在这两次分别用 2.191 和 1.220 秒，软件绘图仍有明显延迟。手机尺寸为触屏仿真，用合成键盘事件复查键位，另在实际网页验证触屏。
+
+## 2026-12-23 · 廊下绘制分项
+
+`5a77b2d` 独立生产页，1068×712 中档晴天，游泳馆侧廊 `swimPorch` 1,340 次绘制、1,254,572 个三角形，转到门前 `swimPlaza` 后为 330 次、677,623。体育馆 `gymPass` 也曾有 1,548 次。两个较高视角均朝向校内。视锥中可能同时含有远处楼群和水域。不可直接用这些总数推断瓶颈。
+
+[绘制分项](../tests/submissions.mjs)只用在本地 `VITE_PROFILE=1` 诊断包。命令为 `VITE_PROFILE=1 node_modules/.bin/vite build --outDir diagnostic` 与 `node tests/submissions.mjs passes swimPorch,gymPass,swimPlaza`。从 Three.js 实际提交前后读取绘制次数及三角形增量，按相机分类，对最后呈现的一帧和页面总数做一致性检查。程序含额外记录开销，不用于帧率。
