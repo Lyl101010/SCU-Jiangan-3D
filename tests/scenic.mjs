@@ -10,7 +10,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(85000)
+page.setDefaultTimeout(survey==='venues'?280000:85000)
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -57,6 +57,61 @@ async function copyLink(){
     document.querySelector('#toast').textContent==='风景链接已复制')
   return page.evaluate(()=>document.querySelector('#sceneUrl').hidden?
     navigator.clipboard.readText():document.querySelector('#sceneUrl').value)
+}
+
+// Start with both direct URLs, then test the same two places through
+// the gallery. Keep the UI, actual network requests and touch controls.
+async function venues(){
+  const pair=mobile?['swimming','gymPhoto']:['gymPhoto','swimming']
+  const [first,second]=pair
+  const check=async id=>{
+    const view=await settled(id)
+    const card=cards.find(c=>c.id===id)
+    assert.equal(await page.textContent('#sceneTitle'),card.title)
+    assert.equal(view.weather,card.weather)
+    assert.equal(view.season,card.season)
+    await controls()
+    await snap(id)
+    return view
+  }
+  await goto(entry+'?scene='+first)
+  const start=await check(first)
+  assert.equal(imgs.size,0,'direct link should not fetch gallery')
+  assert.equal(await copyLink(),entry+'?scene='+first)
+  await press('#sceneTitle')
+  for(const id of pair){
+    const image=page.locator('[data-scene-id='+id+'] img')
+    await image.scrollIntoViewIfNeeded()
+    const size=await image.evaluate(async node=>{
+      await node.decode()
+      return [node.naturalWidth,node.naturalHeight]
+    })
+    assert.deepEqual(size,[384,240])
+    assert.ok(imgs.has(id+'.webp'))
+  }
+  await snap('venue-cards')
+  await press('[data-scene-id='+second+']')
+  const view=await check(second)
+  await press('#walk')
+  const foot=await settled('','walk')
+  for(const k of [0,2])near(foot.camera[k],view.camera[k])
+  near(foot.heading,view.heading)
+  const {drive}=walkInput(page,mobile,tag)
+  await drive(true,()=>page.waitForFunction(([x,,z])=>{
+    const [u,,v]=window.__metrics().camera
+    return Math.hypot(u-x,v-z)>1.25
+  },foot.camera))
+  const moved=await settled('','walk')
+  await snap('venue-walk')
+  await press('#aerial')
+  const back=await settled(second)
+  for(const k of [0,1,2])near(back.camera[k],view.camera[k])
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.waitForSelector('body[data-ready=campus]')
+  await page.waitForSelector('#loader',{state:'hidden'})
+  const again=await settled(first)
+  for(const k of [0,1,2])near(again.camera[k],start.camera[k])
+  console.log('PASS venues',device,first,'reload',second,'walk',foot.camera,moved.camera)
 }
 
 async function summer(){
@@ -335,7 +390,8 @@ async function gallery(){
 }
 
 try{
-  if(survey==='summer')await summer()
+  if(survey==='venues')await venues()
+  else if(survey==='summer')await summer()
   else await gallery()
   assert.deepEqual(errors,[])
   console.log('PASS scenic',device,entry)
