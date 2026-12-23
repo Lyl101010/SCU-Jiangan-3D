@@ -10,6 +10,11 @@ const files=await readdir(dist,{recursive:true})
 const required=new Set(['index.html','gate.svg','title.woff','campus-plan.svg','data/earth.json',
   'data/layout.json','data/canopy.json','data/walk.json','data/context.json','data/trees.webp','data/lake-trees.webp','data/crowns.webp','data/boughs.json','data/sprays.webp','data/ground.webp','data/district.webp','data/cells.json'])
 const html=await read('index.html')
+assert.doesNotMatch(html,/<link\b[^>]*\brel=["']stylesheet["']/i,'External startup stylesheet')
+const inline=Array.from(html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi),m=>m[1]).join('\n')
+for(const selector of ['#map','#loader','#gallery']){
+  assert.ok(inline.includes(selector+'{'),'Missing entry layout '+selector)
+}
 for(const file of files){
   const path=resolve(dist,file)
   if(!/\.css$|\.html$/.test(file))continue

@@ -15,6 +15,20 @@ function stamp(dir:string){
 
 export default defineConfig(({command})=>({
   define:{__CAMPUS_FILES__:JSON.stringify(command==='build'?stamp('public'):{})},
+  // The full-viewport canvas, fallback plan and opening screen must be
+  // laid out even when a separate stylesheet request would have failed.
+  // Let Vite process each style tag (including its public URLs) as usual.
+  plugins:[{
+    name:'campus-entry-style',
+    apply:'build',
+    transformIndexHtml:{
+      order:'pre',
+      handler(html){
+        return html.replace(/<link rel="stylesheet" href="\.\/src\/ui\/(site|opening|gallery)\.css"\s*\/>/g,
+          (_,name)=>'<style>'+readFileSync(resolve('src/ui',name+'.css'),'utf8')+'</style>')
+      }
+    }
+  }],
   base: './',
   build: {
     target: 'es2020', chunkSizeWarningLimit: 680, assetsInlineLimit: 2048,

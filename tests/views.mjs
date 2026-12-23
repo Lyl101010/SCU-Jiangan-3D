@@ -20,6 +20,9 @@ try{
     await page.waitForSelector('#loader',{state:'hidden'})
     await page.waitForFunction(()=>{const m=window.__metrics();return !m.loading&&!m.drawing&&!m.fast&&m.frames>0},null,{timeout:60000})
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
+    const box=await page.locator('#map').boundingBox()
+    assert.ok(box&&Math.abs(box.x)<1&&Math.abs(box.y)<1&&Math.abs(box.width-w)<1&&Math.abs(box.height-h)<1,
+      name+' canvas does not fill the viewport '+JSON.stringify({box,errors}))
     const perf=await page.evaluate(()=>window.__metrics())
     if(!(perf.draws>0&&perf.triangles>0))throw Error('No completed geometry for '+name)
     assert.equal(perf.presentedWeather,weather,name+' sky')
