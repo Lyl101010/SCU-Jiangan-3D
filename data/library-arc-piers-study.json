@@ -1,0 +1,9 @@
+{
+  "source": "https://gis.scu.edu.cn/",
+  "description": "江安校区航拍，西南低弧。沿用 library-arc-study.json 的 1610×1080 帧，在下述局部区域手读，x 向右，y 向下。脚部有阴影，测点仅供估形。",
+  "crop": [548,444,184,112],
+  "top": [[19,76],[25,78],[30,79],[36,80],[46,80],[56,79.5],[60,78],[67,76],[73,74.6],[78,73],[85,71],[91,69]],
+  "bottom": [[19,84],[25,86],[31,87],[38,88],[46,88],[54,87.5],[62,86.2],[68,84.8],[77,82.3],[83,80.1],[91,76.8]],
+  "feet": [[24.6,90.8],[29.8,92.4],[36.5,93.6],[44.1,94.2],[53.3,93.9],[61.8,92.8],[74.6,89.9],[88.5,85.1]],
+  "note": "Only the eight clearly separated supports along the near outer arc are recorded. Some are foreshortened. No hidden spacing or as-built heights are known."
+}

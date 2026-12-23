@@ -610,3 +610,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ## 2026-12-23 图书馆南侧草坪的石阶
 
 重新读取[可视化位置服务平台](https://gis.scu.edu.cn/)江安校园航拍中靠桥一侧的折线，另查[江安 35705](https://www.scu.edu.cn/info/1935/35705.htm)与[江安长桥 1700](https://xcb.scu.edu.cn/info/1029/1700.htm)。可见草坪边缘、阶梯和较低的步道在拐角处错开。两张桥头照片的位置根据既有标志估算，间距仅约 0.55 米。航拍俯角大，台阶靠近图像边缘。不同画面有草丛遮挡、镜头及位置误差，部分折角对应存在歧义。只保存[手工读数](data/lawn-steps-study.json)和[交叉复核](docs/SHORE.md#图书馆南侧石阶的两个转折)。三张原图未加入项目。
+
+## 2026-12-23 顶环低弧
+
+[校方航拍](https://gis.scu.edu.cn/)与[校方图书馆倒影](https://xcb.scu.edu.cn/info/1029/1703.htm)中对应的一段矮墙。沿用顶环四向照片与庭院相机。只提取[低弧的上下缘读数与八处柱脚估计](data/library-arc-piers-study.json)，两段之间有遮挡。上缘有一部分和背后浅色墙体重叠，柱脚边缘也有阴影，不能据此确认每根柱子的实际直径、尺寸及背后数量。见[初步复算](docs/LIBRARY.md#西南低弧与短柱)。

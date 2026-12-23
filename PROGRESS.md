@@ -3687,3 +3687,8 @@
 
 - D322 [石阶和步道](docs/SHORE.md#草坪行走和湖岸)两档各 1,630 条射线、7,372 处行走检查通过。调整过高的压边，保留 14,939 处近岸草木、原水面和树位。更新逐栋清单。正式站未动，启明楼竖屏起点实测正对门扇与楼名。
 - 本次提交在隔离目录依次执行 `npm ci --no-audit --no-fund`、`npm run check:records`、`npm test`、`npm run build`、`node scripts/verify.mjs`。待 `c4f86a6` 的屋顶组结束后，检查 `libraryAerial,libraryAerial-afternoon,home`、`sun,bridgePhoto,lawnTurn,lawnWalk,shoreGrass`，另测竖屏、夏秋及强俯视。核对台阶、植被、遮挡与入场成本，再决定后续发布。
+
+### 低弧五视角基准
+
+- D323 `fd7c82c` 干净安装、清单、完整测试、构建和 100 项静态引用核验通过，站点 6,261,775 字节。`c4f86a6` 的顶环晴天、午后、阴天、夜景和 390×844 手机午后检查通过，等四向地面组完成后再开始石阶与树木的浏览器对照。
+- [低弧检查](docs/LIBRARY.md#西南低弧与短柱)固定五个机位。上调末端的方案排除。下一步先在 `scripts/geo/check_library_piers.py` 加入有约束的候选，再决定取舍并检查实际生成网格。
