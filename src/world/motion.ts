@@ -5,7 +5,7 @@ import {districtLight,districtSun} from './district'
 import {meadowMotion} from './meadowLight'
 import {whiteLight} from './whiteLight'
 import { labLight } from './labLight'
-import {southGlass,southLight} from './southLight'
+import {southGlass,southLight,gateMineral} from './southLight'
 import {bridgeSun} from './bridgeSun'
 import { deckIllumination,bridgeSteel,bridgeConcrete,entranceLight,libraryFrame } from './twilight'
 import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
@@ -298,6 +298,7 @@ export class Motion {
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
+      const dressed=local==='south-stone'&&name==='stone'
       const running=local==='running-track'
       const causeway=local==='causeway'
       const rail=local==='deck'&&name==='metal'
@@ -335,8 +336,8 @@ export class Motion {
           'rgb=hillFinish(rgb,tint,surfacePos,tint,night,rain,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='white-stone'?whiteLight+fragment.replace('// LANDMARK_SPILL',
           'rgb=whiteFinish(rgb,tint,surfacePos,texture2D(ground,coord).b,night);'):
-        local==='south-stone'?southLight+fragment.replace('// LANDMARK_SPILL',
-        'rgb=southFinish(rgb,surfacePos,tint,night);'):
+        local==='south-stone'?southLight+(dressed?gateMineral:'')+fragment.replace('// LANDMARK_SPILL',
+          (dressed?'rgb=dressedStone(rgb,surfacePos,clouds,night,rain);':'')+'rgb=southFinish(rgb,surfacePos,tint,night);'):
         local==='south-pane'?southGlass+fragment.replace('// LANDMARK_SPILL',
         'rgb=gatePane(rgb,surfacePos,night);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
@@ -398,6 +399,7 @@ export class Motion {
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
           ...(running?{trackNoise:{value:this.m.noise},trackMap:{value:original.map}}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
+          ...(dressed?{gateGrain:{value:this.m.noise}}:{}),
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
           ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),
           ...(local==='hill-paving'?{hillNoise:{value:this.m.noise},hillShade:{value:this.m.groundMap}}:{}),

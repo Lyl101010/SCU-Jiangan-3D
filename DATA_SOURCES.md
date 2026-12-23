@@ -594,3 +594,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ## 2026-12-23 南门内侧近景
 
 继续以[四川大学可视化位置服务平台](https://gis.scu.edu.cn/)江安南大门为依据。[测点](data/south-gate-study.json)只保存人工选出的坐标。两侧柜面、深浅两顶棚、粉色两轮车和两个小容器有画面依据。靠近地面的纵深、间距、颜色、数量、用途及现状均有不确定性。按[实景对照和相机通行](docs/LANDSCAPE.md#南门内侧的通道和遮棚)估算。未复制照片和设备图案。
+
+## 2026-12-23 南门石色
+
+沿用同一张校方近景与拟合姿态。新增[取样区域](data/south-gate-study.json)及[亮度对照脚本](scripts/geo/south_tones.py)。保存七层亮度相对于地面的[中位数和误差来源](docs/LANDSCAPE.md#南门洞内外的石色)。着色使用工程内已有的程序噪声。上部污迹和门洞遮蔽为视觉近似，照片本身没有用于贴图。

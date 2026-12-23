@@ -3622,3 +3622,8 @@
 
 - D309 [诊断记录](docs/PERFORMANCE.md#首次使用的查询)显示查询本身有成本。已接入现有分批流程，源码类型和脚本语法通过。保留 `f83e2c0` 的 [5 张校门复拍记录](docs/LANDSCAPE.md#南门内侧的通道和遮棚)和通行检查。
 - 独立诊断版依次比较 `node tests/first-motion.mjs run diagnostic desktop home medium 10`、其 `skip` 对照及竖屏。若启动变慢或操作无改善则缩减或撤销。随后检查南门石材及照明，进行普通构建和线上验收。
+
+### 石材与棚下阴影
+
+- D310 已记录[南门校方图和基线七层石色](docs/LANDSCAPE.md#南门洞内外的石色)。代码加入竖向层次、少量颗粒、门洞遮蔽，以及按现有摆设定位的地面接触阴影。两种绘制路径共用，类型检查通过，画面及着色器仍需复验。
+- 以当前归档拍 `southGatePhoto-overcast,southGatePhoto,southPortal,southGatePhoto-night`，执行 `scripts/geo/south_tones.py` 对照。再检查移动与雨天。D309 `472a980` 在独立归档测试中，第二次命令提交缩短，桌面实际回调尚未见稳定改善，等待竖屏和复测。

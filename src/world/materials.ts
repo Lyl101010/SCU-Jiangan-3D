@@ -16,7 +16,7 @@ import { qizhiYaw } from '../model/qizhiPlan'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
-import {southGlass,southLight,basinStone} from './southLight'
+import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill } from './qimingLight'
@@ -712,7 +712,7 @@ export class Materials {
     const foyer=(owner==='homes-west'||owner==='homes-east')&&(key==='stone'||key==='metal')||
       owner==='w604433535'&&['metal','stone','paving','ashlar','brick'].includes(key)
     const gatePane=owner==='south'&&key==='glass'
-    const gateWall=owner==='south'&&key==='stone'
+    const gateWall=owner==='south'&&(key==='stone'||key==='metal')
     const basin=key==='cutStone'
     const white=owner==='white'&&key==='plaster'
     const planter=owner==='canal'&&key==='plaster'
@@ -848,7 +848,9 @@ export class Materials {
     }
     if(gateWall)m.onBeforeCompile=s=>{
       campusShader(s,this.env)
-      s.fragmentShader=southLight+s.fragmentShader.replace('#include <opaque_fragment>',`
+      if(key==='stone')s.uniforms.gateGrain={value:this.noise}
+      s.fragmentShader=southLight+(key==='stone'?gateMineral:'')+s.fragmentShader.replace('#include <opaque_fragment>',`
+        ${key==='stone'?'outgoingLight=dressedStone(outgoingLight,vCampusPos,clouds,night,rain);':''}
         outgoingLight=southFinish(outgoingLight,vCampusPos,diffuseColor.rgb,night);
         #include <opaque_fragment>`)
     }
