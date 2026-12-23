@@ -113,6 +113,16 @@ vec3 arenaPanel(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
   float band=smoothstep(3.25,3.48,p.y)*(1.-smoothstep(4.01,4.68,p.y));
   face+=nights*vec3(.073,.068,.09)*paint*(1.+band+.31*glint);
   vec3 outColor=mix(rgb,face,side);
+  // The projecting posts see brighter paving at the bottom and
+  // the underside of the ring above. Exclude the flush cladding.
+  float post=smoothstep(1.005,1.011,dot(radial,radial))*hall*cold*
+    (1.-smoothstep(17.76,18.23,p.y));
+  float gradient=smoothstep(6.78,14.29,p.y);
+  float clear=sunlit*(1.-.68*cloud);
+  outColor*=1.-.486*gradient*post*clear;
+  outColor+=paint*vec3(.04,.064,.137)*post*clear*(1.-smoothstep(2.46,4.6,p.y));
+  float ring=smoothstep(18.31,18.46,p.y)*hall*cold;
+  outColor=mix(outColor,outColor*vec3(1.24,.97,.8)+paint*vec3(.064,.023,.005),ring*clear);
   float frame=step(.15,paint.r-paint.g)*step(p.y,1.34);
   outColor+=frame*paint*sunlit*.156;
   return outColor+(.025+paint)*nights*gymSpill(p)*.72;
@@ -138,16 +148,23 @@ vec3 arenaTreesAt(vec3 behind,vec3 p,vec3 ray,float radius,float strip,float clo
 }
 vec3 arenaPane(vec3 rgb,vec3 pos,vec3 gaze,vec3 reflectRay,float nights,float cloud,float dusk){
   vec3 p=arenaLocal(pos);
-  if(p.z<23.||p.y>9.)return rgb;
   vec3 r=arenaAxes(reflectRay),d=arenaAxes(gaze);
   float day=(1.-nights)*(1.-dusk*.559);
+  if(p.y>9.){
+    if(abs(p.y-11.6)>.56)return rgb;
+    // Tilted vent panes reflect a steeper part of the sky.
+    float high=smoothstep(.35,.83,r.y);
+    vec3 light=mix(vec3(.015,.028,.08),vec3(.006,.011,.032),high);
+    return rgb+day*mix(light,vec3(.026,.034,.043),cloud);
+  }
+  if(p.z<23.)return rgb;
   float door=step(43.,p.z)*step(abs(p.x+.74),11.69);
   if(p.y>4.1){
     // The deep overhang cuts the view of the upper sky in the balcony.
     float beam=smoothstep(.38,.71,r.y);
     float cavity=smoothstep(5.99,6.97,p.y);
     float sky=(1.-beam)*(1.-cavity);
-    vec3 blue=mix(vec3(.004,.052,.146),vec3(.129,.219,.288),cloud);
+    vec3 blue=mix(vec3(.004,.155,.267),vec3(.129,.219,.288),cloud);
     vec3 band=mix(vec3(.005,.012,.024),blue,sky);
     return rgb*(.116+.103*sky)+band*day+vec3(.088,.079,.052)*nights;
   }
@@ -199,7 +216,14 @@ vec3 arenaPane(vec3 rgb,vec3 pos,vec3 gaze,vec3 reflectRay,float nights,float cl
   vec3 reflectColor=garden*vec3(.769,1.,1.12)*(.871+warp*.107)*day;
   float centre=1.-smoothstep(1.8,4.98,abs(p.x+.55));
   float shine=mix(.48,.89,centre)*(1.-door*.493);
-  return rgb*gain+reflectColor*shine+door*rooms*(.41+.174*warp+nights*.46)+
+  // The doors are set behind the outer pillars. The header blocks
+  // the upper sky but leaves the reflection of trees near eye level.
+  float header=smoothstep(.046,.169,r.y)*smoothstep(1.63,2.52,p.y);
+  float recess=door*day*(1.-.55*cloud);
+  float backlit=1.-recess*(.629+.272*header);
+  gain*=backlit;
+  shine*=mix(1.,.297+.63*centre-.172*header,recess);
+  return rgb*gain+reflectColor*shine+backlit*door*rooms*(.41+.174*warp+nights*.46)+
     nights*door*vec3(1.,.725,.383)*glow;
 }
 `

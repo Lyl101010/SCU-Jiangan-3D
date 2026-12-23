@@ -4,7 +4,7 @@ import {arenaYaw as stadiumYaw,canopySupports,eastTip,fascia,gymRow,northTip,pie
   serviceRing,southTip,stairPost,stadium,wingBottom,wingPlan,wingTop} from './arenaPlan'
 
 const {local,p}=stadium
-const facing=0x90a7b9,shadow=0x344658,edge=0x283848,red=0xad3944
+const facing=0x8194a5,shadow=0x344658,edge=0x283848,red=0xad3944
 const midpoint=(a:Point,b:Point):Point=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
 function point(c:Point,down=0):Vec{
   return p(c[0],wingTop(...c)-down,c[1])
@@ -46,7 +46,7 @@ function blade(m:Model,detail:boolean){
         color,granite?'stone':'metal')
     }
   }
-  tier(base[1],plinth,0,0x495d73,true)
+  tier(base[1],plinth,0,0x3e5066,true)
   tier(plinth,head[1],0,0x7693af)
   const top=pierAt(head[1])
   const cap=top.map(c=>point(local(c),fascia-.04))

@@ -25,7 +25,7 @@ const custom={
   qizhi:['启智楼','labs','LABS','端塔估高与平台进深、院内树行和铺地'],
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
   shuiming:['水明楼','labs','LABS','前场边界与树高、前檐深度、内院与端窗'],
-  arena:['体育馆','arena','ARENA','近角与支墩由[两个方向](docs/ARENA.md#2026-12-22--体育馆挑檐的两个观察方向)推断，远角、背面、环梁进深和灯位估算'],
+  arena:['体育馆','arena','ARENA','近角与支墩由[两个方向](docs/ARENA.md#2026-12-22--体育馆挑檐的两个观察方向)推断，[柱面](docs/ARENA.md#2026-12-23--体育馆正面明暗)对照全景，远角、背面、环梁进深和灯位估算'],
   aquatic:['游泳馆','aquatic','ARENA','双图核对西梯、四组前阶、遮阳、灯位和[树丛](docs/ARENA.md#2026-12-23--广场花坛位置)，门扇、位置、背面与屋面估计'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
   'homes-east':['东园高层宿舍','residence','RESIDENCE','侧翼、设备与背立面推断'],
