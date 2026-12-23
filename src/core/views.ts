@@ -244,6 +244,8 @@ export const views:Record<string,View>={
   // comparisons. The calibrated building photographs stay unchanged.
   swimPlaza:{eye:[468.077,1.71,-147.527],aim:[484.434,7.6,-160.057],fov:68},
   swimPorch:{eye:[476.89,1.734,-196.72],aim:[459.46,2.126,-184.3],fov:62},
+  swimStair:{eye:[481.721,1.72,-216.377],aim:[495.662,2.84,-216.594],fov:57},
+  swimLanding:{eye:[498.619,11,-234.053],aim:[497.204,6.9,-218.059],fov:58},
   swimRoof:{eye:[398,75,-180],aim:[507.2,9,-178.39],fov:55},
   courts:{eye:[-690,224,416],aim:[-599,0,229],fov:55},
   riverEntry:{eye:[-578.426,.828,-42.6],aim:[-562.597,.182,-33.858],fov:67},

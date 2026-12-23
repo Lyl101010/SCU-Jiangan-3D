@@ -1,4 +1,4 @@
-import {fins,roof,frontSlots,sideSlots} from '../model/swimPlan'
+import {fins,roof,frontSlots,sideSlots,stairSoffit,sideStair,floor} from '../model/swimPlan'
 import {mastLight} from './sportsLighting'
 
 // West colonnade and the doors facing the square. Use metres in the
@@ -42,6 +42,13 @@ vec3 poolGround(vec3 rgb,vec3 pos,float nights){
 }
 `
 
+// Compact affine segments for the underside. Use the same profile as
+// the shell and both camera and pedestrian clearance checks.
+const westRise=stairSoffit.slice(1).flatMap(([v,h],i)=>{
+  const [start,y]=stairSoffit[i]
+  return h===y?[]:[(h-y).toFixed(4)+'*clamp((p.z+'+(-start).toFixed(3)+')/'+(v-start).toFixed(3)+',0.,1.)']
+}).join('+')
+
 export const poolMaterials=/* glsl */`
 vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk,float vegetation){
   vec3 p=poolLocal(pos);
@@ -71,7 +78,9 @@ vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
   float red=step(.095,paint.r-paint.g)*up*step(push,.51)
     *step(-.02,push)*(1.-step(15.45,p.y));
   float strip=.5+.5*cos(p.y*1.52+.42*p.z);
-  float rim=step(15.9,p.y)+step(4.92,p.y)*(1.-step(6.48,p.y));
+  float leftCover=smoothstep(-6.02,-5.94,p.z)*smoothstep(38.58,38.65,-p.x);
+  float perimeter=max(max(leftCover,smoothstep(38.58,38.65,p.x)),smoothstep(29.16,29.23,abs(p.z)));
+  float rim=step(15.9,p.y)+perimeter*smoothstep(4.81,4.97,p.y)*(1.-smoothstep(6.38,6.53,p.y));
   float glow=smoothstep(8.,14.2,p.y)*(1.-smoothstep(14.9,17.9,p.y));
   vec3 diffuse=paint*vec3(.953,1.,1.06)*(.059+rim*.153+red*(.136+.04*strip))+red*vec3(.005,.01,.015);
   vec3 frameLight=paint*(.088*rim+red*glow*(.13+.03*strip)+.061*edge)*vec3(1.,.86,.736);
@@ -85,6 +94,7 @@ vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
   float roofGain=.28+.815*pow(turn,.63);
   finish*=mix(vec3(1.),roofGain*vec3(.905,.999,1.021),day*cornice);
   float reveal=smoothstep(4.94,5.06,p.y)*(1.-smoothstep(6.31,6.46,p.y));
+  reveal*=perimeter;
   float white=smoothstep(.45,.68,paint.g);
   float flare=smoothstep(0.,.95,n.y);
   finish+=paint*day*white*reveal*vec3(.474,.647,.67)*(.71+.29*flare);
@@ -108,6 +118,30 @@ vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
   float apronLight=.089+3.33*exposure*exposure+.64*front;
   corridor=mix(corridor,apronLight,stone);
   corridor=mix(corridor,.68+.25*rear+.05*front+.09*n.z-.49*ceiling,outside);
+  if(p.z<-3.9&&p.x<-36.26&&p.y<6.52){
+    float entry=smoothstep(${(sideStair[2]-.36).toFixed(2)},${sideStair[2]},p.z);
+    float face=${floor}+${westRise};
+    float soffitY=face-p.y;
+    float inside=smoothstep(-39.14,-38.15,p.x);
+    float recess=(1.-smoothstep(-6.94,-3.91,p.z))*(1.-smoothstep(-36.64,-36.26,p.x));
+    float ramp=recess*entry;
+    float below=smoothstep(-.04,.04,soffitY);
+    float foot=1.-smoothstep(.84,3.58,face);
+    float obscure=clamp(.09+.25*inside+.54*foot,0.,.92);
+    float underside=(1.-smoothstep(.009,.047,abs(soffitY)))*smoothstep(.47,.79,n.y);
+    float bounced=(.61-.379*inside)*(1.-.38*foot);
+    corridor*=1.-ramp*below*obscure;
+    corridor=mix(corridor,bounced,underside*ramp);
+    float stairTop=smoothstep(.05,.31,-soffitY);
+    float street=(1.-smoothstep(-36.97,-36.47,p.x))*(1.-entry);
+    porch*=1.-max(street,stairTop*ramp);
+    float brace=inside*below*(1.-stone)*(1.-underside)*ramp;
+    corridor+=brace*(.22+.12*foot)*(1.-smoothstep(1.19,2.87,p.y));
+    // The white face sees the open street even above shaded flights.
+    float cheek=(1.-smoothstep(-38.95,-38.63,p.x))*n.x*ramp;
+    finish+=paint*day*cheek*white*vec3(.094,.141,.124)*(1.-.57*stone);
+    corridor=mix(corridor,1.,cheek);
+  }
   finish*=mix(vec3(1.),corridor*vec3(.955,1.03,.97),day*porch);
   // Separate the narrow leading edge of the oxide blades from their
   // shaded flanks. Both materials share this in still and motion frames.

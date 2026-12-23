@@ -1,8 +1,9 @@
 import type { Building } from '../core/types'
 import { frame,type Model,type Surface } from './api'
 import { floor,lower,terrace,roof,fins,entry,entranceTop,piers,pierWidth,pierEdge,
-  swimFrame,swimYaw,sideStair,frontSlots,sideSlots } from './swimPlan'
+  swimFrame,swimYaw,sideStair,terraceOutline,frontSlots,sideSlots } from './swimPlan'
 import {sportsMast,sportsMasts} from './sportsLamp'
+import { westStair } from './swimStair'
 import { swimGarden } from './swimGarden'
 
 const pearl=0xf1f1eb, chalk=0xdfe3e0, blue=0x739bad, steel=0xb5c3c3, vent=0x46575d
@@ -29,13 +30,18 @@ function mouldings(m:Model,side:number,h:number,detail:boolean){
   const start=side===3?sideStair[3]:-tw,end=side===2?-sideStair[1]:tw
   const sections=detail?8:3
   type Curve=(t:number)=>[number,number,number,number]
-  const sweep=(profile:Curve,spacing:number)=>{
+  const sweep=(profile:Curve,spacing:number,cap=false)=>{
     const [first,last]=profile(Math.PI/4)
     const n=Math.round((last-first)/spacing)
     for(let i=0;i<sections;i++){
       const [a,b,y,z]=profile(i*Math.PI*.5/sections)
       const [c,e,v,f]=profile((i+1)*Math.PI*.5/sections)
       m.quad(p(a,y,z),p(b,y,z),p(e,v,f),p(c,v,f),pearl,'metal')
+      if(cap){
+        // Close the curved end where it meets the upper flight. The
+        // terminal strip is visible looking back along the upper terrace.
+        m.quad(p(a,y,z),p(c,v,f),p(c,v,td-.68),p(a,y,td-.68),chalk,'metal')
+      }
       if(detail){
         for(let j=1;j<n;j++){
           // Keep fixed panel seams on each strip of the curved cladding.
@@ -56,7 +62,7 @@ function mouldings(m:Model,side:number,h:number,detail:boolean){
   sweep(t=>{
     const a=.66*(1-Math.cos(t))
     return [start+(side===3?0:a),end-(side===2?0:a),base+(deck-base)*Math.sin(t),td-a]
-  },1.56)
+  },1.56,side===3)
   const x=(end+start)/2,span=end-start
   panel(x,base-.042,td,span,.086,.078,0x9ba5a4)
   panel(x,base-.112,td-.12,span,.068,.065,chalk)
@@ -260,23 +266,7 @@ function colonnade(m:Model,detail:boolean){
     for(let k=0;k<8;k++)panel(-38.76+k*1.31,base-.004,11.91,.016,.009,35.7,0xb9bcb4)
     for(let j=0;j<28;j++)panel(-34.21,base-.006,29.12-j*1.278,9.9,.012,.017,0xb9bcb4)
   }
-  // Half-open end wall at the top of the west stair. The folds stop
-  // short of the piers, leaving an uninterrupted walk on the east side.
-  const [a,b,back,front]=sideStair
-  const x=(a+b)/2,run=front-back,w=b-a
-  const rise=deck-floor
-  m.beam(p(x,floor,back),p(x,deck,front),w,.266,chalk)
-  const heights=[floor+.78,deck+.817]
-  for(const u of [a,b]){
-    m.quad(p(u,floor,back),p(u,floor,front),p(u,heights[1],front),
-      p(u,heights[0],back),pearl,'plaster')
-    m.beam(p(u,heights[0],back),p(u,heights[1],front),.215,.36,pearl)
-  }
-  panel(x,(deck+floor)/2,front,w,rise,.17,chalk)
-  if(detail)for(let j=0;j<42;j++){
-    const v=back+run*(j+.5)/42
-    panel(x,floor+rise*(j+.564)/42,v,w,.167,run/42+.018,pearl,'stone')
-  }
+  westStair(m,detail)
 }
 
 export function aquatic(m:Model,b:Building,detail:boolean){
@@ -286,10 +276,8 @@ export function aquatic(m:Model,b:Building,detail:boolean){
   const top=b.height,eave=top-1.76
   panel(0,.05,0,2*u+.26,.088,2*v+.26,0xc8c6bb,'paving')
   panel((left+right)/2,(base+floor)/2,(front+rear)/2,right-left,base-floor,front-rear,0x73939e,'glass')
-  const ledge=(dx:number)=>[[q(-u+dx,v-dx),q(u-dx,v-dx),q(u-dx,-v+dx),
-    q(sideStair[1],-v+dx),q(sideStair[1],sideStair[3]),q(-u+dx,sideStair[3])]]
-  m.prism(ledge(.015),base,.122,chalk,'metal')
-  m.prism(ledge(.652),base+.118,deck-base-.118,0xc7c8c1,'paving')
+  m.prism(terraceOutline(.015),base,.122,chalk,'metal')
+  m.prism(terraceOutline(.652),base+.118,deck-base-.118,0xc7c8c1,'paving')
   panel(0,(deck+eave)/2,0,roof.x*2,eave-deck,roof.z*2,blue,'glass')
   panel(0,top-.046,0,roof.u*2,.092,roof.v*2,0xd3d8d4,'roof')
   for(let side=0;side<4;side++){

@@ -19,6 +19,7 @@ const script=await build({
     import {arena} from './src/model/arena'
     import {aquatic} from './src/model/aquatic'
     import {swimFrame} from './src/model/swimPlan'
+    import {swimLeaves} from './src/world/swimLeaves'
     import pool from './data/aquatic.json'
     import gym from './data/arena.json'
     import wing from './data/arena-wing.json'
@@ -43,10 +44,14 @@ const script=await build({
         return mesh
       })
       if(tier!=='low')await m.detail(()=>{})
+      const sprays=await loadMap('sprays.webp',true)
+      sprays.anisotropy=2
+      let garden
       window.draw=shot=>{
         const [key,weather='overcast']=shot.split('@')
-        const canal=key==='gymCanal',hall=key==='gymPhoto'||canal
-        const ref=canal?wing.canal:hall?gym:pool[key]
+        const canal=key==='gymCanal',hall=key.startsWith('gym')
+        const view=(hall||key.startsWith('swim'))&&views[key]
+        const ref=canal?wing.canal:key==='gymPhoto'?gym:view?{viewport:[1068,712]}:pool[key]
         if(!ref)throw Error('No calibration '+key)
         const [width,height]=ref.viewport
         renderer.setSize(width,height)
@@ -60,8 +65,8 @@ const script=await build({
           eye.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,down.negate(),forward.negate()))
           eye.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*ref.focal)))
           eye.updateProjectionMatrix()
-        }else if(hall){
-          const v=views.gymPhoto
+        }else if(view){
+          const v=view
           eye.position.fromArray(v.eye)
           focus.fromArray(v.aim)
           eye.lookAt(focus)
@@ -83,6 +88,13 @@ const script=await build({
         eye.updateMatrixWorld()
         objects[0].visible=hall
         objects[1].visible=!hall
+        // Calibrated views retain the original bare shell for comparisons.
+        // Web perspectives also include the detail layer from Grove.
+        if(!hall&&view&&!garden){
+          garden=swimLeaves(sprays,m)
+          scene.add(garden)
+        }
+        if(garden)garden.visible=!hall&&!!view&&eye.position.y<=({low:19,medium:35,high:56}[tier]+14)
         air.set(weather)
         env.clock.value=.35
         scene.background=null

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import study from '../data/aquatic.json'
 import screens from '../data/aquatic-screens.json'
+import stair from '../data/aquatic-stair.json'
 import {views} from '../src/core/views'
 import {aquatic} from '../src/model/aquatic'
-import {swimFrame,swimYaw,fins,entry,lower,piers,swimBeds,swimApproach} from '../src/model/swimPlan'
+import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,lower,piers,swimBeds,swimApproach} from '../src/model/swimPlan'
 import {Batch,release} from '../src/model/batch'
 import type {Campus,Point,Vec} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
@@ -91,6 +92,69 @@ function compareEdges(front:FinEdge[],west:FinEdge[],cuts:FinEdge[]){
   return 'edges '+stats(errors)+(slots.length?', recess '+stats(slots):'')
 }
 
+// Find the target corners among real quads on the outside section in the
+// near photograph. Keep the correspondence fixed for the 2023 view.
+function compareStair(candidates:Vec[]){
+  function pixels(key:'summer'|'opening',values:number[][]){
+    const {scale,offset,size}=stair[key]
+    return values.map(xy=>xy.map((v,i)=>(v/scale+offset[i])*study[key].viewport[i]/size[i]))
+  }
+  const dist=(key:'summer'|'opening',pt:Vec,mark:number[])=>{
+    const [u,v]=poolPixel(study[key],pt)
+    return Math.hypot(u-mark[0],v-mark[1])
+  }
+  const used=new Set<string>(),errors:number[]=[]
+  const section=(line:number[][])=>pixels('summer',line).map(xy=>{
+    const best=candidates.reduce((a,b)=>dist('summer',a,xy)<dist('summer',b,xy)?a:b)
+    used.add(best.join(','))
+    errors.push(dist('summer',best,xy))
+    return best
+  })
+  section(stair.summer.top)
+  const low=section(stair.summer.bottom)
+  assert.equal(used.size,12)
+  const test=pixels('opening',stair.opening.bottom).map((xy,i)=>dist('opening',low[i],xy))
+  const worst=[Math.max(...errors),Math.max(...test)]
+  assert(worst[0]<.66&&worst[1]<3.48,'stair corners '+worst)
+  return worst.map(x=>x.toFixed(2)).join('/')
+}
+
+function stairRays(root:T.Group,detail:boolean){
+  const lowerFace=root.children.filter(o=>o.name==='plaster')
+  const steps=root.children.filter(o=>o.name==='stone')
+  const ray=new T.Raycaster(),up=new T.Vector3(0,1,0),down=up.clone().negate()
+  let probes=0,worst=0
+  const hit=(u:number,v:number,target:number,under:boolean)=>{
+    ray.set(new T.Vector3(...p(u,under?floor+.02:7.8,v)),under?up:down)
+    const point=ray.intersectObjects(under?lowerFace:steps,false)[0]?.point
+    assert(point,'open stair at '+[u,v])
+    worst=Math.max(worst,Math.abs(point.y-floor-target))
+    probes++
+  }
+  for(const u of [-38.37,-38.14,-36.78]){
+    for(let i=0;i<=58;i++){
+      const v=-17.81+i*.2
+      let target=sectionHeight(stairSoffit,v)
+      if(u===-36.78&&v>-12.98&&v<-9.45){
+        // On the pier axis the first upward hit is the inclined support.
+        const toe=v<-12.03?-12.98:-12.03
+        target=2.772*(v-toe)/2.58
+      }
+      hit(u,v,target,true)
+    }
+    for(const {from,to,count,top,base} of stairRuns){
+      for(let j=0;j<count;j++){
+        const pos=(j+.5)/count
+        hit(u,from+(to-from)*pos,base+(top-base)*(detail?(j+1)/count:pos),false)
+      }
+    }
+    hit(u,-16.4,1.38,false)
+    hit(u,-11,3.29,false)
+  }
+  assert(worst<.007,'height mismatch on stair '+worst)
+  return probes+' rays, max '+worst.toFixed(4)+' m'
+}
+
 export function checkAquatic(data:Campus,ground:Ground){
   const block=data.buildings.find(b=>b.kind==='aquatic')!
   assert.deepEqual(block.center,[507.2,-178.39])
@@ -108,6 +172,13 @@ export function checkAquatic(data:Campus,ground:Ground){
   pass(q(entry.x+2.05,42),q(entry.x+2.05,30.44))
   pass(q(-32.67,28.6),q(-32.67,-30.76))
   pass(q(-40.5,21.74),q(-30.51,21.74))
+  // Walk under the last flight, continue into the arcade and return
+  // behind the stair foot. The two lower flights are not a doorway.
+  const path=[q(-40.6,-8.26),q(-37.71,-8.26),q(-37.71,-2.54),
+    q(-32.7,-2.54),q(-32.7,-21.29),q(-40.9,-24.13)]
+  for(let i=1;i<path.length;i++)pass(path[i-1],path[i])
+  for(const [u,v] of [[-38.1,-20.5],[-38,-15.24],[-37.2,-11.3]])
+    assert.equal(ground.at(...q(u,v)),null)
   for(const z of piers)assert.equal(ground.at(...q(-35.44,z-.56)),null)
   for(const [a,b,c,d] of swimBeds)assert.equal(ground.at(...q((a+b)/2,(c+d)/2)),null)
   for(const du of entry.rails)assert.equal(ground.at(...q(entry.x+du,32.81)),null)
@@ -116,7 +187,7 @@ export function checkAquatic(data:Campus,ground:Ground){
   for(const detail of [false,true]){
     const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
     const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
-    const marks:Record<string,Vec>={}
+    const marks:Record<string,Vec>={},corners:Vec[]=[]
     const box=batch.box.bind(batch),quad=batch.quad.bind(batch)
     let columns=0,beams=0
     const front:FinEdge[]=[],west:FinEdge[]=[],cuts:FinEdge[]=[]
@@ -166,6 +237,10 @@ export function checkAquatic(data:Campus,ground:Ground){
       box(xyz,size,c,yaw,s)
     }
     batch.quad=(a,b,c,d,t,s)=>{
+      if(s==='plaster')for(const pt of [a,b,c,d]){
+        const [x,z]=local([pt[0],pt[2]])
+        if(close(x,-39)&&z<-5.98)corners.push(pt)
+      }
       const [u,v]=local([a[0],a[2]])
       if(close(u,-39.3)&&close(v,29.9))marks.soffit=a
       if(close(u,-39.3)&&close(v,-6))marks.farW=a
@@ -206,6 +281,7 @@ export function checkAquatic(data:Campus,ground:Ground){
     marks.glassF=front[79].tip
     marks.glassW=west[0].tip
     const report=(detail?compare(marks)+' ':'')+compareEdges(front,west,cuts)
+    console.log('Pool west stair max px',compareStair(corners),stairRays(root,detail))
     const targets=root.children.filter(o=>o.name==='stone'||o.name==='paving')
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
     let max=0,n=0

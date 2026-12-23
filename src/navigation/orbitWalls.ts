@@ -6,7 +6,7 @@ import {riverSite} from '../model/riverPlan'
 import { touches } from '../core/geometry'
 import { sportsMasts,sportsMastVolumes } from '../model/sportsLamp'
 import { arenaBarriers,arenaRoofVolumes,drum,gymRow,parkedBikes,stairLevel } from '../model/arenaPlan'
-import { piers,swimBarriers,terrace } from '../model/swimPlan'
+import { swimVolumes } from '../model/swimPlan'
 import { tennisVolumes } from '../model/services'
 import { qizhiVolumes } from '../model/qizhiPlan'
 import { qimingBarriers } from '../model/qimingArcade'
@@ -115,7 +115,7 @@ export class OrbitWalls {
         add([drum(.04,.04,6)],gymRow.lintel,gymRow.ledge)
         add([drum(0,-3.25,6)],gymRow.ledge,gymRow.head)
         add([drum(.28,.28,6)],gymRow.head,gymRow.cap)
-      }else if(kind==='aquatic')lower(swimBarriers().slice(0,1+piers.length),terrace.base)
+      }else if(kind==='aquatic')swimVolumes(height,add)
       else if(kind==='qizhi')qizhiVolumes(b,add)
       else if(kind==='qiming')lower(qimingBarriers(b),3.87)
       else if(kind==='art')hanyaVolumes(add)

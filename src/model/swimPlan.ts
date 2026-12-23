@@ -36,6 +36,50 @@ export const piers=Array.from({length:5},(_,i)=>28.42-9.73*i)
 // [left, right, rear, front]. Planting alternates with true openings.
 // Keep the path to the B1 doors and a continuous walk behind the piers.
 export type Bed=readonly [number,number,number,number]
+// Section of the white fascia, in (v, height above the apron). The last
+// tread enters the terrace behind the visible end of the folded soffit.
+export const sideStair:Bed=[-39,-36.55,-21.66,-6]
+export const stairDeck=-5.36
+export const stairBed:Bed=[-39.03,-36.19,-17.89,-11.87]
+export const stairToe:Bed=[-37.7,-36.74,-12.98,-12.03]
+export const stairHead:Bed=[-37.7,-36.74,-10.4,-9.45]
+export const stairSoffit:Point[]=[
+  [sideStair[2],0],[-19.44,0],[-18.79,.395],[-18.07,.867],[-15.18,.867],
+  [-11.96,2.772],[-9.38,2.772],[sideStair[3],4.60],[stairDeck,4.84]
+]
+export const stairWall:Point[]=[
+  [sideStair[2],.35],[-18.79,2.22],[-15.84,2.22],[-12.68,4.14],[-10.52,4.14],
+  [-9.08,4.95],[-6.68,6.32],[stairDeck,6.32]
+]
+export const stairRail:Point[]=[
+  [sideStair[2],1.07],[-18.79,2.43],[-15.84,2.43],[-12.68,4.35],[-10.52,4.35],
+  [-9.08,5.16],[-6,6.98],[stairDeck,7.35]
+]
+// The treads themselves are behind the side wall in the two photos.
+// Keep the three flights and both usable landings distinct in each LOD.
+export const stairRuns=[
+  {from:sideStair[2],to:-18.69,base:0,top:1.38,count:9},
+  {from:-15.63,to:-12.36,base:1.38,top:3.29,count:12},
+  {from:-10.26,to:stairDeck,base:3.29,top:6.32,count:18}
+]
+
+export function sectionHeight(points:Point[],v:number){
+  for(let i=1;i<points.length;i++){
+    const [to,h]=points[i]
+    if(v<=to){
+      const [from,g]=points[i-1]
+      return g+(h-g)*Math.max(0,(v-from)/(to-from))
+    }
+  }
+  return points[points.length-1][1]
+}
+
+export function terraceOutline(offset:number):Polygon{
+  const {q}=swimFrame
+  const u=terrace.u-offset,v=terrace.v-offset
+  return [[q(-u,v),q(u,v),q(u,-v),q(sideStair[1],-v),q(sideStair[1],stairDeck),q(-u,stairDeck)]]
+}
+
 export const swimBeds:Bed[]=[
   [-34.82,-9.1,29.91,34.21],[-8.45,-3.75,34.91,36.33],
   [10.52,32.3,29.95,34.07],
@@ -43,9 +87,8 @@ export const swimBeds:Bed[]=[
   [-35.86,-34.51,8.43,16.49],[-35.86,-34.51,-1.3,6.76],
   [-35.86,-34.51,-10.21,-2.97],
   [-30.99,-29.85,-20.62,15.23],
-  [-39.19,-36.61,-32.7,-30.36]
+  [-39.19,-36.61,-32.7,-30.36],stairBed
 ]
-export const sideStair:Bed=[-39.3,-36.55,-29.9,-6.0]
 const rect=([a,b,c,d]:Bed):Polygon=>{
   const {q}=swimFrame
   return [[q(a,c),q(b,c),q(b,d),q(a,d)]]
@@ -57,9 +100,33 @@ export function swimBarriers():Polygon[]{
   return [
     rect([left-.35,right+.35,rear-.35,front+.35]),
     ...piers.map(z=>rect([pierEdge,pierEdge+pierWidth,z-pierWidth,z])),
-    ...swimBeds.map(rect),rect(sideStair),
+    ...swimBeds.map(rect),
+    rect([sideStair[0],sideStair[1],sideStair[2],stairBed[2]]),
+    rect([stairToe[0],stairToe[1],stairToe[2],stairHead[3]]),
     ...rails.map(offset=>rect([x+offset-.045,x+offset+.045,front+.7,foot+.04]))
   ]
+}
+
+/** Preserve the stair well at the west return. Bands extend only from the
+ * underside to the guard rail, so the camera may travel underneath. */
+export function swimVolumes(height:number,add:(shape:Polygon,bottom:number,top:number)=>void){
+  const {base,u}=terrace
+  for(const shape of swimBarriers().slice(0,1+piers.length))add(shape,0,base)
+  add(terraceOutline(0),base,height)
+  add(rect([-roof.u,roof.u,-roof.v,roof.v]),height-1.76,height)
+  add(rect([entry.x-5.1,entry.x+5.1,lower.front,lower.front+3]),floor+3.43,floor+3.7)
+  const [a,b]=sideStair
+  add(rect([stairToe[0],stairToe[1],stairToe[2],stairHead[3]]),0,floor+2.772)
+  add(rect([-u,a,sideStair[3],stairDeck]),base,terrace.deck+1.07)
+  for(let i=1;i<stairSoffit.length;i++){
+    const [from,h]=stairSoffit[i-1],[to,end]=stairSoffit[i]
+    const n=Math.max(1,Math.ceil((end-h)/.35))
+    for(let j=0;j<n;j++){
+      const rear=from+(to-from)*j/n,front=from+(to-from)*(j+1)/n
+      add(rect([a,b,rear,front]),floor+h+(end-h)*j/n,
+        floor+sectionHeight(stairRail,front)+.04)
+    }
+  }
 }
 
 export function swimHeight(x:number,z:number){

@@ -11,7 +11,7 @@ import {southGate} from '../src/model/southGatePlan'
 import {qizhiFront} from '../src/model/qizhiPlan'
 import {qimingFrame} from '../src/model/qimingArcade'
 import {lawFront} from '../src/model/lawPlan'
-import {swimFrame} from '../src/model/swimPlan'
+import {swimFrame,stairSoffit,stairRail,sectionHeight,floor as poolFloor} from '../src/model/swimPlan'
 
 export function checkOrbitWalls(data:Campus){
   const walls=new OrbitWalls(data)
@@ -201,6 +201,26 @@ export function checkOrbitWalls(data:Campus){
   assert(Math.abs(tower.lerp(base,walls.limit(tower,base)).y-40.22)<.001,'end tower cap')
   pass(qimingFrame.q(9,-2.06),qimingFrame.q(26,-2.06),1.9)
   pass(swimFrame.q(-32.67,28.6),swimFrame.q(-32.67,-30.76),1.75)
+  const poolPath=[[-40.6,-8.26],[-37.71,-8.26],[-37.71,-2.54],
+    [-32.7,-2.54],[-32.7,-21.29],[-40.9,-24.13]].map(([u,v])=>swimFrame.q(u,v))
+  for(let i=1;i<poolPath.length;i++){
+    pass(poolPath[i-1],poolPath[i],1.734)
+    pass(poolPath[i],poolPath[i-1],1.734)
+  }
+  for(const v of [-20.1,-17.4,-14.41]){
+    const a=new Vector3(...swimFrame.p(-40.5,1.74,v))
+    const b=new Vector3(...swimFrame.p(-37.4,1.74,v))
+    assert(walls.limit(a,b)<.33,'west stair solid at '+v)
+  }
+  for(let i=0;i<=32;i++){
+    const v=-9.3+.1*i
+    const a=new Vector3(...swimFrame.p(-38.45,1.74,v)),b=a.clone().setY(24)
+    const low=a.clone().lerp(b,walls.limit(a,b)),high=b.clone().lerp(a,walls.limit(b,a))
+    const gap=poolFloor+sectionHeight(stairSoffit,v)-low.y
+    const cap=high.y-poolFloor-sectionHeight(stairRail,v)
+    assert(walls.clear(low.toArray())&&gap>.50&&gap<1.24,'pool stair below '+[v,gap])
+    assert(walls.clear(high.toArray())&&cap>.53&&cap<1.3,'pool stair above '+[v,cap])
+  }
   for(const key of ['tennisInside','tennis','gymPass','swimPorch']){
     const {eye,aim}=views[key]
     const start=new Vector3(...eye),end=new Vector3(...aim)

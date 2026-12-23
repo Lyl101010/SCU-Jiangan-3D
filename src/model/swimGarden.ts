@@ -1,5 +1,5 @@
 import type { Model } from './api'
-import { swimFrame,swimYaw,swimBeds,type Bed } from './swimPlan'
+import { swimFrame,swimYaw,swimBeds,stairBed,type Bed } from './swimPlan'
 import { seeded } from '../core/geometry'
 import type { Vec } from '../core/types'
 
@@ -30,7 +30,8 @@ export const hedges:Bed[]=[
   [-31.14,-21.31,30.32,31.31],[-8.31,-3.89,35.06,36.19],
   ...swimBeds.slice(3).map(([a,b,c,d])=>[a+.072,b-.072,c+.072,d-.072] as Bed)
 ]
-export const hedgeHeight=(i:number)=>i===3?.593:i===1?.778:.891
+const belowStair=4+swimBeds.slice(3).indexOf(stairBed)
+export const hedgeHeight=(i:number)=>i===belowStair?.802:i===3?.593:i===1?.778:.891
 export const hedgeTint=(i:number)=>i===3?0x865236:i<3?0x647d38:0x436333
 
 export function swimGarden(m:Model,detail:boolean) {

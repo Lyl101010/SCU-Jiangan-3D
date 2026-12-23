@@ -26,7 +26,7 @@ const custom={
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
   shuiming:['水明楼','labs','LABS','前场边界与树高、前檐深度、内院与端窗'],
   arena:['体育馆','arena','ARENA','近角与支墩由[两个方向](docs/ARENA.md#2026-12-22--体育馆挑檐的两个观察方向)推断，远角、背面、环梁进深和灯位估算'],
-  aquatic:['游泳馆','aquatic','ARENA','双照片推算遮阳板、尺寸与灯位，位置、背面、屋面与支架估计'],
+  aquatic:['游泳馆','aquatic','ARENA','双图核对[西梯外沿](docs/ARENA.md#2026-12-23--西廊梯底)、遮阳和灯位，踏步、位置、背面与屋面估计'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
   'homes-east':['东园高层宿舍','residence','RESIDENCE','侧翼、设备与背立面推断'],
   'homes-west':['西园宿舍','residence','RESIDENCE','端墙、古树与院门'],
