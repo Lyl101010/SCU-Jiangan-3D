@@ -1,13 +1,16 @@
-/** Switch just the program sharing policy on an unchanged campus frame.
+/** Switch one policy on an unchanged campus frame: mirror program
+ * sharing by default, or per-camera batching of the distant buildings.
  * Check the raw reflectors as well as the display, including a repeat of
  * the control to identify nondeterministic fragments. Offline build only. */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
-const [tag='mirror',shots='bridgePhoto,sun@golden,fountain@night,library@rain',quality='medium']=process.argv.slice(2)
-const {browser,page,errors}=await open({width:960,height:640})
-page.setDefaultTimeout(120000)
+const [tag='mirror',shots='bridgePhoto,sun@golden,fountain@night,library@rain',quality='medium',
+  compare='programs',root='dist',width='960',height='640']=process.argv.slice(2)
+assert(['programs','buildings'].includes(compare))
+const {browser,page,errors}=await open({width:+width,height:+height,root,mobile:+width<600})
+page.setDefaultTimeout(300000)
 const measurements={}
 try{
   for(const place of shots.split(',')){
@@ -18,14 +21,19 @@ try{
       const m=window.__metrics()
       return m.frames&&!m.fast&&!m.flight&&!m.drawing&&!m.loading&&m.scale===1
     })
-    const {images,...result}=await page.evaluate(()=>{
+    const {images,...result}=await page.evaluate(compare=>{
       document.body.dataset.ready='probe'
       const w=window.profileScene
       const {renderer:r,camera,scene,water,cameraFrustum,mirrors,quality,weather,mat:{wet}}=w
       if(!w.software||!mirrors)throw Error('no shared programs')
       const gl=r.getContext(),programs=()=>r.info.programs.length
       const stamp=performance.now()*.001+30
-      const sizes={},images={}
+      const sizes={},images={},draws=[]
+      const buildings=compare==='buildings'
+      const batch=scene.onBeforeRender
+      if(buildings&&!w.staticBuildings)throw Error('No building batches')
+      // Hold the ripple phase still for all four draws.
+      water.advanceCrests=()=>{}
       function read(id,buffer){
         r.setRenderTarget(buffer)
         const width=buffer?.width??gl.drawingBufferWidth,height=buffer?.height??gl.drawingBufferHeight
@@ -39,7 +47,12 @@ try{
         return data
       }
       function draw(t,use,label){
-        const method=use?mirrors:undefined
+        const method=buildings||use?mirrors:undefined
+        if(buildings){
+          scene.onBeforeRender=use?batch:()=>{}
+          // First pair renews the shadow map, second pair reuses it.
+          r.shadowMap.needsUpdate=!!label&&w.atmosphere.sun.castShadow
+        }
         const result={}
         r.info.reset()
         r.setRenderTarget(null)
@@ -50,16 +63,23 @@ try{
         }
         water.update(r,scene,camera,t,quality,true,cameraFrustum,false,false,method)
         if(water.reflectAmt.value>0)result.water=read('water',water.rt)
-        if(!result.water&&!result.wet)throw Error('No mirrors in this view')
+        if(!buildings&&!result.water&&!result.wet)throw Error('No mirrors in this view')
         if(mirrors.enabled.value)throw Error('reflection flag survived its draw')
         r.render(scene,camera)
         result.display=read('display',null)
+        if(buildings){
+          const map=w.atmosphere.sun.shadow.map
+          if(label&&map&&w.atmosphere.sun.castShadow)result.shadow=read('shadow',map)
+          if(w.staticBuildings.root.visible)throw Error('Building selection survived the camera')
+          draws.push([r.info.render.calls,r.info.render.triangles])
+        }
         if(label)images[label]=r.domElement.toDataURL('image/png').split(',')[1]
         return result
       }
       function diff(a,b){
         const rows={}
         for(const id in a){
+          if(id==='shadow'&&!b.shadow)continue
           const x=a[id],y=b[id]
           if(!y||x.length!==y.length)throw Error('mismatched images')
           let n=0,sum=0,max=0,first
@@ -78,9 +98,9 @@ try{
       const begin=programs(),a=draw(stamp,true,'shared'),afterShared=programs()
       const b=draw(stamp+2,false,'control'),afterControl=programs()
       const c=draw(stamp+4,false),d=draw(stamp+6,true)
-      return {sizes,begin,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
+      return {sizes,draws,begin,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
         second:diff(c,d),images}
-    })
+    },compare)
     measurements[place]=result
     for(const [name,image] of Object.entries(images))
       await writeFile('artifacts/'+tag+'-'+place+'-'+name+'.png',Buffer.from(image,'base64'))
@@ -89,8 +109,15 @@ try{
     assert.deepEqual(errors,[])
   }
   for(const [name,result] of Object.entries(measurements)){
+    if(compare==='buildings'){
+      for(const [a,b] of [[0,1],[2,3]]){
+        assert.equal(result.draws[a][1],result.draws[b][1],name+' triangles')
+      }
+      assert(result.draws[0][0]<=result.draws[1][0]&&result.draws[3][0]<=result.draws[2][0])
+    }
     for(const [kind,v] of Object.entries(result.difference)){
       assert.equal(v.n,0,name+' '+kind+' initial difference')
+      if(kind==='shadow')continue
       assert.equal(result.repeat[kind].n,0,name+' '+kind+' control changed')
       assert.equal(result.second[kind].n,0,name+' '+kind+' repeat difference')
     }

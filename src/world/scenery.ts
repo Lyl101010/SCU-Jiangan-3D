@@ -9,6 +9,7 @@ import { conditions, Materials } from './materials'
 import { outsideRiver } from './riverCut'
 import { MovingSurfaces } from './frustumRuns'
 import { MirrorPrograms } from './mirrorPrograms'
+import { StaticBuildings } from './staticBuildings'
 import { MovingLandmarks } from './movingLandmarks'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
@@ -119,6 +120,7 @@ export class Scenery {
   private watch=0
   readonly env=conditions()
   readonly landmarks:Landmark[]=[]
+  private staticBuildings?:StaticBuildings
   readonly tiles=new Map<string,Tile>()
   readonly trees=new Map<string,Plant[]>()
   readonly blocks:Building[]=[]
@@ -331,7 +333,18 @@ export class Scenery {
       publicPlaces(g,this.data,d,'canal')
       if(d&&g instanceof Batch)attachFrondShade(g.root,m.cycadMap)
     })
-    if(this.software)this.clipping=new MovingLandmarks(this.landmarks.map(item=>item.coarse))
+    const roots=this.landmarks.map(item=>item.coarse)
+    const buildings=this.staticBuildings=new StaticBuildings(roots)
+    stage.add(buildings.root)
+    stage.onBeforeRender=(renderer,_scene,camera)=>{
+      if(this.fast||!camera.layers.isEnabled(0))return
+      const {sun}=this.atmosphere
+      const refresh=renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate&&sun.castShadow
+      if(refresh)sun.shadow.updateMatrices(sun)
+      buildings.select(camera,refresh?sun.shadow.getFrustum():undefined)
+    }
+    stage.onAfterRender=()=>buildings.restore()
+    if(this.software)this.clipping=new MovingLandmarks(roots)
     for(const k of cells){
       const [i,j]=k.split('_').map(Number)
       this.tiles.set(k,{x:320*i+160,z:320*j+160})
