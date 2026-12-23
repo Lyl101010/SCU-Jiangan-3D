@@ -1,9 +1,11 @@
 import {open,entry} from './browser.mjs'
 import {writeFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
-const [name='performance',mode='desktop',quality='medium',seconds='10']=process.argv.slice(2)
+const [name='performance',mode='desktop',quality='medium',seconds='10',density='1']=process.argv.slice(2)
 const small=mode==='mobile'
-const viewport=small?{width:390,height:844,mobile:true}:{width:1280,height:800}
+const deviceScaleFactor=Number(density)
+assert.ok(Number.isFinite(deviceScaleFactor)&&deviceScaleFactor>0)
+const viewport=small?{width:390,height:844,mobile:true,deviceScaleFactor}:{width:1280,height:800,deviceScaleFactor}
 const {browser,page,errors}=await open(viewport)
 const info={url:entry,viewport,quality,browser:browser.version()}
 const waitStable=(frame=-1)=>page.waitForFunction(n=>{
@@ -71,6 +73,7 @@ try{
       ready:performance.getEntriesByName('campus-ready')[0].startTime,firstSubmit:performance.getEntriesByName('campus-submitted')[0].startTime,
       encoded:sums(1),transfer:sums(2),resources}
   })
+  assert.ok(Math.abs(info.device.dpr-deviceScaleFactor)<.01,'Unexpected browser pixel ratio')
   console.log('loaded',info.device.gpu,info.device.encoded,info.device.transfer,'ready',Math.round(info.device.ready),'settled',Math.round(info.settled.at),'ms')
   info.pan=await motion('ArrowRight',Number(seconds)*1000)
   await page.click('#reset')

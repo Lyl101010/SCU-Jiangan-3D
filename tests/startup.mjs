@@ -172,6 +172,7 @@ try{
     const mark=k=>Math.round(performance.getEntriesByName('campus-'+k)[0].startTime)
     const m=window.__metrics()
     return {...window.boot,probe:window.glCost,submitted:mark('submitted'),ready:mark('ready'),early:window.early?.ms,key:window.early?.key,interrupted:window.early?.drawing,
+      dpr:devicePixelRatio,inner:[innerWidth,innerHeight],
       threads:navigator.hardwareConcurrency,software:m.software,stable:[m.draws,m.triangles,m.width,m.height]}
   })
   assert.deepEqual(errors,[])

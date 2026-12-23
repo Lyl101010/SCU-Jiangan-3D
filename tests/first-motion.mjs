@@ -138,7 +138,8 @@ try{
     }
     addEventListener('keydown',e=>{log.input=e.timeStamp;log.event=performance.now();log.active=true},{once:true})
     addEventListener('keyup',e=>{log.active=false;log.up=e.timeStamp},{once:true})
-    return {start,programs:r.info.programs.length,metrics:window.__metrics(),turnLog:window.turnLog,
+    return {start,dpr:devicePixelRatio,viewport:[innerWidth,innerHeight],
+      programs:r.info.programs.length,metrics:window.__metrics(),turnLog:window.turnLog,
       ready:performance.getEntriesByName('campus-ready')[0]?.startTime}
   })
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
