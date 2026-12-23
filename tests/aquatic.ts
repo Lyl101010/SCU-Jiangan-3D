@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import study from '../data/aquatic.json'
 import screens from '../data/aquatic-screens.json'
+import {swimCrowns,stems,topiary} from '../src/model/swimGarden'
 import approaches from '../data/aquatic-entry.json'
 import stair from '../data/aquatic-stair.json'
 import {views} from '../src/core/views'
@@ -201,6 +202,15 @@ export function checkAquatic(data:Campus,ground:Ground){
   pass(q(entry.x+2.05,42),q(entry.x+2.05,30.44))
   pass(q(-32.67,28.6),q(-32.67,-30.76))
   pass(q(-40.5,21.74),q(-30.51,21.74))
+  pass(q(-40.51,29.63),q(-32.67,29.63))
+  pass(q(-17.22,39),q(-17.22,30.31))
+  const rooted=([u,,v]:Vec)=>{
+    assert(swimBeds.some(([a,b,c,d])=>u>a+.11&&u<b-.11&&v>c+.11&&v<d-.11))
+    assert.equal(ground.at(...q(u,v)),null)
+  }
+  for(const c of swimCrowns)rooted([c.x,c.base,c.v])
+  for(const stem of stems)rooted(stem.root)
+  for(const c of topiary)assert(c.base>1.75&&c.top>4.8)
   // Walk under the last flight, continue into the arcade and return
   // behind the stair foot. The two lower flights are not a doorway.
   const path=[q(-40.6,-8.26),q(-37.71,-8.26),q(-37.71,-2.54),

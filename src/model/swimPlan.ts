@@ -98,8 +98,10 @@ export const arcadeBeds:Bed[]=[
   [-30.99,-29.85,-20.62,15.23],
   [-39.19,-36.61,-32.7,-30.36],stairBed
 ]
+export const lawn:Bed=[-37.94,-17.77,30.34,35.04]
+export const border:Bed=[-16.64,-4.79,33.63,35.29]
 export const swimBeds:Bed[]=[
-  [-34.82,-9.1,29.91,34.21],[-8.45,-3.75,34.91,36.33],
+  lawn,border,
   ...approachBeds,...arcadeBeds
 ]
 const rect=([a,b,c,d]:Bed):Polygon=>{

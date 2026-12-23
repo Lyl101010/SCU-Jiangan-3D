@@ -1,4 +1,5 @@
-import {fins,roof,frontSlots,sideSlots,stairSoffit,sideStair,floor,entrances,approachBeds} from '../model/swimPlan'
+import {fins,roof,frontSlots,sideSlots,stairSoffit,sideStair,floor,entrances,approachBeds,lawn,border} from '../model/swimPlan'
+import {swimCrowns,sprout,topiary} from '../model/swimGarden'
 import {mastLight} from './sportsLighting'
 
 // West colonnade and the doors facing the square. Use metres in the
@@ -27,9 +28,9 @@ vec3 poolLight(vec3 p){
 // extents with the walking surface, including spaces between flights.
 function frontShadow(){
   const boxes=[...entrances.map(({x,half,foot})=>[x-half,x+half,foot]),
-    ...approachBeds.map(([a,b,,d])=>[a,b,d])]
+    ...[lawn,border,...approachBeds].map(([a,b,,d])=>[a,b,d])]
   return boxes.map(([a,b,d])=>
-    '    occ=min(occ,max(abs(p.x-'+((a+b)/2).toFixed(3)+')-'+((b-a)/2).toFixed(3)+',p.z-'+d.toFixed(3)+'));'
+    '    occ=min(occ,max(abs(p.x-('+((a+b)/2).toFixed(3)+'))-'+((b-a)/2).toFixed(3)+',p.z-'+d.toFixed(3)+'));'
   ).join('\n')
 }
 
@@ -40,8 +41,8 @@ ${mastLight('aquatic')}
 vec3 poolGround(vec3 rgb,vec3 pos,float nights){
   vec3 p=poolLocal(pos);
   float west=smoothstep(41.92,42.08,-p.x)*(1.-smoothstep(34.1,35.41,p.z));
-  float occ=max(abs(p.x+21.96)-12.86,p.z-34.21);
-  if(p.z>29.71&&p.x>-3.18&&p.x<33.47){
+  float occ=99.;
+  if(p.z>29.71&&p.z<36.02&&p.x>-38.61&&p.x<33.47){
 ${frontShadow()}
   }
   float shade=1.-.43*(1.-smoothstep(.018,.668,occ))*smoothstep(29.2,30.12,p.z);
@@ -57,6 +58,14 @@ const westRise=stairSoffit.slice(1).flatMap(([v,h],i)=>{
   return h===y?[]:[(h-y).toFixed(4)+'*clamp((p.z+'+(-start).toFixed(3)+')/'+(v-start).toFixed(3)+',0.,1.)']
 }).join('+')
 
+// Bias ambient light towards the open sky. In the raised lawn, keep
+// the foot of a shrub darker than the grass around it in every weather.
+const roots=[...swimCrowns,{...sprout,rx:sprout.r,rz:sprout.r,tree:true}]
+const rootShadows=roots.filter(c=>c.x<0).map(c=>{
+  const q='(p.xz-vec2('+c.x+','+c.v+'))*vec2('+(1/c.rx).toFixed(3)+','+(1/c.rz).toFixed(3)+')'
+  return '      root=min(root,length('+q+')'+(c.tree?'+.16':'')+');'
+}).join('\n')
+
 export const poolMaterials=/* glsl */`
 vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk,float vegetation){
   vec3 p=poolLocal(pos);
@@ -67,8 +76,18 @@ vec3 poolFinish(vec3 rgb,vec3 pos,vec3 paint,float nights,float cloud,float dusk
     // Crown surfaces sample only their leaf colour and texture. Keep
     // ground occlusion on the paving below the canopy.
     float above=smoothstep(.18,1.59,p.y);
+    float garden=smoothstep(29.92,30.3,p.z);
     vec3 bounce=paint*(.245+.157*above+.085*cloud);
-    return rgb*.61+bounce*day+paint*(spill*1.61+nights*.154);
+    vec3 green=rgb*.61+bounce*day+paint*(spill*1.61+nights*.154);
+    green*=1.+garden*day*(.13+.112*cloud);
+    if(p.y<.209&&p.x<-17.7&&garden>.5){
+      float root=4.;
+${rootShadows}
+      float edge=min(abs(p.z-30.34),abs(p.z-35.04));
+      green*=.344+.656*smoothstep(.11,1.68,root);
+      green*=.725+.275*smoothstep(.096,.41,edge);
+    }
+    return green;
   }
   float under=1.-smoothstep(4.93,5.04,p.y);
   float west=1.-smoothstep(-32.41,-28.9,p.x);
@@ -182,6 +201,16 @@ function slotTable(name:string,rows:number[][][]){
   return 'const vec4 '+name+'['+values.length+']=vec4[]('+values.join(',')+');'
 }
 
+// The reflected ray passes through the actual plant positions, even
+// where a far-away observer sees the window at a very oblique angle.
+const reflectionPlants=[...topiary,{...sprout,rx:sprout.r,rz:sprout.r,base:1.28}]
+const reflections=reflectionPlants.map(c=>{
+  const values=[c.x,c.v,c.rx,c.rz,c.base,c.top,c===reflectionPlants.at(-1)?.56:1.]
+  return '    opacity=max(opacity,poolTree(p,r,f,vec4('+
+    values.slice(0,4).map(v=>v.toFixed(3)).join(',')+'),vec3('+
+    values.slice(4).map(v=>v.toFixed(3)).join(',')+')));'
+}).join('\n')
+
 export const poolGlazing=/* glsl */`
 ${slotTable('frontCuts',frontSlots)}
 ${slotTable('returnCuts',sideSlots)}
@@ -192,6 +221,20 @@ float poolCut(bool side,float index,float y){
   vec4 cuts=side?mix(returnCuts[i],returnCuts[i+1],f):mix(frontCuts[i],frontCuts[i+1],f);
   vec2 band=cuts.yw-abs(cuts.xz-y);
   return smoothstep(.001,.049,max(band.x,band.y));
+}
+float poolTree(vec3 p,vec3 ray,float roughness,vec4 plant,vec3 crown){
+  vec2 oc=(plant.xy-p.xz)/plant.zw;
+  vec2 travel=ray.xz/plant.zw;
+  float t=dot(oc,travel)/max(.0001,dot(travel,travel));
+  vec2 offset=oc-t*travel;
+  float side=length(offset);
+  float y=p.y+ray.y*t;
+  float top=max(0.,y-crown.y+.92);
+  float rough=roughness-.71;
+  float rim=length(vec2(side,top))+.236*rough;
+  float leaf=(1.-smoothstep(.86,1.09,rim))*smoothstep(crown.x-.19,crown.x+.36,y+.28*rough);
+  float trunk=(1.-smoothstep(.026,.082,side))*(1.-smoothstep(crown.x-.08,crown.x+.08,y));
+  return step(0.,t)*crown.z*max(.78*trunk,leaf);
 }
 vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud,float dusk){
   vec3 p=poolLocal(point),r=poolRotate(bounced),d=poolRotate(ray);
@@ -253,10 +296,8 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
     // with the observer instead of painting them on the glazing.
     vec2 s=p.xy+r.xy*(32.11-p.z)/r.z;
     float f=texture2D(skyNoise,s*.097).g+.48*texture2D(skyNoise,s*.031).r;
-    float crown=min(abs(s.x+16.24),min(abs(s.x-15.12),abs(s.x-23.905)));
-    float canopy=length(vec2(crown,max(0.,s.y-3.42)));
-    float opacity=(1.-smoothstep(1.5,1.99,canopy+.31*(f-.68)))*smoothstep(1.33,1.74,s.y+.16*f);
-    opacity+=.61*(1.-smoothstep(.068,.169,crown))*(1.-smoothstep(1.38,1.71,s.y));
+    float opacity=0.;
+${reflections}
     float horizon=1.-smoothstep(.013,.116,abs(r.y));
     float outer=texture2D(skyNoise,r.xy*vec2(.27,.205)).r;
     // The stadium and the planting across the forecourt occupy the low

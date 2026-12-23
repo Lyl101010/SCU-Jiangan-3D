@@ -1,39 +1,47 @@
 import * as T from 'three'
 import { seeded } from '../core/geometry'
 import { swimFrame } from '../model/swimPlan'
-import { swimCrowns,hedges,hedgeHeight,hedgeTint } from '../model/swimGarden'
+import { swimCrowns,hedges,crownAt,stems } from '../model/swimGarden'
 import type { Materials } from './materials'
 import { hedgeShoots } from './hedgeShoots'
 import { hedgeMesh } from './quayLeaves'
 
-/** A shell of small shoots following the clipped crowns and planting beds.
- * Reuse the campus leaf atlas and keep the continuous core in both LODs. */
+/** Clipped crowns and hedge rows share the same positions as the solid
+ * plants. The lighter multi-stem specimen has leaves along each shoot. */
 export function swimLeaves(atlas:T.Texture,m:Materials){
   const random=seeded(573782)
   const {shoot,geometry}=hedgeShoots(swimFrame.p,random)
-  for(const {x,v,r,base,h,tint,tree} of swimCrowns){
-    const n=Math.ceil(92*r*h)
+  const drift=(r:number)=>r*(random()-.5)
+  for(const c of swimCrowns){
+    const n=Math.ceil(71*(c.rx+c.rz)*(c.top-c.base))
     for(let k=0;k<n;k++){
       const t=random(),az=k*2.39996+random()*.31
-      const d=Math.max(0,(t-(tree?.61:.31))/(tree?.39:.69))
-      const radius=Math.sqrt(1-d*d)*(tree?.837+.16*Math.min(1,t/.4):.957)
-      const a=r*radius+random()*.157-.074
-      shoot(x+a*Math.cos(az),base+h*t,v+a*Math.sin(az),
-        .276+.267*random(),az-Math.PI/2+(random()-.5)*1.42,
-        .17+.7*random()+.63*d,tint,(tree?1.66:1.39)*(.48+t*.91))
+      const [x,y,z]=crownAt(c,t,az)
+      const skirt=c.tree&&t<.26
+      if(skirt&&random()<.18)continue
+      const tilt=.086+.68*random()+.71*t*t
+      shoot(x+drift(.105),y+drift(.133)-(skirt?.312*random():0),z+drift(.105),
+        .182+.192*random(),az-Math.PI/2+drift(1.89),tilt,c.tint,(skirt?2.41:1.85)+t*1.28)
     }
   }
-  for(const [i,[a,b,c,d]] of hedges.entries()){
-    const h=hedgeHeight(i),along=b-a>d-c
-    const width=along?d-c:b-a,n=Math.ceil((along?b-a:d-c)*13)
-    for(let k=0;k<n;k++)for(const j of [-2,-1,0,1,2]){
-      const u=(k+.5)/n,edge=Math.abs(j)===2
-      const off=width*j*.241+(random()-.5)*.161
-      const x=along?a+(b-a)*u:(a+b)*.5+off
-      const z=along?(c+d)*.5+off:c+(d-c)*u
-      const y=edge?.289+(h-.29)*random():h+(random()-.5)*.106
-      shoot(x,y,z,.283+.165*random(),(along?0:Math.PI*.5)+(random()-.5)*1.41,
-        (.053+.53*random()+(edge?0:.716))*(j<0?-1:1),hedgeTint(i),edge?.76:1.13)
+  for(const {fork,tips} of stems)for(const tip of tips){
+    for(let i=0;i<33;i++){
+      const t=random()*1.2-.16
+      const [x,y,z]=tip.map((a,j)=>fork[j]+t*(a-fork[j])+drift(.432))
+      shoot(x,y,z,.146+.21*random(),random()*6.28,drift(1.33),t>.74?0x76835f:0x596746,1.61+t*.41)
+    }
+  }
+  for(const {box:[a,b,c,d],top,tint} of hedges){
+    const long=b-a>d-c,width=long?d-c:b-a
+    const n=Math.ceil((long?b-a:d-c)*16),across=Math.max(4,Math.ceil(width*3.68))
+    for(let k=0;k<n;k++)for(let j=0;j<=across;j++){
+      const u=(k+.5)/n,edge=j===0||j===across
+      const off=width*(j/across-.5)*.979+drift(.142)
+      const x=long?a+(b-a)*u:(a+b)*.5+off
+      const z=long?(c+d)*.5+off:c+(d-c)*u
+      const y=edge?.217+(top-.217)*random():top+drift(.123)
+      shoot(x,y,z,.184+.23*random(),(long?0:Math.PI*.5)+drift(1.94),
+        (.133+.49*random()+(edge?0:.726))*(j<across/2?-1:1),tint,edge?1.46:1.92)
     }
   }
   return hedgeMesh(geometry,atlas,m,'未来游泳馆门前的修剪树和花池')
