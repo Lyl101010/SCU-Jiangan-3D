@@ -10,7 +10,7 @@ import {publicPlaces} from '../src/model/landscape'
 import {Batch,release} from '../src/model/batch'
 import type {Materials} from '../src/world/materials'
 import type {Campus} from '../src/core/types'
-import {southGate,southStone,southLevel} from '../src/model/southGatePlan'
+import {southGate,southStone,southLevel,southReaders,southScooter} from '../src/model/southGatePlan'
 import {inside} from '../src/core/geometry'
 import {Ground} from '../src/navigation/ground'
 import type {Plant} from '../src/world/planting'
@@ -216,6 +216,13 @@ function reproject(root:T.Group,data:Campus,detail:boolean){
   checkWall(root,data,far,detail)
   const point=(x:number,y:number,z:number)=>new T.Vector3(...p(x,y,z))
   const sides=[1,-1]
+  const cabinets=[...southReaders.east,...southReaders.west]
+  const feet=closestSurfaces(root,cabinets.map(([u,v])=>point(u,southLevel,v)),.001)
+  const measured=[...study.nearEastCabinetFoot,...study.nearWestCabinetFoot]
+  const gap=feet.map(near).map(([x,y],i)=>Math.hypot(x-measured[i][0],y-measured[i][1]))
+  assert.equal(gap.length,7)
+  console.log('South entrances, cabinet feet in px',gap.map(d=>d.toFixed(2)))
+  assert(Math.max(...gap)<6.1)
   const roof=sides.flatMap(s=>[2.7545,-2.4045].map(v=>point(s*15.379,5.71,v)))
   const panes=[32.445,17.283,-17.283,-32.445].map(u=>point(u,4.6,-1.7685))
   const stone=sides.flatMap(s=>[49.05,48,46.4,43.225,42.6,37.6,35.34].map(u=>point(s*u+.5,4.6,-1.919)))
@@ -237,6 +244,10 @@ export function checkSouthGate(data:Campus,ground:Ground){
   const reached=ground.move(here,look[0]-here[0],look[1]-here[1])
   assert(Math.hypot(reached[0]-look[0],reached[1]-look[1])<.001,'walk straight from search')
   const entries=[-46.70,-39.60,-12.75,-9.02,9.02,12.75,40.60,47.70]
+  for(const [u,v] of [...southReaders.east,...southReaders.west])
+    assert.equal(ground.at(...q(u,v+.57)),null,'entrance cabinet')
+  for(const [u,v] of [[20.54,-2.884],[14.65,-.96],[-13.61,-2.04],[-14.42,-2.04]])
+    assert.equal(ground.at(...q(u,v)),null,'foreground fixture')
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
   for(const detail of [false,true]){
     const model=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
@@ -245,6 +256,11 @@ export function checkSouthGate(data:Campus,ground:Ground){
     const group=model.build('south')
     group.updateMatrixWorld()
     reproject(group,data,detail)
+    const bike=frame(q(southScooter.u,southScooter.v),southScooter.yaw)
+    for(const z of [-.52,.536]){
+      const ray=new T.Raycaster(new T.Vector3(...bike.p(0,southLevel+.11,z)),new T.Vector3(0,-1,0),0,.14)
+      assert(ray.intersectObject(group).some(hit=>Math.abs(hit.point.y-southLevel)<.005),'tyre on gate paving')
+    }
     let triangles=0,lines=0,points=0
     for(const m of group.children)if(m instanceof T.Mesh){
       const length=m.geometry.index?.count??m.geometry.getAttribute('position').count

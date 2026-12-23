@@ -1,6 +1,7 @@
+import {scooter} from './scooter'
 import {seeded} from '../core/geometry'
 import {at,type Pass,type Site} from './placeFrame'
-import {southGate,southYaw,southLevel as grade,southOpening,southGlass,southPiers,southCenter} from './southGatePlan'
+import {southGate,southYaw,southLevel as grade,southOpening,southGlass,southPiers,southCenter,southReaders,southScooter} from './southGatePlan'
 
 const grey=0xbdb7ac
 const sand=0xd3c9b7
@@ -151,22 +152,91 @@ function outboard(pass:Pass,s:number){
   if(m)hedgeLeaves(pass,site,s*44.42,-2.44,3.503,1.05,.566,1.234,true)
 }
 
-function passage({detail}:Pass,{box,beam,barrier,volume}:Site,s:number){
-  const tint=0x999c94
-  for(const u of [11.47,14.03]){
-    box(s*u,.52,-.59,.235,.964,1.065,tint,'metal',true)
-    const dir=u>12?1:-1
-    const a=u+dir*.127,b=u+dir*.71
-    barrier(s*(a+b)*.5,-.62,.59,.06,.97)
+/** The interior panorama resolves four near faces in front of the pale
+ * canopy, and three set farther back below the dark canopy. Use a wider
+ * middle passage than a literal fit, preserving the checked walk lines. */
+function readers({detail}:Pass,{box,beam,barrier}:Site,s:number){
+  const side=s>0
+  const posts=side?southReaders.east:southReaders.west
+  const steel=side?0xb8b6a9:0x8e9795
+  for(const [x,front] of posts){
+    const u=Math.abs(x),v=front+.568
+    box(x,.52,v,.18,.9,1.136,steel,'metal',true)
+    box(x,.978,v,.196,.062,1.144,side?0xd1cabc:0x777e7c,'metal')
+    box(x,.873,front-.008,.118,.09,.019,0x264a59,'metal')
+    const end=x===posts[0][0]||x===posts[posts.length-1][0]
+    const sign=u<12?-s:s,a=x+sign*.094,b=x+sign*.356
+    if(end)barrier((a+b)/2,v,.262,.029,.93)
     if(!detail)continue
-    box(s*u,1.016,-.59,.247,.077,1.08,0x4a504f,'metal')
-    box(s*u,1.058,-.887,.136,.026,.27,0x274651,'glass')
-    box(s*u,.879,-1.129,.169,.07,.018,0x7eddd6,'lit')
-    box(s*u,.117,-.59,.253,.092,1.072,shade,'metal')
-    box(s*u,.588,-1.13,.141,.363,.021,trim,'metal')
-    for(const y of [.29,.946])beam([s*a,y,-.62],[s*b,y,-.62],.044,tint)
-    for(let i=1;i<=3;i++)beam([s*(a+(b-a)*i/3),.292,-.62],[s*(a+(b-a)*i/3),.926,-.62],.028,tint)
+    box(x,.113,v,.202,.086,1.146,shade,'metal')
+    box(x,.584,front-.008,.133,.288,.019,side?0x989587:0x68706f,'metal')
+    box(x,.874,front-.02,.081,.041,.009,0x70d1de,'lit')
+    if(side)box(x,1.019,front+.194,.128,.025,.221,0x31485a,'glass')
+    else{
+      box(x,1.139,front+.23,.046,.265,.042,shade,'metal')
+      box(x,1.324,front+.23,.181,.223,.058,0x242c30,'metal')
+      box(x,1.326,front+.195,.146,.183,.014,0x70839b,'glass')
+    }
+    // Leave short railings around the end cabinets, well outside
+    // the path through the centre. The photographed panels are small.
+    if(!end)continue
+    for(const h of [.279,.914])beam([a,h,v],[b,h,v],.029,trim)
+    for(let i=1;i<=2;i++)beam([a+(b-a)*i/2,.28,v],[a+(b-a)*i/2,.915,v],.023,trim)
+    box((a+b)/2,.605,v,.217,.386,.012,side?0x345476:0x4d6a77,'metal')
   }
+}
+
+/** Temporary fabric cover over one side of the gate. A corner post is
+ * set behind a cabinet. Allow 52 cm above the orbit camera. */
+function canopy({m,detail}:Pass,{p,box,volume}:Site){
+  const x=14.65,z=-.96
+  box(x,1.465,z,.058,2.79,.058,0x64584a,'metal',true)
+  box(x,.115,z,.283,.09,.272,shade,'metal',true)
+  volume(13.82,-.941,2.994,2.844,2.301,2.918)
+  if(!m)return
+  const cloth=(i:number,f:number,y:number)=>{
+    const a=i%4
+    return p(x+((a===0||a===3?12.323:15.317)-x)*f,y,z+((a<=1?-2.363:.481)-z)*f)
+  }
+  for(let i=0;i<4;i++){
+    const a=cloth(i,1,2.41),b=cloth(i+1,1,2.41)
+    const c=cloth(i+1,.031,2.874),d=cloth(i,.031,2.874)
+    m.quad(a,b,c,d,i%2?0xb99983:0xc69e89,'plaster')
+    m.quad(a,cloth(i,1,2.301),cloth(i+1,1,2.301),b,0xa52647,'plaster')
+    if(detail){
+      m.beam(a,d,.012,.015,0x684836)
+      m.beam(p(x,2.516,z),cloth(i,.65,2.705),.017,.017,0x65574c)
+    }
+  }
+  box(x,2.864,z,.161,.09,.166,0x744d42,'metal')
+}
+
+function sideFurniture(pass:Pass,f:Site,s:number){
+  const {m,detail}=pass
+  if(s>0){
+    canopy(pass,f)
+    const bike=at(pass,f.q(southScooter.u,southScooter.v),southScooter.yaw)
+    bike.barrier(0,0,.728,1.756,grade+1.27)
+    if(m)scooter(m,bike,grade,0xb7276b,detail)
+    return
+  }
+  // Small pale containers in the near view. Their use is unconfirmed.
+  for(const [u,tint] of [[-13.61,0xcc9994],[-14.42,0xd9d9ce]]){
+    f.barrier(u,-2.04,.33,.33,grade+.314)
+    if(!m)continue
+    m.cylinder(f.p(u,grade+.149,-2.04),.126,.298,tint,'plaster',.159,detail?12:7)
+    if(!detail)continue
+    m.cylinder(f.p(u,grade+.29,-2.04),.171,.039,0xede4d5,'plaster',.174,12)
+    m.cylinder(f.p(u,grade+.311,-2.04),.147,.006,0x4b4135,'stone',.147,12)
+  }
+}
+
+function passage(pass:Pass,site:Site,s:number){
+  const {detail}=pass
+  const {box,volume}=site
+  const tint=0x999c94
+  readers(pass,site,s)
+  sideFurniture(pass,site,s)
   // The dark, thin shelter is on the right in the campus panorama.
   if(s<0){
     volume(s*13,-.702,4.894,3.87,3.438,3.748)

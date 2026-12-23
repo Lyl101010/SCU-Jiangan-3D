@@ -590,3 +590,7 @@
 ## 2026-12-23 南门两翼的植被差异
 
 Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](docs/VEGETATION.md)与[南门局部轴](data/south-gate-study.json)。[取样脚本](scripts/geo/fit_south_stone.py)读取 B04、B08、SCL 原格网及逐窗摘要，按有效值筛选。[结果](docs/LANDSCAPE.md#南门两翼外侧的地表)仅支持门前较少植被、远端较多植被的范围判断。两侧石板材质、边缘和高度沿用模型估计。无新增外部图像入库。
+
+## 2026-12-23 南门内侧近景
+
+继续以[四川大学可视化位置服务平台](https://gis.scu.edu.cn/)江安南大门为依据。[测点](data/south-gate-study.json)只保存人工选出的坐标。两侧柜面、深浅两顶棚、粉色两轮车和两个小容器有画面依据。靠近地面的纵深、间距、颜色、数量、用途及现状均有不确定性。按[实景对照和相机通行](docs/LANDSCAPE.md#南门内侧的通道和遮棚)估算。未复制照片和设备图案。

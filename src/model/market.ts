@@ -1,6 +1,7 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import { parking,portal,postFaces,scooter,studio,studioAxis,studioBody,thresholdHeight } from './marketStudio'
+import { parking,portal,postFaces,studio,studioAxis,studioBody,thresholdHeight } from './marketStudio'
+import {scooter} from './scooter'
 import {northBand,casework,southFrieze,topWindows,cloth} from './marketFront'
 import {parkedCycle} from './arenaCycles'
 import {marketAxis as axis,marketYaw as yaw,marketSurface,marketCycles,creamBike,

@@ -3612,3 +3612,8 @@
 
 - D307 [8,749 株及贴图核对](docs/LANDSCAPE.md#南门侧面的树带)已完成。D305 [28 组首次显示](docs/PERFORMANCE.md#开场的光照程序)均无差异。保留首次显示的光源配置。仍需正式包和在线回归。
 - 从此归档测 `node tests/first-motion.mjs result diagnostic desktop home medium 10 probe` 与实际南门画面。先区分预先准备的代价与启动后感受到的等待，再决定是否接入。正式站 `d35c393`。
+
+### 南门近景摆设
+
+- D308 `1634210` 通过 1116×744 均衡的南门正面、校内、上方、雨天和夜间侧翼复拍。按[校方图像](docs/LANDSCAPE.md#南门内侧的通道和遮棚)更新两侧、柜体、支柱和车辆。补做近远、轮胎、镜头、商业街通道和类型检查，已修正初版遮棚压低相机余量的问题。
+- 首次转向[只做预链接](docs/PERFORMANCE.md#首次使用的查询)仍会在第二次提交等候。接着从归档执行 `node tests/first-motion.mjs result diagnostic desktop home medium 10 lookup`，拍摄更新后的南门。网站保持 `d35c393`。

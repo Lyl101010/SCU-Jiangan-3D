@@ -17,10 +17,10 @@ try{
   })
   // Experimental pre-linking is confined to the diagnostic page. Report
   // the additional work separately. Do not hide it in the loading time.
-  if(prelink==='probe'){
-    const probe=await page.evaluate(async()=>{
+  if(['probe','lookup'].includes(prelink)){
+    const probe=await page.evaluate(async lookup=>{
       const w=window.profileScene,r=w.renderer,gl=r.getContext()
-      const started=performance.now(),jobs=[]
+      const started=performance.now(),jobs=[],first=r.info.programs.length
       const group=w.scene.clone(false),before=r.getRenderTarget()
       if(!w.target||before||w.fast)throw Error('Stationary target required')
       const batch=(o,material)=>{
@@ -51,9 +51,13 @@ try{
       gl.flush()
       while(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)await new Promise(requestAnimationFrame)
       gl.deleteSync(fence)
+      const ready=performance.now()-started
+      // Three defers active uniform and vertex attribute queries until
+      // first use. Check the outstanding cost after the driver fence.
+      if(lookup)for(const program of r.info.programs.slice(first))program.getUniforms()
       if(gl.getError()!==gl.NO_ERROR)throw Error('Prelink WebGL error')
-      return {jobs,submitted,elapsed:performance.now()-started}
-    })
+      return {jobs,submitted,ready,elapsed:performance.now()-started}
+    },prelink==='lookup')
     console.log('probe',probe.jobs.length,Math.round(probe.submitted),Math.round(probe.elapsed),probe.jobs.filter(j=>j.programs))
     await writeFile('artifacts/'+tag+'-probe.json',JSON.stringify(probe,null,2))
   }

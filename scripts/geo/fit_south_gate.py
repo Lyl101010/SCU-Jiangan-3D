@@ -76,6 +76,17 @@ a = least_squares(lambda p:np.r_[(near-project(p,portals)).ravel(),
 show(a,portals,near)
 print('side frame at estimated 5.70 m',ground(a,study['nearRoof'],5.70).round(2))
 print('slab joints',ground(a,study['nearPaving'],.07).round(2))
+# Approximate distances only. At the foot of a small fixture even
+# 2-3 px of picking error can change its recovered depth by a metre.
+for item in ('nearEastCabinetFoot','nearWestCabinetFoot','nearScooter'):
+    print(item,ground(a,study[item],.07).round(2))
+# The cloth is close to the horizon. Estimate its height over a range
+# of depths rather than recovering ground positions for the hem.
+eye,forward,right,down,focal = camera(a)
+x,y = ((np.array(study['nearFabricHem'])-centre)/focal).T
+rays = forward+np.outer(x,right)+np.outer(y,down)
+for v in [-2.4,-1.2,0]:
+    print('fabric, v, height',v,(eye[1]+rays[:,1]*(v-eye[2])/rays[:,2]).round(2))
 
 # Four top corners in the distance. The two nearest corners of the
 # fountain on the base map are taken as proxies for the foot of the curb.
