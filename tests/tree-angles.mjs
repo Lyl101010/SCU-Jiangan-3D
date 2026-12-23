@@ -54,7 +54,10 @@ const bundle=await build({
         const steps=[-40,0,...Array.from({length:105},(_,i)=>40+i),178]
         for(const step of steps){
           const elevation=step*.5,t=elevation*Math.PI/180
-          camera.position.set(0,310*Math.sin(t),310*Math.cos(t)).add(target)
+          // Keep low and reflected eyes inside the near radius during
+          // motion. Otherwise the streaming pass thins this test stand.
+          const distance=elevation<=0?200:310
+          camera.position.set(0,distance*Math.sin(t),distance*Math.cos(t)).add(target)
           camera.lookAt(target)
           camera.updateMatrixWorld(true)
           frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
