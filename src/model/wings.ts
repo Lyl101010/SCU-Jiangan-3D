@@ -10,10 +10,10 @@ interface Layout {
   link?:number
   arcade:[number,number]
 }
-// Arc limits are vertices of the three archived outlines. The gallery uses
+// Arc limits index the adjusted wing-courts footprints. The gallery uses
 // the same local axes as Qiming A. That model already supplies the B bridge.
 const blocks:Record<string,Layout>={
-  w604436543:{letter:'B',insideEnd:11,outerStart:14,outerEnd:33,arcade:[141.5,190.2]},
+  w604436543:{letter:'B',insideEnd:10,outerStart:13,outerEnd:32,arcade:[141.5,190.2]},
   w604436542:{letter:'C',insideEnd:10,outerStart:16,outerEnd:29,link:96.9,arcade:[75.5,141.5]},
   w604436541:{letter:'D',insideEnd:8,outerStart:12,outerEnd:21,link:30.8,arcade:[10.9,75.5]}
 }
@@ -66,7 +66,13 @@ function shell(s:Face,ring:Ring,h:number,f:number){
   side.box(len-.52,len+.14,4*f,h-.22,-.47,.16,paper,'plaster')
   // Glazed upper room has an open terrace at its north end.
   box(room-.17,room+.03,4*f-.07,h-1.13,zRoom,.02,stone,'plaster')
-  const patio=wall(m,ring[1],q(room,zRoom))
+  const patio=wall(m,ring[1],ring[2])
+  const upperEnd=wall(m,q(room,zRoom),ring[2])
+  const a=upperEnd.w
+  upperEnd.box(.028,a,4*f,h-.13,-.107,.083,limestone,'plaster')
+  upperEnd.panel(a*.08,a*.42,4*f+1.23,4*f+3.19,.122,smoke,'darkGlass')
+  upperEnd.panel(a*.232,a*.249,4*f+1.23,4*f+3.19,.132,silver)
+  upperEnd.box(a-.22,a+.12,4*f,h+.04,-.52,.075,stone,'plaster')
   patio.box(.03,patio.w,4*f-.2,4*f+.29,-.29,.11,stone,'stone')
   patio.box(.03,patio.w,4*f+.88,4*f+.966,-.18,-.085,rail,'metal')
   for(let i=0;i<=4;i++){
@@ -276,12 +282,96 @@ function curvedFacade(m:Model,path:Ring,f:number,h:number,outer:boolean,detail:b
   }
 }
 
+/** The projecting courts wrap around two slopes of each wing. Each level
+ * has a dark vision panel, a recessed transom and a pale spandrel. */
+function glazedCourt(s:Face,bays:number,f:number,h:number,detail:boolean,entry:boolean) {
+  const {panel,box,w,edge,p,yaw,m}=s
+  const pitch=w/bays
+  // Mullions run over the storey bands. A silver grille replaces the band over B's entry.
+  panel(0,w,.09,h-.12,.046,0x2f434e,'darkGlass')
+  box(-.075,w+.075,.04,.28,-.087,.153,rail)
+  box(-.094,w+.094,h-.154,h+.071,-.24,.157,dark,'metal')
+  for(let j=0;j<=bays;j++){
+    const u=j*pitch,cap=!j||j===bays
+    const r=cap?.094:.036
+    if(cap||detail)box(u-r,u+r,.12,h-.07,-.015,.193,cap?0x465459:0x30434b,'metal')
+    else panel(u-r,u+r,.12,h-.07,.171,0x30434b)
+    if(detail)panel(u-r*.57,u+r*.57,.28,h-.12,.203,cap?rail:0x687a7d)
+  }
+  for(let k=0;k<5;k++){
+    const y=f*k,limit=y+f,band=limit-(entry&&!k?.94:.74)
+    if(entry&&!k){
+      panel(0,w,band,limit-.09,.125,0x999f9b)
+      if(detail)for(let i=0;i<10;i++)
+        panel(0,w,band+i*.083,band+i*.083+.039,.141,silver)
+    }else{
+      panel(0,w,band,limit-.058,.097,(k===4?0x95babd:0x749ba4),'glass')
+    }
+    const base=y+(k?.12:.28)
+    if(detail){
+      for(let j=0;j<bays;j++){
+        if(!k&&entry&&j>=5&&j<9)continue
+        const a=j*pitch+.039,b=(j+1)*pitch-.039,r=(j*5+k*3+bays)%13
+        const c=[0x40575f,0x3e4954,0x455963,0x344c58,0x536f78,0x2b424e][r%6]
+        panel(a,b,base,band,.083,c,r<2?'lit':'darkGlass')
+        if(r%3===1)panel(a,b,limit-1.52,band,.099,0x5c737a,'glass')
+      }
+      panel(0,w,limit-1.55,limit-1.48,.125,0x253e48)
+      edge(0,w,limit+.001,.077,.172,0x253746)
+    }
+    panel(0,w,band-.072,band,.159,0x283d47)
+    panel(0,w,limit-.098,limit+.039,.164,0x1e303a)
+    panel(0,w,limit+.039,limit+.091,.167,0x617278)
+  }
+  if(!entry)return
+  const a=pitch*5,b=pitch*9
+  box(a-.16,b+.16,2.92,3.22,.12,.322,0xb3bdba,'metal')
+  for(let i=0;i<4;i++){
+    const x=a+i*pitch
+    panel(x,x+pitch,.213,2.92,.216,i===1||i===2?0x233e46:0x436269,'glass')
+    panel(x,x+pitch,.213,.41,.252,silver)
+    if(!detail)continue
+    panel(x,x+pitch,2.21,2.294,.254,rail)
+    panel(x,x+pitch,1.16,1.227,.257,0xe1b673)
+    for(const u of [x+.025,x+pitch-.025])panel(u-.023,u+.023,.22,2.92,.259,silver)
+    const u=x+pitch*(i%2?.12:.88)
+    box(u-.024,u+.024,.85,1.73,.283,.338,silver,'metal')
+    for(const y of [.88,1.7])box(u-.027,u+.027,y,y+.051,.238,.317,rail,'metal')
+  }
+  if(detail){
+    box(w/2-1.027,w/2+1.027,3.024,3.422,.26,.357,0x235e90,'metal')
+    m.sign('启明楼 B座',p(w/2,3.228,.373),1.48,.235,yaw,0xf7f6ed)
+  }
+}
+
+/** The original end of the upper terrace continues behind the glazed corner.
+ * The short link from the bridge wall (less than a metre on B) is opaque. */
+function corners(m:Model,ring:Ring,l:Layout,f:number,h:number,detail:boolean){
+  const b=l.letter==='B'
+  const {w,box,panel}=wall(m,ring[1],ring[2])
+  box(-.042,w+.08,.03,4*f,-.15,.14,b?paper:ochre,'plaster')
+  if(!b&&detail)for(let j=1;j<34;j++)
+    panel(0,w,j*.49,j*.49+.025,.157,0xb69654,'plaster')
+  glazedCourt(wall(m,ring[2],ring[3]),b?14:8,f,h,detail,b)
+  glazedCourt(wall(m,ring[3],ring[4]),b?1:l.letter==='C'?11:12,f,h,detail,false)
+  if(b)for(const step of entranceSteps(ring))
+    m.prism(step.plan,.023,step.height-.023,step.height>.2?0xb6a89d:0xb8b1a8,'paving')
+}
+
+export function entranceSteps(ring:Ring){
+  const a=ring[2],b=ring[3],mid=length(a,b)/2
+  const {q}=frame(a,direction(a,b))
+  const tread=(start:number,end:number,half:number,height:number)=>{
+    const plan:Polygon=[[q(mid-half,start),q(mid+half,start),q(mid+half,end),q(mid-half,end)]]
+    return {plan,height}
+  }
+  return [tread(-.118,4.9,8.86,.214),tread(4.9,5.312,4.62,.15)]
+}
+
 /** Recessed stair and service windows beside the inner garden.
  * The west tip is broad at B, shorter at C/D. */
 function returns(m:Model,ring:Ring,l:Layout,f:number,h:number,detail:boolean) {
   const end=l.insideEnd,outer=l.outerEnd
-  const inner=wall(m,ring[1],ring[2])
-  const {w,box,panel}=inner
   const front=wall(m,ring[ring.length-4],ring[ring.length-3])
   front.box(-.08,front.w+.08,.18,h-.39,-.27,.095,ochre,'plaster')
   front.box(-.11,front.w+.11,h-.44,h+.055,-.28,.18,limestone,'plaster')
@@ -293,25 +383,6 @@ function returns(m:Model,ring:Ring,l:Layout,f:number,h:number,detail:boolean) {
       t.box(.04,extent,.14,h-.55,-.067,.18,ochre,'plaster')
       for(let j=1;j<20;j++)t.panel(.04,extent,j-.019,j+.02,.194,0xbb9d50)
     }
-  }
-  const span=wall(m,ring[ring.length-1],ring[0])
-  const x1=span.local(ring[1])[0],x2=span.local(ring[2])[0]
-  const max4=w*(x1-.467*span.w)/(x1-x2)
-  for(let j=0;j<5;j++){
-    const y=f*j
-    const a=j===4?max4:0
-    panel(a,w,y+.83,y+f-.52,.082,smoke,j%3?'glass':'darkGlass')
-    box(a,w,y+.58,y+.83,-.09,.34,stone,'plaster')
-    const n=Math.floor(w/3.17)
-    for(let i=0;i<=n;i++){
-      const x=w*i/n
-      if(x<a)continue
-      if(detail){
-        panel(x-.2,x+.2,y+.82,y+f-.5,.169,limestone,'plaster')
-        if(i<n)panel(x+w/n*.5-.034,x+w/n*.5+.034,y+.83,y+f-.49,.132,silver)
-      }
-    }
-    if(detail)panel(a,w,y+f-1.17,y+f-1.086,.14,silver)
   }
   const t=wall(m,ring[end],ring[end+1])
   t.box(-.05,t.w+.05,h-.49,h+.085,-.2,.21,paper,'plaster')
@@ -512,7 +583,7 @@ function roofDetails(s:Face,l:Layout,h:number,detail:boolean) {
 }
 
 /** Separate LOD pairs for B/C/D. Every plan, including its concave garden
- * edge, comes from that building's own ordered OSM polygon. */
+ * edge, uses the OSM ring with a photo-derived corner. */
 export function teachingWing(m:Model,b:Building,detail:boolean){
   const l=blocks[b.id]
   const ring=b.plan[0]
@@ -522,7 +593,8 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   const model=shell(front,ring,h,f)
   east(front,l,detail,h,f,model)
   stair(wall(m,ring[ring.length-3],ring[ring.length-2]),detail,h,f)
-  curvedFacade(m,ring.slice(2,l.insideEnd+1),f,h,false,detail)
+  corners(m,ring,l,f,h,detail)
+  curvedFacade(m,ring.slice(4,l.insideEnd+1),f,h,false,detail)
   curvedFacade(m,ring.slice(l.outerStart,l.outerEnd+1),f,h,true,detail)
   returns(m,ring,l,f,h,detail)
   galleryEntry(m,ring,l,f,detail)

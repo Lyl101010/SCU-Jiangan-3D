@@ -24,6 +24,7 @@ import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkJingxing} from './jingxing'
 import {checkQiming} from './qiming'
+import {checkWings} from './wings'
 import {canalHit} from '../src/model/canalPlan'
 import {checkCanal} from './canal'
 import {checkRiver} from './river'
@@ -145,6 +146,7 @@ checkBanks(data,ground,trees)
 checkMingyuan(data,ground)
 checkOfficeCourt(data,ground,trees)
 checkQiming(data,ground)
+checkWings(data,ground)
 checkJingxing(data,ground)
 checkQizhi(data,ground)
 checkQizhiCourt(data,ground,trees)

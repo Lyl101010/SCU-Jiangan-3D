@@ -48,9 +48,9 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w604436541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436541) | 启明楼D座 | 交叉核对 M·N·EN·O·B·G | -67, 275 | OSM | 5 / 21.5 | 照片与图示推断·估高 | [专项](src/model/wings.ts) | 院内连廊高差 |
-| [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 314 | OSM | 5 / 21.5 | 照片与图示推断·估高 | [专项](src/model/wings.ts) | 院内连廊高差 |
-| [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 351 | OSM | 5 / 21.5 | 照片与图示推断·估高 | [专项](src/model/wings.ts) | 院内连廊高差 |
+| [w604436541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436541) | 启明楼D座 | 交叉核对 M·N·EN·O·B·G | -67, 274 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | 玻璃墙脚、连廊高差与入口待核 |
+| [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 313 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | 玻璃墙脚、连廊高差与入口待核 |
+| [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 350 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | 玻璃墙脚、连廊高差与入口待核 |
 
 ### [明远楼](docs/MINGYUAN.md) · 1 个面
 

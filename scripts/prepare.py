@@ -10,6 +10,7 @@ from shapely.geometry import shape, Polygon, Point, LineString, box
 from shapely.ops import unary_union
 from geo.streets import surface_spec, surface_line, sections, MARKET, GROVE_LINKS, LOW_LINKS
 from geo.qiming_square import qiming_square
+from geo.wing_courts import boundary as wing_boundary, wings as wing_specs
 from geo.library_walk import arc_surfaces, finishes, east_surface
 from west_gardens import west_courts, garden_paths, entrance_aprons
 
@@ -106,7 +107,7 @@ def building(i,g,t):
     if kind=='law':evidence='照片推断·分段估高'
     if i=='w604433536':evidence='图示推断·估高'
     if i in ('w337931363','w337931369','w337931371','w914372357'):evidence='照片推断·估高'
-    if kind=='wing':evidence='照片与图示推断·估高'
+    if kind=='wing':evidence='照片与图示补绘·估高'
     if i in ('w923118807','w914373394'):evidence='校方层数·估高'
     if i=='w599647565':evidence='设计方层数·估高'
     if i.startswith('e-') or i=='w1174250744':evidence='轮廓与高度估算'
@@ -146,6 +147,9 @@ def emit(i,layer,geom):
         if g.area>.15:areas.append(dict(id=i,layer=layer,plan=plan(g)))
 
 structure_ids=ids('building')
+# Preserve the gallery edge and street frontage while filling three glazed courts.
+for i,spec in wing_specs.items():
+    geoms[i]=wing_boundary(geoms[i],spec)
 # Only the site is mapped. Keep its approach paving, but use the estimated
 # terrace envelope from the two photo views for the building and mini-map.
 swim_site=geoms['w1174250744']
