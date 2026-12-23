@@ -269,7 +269,11 @@ const lampsOnly=new Set(['east-shelter','courtyard','foyer-frame','shop-walk','c
 
 export class Motion {
   private readonly regular=new WeakMap<T.Mesh,T.Material>()
+  // Three keeps the most recently used program per material. An ordinary
+  // mesh and a batch use different vertex inputs. Sharing their wrapper
+  // forces a new lookup when the first stationary shadow map arrives.
   private readonly materials=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
+  private readonly instanced=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
   private readonly lamps=new Map<T.ShaderMaterial,string>()
   private lit=false
   constructor(private m:Materials,private sun:T.Vector3){}
@@ -293,8 +297,9 @@ export class Motion {
         ground:{value:this.m.groundMap},sunDirection:{value:this.sun}}
     })
   }
-  private material(original:T.MeshStandardMaterial){
-    let item=this.materials.get(original)
+  private material(original:T.MeshStandardMaterial,instances=false){
+    const cache=instances?this.instanced:this.materials
+    let item=cache.get(original)
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
@@ -416,7 +421,7 @@ export class Motion {
         this.lamps.set(item,item.fragmentShader)
         if(!this.lit)item.fragmentShader=fragment
       }
-      this.materials.set(original,item)
+      cache.set(original,item)
     }
     return item
   }
@@ -427,7 +432,7 @@ export class Motion {
       if(!(el instanceof T.Mesh))return
       if(active&&el.material instanceof T.MeshStandardMaterial&&!el.material.transparent&&el.material.name!=='hall'&&el.material.name!=='foyerGlass'){
         this.regular.set(el,el.material)
-        el.material=this.material(el.material)
+        el.material=this.material(el.material,el instanceof T.InstancedMesh)
       }else if(!active&&this.regular.has(el)){
         el.material=this.regular.get(el)!
         this.regular.delete(el)
@@ -473,20 +478,11 @@ export class MotionTarget {
     quad.frustumCulled=false
     this.screen.add(quad)
   }
-  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,sun?:T.DirectionalLight){
+  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera){
     const {width,height}=renderer.domElement
     this.buffer.setSize(width,height)
     renderer.setRenderTarget(this.buffer)
-    // The cheap materials use their own contact and tree maps. A previous
-    // stationary frame can leave a directional shadow enabled. Reuse the
-    // same shader variants as the opening motion frame. Keep the shadow
-    // texture, light and static pass intact when the camera comes to rest.
-    const restore=sun?.castShadow&&!renderer.shadowMap.needsUpdate
-    if(restore)sun!.castShadow=false
-    try{renderer.render(scene,camera)}finally{
-      if(restore)sun!.castShadow=true
-      renderer.setRenderTarget(null)
-    }
+    try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
     renderer.render(this.screen,this.eye)
   }
 }

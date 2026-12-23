@@ -1,6 +1,6 @@
-/** Compare software motion variants with a real, populated stationary
- * shadow map. The archived path uses the same draw, omitting only the
- * optional light. Both variants render to the same single-sample target. */
+/** Compare software motion variants with a populated stationary shadow
+ * map. In the reference pass ordinary and instanced meshes use the same
+ * material wrapper, as they did before separate caches. */
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
@@ -25,9 +25,19 @@ try{
     const draw=target.draw,direct=r.renderBufferDirect
     let reference=false
     const receivers=new Set(),runs=[]
-    target.draw=function(r,scene,cam,light){
-      if(light!==sun)throw Error('Missing light argument')
-      return draw.call(this,r,scene,cam,reference?undefined:sun)
+    target.draw=function(r,scene,cam){
+      if(!reference)return draw.call(this,r,scene,cam)
+      const swapped=[]
+      scene.traverseVisible(o=>{
+        if(!o.isInstancedMesh)return
+        const original=w.motion.regular.get(o)
+        if(!original||o.material!==w.motion.instanced.get(original))return
+        swapped.push([o,o.material])
+        o.material=w.motion.material(original,false)
+      })
+      if(!swapped.length)throw Error('Missing instance materials')
+      try{return draw.call(this,r,scene,cam)}
+      finally{for(const [o,m] of swapped)o.material=m}
     }
     r.renderBufferDirect=function(cam,scene,g,m,o,group){
       if(cam===camera&&o.receiveShadow&&r.getRenderTarget()===target.buffer&&

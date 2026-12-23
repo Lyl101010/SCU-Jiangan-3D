@@ -27,8 +27,14 @@ try{
       const fn=obj[name]
       obj[name]=function(...args){
         if(!frame)return fn.apply(this,args)
+        const programs=level===1?r.info.programs.length:0
         const a=performance.now()
         const result=fn.apply(this,args)
+        if(level===1&&r.info.programs.length>programs){
+          const m=args[3],o=args[4],original=w.motion.regular.get(o)
+          frame.newMaterials.push({mesh:o.name,material:m.name,type:m.type,role:original?.userData.physicalArea,
+            source:original?.name,instances:!!o.isInstancedMesh,receiver:o.receiveShadow})
+        }
         const elapsed=performance.now()-a
         if(!level||elapsed>=5)frame.spans.push([desc,+(a-frame.at).toFixed(2),+elapsed.toFixed(2),
           level===1?args[3]?.name||args[4]?.name||'':undefined])
@@ -51,7 +57,7 @@ try{
     const original=w.render
     w.render=function(...args){
       if(!log.active)return original.apply(this,args)
-      frame={at:performance.now(),time:args[0],spans:[],gl:{},fast:w.fast,
+      frame={at:performance.now(),time:args[0],spans:[],gl:{},newMaterials:[],fast:w.fast,
         shadow:w.atmosphere.sun.castShadow,programs:r.info.programs.length,number:w.frames}
       const drawn=original.apply(this,args)
       frame.ms=performance.now()-frame.at
