@@ -1,3 +1,4 @@
+import roof from '../../data/qiming-roof.json'
 import {clayBays} from '../model/qimingArcade'
 import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
 import {glassHeight,stations,layers} from './hallView'
@@ -12,6 +13,40 @@ vec3 teachingAxis(vec3 v){
 }
 vec3 teachingPoint(vec3 pos){
   return teachingAxis(pos-vec3(${northEnd[0]},0.,${northEnd[1]}));
+}
+`
+
+// The roof slab is darker than the parapet. Stagger weathering across
+// the long seams without repeating a photographed patch or baking the sun.
+const fixed=(n:number)=>n.toFixed(3)
+const contacts=[
+  ...roof.rooms.map(([x,z,,w,d])=>[x,z,w,d,.41]),
+  ...roof.rows.flatMap(({x,z,pitch,count,gap,depth,groups})=>
+    Array.from({length:groups},(_,i)=>[x+i*(pitch*count+gap),z,pitch*count,depth,.25])),
+  [roof.cap.x-1.38,roof.cap.z+1.56,2.76,2.86,.31]
+]
+export const teachingRoof=/* glsl */`
+uniform sampler2D qimingNoise;
+float roofBox(vec2 p,vec4 shape){
+  vec2 d=abs(p-shape.xy)-shape.zw;
+  return 1.-smoothstep(-.22,.71,max(d.x,d.y));
+}
+vec3 roofTint(vec3 colour,vec3 world){
+  vec3 p=teachingPoint(world);
+  if(abs(p.y-${fixed(roof.slab)})>.006)return colour;
+  vec2 q=p.xz;
+  vec2 grain=texture2D(qimingNoise,q*vec2(.00054,.00078)).rg-.5;
+  vec2 wash=texture2D(qimingNoise,q*.0039+grain*.006).gb-.5;
+  float fine=texture2D(qimingNoise,q*.017).a-.5;
+  float d=grain.x*.42+grain.y*.19+wash.y*.38+fine*.58;
+  // Irregular pale patches around the long joint and below the round top.
+  float seam=1.-smoothstep(.15,2.55,abs(q.y+11.95+.009*q.x+wash.x*.83));
+  float repair=1.-smoothstep(.4,6.7,length((q-vec2(92.4,-8.3))*vec2(.77,1.)));
+  float t=clamp(.81+d+(repair+.26*seam)*(.33+wash.x*.66),.34,1.65);
+  float shade=0.;
+  ${contacts.map(([x,z,w,d,k])=>
+    'shade=max(shade,'+fixed(k)+'*roofBox(q,vec4('+[x+w*.5,z-d*.5,w*.5,d*.5].map(fixed).join(',')+')));').join('\n  ')}
+  return colour*t*(1.-shade)*mix(vec3(1.),vec3(1.04,1.05,.866),.48+grain.y);
 }
 `
 export const teachingSpill=/* glsl */`

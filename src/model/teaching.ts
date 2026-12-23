@@ -1,3 +1,4 @@
+import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
 import { northEnd,southEnd } from './auditoriumPlan'
@@ -65,7 +66,7 @@ const back = (u: number) => -23.13 - (u-9.08)*.01925
 
 /** Build around the recessed two-storey opening. Its soffit, return walls and floor are real faces. */
 function qimingShell(s: Site, detail: boolean) {
-  const { prism, box, beam, p, m, yaw } = s
+  const { prism, box, beam, m, yaw } = s
   const front = -.42
   const section = (l: number, r: number, v: number, y0: number, y1: number) => {
     const plan: Point[] = [[l,v],[r,v],[r,back(r)],[Math.max(l,12.5),back(Math.max(l,12.5))]]
@@ -77,7 +78,7 @@ function qimingShell(s: Site, detail: boolean) {
   section(slotL,slotR,front,0,12.77)
   section(slotL,slotR,front,20.44,25.54)
   section(slotR,end,front,0,25.54)
-  prism([[.17,cornerDepth],[start,cornerDepth],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,26,0xb0aea3,'roof')
+  prism([[.17,cornerDepth],[start,cornerDepth],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,qimingRoofLevel,0x706b5e,'roof')
 
   // The short golden return projects out in front of the darker corner.
   const reach=23.13+cornerDepth
@@ -111,11 +112,6 @@ function qimingShell(s: Site, detail: boolean) {
       head.box(-1.19,notch,h-.028,h+.028,-3.07,-2.982,0x939f9f,'metal')
     }
     head.box(notch,l,.01,.35,.049,.126,0x827760)
-    // Short aerials fixed to the front return and the next roof bay.
-    for(const x of [start+.11,grid(2.5)]){
-      m.cylinder(p(x,27.24,-.51),.037,2.47,0x737975,'metal')
-      box(x-.14,x+.14,26.99,28.04,-.69,-.52,0xc6c2b7,'metal')
-    }
   }
   qimingArcade(s,detail)
 
@@ -135,25 +131,8 @@ function qimingShell(s: Site, detail: boolean) {
     }
     for (const x of [slotL,slotR-.16])
       box(x,x+.16,12.97,20.36,-7.5,-.34,concrete)
-    for (const x of [23.4,54.8,125.5]) {
-      const v = -15.3
-      m.cylinder(p(x,28.86,v),.056,5.76,0x838980,'metal')
-      for (const z of [-1,1]) beam([x,29.45,v],[x,26,v+z*2.06],.032,.032,0x848b83)
-      box(x+.07,x+.3,30.29,31.6,v-.12,v+.12,0xbdbdb4,'metal')
-    }
   }
-  // Stair cores, low skylight rows and the parapet along the lake.
-  for (const x of [31.4,65.5,129.6]) {
-    box(x-2.3,x+2.3,25.96,28.5,-18,-11,wall)
-    if (detail) {
-      box(x-2.42,x+2.42,28.5,28.71,-18.16,-10.86,0xacaba2,'roof')
-      box(x+.3,x+1.71,26.89,27.78,-11.03,-10.96,darkGlass,'darkGlass')
-    }
-  }
-  for (const x of [86.1,100.8,115.5]) {
-    box(x,x+12.85,26,26.29,-16.9,-12.2,0x4c5b63,'metal')
-    if (detail) for (let j=1; j<8; j++) box(x+j*1.6,x+j*1.6+.06,26.29,26.38,-16.9,-12.2,sill,'metal')
-  }
+  qimingRoof(s,detail)
   box(start,end,25.22,26.08,-.47,.23,edge)
   box(start,end,26.08,26.18,-.48,.27,sill,'metal')
 }
