@@ -739,7 +739,7 @@ export class Scenery {
       this.dirty=false
       return false
     }
-    if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera)
+    if(this.fast)(this.target??=new MotionTarget()).draw(this.renderer,this.scene,camera,this.atmosphere.sun)
     else if(!this.frames&&live){
       this.refinement??=new Refinement(this.renderer)
       this.refinement.first(this.scene,camera,this.canvas.width,this.canvas.height,this.visitors.root)

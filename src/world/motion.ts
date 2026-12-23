@@ -473,11 +473,20 @@ export class MotionTarget {
     quad.frustumCulled=false
     this.screen.add(quad)
   }
-  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera){
+  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,sun?:T.DirectionalLight){
     const {width,height}=renderer.domElement
     this.buffer.setSize(width,height)
     renderer.setRenderTarget(this.buffer)
-    try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
+    // The cheap materials use their own contact and tree maps. A previous
+    // stationary frame can leave a directional shadow enabled. Reuse the
+    // same shader variants as the opening motion frame. Keep the shadow
+    // texture, light and static pass intact when the camera comes to rest.
+    const restore=sun?.castShadow&&!renderer.shadowMap.needsUpdate
+    if(restore)sun!.castShadow=false
+    try{renderer.render(scene,camera)}finally{
+      if(restore)sun!.castShadow=true
+      renderer.setRenderTarget(null)
+    }
     renderer.render(this.screen,this.eye)
   }
 }
