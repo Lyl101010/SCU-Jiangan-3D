@@ -618,3 +618,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ## 2026-12-23 图书馆西南墙顶
 
 沿用设计方 [037](https://amanatarchitect.com/wp-content/uploads/2005/04/037-scaled.jpg) 和校方 [1703](https://xcb.scu.edu.cn/info/1029/1703.htm) 及[西侧机位](data/library-west-study.json)，新增[墙顶与弧顶的图内位置](data/library-west-lip-study.json)。分别按 1280×960 和 1024×601 记录，焦距与机位沿用建筑本体标记。多处边缘较窄，浅色压边和背后的弧顶可能混在同一像素里。保留手读点及拟合脚本，照片仅在云端对照。
+
+## 2026-12-23 入口左翼
+
+在[校方正面 1702](https://xcb.scu.edu.cn/info/1029/1702.htm)、设计方 037、校方航拍和对岸 40394 上手读[左翼檐边与整楼投影](data/library-eave-study.json)。图幅与[西南估高](docs/LIBRARY.md#屋顶承托与西南墙顶)、[四向轮廓](docs/LIBRARY.md#屋顶四向校对)相同，航拍沿用低弧局部画面。左侧定位有歧义，读数是参考照片中的边缘，不是现场量测。

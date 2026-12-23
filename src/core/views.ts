@@ -524,6 +524,7 @@ export const portraits:Record<string,View>={
   eastPorch:{eye:views.eastPorch.eye,aim:[128.19,4.63,-403.92],fov:73},
   libraryNorth:{eye:views.libraryNorth.eye,aim:[-173.62,1.176,28.29],fov:21.2},
   libraryCrown:{...views.libraryCrown,fov:39},
+  lawnTurn:{eye:[-196,1.875,136],aim:[-198.962,3.75,112.183],fov:71},
   library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},

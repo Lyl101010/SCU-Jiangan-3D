@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Campus,Point,Vec} from '../src/core/types'
 import {inside} from '../src/core/geometry'
-import {views} from '../src/core/views'
+import {frameView,views} from '../src/core/views'
 import {slopeArea} from '../src/core/grades'
 import {lawnPlan} from '../src/model/lawnStair'
 import {shoreHeight,shoreSlopes} from '../src/model/shore'
@@ -90,6 +90,26 @@ export function checkLawnStair(data:Campus,ground:Ground,parts:T.Object3D,detail
     const [x,y,z]=views[name].eye
     const floor=ground.at(x,z)
     assert.ok(floor!==null&&Math.abs(floor+eyeLevel-y)<.001,'invalid lawn viewpoint '+name)
+  }
+  // Narrow screens need a wider view of the two returns. Include
+  // all three bends on the approach and on every step, not the distant
+  // ends of the long straight runs.
+  for(const [w,h] of [[320,897],[390,844],[430,932],[640,682],[768,1024]]){
+    const v=frameView('lawnTurn',w/h)!
+    const camera=new T.PerspectiveCamera(v.fov,w/h,.1,900)
+    camera.position.fromArray(v.eye)
+    camera.lookAt(...v.aim)
+    camera.updateMatrixWorld()
+    const [x,y,z]=v.eye,floor=ground.at(x,z)
+    assert.ok(floor!==null&&Math.abs(floor+eyeLevel-y)<.001,'lawn phone ground')
+    for(const [i,edge] of [spec.outer,...treads].entries()){
+      const corners=edge.slice(1,4).map(([u,v])=>{
+        const q=new T.Vector3(u,spec.base+Math.max(0,i-1)*spec.rise,v).project(camera)
+        assert.ok(Math.abs(q.x)<.9&&Math.abs(q.y)<.38&&Math.abs(q.z)<1,'lawn turn '+[w,h,q.x,q.y])
+        return q.x
+      })
+      assert.ok(corners[1]-corners[0]>.09&&corners[2]-corners[1]>.09,'lawn return overlap')
+    }
   }
   // No regrading at the lake or inside the unmodified grass.
   const bank=shoreSlopes(data).find(q=>q.profile.seed===1)!
