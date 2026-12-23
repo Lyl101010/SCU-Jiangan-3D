@@ -7,6 +7,8 @@ import {views} from '../src/core/views'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
+import {quaySections} from '../src/model/quay'
+import {qimingFrame} from '../src/model/qimingArcade'
 import {serviceRun} from '../src/model/wingService'
 import {teachingWing} from '../src/model/wings'
 import type {Ground} from '../src/navigation/ground'
@@ -31,7 +33,7 @@ function checkService(ring:Ring,ground:Ground,walls:OrbitWalls){
       assert.ok(!walls.clear(p(x,1.73,-.39)),'orbit through cabinets')
       if(i===1||i===loop.length-1)continue
       for(const d of [.44,.7,1.21]){
-        assert.notEqual(ground.at(...q(x,d)),null,'blocked public path')
+        assert.ok((ground.at(...q(x,d))??0)>=.069,'blocked or unpaved public path')
         tested++
       }
     }
@@ -71,7 +73,41 @@ function checkBay(root:T.Group,ring:Ring,ground:Ground,isB:boolean){
   }
 }
 
+function checkPaving(data:Campus,ground:Ground){
+  const area=data.areas.find(s=>s.id==='wing-plaza')!
+  assert.equal(data.areas.filter(s=>s.id==='wing-plaza').length,1)
+  const {q}=qimingFrame
+  const rim=data.areas.find(s=>s.id==='r9454822')!.plan[0]
+  const quay=quaySections(rim).at(-1)!
+  const [a,b]=[0,1].map(t=>qimingFrame.local(quay.q(t,0))[0])
+  let visits=0
+  for(let u=172;u<=231;u+=.5){
+    const t=(u-a)/(b-a)
+    const [,edge]=qimingFrame.local(quay.q(t,0))
+    assert.equal(ground.at(...quay.q(t,-.49)),null,'guard at lake')
+    assert.notEqual(ground.at(...quay.q(t,-.86)),null,'path at lake')
+    for(let v=1;v<edge-.86;v+=.33){
+      const x=q(u,v)
+      const y=ground.at(...x)
+      assert.ok(y!==null&&y>=.069,'break in paving at '+[u,v,y])
+      visits++
+    }
+  }
+  for(const u of [181,185,189]){
+    let last=.07
+    for(let i=0;i<=350;i++){
+      const x=q(u,-31+i*.1)
+      const y=ground.at(...x)
+      assert.ok(y!==null&&y>=.069&&Math.abs(y-last)<.18,'blocked court at '+x)
+      last=y
+    }
+  }
+  assert.ok(inside(q(186,4),area.plan))
+  console.log('Lake paving',visits,'locations plus 3 paths from B')
+}
+
 export function checkWings(data:Campus,ground:Ground){
+  checkPaving(data,ground)
   const wings=data.buildings.filter(b=>b.kind==='wing')
   assert.equal(wings.length,3)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})

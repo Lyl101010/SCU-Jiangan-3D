@@ -126,6 +126,9 @@ def hall_view(previous):
     # Linear interpolation is exact for these rays with fixed horizontal planes.
     print("B bridge signed distance m at 8 / 12", d1.round(2), d2.round(2),
           "wall heights", np.round(8 + 4*d1/(d1-d2), 2))
+    for name in ("rail", "grove", "step", "stairs"):
+        pts = hit(c, np.array(hall[name]), size, 1, 0)[:, ::2]
+        print("B forecourt", name, " ".join(f"{x:.1f}/{z:.1f}" for x, z in pts))
     return c
 
 

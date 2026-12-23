@@ -49,7 +49,12 @@
     "arc": [[303,109],[315,125],[775,179],[811,160]],
     "bridge": [[357,349],[398,334]],
     "room": [[868,178],[924,153],[958,165],[897,189]],
-    "base": [[881,463],[1024,397]]
+    "base": [[881,463],[1024,397]],
+    "courtNote": "Unscaled full-frame picks. Forecourt heights unknown. The lake rail, paving limit and tree line are checks, not camera fit inputs.",
+    "rail": [[862,842],[965,747],[1053,662],[1124,591]],
+    "grove": [[939,603],[1003,607],[1051,625],[1120,591]],
+    "step": [[839,682],[843,688],[797,714],[797,721]],
+    "stairs": [[887,668],[905,659],[895,677],[916,668]]
   },
   "entrance": {
     "note": "Teaching tour, first classroom building. Block, vertex, estimated height, full-frame u and v. Hedges partly obscure the base.",

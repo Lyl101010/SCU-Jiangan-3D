@@ -568,6 +568,8 @@ canal_pave(areas,ways,emit,campus)
 from geo.entrance_apron import pave as entrance_apron
 entrance_apron(areas,ways,paint,emit,campus,water,shells)
 south_forecourt(areas)
+from geo.wing_plaza import pave as wing_pave
+wing_terrace=wing_pave(areas,emit,campus,water,shells)
 from geo.river import river_channel
 channel=river_channel(areas)
 # Retain the mapped river boundary for field holes and plant exclusion.
