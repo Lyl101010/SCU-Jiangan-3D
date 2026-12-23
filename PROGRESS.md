@@ -3592,3 +3592,8 @@
 
 - D303 `747dbed` 的 [日夜对照](docs/PERFORMANCE.md#分开材质与阴影)发现南门与启明楼花园有差异，已完整恢复原光照。本次只尝试分开缓存普通和成批绘制的材质。`npm run check` 通过。
 - 在诊断包依次运行 `node tests/first-motion.mjs`、`node tests/motion-transition.mjs` 晴天桌面和夜间竖屏。南门广场、通行和正式构建仍待复核。
+
+### 南门两翼外场
+
+- D304 [三期原始格心复测](docs/LANDSCAPE.md#南门两翼外侧的地表)支持两翼前硬地。只改 1 个铺装面。`python3 scripts/prepare.py` 和 `checkSouthStone`、`checkSouthGate` 通过。原门体、通行与标线未动，无建筑清单变更。
+- D303 的首次方向键诊断见 `f7f92fc`，第一帧新建程序减至 6，但随后在水明楼广场和沿路灯杆仍有较长等待。隔离包画面对照继续。下步复核首次移动、南门两翼外较高植被信号范围和全景。正式站保持 `d35c393`。

@@ -33,6 +33,18 @@ export function checkSouthStone(data:Campus,ground:Ground,trees:Plant[]){
     assert(apron.some(a=>inside(pt,a.plan)),'south forecourt slab '+pt)
     transfer++
   }
+  // The two flanking portals open onto paving all the way to the
+  // pavement. Test its extent separately from the walkable campus limit.
+  for(const sign of [-1,1]){
+    for(let i=105;i<=198;i++)for(let j=14;j<=107;j++){
+      const pt=q(sign*i*.25,j*.25)
+      assert(apron.some(a=>a.layer==='plaza'&&inside(pt,a.plan)),'side forecourt '+pt)
+      transfer++
+    }
+    for(let j=4;j<=26;j++){
+      assert(!apron.some(a=>inside(q(sign*51,j),a.plan)),'stone beyond portal')
+    }
+  }
   for(const side of ['east','west']){
     const way=data.ways.find(w=>w.id==='w953475813-'+side)!
     assert.equal(way.width,4.5)

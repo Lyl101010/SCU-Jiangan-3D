@@ -85,6 +85,48 @@ def south_forecourt(areas):
     road,stone = edits['drive'],edits['south-stone']
     assert road.is_valid and road.equals(stone) and 274<road.area<275
     print('South gate apron, stone transfer',round(road.area,3),'m²')
+    wing_aprons(areas)
+
+
+def wing_aprons(areas):
+    """The planted bands start beyond the side portals. Carry the stone
+    out to the inside edge of each existing pavement on Chuan Da Road.
+    Keep the centre, side junctions and street borders unchanged.
+    """
+    def shape(a):
+        return Polygon(a['plan'][0],a['plan'][1:])
+    apron, = (a for a in areas if a['id']=='south-stone'
+              and shape(a).covers(Point(wall(0,10))))
+    before = shape(apron)
+    ring = apron['plan'][0]
+    across = wall.rect(-50,50,3.30,3.35)
+    margin = wall.rect(-51,51,26,31)
+    edges = sh.union_all([shape(a) for a in areas if a['layer']=='curb'
+                          and shape(a).intersects(margin)])
+    corners = [i for i,p in enumerate(ring) if across.contains(Point(p))]
+    assert len(corners)==4
+    length = len(ring)
+    for i in reversed(corners):
+        x,z = ring[i]
+        u = (x-wall.x)*wall.c - (z-wall.z)*wall.s
+        # At the turn, probe just past the rounded end of the pavement.
+        # The join itself stays on the original gate-post or street line.
+        sample = max(27.65,abs(u)) * (1 if u>0 else -1)
+        base = Point(wall(sample,26))
+        contact = edges.intersection(sh.LineString([base,wall(sample,29)]))
+        v = 26 + base.distance(contact) - .02
+        assert 26.9<v<28
+        point = [round(c,2) for c in wall(u,v)]
+        if abs(u)<30:
+            ring[i] = point
+        else:
+            # Keep the jamb corner and all points behind the portal.
+            ring.insert(i+int((i+1)%length in corners),point)
+    after = shape(apron)
+    assert after.is_valid and 1066<after.area-before.area<1069
+    assert before.difference(after).area<.01
+    assert after.difference(before).disjoint(edges)
+    print('South gate wings, added paving',round(after.area-before.area,3),'m²')
 
 
 def trees(canopy,fixtures,campus,paths,shells,water):

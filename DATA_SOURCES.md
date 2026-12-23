@@ -586,3 +586,7 @@
 ## 2026-12-23 南门外广场与车道划分
 
 再次核对[校方交通说明](https://www.scu.edu.cn/info/1359/33295.htm)中川大路二段的南大门、西南门与东南门，和已有校方“南大门”及“南大门广场”全景。新的交互浏览器会话未能启动，本次只复核已有画面，门外铺地按周围铺装推定。没有储存或上传新的全景素材。采用[本地快照](data/geo/campus.geojson)中 `w219872348` 和 `w539235898` 的 `oneway=yes` 及 `lanes=3`，并复核其他单向路的同类标签。[宽度、颜色、标线间距和裁剪范围](docs/LANDSCAPE.md#2026-12-23--南门外广场与川大路)为估计。© OpenStreetMap contributors，派生数据库采用 ODbL 1.0。
+
+## 2026-12-23 南门两翼的植被差异
+
+Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](docs/VEGETATION.md)与[南门局部轴](data/south-gate-study.json)。[取样脚本](scripts/geo/fit_south_stone.py)读取 B04、B08、SCL 原格网及逐窗摘要，按有效值筛选。[结果](docs/LANDSCAPE.md#南门两翼外侧的地表)仅支持门前较少植被、远端较多植被的范围判断。两侧石板材质、边缘和高度沿用模型估计。无新增外部图像入库。
