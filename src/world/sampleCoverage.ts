@@ -45,6 +45,32 @@ export class SampleCoverage {
     return this.codes[i]=gap(u,this.width,guard)|(gap(v,this.height,guard)<<16)
   }
 
+  /** The affine image of the shared unit cube. For a projected centre
+   * c = X/W, every corner offset is (dX-c*dW)/(W+dW). Bound the
+   * numerator by the sum over the three oriented half axes, and divide
+   * by the smallest possible W. No allocation or eight-corner loop. */
+  emptyBox(p:Float32Array,i:number){
+    const m=this.m,x=p[i+12],y=p[i+13],z=p[i+14]
+    const w=m[3]*x+m[7]*y+m[11]*z+m[15]
+    const a=m[3]*p[i]+m[7]*p[i+1]+m[11]*p[i+2]
+    const b=m[3]*p[i+4]+m[7]*p[i+5]+m[11]*p[i+6]
+    const c=m[3]*p[i+8]+m[7]*p[i+9]+m[11]*p[i+10]
+    const near=w-.5*(Math.abs(a)+Math.abs(b)+Math.abs(c))
+    if(!(near>=2))return false
+    const guard=.04+this.error/near
+    for(let j=0;j<2;j++){
+      const size=j===0?this.width:this.height
+      const centre=(m[j]*x+m[4+j]*y+m[8+j]*z+m[12+j])/w
+      const dx=m[j]-centre*m[3],dy=m[4+j]-centre*m[7],dz=m[8+j]-centre*m[11]
+      const extent=.25*size/near*(
+        Math.abs(dx*p[i]+dy*p[i+1]+dz*p[i+2])+
+        Math.abs(dx*p[i+4]+dy*p[i+5]+dz*p[i+6])+
+        Math.abs(dx*p[i+8]+dy*p[i+9]+dz*p[i+10]))
+      if(gap((1+centre)*(.5*size)+.5,size,guard+extent))return true
+    }
+    return false
+  }
+
   compact(indices:Uint16Array|Uint32Array,length:number,p:Float32Array){
     if(!length||this.width>=65535||this.height>=65535)return length
     if(p.length>3*this.codes.length){

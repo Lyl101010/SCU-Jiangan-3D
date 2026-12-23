@@ -39,9 +39,8 @@ try{
       paint(.014)
       const buf=w.target.buffer,{width,height}=buf
       if(buf.samples!==0||width!==w.canvas.width||height!==w.canvas.height)throw Error('Unexpected target')
-      const compact=w.coverage.compact
-      const all=(_index,n)=>n
-      const select=active=>{w.coverage.compact=active?compact:all}
+      const prepare=w.coverage.prepare
+      const select=active=>{w.coverage.prepare=active?prepare:()=>undefined}
       const pixels=(active,offset)=>{
         select(active)
         paint(offset)
@@ -80,7 +79,31 @@ try{
             times.push({active,ms:(performance.now()-start)/2})
           }
         }
-        return {size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,raw,times}
+        // Re-enter the ordinary static path after the last trimmed frame.
+        select(true);paint(.014)
+        w.motionDetail(false)
+        let restored=0,landmarkCopies=0
+        const inspect=stream=>{
+          const {target,source}=stream
+          if(source.length!==target.array.length||source.some((x,i)=>x!==target.array[i]))throw Error('Buffer restoration failed')
+          restored++
+        }
+        for(const piece of w.surfaces.pieces)inspect(piece.stream)
+        for(const group of w.clipping.groups)for(const {mesh,selection:s} of group.items){
+          if(!s)continue
+          if(!mesh.visible)throw Error('Visibility not restored')
+          if(s.stream){
+            inspect(s.stream)
+            if(mesh.geometry.drawRange.count!==Infinity)throw Error('Truncated surface')
+            landmarkCopies+=s.stream.source.byteLength+s.runs.bounds.byteLength
+          }else{
+            inspect(s.transforms);inspect(s.tints)
+            if(mesh.count!==s.source.length/16)throw Error('Truncated boxes')
+            landmarkCopies+=s.source.byteLength+s.tints.source.byteLength+s.bounds.byteLength
+          }
+        }
+        return {size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,
+          landmarkCopies,restored,raw,times}
       }finally{select(true)}
     },{name,rounds:+rounds})
     report[name]=run

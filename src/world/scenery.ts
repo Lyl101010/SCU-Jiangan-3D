@@ -683,9 +683,10 @@ export class Scenery {
     if(!this.fast)this.detail(t)
     const ratio=this.restRatio
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
+    let samples:SampleCoverage|undefined
     if(this.fast){
       // Arrival can also use these buffers for a different mirror camera.
-      const samples=opening||this.renderer.shadowMap.needsUpdate?undefined:(this.coverage??=new SampleCoverage()).prepare(
+      samples=opening||this.renderer.shadowMap.needsUpdate?undefined:(this.coverage??=new SampleCoverage()).prepare(
         this.clipMatrix,this.canvas.width,this.canvas.height,camera.projectionMatrix.elements[5])
       this.distant?.select(camera,this.cameraFrustum,h,samples)
       this.surfaces?.select(this.cameraFrustum,samples)
@@ -728,7 +729,7 @@ export class Scenery {
     this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening,shared)
     // A first-person arrival can render one real reflection even in fast
     // mode. Its view differs from the main camera, so trim only afterwards.
-    if(this.fast)this.clipping?.select(this.cameraFrustum)
+    if(this.fast)this.clipping?.select(this.cameraFrustum,samples)
     const live=this.software&&!active&&this.quality!=='high'&&this.populated&&
       this.visitors.nearby&&this.weather!=='rain'&&!this.pending
     if(refine){

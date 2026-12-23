@@ -41,7 +41,7 @@ export function checkCoverage(){
   // Independent bounding-box reference. The streaming output must contain
   // every footprint that touches a sample. Check order, changes in camera,
   // near clipping and re-use of a single cache across unrelated buffers.
-  let seed=863,kept=0,total=0
+  let seed=863,kept=0,total=0,rejectedBoxes=0
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
   const vec=new T.Vector4()
   for(const [w,h] of [[529,330],[315,687],[512,341],[1039,693]]){
@@ -79,8 +79,36 @@ export function checkCoverage(){
       }
       assert.equal(required.size,0)
       kept+=n/3;total+=ids.length/3
+      // A second oracle transforms all eight corners explicitly. The CPU
+      // fast path uses only the centre and oriented half-axis lengths.
+      const triangleSeed=seed
+      const axes=new T.Matrix4(),scale=new T.Vector3(),q=new T.Quaternion()
+      const pos=new T.Vector3(),rotation=new T.Euler(),matrix=new Float32Array(32)
+      for(let n=0;n<128;n++){
+        const size=10**(random()*3-1)
+        pos.set(random()*2000-1000,random()*100,random()*1600-800)
+        scale.set(size*(random()-.5),random()*size*2,random()*size)
+        q.setFromEuler(rotation.set(random(),random()*6,random()))
+        axes.compose(pos,q,scale).toArray(matrix,16)
+        axes.fromArray(matrix,16)
+        let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity,near=false
+        for(let j=0;j<8;j++){
+          vec.set((j&1) ? .5:-.5,(j&2) ? .5:-.5,(j&4) ? .5:-.5,1).applyMatrix4(axes).applyMatrix4(vp)
+          if(vec.w<2)near=true
+          const a=(1+vec.x/vec.w)*w*.5-.5,b=(1+vec.y/vec.w)*h*.5-.5
+          left=Math.min(left,a);right=Math.max(right,a);top=Math.min(top,b);bottom=Math.max(bottom,b)
+        }
+        const required=near||Math.ceil(Math.max(0,left))<=Math.floor(Math.min(w-1,right))&&
+          Math.ceil(Math.max(0,top))<=Math.floor(Math.min(h-1,bottom))
+        const empty=samples.emptyBox(matrix,16)
+        assert(!empty||!required,'lost an oriented box')
+        if(empty)rejectedBoxes++
+      }
+      seed=triangleSeed
     }
   }
   assert(kept>0&&kept<total*.9)
+  assert(rejectedBoxes>0&&rejectedBoxes<80*128)
+  console.log('Oriented boxes:',80*128,'checked,',rejectedBoxes,'outside sample coverage.')
   console.log('Software sample coverage:',total,'projected,',kept,'retained, 16/32-bit restoration OK.')
 }

@@ -1,8 +1,9 @@
 import * as T from 'three'
+import type {SampleCoverage} from './sampleCoverage'
 import {MovingFaces,IndexStream,writeVisible} from './frustumRuns'
 
 interface Selection {
-  select(frustum:T.Frustum):boolean
+  select(frustum:T.Frustum,samples?:SampleCoverage):boolean
   restore():void
 }
 
@@ -10,9 +11,11 @@ class Boxes implements Selection {
   private transforms:IndexStream
   private tints:IndexStream
   private bounds:Float32Array
+  private source:Float32Array
+  private samples?:SampleCoverage
   constructor(private mesh:T.InstancedMesh){
     const pose=mesh.instanceMatrix,paint=mesh.instanceColor!
-    const a=(pose.array as Float32Array).slice()
+    const a=this.source=(pose.array as Float32Array).slice()
     this.transforms=new IndexStream(a,pose)
     this.tints=new IndexStream((paint.array as Float32Array).slice(),paint)
     const b=this.bounds=new Float32Array(mesh.count*6)
@@ -28,13 +31,26 @@ class Boxes implements Selection {
     }
   }
   append(first:number,end:number){
+    if(!this.samples){this.write(first,end);return}
+    // Read from the original transforms. The output may already contain
+    // a different compacted prefix from a previous camera.
+    for(let i=first;i<end;i++){
+      if(!this.samples.emptyBox(this.source,16*i))continue
+      if(i>first)this.write(first,i)
+      first=i+1
+    }
+    if(first<end)this.write(first,end)
+  }
+  private write(first:number,end:number){
     this.transforms.append(first*16,end*16)
     this.tints.append(first*3,end*3)
   }
-  select(frustum:T.Frustum){
+  select(frustum:T.Frustum,samples?:SampleCoverage){
     this.transforms.begin()
     this.tints.begin()
+    this.samples=samples
     writeVisible(frustum,this.bounds,this)
+    this.samples=undefined
     this.tints.finish()
     this.mesh.count=this.transforms.finish()/16
     return this.mesh.count>0
@@ -52,7 +68,7 @@ interface Item {
 }
 
 /** Trim the fixed world-space batches of the coarse landmarks while the
- * software camera moves. Allocate copies only on the first partial view.
+ * software camera moves. Allocate copies only on first use.
  * Never touch animated objects, signage or the detailed model. */
 export class MovingLandmarks {
   private groups:{root:T.Group;items:Item[]}[]=[]
@@ -79,7 +95,7 @@ export class MovingLandmarks {
       if(items.length)this.groups.push({root,items})
     }
   }
-  select(frustum:T.Frustum){
+  select(frustum:T.Frustum,samples?:SampleCoverage){
     for(const {root,items} of this.groups){
       if(!root.visible)continue
       for(const item of items){
@@ -94,10 +110,10 @@ export class MovingLandmarks {
           if(d<radius+.1)inside=false
         }
         if(visible){
-          if(inside)item.selection?.restore()
+          if(inside&&!samples)item.selection?.restore()
           else{
             const partial=item.selection??=(m instanceof T.InstancedMesh?new Boxes(m):new MovingFaces(m.geometry))
-            visible=partial.select(frustum)
+            visible=partial.select(frustum,samples)
           }
         }
         m.visible=visible

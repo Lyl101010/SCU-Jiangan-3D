@@ -7,6 +7,7 @@ import { conditions,type Materials } from '../src/world/materials'
 import { MovingSurfaces,FrustumRuns,IndexStream } from '../src/world/frustumRuns'
 import {Batch} from '../src/model/batch'
 import {MovingLandmarks} from '../src/world/movingLandmarks'
+import {SampleCoverage} from '../src/world/sampleCoverage'
 import {staticCheck} from './staticBuildings'
 import { DistantBuildings } from '../src/world/distance'
 import { westCourt } from '../src/model/westCourts'
@@ -252,6 +253,30 @@ function landmarkCheck(){
       if(frustum.intersectsBox(box))assert.ok(ids.includes(i),'lost rotated instance '+i)
     }
     assert.ok(mesh.count<18&&stone.geometry.drawRange.count<indices.length)
+  }
+  // Reusing the same source for different sample grids must preserve the
+  // original pairing, even across a completely in-frustum view.
+  const samples=new SampleCoverage()
+  cam.far=3000;cam.updateProjectionMatrix()
+  for(const [x,z,width,height] of [[0,440,121,101],[22,110,216,180],[-2,1460,36,30],[0,440,121,101]]){
+    cam.position.set(x,0,z)
+    cam.aspect=width/height;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+    matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(matrix)
+    samples.prepare(matrix.clone(),width,height,cam.projectionMatrix.elements[5])
+    trim.select(frustum,samples)
+    const expected=[]
+    for(let i=0;i<57;i++){
+      box.copy(unit).applyMatrix4(matrix.fromArray(poses,i*16)).expandByScalar(.1)
+      if(frustum.intersectsBox(box)&&!samples.emptyBox(poses,i*16))expected.push(i)
+    }
+    assert.equal(mesh.count,expected.length)
+    for(const [i,id] of expected.entries()){
+      assert.deepEqual(Array.from(mesh.instanceMatrix.array.slice(i*16,i*16+16)),Array.from(poses.slice(16*id,16*id+16)))
+      assert.deepEqual(Array.from(mesh.instanceColor!.array.slice(i*3,i*3+3)),Array.from(tints.slice(id*3,id*3+3)))
+    }
+    if(z===440)assert(mesh.count>0&&mesh.count<57)
+    if(z===1460)assert.equal(mesh.count,0)
   }
   root.visible=false
   trim.restore()
