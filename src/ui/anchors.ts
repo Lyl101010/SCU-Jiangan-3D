@@ -17,9 +17,9 @@ const lake:Vec[]=[[-278,lakeLevel+.07,114],[-268,lakeLevel+.07,91],
 // whereas trees screen the water to the north of the building.
 const nearLake=[lake[2],lake[0],lake[1],lake[3]]
 // Looking across the lake, the centre pin would cover the white dome
-// and its support. Keep the dot along the rear parapet instead. The
+// and its support. Keep the dot inside the rear roof edge instead. The
 // alternate point also fits the narrow view along the roof racks.
-const classroom=[77,101].map(x=>qimingFrame.p(x,29.2,-23.3))
+const classroom=[74,110].map(x=>qimingFrame.p(x,26.75,-18.5))
 export function aerialAnchors(id:string,aspect:number,altitude:number){
   if(altitude<38)return
   if(id==='w604436540')return classroom

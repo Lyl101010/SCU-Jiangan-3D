@@ -35,6 +35,12 @@ function checkRoofLabels(){
       for(const point of aerialAnchors('w604436540',w/h,eye[1])!){
         const [u,v,d]=project(point)
         if(u<63||u>w-63||v<(w<680?107:140)||v>h-106||d<0||d>1)continue
+        // A floating dot can appear on the neighbouring wing even if
+        // its world position is right above the rear roof edge.
+        const [dx,dy,dz]=point.map((v,i)=>v-eye[i])
+        const t=(roof.slab-eye[1])/dy
+        const [along,across]=qimingFrame.local([eye[0]+dx*t,eye[2]+dz*t])
+        assert.ok(t>=1&&along>60&&along<132&&across> -23.6&&across<0,'pin beyond roof '+[name,w,along,across])
         available=true
         assert.ok(Math.abs(u-cx)>62||v<cy-22||v>cy+68,'pin over dome '+[name,w,u,v,cx,cy])
       }

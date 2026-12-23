@@ -21,7 +21,7 @@ function rack(s:Site,r:Row,x:number,detail:boolean){
     quad(point(a,t),point(b,t),point(b,v),point(a,v),hue,'metal')
   }
   const rib=detail?.038:.052
-  const colors=[0x234776,0x1e3d69,0x244371,0x1c3b6b]
+  const colors=[0x49699a,0x43628c,0x4a6996,0x42608e]
   for(let i=0;i<count;i++){
     const a=i*pitch+rib,b=(i+1)*pitch-rib
     band(i?i*pitch-rib:0,a,0,1,trim)
@@ -30,7 +30,7 @@ function rack(s:Site,r:Row,x:number,detail:boolean){
       const lo=j/n,hi=(j+1)/n
       const paint=(i*3+j)%4
       band(a,b,lo,lo+.013,j?0x899fad:flash)
-      band(a,b,lo+.013,hi,j===0&&!detail?0x294871:colors[paint])
+      band(a,b,lo+.013,hi,j===0&&!detail?0x48668f:colors[paint])
     }
   }
   band(length-rib,length,0,1,trim)
@@ -135,7 +135,7 @@ function cap(s:Site,detail:boolean){
   }
   layer(table,center-.42,.837,.893,0xcacbc5)
   layer(center-.425,center-.306,.952,.953,0x82939e)
-  layer(center-.307,center,.953,radius,0xd5d9db)
+  layer(center-.307,center,.953,radius,0xe7eff5)
   const count=detail?6:4
   const ring=(i:number,j:number):Vec=>{
     const a=i*2*Math.PI/sides,b=j*1.535/count
@@ -143,7 +143,7 @@ function cap(s:Site,detail:boolean){
     return [x+r*Math.cos(a),center+radius*Math.sin(b),z-r*Math.sin(a)]
   }
   for(let i=0;i<sides;i++)for(let j=0;j<count;j++)
-    quad(ring(i,j),ring(i+1,j),ring(i+1,j+1),ring(i,j+1),0xedece6,'metal')
+    quad(ring(i,j),ring(i+1,j),ring(i+1,j+1),ring(i,j+1),0xf5f9ff,'metal')
   layer(center+radius-.001,center+radius,.035,.035,trim)
 }
 
