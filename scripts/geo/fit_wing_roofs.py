@@ -129,7 +129,25 @@ def hall_view(previous):
     for name in ("rail", "grove", "step", "stairs"):
         pts = hit(c, np.array(hall[name]), size, 1, 0)[:, ::2]
         print("B forecourt", name, " ".join(f"{x:.1f}/{z:.1f}" for x, z in pts))
+    landing(c, hall, b[11:13])
     return c
+
+
+def landing(c, marks, edge):
+    """Back-project the end elevation onto the original wall plane."""
+    from fit_qiming_roof import basis
+
+    start, end = edge
+    axis = (end - start) / np.linalg.norm(end - start)
+    normal = axis[::-1] * [-1, 1]
+    a, r, d = basis(c)
+    for name in ("slot", "groundRibbon"):
+        ray = a + (np.array(marks[name]) - np.array(size)*.5) @ np.stack([r, d]) / c[3]
+        xyz = c[:3] + ray * (.16 + (start - c[:3:2]) @ normal) / (ray[:, ::2] @ normal)[:, None]
+        print("B end wall", name, np.c_[(xyz[:, ::2] - start) @ axis, xyz[:, 1]].round(2).tolist())
+    for h in (0., .75, 1.05):
+        xy = hit(c, np.array(marks["stairEdges"]), size, 1, h)[:, ::2]
+        print("B end steps", h, ((xy - start) @ np.stack([axis, normal], axis=1)).round(2).tolist())
 
 
 def ground_test(dz):

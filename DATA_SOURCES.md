@@ -662,3 +662,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 临湖铺地修订范围
 
 补入 [16 处像素读数](data/wing-roof-study.json)与[广场外框和重新布树表](data/wing-plaza.json)。依据上一节同一校方全景，将防护栏、树丛、两处台阶按 y=0 反投影，只辅助判断范围。采用 © OpenStreetMap 贡献者原湖面 9454822，保持 ODbL 署名及水体范围。生成面属于衍生数据。树列为纠正模型误植，不能解读为学校实际移栽。
+
+### 2026-12-23 暂停归档
+
+停止前沿用前述校方 B 座航拍，留存[端墙与楼梯人工像素读数](data/wing-roof-study.json)及[墙面反投影结果](docs/WINGS.md#暂停前的端墙读数)。没有新增外部来源或授权。仅归档 6 张自行渲染的网页画面，来源、尺寸及版本见[交接](docs/PAUSE-2026-12-23.md)。校方图像不入库。
