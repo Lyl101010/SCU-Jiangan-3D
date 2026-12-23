@@ -26,6 +26,7 @@ import { portalFrame } from './gateMasonry'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
 import * as T from 'three'
+import {trackSurface} from './trackSurface'
 import {porchLight} from './entryShade'
 import {archGround} from './archPaving'
 import type { Materials } from './materials'
@@ -297,6 +298,7 @@ export class Motion {
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
+      const running=local==='running-track'
       const causeway=local==='causeway'
       const rail=local==='deck'&&name==='metal'
       const pier=local==='deck'&&name==='stone'
@@ -315,7 +317,10 @@ export class Motion {
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
-      const shader=local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
+      const shader=running?'uniform sampler2D trackNoise;\n'+trackSurface+fragment.replace('// LANDMARK_SPILL',`
+        vec3 rubber=trackColour(surfacePos.xz,trackNoise);
+        rgb=trackFinish(rgb*rubber,rubber,surfacePos.xz,night);`):
+        local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='east-shelter'?portalFrame+porchLight+fragment.replace('// LANDMARK_SPILL',
           'if(night>.001)rgb+=night*(.15+tint)*entryLight(portalCoordinates(surfacePos).xz,surfacePos.y);'):
@@ -393,6 +398,7 @@ export class Motion {
           ...(surface<.5||tiles?this.m.crowns.field:{}),
           ...(cycles?this.m.parking(local):{}),
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
+          ...(running?{trackNoise:{value:this.m.noise}}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
           ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),

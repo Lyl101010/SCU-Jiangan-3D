@@ -454,6 +454,7 @@ export const views:Record<string,View>={
   canal:{eye:[497,15,-299],aim:[292,1,-136],fov:47},
   youth:{eye:[-512,59,363],aim:[-630,1,292],fov:47},
   southGate:{eye:[54.89,15.8,527.91],aim:[35.18,3.36,449.1],fov:57},
+  trackTurn:{eye:[-338.458245,1.104356,502.145505],aim:[-361.805985,5.698817,480.749851],fov:73.217113,roll:-.167815},
   stadium:{eye:[-429.41,1.7,485.74],aim:[-441.12,1.85,416.46],fov:56},
   street:{eye:[-752.38,1.82,433.29],aim:[-722.68,3.29,411.34],fov:63},
   shops:{eye:[-711.57,2,404.41],aim:[-723.5,3.25,411.77],fov:70},
@@ -463,6 +464,7 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  trackTurn:{eye:[-338.458245,1.104356,502.145505],aim:[-351.22,4.03,473.01],fov:74},
   // Look past the roadside tree to the door, slit windows and glass link.
   yimingWalk:{eye:[92.5,2.15,363.5],aim:[97.4,8.6,318.4],fov:69},
   lawEntry:{eye:views.lawEntry.eye,aim:[246.85,11.21,-207.34],fov:68},

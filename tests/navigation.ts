@@ -19,6 +19,7 @@ import {checkYouth} from './youth'
 import {checkMarketEnd} from './marketEnd'
 import {checkSportsMasts} from './sportsLamp'
 import {checkArena} from './arena'
+import {checkTrack} from './track'
 import {checkAquatic} from './aquatic'
 import {checkQuay} from './quay'
 import {checkJingxing} from './jingxing'
@@ -136,6 +137,7 @@ checkHill(data,ground,trees)
 checkYouth(data,ground,trees)
 checkMarketEnd(data,ground)
 checkArena(data,ground)
+checkTrack(data,ground)
 checkSportsMasts(data,ground)
 checkBanks(data,ground,trees)
 checkMingyuan(data,ground)

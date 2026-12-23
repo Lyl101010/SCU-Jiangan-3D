@@ -578,3 +578,5 @@
 - [2026 级新生开训](https://www.scu.edu.cn/info/1207/40268.htm)正文明确为江安校区二号运动场。第一张照片与[2025 年开训](https://www.scu.edu.cn/info/1207/36953.htm)、[总结会](https://www.scu.edu.cn/info/1207/35444.htm)可对照弧面教学楼、灯架和树列。第三张近景用来核对[八道白线和黄色标记](data/track-turn.json)。照片中的活动布景不是固定建筑。看台朝向与取景在东侧还是西侧为推断。
 - [校方运动场地介绍](https://global.scu.edu.cn/oso/article/details/f8eb46fb-c5d4-47ec-9e7b-7c21c7fc09d1)第三张图写着 Track-and-field Ground，未明确拍摄校区。排除作江安一号场的灯位或楼位依据。沿用 © OpenStreetMap 贡献者的 [599640325 运动场范围](https://www.openstreetmap.org/way/599640325)，ODbL 1.0。
 - 只保存数值观测，照片不入库。标准田径场常用半径和宽度仅作待检验的比例参照，真实跑道材料、长度、灯高和工程尺寸未核实。
+
+同一张[开训照片](https://www.scu.edu.cn/info/1207/40268.htm)还用于复核白线间隔与黄色末端的宽度。只在云端按颜色分离跑道附近的明暗像素、换算为道宽。高灯头数量、对称位置与照亮区域含推断。地面法线复用项目已有的 CC0 材质，未引入新的影像。见[场地记录](docs/COURTS.md#二号场地面与灯架)。

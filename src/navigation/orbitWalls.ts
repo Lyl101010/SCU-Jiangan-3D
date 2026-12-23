@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import type { Campus, Polygon, Vec } from '../core/types'
 import {gradeAt} from '../core/grades'
 import {canalSite} from '../model/canalPlan'
+import {track,trackAxes} from '../model/trackPlan'
 import {riverSite} from '../model/riverPlan'
 import { touches } from '../core/geometry'
 import { sportsMasts,sportsMastVolumes } from '../model/sportsLamp'
@@ -33,6 +34,14 @@ export function orbitMinimum(eye:Vector3,data:Campus){
   const h=gradeAt(riverSite(data).walkable,eye.x,eye.z)
   if(h!==undefined&&!data.areas.some(a=>a.layer==='bridge'&&touches([eye.x,eye.z],a.plan,.65)))
     return Math.max(-.82,h)+1.44
+  // Low trackside tripod. Raise the orbit floor smoothly again when the
+  // camera leaves the lanes. Walking still uses the regular eye height.
+  if(eye.y<1.45){
+    const [x,z]=trackAxes.local([eye.x,eye.z])
+    const r=Math.hypot(x,Math.max(0,Math.abs(z)-track.straight))-track.inner
+    const off=Math.max(0,-r,r-8*track.width)
+    if(off<.7)return track.paintHeight+1+(1.44-track.paintHeight-1)*off/.7
+  }
   // The panorama tripod on a low causeway was about 1.19 m above
   // paving. Leave the pedestrian eye height and other roads unchanged.
   if(eye.y<1.45&&canalSite(data).some(c=>touches([eye.x,eye.z],c.plan,.04)))return 1.25

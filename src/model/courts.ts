@@ -1,5 +1,6 @@
 import type { Area, Campus, Point, Polygon, Vec } from '../core/types'
 import { frame, type Model } from './api'
+import {track,trackAxes,trackLamp} from './trackPlan'
 
 // All dimensions in metres. Each campus parcel uses its mapped outline.
 // The site plan supports the layout, not exact positions of small equipment.
@@ -7,7 +8,7 @@ const PI=Math.PI, paint=0xfff9e6, grey=0x78868b, fence=0x27625c, post=0x25757c
 const sides=[-1,1]
 const deck=.103, lineY=.126
 const yawById:Record<string,number>={
-  w599562720:.008,w599562722:.245,w599640324:.234,w599640325:.254,
+  w599562720:.008,w599562722:.245,w599640324:.234,w599640325:track.yaw,
   w599640330:.240,w604464166:.65,'e-east-basketball':.646,'e-south-court-sport':.663
 }
 type Site={m:Model|undefined,yaw:number,p:(x:number,y:number,z:number)=>Vec,barriers:Polygon[]}
@@ -166,40 +167,26 @@ function numeral(s:Site,x:number,z:number,n:number){
   }
 }
 function stadium(s:Site) {
-  // The mapped perimeter is irregular. Fit the two straightaways and arcs
-  // inside it, leaving the original aprons around the finish unchanged.
-  s=at(s,0,.27)
-  const straight=42,r=36.63,lane=.99
-  const rows=26,step=2*(straight+r)/rows
-  const extent=(z:number)=>Math.sqrt(Math.max(.001,r*r-Math.max(0,Math.abs(z)-straight)**2))
-  // Cut mowing stripes at the oval, using finer subdivisions at the ends.
-  if(s.m)for(let i=0;i<rows;i++){
-    const start=(i-rows*.5)*step
-    const count=Math.abs(start+step*.5)>straight-step?6:1
-    for(let j=0;j<count;j++){
-      const z=start+step*j/count,v=z+step/count,a=extent(z),b=extent(v)
-      s.m.quad(s.p(-b,deck,v),s.p(b,deck,v),s.p(a,deck,z),s.p(-a,deck,z),i%2?0x689c50:0x73a95b,'plaster')
-    }
-  }
-  for(let i=0;i<=8;i++){
-    const radius=r+i*lane
-    for(const d of sides) {
-      arc(s,0,d*straight,radius,d===1?0:PI,PI,42,.092)
-      pad(s,d*radius,0,.092,straight*2,paint,lineY)
-    }
-    if(i===8)continue
-    const mid=radius+lane/2,angle=PI+i*2*PI*lane/mid
-    // Staggered start markers on the curve, finish on the west straight.
-    const x=Math.cos(angle),z=Math.sin(angle)
-    if(s.m){
-      const point=(t:number,d:number)=>s.p(x*t-z*d,lineY,-straight+z*t+x*d)
-      s.m.quad(point(radius,-.067),point(radius,.067),point(radius+lane,.067),point(radius+lane,-.067),paint,'plaster')
+  // The mapped ground draws the oval and straight in a single plane.
+  // Keep the finish / lane numerals and football pitch as paint meshes.
+  s={...s,p:trackAxes.p}
+  const {straight,inner:r,width:lane,lightX,lightZ,foot}=track
+  if(s.m){
+    const m=s.m
+    for(let i=0;i<8;i++){
+      const radius=r+i*lane,mid=radius+lane/2
+      const angle=PI+i*2*PI*lane/mid,x=Math.cos(angle),z=Math.sin(angle)
+      const point=(t:number,d:number)=>s.p(x*t-z*d,track.paintHeight+.008,-straight+z*t+x*d)
+      m.quad(point(radius,-.033),point(radius,.033),point(radius+lane,.033),point(radius+lane,-.033),paint,'plaster')
       numeral(s,-mid,-straight+1.35,i+1)
     }
+    pad(s,-r-4*lane,-straight,lane*8,.09,paint,track.paintHeight+.01)
   }
-  pad(s,-r-4*lane,-straight,lane*8,.21,paint,lineY+.002)
   pitch(s,66,103)
-  for(const d of sides)for(const k of sides)lamp(s,d*45.12,k*44,-k,true)
+  for(const side of sides)for(const end of sides){
+    block(s,side*lightX,end*lightZ,foot,foot)
+    if(s.m)trackLamp(s.m,side,end)
+  }
 }
 function basket(s:Site,sign:number,end:number) {
   const {m,p,yaw}=s,b=sign*(end-1.2),base=sign*(end+.74),h=3.16

@@ -9,6 +9,7 @@ import {whitePlan} from '../model/whitePlan'
 import {southLevel,southStone} from '../model/southGatePlan'
 import type { Materials } from './materials'
 import { courts } from '../model/courts'
+import {track} from '../model/trackPlan'
 import { officeCourt } from '../model/officeCourt'
 import { bankGeometry,continuousBanks } from '../model/bankSurface'
 import {history} from '../model/canalGardenPlan'
@@ -80,6 +81,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
         east.uvs[i+1]=t*.62
       }
       if(rim)east.sides(a.plan,-.02,.115,0xb4b2ac,.71)
+      continue
+    }
+    if(a.id==='w599640325'){
+      const stadium=new Triangles()
+      stadium.face(a.plan,track.paintHeight,0xffffff)
+      addMesh(group,stadium,m.floor('asphalt',0,'running-track'),'二号运动场 · 田径场',true)
       continue
     }
     if(a.id==='east-return'){
@@ -157,7 +164,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
     const tints:Record<string,number>={
       'qiming-light':0xc0c0bc,'qiming-dark':0x7a7270,
-      w599562720:0xd3c7b6,w599562722:0x4a8a73,w599640324:0x648d83,w599640325:0xb65b47,
+      w599562720:0xd3c7b6,w599562722:0x4a8a73,w599640324:0x648d83,
       w599640330:0x64968b,w604464166:0xa75e4c,zigzag:0xadaaa4,'grass-circle':0x88a451,
       'library-lane':0xa49f94,'library-band':0xae654b,'library-link':0xbdbdc1,'library-trim':0x907970}
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
