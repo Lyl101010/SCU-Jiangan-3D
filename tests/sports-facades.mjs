@@ -21,6 +21,7 @@ const script=await build({
     import {swimFrame} from './src/model/swimPlan'
     import {swimLeaves} from './src/world/swimLeaves'
     import pool from './data/aquatic.json'
+    import planting from './data/aquatic-plants.json'
     import gym from './data/arena.json'
     import wing from './data/arena-wing.json'
 
@@ -51,10 +52,13 @@ const script=await build({
         const [key,weather='overcast']=shot.split('@')
         const canal=key==='gymCanal',hall=key.startsWith('gym')
         const view=(hall||key.startsWith('swim'))&&views[key]
-        const ref=canal?wing.canal:key==='gymPhoto'?gym:view?{viewport:[1068,712]}:pool[key]
+        const base=key.replace(/Garden$/,'')
+        const crop=key===base?null:planting[base]
+        const ref=canal?wing.canal:key==='gymPhoto'?gym:view?{viewport:[1068,712]}:pool[base]
         if(!ref)throw Error('No calibration '+key)
         const [width,height]=ref.viewport
-        renderer.setSize(width,height)
+        if(crop)renderer.setSize(...crop.output)
+        else renderer.setSize(width,height)
         const eye=new T.PerspectiveCamera(50,width/height,.13,4700)
         eye.layers.enable(1)
         const focus=new T.Vector3()
@@ -81,20 +85,27 @@ const script=await build({
           eye.rotateZ(roll)
           eye.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*f)))
           eye.updateProjectionMatrix()
-          eye.projectionMatrix.elements[8]=-2*cx/width
-          eye.projectionMatrix.elements[9]=2*cy/height
-          eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
+          if(crop){
+            const sx=width/crop.size[0],sy=height/crop.size[1]
+            eye.setViewOffset(width,height,crop.origin[0]*sx-cx,crop.origin[1]*sy-cy,
+              crop.output[0]*sx/crop.factor,crop.output[1]*sy/crop.factor)
+          }else{
+            eye.projectionMatrix.elements[8]=-2*cx/width
+            eye.projectionMatrix.elements[9]=2*cy/height
+            eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
+          }
         }
         eye.updateMatrixWorld()
         objects[0].visible=hall
         objects[1].visible=!hall
         // Calibrated views retain the original bare shell for comparisons.
-        // Web perspectives also include the detail layer from Grove.
-        if(!hall&&view&&!garden){
+        // Web perspectives and both garden crops include the layer from Grove.
+        const leaves=!hall&&!!(view||crop)
+        if(leaves&&!garden){
           garden=swimLeaves(sprays,m)
           scene.add(garden)
         }
-        if(garden)garden.visible=!hall&&!!view&&eye.position.y<=({low:19,medium:35,high:56}[tier]+14)
+        if(garden)garden.visible=leaves&&eye.position.y<=({low:19,medium:35,high:56}[tier]+14)
         air.set(weather)
         env.clock.value=.35
         scene.background=null

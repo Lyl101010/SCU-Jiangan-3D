@@ -4,6 +4,7 @@ Pass the reference and any number of same-view renders. No source image,
 texture, or generated comparison sheet is written to the project.
 """
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -77,8 +78,35 @@ def pool_samples(ref):
     }
 
 
-def measures(path, size, masks):
+def garden_samples():
+    # Same 1080 x 396 crop as the "summerGarden" camera. Keep the masks
+    # fixed over successive layouts, even where the first one has no tree.
+    x, y = np.meshgrid(np.arange(1080), np.arange(396))
+
+    def box(a, b, c, d):
+        return (x >= a) & (x < c) & (y >= b) & (y < d)
+
+    return {
+        'sprout': box(137, 116, 323, 211),
+        'plum': box(168, 236, 230, 299),
+        'low': box(70, 316, 185, 342),
+        'flowers': box(320, 317, 458, 343),
+        'clip': box(493, 94, 607, 169),
+        'fringe': box(486, 171, 622, 212),
+        'brown': box(531, 241, 577, 273),
+        'leaves': box(605, 255, 648, 284),
+        'window': box(416, 166, 454, 232),
+        'frame': box(380, 125, 395, 252),
+        'passage': box(789, 176, 834, 219),
+        'east': box(948, 145, 1001, 191)
+    }
+
+
+def measures(path, size, masks, crop=None):
     with Image.open(path) as raw:
+        if crop and list(raw.size) == crop['size']:
+            u, v = crop['origin']
+            raw = raw.crop((u, v, u+round(size[0]/crop['factor']), v+round(size[1]/crop['factor'])))
         if abs((raw.width/raw.height)/(size[0]/size[1])-1) > .004:
             raise ValueError(f'{path} must be the full photograph')
         image = raw.convert('RGBA').resize(size, Image.Resampling.LANCZOS)
@@ -98,18 +126,25 @@ def measures(path, size, masks):
               'L', np.round(np.percentile(y, [10, 50, 90])).astype(int),
               'red/blue', np.round([red.mean(), blue.mean()], 3),
               'covered', round(valid.mean(), 3))
+        if crop:
+            green = (g-b > 6) & (g-r > -5) & (g < 175)
+            print('green', k, round(green.mean(), 3))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('view', choices=('gym', 'summer', 'opening'))
+    parser.add_argument('view', choices=('gym', 'summer', 'opening', 'garden'))
     parser.add_argument('images', type=Path, nargs='+')
     args = parser.parse_args()
-    if args.view == 'gym':
+    crop = None
+    if args.view == 'garden':
+        crop = json.loads((swim.ROOT/'data/aquatic-plants.json').read_text())['summer']
+        size, masks = tuple(crop['output']), garden_samples()
+    elif args.view == 'gym':
         size, masks = gym.ref['viewport'], hall_samples()
     else:
         view = swim.references[args.view]
         size, masks = view['viewport'], pool_samples(view)
     for path in args.images:
         print(path.name)
-        measures(path, size, masks)
+        measures(path, size, masks, crop)
