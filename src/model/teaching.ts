@@ -78,7 +78,7 @@ function qimingShell(s: Site, detail: boolean) {
   section(slotL,slotR,front,0,12.77)
   section(slotL,slotR,front,20.44,25.54)
   section(slotR,end,front,0,25.54)
-  prism([[.17,cornerDepth],[start,cornerDepth],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,qimingRoofLevel,0x706b5e,'roof')
+  prism([[.17,cornerDepth],[start,cornerDepth],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,qimingRoofLevel,0x575b5a,'roof')
 
   // The short golden return projects out in front of the darker corner.
   const reach=23.13+cornerDepth

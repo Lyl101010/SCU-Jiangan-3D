@@ -10,9 +10,8 @@ import { bridgeHeight, gateFrame } from '../model/axial'
 import { southLivingHeight } from '../model/southLiving'
 import { batchId } from '../model/registry'
 import { westCourtGateOwner } from '../model/westCourts'
-import { frame } from '../model/api'
+import {qimingFrame} from '../model/qimingArcade'
 import type { Point } from '../core/types'
-const lecture=frame([-62.49,197.81],Math.atan2(197.81-277.70,-173.14+62.49))
 const aliases:Record<string,string>={plaza:'w920925179',canal:'corridor-bridge',white:'w953612114',youth:'w925856181',
   'canal-west':'culture-west','canal-law':'culture-walk','canal-gym':'culture-walk','canal-arch':'culture-walk',
   'shore-library':'r9454822','shore-island':'r9454822','shore-canal':'r9454822','shore-quay':'r9454822'}
@@ -91,7 +90,7 @@ export class Labels {
       return inPlan??group.reduce((a,b)=>d(a)<d(b)?a:b)
     }
     if(id==='w604436540'){
-      const [u,v]=lecture.local(p)
+      const [u,v]=qimingFrame.local(p)
       if(u>136.5&&u<162&&v>=-1.75&&v<24)id='hall'
     }
     if(id==='south')id=z<427?'w604463312':'n8825322620'
@@ -212,6 +211,8 @@ export class Labels {
           if(ok)break
         }
       }else{
+        // Restore the ordinary centre when descending from the roof.
+        if(p.id==='w604436540')pos.set(p.point[0],p.y+3.2,p.point[1])
         if(p.id==='long'){
           if(mini)pos.set(-214,3.2,207.38)
           else pos.set(-275,4.2,222.62)

@@ -36,17 +36,23 @@ vec3 roofTint(vec3 colour,vec3 world){
   if(abs(p.y-${fixed(roof.slab)})>.006)return colour;
   vec2 q=p.xz;
   vec2 grain=texture2D(qimingNoise,q*vec2(.00054,.00078)).rg-.5;
-  vec2 wash=texture2D(qimingNoise,q*.0039+grain*.006).gb-.5;
-  float fine=texture2D(qimingNoise,q*.017).a-.5;
-  float d=grain.x*.42+grain.y*.19+wash.y*.38+fine*.58;
+  // Offset and rotate the two finer scales. The small aggregate fades
+  // into the mottled concrete in the distance via the existing mipmaps.
+  vec2 wash=texture2D(qimingNoise,q*vec2(.0022,.0035)+grain*.004).gb-.5;
+  vec2 chip=texture2D(qimingNoise,mat2(.029,-.019,.019,.029)*q+wash*.011).ra-.5;
+  float flecks=texture2D(qimingNoise,q*.072+chip*.015).b-.5;
+  float d=grain.x*.47+grain.y*.26+wash.y*.37+chip.y*.51+flecks*.38;
   // Irregular pale patches around the long joint and below the round top.
   float seam=1.-smoothstep(.15,2.55,abs(q.y+11.95+.009*q.x+wash.x*.83));
   float repair=1.-smoothstep(.4,6.7,length((q-vec2(92.4,-8.3))*vec2(.77,1.)));
-  float t=clamp(.81+d+(repair+.26*seam)*(.33+wash.x*.66),.34,1.65);
-  float shade=0.;
+  float wear=smoothstep(.17,.59,wash.x+chip.x*.67+grain.y*.31);
+  float t=clamp(.79+d+(repair+.28*seam)*(.38+wash.x*.69)+wear*.47,.29,1.81);
+  float edge=min(min(q.x-5.5,136.25-q.x),min(-q.y,q.y+22.96+.01925*q.x));
+  float shade=.38*(1.-smoothstep(.06,1.12,edge));
   ${contacts.map(([x,z,w,d,k])=>
     'shade=max(shade,'+fixed(k)+'*roofBox(q,vec4('+[x+w*.5,z-d*.5,w*.5,d*.5].map(fixed).join(',')+')));').join('\n  ')}
-  return colour*t*(1.-shade)*mix(vec3(1.),vec3(1.04,1.05,.866),.48+grain.y);
+  vec3 stone=mix(vec3(.98,1.,1.),vec3(1.11,1.07,.89),wear*.56+repair*.36);
+  return colour*t*(1.-shade)*stone;
 }
 `
 export const teachingSpill=/* glsl */`
