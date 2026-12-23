@@ -235,3 +235,5 @@ node tests/views.mjs south southGatePhoto,southSquarePhoto,southPortal,southGlas
 复测时用 `node tests/views.mjs study southGatePhoto-overcast 1116 744 medium` 和 `python3 scripts/geo/south_tones.py --render artifacts/study-southGatePhoto-overcast.png`。合法持有原始 1610×1080 浏览器截屏时可用 `--reference` 复核。校方图未上传。
 
 石材按米制面坐标叠加细小颗粒、竖向水迹和横缝，开口内侧加入遮蔽，正面上方的层间变化在散射光下更明显。保留夜间门洞的局部灯光。地面接触阴影跟随七个金属柜、棚柱、两个小容器和车辆，靠近物体才处理。夜间也计算棚内照明在金属表面上的影响。均为渲染估算。
+
+在 `87add71` 的 1116×744 阴天截图中，柱面从下至上为 0.708、0.674、0.718、0.651、0.573、0.497、0.409。七层的平均绝对差由 0.153 降至 0.053，最大差由 0.310 降至 0.092。两处内壁降至 0.135、0.069，右侧偏暗。照明不同，校方地面亮度约 202，阴天模型约 181，晴天约 209，不能以整图增亮补偿这些差异。

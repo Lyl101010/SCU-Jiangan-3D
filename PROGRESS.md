@@ -3627,3 +3627,8 @@
 
 - D310 已记录[南门校方图和基线七层石色](docs/LANDSCAPE.md#南门洞内外的石色)。代码加入竖向层次、少量颗粒、门洞遮蔽，以及按现有摆设定位的地面接触阴影。两种绘制路径共用，类型检查通过，画面及着色器仍需复验。
 - 以当前归档拍 `southGatePhoto-overcast,southGatePhoto,southPortal,southGatePhoto-night`，执行 `scripts/geo/south_tones.py` 对照。再检查移动与雨天。D309 `472a980` 在独立归档测试中，第二次命令提交缩短，桌面实际回调尚未见稳定改善，等待竖屏和复测。
+
+### 由平移距离估计接下来会出现的表面
+
+- D311 `472a980` [桌面与竖屏回调](docs/PERFORMANCE.md#右键平移的真实回调)中第一、二次提交提前，十秒内返回的次数有波动。按键是在平移。按控制器速度沿地面扩展准备范围，最多两批，类型检查通过。
+- D310 [阴天石色](docs/LANDSCAPE.md#南门洞内外的石色)差异明显减小。晴天近景可见竖向水迹和柜脚阴影。当前归档继续测夜间及雨天。接着用新归档比较 `node tests/first-motion.mjs run diagnostic desktop home medium 10` 和 `skip`，竖屏做相同测试。正式站仍是 `d35c393`。

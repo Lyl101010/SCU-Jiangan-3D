@@ -10,7 +10,7 @@ export class Startup {
   private reflection=new T.Group()
   private linear=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   private batch=new T.Group()
-  readonly turns:T.Mesh[]=[]
+  private turns:T.Mesh[]=[]
   private pending:T.WebGLProgram[]=[]
   private gl:WebGL2RenderingContext
   private fence:WebGLSync|null=null
@@ -46,6 +46,20 @@ export class Startup {
       clipBelow(this.mirror,lake-.012)
       visible(this.mirror,this.reflection,seen)
     }
+  }
+  // One representative of each visible sign and facade program is
+  // enough, even when every building has a different text texture.
+  preparePan(water:T.Mesh,poles:T.Mesh,sky:T.Mesh,ground:T.Mesh[],skyline?:T.Mesh){
+    this.turns.push(water,poles,sky)
+    if(skyline)this.turns.push(skyline)
+    const sign=this.display.children.find(node=>node instanceof T.Mesh&&
+      node.material instanceof T.MeshBasicMaterial&&node.material.userData.local)
+    const wall=this.display.children.find(node=>node instanceof T.Mesh&&
+      node.material instanceof T.MeshLambertMaterial&&node.material.map)
+    if(sign instanceof T.Mesh)this.turns.push(sign)
+    if(wall instanceof T.Mesh)this.turns.push(wall)
+    // Bound even the highest survey view to two small groups.
+    this.turns.push(...ground.slice(0,16-this.turns.length))
   }
   step(){
     const gl=this.gl

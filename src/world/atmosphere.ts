@@ -261,6 +261,9 @@ export class Atmosphere {
     this.dirty=true
   }
   changed(){this.dirty=true}
+  motionSky(){
+    return new T.Mesh(this.sky.geometry,this.clearSummer?this.skyDay:this.skyMotion)
+  }
   shadowView(dist:number,level:Quality){
     return level!=='low'&&dist<960&&this.weather!=='rain'
   }
