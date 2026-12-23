@@ -40,6 +40,17 @@
       "landing": [[1134,368],[1153,356],[1199,365],[1214,379],[1188,391],[1147,383]]
     }
   },
+  "hall": {
+    "offset": [423,445],
+    "scale": 2,
+    "note": "Looking along the bridge from above the lake. Ordered B eaves with the map inset closed. Feet of the front blank wall are obscured by trees. Two roof points at the classroom bridge are a separate test, not fit inputs.",
+    "rim": {"0":[190,307],"1":[390,224],"11":[892,222],"12":[1036,166],"13":[983,150],"14":[1017,132],"33":[74,69],"35":[44,124],"36":[64,166],"37":[114,158]},
+    "glass": [[315,124],[385,221],[577,140]],
+    "arc": [[303,109],[315,125],[775,179],[811,160]],
+    "bridge": [[357,349],[398,334]],
+    "room": [[868,178],[924,153],[958,165],[897,189]],
+    "base": [[881,463],[1024,397]]
+  },
   "entrance": {
     "note": "Teaching tour, first classroom building. Block, vertex, estimated height, full-frame u and v. Hedges partly obscure the base.",
     "points": [

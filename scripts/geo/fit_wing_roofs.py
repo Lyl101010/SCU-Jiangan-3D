@@ -98,6 +98,34 @@ def wide_view(c):
     return local_b
 
 
+def hall_view(previous):
+    """Separate the projection of the walkway roof from its height."""
+    hall = study["hall"]
+    b = plans["B"]
+    rim = hall["rim"]
+    p = np.insert(b[np.array(list(rim), int)], 1, 21.5, axis=1)
+    uv = np.array(list(rim.values())) / hall["scale"] + hall["offset"]
+    seed = np.r_[previous[:3], 925., -.92, -.618, 0.]
+    c = solve(p, uv, seed, np.array([4, 6, 6, 25, .32, .2, .003]), 2)
+    e = np.linalg.norm(pixels(c, p, size) - uv, axis=1)
+    print("B hall view", len(e), "px mean/max", np.round([e.mean(), e.max()], 2))
+
+    def at(name, h):
+        points = np.array(hall[name]) / hall["scale"] + hall["offset"]
+        return relative("B", hit(c, points, size, 1, h)[:, ::2])
+
+    for part in ("glass", "arc"):
+        print("B", part, " ".join(f"{x:.1f}/{z:.1f}" for x, z in at(part, 21.5)))
+    front = relative("B", b[:2])
+    ux, uz = front[0] - front[1]
+    normal = np.array([uz, -ux])/np.hypot(ux, uz)
+    d1, d2 = [(at("bridge", h) - front[0]) @ normal for h in (8., 12.)]
+    # Linear interpolation is exact for these rays with fixed horizontal planes.
+    print("B bridge signed distance m at 8 / 12", d1.round(2), d2.round(2),
+          "wall heights", np.round(8 + 4*d1/(d1-d2), 2))
+    return c
+
+
 def ground_test(dz):
     xyz, uv = [], []
     for k, j, h, u, v in study["entrance"]["points"]:
@@ -141,7 +169,7 @@ def report():
             xz = hit(c, full(wing[k][item]), size, 1, 21.5)[:, ::2]
             coords = relative(k, xz)
             print(k, item, " ".join(f"{x:.1f}/{z:.1f}" for x, z in coords))
-    wide_view(c)
+    hall_view(wide_view(c))
     roads()
 
 
