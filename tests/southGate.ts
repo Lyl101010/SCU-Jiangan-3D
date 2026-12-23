@@ -24,6 +24,45 @@ export function checkSouthStone(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(apron.length,3)
   assert.equal(data.ways.find(a=>a.id==='w484339160')?.width,8.8)
   assert.equal(data.ways.filter(a=>a.id.startsWith('w953475813-pass')).length,4)
+  // Short local routes bend around the inscription. Their mapped centres
+  // remain, with stone on both sides and no asphalt wedges on the apron.
+  const drive=data.areas.filter(a=>a.id==='drive')
+  let transfer=0
+  for(let i=-104;i<=104;i++)for(let j=16;j<=116;j++){
+    const pt=q(i*.25,j*.25)
+    assert(apron.some(a=>inside(pt,a.plan)),'south forecourt slab '+pt)
+    transfer++
+  }
+  for(const side of ['east','west']){
+    const way=data.ways.find(w=>w.id==='w953475813-'+side)!
+    assert.equal(way.width,4.5)
+    for(const point of way.path.slice(0,3)){
+      assert(apron.some(a=>inside(point,a.plan)))
+      assert(!drive.some(a=>inside(point,a.plan)))
+    }
+  }
+  // Two one-way carriageways, each with three lanes. Check the four rows
+  // of dashes between the side junctions and the four solid edges.
+  let white=0
+  for(const [wayId,centre] of [['w219872348',35.06],['w539235898',47.29]] as const){
+    const way=data.ways.find(w=>w.id===wayId)!
+    const half=(way.width-.84)/2
+    const rows=[-half,-half/3,half/3,half]
+    const counts=rows.map(()=>0)
+    for(const [x,z,a,b,kind] of data.paint){
+      const [u,v]=local([(x+a)/2,(z+b)/2])
+      if(Math.abs(u)>11.8||Math.abs(v-centre)>way.width/2)continue
+      assert.equal(kind,0,'only white paint on this divided road')
+      const row=rows.findIndex(d=>Math.abs(v-centre-d)<.28)
+      assert(row>=0,'unexpected lane offset '+v)
+      const length=Math.hypot(x-a,z-b)
+      assert(row===1||row===2?Math.abs(length-3)<.02:length>10)
+      counts[row]++
+      white++
+    }
+    assert(counts.every(n=>n>0),'incomplete markings at '+wayId)
+  }
+  console.log('South forecourt:',transfer,'stone samples,',white,'white lines on two three-lane carriageways.')
   let open=0,seat=0
   for(let i=-104;i<=104;i++)for(let j=-92;j< -16;j++){
     const u=i*.25,v=j*.25

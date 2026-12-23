@@ -10,6 +10,9 @@ from .east_court import Wall
 wall = Wall(37.42,458.06,4,-1)
 # Keep the original sidewalks and zebra crossings outboard of the plaza.
 crossing = wall.rect(-27.2,27.2,-16.42,-5.56)
+# Both carriageways are visible in the gate and fountain cameras. The
+# existing 18 m campus fringe clips paint across the middle of this view.
+frontage = wall.rect(-148,136,18,57)
 
 
 def resurface(areas,emit,water,shells):
@@ -49,6 +52,39 @@ def resurface(areas,emit,water,shells):
     emit('south-drive','road',approach)
     emit('south-stone','plaza',slab)
     print('South gate stone',round(slab.area,2),'and shared crossing',round(approach.area,2),'m²')
+
+
+def south_forecourt(areas):
+    """Join the apron to the street, leaving the estimated detour on the
+    small map. Work on the final shared edge only. Changing the upstream
+    union also changes distant curb simplification and the planting masks.
+    """
+    joins = wall.rect(-6,6,29,30)
+    local = wall.rect(-20,20,4,30)
+    sh.prepare(joins)
+    edits = {}
+    for area in areas:
+        key = area['id']
+        if key not in ('drive','south-stone'):
+            continue
+        for ring in area['plan']:
+            corners = [i for i,(x,z) in enumerate(ring) if sh.contains_xy(joins,x,z)]
+            if not corners:
+                continue
+            a,b = corners
+            path = ring[a:b+1]
+            if not all(sh.contains_xy(local,x,z) for x,z in path):
+                path = ring[b:]+ring[:a+1]
+                rest = ring[a:b+1]
+            else:
+                rest = ring[:a+1]+ring[b:]
+            assert all(sh.contains_xy(local,x,z) for x,z in path)
+            assert key not in edits and len(rest)>=3
+            edits[key] = Polygon(path)
+            ring[:] = rest
+    road,stone = edits['drive'],edits['south-stone']
+    assert road.is_valid and road.equals(stone) and 274<road.area<275
+    print('South gate apron, stone transfer',round(road.area,3),'m²')
 
 
 def trees(canopy,fixtures,campus,paths,shells,water):

@@ -536,8 +536,8 @@ emit('mingyuan-apron','plaza',stone_front)
 emit('grass-circle','grass',geoms['w920925179'])
 from markings import strokes
 from geo.east_court import paint_cut, resurface
-from geo.south_gate import crossing, resurface as south_stone
-paint=strokes(ways,asphalt.difference(office_road).difference(paint_cut).difference(crossing),deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus)
+from geo.south_gate import crossing, south_forecourt, resurface as south_stone
+paint=strokes(ways,asphalt.difference(office_road).difference(paint_cut).difference(crossing),deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus,tags)
 from geo.banks import banks,polygon
 profiles,slope_cut=banks(areas)
 # The replacement mesh spans this cut from the original water line to
@@ -563,6 +563,7 @@ from geo.canal_garden import pave as canal_pave
 canal_pave(areas,ways,emit,campus)
 from geo.entrance_apron import pave as entrance_apron
 entrance_apron(areas,ways,paint,emit,campus,water,shells)
+south_forecourt(areas)
 from geo.river import river_channel
 channel=river_channel(areas)
 # Retain the mapped river boundary for field holes and plant exclusion.
