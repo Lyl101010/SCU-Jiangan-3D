@@ -1,7 +1,8 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import {wingBays,wingSashes,wingStation} from './librarySashes'
 import {lakeElevation,lakeLibraryBarriers} from './libraryBack'
-import {libraryRim,ringCentre} from './libraryRim'
+import {libraryRim} from './libraryRim'
+import {libraryCovers} from './libraryCovers'
 import {libraryLane,laneBarriers,laneLights} from './libraryLane'
 import {eastElevation,eastLibraryBarriers} from './libraryEast'
 import {gardenBeacons,westElevation,westLibraryBarriers} from './libraryWest'
@@ -230,24 +231,8 @@ export function library(m: Model, b: Building, detail: boolean) {
   lakeElevation(m,entrance,detail,outline.map(point=>entrance.local(point)))
   westElevation(m,entrance,detail)
 
-  // The rooftop ring seen in the university's aerial view sits on short posts.
-  // A glazed strip runs across its open centre, perpendicular to the entrance axis.
-  const {cx,cz}=ringCentre
   libraryRim(m,entrance,detail)
-  box(cx,26.2,cz,22.55,1.24,9.15,0x455a63,'metal')
-  box(cx,26.84,cz,22.08,.18,8.72,0x577d95,'glass')
-  for (const side of [-1,1]) {
-    box(cx+side*13.44,27.18,cz,4.85,2.8,7.63,coping)
-    box(cx+side*13.44,28.63,cz,4.9,.2,7.81,0x827971,'roof')
-    box(cx+side*8.5,26.14,cz-6.54,5.04,.81,3.53,0x718fa1,'metal')
-    box(cx+side*8.5,26.55,cz-6.54,5.14,.14,3.58,0x51799f,'metal')
-    box(cx+side*21.9,26.31,cz+15.4,4.7,1.09,6.62,0xbdb5a5,'metal')
-    box(cx+side*21.9,26.91,cz+15.4,4.97,.18,6.76,0x7397be,'metal')
-  }
-  if (detail) {
-    for(let i=-7;i<=7;i++) box(cx+1.54*i,26.98,cz,.095,.12,8.73,0x475e69,'metal')
-    for(let i=-2;i<=2;i++) box(cx,26.99,cz+i*2.13,22.01,.11,.118,0x384e59,'metal')
-  }
+  libraryCovers(m,entrance,detail)
 
   // Granite entrance and nine risers. The glass doors sit behind the deep reveal.
   const segments = detail ? 22 : 10

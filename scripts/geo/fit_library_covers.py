@@ -5,6 +5,7 @@ camera uses wall bases, planes and walk edges independently of the roof.
 One view constrains position only after a height has been assumed.
 """
 from pathlib import Path
+import argparse
 import json
 
 import numpy as np
@@ -56,7 +57,25 @@ def surface(key, height):
     return np.array(at(least_squares(err,start,loss='soft_l1',f_scale=1.1).x))
 
 
+def sample(path):
+    # The opposite pad is a control from the old symmetrical model.
+    # Mixing sky reflections with covers prevents inferring a fabric.
+    from PIL import Image
+    picture = np.asarray(Image.open(path).convert('RGB'))
+    assert tuple(reversed(picture.shape[:2])) == tuple(study['size'])
+    a,b = np.meshgrid(np.linspace(.15,.85,21),np.linspace(.18,.82,17))
+    s,t = a.ravel()[:,None],b.ravel()[:,None]
+    for key,values in {**covers,'opposite':study['opposite']}.items():
+        q = project(corners('',values))
+        grid = ((1-s)*q[0]+s*q[1])*(1-t)+((1-s)*q[3]+s*q[2])*t
+        x,y = np.rint(grid).astype(int).T
+        print(key,'median RGB',np.median(picture[y,x],axis=0).astype(int))
+
+
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reference',type=Path,help='Existing local 1610×1080 viewer frame')
+    args = parser.parse_args()
     err = np.linalg.norm(errors(camera),axis=1)
     print('Camera references',len(err),'mean / max px',err.mean().round(2),err.max().round(2))
     for key,rows in study['edges'].items():
@@ -77,3 +96,5 @@ if __name__ == '__main__':
     ends = project([[x+w/2,h,z],[x-w/2,h,z]])
     print('Centre joint px',ends.round(2).tolist(),
           'offsets',np.linalg.norm(ends-study['seam'],axis=1).round(2))
+    if args.reference:
+        sample(args.reference)
