@@ -67,6 +67,37 @@ def camera(seed):
     return solve(point, uv, seed, np.array([25, 10, 25, 15, .07, .06, .006]), 2.8)
 
 
+def wide_view(c):
+    """Use D and C to predict the B eaves before fitting that wing."""
+    wide = study["wide"]
+
+    def measured(k):
+        rim = wide[k]["rim"]
+        world = np.insert(plans[k][np.array(list(rim), int)], 1, 21.5, axis=1)
+        uv = np.array(list(rim.values())) / wide["scale"] + wide["offset"]
+        return world, uv
+
+    points, observations = [np.vstack(v) for v in zip(measured("D"), measured("C"))]
+
+    def error(look):
+        delta = pixels(np.r_[c[:3], look], points, size) - observations
+        return np.r_[delta.ravel(), look[-1]*430]
+
+    fit = least_squares(error, [570, -1.7, -.64, 0], loss="soft_l1", f_scale=3, x_scale="jac")
+    cam = np.r_[c[:3], fit.x]
+    print("wide D and C mean px", round(np.linalg.norm(fit.fun[:-1].reshape(-1, 2), axis=1).mean(), 2))
+    b, obs = measured("B")
+    local_b = solve(b, obs, cam, np.array([5, 6, 6, 8, .02, .02, .005]), 2.5)
+    for kind, target in (("transfer", cam), ("local", local_b)):
+        dist = np.linalg.norm(pixels(target, b, size) - obs, axis=1)
+        print("B", len(dist), kind, "px mean/max", np.round([dist.mean(), dist.max()], 2))
+    for part in ("glass", "arc", "landing"):
+        uv = np.array(wide["B"][part]) / wide["scale"] + wide["offset"]
+        coords = relative("B", hit(local_b, uv, size, 1, 21.5)[:, ::2])
+        print("B", part, " ".join(f"{x:.1f}/{z:.1f}" for x, z in coords))
+    return local_b
+
+
 def ground_test(dz):
     xyz, uv = [], []
     for k, j, h, u, v in study["entrance"]["points"]:
@@ -110,6 +141,7 @@ def report():
             xz = hit(c, full(wing[k][item]), size, 1, 21.5)[:, ::2]
             coords = relative(k, xz)
             print(k, item, " ".join(f"{x:.1f}/{z:.1f}" for x, z in coords))
+    wide_view(c)
     roads()
 
 

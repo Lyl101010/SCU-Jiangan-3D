@@ -1,6 +1,6 @@
 {
   "source": "https://gis.scu.edu.cn/",
-  "description": "Jiang'an aerial tour looking across the lake. Sparse marks only. The three crops share a 1610 by 1080 browser view. The entrance view is separate. Units are display pixels in each crop.",
+  "description": "Jiang'an aerial tour looking across the lake. Sparse marks only. The first two crops share a 1610 by 1080 browser view. A wider one uses another angle at the same station. The entrance view is separate. Units are display pixels in each crop.",
   "image": [1610,1080],
   "a": {
     "offset": [161,260],
@@ -25,6 +25,19 @@
       "rim": {"0":[690,237],"1":[817,242],"10":[1099,267],"11":[1216,268],"29":[865,65],"31":[850,63],"33":[815,70],"34":[782,101],"35":[807,106]},
       "glass": [[834,229],[939,234],[974,167],[907,130]],
       "arc": [[1096,267],[1129,265],[913,121],[907,130]]
+    }
+  },
+  "wide": {
+    "offset": [510,172],
+    "scale": 1.4,
+    "note": "Same aerial station. Another direction and wider view. Upper B edge partly behind the mini-map. The surface between the hall bridge and the curved ribbon has a wedge-shaped skylight.",
+    "D": {"rim": {"0":[111,227],"1":[181,230],"8":[325,245],"9":[395,240],"11":[390,216],"12":[401,215],"21":[262,120],"23":[244,124],"24":[211,146],"25":[222,149]}},
+    "C": {"rim": {"0":[438,242],"1":[512,246],"10":[667,262],"11":[738,257],"29":[544,134],"31":[532,133],"33":[513,137],"34":[494,159],"35":[510,162]}},
+    "B": {
+      "rim": {"0":[795,254],"1":[887,259],"11":[1136,384],"12":[1263,404],"13":[1241,380],"14":[1271,380],"33":[826,136],"35":[801,154],"36":[793,178],"37":[815,182]},
+      "glass": [[897,234],[900,195],[1002,251],[996,264],[895,259]],
+      "arc": [[1092,332],[1126,332],[910,195],[902,203]],
+      "landing": [[1134,368],[1153,356],[1199,365],[1214,379],[1188,391],[1147,383]]
     }
   },
   "entrance": {

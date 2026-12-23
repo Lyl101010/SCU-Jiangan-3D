@@ -207,3 +207,5 @@ Git 逐文件核对受测归档后，main 快进至 `16cf3cf903b1e6eabe7b6f023e1
 ### 内置样式发布
 
 `5d1ccd8928b2dce9361bfa1d5fba8c431c5efcb1` 已与测试归档逐项核对并推至 main。[Actions 51270837733](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51270837733) 构建、部署成功。`node --use-env-proxy scripts/check-site.mjs --json` 在 GitHub Pages 检查 109 项、6,264,775 字节，无失败，首页 58,401 字节，哈希与前节相同。仍需浏览器冷开与互动复验。
+
+工作分支 `fea85e6c9399681e14806cc87a4684f1de4bd9e1` 已独立归档、重装、清单核对、完整测试和构建。6,888 个导航样点、146 个模型、8,749 棵树，99 个链接和 141 个标识，6,273,609 字节。较 `15f9c72` 增加 540 字节。首页 SHA-256 为 `e7527e36389c5b2e9be0794cfefe4808f193c49a9d4f49cb8779fe249796c188`。实拍待核。
