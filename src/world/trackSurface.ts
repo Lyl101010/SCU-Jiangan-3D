@@ -40,17 +40,17 @@ vec3 trackColour(vec2 world,sampler2D grain){
   float dy=v.y-${f(tick)}-.085*dx-.017*tip;
   float yellow=trackBand(dx,${f(tickLength)},dp.x/lane)*trackBand(dy,.038+.044*tip,dp.y/lane);
 
-  vec3 rubber=vec3(.464,.084,.067);
+  vec3 rubber=vec3(.263,.068,.065);
   float grass=1.-smoothstep(-.55*dr,.55*dr,r);
   float blade=sin(p.y*.525);
   vec3 lawn=mix(vec3(.107,.255,.059),vec3(.156,.318,.088),smoothstep(-.06,.06,blade));
   vec3 base=mix(rubber,lawn,grass);
-  base=mix(base,vec3(.84,.391,.044),yellow);
-  base=mix(base,vec3(.942,.855,.815),line);
+  base=mix(base,vec3(.735,.306,.046),yellow);
+  base=mix(base,vec3(.675,.528,.541),line);
   float flecks=texture2D(grain,world*.471).r;
   float clumps=texture2D(grain,world*.061).g;
   float wear=texture2D(grain,world*.0062).a;
-  return base*(.274+.956*flecks+.304*clumps+.192*wear);
+  return base*(.21+.610*flecks+.310*clumps+.660*wear);
 }
 vec3 trackFinish(vec3 lit,vec3 colour,vec2 world,float night){
   vec2 p=abs(trackLocal(world))-vec2(${f(lightX)},${f(lightZ)});

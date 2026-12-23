@@ -7,7 +7,7 @@ import type {Point} from '../core/types'
 export const track={
   centre:centre as Point,yaw,paintHeight,
   straight:straightHalf*scale,inner:radius*scale,width:lane*scale,
-  line:.05,
+  line:.046,
   // Along the tangent past the southern transition, in lane widths.
   dashStart:.84,dashPitch:1.62,dashLength:.82,dashEnd:13,tick:4.62,tickOffset:.22,tickLength:.34,
   lightX:45.95,lightZ:44,lightTop:15,foot:.52

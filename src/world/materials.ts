@@ -553,7 +553,8 @@ export class Materials {
       // Distinct UV scales share the texture source and its one GPU image.
       mat.normalMap=map.clone()
       mat.normalMap.repeat.set(x,z)
-      mat.normalScale.set(amount,amount)
+      // Reuse the asphalt normal, with much less relief on cast rubber.
+      mat.normalScale.setScalar(mat.userData.physicalArea==='running-track'?.284:amount)
       mat.needsUpdate=true
     }
   }

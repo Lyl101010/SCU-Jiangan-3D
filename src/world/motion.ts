@@ -319,7 +319,15 @@ export class Motion {
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const shader=running?'uniform sampler2D trackNoise;\n'+trackSurface+fragment.replace('// LANDMARK_SPILL',`
         vec3 rubber=trackColour(surfacePos.xz,trackNoise);
-        rgb=trackFinish(rgb*rubber,rubber,surfacePos.xz,night);`):
+        float daylight=(1.-night)*(1.-max(twilight,max(golden,dawn)))*(1.-clouds*.67);
+        // Approximate the broad sky reflection and reduced saturation of
+        // lit grass in the cheaper film curve used while walking.
+        rgb*=1.+daylight*vec3(.335,.37,.36);
+        rgb+=night*vec3(.041,.095,.145);
+        rgb=trackFinish(rgb*rubber,rubber,surfacePos.xz,night);
+        float bounce=clamp(.15*rgb.g-.037*rgb.r,0.,.035);
+        rgb+=daylight*vec3(bounce,.011,.014+.065*max(0.,rgb.g-rgb.r));
+        rgb+=night*vec3(.108*rgb.g,.005,.011+.051*rgb.g);`):
         local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='east-shelter'?portalFrame+porchLight+fragment.replace('// LANDMARK_SPILL',
