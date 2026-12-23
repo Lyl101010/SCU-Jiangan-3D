@@ -39,10 +39,14 @@ def world(u,y,v):
     return [-107.5+u*cos(yaw)+v*sin(yaw),y,88.225+v*cos(yaw)-u*sin(yaw)]
 
 
-if __name__=='__main__':
+def pose():
     initial=[-150,82,56,550,-.43,-.6]
     bounds=([-400,34,-168,250,-1.6,-1.28],[-96,300,244,1825,.6,-.21])
-    cam=least_squares(lambda c:errors(c).ravel(),initial,loss='soft_l1',f_scale=1.5,bounds=bounds).x
+    return least_squares(lambda c:errors(c).ravel(),initial,loss='soft_l1',f_scale=1.5,bounds=bounds).x
+
+
+if __name__=='__main__':
+    cam=pose()
     residual=np.linalg.norm(errors(cam),axis=1)
     print('controls, mean, max',len(residual),residual.mean().round(2),residual.max().round(2))
     print('eye',np.round(world(*cam[:3]),3),'aim',np.round(world(*(cam[:3]+100*axes(cam)[0])),3))

@@ -1,0 +1,37 @@
+{
+  "source": "https://gis.scu.edu.cn/",
+  "description": "四川大学江安校区航拍。与 library-arc-study.json 共用 1610×1080 画面及相机。只记录外轮廓。蓝盖、浅色外壳、近端和远端均为画面描述，不能确认用途。",
+  "size": [1610,1080],
+  "deck": 25.79,
+  "note": "Pixels in the full viewer frame, starting on the near back corner. Only three corners on the blue cover are readable. Foot positions can include occlusion. Dimensions in the render remain estimates.",
+  "tops": {
+    "near": [[588.2,512.2],[614.2,513.4],[620.9,506.1],[596.1,505.4]],
+    "blue": [[582.1,510.2],[595.6,498.8],[610.1,499.2]],
+    "far": [[626.4,485.4],[648.1,486.2],[654.6,480.6],[632.2,479.4]],
+    "pale": [[612.4,483.8],[622.8,484.8],[628.6,479.4],[618.1,478.8]],
+    "pair": [[646.2,532.9],[676.8,534.2],[678.8,531.2],[649.2,529.9]]
+  },
+  "edges": {
+    "near": [[586.8,512.1,588.9,523.6]],
+    "pair": [[646.8,532.9,647.6,537.3],[676.9,534.4,675.8,538.6],[678.9,531.3,678.6,535.9]],
+    "pale": [[612.6,483.9,614.9,491.8],[622.6,484.9,623.6,491.6]],
+    "far": [[654.8,480.6,654.4,486.8]]
+  },
+  "baseline": {
+    "near": [-18.48,-47.419,28.73,4.9,7.81],
+    "blue": [-13.54,-53.959,26.62,5.14,3.58],
+    "far": [8.4,-47.419,28.73,4.9,7.81],
+    "pale": [3.46,-53.959,26.62,5.14,3.58],
+    "pair": [-26.94,-32.019,27,4.97,6.76]
+  },
+  "heightGuide": {
+    "near": 29.55,
+    "blue": 27.1,
+    "far": 28.1,
+    "pale": 28.56,
+    "pair": 27.33
+  },
+  "seam": [[662.4,530.1],[661.2,533.4]],
+  "layout": "[u,v,top,width,depth] in metres in the library frame. Top elevations are estimated. The baseline describes representative covers in d62971e.",
+  "crop": [1280,848]
+}
