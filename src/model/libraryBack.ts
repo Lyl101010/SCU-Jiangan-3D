@@ -1,4 +1,5 @@
 import lines from '../../data/library-back.json'
+import {lakeJoin} from './libraryCore'
 import type {Polygon,Ring,Vec} from '../core/types'
 import type {frame,Model,Surface} from './api'
 
@@ -49,7 +50,7 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
   }
   // Close the roof of each bay behind its actual head. The back edge
   // matches the cut in the flat roof, including the two short returns.
-  const inside=([x]:number[])=>p(x< -30.6?-30.6+(x+30.6)*5.2/6.84:x,deck,join)
+  const inside=([x]:number[])=>p(...lakeJoin(x< -30.6?-30.6+(x+30.6)*5.2/6.84:x))
   function ceiling(row:Strip){
     for(let i=1;i<row.length;i++){
       const a=row[i-1],b=row[i]
@@ -86,7 +87,7 @@ export function lakeElevation(m:Model,{p,q}:Axes,detail:boolean,footprint:Ring){
   link(end,bend,sill,0x567482,'darkGlass')
   link(bend,footHigh,sill,0x58788a,'darkGlass')
   link(last,jamb,sill,0x475664,'metal')
-  link(jamb,[-35.8,deck,join],sill,stone,'stone')
+  link(jamb,[...lakeJoin(-35.8)],sill,stone,'stone')
   // Side of the high wall visible above the central curve.
   const step=[-17.69,27.24,-73.12]
   link(step,high,25.21,0x8197a0,'glass')

@@ -51,22 +51,8 @@ export function westElevation(m:Model,axes:Frame,detail:boolean){
     panel(-38.40,-66.42,-63.3,.21,.43,kicker,'stone')
     slab(tower,27,.105,0xaf9888,'roof')
   }
-  // The shoulder rises very gently to the stone jamb beside the entrance.
-  const v0=-59.4,v1=-19.38,t0=25.77,t1=26.85
-  const height=(v:number)=>t0+(t1-t0)*(v-v0)/(v1-v0)
-  const at=(v:number,u=wall-.036)=>p(u,height(v),v)
-  m.quad(p(wall-.036,25.48,v0),p(wall-.036,25.48,v1),at(v1),at(v0),stone,'stone')
-  m.quad(at(v0),at(v1),at(v1,-33.8),at(v0,-33.8),0xb9a596,'roof')
-  m.quad(p(-33.8,25.55,v0),at(v0,-33.8),at(v1,-33.8),p(-33.8,25.55,v1),stone,'stone')
   box(-35.09,13.41,-20.25,1.432,26.8,1.74,stone)
   box(-35.15,13.14,-21.16,1.38,26.24,1.12,stone)
-  if(detail){
-    bead(at(v0),at(v1),.095,.098,0xb39e89)
-    for(let i=1;i<28;i++){
-      const v=v0+(v1-v0)*i/28
-      bead(p(wall-.041,25.5,v),at(v),.022,.022,0x95735d)
-    }
-  }
   function slot(u:number,v:number,w:number,lo:number,hi:number){
     const a=v-w/2,b=v+w/2
     panel(u,a,b,lo,hi,0x83a3b6,'glass')

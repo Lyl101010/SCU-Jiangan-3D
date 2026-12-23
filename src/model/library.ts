@@ -1,6 +1,7 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import {wingBays,wingSashes,wingStation} from './librarySashes'
 import {lakeElevation,lakeLibraryBarriers} from './libraryBack'
+import {libraryCore} from './libraryCore'
 import {libraryRim} from './libraryRim'
 import {libraryCovers} from './libraryCovers'
 import {libraryLane,laneBarriers,laneLights} from './libraryLane'
@@ -170,20 +171,7 @@ export function library(m: Model, b: Building, detail: boolean) {
     }
   }
 
-  // The upper block recedes by about 19 m from the line of the low podium.
-  const core: Ring = [[-35.8,-20.9],[-34.48,-19.3],[26.15,-19.3],[26.15,-56.2],[24.81,-61.38],
-    [-35.8,-61.38]]
-  slab(core,0,25.7,stone)
-  // Seat the roof just inside the parapet rather than duplicating the
-  // entire top face of the stone core.
-  slab(core.map(([x,z])=>[x*.9993,z*.9993-.035]),25.674,.116,0x746c65,'roof')
-  if (detail) {
-    for (let i = 0; i < core.length; i++) {
-      const [x,z] = core[i], [u,v] = core[(i+1) % core.length]
-      if(z===-61.38&&v===-61.38)continue
-      m.beam(p(x,25.87,z),p(u,25.87,v),.38,.36,pale,'stone')
-    }
-  }
+  libraryCore(m,entrance,detail)
 
   // Two successive waves flank the taller, recessed central atrium.
   box(-6.07,26.72,-26.9,18.69,2.64,14.74,pale)

@@ -2,6 +2,7 @@ import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import type {Building, Campus, Vec} from '../src/core/types'
 import {summerLibrary} from './lakeSummer'
+import {libraryLipCheck} from './libraryLip'
 import {libraryPiersCheck} from './libraryPiers'
 import {libraryCoversCheck} from './libraryCovers'
 import frontBars from '../data/library-front-bars.json'
@@ -64,6 +65,7 @@ function libraryPhotos(scene:T.Group,detail:boolean){
   summerLibrary(point)
   libraryCoversCheck(scene,point,detail)
   libraryPiersCheck(scene,point)
+  libraryLipCheck(scene,point,detail)
   // Measure the top boundary of the actual panels, excluding fixtures,
   // the lightning rod and the separate square cap. Require the panel
   // vertices in the finished meshes, even at the low detail level.
