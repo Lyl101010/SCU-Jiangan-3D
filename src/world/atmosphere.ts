@@ -250,6 +250,10 @@ export class Atmosphere {
     this.hemi.intensity=preset.ambient
     this.sun.intensity=preset.direct
     this.sun.color.setHex(preset.sun)
+    // Horizontal ground receives the entire upper hemisphere. Keep the
+    // software motion pass on the same sky and directional light values.
+    e.groundSky.value.copy(this.hemi.color).multiplyScalar(preset.ambient)
+    e.groundBeam.value.copy(this.sun.color).multiplyScalar(preset.direct)
     this.fog.color.setHex(preset.fog)
     this.scene.background=this.fog.color
     this.rain.visible=wet

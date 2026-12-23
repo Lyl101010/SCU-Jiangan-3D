@@ -26,7 +26,7 @@ import { portalFrame } from './gateMasonry'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
 import * as T from 'three'
-import {trackSurface} from './trackSurface'
+import {movingTrack} from './trackSurface'
 import {porchLight} from './entryShade'
 import {archGround} from './archPaving'
 import type { Materials } from './materials'
@@ -317,17 +317,7 @@ export class Motion {
         uniform vec3 sunDirection;
         varying vec3 paneNormal;
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
-      const shader=running?'uniform sampler2D trackNoise;\n'+trackSurface+fragment.replace('// LANDMARK_SPILL',`
-        vec3 rubber=trackColour(surfacePos.xz,trackNoise);
-        float daylight=(1.-night)*(1.-max(twilight,max(golden,dawn)))*(1.-clouds*.67);
-        // Approximate the broad sky reflection and reduced saturation of
-        // lit grass in the cheaper film curve used while walking.
-        rgb*=1.+daylight*vec3(.335,.37,.36);
-        rgb+=night*vec3(.041,.095,.145);
-        rgb=trackFinish(rgb*rubber,rubber,surfacePos.xz,night);
-        float bounce=clamp(.15*rgb.g-.037*rgb.r,0.,.035);
-        rgb+=daylight*vec3(bounce,.011,.014+.065*max(0.,rgb.g-rgb.r));
-        rgb+=night*vec3(.108*rgb.g,.005,.011+.051*rgb.g);`):
+      const shader=running?movingTrack:
         local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='east-shelter'?portalFrame+porchLight+fragment.replace('// LANDMARK_SPILL',
@@ -400,13 +390,13 @@ export class Motion {
         fragmentShader:surface<.5?crownOcclusion+ground+shader.replace('// GROUND_CONTACT',district+shade+`
           if(max(afternoon,max(dawn,golden))>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
           rgb*=groundContact(surfacePos);`):tiles?crownOcclusion+shader:shader,
-        fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
+        toneMapped:!running,fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(surface<.5||tiles?this.m.crowns.field:{}),
           ...(cycles?this.m.parking(local):{}),
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
-          ...(running?{trackNoise:{value:this.m.noise}}:{}),
+          ...(running?{trackNoise:{value:this.m.noise},trackMap:{value:original.map}}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
           ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),

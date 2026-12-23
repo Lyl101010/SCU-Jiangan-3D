@@ -70,11 +70,16 @@ def compare_pair(names):
         'paint': (r > 1.5) & (r < 7.5) & (abs(r-np.rint(r)) < .009) & (row > 545)
     }
     pictures = []
-    for name in names:
+    for i, name in enumerate(names):
         with Image.open(name) as image:
+            rgb = image.convert('RGB')
             if list(image.size) != study['viewport']:
-                raise ValueError(f'{name} must have size {study["viewport"]}')
-            pictures.append(np.asarray(image.convert('RGB'), dtype=float)[400:])
+                ratio = min(image.width/width, image.height/height)
+                if i == 0 or ratio >= 1 or max(image.width-ratio*width, image.height-ratio*height) > 2:
+                    raise ValueError(f'unexpected viewport {name} {image.size}')
+                # Compare at CSS size, approximating the browser upsampling.
+                rgb = rgb.resize((width, height), Image.Resampling.BILINEAR)
+            pictures.append(np.asarray(rgb, dtype=float)[400:])
     for key, mask in masks.items():
         a, b = (pic[mask] for pic in pictures)
         print(key, len(a), np.median(a, axis=0), np.median(b, axis=0),

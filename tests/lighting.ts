@@ -19,6 +19,7 @@ export function checkLight(){
   const buttons=[...readFileSync('index.html','utf8').matchAll(/<button data-sky="(\w+)"/g)]
   assert.deepEqual(buttons.map(b=>b[1]),skies)
   const env=conditions(),direction=env.sun.value
+  const groundSky=env.groundSky.value,groundBeam=env.groundBeam.value
   const renderer={shadowMap:{}} as T.WebGLRenderer
   const scene=new T.Scene(),sky=new Atmosphere(scene,{env} as Materials,renderer)
   const camera=new T.PerspectiveCamera(55,1.45,.1,5000)
@@ -52,6 +53,10 @@ export function checkLight(){
     assert.equal(sky.sun.color.getHex(),preset.sun)
     assert.equal(sky.sun.intensity,preset.direct)
     assert.equal(sky.hemi.intensity,preset.ambient)
+    assert.equal(env.groundSky.value,groundSky)
+    assert.equal(env.groundBeam.value,groundBeam)
+    assert.ok(groundSky.equals(new T.Color(preset.sky).multiplyScalar(preset.ambient)))
+    assert.ok(groundBeam.equals(new T.Color(preset.sun).multiplyScalar(preset.direct)))
     assert.equal(renderer.toneMappingExposure,preset.exposure)
     for(const fast of [true,false]){
       sky.tick(camera,new T.Vector3(-212,10,271),77,'medium',fast)
