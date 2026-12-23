@@ -1,0 +1,39 @@
+{
+  "note": "Qiming A in qimingArcade.ts coordinates, metres. x runs away from the yellow corner; z points to the lake. Estimated, see qiming-roof-study.json. Roof details reconstructed by appearance, functions unknown.",
+  "slab": 25.72,
+  "rooms": [[31.03,-12.65,29.43,4.12,9.19],[60.5,-1.68,28.93,4.02,8.85],[130.89,-2.16,28.89,3.75,8.6]],
+  "rows": [
+    {
+      "x": 70.63,
+      "z": -19.41,
+      "top": 27.38,
+      "depth": 2.95,
+      "drop": 0.87,
+      "pitch": 1.7125,
+      "gap": 1.11,
+      "count": 12,
+      "groups": 3
+    },
+    {
+      "x": 96.74,
+      "z": -1.39,
+      "top": 27.22,
+      "depth": 3.09,
+      "drop": 0.62,
+      "pitch": 1.7125,
+      "gap": 1.19,
+      "count": 7,
+      "groups": 2
+    }
+  ],
+  "cap": {
+    "x": 93.24,
+    "z": -11.3,
+    "center": 29.83,
+    "radius": 0.955
+  },
+  "masts": [[18.25,-6.4,34.14],[28.88,-7.2,34.2],[42.38,-16.25,38.6]],
+  "trace": [[5.22,-11.94],[32.8,-12.3],[66.48,-12.63],[93.24,-12.94],[129.78,-13.15]],
+  "joints": [[66.12,-24.39],[66.67,-0.46]],
+  "hoods": [[103.17,-15.32],[107.86,-15.1]]
+}
