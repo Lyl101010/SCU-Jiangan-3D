@@ -12,7 +12,7 @@ from west_gardens import garden_planting
 from geo.library_walk import path as garden_row, point as library_point, east as east_layout
 from geo.streets import MARKET, surface_spec
 from geo.arena_shadow import arena_shadow
-from prepare import (ROOT,law,wen,arena_roof,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
+from prepare import (ROOT,areas,law,wen,arena_roof,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
                      buildings,asphalt,plaza,office_front,library_garden,east_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -499,6 +499,9 @@ for tree in canopy:
 assert not adjust, adjust
 print('Lake edge height estimates', len(stems))
 
+from geo.south_gate import frontage_trees
+frontage_trees(canopy,lights+benches,campus,paths,shells,water,areas,
+               json.loads((OUT/'context.json').read_bytes()))
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

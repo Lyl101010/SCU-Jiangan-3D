@@ -146,3 +146,46 @@ def trees(canopy,fixtures,campus,paths,shells,water):
         assert gap>3.5,(x,z,gap)
         row[:2] = [x,z]
     assert not moves
+
+
+def frontage_trees(canopy,fixtures,campus,paths,shells,water,areas,context):
+    """Estimate crowns in two high-signal strips, away from the portals.
+    Include the short section of the footway outside the campus mask.
+    The exact stems are illustrative. See fit_south_stone.py.
+    """
+    sites = [
+        (-95.1,10.1,9.6,1),(-91.1,19,8.1,0),(-84.3,14.3,11.3,1),
+        (-81.2,5.8,8.5,4),(-73.7,6.4,10.6,0),(-66.8,18.3,9.7,1),
+        (-59.7,11,7.4,0),(61,8.1,7.5,1),(70.6,10.5,9.6,0),
+        (78.2,9.6,8,1),(92.8,6.8,9.4,0),(92.5,15.9,10.4,1),
+        (101.6,9.4,9.8,1),(101.4,17,7.3,0)]
+    zone = wall.rect(-109,109,-6,31)
+    obstacles = [paths,shells,water]
+    for area in areas:
+        if area['layer'] in ('campus','grass','wood'):
+            continue
+        p = Polygon(area['plan'][0],area['plan'][1:])
+        if zone.intersects(p):
+            obstacles.append(p)
+    for width,points in context['roads']:
+        line = sh.LineString(points)
+        if zone.distance(line)<width/2:
+            obstacles.append(line.buffer(width/2))
+    for _,ring in context['buildings']:
+        p = Polygon(ring)
+        if zone.intersects(p):
+            obstacles.append(p)
+    inside = 0
+    nearest = []
+    for u,v,h,kind in sites:
+        x,z = (round(c,1) for c in wall(u,v))
+        point = Point(x,z)
+        assert zone.contains(point) and abs(u)>55
+        clearance = min(point.distance(a) for a in obstacles)
+        gap = min(hypot(x-a,z-b) for a,b,*_ in canopy+fixtures)
+        assert clearance>4 and gap>7,(x,z,clearance,gap)
+        inside += int(campus.contains(point))
+        nearest.append((clearance,gap))
+        canopy.append([x,z,h,kind])
+    print('South gate verges',inside,'inside',len(sites)-inside,'outside, min ground, spacing',
+          *(round(min(column),2) for column in zip(*nearest)))
