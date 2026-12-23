@@ -308,3 +308,7 @@ old=$(mktemp -d)
 git archive d62971e | tar -x -C "$old"
 node tests/library-outline.mjs "$old"
 ```
+
+### 屋顶取景
+
+`?shot=libraryCrown` 从 `libraryAerial` 原机位转向环内顶棚，兼顾环上的细杆、前排蓝盖和两端退让。横屏垂直视角为 16.9°，竖屏根据宽度放宽。包括 320×897、390×844 和 844×390 共七种尺寸，检查实际顶角与顶环在屏幕内的位置。此镜头供近看，量取航拍读数仍使用原始 `libraryAerial`。

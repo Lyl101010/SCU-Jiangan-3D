@@ -1,7 +1,8 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import {frame} from '../src/model/api'
-import {views} from '../src/core/views'
+import {frameView,views} from '../src/core/views'
+import {rimSections} from '../src/model/libraryRim'
 import study from '../data/library-covers-study.json'
 import covers from '../data/library-covers.json'
 
@@ -34,10 +35,13 @@ export function libraryCoversCheck(group:T.Group,point:Anchor,detail:boolean){
   }
   const top=(x:number,z:number,ceiling=42)=>hit(at(x,ceiling,z),at(x,0,z)).y
   const offsets:number[]=[]
+  const envelope=rimSections.flatMap(line=>line.flatMap(q=>[at(q.x,q.h,q.z),at(q.x,25.79,q.z)]))
+  envelope.push(at(-5.04,39.685,-29.43))
   for(const key of Object.keys(covers) as (keyof typeof covers)[]){
     const [x,z,y,w,d]=covers[key]
     const a=x-w/2,b=z-d/2
     const corners=[point(a,y,b),point(a,y,b+d),point(a+w,y,b+d),point(a+w,y,b)]
+    envelope.push(...corners)
     const order=key==='blue'?[0,3,2]:[0,1,2,3]
     for(const [i,n] of order.entries())
       offsets.push(error(corners[n],study.tops[key][i]))
@@ -67,6 +71,19 @@ export function libraryCoversCheck(group:T.Group,point:Anchor,detail:boolean){
       const target=at(x+w*i,y,z+d*j)
       const dist=hit(cam.position,target).distanceTo(target)
       assert.ok(dist<.115,key+' hidden roof '+[i,j,dist])
+    }
+  }
+  // Keep both lids and the highest portion of the crown away from
+  // the control rows when the same link opens on a narrow display.
+  for(const [width,height] of [[320,897],[390,844],[640,682],[900,800],[1194,796],[1366,768],[844,390]]){
+    const pose=frameView('libraryCrown',width/height)!
+    const lens=new T.PerspectiveCamera(pose.fov,width/height,.1,1100)
+    lens.position.fromArray(pose.eye)
+    lens.lookAt(...pose.aim)
+    lens.updateMatrixWorld()
+    for(const vertex of envelope){
+      const q=vertex.clone().project(lens)
+      assert.ok(Math.abs(q.x)<.8&&Math.abs(q.y)<.62&&Math.abs(q.z)<1,'library crown framing '+[width,height])
     }
   }
   const mean=offsets.reduce((s,d)=>s+d,0)/offsets.length

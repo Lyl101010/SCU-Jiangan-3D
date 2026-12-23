@@ -329,8 +329,10 @@ export const views:Record<string,View>={
   // Design office lake elevation and SCU 1703. Not walking spawns.
   libraryStep:{eye:[-208.744,2.43,200.113],aim:[-172.948,-1.304,106.739],fov:34.409},
   libraryMirror:{eye:[-273.33,1.96,161.273],aim:[-193.452,3.518,101.111],fov:40.871},
-  // Move the inspection eye along the same ray beyond the present-day lamp.
+  // University panorama pose. Turn the same camera towards the top
+  // of the library, keeping the two roof covers near the plaza in view.
   libraryAerial:{eye:[-181.376,98.87,197.516],aim:[-128.151,43.305,133.644],fov:88.2676},
+  libraryCrown:{eye:[-181.376,98.87,197.516],aim:[-143.869,25.85,58.012],fov:16.9},
   libraryGarden:{eye:[-185.709,1.78,94.828],aim:[-163.491,7.15,87.856],fov:64},
   libraryPath:{eye:[-199.307,1.78,75.984],aim:[-185.378,1.46,89.098],fov:62},
   libraryRim:{eye:[-204.95,2.034,190.215],aim:[-172.948,-1.304,106.739],fov:37.35},
@@ -518,6 +520,7 @@ export const portraits:Record<string,View>={
   libraryNeedles:{eye:views.libraryNeedles.eye,aim:[-185.4,17.62,8.44],fov:73},
   eastPorch:{eye:views.eastPorch.eye,aim:[128.19,4.63,-403.92],fov:73},
   libraryNorth:{eye:views.libraryNorth.eye,aim:[-173.62,1.176,28.29],fov:21.2},
+  libraryCrown:{...views.libraryCrown,fov:39},
   library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
