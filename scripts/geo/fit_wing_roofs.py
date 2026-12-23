@@ -13,14 +13,17 @@ from shapely.affinity import translate
 from shapely.geometry import LineString, Polygon
 
 from fit_qiming_roof import corners, hit, local, marks, model, pixels
+from wing_courts import original
 
 root = Path(__file__).resolve().parents[2]
 campus = json.loads((root / "public/data/layout.json").read_text())
 study = json.loads((root / "data/wing-roof-study.json").read_text())
 size = study["image"]
 wing = study["wings"]
-buildings = {obj["id"]: obj for obj in campus["buildings"]}
-rings = {k: np.array(buildings[f"w60443654{i}"]["plan"][0]) for i, k in enumerate("ADCB")}
+# Camera observations refer to indices before adding the recessed bays.
+source = original()
+rings = {k: np.array(source[f"w60443654{i}"].exterior.coords[:-1]).round(2)
+         for i, k in enumerate("ADCB")}
 plans = {k: np.array([local(x, 0, z)[::2] for x, z in p]) for k, p in rings.items()}
 
 

@@ -1,0 +1,8 @@
+{
+  "note": "Jiang'an Qiming classrooms. Estimates from wing-roof-study.json. Coordinates in metres along the east wall then across it, away from the street. Keep the gallery wall, outer arc, and original OSM data fixed. The B entrance reaches the ground. C and D use the same assumption under the visible glazed floors.",
+  "wings": {
+    "w604436541": {"name":"D", "vertices":26, "startX":27.95, "corner":[23.06,-23.85], "endEdge":4},
+    "w604436542": {"name":"C", "vertices":36, "startX":27.94, "corner":[23.45,-24.69], "endEdge":4},
+    "w604436543": {"name":"B", "vertices":38, "startX":23.45, "corner":[15.63,-36.23], "endEdge":5}
+  }
+}
