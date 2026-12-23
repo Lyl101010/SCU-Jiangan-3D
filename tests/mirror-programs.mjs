@@ -11,6 +11,8 @@ const [tag='mirror',shots='bridgePhoto,sun@golden,fountain@night,library@rain',q
 assert(['programs','buildings'].includes(compare))
 const {browser,page,errors}=await open({width:+width,height:+height,root,mobile:+width<600})
 page.setDefaultTimeout(300000)
+const rounds=Number(process.env.DRAW_ROUNDS||0)
+assert(Number.isInteger(rounds)&&rounds>=0&&rounds<=6)
 const measurements={}
 try{
   for(const place of shots.split(',')){
@@ -21,7 +23,7 @@ try{
       const m=window.__metrics()
       return m.frames&&!m.fast&&!m.flight&&!m.drawing&&!m.loading&&m.scale===1
     })
-    const {images,...result}=await page.evaluate(compare=>{
+    const {images,...result}=await page.evaluate(({compare,rounds})=>{
       document.body.dataset.ready='probe'
       const w=window.profileScene
       const {renderer:r,camera,scene,water,cameraFrustum,mirrors,quality,weather,mat:{wet}}=w
@@ -98,9 +100,22 @@ try{
       const begin=programs(),a=draw(stamp,true,'shared'),afterShared=programs()
       const b=draw(stamp+2,false,'control'),afterControl=programs()
       const c=draw(stamp+4,false),d=draw(stamp+6,true)
-      return {sizes,draws,begin,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
+      // Warm programs, unchanged pose and reused shadows. Included in
+      // each interval: submission, drawing, and readback of all buffers.
+      const timings=[]
+      for(let i=0;i<rounds;i++){
+        const ordering=i%2?[true,false,false,true]:[false,true,true,false]
+        for(const use of ordering){
+          const start=performance.now()
+          const repeat=draw(stamp+8+2*timings.length,use)
+          timings.push([use?1:0,performance.now()-start])
+          for(const [id,v] of Object.entries(diff(c,repeat)))if(v.n)
+            throw Error('timed '+id+' image changed')
+        }
+      }
+      return {sizes,draws,timings,begin,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
         second:diff(c,d),images}
-    },compare)
+    },{compare,rounds})
     measurements[place]=result
     for(const [name,image] of Object.entries(images))
       await writeFile('artifacts/'+tag+'-'+place+'-'+name+'.png',Buffer.from(image,'base64'))

@@ -7,6 +7,7 @@ import { conditions,type Materials } from '../src/world/materials'
 import { MovingSurfaces,FrustumRuns,IndexStream } from '../src/world/frustumRuns'
 import {Batch} from '../src/model/batch'
 import {MovingLandmarks} from '../src/world/movingLandmarks'
+import {staticCheck} from './staticBuildings'
 import { DistantBuildings } from '../src/world/distance'
 import { westCourt } from '../src/model/westCourts'
 import { library } from '../src/model/library'
@@ -17,6 +18,7 @@ export function checkDistance(data:Campus){
   skylineCheck()
   frustumCheck()
   landmarkCheck()
+  staticCheck()
   const distant=new DistantBuildings(new T.ShaderMaterial())
   const main=new T.Group(),court=new T.Group(),small=new T.Group()
   const lib=data.buildings.find(b=>b.id==='w599647565')!
