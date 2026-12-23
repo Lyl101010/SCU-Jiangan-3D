@@ -20,7 +20,22 @@ def hall_samples():
     def box(a, b, c, d):
         return (x > a) & (x < c) & (y > b) & (y < d)
 
+    # Track the centre of the middle column as it slopes in the
+    # panorama. Keep clear of the dark side returns and joint strips.
+    post = gym.ref['posts']
+    levels = ['roof', 'clerestory', 'upper', 'balcony', 'lintel', 'base']
+    cols, rows = np.transpose([post[k][2] for k in levels])
+    centre = np.abs(x - np.interp(y, rows, cols)) < 2.4
+
+    def axis(a, b):
+        return centre & (y > a) & (y < b)
+
     return {
+        'postRoof': axis(229, 265),
+        'postAir': axis(280, 314),
+        'postBay': axis(332, 369),
+        'postFoot': axis(418, 455),
+        'eastLeaf': box(650, 420, 722, 455),
         'upper': box(447, 244, 540, 282),
         'lower': box(449, 328, 532, 347),
         'column': box(570, 226, 578, 322),
