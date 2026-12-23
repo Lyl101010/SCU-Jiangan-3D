@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {aerialAnchors} from './anchors'
+import {aerialAnchors,wingAnchor} from './anchors'
 import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
 import { lakeLevel,poolLevel,canalWater,poolIds } from '../core/elevation'
@@ -65,6 +65,7 @@ export class Labels {
       const water=lakeIds.includes(p.id)
       const level=p.id==='r9454822'||p.id==='w291753949'?lakeLevel:poolIds.includes(p.id)?canalWater:poolLevel
       const pos=new T.Vector3(p.point[0],water?level+.07:p.y+3.2,p.point[1])
+      if(p.block?.kind==='wing')pos.fromArray(wingAnchor(p.block))
       this.objects.push({place:p,pin,pos,last:false})
     }
     this.proxy=new T.Mesh(g.bake(),new T.MeshBasicMaterial({side:T.DoubleSide}))

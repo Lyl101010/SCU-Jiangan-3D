@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Campus,Point,Ring} from '../src/core/types'
+import {inside} from '../src/core/geometry'
+import {wingAnchor} from '../src/ui/anchors'
+import {views} from '../src/core/views'
+import {OrbitWalls} from '../src/navigation/orbitWalls'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {teachingWing} from '../src/model/wings'
@@ -58,6 +62,15 @@ export function checkWings(data:Campus,ground:Ground){
     assert.ok(Math.hypot(corner[0]-spec.corner[0],corner[1]-spec.corner[1])<.03)
     assert.ok(Math.abs(local(r[2])[0]-spec.startX)<.03)
     assert.ok(Math.abs(local(r[4])[1]-spec.corner[1])<.03)
+    const dot=wingAnchor(b)
+    const view=views['wing'+spec.name]
+    for(const camera of [view,views.wingCourts,views.wingSkylight]){
+      const [x,y,z]=camera.eye
+      if(y<=dot[1])continue
+      // Looking from above, the ray through the red dot must hit its own roof.
+      const t=(b.height-y)/(dot[1]-y)
+      assert.ok(inside([x+t*(dot[0]-x),z+t*(dot[2]-z)],b.plan))
+    }
     const triangles=[]
     for(const detail of [false,true]){
       const model=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
@@ -75,6 +88,12 @@ export function checkWings(data:Campus,ground:Ground){
       release(root)
     }
     console.log('Qiming',spec.name,triangles.join('/'),'triangles, glazed corner and ground')
+  }
+  const walls=new OrbitWalls(data)
+  for(const key of ['wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingC','wingD']){
+    const [x,y,z]=views[key].eye
+    assert.ok(walls.clear([x,y,z]),key+' starts inside building')
+    if(y<3)assert.notEqual(ground.at(x,z),null,key+' camera intersects a wall or tree')
   }
   mat.dispose()
 }

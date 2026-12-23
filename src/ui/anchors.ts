@@ -1,7 +1,16 @@
-import type {Vec} from '../core/types'
+import {frame} from '../model/api'
+import type {Building,Vec} from '../core/types'
 import {lakeLevel} from '../core/elevation'
 import {bridgeFrame} from '../model/axial'
 import {qimingFrame} from '../model/qimingArcade'
+
+// Pin the dot to the solid part of each arc. An elevated centroid
+// can project above the eaves onto the next building in low views.
+export function wingAnchor(b:Building):Vec{
+  const r=b.plan[0],a=r[r.length-1]
+  const front=frame(a,Math.atan2(a[1]-r[0][1],r[0][0]-a[0]))
+  return b.id==='w604436543'?front.p(-6.35,b.height+.12,-25.55):front.p(-1.78,b.height+.12,-25.77)
+}
 
 // Cross-links sit between the two decks. The last anchor sits over the
 // north deck near the library end, which also fits very narrow phones.

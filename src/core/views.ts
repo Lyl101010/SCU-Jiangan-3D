@@ -94,7 +94,7 @@ export const views:Record<string,View>={
   southLiving:{eye:[922,114,121],aim:[957,12,305],fov:51},
   southBlock:{eye:[1078,1.7,339],aim:[1061,8,317],fov:51},
   streetFace:{eye:[-742.75,1.71,426.3],aim:[-720.1,4.38,426.55],fov:68},
-  wingEntry:{eye:[-193.12,1.69,337.76],aim:[-177.3,3.64,341],fov:68},
+  wingEntry:{eye:[-193.12,1.854,337.76],aim:[-186.685,2.72,338.545],fov:68},
   southFood:{eye:[907,11,245],aim:[933,4,288],fov:51},
   southSteps:{eye:[917.4,1.71,261.62],aim:[925.6,-1.44,274.82],fov:66},
   southBack:{eye:[924.96,-1.53,273.7],aim:[917.85,1,261.71],fov:69},
@@ -393,7 +393,13 @@ export const views:Record<string,View>={
   // SCU 35749, fitted jointly to the theatre, the rail and the fifth lamp.
   bridgeRail:{eye:[-160.0609,1.9245,200.9604],aim:[-210.0476,10.2015,275.3434],fov:33.47999},
   hallGlass:{eye:[-168.3345,1.8596,207.5458],aim:[-214.7293,11.7201,284.033],fov:38.1875},
-  wingB:{eye:[-195.01,2.05,335.43],aim:[-172.5,6.8,317.22],fov:68},
+  // Two crops of the SCU aerial panoramas, 1280 x 848. See wing-roof-study.json.
+  wingCourts:{eye:[-181.1704,88.4165,192.9713],aim:[-132.1203,20.2602,247.2743],fov:48.10491,roll:.17684},
+  wingSkylight:{eye:[-178.0969,84.6164,196.0178],aim:[-198.4563,43.2222,284.7422],fov:49.49382,roll:.00114},
+  wingGlass:{eye:[-191.584,1.71,333.219],aim:[-187.934,5.14,339.48],fov:88},
+  wingLouvres:{eye:[-195.71,1.715,331.2],aim:[-205.62,6.56,337.1],fov:78},
+  wingGallery:{eye:[-195.01,2.05,335.43],aim:[-172.5,6.8,317.22],fov:68},
+  wingB:{eye:[-193.609,1.71,329.613],aim:[-186.685,6.83,338.545],fov:79},
   wingC:{eye:[-111,36,380],aim:[-121,9.5,318],fov:51},
   wingD:{eye:[-12.67,2.65,267.27],aim:[-62.42,12.1,264.95],fov:60},
   eastSix:{eye:[162.712,2.646,-522.974],aim:[112.876,25.786,-527.019],fov:61.585},
