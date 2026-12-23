@@ -1,11 +1,12 @@
 import * as T from 'three'
+import lawn from '../../data/lawn-steps.json'
 import {turfBase} from '../core/groundCover'
 import {gradeTerrace} from './libraryTerrace'
 import { lakeLevel } from '../core/elevation'
 import { inside, Triangles } from '../core/geometry'
 import type { Area, BankProfile, Vec } from '../core/types'
 
-export type BankStrip={profile:BankProfile,sections:Vec[][]}
+export type BankStrip={profile:BankProfile,sections:Vec[][],planting?:Vec[][]}
 const colors=[0x514838,0x6d603e,0x899037,0x789238,0x7a9f39,0x8eaa49,
   0x8ba44b,0x8ba553,0x92ae58,0x90b355,0x86aa5b,0x86ad64,0x84ab6c]
 
@@ -42,7 +43,18 @@ function bankStrip(profile:BankProfile):BankStrip{
     ]
   })
   sections.forEach((row,i)=>gradeTerrace(profile,i,row))
-  return {profile,sections}
+  if(seed!==1)return {profile,sections}
+  // The stepped walk replaces a strip of the old upper bank. Keep the
+  // water, the cut in the flat ground and the first dry vertex unchanged.
+  // Hold the original stations for deterministic distribution of plants.
+  const dry=sections.map((row,i)=>{
+    const scale=lawn.scale[i-lawn.start]
+    if(scale===undefined)return row
+    const [x,y,z]=row[6]
+    return row.map(([u,h,v],j):Vec=>j<=6?row[j]:
+      [x+(u-x)*scale,j===12?h:y+(h-y)*scale,z+(v-z)*scale])
+  })
+  return {profile,sections:dry,planting:sections}
 }
 
 /** Successive reaches may meet at the same mapped corner. Use the

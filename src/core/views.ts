@@ -375,6 +375,9 @@ export const views:Record<string,View>={
   bridgeNorth:{eye:[-118.013,1.71,171.009],aim:[-116.146,.95,165.285],fov:60},
   bridgePhoto:{eye:[-74.8,23.3,198.8],aim:[-237.9,0,166.5],fov:41},
   shoreGrass:{eye:[-182.6,1.79,136.5],aim:[-209,1.9,179],fov:63},
+  // From the grass below the two returns and from the lower promenade.
+  lawnTurn:{eye:[-200,2.131,124],aim:[-194.6,1.23,110.18],fov:65},
+  lawnWalk:{eye:[-179.009,1.718,124.196],aim:[-196.471,1.48,118.572],fov:59},
   shoreFront:{eye:[-202,2.33,151],aim:[-209.2,2.64,132.9],fov:57},
   shoreLow:{eye:[-249,1.44,95],aim:[-221.2,3.08,67.32],fov:55},
   islandGrass:{eye:[-312,2.76,165],aim:[-276,2.87,182],fov:52},

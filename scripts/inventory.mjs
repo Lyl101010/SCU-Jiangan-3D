@@ -16,7 +16,7 @@ const raw=Object.fromEntries((await json('data/geo/campus.geojson')).features.ma
 const extra=Object.fromEntries((await json('data/geo/additions.geojson')).features.map(b=>[b.id,b.properties]))
 const group=(items,key)=>Object.groupBy(items,b=>b[key])
 const custom={
-  library:['图书馆','library','LIBRARY','正面、侧廊、湖面四段玻璃、午后反光、顶环和环内顶盖有照片校核。门廊仍有偏差，庭院进深、底层、转角和顶盖高度估算'],
+  library:['图书馆','library','LIBRARY','正面、侧廊、湖面四段玻璃、午后反光、顶环、环内顶盖和南侧草坪错阶有照片校核。门廊仍有偏差，庭院进深、底层、转角、阶高和顶盖高度估算'],
   qiming:['启明 A 座及报告厅','teaching','TEACHING','隔湖立面、宽窄教室窗及四层密窗带有照片校核，门前三级高差、东侧草坪与矮篱、后院、悬挑底板与柱距仍有估算'],
   wings:['启明其余三翼','wings','WINGS','院内连廊高差'],
   mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、[后院树列](docs/MINGYUAN.md#明远楼后院的三排树)、前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影)'],

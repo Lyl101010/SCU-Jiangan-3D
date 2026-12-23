@@ -7,6 +7,7 @@ import {turfBase} from '../src/core/groundCover'
 import {lakeLevel} from '../src/core/elevation'
 import type {Campus,Point,Polygon} from '../src/core/types'
 import {checkTerrace} from './terrace'
+import {checkLawnStair} from './lawnStair'
 import {views} from '../src/core/views'
 import {inUpper} from '../src/model/libraryUpper'
 import {inStair} from '../src/model/libraryTerrace'
@@ -197,7 +198,16 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   // The two new groups and broadleaf trees replace 29 old placements,
   // including 7 trees below grade. Three broad crowns on the crest
   // replace seven more trees, none of them below grade.
-  assert.ok(max<.001&&landed===252&&belowGrade===63)
+  // The staggered lawn leaves these two retained trees on ordinary
+  // flat ground, inland of the shortened dry shoulder.
+  for(const [x,z] of [[-202.3,85.7],[-206.9,77.1]]){
+    assert.ok(trees.some(p=>p[0]===x&&p[1]===z))
+    assert.equal(shoreHeight(x,z),undefined)
+    assert.equal(plantBase(x,z),0)
+    assert.ok(within([x,z],flat))
+    assert.equal(ground.at(x,z),null,'solid tree')
+  }
+  assert.ok(max<.001&&landed===250&&belowGrade===63)
   assert.equal(registered.size,47)
   // From the reference point, the top and bottom of each cylindrical
   // projection must reproduce the direction of its tree in the campus.
@@ -262,7 +272,9 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     }
     shoreline(model,data,detail,'library')
     assert.equal(visible,6)
-    release(model.build('shore-library'))
+    const land=model.build('shore-library')
+    checkLawnStair(data,ground,land,detail)
+    release(land)
   }
   checkBankCanopy(data)
   let tufts=0,rootDelta=0

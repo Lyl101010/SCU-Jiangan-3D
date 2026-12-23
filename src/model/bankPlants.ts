@@ -9,13 +9,13 @@ import type {BankStrip} from './bankSurface'
 export type BankPlant=[number,number,number,number,number,number,number,number,number,number?]
 const fringeDensity=[0,15,16,14,18,29,44,37,15,4,1.5]
 
-export function bankPlants({profile,sections}:BankStrip){
+export function bankPlants({profile,sections,planting=sections}:BankStrip){
   const spots:BankPlant[]=[]
   if(profile.slot)return spots
   const rand=seeded(911+profile.seed*9349)
   const field=profile.seed===1
   const lookout=profile.seed===23||profile.seed===25
-  function fill(a:Vec,b:Vec,c:Vec,row:number,open:boolean,edge=false){
+  function fill(a:Vec,b:Vec,c:Vec,row:number,open:boolean,edge=false,land?:[Vec,Vec,Vec]){
     const [x,y,z]=a,bx=b[0]-x,by=b[1]-y,bz=b[2]-z,cx=c[0]-x,cy=c[1]-y,cz=c[2]-z
     const projected=bx*cz-cx*bz
     if(Math.abs(projected)<.002)return
@@ -55,16 +55,32 @@ export function bankPlants({profile,sections}:BankStrip){
       const scale=(.65+.41*patch)*(.62+rand()*.68)
       const h=(shrub?.88:cell===3?.548:large?.616:low&&!open?.246:.432)*scale
       const hue=.31*rand()+.69*patch
-      spots.push([X,Y,Z,h,rand()*Math.PI,dx,dz,cell,hue])
+      const rotation=rand()*Math.PI
+      if(!land){spots.push([X,Y,Z,h,rotation,dx,dz,cell,hue]);continue}
+      // Preserve the seed and the number of plants even on a shorter
+      // section. A root retains its barycentric position on the new face.
+      const [p,q,r]=land
+      const ax=q[0]-p[0],ay=q[1]-p[1],az=q[2]-p[2]
+      const ux=r[0]-p[0],uy=r[1]-p[1],uz=r[2]-p[2]
+      const det=ax*uz-ux*az
+      spots.push([p[0]+ax*u+ux*v,p[1]+ay*u+uy*v,p[2]+az*u+uz*v,h,rotation,
+        (ay*uz-uy*az)/det,(ax*uy-ux*ay)/det,cell,hue])
     }
   }
   for(let i=1;i<sections.length;i++){
-    const prev=sections[i-1],row=sections[i]
+    const prev=planting[i-1],row=planting[i]
+    const left=sections[i-1],right=sections[i]
+    const moved=left!==prev||right!==row
     const open=field&&profile.rows[i][5]<112
     const top=lookout?11:open?10:8
     for(let j=1;j<top;j++){
-      fill(prev[j],row[j],row[j+1],j,open,lookout)
-      fill(prev[j],row[j+1],prev[j+1],j,open,lookout)
+      if(moved&&j>=6){
+        fill(prev[j],row[j],row[j+1],j,open,false,[left[j],right[j],right[j+1]])
+        fill(prev[j],row[j+1],prev[j+1],j,open,false,[left[j],right[j+1],left[j+1]])
+      }else{
+        fill(prev[j],row[j],row[j+1],j,open,lookout)
+        fill(prev[j],row[j+1],prev[j+1],j,open,lookout)
+      }
     }
   }
   // Continue a little way around the original corners without changing

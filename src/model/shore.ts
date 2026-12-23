@@ -2,6 +2,7 @@ import {addGrade,gradeAt,slopeArea as area,type Grades} from '../core/grades'
 import {lakeHedges,hedgeWalk} from './libraryHedges'
 import {libraryUpper,upperWalk} from './libraryUpper'
 import {terraceTree} from './terraceTree'
+import {lawnStone,lawnWalk} from './lawnStair'
 import {libraryStair,stairWalk} from './libraryTerrace'
 import { bankStrips, type BankStrip } from './bankSurface'
 import { lakeLevel } from '../core/elevation'
@@ -58,63 +59,14 @@ function grades(sites: Sites) {
     lip(-287.41,.079,-15.14),lip(-290.51,.079,-15.14)],0xc6b8a6,'paving')
 }
 
-/** Low granite steps turn a right angle around the south end of the library
- * lawn. The visible risers are discrete. Camera heights follow two ramps. */
+/** Two offset returns on the lawn, then the independent waterside lip. */
 function steps(site: View) {
   const {m,detail,sites} = site
-  const yaw = -Math.atan2(6.9,37.65)
-  const {p} = frame([-179.30,128.30],yaw)
-  const base = 0.078, rise = 0.147, run = 0.48, n = 6, top = base + rise*n
-  const bend = n * run, end = 33.35, back = -13.24
-  if (!m) {
-    const lawn = (corners: Quad, color: number) => patch(site,corners,color,'grass')
-    const path = (x: number,z: number,w: number,d: number) => {
-      patch(site,[p(x,base,z),p(x+w,base,z),p(x+w,base,z+d),p(x,base,z+d)],0x988777,'paving')
-    }
-    path(-3.12,0,end+3.12,3.18)
-    path(-3.12,back,3.12,-back)
-    patch(site,[p(end,base,0.94),p(end,base,3.18),
-      p(45.79,base,3.18),p(44.35,base,0.94)],0x988777,'paving')
-    addGrade(sites.cells,[p(0,base,0),p(bend,top,-bend),p(end,top,-bend),p(end,base,0)])
-    addGrade(sites.cells,[p(0,base,0),p(0,base,back),p(bend,top,back),p(bend,top,-bend)])
-    // The slope runs back to zero before the mapped footpath.
-    const a = p(bend,top,-bend), b = p(end,top,-bend)
-    const c = p(end,top,-4.46), d = p(bend,top,back)
-    const e = p(end,0.009,-7.92), f = p(bend,0.009,-18.32)
-    const g = p(38.62,0.012,-bend), h = p(38.62,0.012,-4.46)
-    lawn([a,b,c,d],0x90b354)
-    lawn([d,c,e,f],0x89ad61)
-    lawn([d,f,p(0,0.009,-18.52),p(0,base,back)],0x88a85d)
-    lawn([b,p(end,base,0),p(38.62,0.008,0),g],0x89aa59)
-    lawn([b,g,h,c],0x87ac5b)
-    lawn([c,h,p(38.62,0.006,-6.21),e],0x85a964)
+  if(!m){
+    lawnWalk((corners,color,kind)=>patch(site,corners,color,kind),q=>addGrade(sites.cells,q))
     return
   }
-  const stone = (x: number,z: number,w: number,d: number,height: number,color: number) =>
-    m.box(p(x+w/2,height/2,z-d/2),[w,height,d],color,yaw,'stone')
-  for (let k = 0; k < n; k++) {
-    const a = k * run, b = a + run, height = base + (k + 1) * rise
-    const c = (k%2 === 0) ? 0x8d796a : 0x958272
-    stone(a,-a,end-a,run,height,c)
-    stone(a,-b,run,-back-b,height,c)
-    if (!detail) continue
-    // Sandstone nosings and subtle joints. Keep the corner mitres clear.
-    m.box(p((a+end)/2,height,-a),[end-a,0.035,0.068],tanStone,yaw,'stone')
-    m.box(p(a,height,(back-a)/2),[0.067,0.033,-back-a],tanStone,yaw,'stone')
-    for (let u = 3.99; u < end; u += 2.68) {
-      m.box(p(u,height+0.004,-a-run/2),[0.017,0.012,run-0.023],darkStone,yaw,'metal')
-    }
-  }
-  if (detail) {
-    // Slender inlays visually separate the lower path from the lawn.
-    m.box(p((end-3.12)/2,0.079,3.085),[end+3.12,0.019,0.119],paleStone,yaw,'stone')
-    m.box(p(-3.04,0.079,(back+3)/2),[0.105,0.019,3-back],paleStone,yaw,'stone')
-    const edge = (x: number,z: number,u: number,v: number) =>
-      m.quad(p(x,0,z),p(u,0,v),p(u,base,v),p(x,base,z),darkStone,'stone')
-    edge(-3.12,back,-3.12,3.18)
-    edge(-3.12,3.18,45.79,3.18)
-    edge(end,0.94,44.35,0.94)
-  }
+  lawnStone(m,detail)
   // A low masonry lip is visible along part of the toe of the grass bank in
   // the university's aerial photo. Do not continue it around the soft shore.
   const rim = sites.data.areas.find(a => a.id === 'r9454822')!.plan[0]
