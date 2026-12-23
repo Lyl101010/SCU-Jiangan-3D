@@ -10,6 +10,7 @@ import { arenaBarriers,arenaRoofVolumes,drum,gymRow,parkedBikes,stairLevel } fro
 import { swimVolumes } from '../model/swimPlan'
 import { tennisVolumes } from '../model/services'
 import { qizhiVolumes } from '../model/qizhiPlan'
+import { serviceRun } from '../model/wingService'
 import { qimingBarriers } from '../model/qimingArcade'
 import { hanyaVolumes } from '../model/hanya'
 import { hydraulicsBarriers } from '../model/hydraulics'
@@ -139,6 +140,7 @@ export class OrbitWalls {
         add(plan,4.02,10.49)
       }else{
         add(plan,0,height)
+        if(id==='w604436543')add(serviceRun(plan[0]).plan,0,2.067)
         const gate=residenceDoor(b)
         if(gate?.tower)add(eastResidenceBarriers([b])[0],0,eastSixGate.top)
         if(gate?.panel)add(gate.panel,0,gate.facade?3.88:3.14)

@@ -88,12 +88,12 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Fabric = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Fabric):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Fabric,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Fabric,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -103,6 +103,42 @@ function surfaceMap(fabric:Fabric):T.Texture {
     const tex=repeatTexture(512,1/sizes.labPaving,drawBricks)
     tex.rotation=-qizhiYaw
     return tex
+  }
+  if(fabric==='courtVent'){
+    // The left half is a cabinet, the right half a repeated vertical
+    // louvre bank. Keep a border for mipmaps along both atlas cells.
+    return repeatTexture(512,1,c=>{
+      const casing=c.createLinearGradient(0,0,0,512)
+      casing.addColorStop(0,'#fbfaf6')
+      casing.addColorStop(.7,'#e4e7e6')
+      casing.addColorStop(1,'#bebfba')
+      c.fillStyle=casing
+      c.fillRect(0,0,256,512)
+      c.strokeStyle='#9d9f99';c.lineWidth=2
+      c.strokeRect(12,12,231,488)
+      for(const x of [26,98,170]){
+        c.fillStyle='#151d22'
+        c.fillRect(x,79,57,395)
+        for(let y=81;y<474;y+=8){
+          c.fillStyle='#45525a';c.fillRect(x,y,57,3)
+          c.fillStyle='#b1b4af';c.fillRect(x,y,57,1)
+        }
+        for(const off of [8,28,48]){
+          c.fillStyle='#889190';c.fillRect(x+off,79,1.6,395)
+        }
+      }
+      c.fillStyle='#456886';c.fillRect(177,39,52,18)
+      c.fillStyle='#aeb8b7';c.fillRect(29,32,47,12)
+      c.fillRect(29,49,47,4)
+      c.fillStyle='#303933'
+      for(const x of [21,235])for(const y of [21,490])c.fillRect(x-2,y-2,4,4)
+      c.fillStyle='#717778';c.fillRect(256,0,256,512)
+      for(let y=0;y<512;y+=8){
+        c.fillStyle='#a9afae';c.fillRect(256,y,256,5)
+        c.fillStyle='#d3d4d0';c.fillRect(256,y,256,1.8)
+        c.fillStyle='#51595d';c.fillRect(256,y+6,256,2)
+      }
+    })
   }
   if(fabric==='fanPanel'){
     // One face of the 84 x 53 cm outdoor unit. Draw in millimetres so

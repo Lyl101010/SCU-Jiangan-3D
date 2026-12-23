@@ -1,5 +1,7 @@
-import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
-import { frame, type Model, type Surface } from './api'
+import type { Building, Polygon, Ring } from '../core/types'
+import { frame, type Model } from './api'
+import {serviceWindows,coolingYard} from './wingService'
+import {length,direction,ribbon,wall,type Face} from './wingFrame'
 
 type Wing = 'B'|'C'|'D'
 interface Layout {
@@ -22,23 +24,6 @@ const paper=0xe8e7de, limestone=0xd8d7cf, stone=0xbebdb5, top=0xaea99e
 const clay=0xcb6040, ochre=0xf0cb68, bronze=0x794439, shade=0x696a68
 const dark=0x25323b, rail=0x656f72, silver=0xc2c9c7, smoke=0x465b65
 const frost=0x83a9a6, glass=0x63858d
-const length=(a:Point,b:Point)=>Math.hypot(b[0]-a[0],b[1]-a[1])
-const direction=(a:Point,b:Point)=>Math.atan2(a[1]-b[1],b[0]-a[0])
-function wall(m:Model,a:Point,b:Point) {
-  const yaw=direction(a,b), w=length(a,b)
-  const {p,q,local}=frame(a,yaw)
-  const panel=(u:number,v:number,y:number,h:number,z:number,c:number,k:Surface='metal')=>{
-    if(v>u&&h>y)m.quad(p(u,y,z),p(v,y,z),p(v,h,z),p(u,h,z),c,k)
-  }
-  const box=(u:number,v:number,y:number,h:number,z:number,d:number,c:number,k:Surface='stone')=>{
-    if(v>u&&h>y&&d>z)m.box(p((u+v)/2,(y+h)/2,(z+d)/2),[v-u,h-y,d-z],c,yaw,k)
-  }
-  const edge=(u:number,v:number,y:number,z:number,d:number,c:number,k:Surface='metal')=>
-    m.quad(p(u,y,d),p(v,y,d),p(v,y,z),p(u,y,z),c,k)
-  return {m,p,q,local,w,yaw,panel,box,edge}
-}
-type Face=ReturnType<typeof wall>
-
 /** Each east elevation has a real setback and a cut-out on level five.
  * Its solid cross-beam joins a tall pale pier and the yellow return. */
 function shell(s:Face,ring:Ring,h:number,f:number){
@@ -202,28 +187,6 @@ function stair(s:Face,detail:boolean,h:number,f:number){
     box(door-.22,r+.23,0,.175,-.2,.84,stone,'paving')
     box(door-.32,r+.32,0,.097,.84,1.19,limestone,'paving')
   }
-}
-
-/** Offset a ribbon along the mapped polyline. Shared corner mitres avoid
- * open triangular seams between neighbouring ledges on the concave sides. */
-function ribbon(m:Model,path:Ring){
-  const n=path.length
-  const normals=path.slice(1).map((b,i):Point=>{
-    const a=path[i], d=length(a,b)
-    return [(a[1]-b[1])/d,(b[0]-a[0])/d]
-  })
-  const offset=path.map((_,i):Point=>{
-    const a=normals[Math.max(0,i-1)],b=normals[Math.min(n-2,i)]
-    const k=1/Math.max(.76,1+a[0]*b[0]+a[1]*b[1])
-    return [(a[0]+b[0])*k,(a[1]+b[1])*k]
-  })
-  const point=(i:number,y:number,d:number):Vec=>
-    [path[i][0]+offset[i][0]*d,y,path[i][1]+offset[i][1]*d]
-  const strip=(y:number,h:number,z:number,d:number,c:number,k:Surface='metal')=>{
-    for(let i=1;i<n;i++)
-      m.quad(point(i-1,y,z),point(i,y,z),point(i,h,d),point(i-1,h,d),c,k)
-  }
-  return {strip,point}
 }
 
 function curvedFacade(m:Model,path:Ring,f:number,h:number,outer:boolean,detail:boolean){
@@ -594,7 +557,10 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   east(front,l,detail,h,f,model)
   stair(wall(m,ring[ring.length-3],ring[ring.length-2]),detail,h,f)
   corners(m,ring,l,f,h,detail)
-  curvedFacade(m,ring.slice(4,l.insideEnd+1),f,h,false,detail)
+  if(l.letter==='B'){
+    serviceWindows(m,ring,f,h,detail)
+    coolingYard(m,ring,detail)
+  }else curvedFacade(m,ring.slice(4,l.insideEnd+1),f,h,false,detail)
   curvedFacade(m,ring.slice(l.outerStart,l.outerEnd+1),f,h,true,detail)
   returns(m,ring,l,f,h,detail)
   galleryEntry(m,ring,l,f,detail)

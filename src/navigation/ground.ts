@@ -47,6 +47,7 @@ import { southBarriers } from '../model/south'
 import {southStone} from '../model/southGatePlan'
 import { marketBarriers,marketHeight } from '../model/market'
 import { courtBarriers } from '../model/courts'
+import { serviceRun } from '../model/wingService'
 import { entranceSteps,teachingBarriers } from '../model/wings'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
 import {lawBarriers,lawHeight} from '../model/lawPlan'
@@ -135,6 +136,7 @@ export class Ground {
       }
       insert(b.plan,'building')
       if(b.id==='w604436543'){
+        insert(serviceRun(b.plan[0]).plan,'building')
         for(const step of entranceSteps(b.plan[0]))insert(step.plan,step.height>.2?'stepHigh':'stepLow')
       }
       const door=residenceDoor(b)

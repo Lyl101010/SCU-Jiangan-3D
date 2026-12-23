@@ -7,6 +7,7 @@ import {views} from '../src/core/views'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
+import {serviceRun} from '../src/model/wingService'
 import {teachingWing} from '../src/model/wings'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -15,6 +16,27 @@ import study from '../data/wing-courts.json'
 const face=(a:Point,b:Point)=>{
   const axis=frame(a,Math.atan2(a[1]-b[1],b[0]-a[0]))
   return {...axis,w:axis.local(b)[0]}
+}
+
+function checkService(ring:Ring,ground:Ground,walls:OrbitWalls){
+  const {loop}=serviceRun(ring)
+  // Continuity on both sides of each bend, including the two end returns.
+  let tested=0
+  for(let i=1;i<loop.length;i++){
+    const {p,q,w}=face(loop[i-1],loop[i])
+    for(let j=0;j<40;j++){
+      const x=w*(j+.5)/40
+      assert.equal(ground.at(...q(x,-.59)),null,'walk behind service fence')
+      assert.equal(ground.at(...q(x,.21)),null,'walk into thin mesh')
+      assert.ok(!walls.clear(p(x,1.73,-.39)),'orbit through cabinets')
+      if(i===1||i===loop.length-1)continue
+      for(const d of [.44,.7,1.21]){
+        assert.notEqual(ground.at(...q(x,d)),null,'blocked public path')
+        tested++
+      }
+    }
+  }
+  assert.equal(tested,720)
 }
 
 function checkBay(root:T.Group,ring:Ring,ground:Ground,isB:boolean){
@@ -79,6 +101,11 @@ export function checkWings(data:Campus,ground:Ground){
       const root=model.build(b.id)
       root.updateMatrixWorld(true)
       checkBay(root,r,ground,spec.name==='B')
+      if(spec.name==='B'){
+        const vent=root.children.find(m=>m.name==='courtVent') as T.Mesh|undefined
+        if(detail)assert.equal(vent!.geometry.attributes.position.count/4,24+14*4)
+        else assert.equal(vent,undefined)
+      }
       triangles.push(root.children.reduce((n,o)=>{
         const g=(o as T.Mesh).geometry
         assert.ok(g.attributes.position.array.every(Number.isFinite))
@@ -90,6 +117,7 @@ export function checkWings(data:Campus,ground:Ground){
     console.log('Qiming',spec.name,triangles.join('/'),'triangles, glazed corner and ground')
   }
   const walls=new OrbitWalls(data)
+  checkService(wings.find(b=>b.id==='w604436543')!.plan[0],ground,walls)
   for(const key of ['wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingC','wingD']){
     const [x,y,z]=views[key].eye
     assert.ok(walls.clear([x,y,z]),key+' starts inside building')
