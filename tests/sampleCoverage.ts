@@ -4,7 +4,7 @@ import {SampleCoverage} from '../src/world/sampleCoverage'
 import {IndexStream} from '../src/world/frustumRuns'
 
 export function checkCoverage(){
-  const samples=new SampleCoverage(false),vp=new T.Matrix4()
+  const samples=new SampleCoverage(),vp=new T.Matrix4()
   const camera=new T.PerspectiveCamera(60,1,.1,5000)
   const width=529,height=330
   camera.aspect=width/height
@@ -36,24 +36,6 @@ export function checkCoverage(){
       assert.deepEqual(draw(12),[3,4,5,9,10,11])
       stream.restore()
       assert.deepEqual(target.array,source)
-    }
-  }
-  // A narrow diagonal y=x+.4 misses every centre but crosses both axes.
-  // Move it onto y=x, approach the eye and reverse its winding in place.
-  const fine=new SampleCoverage().prepare(camera.projectionMatrix,width,height,fy)
-  for(const ArrayType of [Uint16Array,Uint32Array]){
-    const ids=new ArrayType([0,1,2,2,1,3])
-    const target=new T.BufferAttribute(ids.slice(),1)
-    const stream=new IndexStream(ids,target)
-    for(const [dy,depth,expect] of [[.4,500,0],[0,500,6],[.4,5,6],[.4,500,0],[.04,500,6]]){
-      const points=new Float32Array([
-        ...point(8.25,8.25+dy,depth),...point(11.75,11.75+dy,depth),
-        ...point(8.25,8.29+dy,depth),...point(11.75,11.79+dy,depth)
-      ])
-      stream.begin();stream.append(0,6)
-      assert.equal(stream.finish(fine,points),expect)
-      stream.restore()
-      assert.deepEqual(target.array,ids)
     }
   }
   // Independent bounding-box reference. The streaming output must contain
@@ -127,107 +109,6 @@ export function checkCoverage(){
   }
   assert(kept>0&&kept<total*.9)
   assert(rejectedBoxes>0&&rejectedBoxes<80*128)
-  checkSmallFaces()
   console.log('Oriented boxes:',80*128,'checked,',rejectedBoxes,'outside sample coverage.')
   console.log('Software sample coverage:',total,'projected,',kept,'retained, 16/32-bit restoration OK.')
-}
-
-// Independent reference. Intersect a projected polygon with each guarded
-// pixel square by clipping it in X and Y, without evaluating triangle edges
-// at sample points. All corners use at least this common margin.
-type XY=[number,number]
-function clip(poly:XY[],axis:0|1,value:number,sign:1|-1){
-  const out:XY[]=[]
-  if(!poly.length)return out
-  let a=poly[poly.length-1]
-  for(const b of poly){
-    const da=(a[axis]-value)*sign,db=(b[axis]-value)*sign
-    if((da<0)!==(db<0)){
-      const f=da/(da-db)
-      out.push([a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])])
-    }
-    if(db>=0)out.push(b)
-    a=b
-  }
-  return out
-}
-
-function touches(poly:XY[],width:number,height:number,guard:number){
-  const x=poly.map(p=>p[0]),y=poly.map(p=>p[1])
-  const lo=Math.max(0,Math.ceil(Math.min(...y)-guard)),hi=Math.min(height-1,Math.floor(Math.max(...y)+guard))
-  const left=Math.max(0,Math.ceil(Math.min(...x)-guard)),right=Math.min(width-1,Math.floor(Math.max(...x)+guard))
-  for(let j=lo;j<=hi;j++){
-    const strip=clip(clip(poly,1,j-guard,1),1,j+guard,-1)
-    if(!strip.length)continue
-    for(let i=left;i<=right;i++){
-      if(clip(clip(strip,0,i-guard,1),0,i+guard,-1).length)return true
-    }
-  }
-  return false
-}
-
-function checkSmallFaces(){
-  const rect=new SampleCoverage(false),edges=new SampleCoverage()
-  const camera=new T.PerspectiveCamera(48,1,.13,4600)
-  const vp=new T.Matrix4(),point=new T.Vector3(),v=new T.Vector4()
-  let seed=59177,original=0,kept=0,required=0,extra=0,protectedCount=0
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
-  for(const [w,h] of [[529,330],[315,687],[1633,267],[298,1457],[3000,599]]){
-    camera.aspect=w/h
-    for(let frame=0;frame<10;frame++){
-      const n=420
-      camera.position.set(1800*random()-900,550*random(),1600*random()-800)
-      camera.rotation.set(-1.6*random(),6*random(),.4*random())
-      camera.fov=18+64*random()
-      camera.updateMatrixWorld();camera.updateProjectionMatrix()
-      vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-      const {elements:p}=camera.projectionMatrix
-      const points=new Float32Array(n*9),needed=new Set<number>(),protectedIds=new Set<number>()
-      const indices=frame%2?new Uint32Array(n*3):new Uint16Array(n*3)
-      for(let i=0;i<n;i++){
-        const x=random()*w-.5,y=random()*h-.5,d=10**(.12+3.37*random())
-        const a=random()*Math.PI*2,c=Math.cos(a),s=Math.sin(a)
-        const length=1+random()*6,thickness=i%7===0?0:random()**3*1.2
-        let guard=Infinity,near=false,invalid=false
-        const polygon:XY[]=[]
-        for(let j=0;j<3;j++){
-          const k=i*3+j
-          indices[k]=k
-          const along=j===0?0:j===1?length:random()*length,side=j===2?(i%2?1:-1)*thickness:0
-          const u=x+c*along-s*side,vv=y+s*along+c*side,z=d*(.9+.2*random())
-          point.set(((u+.5)*2/w-1)*z/p[0],((vv+.5)*2/h-1)*z/p[5],-z)
-          point.applyMatrix4(camera.matrixWorld).toArray(points,k*3)
-          v.set(points[k*3],points[k*3+1],points[k*3+2],1).applyMatrix4(vp)
-          const X=(1+v.x/v.w)*w*.5-.5,Y=(1+v.y/v.w)*h*.5-.5
-          const margin=.04+.0015*h*p[5]/v.w
-          near||=v.w<2
-          invalid||=margin>.077||X>=2047||Y>=2047
-          polygon.push([X,Y])
-          guard=Math.min(guard,margin)
-        }
-        if(near||touches(polygon,w,h,guard))needed.add(i*3)
-        if(invalid)protectedIds.add(i*3)
-      }
-      const reference=indices.slice(),old=rect.prepare(vp,w,h,p[5]).compact(reference,reference.length,points)
-      const count=edges.prepare(vp,w,h,p[5]).compact(indices,indices.length,points)
-      const allowed=new Set<number>()
-      for(let i=0;i<old;i+=3){
-        const k=reference[i]
-        allowed.add(k)
-        if(protectedIds.has(k)){needed.add(k);protectedCount++}
-      }
-      required+=needed.size
-      for(let i=0;i<count;i+=3){
-        const k=indices[i]
-        assert(allowed.has(k)&&indices[i+1]===k+1&&indices[i+2]===k+2)
-        if(i)assert(indices[i-3]<k)
-        needed.delete(k)
-      }
-      assert.equal(needed.size,0,'guarded sample lost')
-      assert(count<=old)
-      original+=n;kept+=count/3;extra+=(old-count)/3
-    }
-  }
-  assert(extra>200&&required>1000&&protectedCount>1000)
-  console.log('Thin faces',original,'tested,',kept,'kept,',extra,'additional misses,',required,'required,',protectedCount,'protected')
 }

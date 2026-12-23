@@ -5,8 +5,7 @@ import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
-const [tag='centres',root='diagnostic',list='home,walk,overview,gymPass,gate,qimingGarden,trackTurn,bridgePhoto',device='desktop',rounds='0',quality='medium',weather='sunny',compare='all']=process.argv.slice(2)
-assert(['all','edges'].includes(compare))
+const [tag='centres',root='diagnostic',list='home,walk,overview,gymPass,gate,qimingGarden,trackTurn,bridgePhoto',device='desktop',rounds='0',quality='medium',weather='sunny']=process.argv.slice(2)
 const mobile=device==='mobile'
 const {page,browser,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
 try{
@@ -20,7 +19,7 @@ try{
   await page.waitForFunction(()=>window.measuring&&!window.profileScene.outside,null,{timeout:175000})
   const report={}
   for(const name of list.split(',')){
-    const run=await page.evaluate(({name,rounds,compare})=>{
+    const run=await page.evaluate(({name,rounds})=>{
       const w=window.profileScene,nav=window.profileNav
       const {camera,renderer}=w
       if(!w.software)throw Error('Require software motion target')
@@ -41,13 +40,7 @@ try{
       const buf=w.target.buffer,{width,height}=buf
       if(buf.samples!==0||width!==w.canvas.width||height!==w.canvas.height)throw Error('Unexpected target')
       const prepare=w.coverage.prepare
-      // Compare against the rectangle filter alone, or against the
-      // untrimmed index spans. Always use exactly the same draw state.
-      if(!w.coverage.edges)throw Error('Missing triangle coverage check')
-      const select=active=>{
-        if(compare==='edges')w.coverage.edges=active
-        else w.coverage.prepare=active?prepare:()=>undefined
-      }
+      const select=active=>{w.coverage.prepare=active?prepare:()=>undefined}
       const pixels=(active,offset)=>{
         select(active)
         paint(offset)
@@ -109,11 +102,10 @@ try{
             landmarkCopies+=s.source.byteLength+s.tints.source.byteLength+s.bounds.byteLength
           }
         }
-        return {size:[width,height],compare,
-          scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength+w.coverage.packed.byteLength,
+        return {size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,
           landmarkCopies,restored,raw,times}
       }finally{select(true)}
-    },{name,rounds:+rounds,compare})
+    },{name,rounds:+rounds})
     report[name]=run
     await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
     const median=active=>{
@@ -126,7 +118,7 @@ try{
       assert.equal(r.filtered.changed,0,'motion pixels')
       assert.equal(r.restored.changed,0,'restoration')
       assert.equal(r.triangles[0],r.triangles[2])
-      if(compare==='all'&&r.far[0]<6000)assert.equal(r.triangles[0],r.triangles[1],'near-view bypass')
+      if(r.far[0]<6000)assert.equal(r.triangles[0],r.triangles[1],'near-view bypass')
       assert(r.triangles[1]<=r.triangles[0])
     }
   }
