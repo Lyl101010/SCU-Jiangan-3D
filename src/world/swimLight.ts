@@ -1,4 +1,4 @@
-import {fins,roof,frontSlots,sideSlots,stairSoffit,sideStair,floor,entrances,approachBeds,lawn,border} from '../model/swimPlan'
+import {fins,roof,frontSlots,sideSlots,stairSoffit,sideStair,floor,entrances,approachBeds,lawn,border,poolCycle} from '../model/swimPlan'
 import {swimCrowns,sprout,topiary} from '../model/swimGarden'
 import {mastLight} from './sportsLighting'
 
@@ -133,6 +133,27 @@ ${rootShadows}
   float rear=smoothstep(-11.,22.,p.z);
   float wash=.016*rear+front*(.272*n.x+1.138*n.z);
   finish+=paint*day*outside*white*vec3(.99,1.11,1.036)*wash*clear*(1.-.72*contact);
+  // Sky on the outside of the lower frames, with the upper edge and
+  // the entrance itself sheltered by the balcony and the small canopy.
+  float plaza=under*smoothstep(29.32,29.56,p.z);
+  if(plaza>.001){
+    float top=1.-smoothstep(3.7,5.03,p.y);
+    float below=(1.-smoothstep(4.02,5.77,abs(p.x-1.77)))*(1.-smoothstep(3.46,3.79,p.y));
+    float opening=1.-below*(1.-smoothstep(30.18,32.57,p.z));
+    float metal=n.z+.68*n.x+.63*n.y;
+    float soft=(.54+.46*top)*(.49+.51*opening);
+    finish+=paint*white*day*plaza*(.116+.289*cloud)*metal*soft*vec3(.95,1.19,1.16);
+    finish*=1.-day*plaza*below*(1.-opening)*.32;
+    if(p.y<.566&&p.x<.24&&p.x>-2.3){
+      vec2 uv=p.xz-vec2(${poolCycle.u},${poolCycle.v});
+      vec2 turn=vec2(${Math.cos(poolCycle.turn).toFixed(5)},${Math.sin(poolCycle.turn).toFixed(5)});
+      vec2 bike=vec2(dot(uv,vec2(turn.x,-turn.y)),dot(uv,turn.yx));
+      float wheels=length((abs(bike)-vec2(0.,.527))*vec2(1.41,.77));
+      float spot=1.-smoothstep(.016,.107,wheels);
+      float frame=exp(-dot(bike*bike,vec2(23.4,1.95)));
+      finish*=1.-(.57*spot+.337*frame)*smoothstep(.532,.55,p.y);
+    }
+  }
   // The open west apron can see the street. Directly above it the
   // soffit only gets bounce light, which tapers off towards the glazing.
   float back=(1.-smoothstep(-29.55,-29.27,p.x))*(1.-smoothstep(28.31,29.54,p.z));
@@ -317,7 +338,13 @@ ${reflections}
   float gateWidth=gate<.5?2.78:1.19;
   float door=front?1.-smoothstep(gateWidth,gateWidth+.11,abs(p.x-1.77-8.92*gate)):
     1.-smoothstep(1.9,2.11,abs(p.z-22.37));
-  reflected*=1.-.61*door;
+  if(front){
+    // Block the high interior light strip just behind the lintel.
+    float exterior=1.-door;
+    interior*=vec3(.88,.92,.98)*(1.-.716*lamps*day);
+    reflected*=1.+day*(.146+.282*cloud)*exterior*shade;
+  }
+  reflected*=1.-(front?.82:.61)*door;
   float inner=fract(depth*.469);
   float divider=1.-smoothstep(.018,.048,abs(inner-.5));
   float beam=1.-smoothstep(.035,.109,abs(band-2.76));

@@ -1,7 +1,8 @@
 import type { Building } from '../core/types'
 import { frame,type Model,type Surface } from './api'
 import { floor,lower,terrace,roof,fins,entry,entrances,entranceTop,railStart,railHeight,piers,pierWidth,pierEdge,
-  swimFrame,swimYaw,sideStair,terraceOutline,frontSlots,sideSlots } from './swimPlan'
+  swimFrame,swimYaw,poolCycle,sideStair,terraceOutline,frontSlots,sideSlots } from './swimPlan'
+import {parkedCycle} from './arenaCycles'
 import {sportsMast,sportsMasts} from './sportsLamp'
 import { westStair } from './swimStair'
 import { swimGarden } from './swimGarden'
@@ -331,6 +332,8 @@ export function aquatic(m:Model,b:Building,detail:boolean){
   colonnade(m,detail)
   swimDoors(m,detail)
   swimGarden(m,detail)
+  const {u:bx,v:bz,turn,color}=poolCycle
+  parkedCycle(m,detail,q(bx,bz),entranceTop,swimYaw+turn,color)
   sportsMast(m,sportsMasts.aquatic,detail)
   const yaw=swimYaw-Math.PI/2
   const centre=roof.z-6.5,outset=.9

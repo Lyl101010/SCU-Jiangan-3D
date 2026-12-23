@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {OBB} from 'three/addons/math/OBB.js'
 import study from '../data/aquatic.json'
 import screens from '../data/aquatic-screens.json'
 import {swimCrowns,stems,topiary} from '../src/model/swimGarden'
@@ -7,7 +8,7 @@ import approaches from '../data/aquatic-entry.json'
 import stair from '../data/aquatic-stair.json'
 import {views} from '../src/core/views'
 import {aquatic} from '../src/model/aquatic'
-import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,entrances,lower,piers,swimBeds,approachBeds,swimApproach} from '../src/model/swimPlan'
+import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,entrances,entranceTop,poolCycle,parked,swimHeight,lower,piers,swimBeds,approachBeds,swimApproach} from '../src/model/swimPlan'
 import {Batch,release} from '../src/model/batch'
 import type {Campus,Point,Vec} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
@@ -155,6 +156,46 @@ function stairRays(root:T.Group,detail:boolean){
   }
   assert(worst<.007,'height mismatch on stair '+worst)
   return probes+' rays, max '+worst.toFixed(4)+' m'
+}
+
+function checkLanding(root:T.Group,ground:Ground,detail:boolean){
+  const cycles:OBB[]=[],others:OBB[]=[]
+  const mat=new T.Matrix4(),paint=new T.Color(),rotation=new T.Quaternion()
+  for(const group of root.children){
+    if(!(group instanceof T.InstancedMesh))continue
+    for(let i=0;i<group.count;i++){
+      group.getMatrixAt(i,mat)
+      const pos=new T.Vector3().setFromMatrixPosition(mat)
+      const [u,v]=local([pos.x,pos.z])
+      if(u< -4||u>6||v<29.3||v>32.2||pos.y>3.5)continue
+      const item=new OBB()
+      mat.decompose(item.center,rotation,item.halfSize)
+      item.halfSize.multiplyScalar(.5)
+      item.rotation.setFromMatrix4(mat.makeRotationFromQuaternion(rotation))
+      group.getColorAt(i,paint)
+      const bike=group.name==='metal-instances'&&[poolCycle.color,0x202029,0xbccbd4].includes(paint.getHex())
+      if(bike)cycles.push(item)
+      else others.push(item)
+    }
+  }
+  assert.equal(cycles.length,detail?135:31)
+  assert(others.length>20)
+  for(const piece of cycles){
+    // Check a small margin to the wall, glazing, rails, door handles
+    // and the metal nosing of each step using actual oriented boxes.
+    piece.halfSize.addScalar(.008)
+    assert(!others.some(q=>q.intersectsOBB(piece)),'cycle touches the entrance '+piece.center.toArray())
+  }
+  const down=new T.Vector3(0,-1,0)
+  for(const [u,v] of (detail?[[0,.527],[0,-.527],[-.194,-.144]]:[[0,.527],[0,-.527]])){
+    const pt=parked.q(u,v)
+    assert.equal(ground.at(...pt),null)
+    assert.equal(swimHeight(...pt),entranceTop)
+    const ray=new T.Raycaster(new T.Vector3(...parked.p(u,entranceTop+.084,v)),down,0,.12)
+    const hits=ray.intersectObject(root,true)
+    for(const key of ['metal-instances','stone'])
+      assert.ok(hits.some(h=>h.object.name===key&&Math.abs(h.point.y-entranceTop)<.005),'pool cycle contact '+[u,v,key])
+  }
 }
 
 type Post={u:number;v:number;bottom:Vec;top:Vec}
@@ -337,10 +378,12 @@ export function checkAquatic(data:Campus,ground:Ground){
     const report=(detail?compare(marks)+' ':'')+compareEdges(front,west,cuts)
     console.log('Pool west stair max px',compareStair(corners),stairRays(root,detail))
     compareApproaches(posts)
+    checkLanding(root,ground,detail)
     const targets=root.children.filter(o=>o.name==='stone'||o.name==='paving')
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
     let max=0,n=0
-    for(const {x,half,foot} of entrances)for(const offset of [-.78,-.54,-.26,.26,.54,.78]){
+    for(const {x,half,foot} of entrances)for(const offset of
+      (x===entry.x?[-.54,-.375,-.177,.26,.54,.78]:[-.78,-.54,-.26,.26,.54,.78])){
       for(let j=0;j<=86;j++){
         const u=x+half*offset,v=foot-(foot-30.33)*(j+.5)/87
         const level=ground.at(...q(u,v))

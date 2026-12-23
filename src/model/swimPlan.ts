@@ -37,6 +37,16 @@ export const entry=entrances[0]
 export const entranceTop=floor+entry.rise*entry.count
 export const railHeight=.84
 export const railStart=lower.front+.57
+// Position relative to the handrail. A narrower footprint by the rear
+// wheel leaves the route from the public walk link entirely clear.
+export const poolCycle={u:-1.28,v:30.553,turn:-.614,color:0xc4d437}
+export const parked=frame(swimFrame.q(poolCycle.u,poolCycle.v),swimYaw+poolCycle.turn)
+export const cycleFootprint:Polygon=[[
+  parked.q(-.052,-.866),parked.q(.052,-.866),parked.q(.282,.156),
+  parked.q(.282,.321),parked.q(.188,.705),parked.q(.048,.866),
+  parked.q(-.048,.866),parked.q(-.188,.705),parked.q(-.282,.321),
+  parked.q(-.282,.156),parked.q(-.227,-.19)
+]]
 export const pierWidth=1.16
 export const pierEdge=-36.04
 export const piers=Array.from({length:5},(_,i)=>28.42-9.73*i)
@@ -114,7 +124,7 @@ export function swimBarriers():Polygon[]{
   return [
     rect([left-.35,right+.35,rear-.35,front+.35]),
     ...piers.map(z=>rect([pierEdge,pierEdge+pierWidth,z-pierWidth,z])),
-    ...swimBeds.map(rect),
+    ...swimBeds.map(rect),cycleFootprint,
     rect([sideStair[0],sideStair[1],sideStair[2],stairBed[2]]),
     rect([stairToe[0],stairToe[1],stairToe[2],stairHead[3]]),
     ...entrances.flatMap(({x,foot,rails})=>rails.map(offset=>
@@ -130,6 +140,7 @@ export function swimVolumes(height:number,add:(shape:Polygon,bottom:number,top:n
   add(terraceOutline(0),base,height)
   add(rect([-roof.u,roof.u,-roof.v,roof.v]),height-1.76,height)
   add(rect([entry.x-5.1,entry.x+5.1,lower.front,lower.front+3]),floor+3.43,floor+3.7)
+  add(cycleFootprint,entranceTop,entranceTop+1.055)
   for(const {x,half,foot,rails} of entrances){
     add(rect([x-half,x+half,lower.front,foot]),0,entranceTop)
     for(const u of rails)add(rect([x+u-.04,x+u+.04,railStart,foot]),0,entranceTop+railHeight)

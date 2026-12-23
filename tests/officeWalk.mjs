@@ -42,7 +42,8 @@ try{
     const [x,y,z]=window.__metrics().camera
     return y>2.19&&(x-507.2)*Math.sin(-.938)+(z+178.39)*Math.cos(-.938)<30.74
   }:qiming?()=>window.__metrics().camera[1]>2.05:()=>window.__metrics().camera[1]>3.492)
-  assert.ok(Math.abs(reached.camera[1]-(gym?1.734:swim?2.23:qiming?2.08:3.55))<.06)
+  assert.ok(Math.abs(reached.camera[1]-(gym?1.734:swim?2.198:qiming?2.08:3.55))<.06)
+  if(swim)assert.ok(Math.abs(reached.camera[1]-2.198)<.012,'incorrect fourth step')
   const [x,y,z]=reached.camera
   const [ox,oz,ux,uz]=gym?[424.1457,-93.3143,Math.cos(-2.43728),-Math.sin(-2.43728)]:swim?[507.2,-178.39,Math.cos(-.938),-Math.sin(-.938)]:qiming?[-62.49,197.81,-110.65,79.89]:[113.62,343.66,18.58,24.45]
   const d=Math.hypot(ux,uz)

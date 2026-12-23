@@ -11,7 +11,7 @@ import {southGate} from '../src/model/southGatePlan'
 import {qizhiFront} from '../src/model/qizhiPlan'
 import {qimingFrame} from '../src/model/qimingArcade'
 import {lawFront} from '../src/model/lawPlan'
-import {swimFrame,entrances,stairSoffit,stairRail,sectionHeight,floor as poolFloor} from '../src/model/swimPlan'
+import {swimFrame,entrances,parked as swimBike,stairSoffit,stairRail,sectionHeight,floor as poolFloor} from '../src/model/swimPlan'
 
 export function checkOrbitWalls(data:Campus){
   const walls=new OrbitWalls(data)
@@ -213,6 +213,7 @@ export function checkOrbitWalls(data:Campus){
     }
     for(const du of rails)assert(!walls.clear(swimFrame.p(x+du,1.11,foot-.76)),'approach rail')
   }
+  assert(!walls.clear(swimBike.p(0,1.35,.05)),'pool parked cycle')
   const poolPath=[[-40.6,-8.26],[-37.71,-8.26],[-37.71,-2.54],
     [-32.7,-2.54],[-32.7,-21.29],[-40.9,-24.13]].map(([u,v])=>swimFrame.q(u,v))
   for(let i=1;i<poolPath.length;i++){
