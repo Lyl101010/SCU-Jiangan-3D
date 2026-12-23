@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import study from '../data/aquatic.json'
 import screens from '../data/aquatic-screens.json'
+import approaches from '../data/aquatic-entry.json'
 import stair from '../data/aquatic-stair.json'
 import {views} from '../src/core/views'
 import {aquatic} from '../src/model/aquatic'
-import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,lower,piers,swimBeds,swimApproach} from '../src/model/swimPlan'
+import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,entrances,lower,piers,swimBeds,approachBeds,swimApproach} from '../src/model/swimPlan'
 import {Batch,release} from '../src/model/batch'
 import type {Campus,Point,Vec} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
@@ -155,6 +156,34 @@ function stairRays(root:T.Group,detail:boolean){
   return probes+' rays, max '+worst.toFixed(4)+' m'
 }
 
+type Post={u:number;v:number;bottom:Vec;top:Vec}
+function compareApproaches(posts:Post[]){
+  const lines=entrances.flatMap(({x,rails})=>rails.map(offset=>x+offset))
+  assert.equal(lines.length,9)
+  assert.equal(posts.length,3*lines.length)
+  function rail(i:number,s:number){
+    const {rails,x}=entrances[i]
+    const offset=rails[(s+1)*(rails.length-1)/2]
+    const group=posts.filter(post=>close(post.u,x+offset)).sort((a,b)=>b.v-a.v)
+    assert.equal(group.length,3)
+    return {foot:group[0].bottom,top:group[0].top,bend:group[1].top}
+  }
+  const error=(key:'summer'|'opening',point:Vec,expected:number[])=>{
+    const ref=study[key],image=approaches[key]
+    const delta=poolPixel(ref,point).map((v,i)=>
+      v-(expected[i]+image.origin[i])*ref.viewport[i]/image.size[i])
+    return Math.hypot(...delta)
+  }
+  const near=approaches.summer.posts.flatMap(m=>{
+    const r=rail(m.flight,m.side)
+    return (['foot','top','bend'] as const).map(k=>error('summer',r[k],m[k]))
+  })
+  const far=approaches.opening.footChecks.map(m=>error('opening',rail(m.flight,m.side).foot,m.point))
+  const maximum=[Math.max(...near),Math.max(...far)]
+  assert.ok(maximum[0]<5.2&&maximum[1]<2.85,'front approach pixels '+maximum)
+  console.log('Pool approaches max px',maximum.map(v=>v.toFixed(2)).join('/'))
+}
+
 export function checkAquatic(data:Campus,ground:Ground){
   const block=data.buildings.find(b=>b.kind==='aquatic')!
   assert.deepEqual(block.center,[507.2,-178.39])
@@ -181,13 +210,25 @@ export function checkAquatic(data:Campus,ground:Ground){
     assert.equal(ground.at(...q(u,v)),null)
   for(const z of piers)assert.equal(ground.at(...q(-35.44,z-.56)),null)
   for(const [a,b,c,d] of swimBeds)assert.equal(ground.at(...q((a+b)/2,(c+d)/2)),null)
-  for(const du of entry.rails)assert.equal(ground.at(...q(entry.x+du,32.81)),null)
+  for(const {x,foot,half,rails} of entrances){
+    for(const du of rails){
+      for(const v of [30.16,foot-.51,foot])assert.equal(ground.at(...q(x+du,v)),null)
+      // Two beds continue in front of the neighbouring rail. They still
+      // block movement until the front kerb is cleared.
+      const end=approachBeds.reduce((v,[a,b,,d])=>
+        x+du>a-.2&&x+du<b+.2?Math.max(v,d):v,foot)
+      if(end>foot)assert.equal(ground.at(...q(x+du,end)),null)
+      assert.notEqual(ground.at(...q(x+du,end+.58)),null)
+      assert.notEqual(ground.at(...q(x+du*.76,foot+.58)),null)
+    }
+    for(const du of [-half*.54,half*.54])pass(q(x+du,39),q(x+du,30.32))
+  }
   assert.equal(ground.at(...q(-38,-19)),null)
   assert.equal(ground.at(...q(-30.01,21.74)),null)
   for(const detail of [false,true]){
     const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
     const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
-    const marks:Record<string,Vec>={},corners:Vec[]=[]
+    const marks:Record<string,Vec>={},corners:Vec[]=[],posts:Post[]=[]
     const box=batch.box.bind(batch),quad=batch.quad.bind(batch)
     let columns=0,beams=0
     const front:FinEdge[]=[],west:FinEdge[]=[],cuts:FinEdge[]=[]
@@ -197,6 +238,9 @@ export function checkAquatic(data:Campus,ground:Ground){
     batch.box=(xyz,size,c,yaw,s)=>{
       const [u,v]=local([xyz[0],xyz[2]]),[w,h,d]=size
       const y=xyz[1]
+      if(close(w,.054)&&close(d,.054)&&close(h,.84)&&v>29.9){
+        posts.push({u,v,top:p(u,y+h/2,v),bottom:p(u,y-h/2,v)})
+      }
       if(close(w,74.9)&&close(h,.092)){
         marks.tip=p(-w/2,y+h/2,d/2)
         marks.west=p(-w/2,y+h/2,-d/2)
@@ -282,12 +326,13 @@ export function checkAquatic(data:Campus,ground:Ground){
     marks.glassW=west[0].tip
     const report=(detail?compare(marks)+' ':'')+compareEdges(front,west,cuts)
     console.log('Pool west stair max px',compareStair(corners),stairRays(root,detail))
+    compareApproaches(posts)
     const targets=root.children.filter(o=>o.name==='stone'||o.name==='paving')
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
     let max=0,n=0
-    for(const offset of [-4.04,-2.05,-.61,.61,2.05,4.04]){
+    for(const {x,half,foot} of entrances)for(const offset of [-.78,-.54,-.26,.26,.54,.78]){
       for(let j=0;j<=86;j++){
-        const u=entry.x+offset,v=30.33+j*.04
+        const u=x+half*offset,v=foot-(foot-30.33)*(j+.5)/87
         const level=ground.at(...q(u,v))
         assert.notEqual(level,null)
         ray.set(new T.Vector3(...p(u,1,v)),down)

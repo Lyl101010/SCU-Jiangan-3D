@@ -1,6 +1,6 @@
 import type { Building } from '../core/types'
 import { frame,type Model,type Surface } from './api'
-import { floor,lower,terrace,roof,fins,entry,entranceTop,piers,pierWidth,pierEdge,
+import { floor,lower,terrace,roof,fins,entry,entrances,entranceTop,railStart,railHeight,piers,pierWidth,pierEdge,
   swimFrame,swimYaw,sideStair,terraceOutline,frontSlots,sideSlots } from './swimPlan'
 import {sportsMast,sportsMasts} from './sportsLamp'
 import { westStair } from './swimStair'
@@ -151,7 +151,7 @@ function groundFloor(m:Model,side:number,detail:boolean) {
   }
   for(let i=0;i<=n;i++){
     const x=a+i*pitch
-    if(side===0&&i===7)continue
+    if(side===0&&i>=7&&i%2)continue
     const major=i%2===0,weight=major?.83:.51
     if(major||detail){
       panel(x,(base+floor)/2,d+.079,weight,base-floor,.504,pearl,'plaster')
@@ -159,7 +159,7 @@ function groundFloor(m:Model,side:number,detail:boolean) {
         for(let j=1;j<8;j++)panel(x,floor+j*.605,d+.333,weight,.013,.011,0xb2b9b7)
       }
     }
-    if(i===n||(side===0&&i===6))continue
+    if(i===n||(side===0&&i>=6))continue
     const sideDoor=side===3&&i===10
     const middle=x+pitch/2
     if(!detail&&!sideDoor)continue
@@ -188,7 +188,7 @@ function groundFloor(m:Model,side:number,detail:boolean) {
 
 function swimDoors(m:Model,detail:boolean){
   const {panel}=elevation(m,0)
-  const {x,half,foot,rise,run,count,rails}=entry
+  const {x}=entry
   const door=lower.front+.25,lintel=floor+3.63
   const arch=(u:number,z:number)=>p(x+12.17*u,floor+8.29-1.59*u*u,z)
   const parts=detail?28:10,plane=lower.front-1.1
@@ -201,46 +201,80 @@ function swimDoors(m:Model,detail:boolean){
     if(detail)m.beam(bottom,l,.072,.068,pearl)
   }
 
-  // The projecting canopy shades the actual entrance in the wall below.
-  panel(x,(entranceTop+lintel)/2,door,8.16,lintel-entranceTop,.11,0x455f6e,'lit')
+  // Glass backing, then the four central leaves and their sidelights.
+  // Bays behind the three garden gaps are largely obscured in both views.
   panel(x,lintel,door+1.25,10.19,.134,2.91,pearl)
-  panel(x,2.921,door+.09,8.21,.095,.108,pearl)
-  panel(x,entranceTop+.075,door+.09,8.21,.14,.116,steel)
-  for(let i=-4;i<=4;i++){
-    const u=x+1.02*i
-    panel(u,(lintel+entranceTop)/2,door+.08,.086,lintel-entranceTop,.143,pearl)
-    if(detail&&i<4){
-      panel(u+.51,1.988,door+.121,.216,.089,.023,0xe2d0bc)
-      if(Math.abs(i)%2===1)for(const offset of [-.107,.107]){
-        panel(u+offset,1.864,door+.201,.046,.649,.04,steel)
-        for(const dy of [-.258,.258])panel(u+offset,1.864+dy,door+.155,.044,.039,.105,steel)
-      }
-    }
-  }
   if(detail){
     for(const offset of [-4.1,-2.05,0,2.05,4.1]){
       panel(x+offset,lintel-.099,door+1.277,.077,.092,2.87,steel)
       panel(x+offset,lintel-.136,door+2.033,.565,.046,.18,0xffe7be,'lit')
     }
   }
-  for(let i=0;i<count;i++){
-    const edge=foot-i*run,height=floor+rise*(i+1),length=edge-lower.front
-    panel(x,(height+.072)/2,edge-length/2,2*half,height-.072,length,0xd5d5cc,'stone')
-    if(detail){
-      panel(x,height-.019,edge+.015,2*half,.036,.036,0xadb0ab)
-      for(let j=-3;j<=3;j++)
-        panel(x+j*1.36,height+.002,edge-.14,.011,.006,.27,0x9b9f9b)
+  for(const flight of entrances){
+    const {x,half,foot,rise,run,count,rails}=flight
+    const main=flight===entry
+    const pane=main?door:door-.088
+    const width=main?8.16:8.09
+    const top=main?lintel:floor+3.56
+    const columns=main?4:2,span=main?1.081:1.168
+    const edge=span*columns/2,y=2.853
+    const head=(entranceTop+top)/2
+    const frame=(u:number,h:number,w=.081)=>panel(x+u,entranceTop+h/2,pane+.086,w,h,.116,pearl)
+    panel(x,head,pane,width,top-entranceTop,.11,main?0x455f6e:0x557285,'lit')
+    panel(x,y,pane+.098,width,.092,.108,pearl)
+    panel(x,entranceTop+.065,pane+.097,width,.13,.116,steel)
+    for(const s of [-1,1]){
+      // Set the main door jambs inside the wider pair of structural piers.
+      const jamb=edge+(main?.621:.092),wing=width/2-jamb
+      frame(s*edge,top-entranceTop)
+      frame(s*jamb,top-entranceTop,.146)
+      if(main){
+        panel(x+s*(jamb+wing/2),(floor+top)/2,pane+.132,wing-.08,top-floor,.207,pearl,'plaster')
+      }else{
+        const mid=x+s*(jamb+wing/2)
+        panel(mid,1.218,pane+.081,wing,.078,.094,pearl)
+        panel(mid,entranceTop/2,pane+.081,wing,entranceTop,.145,0xbfc1bc,'stone')
+        if(detail)for(const dir of [-1,1])frame(s*(jamb+wing*(.5+dir/6)),top-entranceTop,.066)
+      }
     }
-  }
-  for(const offset of rails){
-    const u=x+offset, shoulder=foot-(count-1)*run
-    const posts=[[door+.45,entranceTop],[shoulder,entranceTop],[foot,floor+rise]]
-    for(const [z,level] of posts)
-      panel(u,level+.445,z,.068,.896,.069,steel)
-    for(const dy of detail?[.267,.47,.672,.896]:[.896]){
-      for(let j=1;j<posts.length;j++){
-        const [v1,b1]=posts[j-1],[v2,b2]=posts[j]
-        m.beam(p(u,b1+dy,v1),p(u,b2+dy,v2),.054,.056,steel)
+    for(let i=1;i<columns;i++)frame(i*span-edge,i%2?y-entranceTop:top-entranceTop)
+    if(detail){
+      for(let i=0;i<columns;i++){
+        const u=x+(i+.5)*span-edge
+        panel(u,1.985,pane+.127,.364,.198,.018,0xe0dbc6)
+        const handle=u+(i%2?-1:1)*(span*.5-.143)
+        panel(handle,1.821,pane+.222,.043,.649,.04,steel)
+        for(const dy of [-.258,.258])panel(handle,1.821+dy,pane+.181,.044,.039,.111,steel)
+      }
+      if(main)for(const u of [-1,1])panel(x+u*edge/3,(top+y)/2,pane+.086,.069,top-y,.108,pearl)
+    }
+
+    for(let i=0;i<count;i++){
+      const edge=foot-i*run,height=floor+rise*(i+1),length=edge-lower.front
+      const bottom=i?height-rise:.058
+      panel(x,(height+bottom)/2,edge-length/2,2*half,height-bottom,length,0xd5d5cc,'stone')
+      if(detail){
+        panel(x,height-.019,edge+.009,2*half,.036,.025,0xadb0ab)
+        for(let j=-2;j<=2;j++)
+          panel(x+j*half/3,height+.001,edge-run/2,.012,.004,run-.04,0xa0a59e)
+        if(i===count-1){
+          for(let j=-2;j<=2;j++)
+            panel(x+(j+.5)*half/3,height+.001,edge-(length+run)/2,.012,.004,length-run,0x9b9f9b)
+        }
+      }
+    }
+
+    for(const offset of rails){
+      const u=x+offset,shoulder=foot-(count-1)*run
+      const posts=[[railStart,entranceTop],[shoulder,entranceTop],[foot,floor]]
+      for(const [z,level] of posts)
+        panel(u,level+railHeight/2,z,.054,railHeight,.054,steel)
+      for(const dy of detail?[.218,.374,.53,.684,railHeight]:[.374,railHeight]){
+        const w=dy===railHeight?.053:.028
+        for(let j=1;j<posts.length;j++){
+          const [v1,b1]=posts[j-1],[v2,b2]=posts[j]
+          m.beam(p(u,b1+dy,v1),p(u,b2+dy,v2),w,w,dy===railHeight?pearl:steel)
+        }
       }
     }
   }

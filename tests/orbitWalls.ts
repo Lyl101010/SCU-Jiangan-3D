@@ -11,7 +11,7 @@ import {southGate} from '../src/model/southGatePlan'
 import {qizhiFront} from '../src/model/qizhiPlan'
 import {qimingFrame} from '../src/model/qimingArcade'
 import {lawFront} from '../src/model/lawPlan'
-import {swimFrame,stairSoffit,stairRail,sectionHeight,floor as poolFloor} from '../src/model/swimPlan'
+import {swimFrame,entrances,stairSoffit,stairRail,sectionHeight,floor as poolFloor} from '../src/model/swimPlan'
 
 export function checkOrbitWalls(data:Campus){
   const walls=new OrbitWalls(data)
@@ -201,6 +201,18 @@ export function checkOrbitWalls(data:Campus){
   assert(Math.abs(tower.lerp(base,walls.limit(tower,base)).y-40.22)<.001,'end tower cap')
   pass(qimingFrame.q(9,-2.06),qimingFrame.q(26,-2.06),1.9)
   pass(swimFrame.q(-32.67,28.6),swimFrame.q(-32.67,-30.76),1.75)
+  for(const {x,foot,rails,half} of entrances){
+    const portal=swimFrame.q(x,30.71)
+    for(const sign of [-1,1]){
+      const u=x+sign*half*.54
+      const near=swimFrame.q(u,30.71),far=swimFrame.q(u,39)
+      pass(far,near,2.06)
+      pass(near,far,2.06)
+      if(rails.length===2)pass(near,portal,2.06)
+      assert(!walls.clear(swimFrame.p(u,.39,30.71)),'approach platform')
+    }
+    for(const du of rails)assert(!walls.clear(swimFrame.p(x+du,1.11,foot-.76)),'approach rail')
+  }
   const poolPath=[[-40.6,-8.26],[-37.71,-8.26],[-37.71,-2.54],
     [-32.7,-2.54],[-32.7,-21.29],[-40.9,-24.13]].map(([u,v])=>swimFrame.q(u,v))
   for(let i=1;i<poolPath.length;i++){

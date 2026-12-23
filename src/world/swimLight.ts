@@ -1,4 +1,4 @@
-import {fins,roof,frontSlots,sideSlots,stairSoffit,sideStair,floor} from '../model/swimPlan'
+import {fins,roof,frontSlots,sideSlots,stairSoffit,sideStair,floor,entrances,approachBeds} from '../model/swimPlan'
 import {mastLight} from './sportsLighting'
 
 // West colonnade and the doors facing the square. Use metres in the
@@ -23,6 +23,16 @@ vec3 poolLight(vec3 p){
 }
 `
 
+// The front edges step out towards the eastern end. Share their
+// extents with the walking surface, including spaces between flights.
+function frontShadow(){
+  const boxes=[...entrances.map(({x,half,foot})=>[x-half,x+half,foot]),
+    ...approachBeds.map(([a,b,,d])=>[a,b,d])]
+  return boxes.map(([a,b,d])=>
+    '    occ=min(occ,max(abs(p.x-'+((a+b)/2).toFixed(3)+')-'+((b-a)/2).toFixed(3)+',p.z-'+d.toFixed(3)+'));'
+  ).join('\n')
+}
+
 // The forecourt includes the grey concrete outside the entrance and a
 // darker service strip along the west. Approximate contact at the kerbs.
 export const poolApron=/* glsl */`
@@ -30,13 +40,11 @@ ${mastLight('aquatic')}
 vec3 poolGround(vec3 rgb,vec3 pos,float nights){
   vec3 p=poolLocal(pos);
   float west=smoothstep(41.92,42.08,-p.x)*(1.-smoothstep(34.1,35.41,p.z));
-  float right=1.-smoothstep(10.89,11.59,abs(p.x-21.41));
-  float left=1.-smoothstep(12.92,13.47,abs(p.x+21.96));
-  float bed=left+right;
-  float shade=1.-.39*bed*(1.-smoothstep(.02,.78,abs(p.z-34.15)));
-  float shadow=1.-smoothstep(33.,34.45,p.z);
-  float entry=1.-smoothstep(4.9,5.6,abs(p.x-1.77));
-  shade*=1.-shadow*entry*.43;
+  float occ=max(abs(p.x+21.96)-12.86,p.z-34.21);
+  if(p.z>29.71&&p.x>-3.18&&p.x<33.47){
+${frontShadow()}
+  }
+  float shade=1.-.43*(1.-smoothstep(.018,.668,occ))*smoothstep(29.2,30.12,p.z);
   vec3 lit=rgb*shade*mix(vec3(1.),vec3(.342,.352,.351),west);
   return plazaLamp(lit+nights*poolLight(p)*vec3(.31,.299,.29),p,nights);
 }
@@ -245,7 +253,7 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
     // with the observer instead of painting them on the glazing.
     vec2 s=p.xy+r.xy*(32.11-p.z)/r.z;
     float f=texture2D(skyNoise,s*.097).g+.48*texture2D(skyNoise,s*.031).r;
-    float crown=min(abs(s.x+16.24),abs(s.x-14.08-6.76*clamp(floor((s.x-10.7)/6.76),0.,2.)));
+    float crown=min(abs(s.x+16.24),min(abs(s.x-15.12),abs(s.x-23.905)));
     float canopy=length(vec2(crown,max(0.,s.y-3.42)));
     float opacity=(1.-smoothstep(1.5,1.99,canopy+.31*(f-.68)))*smoothstep(1.33,1.74,s.y+.16*f);
     opacity+=.61*(1.-smoothstep(.068,.169,crown))*(1.-smoothstep(1.38,1.71,s.y));
@@ -264,7 +272,10 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
     reflected=mix(reflected,leaf*day,clamp(opacity*.84+.39*horizon*outer,0.,.94));
     reflected+=vec3(.094,.129,.141)*day*shade*(.29+.17*outer)*(1.-opacity*.82);
   }
-  float door=front?1.-smoothstep(4.12,4.29,abs(p.x-1.77)):1.-smoothstep(1.9,2.11,abs(p.z-22.37));
+  float gate=clamp(floor(.5+(p.x-1.77)/8.92),0.,3.);
+  float gateWidth=gate<.5?2.78:1.19;
+  float door=front?1.-smoothstep(gateWidth,gateWidth+.11,abs(p.x-1.77-8.92*gate)):
+    1.-smoothstep(1.9,2.11,abs(p.z-22.37));
   reflected*=1.-.61*door;
   float inner=fract(depth*.469);
   float divider=1.-smoothstep(.018,.048,abs(inner-.5));

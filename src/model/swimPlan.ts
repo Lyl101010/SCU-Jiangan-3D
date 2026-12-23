@@ -24,11 +24,19 @@ export const sideSlots=[
   [[12.95,11.84,11.37,11.32,11.85,13.32,14.83,15.60],[.38,.31,.21,.14,.11,.15,.16,0]]
 ]
 
-export const entry={
-  x:lower.left+7*lower.bay,half:5.05,foot:33.86,
-  count:4,run:.375,rise:.124,rails:[-4.91,0,4.91]
-}
+// Each approach is tied to two structural bays. The second has a
+// divider, the other flights have two outer handrails. Distances in m.
+export const entrances=[
+  [31.98,7.42], [32.09,5.90], [33.23,6.04], [33.91,6.68]
+].map(([foot,width],i)=>({
+  x:lower.left+(7+2*i)*lower.bay,half:width/2+.108,foot,
+  rails:i===1?[-width/2,0,width/2]:[-width/2,width/2],
+  count:4,run:.31,rise:.116
+}))
+export const entry=entrances[0]
 export const entranceTop=floor+entry.rise*entry.count
+export const railHeight=.84
+export const railStart=lower.front+.57
 export const pierWidth=1.16
 export const pierEdge=-36.04
 export const piers=Array.from({length:5},(_,i)=>28.42-9.73*i)
@@ -80,14 +88,19 @@ export function terraceOutline(offset:number):Polygon{
   return [[q(-u,v),q(u,v),q(u,-v),q(sideStair[1],-v),q(sideStair[1],stairDeck),q(-u,stairDeck)]]
 }
 
-export const swimBeds:Bed[]=[
-  [-34.82,-9.1,29.91,34.21],[-8.45,-3.75,34.91,36.33],
-  [10.52,32.3,29.95,34.07],
+export const approachBeds:Bed[]=[
+  [5.64,7.59,29.95,32.07],[13.78,16.46,29.95,33.21],[22.77,25.04,29.95,33.78]
+]
+export const arcadeBeds:Bed[]=[
   [-35.66,-33.51,24.03,27.15],
   [-35.86,-34.51,8.43,16.49],[-35.86,-34.51,-1.3,6.76],
   [-35.86,-34.51,-10.21,-2.97],
   [-30.99,-29.85,-20.62,15.23],
   [-39.19,-36.61,-32.7,-30.36],stairBed
+]
+export const swimBeds:Bed[]=[
+  [-34.82,-9.1,29.91,34.21],[-8.45,-3.75,34.91,36.33],
+  ...approachBeds,...arcadeBeds
 ]
 const rect=([a,b,c,d]:Bed):Polygon=>{
   const {q}=swimFrame
@@ -96,14 +109,14 @@ const rect=([a,b,c,d]:Bed):Polygon=>{
 
 export function swimBarriers():Polygon[]{
   const {left,right,front,rear}=lower
-  const {x,foot,rails}=entry
   return [
     rect([left-.35,right+.35,rear-.35,front+.35]),
     ...piers.map(z=>rect([pierEdge,pierEdge+pierWidth,z-pierWidth,z])),
     ...swimBeds.map(rect),
     rect([sideStair[0],sideStair[1],sideStair[2],stairBed[2]]),
     rect([stairToe[0],stairToe[1],stairToe[2],stairHead[3]]),
-    ...rails.map(offset=>rect([x+offset-.045,x+offset+.045,front+.7,foot+.04]))
+    ...entrances.flatMap(({x,foot,rails})=>rails.map(offset=>
+      rect([x+offset-.045,x+offset+.045,railStart-.03,foot+.04])))
   ]
 }
 
@@ -115,6 +128,10 @@ export function swimVolumes(height:number,add:(shape:Polygon,bottom:number,top:n
   add(terraceOutline(0),base,height)
   add(rect([-roof.u,roof.u,-roof.v,roof.v]),height-1.76,height)
   add(rect([entry.x-5.1,entry.x+5.1,lower.front,lower.front+3]),floor+3.43,floor+3.7)
+  for(const {x,half,foot,rails} of entrances){
+    add(rect([x-half,x+half,lower.front,foot]),0,entranceTop)
+    for(const u of rails)add(rect([x+u-.04,x+u+.04,railStart,foot]),0,entranceTop+railHeight)
+  }
   const [a,b]=sideStair
   add(rect([stairToe[0],stairToe[1],stairToe[2],stairHead[3]]),0,floor+2.772)
   add(rect([-u,a,sideStair[3],stairDeck]),base,terrace.deck+1.07)
@@ -132,8 +149,12 @@ export function swimVolumes(height:number,add:(shape:Polygon,bottom:number,top:n
 export function swimHeight(x:number,z:number){
   if(Math.abs(x-507.2)>54||Math.abs(z+178.39)>54)return 0
   const [u,v]=swimFrame.local([x,z])
-  if(Math.abs(u-entry.x)<entry.half&&v>=lower.front&&v<=entry.foot)
-    return floor+entry.rise*Math.min(entry.count,Math.floor((entry.foot-v)/entry.run)+1)
+  if(v>=lower.front&&v<=entrances[entrances.length-1].foot){
+    for(const {x,half,foot,rise,run,count} of entrances){
+      if(Math.abs(u-x)<half&&v<=foot)
+        return floor+rise*Math.min(count,Math.floor((foot-v)/run)+1)
+    }
+  }
   if(Math.abs(u)<=terrace.u+.13&&Math.abs(v)<=terrace.v+.13)return floor
   return 0
 }

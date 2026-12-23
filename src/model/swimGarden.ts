@@ -1,5 +1,5 @@
 import type { Model } from './api'
-import { swimFrame,swimYaw,swimBeds,stairBed,type Bed } from './swimPlan'
+import { swimFrame,swimYaw,swimBeds,stairBed,approachBeds,arcadeBeds,type Bed } from './swimPlan'
 import { seeded } from '../core/geometry'
 import type { Vec } from '../core/types'
 
@@ -15,11 +15,14 @@ const bush=(x:number,v:number,r:number,h:number,tint:number)=>
 // at the western corner. Individual plants are illustrative.
 tall(-16.24,32.11,1.83,1.61,3.73,0x406137)
 tall(-28.72,31.81,1.194,.81,2.69,0x6f8a4a)
-for(const x of [14.08,20.84,27.6])tall(x,32.05,1.9,1.52,3.81,0x426331)
-for(const x of [-16.24,14.08,20.84,27.6]){
-  bush(x-.91,33.07,.886,1.27,0x5f5241)
-  bush(x+.94,33.06,.931,1.18,0x3b5d24)
-  bush(x+2.41,31.89,.891,1.43,0x374c2a)
+bush(-17.15,33.07,.886,1.27,0x5f5241)
+bush(-15.3,33.06,.931,1.18,0x3b5d24)
+bush(-13.83,31.89,.891,1.43,0x374c2a)
+for(const [a,b,c,d] of approachBeds.slice(1)){
+  const x=(a+b)/2
+  tall(x,d-1.03,1.742,1.89,3.18,0x354d32)
+  bush(x-.326,d-.75,.679,.94,0x4f5942)
+  bush(x+.48,c+1.1,.71,1.13,0x283e28)
 }
 bush(-30.18,32.71,1.047,1.49,0x695345)
 bush(-27.19,32.7,.717,.968,0x677d36)
@@ -28,10 +31,10 @@ bush(-23.9,32.53,.91,1.26,0x587337)
 export const hedges:Bed[]=[
   [-34.68,-32.06,30.21,32.40],[-34.67,-22.33,32.44,33.92],
   [-31.14,-21.31,30.32,31.31],[-8.31,-3.89,35.06,36.19],
-  ...swimBeds.slice(3).map(([a,b,c,d])=>[a+.072,b-.072,c+.072,d-.072] as Bed)
+  ...[...approachBeds,...arcadeBeds].map(([a,b,c,d])=>[a+.072,b-.072,c+.072,d-.072] as Bed)
 ]
-const belowStair=4+swimBeds.slice(3).indexOf(stairBed)
-export const hedgeHeight=(i:number)=>i===belowStair?.802:i===3?.593:i===1?.778:.891
+const belowStair=4+approachBeds.length+arcadeBeds.indexOf(stairBed)
+export const hedgeHeight=(i:number)=>i===belowStair?.802:i===4?.633:i===5||i===6?.44:i===3?.593:i===1?.778:.891
 export const hedgeTint=(i:number)=>i===3?0x865236:i<3?0x647d38:0x436333
 
 export function swimGarden(m:Model,detail:boolean) {
