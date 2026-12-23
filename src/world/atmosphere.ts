@@ -261,6 +261,9 @@ export class Atmosphere {
     this.dirty=true
   }
   changed(){this.dirty=true}
+  shadowView(dist:number,level:Quality){
+    return level!=='low'&&dist<960&&this.weather!=='rain'
+  }
   tick(camera:T.PerspectiveCamera,focus:T.Vector3,dist:number,level:Quality,fast=false) {
     const rain=this.weather==='rain',y=camera.position.y
     // In the west-facing view, air over the lake softens the opposite
@@ -275,7 +278,7 @@ export class Atmosphere {
     this.rain.scale.setScalar(Math.max(1,y/51))
     this.sky.material=this.clearSummer?this.skyDay:fast?this.skyMotion:this.skyMain
     if(fast)return
-    const enable=level!=='low' && dist<960 && this.weather!=='rain'
+    const enable=this.shadowView(dist,level)
     const range=dist>435?610:dist>170?325:dist>63?150:80
     const res=level==='high'?2048:1024
     if(this.sun.shadow.mapSize.width!==res){

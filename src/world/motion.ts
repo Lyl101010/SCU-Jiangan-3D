@@ -269,11 +269,7 @@ const lampsOnly=new Set(['east-shelter','courtyard','foyer-frame','shop-walk','c
 
 export class Motion {
   private readonly regular=new WeakMap<T.Mesh,T.Material>()
-  // Three keeps the most recently used program per material. An ordinary
-  // mesh and a batch use different vertex inputs. Sharing their wrapper
-  // forces a new lookup when the first stationary shadow map arrives.
   private readonly materials=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
-  private readonly instanced=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
   private readonly lamps=new Map<T.ShaderMaterial,string>()
   private lit=false
   constructor(private m:Materials,private sun:T.Vector3){}
@@ -297,9 +293,8 @@ export class Motion {
         ground:{value:this.m.groundMap},sunDirection:{value:this.sun}}
     })
   }
-  private material(original:T.MeshStandardMaterial,instances=false){
-    const cache=instances?this.instanced:this.materials
-    let item=cache.get(original)
+  private material(original:T.MeshStandardMaterial){
+    let item=this.materials.get(original)
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
@@ -421,7 +416,7 @@ export class Motion {
         this.lamps.set(item,item.fragmentShader)
         if(!this.lit)item.fragmentShader=fragment
       }
-      cache.set(original,item)
+      this.materials.set(original,item)
     }
     return item
   }
@@ -432,7 +427,7 @@ export class Motion {
       if(!(el instanceof T.Mesh))return
       if(active&&el.material instanceof T.MeshStandardMaterial&&!el.material.transparent&&el.material.name!=='hall'&&el.material.name!=='foyerGlass'){
         this.regular.set(el,el.material)
-        el.material=this.material(el.material,el instanceof T.InstancedMesh)
+        el.material=this.material(el.material)
       }else if(!active&&this.regular.has(el)){
         el.material=this.regular.get(el)!
         this.regular.delete(el)
@@ -478,11 +473,33 @@ export class MotionTarget {
     quad.frustumCulled=false
     this.screen.add(quad)
   }
-  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera){
+  draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,arrival?:T.DirectionalLight){
     const {width,height}=renderer.domElement
     this.buffer.setSize(width,height)
     renderer.setRenderTarget(this.buffer)
-    try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
+    // Compile the same directional-light layout we will need after the
+    // first stationary pass. No shadow map exists yet. Keep the arrival
+    // unshadowed, and never suppress a real shadow update or receiver.
+    const prepare=arrival&&!arrival.castShadow&&!arrival.shadow.map&&
+      !renderer.shadowMap.autoUpdate&&!renderer.shadowMap.needsUpdate
+    const receivers=prepare?[] as T.Object3D[]:undefined
+    try{
+      if(arrival&&receivers){
+        scene.traverseVisible(node=>{
+          if(!node.receiveShadow)return
+          receivers.push(node)
+          node.receiveShadow=false
+        })
+        arrival.castShadow=true
+      }
+      renderer.render(scene,camera)
+    }finally{
+      if(arrival&&receivers){
+        arrival.castShadow=false
+        for(const node of receivers)node.receiveShadow=true
+      }
+      renderer.setRenderTarget(null)
+    }
     renderer.render(this.screen,this.eye)
   }
 }
