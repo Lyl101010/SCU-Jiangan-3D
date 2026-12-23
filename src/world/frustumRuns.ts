@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { SampleCoverage } from './sampleCoverage'
 
 type Indices=Uint16Array|Uint32Array
 const stride=12*3
@@ -26,9 +27,18 @@ export class IndexStream {
     }
     this.next+=2;this.length+=end-start
   }
-  finish(){
+  finish(samples?:SampleCoverage,positions?:Float32Array){
     this.spans.length=this.next
-    if(this.dirty){
+    if(samples&&positions){
+      const count=samples.compact(this.target.array as Indices,this.length,positions)
+      if(count<this.length){
+        // Even identical runs must come from the original on the next draw.
+        this.spans.length=0
+        this.dirty=true
+        this.length=count
+      }
+    }
+    if(this.dirty&&this.length){
       const target=this.target
       target.clearUpdateRanges()
       target.addUpdateRange(0,this.length)
@@ -99,10 +109,10 @@ export class MovingFaces {
     this.stream=new IndexStream(full,index)
     this.runs=new FrustumRuns(full,g.attributes.position.array as Float32Array)
   }
-  select(frustum:T.Frustum){
+  select(frustum:T.Frustum,samples?:SampleCoverage){
     this.stream.begin()
     this.runs.write(frustum,this.stream)
-    const n=this.stream.finish()
+    const n=this.stream.finish(samples,this.geometry.attributes.position.array as Float32Array)
     this.geometry.setDrawRange(0,n)
     return n>0
   }
@@ -134,8 +144,8 @@ export class MovingSurfaces {
     this.pieces=this.pieces.filter(p=>p.geometry!==old)
     this.add(geometry)
   }
-  select(frustum:T.Frustum){
-    for(const p of this.pieces)p.select(frustum)
+  select(frustum:T.Frustum,samples?:SampleCoverage){
+    for(const p of this.pieces)p.select(frustum,samples)
   }
   restore(){
     for(const p of this.pieces)p.restore()

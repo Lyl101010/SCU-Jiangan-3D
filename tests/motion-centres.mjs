@@ -1,0 +1,102 @@
+/** Local diagnostic with a VITE_PROFILE build. Use the actual motion target
+ * in a single page. Keep time still and compare all channels *before* the
+ * screen filter. Timings include the final screen pass and a readback fence. */
+import assert from 'node:assert/strict'
+import {writeFile} from 'node:fs/promises'
+import {open,entry} from './browser.mjs'
+assert(!process.env.CAMPUS_URL)
+const [tag='centres',root='diagnostic',list='home,walk,overview,gymPass,gate,qimingGarden,trackTurn,bridgePhoto',device='desktop',rounds='0',quality='medium',weather='sunny']=process.argv.slice(2)
+const mobile=device==='mobile'
+const {page,browser,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
+try{
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,'profileScene',{configurable:true,set(world){
+      Object.defineProperty(window,'profileScene',{value:world})
+      world.prime=()=>new Promise(()=>{window.measuring=true})
+    }})
+  })
+  await page.goto(entry+'?quality='+quality+'&weather='+weather)
+  await page.waitForFunction(()=>window.measuring&&!window.profileScene.outside,null,{timeout:175000})
+  const report={}
+  for(const name of list.split(',')){
+    const run=await page.evaluate(({name,rounds})=>{
+      const w=window.profileScene,nav=window.profileNav
+      const {camera,renderer}=w
+      if(!w.software)throw Error('Require software motion target')
+      const gl=renderer.getContext()
+      const tick=performance.now()*.001
+      w.frames=Math.max(w.frames,1)
+      nav.mode='aerial'
+      nav.start(name==='walk'?'home':name)
+      if(name==='walk')nav.walkHere(true)
+      else if(nav.preset!==name)throw Error('unknown '+name)
+      const x=camera.position.x
+      function paint(offset=0){
+        w.lastActive=tick
+        camera.position.x=x+offset
+        if(!w.render(tick,nav.focus,true)||!w.fast)throw Error('expected moving frame')
+      }
+      paint(.014)
+      const buf=w.target.buffer,{width,height}=buf
+      if(buf.samples!==0||width!==w.canvas.width||height!==w.canvas.height)throw Error('Unexpected target')
+      const compact=w.coverage.compact
+      const all=(_index,n)=>n
+      const select=active=>{w.coverage.compact=active?compact:all}
+      const pixels=(active,offset)=>{
+        select(active)
+        paint(offset)
+        const {calls,triangles}=renderer.info.render
+        const array=new Uint8Array(width*height*4)
+        renderer.setRenderTarget(buf)
+        try{gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,array)}
+        finally{renderer.setRenderTarget(null)}
+        if(gl.getError()!==gl.NO_ERROR||!array.some((a,i)=>i%4!==3&&a))throw Error('Empty or failed motion pass')
+        return {calls,triangles,array}
+      }
+      const difference=(a,b)=>{
+        let changed=0,delta=0
+        for(let i=0;i<a.array.length;i++){
+          const e=Math.abs(a.array[i]-b.array[i])
+          if(e){changed++;delta=Math.max(delta,e)}
+        }
+        return {changed,delta}
+      }
+      const raw=[],times=[]
+      try{
+        for(const offset of [.014,-.09]){
+          const a=pixels(false,offset),b=pixels(true,offset),c=pixels(false,offset)
+          raw.push({offset,triangles:[a.triangles,b.triangles,c.triangles],calls:[a.calls,b.calls,c.calls],
+            filtered:difference(a,b),restored:difference(a,c)})
+        }
+        const marker=new Uint8Array(4)
+        const fence=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,marker)
+        fence()
+        for(let j=0;j<rounds;j++){
+          for(const active of (j%2?[true,false,false,true]:[false,true,true,false])){
+            select(active)
+            const start=performance.now()
+            paint(.014);paint(-.09)
+            fence()
+            times.push({active,ms:(performance.now()-start)/2})
+          }
+        }
+        return {size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,raw,times}
+      }finally{select(true)}
+    },{name,rounds:+rounds})
+    report[name]=run
+    await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
+    const median=active=>{
+      const t=run.times.filter(s=>s.active===active).map(s=>s.ms).sort((a,b)=>a-b)
+      return t.length?((t[t.length/2]+t[t.length/2-1])/2).toFixed(2):'-'
+    }
+    console.log(name,run.size.join('x'),run.raw[0].triangles.join(' / '),'differences',
+      run.raw.map(r=>r.filtered.changed+'+'+r.restored.changed).join(','),median(false),median(true))
+    for(const r of run.raw){
+      assert.equal(r.filtered.changed,0,'motion pixels')
+      assert.equal(r.restored.changed,0,'restoration')
+      assert.equal(r.triangles[0],r.triangles[2])
+      assert(r.triangles[1]<=r.triangles[0])
+    }
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}

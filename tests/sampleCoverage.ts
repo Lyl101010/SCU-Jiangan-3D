@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {SampleCoverage} from '../src/world/sampleCoverage'
+import {IndexStream} from '../src/world/frustumRuns'
+
+export function checkCoverage(){
+  const samples=new SampleCoverage(),vp=new T.Matrix4()
+  const camera=new T.PerspectiveCamera(60,1,.1,5000)
+  const width=529,height=330
+  camera.aspect=width/height
+  camera.updateProjectionMatrix()
+  const [fx,fy]=[camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5]]
+  const point=(u:number,v:number,d=500)=>[(u*2/width-1)*d/fx,(v*2/height-1)*d/fy,-d]
+  const p=new Float32Array([
+    ...point(10,12),...point(10.19,14),...point(10.1,16), // X gap
+    ...point(48.48,13),...point(50.6,15),...point(51,13), // visible
+    ...point(60,4.1),...point(90,4.1),...point(70,4.2), // Y gap
+    ...point(10.46,12),...point(10.46,14),...point(10.46,16), // margin
+    ...point(10,12),...point(10.19,14),...point(10.1,16,1), // eye
+    ...point(-90,12),...point(-11,14),...point(.31,16) // outside
+  ])
+  samples.prepare(camera.projectionMatrix,width,height,fy)
+  for(const ArrayType of [Uint16Array,Uint32Array]){
+    const source=ArrayType.from({length:18},(_,i)=>i)
+    const target=new T.BufferAttribute(source.slice(),1)
+    const stream=new IndexStream(source,target)
+    const draw=(end:number,pixels=true)=>{
+      stream.begin();stream.append(0,end)
+      const n=stream.finish(pixels?samples:undefined,p)
+      return Array.from(target.array.slice(0,n))
+    }
+    for(let i=0;i<3;i++){
+      assert.deepEqual(draw(18),[3,4,5,9,10,11,12,13,14])
+      assert.deepEqual(draw(3),[])
+      assert.deepEqual(draw(3,false),[0,1,2])
+      assert.deepEqual(draw(12),[3,4,5,9,10,11])
+      stream.restore()
+      assert.deepEqual(target.array,source)
+    }
+  }
+  // Independent bounding-box reference. The streaming output must contain
+  // every footprint that touches a sample. Check order, changes in camera,
+  // near clipping and re-use of a single cache across unrelated buffers.
+  let seed=863,kept=0,total=0
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+  const vec=new T.Vector4()
+  for(const [w,h] of [[529,330],[315,687],[512,341],[1039,693]]){
+    camera.aspect=w/h
+    for(let frame=0;frame<20;frame++){
+      camera.position.set(random()*1800-900,random()*920,random()*1400-700)
+      camera.lookAt(random()*50,0,random()*50)
+      camera.fov=12+random()*62
+      camera.updateMatrixWorld();camera.updateProjectionMatrix()
+      vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+      samples.prepare(vp,w,h,camera.projectionMatrix.elements[5])
+      const points=new Float32Array(640*9),ids=new Uint32Array(640*3)
+      const required=new Set<number>()
+      for(let i=0;i<ids.length;i+=3){
+        const x=random()*2000-1000,y=random()*100,z=random()*1600-800
+        const span=10**(random()*4-2)
+        let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity,near=false
+        for(let j=i;j<i+3;j++){
+          ids[j]=j
+          const k=3*j
+          points[k]=x+random()*span;points[k+1]=y+random()*span;points[k+2]=z+random()*span
+          vec.set(points[k],points[k+1],points[k+2],1).applyMatrix4(vp)
+          if(vec.w<2)near=true
+          const a=(1+vec.x/vec.w)*w*.5-.5,b=(1+vec.y/vec.w)*h*.5-.5
+          left=Math.min(left,a);right=Math.max(right,a);top=Math.min(top,b);bottom=Math.max(bottom,b)
+        }
+        if(near||Math.ceil(Math.max(0,left))<=Math.floor(Math.min(w-1,right))&&
+                 Math.ceil(Math.max(0,top))<=Math.floor(Math.min(h-1,bottom)))required.add(i)
+      }
+      const n=samples.compact(ids,ids.length,points)
+      for(let i=0;i<n;i+=3){
+        assert(i===0||ids[i]>ids[i-1])
+        assert(ids[i]%3===0&&ids[i+1]===ids[i]+1&&ids[i+2]===ids[i]+2)
+        required.delete(ids[i])
+      }
+      assert.equal(required.size,0)
+      kept+=n/3;total+=ids.length/3
+    }
+  }
+  assert(kept>0&&kept<total*.9)
+  console.log('Software sample coverage:',total,'projected,',kept,'retained, 16/32-bit restoration OK.')
+}

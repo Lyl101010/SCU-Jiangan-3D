@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { FrustumRuns, IndexStream } from './frustumRuns'
+import type { SampleCoverage } from './sampleCoverage'
 import { Triangles } from '../core/geometry'
 import type { Polygon, Vec } from '../core/types'
 import type { Model, Surface } from '../model/api'
@@ -141,7 +142,7 @@ export class DistantBuildings implements Model {
     g.setDrawRange(0,0)
   }
   /** Copy only the selected index ranges. Every vertex stays GPU-resident. */
-  select(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number){
+  select(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number,samples?:SampleCoverage){
     const limit=Math.max(165,height*camera.projectionMatrix.elements[5]*.315)
     const stream=this.stream
     stream.begin()
@@ -152,7 +153,7 @@ export class DistantBuildings implements Model {
       if(!r.far||!frustum.intersectsSphere(r.bounds))continue
       r.runs!.write(frustum,stream)
     }
-    const n=stream.finish()
+    const n=stream.finish(samples,this.mesh.geometry.attributes.position.array as Float32Array)
     this.mesh.visible=n>0
     this.mesh.geometry.setDrawRange(0,n)
   }

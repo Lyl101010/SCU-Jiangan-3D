@@ -8,6 +8,7 @@ import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { outsideRiver } from './riverCut'
 import { MovingSurfaces } from './frustumRuns'
+import { SampleCoverage } from './sampleCoverage'
 import { MirrorPrograms } from './mirrorPrograms'
 import { StaticBuildings } from './staticBuildings'
 import { MovingLandmarks } from './movingLandmarks'
@@ -156,6 +157,7 @@ export class Scenery {
   private outside=true
   private motion!:Motion
   private distant?:DistantBuildings
+  private coverage?:SampleCoverage
   private surfaces?:MovingSurfaces
   private clipping?:MovingLandmarks
   private skyline?:Skyline
@@ -682,8 +684,11 @@ export class Scenery {
     const ratio=this.restRatio
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
     if(this.fast){
-      this.distant?.select(camera,this.cameraFrustum,h)
-      this.surfaces?.select(this.cameraFrustum)
+      // Arrival can also use these buffers for a different mirror camera.
+      const samples=opening||this.renderer.shadowMap.needsUpdate?undefined:(this.coverage??=new SampleCoverage()).prepare(
+        this.clipMatrix,this.canvas.width,this.canvas.height,camera.projectionMatrix.elements[5])
+      this.distant?.select(camera,this.cameraFrustum,h,samples)
+      this.surfaces?.select(this.cameraFrustum,samples)
     }
     if(this.software)this.details.cull(camera,this.cameraFrustum,h,this.fast)
     this.skyline?.tick(this.cameraFrustum,this.fast,this.mat)
