@@ -614,3 +614,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ## 2026-12-23 顶环低弧
 
 [校方航拍](https://gis.scu.edu.cn/)与[校方图书馆倒影](https://xcb.scu.edu.cn/info/1029/1703.htm)中对应的一段矮墙。沿用顶环四向照片与庭院相机。只提取[低弧的上下缘读数与八处柱脚估计](data/library-arc-piers-study.json)，两段之间有遮挡。上缘有一部分和背后浅色墙体重叠，柱脚边缘也有阴影，不能据此确认每根柱子的实际直径、尺寸及背后数量。见[初步复算](docs/LIBRARY.md#西南低弧与短柱)。
+
+## 2026-12-23 图书馆西南墙顶
+
+沿用设计方 [037](https://amanatarchitect.com/wp-content/uploads/2005/04/037-scaled.jpg) 和校方 [1703](https://xcb.scu.edu.cn/info/1029/1703.htm) 及[西侧机位](data/library-west-study.json)，新增[墙顶与弧顶的图内位置](data/library-west-lip-study.json)。分别按 1280×960 和 1024×601 记录，焦距与机位沿用建筑本体标记。多处边缘较窄，浅色压边和背后的弧顶可能混在同一像素里。保留手读点及拟合脚本，照片仅在云端对照。

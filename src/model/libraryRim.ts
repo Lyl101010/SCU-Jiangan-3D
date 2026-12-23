@@ -1,4 +1,5 @@
 import spec from '../../data/library-rim.json'
+import correction from '../../data/library-return.json'
 import type {frame,Model} from './api'
 
 // Locally estimated in data/library-rim-study.json. Preserve the high
@@ -25,9 +26,12 @@ const shoulder=sample(18,t=>{
   const s=east+t*(1-east)
   return station(s,blend(s,[east,.6,.8,1],low))
 })
-const returnArc=sample(20,t=>{
-  const s=-1+(1-west)*t
-  return station(s,blend(s,[-1,-.55,-west],low.slice(3)))
+// The service side rolls into the low arc. Keep both end joints on
+// the ellipse and distribute the five-view correction between them.
+const returnArc=correction.radial.map((r,i)=>{
+  const s=-1+(1-west)*i/20
+  const q=station(s,blend(s,[-1,-.55,-west],low.slice(3))+correction.lift[i])
+  return {...q,x:q.x+r*q.dx,z:q.z+r*q.dz}
 })
 const cheek=sample(8,t=>station(-west*(1-t),short[1]+(short[0]-short[1])*t,fold*t*t))
 export const rimSections=[crown,shoulder,returnArc,cheek]
@@ -46,21 +50,29 @@ export function libraryRim(m:Model,{p,yaw}:ReturnType<typeof frame>&{yaw:number}
       m.quad(at(a),at(b),at(b,b.h,thickness),at(a,a.h,thickness),stone,'metal')
       m.quad(at(b,foot,thickness),at(a,foot,thickness),
         at(a,a.h,thickness),at(b,b.h,thickness),inside,'stone')
-      if(i%2===0){
-        // Short piers are visible in the campus aerial panorama.
-        m.cylinder(at(a,26.47,.23),.205,1.43,stone,'stone',.184,detail?8:5)
+      const visible=!(part===0&&i<=4||part===3&&i>0)
+      if(visible&&(i%2===0||part===2&&i>=9&&i<=13)){
+        // Keep the eight western supports visible. On the other side,
+        // the pitch behind the lake windows falls below the deck. The
+        // front screen bears directly on the raised atrium platform.
+        const bottom=a.z-.23*a.dz< -61.12?25.47:25.755,top=foot+.046
+        m.cylinder(at(a,(bottom+top)/2,.23),.227,top-bottom,stone,'stone',.216,detail?8:6)
       }
-      if(!detail)continue
       m.quad(at(a,foot),at(a,foot,thickness),at(b,foot,thickness),at(b,foot),metal,'metal')
+      if(!detail)continue
       const strip=(y:number,gap:number)=>{
         if(Math.min(a.h,b.h)<y+.04)return
         m.quad(at(a,y-gap,-.016),at(b,y-gap,-.016),at(b,y+gap,-.016),
           at(a,y+gap,-.016),metal,'metal')
       }
-      for(const y of [28.49,30.84,33.13,35.45])strip(y,high?.039:.035)
+      if(part===2){
+        const y=(foot+a.h)*.5,h=(foot+b.h)*.5
+        m.quad(at(a,y-.037,-.016),at(b,h-.037,-.016),at(b,h+.037,-.016),
+          at(a,y+.037,-.016),metal,'metal')
+      }else for(const y of [28.49,30.84,33.13,35.45])strip(y,high?.039:.035)
       m.beam(at(a,foot,-.015),at(a,a.h,-.015),.034,.034,0x947c61,'metal')
       m.beam(at(a,foot),at(b,foot),.12,.135,0x92775c,'metal')
-      if(high){
+      if(high||part===2){
         // A second vertical panel joint, ending at the sloping edge.
         const u=(a.x+b.x)/2+.012*(a.dx+b.dx),v=(a.z+b.z)/2+.012*(a.dz+b.dz)
         m.beam(p(u,foot,v),p(u,(a.h+b.h)/2,v),.026,.026,0x9a826a,'metal')

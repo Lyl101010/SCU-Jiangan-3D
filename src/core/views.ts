@@ -580,7 +580,9 @@ export function frameView(name:string,ratio:number):View|undefined{
   if(ratio>=1.1)return views[name]
   const narrow=portraits[name]
   if(!narrow)return
-  const k=Math.min(1.22,Math.max(.84,.46/ratio))
+  // On very narrow phones the far edge of the oval extends farther
+  // left than the raised platform. Preserve the width of the rim.
+  const k=Math.min(name==='libraryCrown'?1.8:1.22,Math.max(.84,.46/ratio))
   const fov=Math.min(77,Math.atan(Math.tan((narrow.fov||54)*Math.PI/360)*k)*360/Math.PI)
   return {...narrow,fov}
 }

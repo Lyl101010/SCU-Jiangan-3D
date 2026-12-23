@@ -75,7 +75,7 @@ export function libraryCoversCheck(group:T.Group,point:Anchor,detail:boolean){
   }
   // Keep both lids and the highest portion of the crown away from
   // the control rows when the same link opens on a narrow display.
-  for(const [width,height] of [[320,897],[390,844],[640,682],[900,800],[1194,796],[1366,768],[844,390]]){
+  for(const [width,height] of [[280,900],[320,897],[390,844],[640,682],[900,800],[1194,796],[1366,768],[844,390]]){
     const pose=frameView('libraryCrown',width/height)!
     const lens=new T.PerspectiveCamera(pose.fov,width/height,.1,1100)
     lens.position.fromArray(pose.eye)
