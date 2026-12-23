@@ -77,7 +77,8 @@ void main(){
   vec3 right=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]));
   vec3 roof=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
   float high=smoothstep(.38,.97,fwd.y);
-  top=step(.64+.08*fract(stem.x*.32+stem.y*.04),fwd.y);
+  float turn=.64+.08*fract(stem.x*.32+stem.y*.04);
+  top=smoothstep(turn-.19,turn+.19,fwd.y);
   vec3 upper=normalize(mix(vec3(0.,1.,0.),roof,high));
   float w=h*abs(profile.y)*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
   // Use the original local height. Species 4 and 5 use the lower
@@ -124,21 +125,26 @@ uniform float lakeReady,autumn;
 uniform float night,clouds,dawn,golden;
 #endif
 #include <fog_pars_fragment>
+vec3 broadTop(vec3 c){
+  return c*(autumn<.5?vec3(.58,.55,.42):vec3(.30,.43,.56));
+}
 void main(){
  vec2 local=imageUv;
  bool trunk=false;
  float light=1.;
- bool lakeside=raised.x>.0&&top<.5;
- bool broad=raised.x<0.&&top<.5;
+ bool roof=top>.9999;
+ bool lakeside=raised.x>.0&&!roof;
+ bool broad=raised.x<0.&&!roof;
  bool special=(lakeside||broad)&&lakeReady>.5;
+ bool joining=top>.0001&&!roof;
  if(lakeside){
    float h=local.y*2.-1.;
    float u=local.x*4.-2.;
    float t=(h-${clearFraction})/(1.-${clearFraction});
    if(t<0.){
      float d=(u-.5)/(.031-.007*h/${clearFraction});
-     if(abs(d)>1.)discard;
-     light=1.-.57*abs(d+.23);
+     // A ray beside the trunk can still meet the upper canopy.
+     light=abs(d)>1.?0.:1.-.57*abs(d+.23);
      trunk=true;
    }
    float v=clamp(t,.003,.997);
@@ -149,17 +155,17 @@ void main(){
    vec2 uv=clamp(vec2(imageUv.x*4.-1.,imageUv.y*2.-1.),.005,.995);
    local=vec2((raised.y+uv.x)/3.,uv.y*${broadHeight});
  }
- vec4 c=top>.5 ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) : texture2D(leafMap,local);
+ vec4 c=roof ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) : texture2D(leafMap,local);
  if(trunk){
    float base=raised.x*(imageUv.y*2.-1.);
    vec3 bark=mix(vec3(.541,.553,.539),vec3(.121,.094,.068),smoothstep(${limeHeight}-.048,${limeHeight}+.01,base));
-   c=vec4(bark*light*(.59+.41*smoothstep(0.,.61,base)),1.);
+   c=vec4(bark*light*(.59+.41*smoothstep(0.,.61,base)),light>0.?1.:0.);
  }
- if(c.a<.32) discard;
+ if(!joining&&c.a<.32)discard;
  if(raised.x<0.){
    float base=(imageUv.y*2.-1.)*(-raised.x);
-   float white=top>.5?0.:1.-smoothstep(${limeHeight}-.06,${limeHeight},base);
-   if(!special)c.rgb*=autumn<.5?vec3(.58,.55,.42):vec3(.30,.43,.56);
+   float white=roof?0.:1.-smoothstep(${limeHeight}-.06,${limeHeight},base);
+   if(!special)c.rgb=broadTop(c.rgb);
    else if(autumn<.5){
      // The atlas also contains the warm-tipped autumn crown.
      // Restore green in the leaves but retain the low forks and trunk.
@@ -174,10 +180,26 @@ void main(){
    float foot=.61+.39*smoothstep(0.,.57,base);
    c.rgb=mix(c.rgb,vec3(.54,.55,.53)*foot,white);
  }
- if(raised.x==0.&&raised.y>0.&&top<.5){
+ if(raised.x==0.&&raised.y>0.&&!roof){
    float foot=raised.y;
    float lime=1.-smoothstep(.96,1.01,foot);
    c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
+ }
+ if(joining){
+   // Both views come from the same 3-D tree. Integrate leaf coverage in
+   // linear light. Only the transition band needs the second sample.
+   vec4 other=texture2D(crownMap,imageUv);
+   if(broad)other.rgb=broadTop(other.rgb);
+   float side=(1.-top)*c.a,up=top*other.a;
+   float mass=side+up;
+   // A single constant alpha cutoff replaces every opaque leaf at once.
+   // Thin the rim before the centre and keep this choice in tree space.
+   vec2 p=fract(imageUv*vec2(4.,2.))-.5;
+   float rim=dot(p,p);
+   float cut=.32+4.*top*(1.-top)*(.02+.89*rim-.12*p.y);
+   if(mass<cut)discard;
+   c.rgb=(side*c.rgb+up*other.rgb)/mass;
+   if(up>0.&&side==0.)trunk=false;
  }
  if(treeTint.a>0.&&!trunk){
    float leaf=smoothstep(.0,.017,c.g-c.r);
@@ -191,7 +213,7 @@ void main(){
      float base=imageUv.y*2.-1.;
      float leaf=smoothstep(.151,.286,base);
      float gain=mix(1.34,.84,smoothstep(.008,.123,a.g));
-     a*=mix(1.,gain,leaf);
+     a*=mix(1.,gain,leaf*(1.-top));
    }
    gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
  #else

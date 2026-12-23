@@ -2,11 +2,12 @@
  * Orthographic test stand, fixed wind phase, no ground, fog or buildings.
  * Compare the apparent silhouette against the preceding half-degree. */
 import assert from 'node:assert/strict'
-import {writeFile} from 'node:fs/promises'
+import {writeFile,readFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 
-const [tag='angles',mode='inspect']=process.argv.slice(2)
+const [tag='angles',mode='inspect',baseline]=process.argv.slice(2)
 assert.ok(!process.env.CAMPUS_URL&&['compare','inspect'].includes(mode))
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
@@ -48,9 +49,10 @@ const bundle=await build({
       window.pitch=({fast,autumn,loaded})=>{
         env.autumn.value=+autumn
         plants.lakeReady.value=+loaded
-        const rows=[],pictures={}
+        const rows=[],pictures={},limits={}
         let a=new Uint8Array(4*W*H),b=new Uint8Array(a.length)
-        for(let step=40;step<=144;step++){
+        const steps=[-40,0,...Array.from({length:105},(_,i)=>40+i),178]
+        for(const step of steps){
           const elevation=step*.5,t=elevation*Math.PI/180
           camera.position.set(0,310*Math.sin(t),310*Math.cos(t)).add(target)
           camera.lookAt(target)
@@ -61,6 +63,10 @@ const bundle=await build({
           if(renderer.info.render.triangles!==2*N)throw Error('Missing tree')
           gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,b)
           if(gl.getError()!==gl.NO_ERROR)throw Error('Readback failed')
+          if(step<=40||step>=144){
+            limits[elevation]=renderer.domElement.toDataURL().split(',')[1]
+            if(step<40||step>144)continue
+          }
           if(!fast&&loaded&&!autumn&&[20,32,40,41,42,43,44,45,46,53,63,72].includes(elevation)){
             pictures[elevation]=renderer.domElement.toDataURL().split(',')[1]
           }
@@ -81,7 +87,7 @@ const bundle=await build({
           rows.push({elevation,samples})
           const temp=a;a=b;b=temp
         }
-        return {rows,pictures}
+        return {rows,pictures,limits}
       }
     }
   `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
@@ -96,7 +102,12 @@ try{
     ['still',false,false,true],['pan',true,false,true],
     ['autumn',false,true,true],['unloaded',true,false,false]
   ]){
-    const {rows,pictures}=await page.evaluate(p=>window.pitch(p),{fast,autumn,loaded})
+    const {rows,pictures,limits}=await page.evaluate(p=>window.pitch(p),{fast,autumn,loaded})
+    const ends=Object.fromEntries(Object.entries(limits).map(([degree,png])=>
+      [degree,createHash('sha256').update(Buffer.from(png,'base64')).digest('hex')]))
+    const suffix='-'+name+'-limits.json'
+    await writeFile('artifacts/'+tag+suffix,JSON.stringify(ends))
+    if(baseline)assert.deepEqual(ends,JSON.parse(await readFile('artifacts/'+baseline+suffix,'utf8')),name+' ends')
     for(const [angle,png] of Object.entries(pictures))
       await writeFile('artifacts/'+tag+'-'+angle+'.png',Buffer.from(png,'base64'))
     await writeFile('artifacts/'+tag+'-'+name+'.json',JSON.stringify(rows))
@@ -107,7 +118,13 @@ try{
       return Math.max(...list.map(a=>a.changed))
     })
     console.log(name,'peak changed silhouette %',peaks.map(x=>(100*x).toFixed(1)).join(' '))
-    if(mode==='compare')assert.ok(Math.max(...peaks)<.20,'discontinuous crown')
+    if(mode==='compare'){
+      assert.ok(Math.max(...peaks)<.20,'discontinuous crown')
+      for(const [i,r] of rows.entries())for(const [k,s] of r.samples.entries()){
+        if(i)assert.ok(Math.abs(s.cy-rows[i-1].samples[k].cy)<2,'height jump')
+        assert.ok(s.channels<20,'sudden hue or coverage change')
+      }
+    }
   }
   assert.deepEqual(errors,[])
 } finally {await browser.close()}
