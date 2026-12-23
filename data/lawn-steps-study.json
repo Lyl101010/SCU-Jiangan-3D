@@ -1,0 +1,12 @@
+{
+  "frame": "SCU Jiang'an library lawn, rough pixel readings from top left of three photographs, not measured coordinates.",
+  "keys": ["outer pavement corner", "foot of the long flight", "lawn corner", "second outer corner", "inner return"],
+  "note": "The last two corners are partly obscured. Treat these as approximate correspondences. The old layout represents both by the end of the return.",
+  "views": {
+    "gis": {"size": [1610,1080], "xy": [[508.5,787.5],[519.5,772.5],[525.5,757.5],[460.5,782],[477,747]]},
+    "35705": {"size": [1000,667], "xy": [[508.5,373.5],[521,375],[530,372],[521,369],[541,370.5]]},
+    "1700": {"size": [1024,682], "xy": [[881.5,390.5],[903,391],[927,384.2],[908,379],[939,383]]}
+  },
+  "gisAlong": {"outside": [[398,722],[484,768],[741,698]], "inside": [[416,698],[504,736],[740,676]]},
+  "legacy": {"xz": [-179.3,128.3], "axis": [37.65,-6.9], "front": [3.12,3.18], "rise": 0.147, "run": 0.48, "count": 6, "base": 0.078, "return": 13.24}
+}
