@@ -636,3 +636,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ## 2026-12-23 启明楼弧翼屋顶
 
 使用[同一校方全景](https://gis.scu.edu.cn/)朝东南转向，取能看见三处弧形屋面、玻璃顶和庭院侧阶梯形檐口的视图。D、C 座较清楚，靠报告厅的 B 座在部分角度受小地图或标注遮挡。[原有约束](docs/WINGS.md)与 OSM 三处独立轮廓继续使用。多次转向来自同一全景，不增加独立测量样本。
+
+[弧翼对照读数](data/wing-roof-study.json)取自上述 1610 × 1080 航拍和“教学之旅 → 第一教学楼”地面图。只保存稀疏角点、裁切原点和缩放比例。另用 [OSM 道路](https://www.openstreetmap.org/way/604460252)（© OpenStreetMap contributors，ODbL）检验平移假设，详见[距离和适用范围](docs/WINGS.md#两组照片能否支持移动整栋楼)。

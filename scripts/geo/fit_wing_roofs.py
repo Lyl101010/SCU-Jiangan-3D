@@ -1,0 +1,117 @@
+"""Separate elevations from horizontal alignment at the Qiming courts.
+
+Reads hand observations and the published geometry only. Neither aerial
+camera is an absolute position fix. The entrance is an independent view.
+A proposed translation is used in memory for diagnosis, never written back.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import least_squares
+from shapely.affinity import translate
+from shapely.geometry import LineString, Polygon
+
+from fit_qiming_roof import corners, hit, local, marks, model, pixels
+
+root = Path(__file__).resolve().parents[2]
+campus = json.loads((root / "public/data/layout.json").read_text())
+study = json.loads((root / "data/wing-roof-study.json").read_text())
+size = study["image"]
+wing = study["wings"]
+buildings = {obj["id"]: obj for obj in campus["buildings"]}
+rings = {k: np.array(buildings[f"w60443654{i}"]["plan"][0]) for i, k in enumerate("ADCB")}
+plans = {k: np.array([local(x, 0, z)[::2] for x, z in p]) for k, p in rings.items()}
+
+
+def relative(k, xz):
+    """Origin at the stepped end of the long east wall. Negative z is inside."""
+    p = plans[k]
+    x, z = p[0] - p[-1]
+    return (xz - p[-1]) @ np.array([[x, -z], [z, x]]) / np.hypot(x, z)
+
+
+def solve(point, uv, seed, sigma, scale):
+    def residual(c):
+        error = pixels(c, point, size) - uv
+        return np.r_[error.ravel(), (c - seed) / sigma * scale]
+
+    return least_squares(residual, seed, x_scale=sigma, loss="soft_l1", f_scale=scale).x
+
+
+def reference():
+    a = study["a"]
+    parts = model()
+    cap = json.loads((root / "data/qiming-roof.json").read_text())["cap"]
+    point = np.vstack([marks["tail"], marks["backEnd"], [cap["x"], cap["center"], cap["z"]],
+                       *[corners(p) for p in parts[:3]], *[corners(p)[[0, 3]] for p in parts[3:]]])
+    observed = np.vstack([*a["points"].values(), *a["rooms"], a["racks"]]) + a["offset"]
+    # Prior from the A-roof study. Same panorama, different direction and zoom.
+    cam = solve(point, observed, np.array([102.824, 91.080, 67.758, 920., -1.66, -.68, 0.]),
+                np.array([1.8, 1.8, 1.8, 380, .32, .25, .003]), 3)
+    return cam, np.linalg.norm(pixels(cam, point, size) - observed, axis=1)
+
+
+def full(pts):
+    return np.array(pts) / wing["scale"] + wing["offset"]
+
+
+def probes(k):
+    rim = wing[k]["rim"]
+    xz = plans[k][np.array(list(rim), int)]
+    return np.insert(xz, 1, 21.5, axis=1), full(list(rim.values()))
+
+
+def camera(seed):
+    point, uv = [np.vstack(v) for v in zip(probes("D"), probes("C"))]
+    return solve(point, uv, seed, np.array([25, 10, 25, 15, .07, .06, .006]), 2.8)
+
+
+def ground_test(dz):
+    xyz, uv = [], []
+    for k, j, h, u, v in study["entrance"]["points"]:
+        x, z = rings[k][j]
+        xyz.append([x, h, z + (dz if k == "D" else 0)])
+        uv.append([u, v])
+
+    def error(c):
+        x, y, z, f, yaw, pitch = c
+        s, t = np.sin(yaw), np.cos(yaw)
+        sp, cp = np.sin(pitch), np.cos(pitch)
+        axes = np.array([[t, 0, s], [-sp*s, cp, sp*t], [s*cp, sp, -t*cp]])
+        q = (xyz - c[:3]) @ axes.T
+        delta = q[:, :2] / q[:, 2, None] * [f, -f] + np.array(size)*.5 - uv
+        return np.r_[delta.ravel(), (y - 1.7)*6]
+
+    fit = least_squares(error, [-12.67, 2.65, 267.27, 329, -1.52, .09], x_scale="jac")
+    return np.linalg.norm(fit.fun[:-1].reshape(-1, 2), axis=1)
+
+
+def roads():
+    road = next(o for o in campus["ways"] if o["id"] == "w604460252")
+    line = LineString(road["path"])
+    for dz in (0, 8, 15):
+        test = ground_test(dz)
+        lengths = [line.intersection(translate(Polygon(rings[k]), yoff=dz)).length for k in "DCB"]
+        print("south m", dz, "entrance px mean/max", np.round([test.mean(), test.max()], 2),
+              "street centreline in D C B (m)", np.round(lengths, 2))
+
+
+def report():
+    a, errors = reference()
+    c = camera(a)
+    print("A anchors", len(errors), "px mean/max", np.round([errors.mean(), errors.max()], 2))
+    for k in "DC":
+        point, uv = probes(k)
+        for name, pose in (("from A", a), ("local", c)):
+            e = np.linalg.norm(pixels(pose, point, size) - uv, axis=1)
+            print(k, len(point), name, "px mean/max", np.round([e.mean(), e.max()], 2))
+        for item in ("glass", "arc"):
+            xz = hit(c, full(wing[k][item]), size, 1, 21.5)[:, ::2]
+            coords = relative(k, xz)
+            print(k, item, " ".join(f"{x:.1f}/{z:.1f}" for x, z in coords))
+    roads()
+
+
+if __name__ == "__main__":
+    report()
