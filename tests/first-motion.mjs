@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
-const [tag='first-motion',root='diagnostic',device='desktop',shot='home',quality='medium',seconds='10']=process.argv.slice(2)
+const [tag='first-motion',root='diagnostic',device='desktop',shot='home',quality='medium',seconds='10',prelink='none']=process.argv.slice(2)
 const mobile=device==='mobile'
 const {browser,page,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
 page.setDefaultTimeout(320000)
@@ -15,6 +15,48 @@ try{
     const m=window.__metrics()
     return !m.loading&&!m.fast&&!m.flight&&!m.drawing&&m.scale===1&&m.frames>0
   })
+  // Experimental pre-linking is confined to the diagnostic page. Report
+  // the additional work separately. Do not hide it in the loading time.
+  if(prelink==='probe'){
+    const probe=await page.evaluate(async()=>{
+      const w=window.profileScene,r=w.renderer,gl=r.getContext()
+      const started=performance.now(),jobs=[]
+      const group=w.scene.clone(false),before=r.getRenderTarget()
+      if(!w.target||before||w.fast)throw Error('Stationary target required')
+      const batch=(o,material)=>{
+        const saved=o.material,programs=r.info.programs.length,start=performance.now()
+        group.children=[o]
+        o.material=material
+        try{r.compile(group,w.camera,w.scene)}
+        finally{o.material=saved;group.children=[]}
+        jobs.push({name:o.name,material:saved.name,programs:r.info.programs.length-programs,
+          ms:Math.round(performance.now()-start)})
+      }
+      r.setRenderTarget(w.target.buffer)
+      try{
+        batch(w.water.mesh,w.quality==='low'?w.water.light:w.water.moving)
+        batch(w.furniture.poles.mesh,w.furniture.poles.mesh.material)
+        const seen=new Set()
+        w.scene.traverse(o=>{
+          if(!o.isMesh||o.isInstancedMesh||!o.material.isMeshStandardMaterial)return
+          const m=o.material,role=m.userData.physicalArea
+          if(role!=='office-entry'&&role!=='causeway'&&m.name!=='floor-courtPaving-2')return
+          if(m.transparent||seen.has(m))return
+          seen.add(m)
+          batch(o,w.motion.material(m))
+        })
+      }finally{r.setRenderTarget(before)}
+      const submitted=performance.now()-started
+      const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+      gl.flush()
+      while(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)await new Promise(requestAnimationFrame)
+      gl.deleteSync(fence)
+      if(gl.getError()!==gl.NO_ERROR)throw Error('Prelink WebGL error')
+      return {jobs,submitted,elapsed:performance.now()-started}
+    })
+    console.log('probe',probe.jobs.length,Math.round(probe.submitted),Math.round(probe.elapsed),probe.jobs.filter(j=>j.programs))
+    await writeFile('artifacts/'+tag+'-probe.json',JSON.stringify(probe,null,2))
+  }
   const initial=await page.evaluate(()=>{
     const w=window.profileScene
     if(!w?.software)throw Error('Software profile required')
