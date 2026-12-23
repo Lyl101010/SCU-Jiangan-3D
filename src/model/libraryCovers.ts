@@ -1,10 +1,14 @@
 import spec from '../../data/library-covers.json'
+import westTop from '../../data/library-west-cover.json'
 import type {Vec} from '../core/types'
 import type {frame,Model} from './api'
 
 type Axes=ReturnType<typeof frame>&{yaw:number}
 const deck=25.79
-const blue=0x216cd5,white=0xd6dadd,trim=0x434c50
+// Choose the three finishes using the same sun and afternoon cameras.
+// The pale cross strips belong only on the light cover.
+const blue=0x3079f9,paired=0x2a76fa,farBlue=0x2769f7,pale=0xe5ded1
+const white=0xd6dadd,trim=0x434c50
 
 /** SCU aerial view in the library frame. The shape of the near and far
  * ends differs. Do not copy the paired blue lids onto the empty side.
@@ -23,15 +27,15 @@ export function libraryCovers(m:Model,{p,yaw}:Axes,detail:boolean){
     const fins=front?3:5
     for(let j=1;j<=fins;j++){
       const along=z+d*(j/(fins+1)-.5)
-      sheet(x,along,y+.026,w-.054,.035,.026,colour===blue?0x4c8edf:0xd8d6cb)
+      sheet(x,along,y+.026,w-.054,.035,.026,colour===pale?0xd8d6cb:0x5896eb)
     }
   }
   lid(spec.blue,blue)
-  lid(spec.far,0x1763cf)
-  lid(spec.pale,0xe5ded1)
+  lid(spec.far,farBlue)
+  lid(spec.pale,pale)
   const [u,v,h,w,d]=spec.pair
   for(const s of [-1,1]){
-    lid([u,v+s*(d+.07)/4,h,w,(d-.07)/2],blue,true)
+    lid([u,v+s*(d+.07)/4,h,w,(d-.07)/2],paired,true)
   }
   sheet(u,v,h+.071,w+.035,.281,.183,0xd5cbc2)
   if(detail){
@@ -44,6 +48,14 @@ export function libraryCovers(m:Model,{p,yaw}:Axes,detail:boolean){
   // The near parapet has a dark, recessed centre visible even in the
   // aerial view. The contents of the recess are only estimated.
   const [x,z,y,a,b]=spec.near
+  // Two independent constraints, a tiny light area in the aerial and
+  // a shaded opening below the band in the west view. The length of
+  // the dark return, its cross section and its use remain uncertain.
+  const [left,rear,right,end,high]=westTop.estimate
+  const span=right-left,centre=(left+right)*.5,join=z-b*.5
+  sheet(centre,(rear+join)*.5,high-.092,span,join-rear,high-.092-deck,0x454849)
+  sheet(centre,(rear+end)*.5,high,span,end-rear,.092,0x99a3a7)
+  sheet(centre,(end+join)*.5,high-.014,span,join-end,.078,0x454444)
   const floor=y-.54
   m.box(p(x,(deck+floor)/2,z),[a,floor-deck,b],0xd5b899,yaw,'stone')
   const lip=.255

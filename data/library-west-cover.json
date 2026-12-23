@@ -1,0 +1,7 @@
+{
+  "ref": "Same fixed aerial crop as library-arc-piers-study.json, and SCU 1703 at 1024x601. The very short light patch is bordered by a dark area near the west end. Its function is unknown.",
+  "aerial": [[27,70.4],[32.2,70],[34.4,68.4],[29.4,68.9]],
+  "west": [[434.5,175.5],[442,175.5],[446,175.25],[454,174.75],[458,174.5],[460,174.5]],
+  "estimate": [-17.2,-58.83,-16.15,-56.89,28.43],
+  "units": "library frame in metres, [west, rear, east, front of light top, top]. A dark return continues up to the end wall of the near cover."
+}

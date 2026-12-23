@@ -622,3 +622,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ## 2026-12-23 入口左翼
 
 在[校方正面 1702](https://xcb.scu.edu.cn/info/1029/1702.htm)、设计方 037、校方航拍和对岸 40394 上手读[左翼檐边与整楼投影](data/library-eave-study.json)。图幅与[西南估高](docs/LIBRARY.md#屋顶承托与西南墙顶)、[四向轮廓](docs/LIBRARY.md#屋顶四向校对)相同，航拍沿用低弧局部画面。左侧定位有歧义，读数是参考照片中的边缘，不是现场量测。
+
+## 2026-12-23 低弧下的浅色短边
+
+沿用 [1703](https://xcb.scu.edu.cn/info/1029/1703.htm) 的西南视角及[校方航拍](https://gis.scu.edu.cn/)的弧顶局部画面。能辨认浅灰小块以及相邻暗面。保存[局部坐标与遮挡范围](data/library-west-cover.json)，没有采用外部模型、影像纹理或工程尺寸。米制位置、靠墙的深色体块、板厚、颜色、具体功能都缺少实测依据。见[亮缝检查](docs/LIBRARY.md#西南低弧下的亮缝)。

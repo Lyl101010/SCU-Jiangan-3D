@@ -5,6 +5,9 @@ import {frameView,views} from '../src/core/views'
 import {rimSections} from '../src/model/libraryRim'
 import study from '../data/library-covers-study.json'
 import covers from '../data/library-covers.json'
+import patch from '../data/library-west-cover.json'
+import {crop} from '../data/library-arc-piers-study.json'
+import {west as mirror} from '../data/library-rim-study.json'
 
 type Anchor=(x:number,y:number,z:number)=>T.Vector3
 const {p}=frame([-107.5,88.225],Math.atan2(60.63,62.72))
@@ -113,6 +116,36 @@ export function libraryCoversCheck(group:T.Group,point:Anchor,detail:boolean){
       assert.ok(surface>expected-.005&&surface<expected+.054,'open or obstructed strip '+[u,k,surface])
     }
   }
+  // The light patch measures only a few pixels. Test its seat, the
+  // width of the visible part and the shadow behind the low band.
+  const [left,rear,right,end,high]=patch.estimate
+  const tips=[[left,rear],[left,end],[right,end],[right,rear]]
+  const edges=tips.map(([x,z],i)=>{
+    const [u,v]=patch.aerial[i]
+    return error(point(x,high,z),[u+crop[0],v+crop[1]])
+  })
+  assert.ok(Math.max(...edges)<1.7,'west return behind the band')
+  const middle=.5*(right+left),midZ=.5*(rear+end)
+  const target=at(middle,high,midZ)
+  assert.ok(hit(cam.position,target).distanceTo(target)<.02,'small pale roof occluded')
+  for(const v of [rear+.11,midZ,end+.07,covers.near[1]-covers.near[4]*.5-.11]){
+    const y=v<end?high:high-.014
+    assert.ok(Math.abs(top(middle,v,high+.2)-y)<.002,'short return cap')
+    assert.ok(Math.abs(top(middle,v,study.deck+.12)-study.deck)<.002,'short return base')
+  }
+  const v=views.libraryMirror,[mw,mh]=mirror.size
+  const lens=new T.PerspectiveCamera(v.fov,mw/mh,.1,900)
+  lens.position.fromArray(v.eye)
+  lens.lookAt(...v.aim)
+  lens.updateMatrixWorld()
+  const pt=new T.Vector2()
+  let count=0
+  for(let x=434.5;x<=460.5;x++)for(let y=174;y<=178;y+=.5){
+    ray.setFromCamera(pt.set(2*x/mw-1,1-2*y/mh),lens)
+    assert.ok(ray.intersectObject(group,true).length,'sky below the west rim '+[x,y])
+    count++
+  }
+  console.log('West return',count,'covered samples, max corner px',Math.max(...edges).toFixed(2))
   console.log('Library covers',detail?'near':'far',offsets.length,'corners mean/max',
     mean.toFixed(2),Math.max(...offsets).toFixed(2),'joint',joint.map(q=>q.toFixed(2)),rays,'rays')
 }
