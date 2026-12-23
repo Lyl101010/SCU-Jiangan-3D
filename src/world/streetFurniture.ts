@@ -201,6 +201,8 @@ export class StreetFurniture{
     mountCount.value=Math.min(this.near.length,mounts.value.length)
     for(let i=0;i<mountCount.value;i++)mounts.value[i].copy(this.near[i].mount)
   }
+  // Chairs and poles use the same shader and instancing layout.
+  get motionMesh(){return this.poles.mesh}
   get count(){
     return {seats:this.chairs.mesh.count,lamps:this.poles.mesh.count}
   }

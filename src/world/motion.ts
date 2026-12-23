@@ -420,6 +420,25 @@ export class Motion {
     }
     return item
   }
+  /** Cache only motion materials that were created for the opening.
+   * A modest margin includes ground coming in from either side. The
+   * original meshes, draw ranges and material order stay untouched. */
+  nearbyGround(land:T.Group,camera:T.PerspectiveCamera,renderer:T.WebGLRenderer){
+    const projection=camera.projectionMatrix.clone()
+    projection.elements[0]*=.68
+    projection.elements[5]*=.93
+    const turn=new T.Frustum().setFromProjectionMatrix(projection.multiply(camera.matrixWorldInverse))
+    const meshes:T.Mesh[]=[],seen=new Set<T.ShaderMaterial>()
+    land.traverseVisible(node=>{
+      if(!(node instanceof T.Mesh)||node instanceof T.InstancedMesh||node.userData.stationary)return
+      const m=this.materials.get(node.material)
+      if(!m||seen.has(m)||renderer.properties.has(m))return
+      if(node.frustumCulled&&!turn.intersectsObject(node))return
+      seen.add(m)
+      meshes.push(new T.Mesh(node.geometry,m))
+    })
+    return meshes
+  }
   set(root:T.Object3D,active:boolean){
     if(active)this.lighting()
     root.traverse(el=>{

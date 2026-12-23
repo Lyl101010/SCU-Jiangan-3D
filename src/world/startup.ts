@@ -10,6 +10,8 @@ export class Startup {
   private reflection=new T.Group()
   private linear=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   private batch=new T.Group()
+  readonly turns:T.Mesh[]=[]
+  private pending:T.WebGLProgram[]=[]
   private gl:WebGL2RenderingContext
   private fence:WebGLSync|null=null
   private mirror=new T.PerspectiveCamera()
@@ -52,16 +54,25 @@ export class Startup {
       gl.deleteSync(this.fence)
       this.fence=null
     }
-    const linear=this.reflection.children.length>0
-    const list=linear?this.reflection:this.display
-    if(!list.children.length)return true
+    // Linking alone defers uniform/attribute queries until the next
+    // draw. Resolve only newly linked turn programs, after the fence
+    // and before the expensive stationary draw can queue behind them.
+    for(const program of this.pending)if(program.usedTimes>0)program.getUniforms()
+    this.pending.length=0
+    const turning=this.turns.length>0
+    const mirror=!turning&&this.reflection.children.length>0
+    const linear=turning||mirror&&!this.shared
+    const list=turning?this.turns:mirror?this.reflection.children:this.display.children
+    if(!list.length)return true
     const previous=this.renderer.getRenderTarget()
-    this.batch.children=list.children.splice(0,8)
-    if(linear&&!this.shared)this.renderer.setRenderTarget(this.linear)
+    this.batch.children=list.splice(0,8)
+    if(linear)this.renderer.setRenderTarget(this.linear)
     try{
-      this.renderer.compile(this.batch,linear?this.mirror:this.eye,this.scene)
+      const programs=this.renderer.info.programs,first=programs?.length??0
+      this.renderer.compile(this.batch,mirror?this.mirror:this.eye,this.scene)
+      if(turning&&programs)this.pending=programs.slice(first)
     }finally{
-      if(linear&&!this.shared)this.renderer.setRenderTarget(previous)
+      if(linear)this.renderer.setRenderTarget(previous)
       this.batch.children.length=0
     }
     this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -70,6 +81,7 @@ export class Startup {
   }
   dispose(){
     if(this.fence)this.gl.deleteSync(this.fence)
+    this.turns.length=this.pending.length=0
     this.linear.dispose()
     this.display.children.length=0
     this.reflection.children.length=0

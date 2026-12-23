@@ -9,6 +9,25 @@ const mobile=device==='mobile'
 const {browser,page,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
 page.setDefaultTimeout(320000)
 try{
+  // The normal run observes the integrated startup queue. 'skip' removes
+  // just the extra turn batches in the same build, before compilation.
+  await page.addInitScript(skip=>{
+    window.turnLog=[]
+    Object.defineProperty(window,'profileScene',{configurable:true,set(w){
+      Object.defineProperty(window,'profileScene',{value:w})
+      const r=w.renderer,compile=r.compile
+      r.compile=function(group,eye,scene){
+        const start=w.startup
+        if(!start||r.getRenderTarget()!==start.linear||eye!==w.camera)
+          return compile.call(this,group,eye,scene)
+        const before=r.info.programs.length,t=performance.now()
+        const materials=skip?new Set():compile.call(this,group,eye,scene)
+        window.turnLog.push({at:t,skip,ms:performance.now()-t,links:r.info.programs.length-before,
+          jobs:group.children.map(o=>o.name||o.material.type)})
+        return materials
+      }
+    }})
+  },prelink==='skip')
   await page.goto(entry+'?quality='+quality+'&shot='+shot,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
   await page.waitForFunction(()=>{
@@ -79,6 +98,8 @@ try{
         if(level===1&&r.info.programs.length>programs){
           const m=args[3],o=args[4],original=w.motion.regular.get(o)
           frame.newMaterials.push({mesh:o.name,material:m.name,type:m.type,role:original?.userData.physicalArea,
+            parent:o.parent?.name,sky:o===w.atmosphere.sky,skyline:o===w.skyline?.mesh,
+            vertices:o.geometry?.attributes?.position?.count,
             source:original?.name,instances:!!o.isInstancedMesh,receiver:o.receiveShadow})
         }
         const elapsed=performance.now()-a
@@ -117,7 +138,8 @@ try{
     }
     addEventListener('keydown',e=>{log.input=e.timeStamp;log.event=performance.now();log.active=true},{once:true})
     addEventListener('keyup',e=>{log.active=false;log.up=e.timeStamp},{once:true})
-    return {start,programs:r.info.programs.length,metrics:window.__metrics()}
+    return {start,programs:r.info.programs.length,metrics:window.__metrics(),turnLog:window.turnLog,
+      ready:performance.getEntriesByName('campus-ready')[0]?.startTime}
   })
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
   await page.keyboard.down('ArrowRight')
@@ -127,6 +149,8 @@ try{
   const frames=timeline.frames.filter(t=>t.drawn&&t.fastAfter)
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({initial,timeline,errors},null,2))
   assert(frames.length>0)
+  console.log('turn',initial.turnLog.length,'batches',initial.turnLog.reduce((n,b)=>n+b.links,0),'links',
+    'callback starts',frames.slice(0,5).map(t=>Math.round(t.at-timeline.input)))
   console.log(tag,'initial',Math.round(initial.start),'programs',initial.programs,
     'handler',Math.round(timeline.event-timeline.input),'frames',frames.length)
   for(const t of frames.slice(0,5)){

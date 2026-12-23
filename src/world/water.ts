@@ -407,6 +407,10 @@ export class Lake {
   private standard:T.ShaderMaterial
   private light:T.ShaderMaterial
   private moving:T.ShaderMaterial
+  // A lightweight compile-only view, never added to the visible scene.
+  motionMesh(quality:Quality){
+    return new T.Mesh(this.mesh.geometry,quality==='low'?this.light:this.moving)
+  }
   constructor(data:Area[],m:Materials,floatColor:boolean) {
     this.rt=new T.WebGLRenderTarget(512,320,{type:floatColor?T.HalfFloatType:T.UnsignedByteType})
     this.cam.layers.enable(2)

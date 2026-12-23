@@ -3617,3 +3617,8 @@
 
 - D308 `1634210` 通过 1116×744 均衡的南门正面、校内、上方、雨天和夜间侧翼复拍。按[校方图像](docs/LANDSCAPE.md#南门内侧的通道和遮棚)更新两侧、柜体、支柱和车辆。补做近远、轮胎、镜头、商业街通道和类型检查，已修正初版遮棚压低相机余量的问题。
 - 首次转向[只做预链接](docs/PERFORMANCE.md#首次使用的查询)仍会在第二次提交等候。接着从归档执行 `node tests/first-motion.mjs result diagnostic desktop home medium 10 lookup`，拍摄更新后的南门。网站保持 `d35c393`。
+
+### 运动程序加入开场后的准备过程
+
+- D309 [诊断记录](docs/PERFORMANCE.md#首次使用的查询)显示查询本身有成本。已接入现有分批流程，源码类型和脚本语法通过。保留 `f83e2c0` 的 [5 张校门复拍记录](docs/LANDSCAPE.md#南门内侧的通道和遮棚)和通行检查。
+- 独立诊断版依次比较 `node tests/first-motion.mjs run diagnostic desktop home medium 10`、其 `skip` 对照及竖屏。若启动变慢或操作无改善则缩减或撤销。随后检查南门石材及照明，进行普通构建和线上验收。

@@ -127,7 +127,7 @@ export class MovingFaces {
  * These are built only for large, world-space, non-instanced meshes. */
 export class MovingSurfaces {
   private pieces:MovingFaces[]=[]
-  constructor(group:T.Group){
+  constructor(readonly group:T.Group){
     group.updateMatrixWorld(true)
     const identity=new T.Matrix4()
     group.traverse(m=>{
