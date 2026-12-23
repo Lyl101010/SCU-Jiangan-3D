@@ -524,7 +524,7 @@ export const portraits:Record<string,View>={
   eastPorch:{eye:views.eastPorch.eye,aim:[128.19,4.63,-403.92],fov:73},
   libraryNorth:{eye:views.libraryNorth.eye,aim:[-173.62,1.176,28.29],fov:21.2},
   libraryCrown:{...views.libraryCrown,fov:39},
-  lawnTurn:{eye:[-196,1.875,136],aim:[-198.962,3.75,112.183],fov:71},
+  lawnTurn:{eye:[-195.25,2.305,127.5],aim:[-200.087,2.26,103.992],fov:85},
   library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
@@ -581,9 +581,10 @@ export function frameView(name:string,ratio:number):View|undefined{
   if(ratio>=1.1)return views[name]
   const narrow=portraits[name]
   if(!narrow)return
-  // On very narrow phones the far edge of the oval extends farther
-  // left than the raised platform. Preserve the width of the rim.
-  const k=Math.min(name==='libraryCrown'?1.8:1.22,Math.max(.84,.46/ratio))
-  const fov=Math.min(77,Math.atan(Math.tan((narrow.fov||54)*Math.PI/360)*k)*360/Math.PI)
+  // These two views must fit a wide subject on a narrow screen. The
+  // lawn is seen from just in front of the tall grasses on the bank.
+  const lawn=name==='lawnTurn'
+  const k=Math.min(lawn||name==='libraryCrown'?1.8:1.22,Math.max(.84,.46/ratio))
+  const fov=Math.min(lawn?104:77,Math.atan(Math.tan((narrow.fov||54)*Math.PI/360)*k)*360/Math.PI)
   return {...narrow,fov}
 }

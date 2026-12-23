@@ -175,24 +175,6 @@ export function library(m: Model, b: Building, detail: boolean) {
 
   // Two successive waves flank the taller, recessed central atrium.
   box(-6.07,26.72,-26.9,18.69,2.64,14.74,pale)
-  // The front parapet falls to the right in both university views.
-  // Close the sloping coping and both returns, leaving the atrium exposed.
-  const parapet=(x:number)=>27.65-1.21*(x+34.42)/24.96
-  const lip=(x:number,z:number)=>p(x,parapet(x),z)
-  for(const z of [-19.17,-22.99]){
-    m.quad(p(-34.42,25.56,z),p(-9.46,25.56,z),lip(-9.46,z),lip(-34.42,z),stone,'stone')
-  }
-  for(const x of [-34.42,-9.46]){
-    m.quad(p(x,25.56,-19.17),p(x,25.56,-22.99),lip(x,-22.99),lip(x,-19.17),stone,'stone')
-  }
-  m.quad(lip(-34.42,-19.17),lip(-9.46,-19.17),lip(-9.46,-22.99),lip(-34.42,-22.99),pale,'stone')
-  if(detail){
-    for(let i=0;i<=18;i++){
-      const x=-34.42+24.96*i/18
-      m.beam(p(x,25.62,-19.152),lip(x,-19.152),.024,.024,0x886e59,'metal')
-    }
-    m.beam(lip(-34.42,-19.17),lip(-9.46,-19.17),.18,.088,0xc9a388,'stone')
-  }
   curtain(sample(detail ? 7 : 3, t => [-15.42+18.68*t, -18.97+.69*Math.sin(Math.PI*t),
     28.16 + 1.53*t-.36*Math.sin(2*Math.PI*t),-15.42+18.68*t,-19.63]), 7.45,0xa8c2d0,true,true)
   for (const side of [-1,1]) {

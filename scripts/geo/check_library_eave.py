@@ -21,7 +21,10 @@ def readings(eave,k):
     points = np.array([a,b])
     target = np.array(study[k])
     if k=='aerial':
-        points[:,2] = back
+        if isinstance(back,list):
+            points = np.array(back)
+        else:
+            points[:,2] = back
         line = (project(points)-origin)[:,::-1]
         target = target[:,::-1]
     else:
@@ -49,3 +52,7 @@ if __name__ == '__main__':
     report([[-35.836,26.85,-19.38],old[1],-20.82])
     print('shorter outer edge')
     report([[-33.14,27.54,-19.04],[-9.72,26.13,-17.69],-20.82])
+
+    print('sloping coping')
+    a,b,c,d = study['edge']
+    report([a,b,[c,d]])

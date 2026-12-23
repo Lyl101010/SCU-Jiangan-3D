@@ -6,6 +6,8 @@ import {libraryRim} from '../src/model/libraryRim'
 import type {Materials} from '../src/world/materials'
 import {views} from '../src/core/views'
 import lip from '../data/library-west-lip-study.json'
+import study from '../data/library-eave-study.json'
+import {scale,upperEdge} from './libraryUpper.mjs'
 
 const yaw=Math.atan2(60.63,62.72)
 const front={...frame([-107.5,88.225],yaw),yaw}
@@ -41,9 +43,47 @@ function fold(group:T.Group){
   assert.equal(probes,155)
 }
 
+/** A visible skyline can include the other half of the roof behind
+ * the edge. Check the actual vertices and overall outline separately. */
+function eaveCheck(group:T.Group,point:Anchor){
+  const corners=study.edge.map(([x,y,z])=>point(x,y,z))
+  const photos=[
+    ['library',1024,682,study.whole.library,7.4,22.2],
+    ['libraryStep',1280,960,study.whole.libraryStep,3.8,8.7],
+    ['libraryMirror',1024,601,study.whole.libraryMirror,4.2,4.9],
+    ['libraryNorth',1653,1102,study.north,10.3,23.5]
+  ] as const
+  for(const [key,w,h,marks,limit,peak] of photos){
+    const v=views[key]
+    const c=new T.PerspectiveCamera(v.fov,w/h,.1,1100)
+    c.position.fromArray(v.eye)
+    c.lookAt(...v.aim)
+    c.updateMatrixWorld()
+    const skyline=upperEdge(group,c,w,h)
+    const errors=marks.map(([x,y])=>Math.abs(skyline[Math.round(x*scale)]-y))
+    console.log('Library left eave, complete building',key,marks.length,
+      average(errors).toFixed(2),Math.max(...errors).toFixed(2))
+    assert.ok(average(errors)<limit&&Math.max(...errors)<peak,'eave silhouette '+key)
+  }
+  // The front facing and rear arris each land on an actual mesh edge.
+  const ray=new T.Raycaster()
+  for(let i=1;i<=16;i++){
+    const a=corners[0].clone().lerp(corners[1],i/24)
+    const b=corners[2].clone().lerp(corners[3],i/24)
+    // The east end seats in the raised atrium. Check only the open span.
+    for(const t of [.14,.5,.87]){
+      const p=a.clone().lerp(b,t)
+      ray.set(p.clone().add(new T.Vector3(0,1,0)),down)
+      const hit=ray.intersectObject(group,true)[0]
+      assert.ok(hit&&Math.abs(hit.point.y-p.y)<.16,'eave roof missing or warped')
+    }
+  }
+}
+
 type Anchor=(x:number,y:number,z:number)=>T.Vector3
 export function libraryLipCheck(group:T.Group,point:Anchor,detail:boolean){
   fold(group)
+  eaveCheck(group,point)
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
   const batch=new Batch({use:()=>material} as unknown as Materials)
   libraryRim(batch,front,detail)

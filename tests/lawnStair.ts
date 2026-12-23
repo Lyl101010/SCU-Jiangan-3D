@@ -4,6 +4,7 @@ import type {Campus,Point,Vec} from '../src/core/types'
 import {inside} from '../src/core/geometry'
 import {frameView,views} from '../src/core/views'
 import {slopeArea} from '../src/core/grades'
+import {bankPlants} from '../src/model/bankPlants'
 import {lawnPlan} from '../src/model/lawnStair'
 import {shoreHeight,shoreSlopes} from '../src/model/shore'
 import {eyeLevel,type Ground} from '../src/navigation/ground'
@@ -114,6 +115,25 @@ export function checkLawnStair(data:Campus,ground:Ground,parts:T.Object3D,detail
   // No regrading at the lake or inside the unmodified grass.
   const bank=shoreSlopes(data).find(q=>q.profile.seed===1)!
   assert.ok(bank.planting)
+  // Check the same bend at ground level, at the toe and on the top
+  // landing. Keep the standing viewpoint in front of the taller tufts.
+  const [ex,ey,ez]=frameView('lawnTurn',390/844)!.eye
+  const leaves=bankPlants(bank).filter(([x,,z])=>z>=99&&z<=ez+2&&x> -212&&x< -186)
+  let clearance=Infinity
+  for(const [i,row] of [spec.outer as Point[],low,high].entries()){
+    const h=spec.base+[0,.132,spec.count*spec.rise][i]
+    for(const k of [1,2])for(let j=0;j<=7;j++){
+      const [a,b]=line(row,k,j/7)
+      const dx=a-ex,dz=b-ez,d=Math.hypot(dx,dz)
+      for(const [x,y,z,t] of leaves){
+        const u=((x-ex)*dx+(z-ez)*dz)/(d*d)
+        if(u<0||u>1||Math.abs((x-ex)*dz-(z-ez)*dx)>(.7*t+.06)*d)continue
+        clearance=Math.min(clearance,ey+u*(h-ey)-y-1.1*t)
+      }
+    }
+  }
+  assert.ok(clearance>.1&&Number.isFinite(clearance),'grass hides phone view '+clearance)
+  console.log('Lawn phone, 48 plant sightlines, minimum clearance',clearance.toFixed(3))
   const area=(a:Vec,b:Vec,c:Vec)=>assert.ok(slopeArea(a,b,c)>.0001,'folded bank')
   for(const [i,row] of bank.sections.entries()){
     if(i<spec.start||i>=spec.start+spec.scale.length){
