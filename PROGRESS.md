@@ -3632,3 +3632,8 @@
 
 - D311 `472a980` [桌面与竖屏回调](docs/PERFORMANCE.md#右键平移的真实回调)中第一、二次提交提前，十秒内返回的次数有波动。按键是在平移。按控制器速度沿地面扩展准备范围，最多两批，类型检查通过。
 - D310 [阴天石色](docs/LANDSCAPE.md#南门洞内外的石色)差异明显减小。晴天近景可见竖向水迹和柜脚阴影。当前归档继续测夜间及雨天。接着用新归档比较 `node tests/first-motion.mjs run diagnostic desktop home medium 10` 和 `skip`，竖屏做相同测试。正式站仍是 `d35c393`。
+
+### 南门的百叶窗与广场
+
+- D312 已在 `87add71` 分别复查晴、阴、雨、夜及[五个夜间运动视角](docs/LANDSCAPE.md#南门内侧的铺地与玻璃)，筛选和还原均无像素差。发现阴天模型的铺地色差偏小，右侧门洞偏暗，右侧玻璃偏蓝。调整门楼和广场着色，未更改几何。类型检查、同位置取样和 72 种运动光照切换通过，增加了铺地、金属、石材和玻璃的区分检查。
+- D311 `01170c0` 正在独立归档跑平移对照。随后用本次提交依次拍 `southGatePhoto-overcast,southGatePhoto,southPortal,southGatePhoto-night` 及雨天、院落，复查五个运动角度。对比 `scripts/geo/south_tones.py` 的数值和画面后确定生产候选版本。当前正式站仍为 `d35c393`。

@@ -29,11 +29,11 @@ export function checkMotionLights(){
   // would drop the paving, metal glint, pier shadows or library courses.
   const always:[string,Surface,string][]=[
     ['long','paving','deckShade'],['long','metal','silverRail'],
-    ['long','stone','pierLight'],['w599647565','stone','entryStone']
+    ['long','stone','pierLight'],['w599647565','stone','entryStone'],
+    ['south','stone','dressedStone'],['south','metal','gateContact'],['south','glass','gatePane']
   ]
   const geo=new T.BoxGeometry()
-  const item=(owner:string,key:Surface)=>{
-    const original=m.use(key,owner)
+  const item=(original:T.MeshStandardMaterial)=>{
     const mesh=new T.Mesh(geo,original)
     root.add(mesh)
     const shader=()=>{
@@ -42,8 +42,9 @@ export function checkMotionLights(){
     }
     return {mesh,original,shader}
   }
-  const walls=[...cases,...always].map(([owner,key,fn])=>({...item(owner,key),owner,key,fn}))
-  const basic=item('','metal')
+  const walls=[...cases,...always].map(([owner,key,fn])=>({...item(m.use(key,owner)),owner,key,fn}))
+  const basic=item(m.use('metal',''))
+  const paving=item(m.floor('southPaving',-2))
   let transitions=0
   for(const from of skies){
     const set=(weather:typeof skies[number])=>{
@@ -57,6 +58,11 @@ export function checkMotionLights(){
       motion.lighting()
       const lit=to==='dusk'||to==='night'||to==='dawn'
       const generic=basic.shader()
+      const apron=paving.shader()
+      assert.ok(apron.fragmentShader.includes('rgb=southApron('))
+      assert.ok(apron.fragmentShader.includes('rgb=southFinish('))
+      assert.equal(apron.uniforms.gateGrain,undefined)
+      assert.equal(apron.uniforms.entryMap.value,paving.original.map)
       const before=walls.map(w=>w.shader().version)
       for(const [i,{owner,key,shader,fn}] of walls.entries()){
         const mat=shader()
@@ -67,6 +73,11 @@ export function checkMotionLights(){
           assert.equal(mat.vertexShader,generic.vertexShader,label)
           assert.deepEqual(mat.defines,generic.defines,label)
         }
+        if(owner==='south'){
+          assert.ok(!mat.fragmentShader.includes('rgb=southApron('),label)
+          assert.equal(mat.uniforms.gateGrain?.value,key==='stone'?m.noise:undefined,label)
+          assert.equal(mat.fragmentShader.includes('dressedStone'),key==='stone',label)
+        }
         assert.equal(mat.uniforms.night,env.night)
         assert.equal(mat.uniforms.dawn,env.dawn)
       }
@@ -75,7 +86,7 @@ export function checkMotionLights(){
       transitions++
     }
     motion.set(root,false)
-    for(const {mesh,original} of [...walls,basic])assert.equal(mesh.material,original)
+    for(const {mesh,original} of [...walls,basic,paving])assert.equal(mesh.material,original)
   }
   geo.dispose()
   console.log('Movement lighting',cases.length,'lamp variants,',always.length,'daytime treatments,',transitions,'states')

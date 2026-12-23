@@ -352,13 +352,13 @@ function surfaceMap(fabric:Fabric):T.Texture {
     const gate=fabric==='southPaving'
     const pitch=sizes[fabric]
     const tex=repeatTexture(512,1/pitch,(ctx,n)=>{
-      ctx.fillStyle='#8b8278'
+      ctx.fillStyle=gate?'#716b62':'#8b8278'
       ctx.fillRect(0,0,n,n)
       const w=n/(gate?6:8),h=gate?w*.5:w
       for(let row=0;row<(gate?12:8);row++)for(let col=0;col<(gate?6:8);col++){
         const x=col*w+(gate&&row%2===1?w*.5:0),y=row*h
-        const v=gate?Math.floor(195+rng()*26):Math.floor(213+rng()*26)
-        const fill=gate?'rgb('+(v+9)+','+(v-2)+','+(v-16)+')':'rgb('+(v+7)+','+(v-1)+','+(v-8)+')'
+        const v=gate?Math.floor(186+rng()*44):Math.floor(213+rng()*26)
+        const fill=gate?'rgb('+(v+12)+','+(v-1)+','+(v-18)+')':'rgb('+(v+7)+','+(v-1)+','+(v-8)+')'
         const slab=(u:number)=>{
           ctx.fillStyle=fill
           ctx.fillRect(u+.65,y+.57,w-1.16,h-1.10)
@@ -374,7 +374,7 @@ function surfaceMap(fabric:Fabric):T.Texture {
       }
       const im=ctx.getImageData(0,0,n,n)
       for(let i=0;i<im.data.length;i+=4){
-        const v=(rng()+rng()-1)*24-(rng()<.039?32*rng():0)
+        const v=(rng()+rng()-1)*(gate?36:24)-(rng()<.039?32*rng():0)
         for(let j=0;j<3;j++)im.data[i+j]+=v
       }
       ctx.putImageData(im,0,0)
@@ -1137,7 +1137,7 @@ export class Materials {
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-max(max(twilight,afternoon),max(dawn,golden)));
         outgoingLight*=ao*mix(${youth?'vec3(.43,.49,.59)':arena?'vec3(.259,.391,.581)':swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
         ${arch?'if(night>.001)outgoingLight+=night*entryLight(archLocal(vCampusPos),vCampusPos.y)*(.08+diffuseColor.rgb);':''}
-        ${gate?'outgoingLight=southFinish(outgoingLight,vCampusPos,diffuseColor.rgb,night);':''}
+        ${gate?'outgoingLight=southFinish(southApron(outgoingLight,clouds,rain,night),vCampusPos,diffuseColor.rgb,night);':''}
         ${youth?'if(night>.001)outgoingLight+=night*cafeLight(vCampusPos)*(.095+diffuseColor.rgb);':''}
         ${track?'outgoingLight=trackFinish(outgoingLight,diffuseColor.rgb,uvWorld,night);':''}
         ${arena?'outgoingLight=arenaTiles(outgoingLight,vCampusPos,night);':''}

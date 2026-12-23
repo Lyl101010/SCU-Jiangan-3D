@@ -337,7 +337,9 @@ export class Motion {
         local==='white-stone'?whiteLight+fragment.replace('// LANDMARK_SPILL',
           'rgb=whiteFinish(rgb,tint,surfacePos,texture2D(ground,coord).b,night);'):
         local==='south-stone'?southLight+(dressed?gateMineral:'')+fragment.replace('// LANDMARK_SPILL',
-          (dressed?'rgb=dressedStone(rgb,surfacePos,clouds,night,rain);':'')+'rgb=southFinish(rgb,surfacePos,tint,night);'):
+          (dressed?'rgb=dressedStone(rgb,surfacePos,clouds,night,rain);':
+           name.startsWith('floor-southPaving')?'rgb=southApron(rgb,clouds,rain,night);':'')+
+          'rgb=southFinish(rgb,surfacePos,tint,night);'):
         local==='south-pane'?southGlass+fragment.replace('// LANDMARK_SPILL',
         'rgb=gatePane(rgb,surfacePos,night);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',

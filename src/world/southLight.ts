@@ -23,6 +23,9 @@ vec3 gatePane(vec3 light,vec3 p,float night){
   float inner=smoothstep(.07,.85,abs(fract(along/1.265)-.5)*2.);
   float lower=1.-smoothstep(1.8,2.46,p.y);
   vec3 green=light*vec3(.31,.559,.37)+vec3(.004,.026,.010)*(.65+.35*lower);
+  // The two louvred bays reflect different surroundings. Bias the
+  // daytime reflection without tinting the lights behind the glazing.
+  green=local.x>0.?green+vec3(.012,.002,.002):green*vec3(1.,1.01,.674);
   green*=uneven*(1.-.21*inner);
   float shade=step(.3,fract(panel*.381+.171+.18*lower));
   vec3 inside=mix(vec3(.009,.024,.025),vec3(.065,.104,.078),shade)*uneven;
@@ -53,15 +56,17 @@ vec3 dressedStone(vec3 rgb,vec3 p,float clouds,float night,float rain){
   float post=1.-smoothstep(1.54,1.62,edge);
   float outside=smoothstep(2.06,2.15,v);
   float face=front*post*outside;
-  float rise=smoothstep(1.95,5.78,p.y+.41*(soft.r-.5));
-  float crown=rise*mix(.11,.32+.21*clouds,face);
+  float rise=smoothstep(1.68,5.45,p.y+.41*(soft.r-.5));
+  float crown=rise*mix(.11,.32+.239*clouds,face);
   float stain=(.5-streaks)*(.085+.26*rise);
   float chips=.137*(grain.r-.5)+.126*(soft.g-.5)+.21*(fleck.b-.5);
   float inner=1.-smoothstep(.808,.822,edge);
   float inside=inner*post*(1.-smoothstep(3.42,3.85,p.y))*(1.-smoothstep(1.61,2.21,v));
   float footing=1.-smoothstep(.09,.47,p.y);
   float weather=1.-crown+.5*rise*night*crown-.095*rain-.13*footing;
-  weather*=1.-inside*(.54-.17*night);
+  // Allow some bounce from the pale paving in the deepest shade.
+  float bounce=1.-smoothstep(.026,.055,dot(rgb,vec3(.2126,.7152,.0722)));
+  weather*=1.-inside*(.54-.17*night-.127*bounce*(1.-night));
   float joint=abs(fract((p.y-.063)/.878)-.5)*.878;
   float lip=smoothstep(.405,.44,joint)*face;
   return rgb*vec3(.962,.995,1.034)*max(.17,weather*(1.+chips-stain-.17*lip));
@@ -111,6 +116,11 @@ float gateLamp(vec3 d,float span){
   float width=span*max(1.,abs(d.z)*.482);
   float mask=1.-smoothstep(width-.06,width+.147,abs(d.x));
   return mask*(1.-smoothstep(.035,.18,d.y))*(1.-smoothstep(19.,44.,r))*3.06/(2.59+r);
+}
+// This tint belongs to the dry forecourt, including paving beyond
+// the lamps. Keep the rainy reflections and the night lamps unchanged.
+vec3 southApron(vec3 light,float clouds,float rain,float night){
+  return light*(1.+vec3(.236,.122,.043)*clouds*(1.-rain)*(1.-night));
 }
 vec3 southFinish(vec3 light,vec3 p,vec3 color,float night){
   vec2 local=gateLocal(p);

@@ -38,16 +38,23 @@ def measure(path,reference):
     c,s = np.cos(roll), np.sin(roll)
     scale = h / study['visible'][1]
 
-    def crop(box):
+    def pixels(box):
         x0,y0,x1,y1 = box
         y,x = np.mgrid[y0:y1,x0:x1]
         if not reference:
             u,v = x-vw/2,y-vh/2
             x = np.rint(w/2+scale*(c*u-s*v)).astype(int)
             y = np.rint(h/2+scale*(s*u+c*v)).astype(int)
-        return frame[y,x] @ [.2126,.7152,.0722]
+        return frame[y,x]
 
-    swatches = {k:crop(box) for k,box in study['tones'].items()}
+    def brightness(rgb):
+        return rgb @ [.2126,.7152,.0722]
+
+    def crop(box):
+        return brightness(pixels(box))
+
+    samples = {k:pixels(box) for k,box in study['tones'].items()}
+    swatches = {k:brightness(rgb) for k,rgb in samples.items()}
     paving = np.median(swatches['paving'])
     courses = [np.median(np.concatenate(list(map(crop,boxes))))
                for boxes in course_windows()]
@@ -56,7 +63,8 @@ def measure(path,reference):
     print('Relative to paving',np.round(courses/paving,3))
     for key,values in swatches.items():
         print(key,'median, std, relative',np.round([np.median(values),np.std(values),
-                                                   np.median(values)/paving],3))
+                                                   np.median(values)/paving],3),
+              'median RGB',np.rint(np.median(samples[key],axis=(0,1))).astype(int))
 
 
 if __name__ == '__main__':
