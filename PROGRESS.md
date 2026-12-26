@@ -4399,3 +4399,8 @@
 
 - D465。执行 `python scripts/geo/fit_west_posts.py`，八个牌框角点偏差最大 1.06 像素，车把偏差约 7.11 像素。拟合数据与人为调整分别登记。地面和楼体暂不改动。
 - 73fc6a9 诊断包已通过西园四处昼夜移动和四种晴天首帧对照。继续核对竖屏灯光和采样。接着做草地三件小设施、停车与步行空间。
+
+### 2026-12-26 西侧草地三件设施与移动暗部复查
+
+- D466。73fc6a9 的四项运动对照通过，见[性能记录](docs/PERFORMANCE.md)。三件设施两档检查通过。灰桶退向草内 15.8 厘米，使有效通行空间保持不变。
+- 生产构建并用 `node tests/views.mjs test westNotices@overcast,westNotices,westLane@overcast,westLamps@overcast 1080 810 medium summer --bare` 检查。接着加入蓝门短轴距自行车和地面接触，再查人流。

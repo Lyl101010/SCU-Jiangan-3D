@@ -9,6 +9,7 @@ import type {Campus,Point} from '../src/core/types'
 import {laneBeds,laneLocal,lanePoint,laneTree,laneTrees,lawnGrade,westLane} from '../src/model/westLanePlan'
 import {Batch,release} from '../src/model/batch'
 import {westCovers,westGrates} from '../src/model/westDrainage'
+import {gardenFixtures} from '../src/model/westFixtures'
 import {laneLamps} from '../src/model/westLamps'
 import {laneMargins} from '../src/model/westMargins'
 import {westGarden} from '../src/model/westGarden'
@@ -232,6 +233,35 @@ function checkBeds(data:Campus,ground:Ground){
       const pos=ground.move(start,center[0]-start[0],center[1]-start[1])
       assert.ok(Math.abs(Math.hypot(center[0]-pos[0],center[1]-pos[1])-r-.315)<.008)
     }
+    for(const {center,p,q,base,top,shape} of Object.values(gardenFixtures)){
+      assert.equal(ground.at(...center),null)
+      assert.ok(!walls.clear(p(0,(top+base)/2,0)))
+      assert.ok(walls.clear(p(0,top+.56,0)))
+      for(const point of shape[0]){
+        assert.ok(data.areas.some(a=>a.id==='west-turf'&&inside(point,a.plan)))
+        assert.ok(![...westCovers,...laneMargins].some(a=>inside(point,a.shape)))
+        assert.equal(lawnGrade(point),base)
+      }
+      ray.set(new Vector3(...p(.004,top+.2,.007)),new Vector3(0,-1,0))
+      const hits=ray.intersectObject(root,true)
+      assert.ok(hits.length&&Math.abs(hits[0].point.y-top)<.0002,'fixture roof')
+      ray.set(new Vector3(...p(.004,base-.08,.007)),new Vector3(0,1,0))
+      const foot=ray.intersectObject(root,true)[0]
+      assert.ok(foot&&foot.point.y<=base+.0001&&foot.point.y>base-.02,'fixture floats')
+      const start=q(0,1.1)
+      assert.notEqual(ground.at(...start),null)
+      const pos=ground.move(start,center[0]-start[0],center[1]-start[1])
+      assert.ok(Math.hypot(pos[0]-center[0],pos[1]-center[1])>.34)
+    }
+    const {q,p}=gardenFixtures.board
+    for(const [u,y] of westLane.panels){
+      const center=q(u,0)
+      assert.equal(ground.at(...center),null)
+      assert.ok(!walls.clear(p(u,y,0)))
+      ray.set(new Vector3(...p(u,y,.38)),new Vector3(...p(u,y,0)).sub(new Vector3(...p(u,y,.38))).normalize())
+      const hit=ray.intersectObject(root,true)[0]
+      assert.ok(hit&&Math.abs(hit.distance-(detail?.328:.3185))<.0001,'panel insert')
+    }
     for(const kerb of laneMargins){
       const {profile}=kerb
       for(let i=1;i<profile.length;i++){
@@ -282,6 +312,18 @@ function checkSite(ground:Ground){
     const mean=(i:number)=>points.reduce((n,p)=>n+p[i],0)/points.length
     return Math.hypot((point.x+1)*w/2-mean(0),(1-point.y)*h/2-mean(1))
   }
+  const markers=[study.fittings.board,study.fittings.redPost,study.fittings.bin]
+  const objects=Object.values(gardenFixtures).map(({center,base,top},i)=>{
+    const [x,y,end]=markers[i]
+    const tip=new Vector3(center[0],top,center[1]).project(camera)
+    return [offset(center,base,[[x,y]]),Math.abs((1-tip.y)*h/2-end)]
+  })
+  assert.ok(Math.max(...objects[0],...objects[1])<.1&&Math.max(...objects[2])<4.2,'lawn footprints '+objects)
+  const panels=westLane.panels.flatMap(([u,y,w,h],i)=>
+    [.5,-.5].flatMap(j=>[-.5,.5].map(k=>[u+w*k,y+h*j])).map(([x,v],j)=>
+      offset(gardenFixtures.board.q(x,.061),v,[study.panels[i][j]])))
+  assert.ok(Math.max(...panels)<2,'panel extents '+panels)
+  console.log('West fixtures, projected offsets',objects.flat().map(v=>v.toFixed(2)),'panel peak',Math.max(...panels).toFixed(2))
   const {grates,lids,lawn}=study.drainage
   const bars=westGrates.map(({center,height},i)=>offset(center,height,grates[i]))
   const covers=westCovers.map(({center,height},i)=>

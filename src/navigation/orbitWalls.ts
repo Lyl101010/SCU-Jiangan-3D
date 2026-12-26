@@ -24,6 +24,7 @@ import { recreationBarriers } from '../model/recreation'
 import { lawHeight,lawVolumes } from '../model/lawPlan'
 import { wenxiangBarriers,wenVolumes } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
+import {gardenFixtures,panelBoxes} from '../model/westFixtures'
 import {laneLamps} from '../model/westLamps'
 import {laneBeds} from '../model/westLanePlan'
 import {westOverhangs} from '../model/westTiles'
@@ -117,6 +118,8 @@ export class OrbitWalls {
         rear:Math.min(...z)-gap,front:Math.max(...z)+gap,low:bottom-gap,high:top+gap})
       this.highest=Math.max(this.highest,top+gap)
     }
+    for(const part of Object.values(gardenFixtures))add(part.shape,part.base,part.top)
+    for(const arm of panelBoxes)add(arm.shape,arm.low,arm.high)
     for(const bed of laneBeds)add(bed.shape,0,bed.top)
     for(const {plinth,shade,top} of laneLamps){
       add(plinth,0,top-.4)
