@@ -10,6 +10,10 @@ export const qimingFrame=hallFrame
 export const qimingStorey=4.2
 export const backAt=(u:number)=>-23.13-(u-9.08)*.01925
 export const start=5.65, end=136.48, bay=(end-start)/37.5
+export const rearScale=Math.hypot(1,.01925)
+export const fromA=(u:number)=>(end-u)*rearScale
+export const rearYaw=hallYaw+Math.PI+Math.atan(.01925)
+export const backFrame=frame(hallFrame.q(end,backAt(end)),rearYaw)
 export const grid=(i:number)=>start+i*bay
 export const slotL=grid(6.5), slotR=grid(10.5)
 // SCU 40421. Apparent openings across the lake include both the jambs
@@ -43,11 +47,6 @@ export function qimingBarriers(b:Building):Polygon[]{
   for(const x of [7.82,9.21])parts.push([[rear(x-.374,-.08),rear(x+.374,-.08),
     rear(x+.374,.458),rear(x-.374,.458)]])
   for(const x of posts)parts.push([[q(x-.33,-1.18),q(x+.33,-1.18),q(x+.33,-.51),q(x-.33,-.51)]])
-  const back=frame(q(end,backAt(end)),qimingYaw+Math.PI+Math.atan(.01925))
-  for(const center of [9.2,43.4,105.16])for(const x of [center-4.6,center+4.6]){
-    const p=back.q
-    parts.push([[p(x-.1,2.73),p(x+.1,2.73),p(x+.1,2.93),p(x-.1,2.93)]])
-  }
   return parts
 }
 

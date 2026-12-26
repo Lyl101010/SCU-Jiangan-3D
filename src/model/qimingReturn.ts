@@ -1,0 +1,164 @@
+import type {Model,Surface} from './api'
+import {backFrame as rear,rearYaw,fromA,slotL,slotR,end} from './qimingArcade'
+import {redStart,redEnd,returns,screens} from './qimingReturnPlan'
+
+const pale=0xe8e0d2,edge=0xb4b4ae,trim=0x56616a,dark=0x2e414b
+const glass=[0x536e7e,0x647a80,0x425663,0x617886,0x53727f]
+const oxide=[0xcf4730,0xd04b32,0xda5036,0xd54732]
+const p=(u:number,y:number,d:number)=>rear.p(fromA(u),y,d)
+const pane=-.48
+
+/** Use the stations measured towards the lecture hall, with positive
+ * depth outward. The normal to the exposed faces points into the walk. */
+function surface(m:Model){
+  const front=(a:number,b:number,y:number,h:number,d:number,c:number,k:Surface='facingPanel')=>{
+    if(a<b&&y<h)m.quad(p(b,y,d),p(a,y,d),p(a,h,d),p(b,h,d),c,k)
+  }
+  const head=(a:number,b:number,y:number,near:number,far:number,c:number,k:Surface='metal')=>
+    m.quad(p(b,y,far),p(a,y,far),p(a,y,near),p(b,y,near),c,k)
+  const box=(a:number,b:number,y:number,h:number,d:number,z:number,c:number,k:Surface='metal')=>{
+    if(a<b&&y<h&&z>d)m.box(p((a+b)/2,(h+y)/2,(z+d)/2),[fromA(a)-fromA(b),h-y,z-d],c,
+      rearYaw,k)
+  }
+  return {m,front,head,box}
+}
+type Wall=ReturnType<typeof surface>
+
+function opening(f:Wall,a:number,b:number,y:number,h:number,i:number,detail:boolean,tilted:boolean){
+  const {m,front,head}=f
+  const shade=oxide[i%4],ink=i%11<3?'lit':'glass'
+  // The red surfaces are the returns of the recess, not painted panes.
+  m.quad(p(a,y,pane),p(a,y,0),p(a,h,0),p(a,h,pane),shade,'facingPanel')
+  m.quad(p(b,y,0),p(b,y,pane),p(b,h,pane),p(b,h,0),shade,'facingPanel')
+  head(a,b,y,pane,.011,0xb9aea2)
+  head(a,b,h,.005,pane,0x813727)
+  front(a,b,y,h,pane,glass[i%5],ink)
+  const x=(a+b)/2,z=pane+.039
+  const wide=b-a>1.4
+  if(wide)front(x-.036,x+.036,y,h,z,trim,'metal')
+  front(a,b,h-.754,h-.677,z+.004,trim,'metal')
+  if(!detail)return
+  for(const [l,r] of [[a,a+.066],[b-.066,b]])front(l,r,y,h,z,trim,'metal')
+  for(const v of [y,y+.618,h-.065])front(a,b,v,v+.056,z+.01,trim,'metal')
+  front(a-.01,b+.01,y-.049,y+.003,.014,0x9b9390,'metal')
+  if(tilted){
+    // A narrow outward casement at the wider pier. The fixed side and
+    // all four edges use the same hinge. Its outer edge clears the lane.
+    const z0=pane+.096,z1=.183,lo=y+.69,hi=h-.792
+    const l=b-.08,r=l-.42
+    m.quad(p(l,lo,z0),p(r,lo,z1),p(r,hi,z1),p(l,hi,z0),dark,'darkGlass')
+    for(const v of [lo,hi])m.beam(p(l,v,z0),p(r,v,z1),.057,.045,trim)
+    m.beam(p(r,lo,z1),p(r,hi,z1),.054,.058,trim)
+  }
+}
+
+function redClassrooms(f:Wall,detail:boolean){
+  const {front,head}=f
+  for(let j=0;j<4;j++){
+    const base=j*4.2,y=base+(j?1.1:.695),h=base+4.2
+    const start=j===3?slotR:redStart
+    if(j===3){
+      // Stop where the opening leads through the building. Its floor
+      // and soffit are shared with the lakeside terrace.
+      front(redStart,start,base,12.77,0,pale)
+      head(redStart,start,12.77,-.59,.01,0x979587)
+      f.m.quad(p(start,12.77,-.589),p(start,12.77,0),p(start,16.8,0),p(start,16.8,-.589),0xb4b2a7,'facingPanel')
+    }
+    front(start,redEnd,base,y,0,j===0?0xd9caba:pale)
+    if(!j)front(start,redEnd,.03,.143,.012,0x443c36,'metal')
+    // The near pair swaps widths between the ground floor and the
+    // next storey. Keep the ends of the light-coloured strips continuous.
+    let last=start
+    for(const [i,[u,w]] of returns.entries()){
+      if(u<start-.01)continue
+      const widths=j%2===0?[.916,1.916,w-.66]:[1.99,3.015,w-.867]
+      let side=0
+      for(const [a,b] of [[Math.max(u,start+.09),u+widths[0]],[u+widths[1],u+widths[2]]]){
+        front(last,a,y,h,0,(j+i)%8?pale:0xded5c8)
+        opening(f,a,b,y,h,13*j+5*i+side,detail,
+          (i===4&&side===1&&j===1)||(i===0&&j===1&&!side)||(i===9&&j===2&&!side))
+        last=b
+        side++
+      }
+    }
+    front(last,redEnd,y,h,0,pale)
+  }
+}
+
+/** Slats tip out from a dark perforated back. Short sides stay visible
+ * from the oblique position of the matched autumn photograph. */
+function enclosures({m,front,box}:Wall,detail:boolean){
+  for(const {lo:a,hi:b,back:z,depth:d} of screens){
+    const tone=0xa34235
+    box(a,b,.055,1.725,z,d,detail?0x512b27:0x813128)
+    box(a-.018,b+.018,1.691,1.733,z-.008,d+.037,tone)
+    if(!detail)continue
+    for(const u of [a+.018,b-.018,(a+b)/2]){
+      box(u-.027,u+.027,.08,1.72,d-.022,d+.039,0x87352a)
+    }
+    for(let j=0;j<16;j++){
+      const y=.12+j*.099,w=d+.06
+      const c=j%3?0xac4836:0xa94433
+      m.quad(p(b,y,w),p(a,y,w),p(a,y+.064,d+.013),p(b,y+.064,d+.013),c,'metal')
+      front(a,b,y-.016,y,w,0x843226,'metal')
+      for(const k of [-1,1]){
+        const i=k>0?a:b,u=i-k*.048
+        m.quad(p(u,y,z),p(u,y,w),p(i-.012*k,y+.064,d+.013),p(i-.012*k,y+.064,z),c,'metal')
+      }
+    }
+  }
+}
+
+function curtain({front,box}:Wall,detail:boolean,a:number,b:number,n:number,h:number){
+  front(a,b,.12,h,.085,dark,'darkGlass')
+  const step=(b-a)/n,dy=(h-.12)/16
+  for(let i=0;i<=n;i++){
+    const u=a+i*step
+    box(u-.039,u+.039,.089,h,.057,.184,0x374349)
+    if(!detail||i===n)continue
+    for(let j=0;j<4;j++)
+      front(u+.045,u+step-.045,.13+4*j*dy,.103+(4*j+3)*dy,.09,
+        glass[(i+j*3)%5],(i*7+j)%11<2?'lit':'glass')
+  }
+  for(let j=0;j<=16;j++){
+    if(!detail&&j%2)continue
+    const y=.12+j*dy
+    box(a,b,y-.031,y+.031,.073,.169,j%4?trim:0x3e464b)
+  }
+}
+
+function upper({front,box}:Wall,a:number,b:number,j:number,n:number,detail:boolean){
+  const y=4.2*j,w=(b-a)/n
+  front(a,b,y,y+4.2,.032,0xdad8d1)
+  for(let i=0;i<n;i++){
+    const x=a+(i+.5)*w,h=w*.335
+    front(x-h,x+h,y+.78,y+3.42,.048,glass[(i+j)%5],(i*7+j)%13<4?'lit':'glass')
+    front(x-.039,x+.039,y+.78,y+3.42,.057,edge,'metal')
+    if(detail){
+      front(x-h,x+h,y+2.73,y+2.807,.063,edge,'metal')
+      box(x-h-.06,x+h+.06,y+.712,y+.782,-.03,.166,0xc2c1b7)
+    }
+  }
+  box(a,b,y-.043,y+.071,-.057,.106,0xbebeb5)
+}
+
+export function qimingReturn(m:Model,detail:boolean){
+  const f=surface(m)
+  redClassrooms(f,detail)
+  enclosures(f,detail)
+  curtain(f,detail,12.47,27.61,10,15.56)
+  curtain(f,detail,98.38,end,22,16.78)
+  f.box(9.05,12.47,.018,25.42,-.071,.069,0xc9c9be,'facingPanel')
+  f.box(12.41,27.61,15.56,16.802,-.063,.24,pale,'facingPanel')
+  for(const [lo,hi] of [[27.61,redStart],[redEnd,98.38]]){
+    f.front(lo,hi,.02,12.77,.031,dark,'glass')
+    if(hi>slotR)f.front(lo,hi,12.77,16.8,.031,0x3c505e,'darkGlass')
+    else f.front(lo,slotL,12.77,16.8,.031,0xb3aea2)
+  }
+  f.box(slotL,slotR,20.44,21.03,-.592,.067,0xb4b5ac,'facingPanel')
+  upper(f,12.47,slotL,4,5,detail)
+  upper(f,slotR,end,4,27,detail)
+  upper(f,12.47,end,5,36,detail)
+  f.box(9.06,end,25.2,25.59,-.61,.084,0xd6d5ca,'facingPanel')
+  f.box(9.04,end,25.5,26.09,-.416,.304,0xe2e0d6,'stone')
+}

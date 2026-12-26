@@ -18,6 +18,7 @@ import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
 import { jingxingBarriers } from '../model/jingxingPlan'
 import { hedgeBarriers } from '../model/qimingGarden'
+import {screens} from '../model/qimingReturnPlan'
 import {avenueBeds,turfLevel,walkPosts} from '../model/qimingWalkPlan'
 import { qimingBarriers,qimingHeight } from '../model/qimingArcade'
 import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
@@ -137,6 +138,7 @@ export class Ground {
       // ground floor and independent piers, unlike the roof outline on OSM.
       if(b.kind==='qiming'){
         for(const shape of qimingBarriers(b))insert(shape,'building')
+        for(const {plan} of screens)insert(plan,'building')
         for(const {plan} of walkPosts)insert(plan,'building')
         for(const {plan} of avenueBeds)insert(plan,'plaza',()=>turfLevel)
         continue

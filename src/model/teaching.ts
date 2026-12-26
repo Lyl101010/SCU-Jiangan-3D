@@ -1,3 +1,5 @@
+import {qimingReturn} from './qimingReturn'
+import {backProfile} from './qimingReturnPlan'
 import {qimingWalk} from './qimingWalk'
 import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
@@ -70,7 +72,7 @@ function qimingShell(s: Site, detail: boolean) {
   const { prism, box, beam, m, yaw } = s
   const front = -.42
   const section = (l: number, r: number, v: number, y0: number, y1: number) => {
-    const plan: Point[] = [[l,v],[r,v],[r,back(r)],[Math.max(l,12.5),back(Math.max(l,12.5))]]
+    const plan: Point[] = [[l,v],[r,v],...backProfile(Math.max(l,12.5),r)]
     if (l < 12.5) plan.push([12.5,-5.23],[l,-5.23])
     prism(plan,y0,y1,wall,'plaster')
   }
@@ -273,56 +275,6 @@ function qimingFacade(s:Site,detail:boolean){
   box(slotL,end,.02,.379,-.464,.158,0x777874)
 }
 
-function courtyard(s: Site, detail: boolean) {
-  // The rear face follows the second long edge of the OSM polygon.
-  const a = site(s.m,s.q(end,back(end)),s.yaw+Math.PI+Math.atan(.01925))
-  const len = end-12.53
-  const w = len/36
-  const glassStart = 29*w
-  for (let j=0; j<6; j++) {
-    const y = j*floor
-    const limit = j<4 ? glassStart : len
-    for (const [l,r] of j===3 || j===4 ? [[.15,end-slotR-.1],[end-slotL+.12,limit]] : [[.15,limit]]) {
-      if (r<=l) continue
-      if (detail) {
-        for (let i=0; i<36; i++) {
-          const x = (i+.5)*w
-          if (x < l+1 || x > r-1) continue
-          a.box(x-1.21,x+1.21,y+.78,y+3.31,-.13,.063,blueGlass,(i*13+j*3)%5===0?'lit':'glass')
-          a.box(x-.048,x+.048,y+.78,y+3.31,.02,.113,sill,'metal')
-        }
-        a.box(l,r,y+2.63,y+2.717,.037,.107,0xb0b1ae,'metal')
-      } else a.box(l,r,y+.77,y+3.34,-.12,.09,blueGlass,'glass')
-      a.box(l,r,y+.5,y+.78,-.07,.26,sill)
-    }
-  }
-  for (let i=0; i<=36; i++) {
-    const x = i*w
-    if (x > end-slotR && x < end-slotL) continue
-    if (!detail && i%2 && i!==29) continue
-    a.box(x-.42,x+.42,i>=29 ? 16.8 : .34,25.61,-.15,.17,i%12===0 ? 0xbebbac : wall,'plaster')
-  }
-  // The recessed glazing turns the corner below the two-storey stone fascia.
-  glazing(a,detail,glassStart,len+.23,.12,15.56,.225,16,4,paleGlass)
-  a.box(glassStart,len+3.53,15.55,16.81,-.31,.46,wall)
-  a.box(len+.03,len+3.53,16.8,25.43,-.31,.16,wall)
-  a.box(0,len+3.53,25.41,26.09,-.41,.32,edge)
-  if (detail) for (let j=1; j<12; j++) {
-    if (j%3===0) continue
-    const y = .12+j*15.44/12
-    a.box(glassStart,len+.23,y-.038,y+.038,.183,.283,graphite,'metal')
-  }
-  for (const x of [9.2,43.4,105.16]) {
-    a.box(x-5.11,x+5.11,3.27,3.52,-.08,3.46,0x9a9e98,'metal')
-    for (const dx of [-4.6,4.6]) a.box(x+dx-.1,x+dx+.1,0,3.29,2.73,2.93,graphite,'metal')
-    if (detail) {
-      a.box(x-4.62,x+4.62,.03,3.23,.15,.29,darkGlass,'glass')
-      for (let i=-3; i<=3; i++)
-        a.box(x+1.36*i-.044,x+1.36*i+.044,.03,3.23,.27,.37,0x929992,'metal')
-    }
-  }
-}
-
 /** Lake auditorium. Its vertical sides meet a rising soffit and an outward-raked window. */
 function auditorium(s: Site, detail: boolean) {
   const { m, box, prism, beam } = s
@@ -365,7 +317,7 @@ export function qiming(m: Model, b: Building, detail: boolean) {
   const s = site(m,o,Math.atan2(o[1]-r[1],r[0]-o[0]))
   qimingShell(s,detail)
   qimingFacade(s,detail)
-  courtyard(s,detail)
+  qimingReturn(m,detail)
   qimingWalk(m,detail)
   auditorium(s,detail)
 }

@@ -1,7 +1,7 @@
 import {frame,type Model} from './api'
 import type {Point,Polygon,Ring,Vec} from '../core/types'
-import {hallBay,hallFrame,hallYaw} from './auditoriumPlan'
-import {backAt,end} from './qimingArcade'
+import {hallBay} from './auditoriumPlan'
+import {backFrame as back} from './qimingArcade'
 import {direction,length,wall,wingFrame,type Face} from './wingFrame'
 import type {Wing} from './wingRoof'
 
@@ -10,7 +10,6 @@ import type {Wing} from './wingRoof'
 export const deckY=8.72,underside=8.14,roofY=12.24,half=1.86
 const inset={D:2.30,C:2.15,B:2.49}
 const metal=0x586464,silver=0xbdc5c1,shadow=0x374042
-const back=frame(hallFrame.q(end,backAt(end)),hallYaw+Math.PI+Math.atan(.01925))
 
 /** Return the intersection with the back wall for each longitudinal
  * member separately. Neither face is perpendicular to the bridge. */

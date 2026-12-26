@@ -66,6 +66,26 @@ vec3 roofTint(vec3 colour,vec3 world){
   return colour*t*(1.-shade)*stone;
 }
 `
+/** Short horizontal joints on the inside faces of the red recesses.
+ * The white and coloured panels have separate runs. Filter the joint
+ * in screen space to avoid dark stripes at the end of the street. */
+export const rearPanels=/* glsl */`
+vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float lowSun){
+  vec3 p=teachingPoint(pos);
+  float rear=p.z+23.13+.01925*(p.x-9.08);
+  float course=p.y/.614;
+  float width=clamp(fwidth(course),.004,1.45);
+  if(p.x<31.79||p.x>94.58||rear<-.06||rear>.54||p.y>16.81)return rgb;
+  float red=smoothstep(.093,.28,pigment.r-pigment.g);
+  float slit=abs(fract(course+.5)-.5);
+  float shadow=(1.-smoothstep(.018-width*.53,.018+width*.53,slit))*
+    min(1.,.061/width);
+  float inner=mix(1.,.47,smoothstep(.0,.53,rear));
+  vec3 paint=rgb*(1.-.818*red*shadow)*mix(1.,inner,red);
+  if(lowSun>.5)paint*=mix(vec3(1.),vec3(.466,.557,.673),treeShadow(pos));
+  return paint;
+}
+`
 export const teachingSpill=/* glsl */`
 // Light returned from glazing and water is strongest at the sill and
 // on the folded soffit. Leave the long shaded cheek and the pier feet dark.

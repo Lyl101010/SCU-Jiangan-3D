@@ -22,7 +22,7 @@ import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {roofGlass} from './wingLight'
-import { teachingFrame,teachingGlass,teachingRoof,teachingSpill } from './qimingLight'
+import { teachingFrame,teachingGlass,teachingRoof,teachingSpill,rearPanels } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingCoverage,yimingLight } from './yimingLight'
@@ -1026,8 +1026,9 @@ export class Materials {
     }
     if(classroom||quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
-      shader.fragmentShader=(classroom?teachingFrame+teachingSpill:quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
-      if(deckTop){
+      const back=classroom&&key==='facingPanel'
+      shader.fragmentShader=(classroom?teachingFrame+teachingSpill+(back?rearPanels:''):quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      if(deckTop||back){
         Object.assign(shader.uniforms,this.crowns.field)
         shader.fragmentShader=crownOcclusion+shader.fragmentShader
       }
@@ -1051,6 +1052,7 @@ export class Materials {
         #endif`)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         ${classroom?'if(dawn>.5)outgoingLight=hallBounce(outgoingLight,vCampusPos);':''}
+        ${back?'outgoingLight=rearCladding(outgoingLight,vCampusPos,vColor.rgb,max(afternoon,max(golden,dawn)));':''}
         ${pier?'outgoingLight=pierLight(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),clouds,night,dawn,golden);':''}
         ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight,dawn,golden);':''}
         ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,max(max(dawn,golden),night));':''}

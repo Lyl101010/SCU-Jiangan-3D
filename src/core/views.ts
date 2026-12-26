@@ -409,6 +409,8 @@ export const views:Record<string,View>={
   // Same station looking at B from the outer steps and along the low shelter.
   // SCU 35570, looking along the ginkgo avenue. This is an optical
   // close-up of the two far links, not a pedestrian's field of view.
+  wingReturn:{eye:[-84.9728,1.779,241.4026],aim:[-95.8192,5.53,241.5497],fov:77},
+  wingRed:{eye:[-113.4455,1.747,262.4411],aim:[-102.1072,5.8,246.3363],fov:62},
   wingAutumn:{eye:[-46.953594,1.707359,211.602003],aim:[-125.071063,7.478715,265.354701],fov:11.724543,roll:.01125},
   wingPorch:{eye:[-195.56945,1.64689,331.84458],aim:[-178.89363,2.69453,340.88997],fov:97.28436,roll:.67527},
   wingPortal:{eye:[-195.56945,1.64689,331.84458],aim:[-189.90432,8.38980,348.68024],fov:97.50549,roll:2.22025},
