@@ -127,6 +127,7 @@ function checkTurf(data:Campus,ground:Ground){
     seen+=a
   }
   assert.ok(Math.abs(seen-total)<1e-6&&Math.abs(total-925.62)<.02)
+  assert.ok(model.indices.length<3*2500)
   const mesh=new Mesh(model.bake(),new MeshBasicMaterial())
   const ray=new Raycaster(),down=new Vector3(0,-1,0)
   let error=0,sloped=0,count=0,passable=0
@@ -137,6 +138,17 @@ function checkTurf(data:Campus,ground:Ground){
     return hits[0].point.y
   }
   const [,,,,high]=westLane.turf
+  const redAt=(p:Point)=>{
+    const [x,z]=p
+    ray.set(new Vector3(x,.42,z),down)
+    const {face,barycoord:coord}=ray.intersectObject(mesh)[0]
+    assert.ok(face&&coord)
+    const channel=(i:number)=>model.colors[i*3]
+    return channel(face.a)*coord.x+channel(face.b)*coord.y+channel(face.c)*coord.z
+  }
+  const pale=westLane.worn.map(([u,s])=>redAt(lanePoint(u,s)))
+  const plain=redAt(lanePoint(11,17.48))
+  assert.ok(pale.reduce((a,b)=>a+b)/pale.length>1.16*plain)
   for(const cover of westCovers.filter(c=>c.lawn)){
     const rim=cover.height-height(cover.center)
     assert.ok(rim>.02&&rim<.026)
@@ -276,6 +288,9 @@ function checkSite(ground:Ground){
     offset(center,height,i<3?lids[i]:[lawn[i-3]]))
   assert.ok(Math.max(...covers)<2.1&&bars[0]<3&&bars[1]<13,'drainage '+[...covers,...bars])
   const tips=laneLamps.map(({center,top},i)=>offset(center,top,[study.lights.tops[i]]))
+  const thin=westLane.worn.map(([u,s],i)=>offset(lanePoint(u,s),lawnGrade(lanePoint(u,s)),[study.thinGrass[i]]))
+  assert.equal(thin.length,9)
+  assert.ok(Math.max(...thin)<.35,'thin grass '+thin)
   assert.ok(Math.max(...tips.slice(0,4))<2&&tips[4]<14,'lanterns '+tips)
   const [x,s]=laneLocal(laneLamps[0].center),r=laneLamps[0].r
   let peak=0,visits=0,blocked=0
