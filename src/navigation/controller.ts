@@ -5,7 +5,7 @@ import type { Point } from '../core/types'
 import type { Landing } from './router'
 import type { Scenery } from '../world/scenery'
 import { frameView,homeView,views,type View } from '../core/views'
-import { sceneById,station,type Scenic,type Station } from './scenic'
+import { sceneById,scenicFrame,station,type Scenic,type Station } from './scenic'
 import { OrbitWalls,arcHeight,orbitMinimum,orbitRange,type Arc } from './orbitWalls'
 import { Ground, eyeLevel } from './ground'
 import { approachPitch } from './landings'
@@ -117,8 +117,11 @@ export class Navigator {
     if(this.mode!=='aerial'||this.selected||this.flight)return
     return samePose(this.snapshot,this.view(this.preset))?this.preset:undefined
   }
+  get sceneOrigin(){
+    return this.showScenic&&!this.selected?sceneById(this.preset):undefined
+  }
   get scenic(){
-    return this.showScenic&&this.mode==='aerial'&&!this.selected?sceneById(this.preset):undefined
+    return this.mode==='aerial'?this.sceneOrigin:undefined
   }
   closeScene(){
     if(!this.showScenic)return
@@ -281,7 +284,8 @@ export class Navigator {
     this.flight={src:this.snapshot,dest:v,time:0,duration:time,path}
   }
   private view(name:string,ratio=this.camera.aspect){
-    return frameView(name,ratio)??views[name]
+    const gallery=this.showScenic?scenicFrame(name,ratio):undefined
+    return gallery??frameView(name,ratio)??views[name]
   }
   start(name:string,show=false){
     this.showScenic=show

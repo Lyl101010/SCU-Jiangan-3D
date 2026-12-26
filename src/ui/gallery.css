@@ -34,6 +34,7 @@
 #sceneTitle{width:auto;min-width:102px;font-size:14px;font-weight:550;letter-spacing:.055em;padding:0 5px}
 #sceneLink{margin-left:6px;position:relative}
 #sceneLink:before{content:'';position:absolute;left:-3px;width:1px;height:17px;background:#ffffff45}
+#walkUrl{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);font-size:16px;user-select:text}
 #sceneUrl{
   position:absolute;bottom:calc(100% + 5px);width:100%;padding:9px;border-radius:8px;
   font-size:14px;background:white;box-shadow:var(--elev);user-select:text;

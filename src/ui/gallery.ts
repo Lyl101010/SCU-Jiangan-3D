@@ -7,6 +7,7 @@ export class Gallery{
   private dialog=get<HTMLDialogElement>('gallery')
   private grid=get('sceneGrid')
   private field=get<HTMLInputElement>('sceneUrl')
+  private walkField=get<HTMLInputElement>('walkUrl')
   private href=''
   constructor(private nav:Navigator,before:()=>void){
     const show=()=>{
@@ -24,18 +25,20 @@ export class Gallery{
     onclick('sceneBack',()=>this.next(-1))
     onclick('sceneNext',()=>this.next(1))
     onclick('sceneClose',()=>nav.closeScene())
-    onclick('sceneLink',async()=>{
+    const copy=async(field:HTMLInputElement,label:string)=>{
       const url=this.href
       if(!url)return
       try{
         await navigator.clipboard.writeText(url)
-        if(this.href===url)notify('风景链接已复制')
+        if(this.href===url)notify(label+'已复制')
       }catch{
         if(this.href!==url)return
-        this.field.hidden=false;this.field.value=url;this.field.select()
-        notify('请复制已选中的风景链接')
+        field.hidden=false;field.value=url;field.select()
+        notify('请复制已选中的'+label)
       }
-    })
+    }
+    onclick('sceneLink',()=>copy(this.field,'风景链接'))
+    onclick('walkLink',()=>copy(this.walkField,'步行起点链接'))
     document.addEventListener('keydown',e=>{
       if(!nav.scenic||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||
         document.querySelector('dialog[open]')||e.target instanceof HTMLInputElement)return
@@ -69,17 +72,21 @@ export class Gallery{
     if(active)this.nav.chooseScene(scenes[(scenes.indexOf(active)+step+scenes.length)%scenes.length])
   }
   draw(){
-    const {scenic:s,world}=this.nav
+    const {scenic:s,world,sceneOrigin:origin}=this.nav
+    const walk=!!origin&&this.nav.mode==='walk'
     const url=new URL(location.pathname,location.origin)
-    if(s){
-      url.searchParams.set('scene',s.id)
-      if(s.season!==world.season)url.searchParams.set('season',world.season)
-      if(s.weather!==world.weather)url.searchParams.set('weather',world.weather)
+    if(origin){
+      url.searchParams.set('scene',origin.id)
+      if(walk)url.searchParams.set('mode','walk')
+      if(origin.season!==world.season)url.searchParams.set('season',world.season)
+      if(origin.weather!==world.weather)url.searchParams.set('weather',world.weather)
     }
-    const href=s?url.href:''
+    const href=origin?url.href:''
     if(href===this.href)return
     this.href=href
     this.field.hidden=true
+    this.walkField.hidden=true
+    get('walkLink').hidden=!walk
     get('sceneStrip').hidden=!s
     document.body.toggleAttribute('data-scenic',!!s)
     const original=s?.season===world.season&&s.weather===world.weather
@@ -87,6 +94,7 @@ export class Gallery{
     get('walk').title=s?.landing==='bridgeWalk'?'从长桥桥面起步':
       s?.landing==='lakeBend'?'从明远湖西岸起步':
       s?.landing==='libraryStep'?'从长桥起步，面向图书馆':
+      s?.landing==='eastApproach'?'从四舍与五舍之间的路口起步':
       s?.landing==='westWalk'?'从六舍与七舍之间起步':
       s?.landing==='southGateWalk'?'从南门内侧起步':
       s?.landing?'从附近步道起步':s?'从取景处起步':'进入步行'

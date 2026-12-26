@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { PerspectiveCamera,Vector3 } from 'three'
 import { bridgeHeight } from '../src/model/axial'
 import { views,frameView } from '../src/core/views'
-import { scenes,sceneSettings,stagedPhoto,station } from '../src/navigation/scenic'
+import { scenes,sceneSettings,scenicFrame,stagedPhoto,station } from '../src/navigation/scenic'
 import {skies} from '../src/core/types'
 import type { Ground } from '../src/navigation/ground'
 
@@ -14,6 +15,21 @@ export function checkScenic(ground:Ground){
   assert.equal(scenes[avenue-1]?.id,'qiming')
   assert.equal(from('scene=wingAutumn').season,'autumn')
   assert.equal(from('scene=wingAutumn&mode=walk').scene?.id,'wingAutumn')
+  const east=from('scene=eastLane&mode=walk')
+  assert.equal(east.scene?.landing,'eastApproach')
+  assert.equal(east.weather,'overcast')
+  assert.equal(east.season,'summer')
+  const index=scenes.indexOf(east.scene!)
+  assert.equal(scenes[index-1]?.id,'eastPorch')
+  assert.equal(scenes[index+1]?.id,'westLane')
+  assert.equal(from('scene=east').preset,'east')
+  assert.equal(from('scene=east&place=east').preset,'')
+  assert.equal(from('scene=eastLane&shot=east').preset,'east')
+  assert.equal(from('scene=eastLane&mode=tour').preset,'')
+  const shared=from('scene=eastLane&mode=walk&weather=rain&season=autumn')
+  assert.equal(shared.preset,'eastLane')
+  assert.equal(shared.weather,'rain')
+  assert.equal(shared.season,'autumn')
   const west=from('scene=westLane&mode=walk')
   assert.equal(west.scene?.landing,'westWalk')
   assert.equal(west.weather,'overcast')
@@ -43,7 +59,26 @@ export function checkScenic(ground:Ground){
     assert.equal(reset.weather,'sunny')
     assert.equal(reset.season,'summer')
     for(const ratio of [.38,.46,.94,1.1,1.6,2.16]){
-      const v=frameView(s.id,ratio)??views[s.id]
+      const v=scenicFrame(s.id,ratio)??frameView(s.id,ratio)??views[s.id]
+      if(s.id==='eastLane'){
+        assert.deepEqual(v.eye,views.eastLane.eye)
+        if(ratio>=1.1)assert.deepEqual(v,views.eastLane)
+        else{
+          // Project the inner corners at the far end of the lane. Leave
+          // room at top and bottom for the phone controls and title.
+          const camera=new PerspectiveCamera(v.fov,ratio,.1,300)
+          camera.position.fromArray(v.eye)
+          camera.lookAt(...v.aim)
+          camera.updateMatrixWorld()
+          for(const [x,z,side] of [[195.63,-546.83,-1],[214.57,-566.9,1]]){
+            for(const h of [0,53.26]){
+              const p=new Vector3(x,h,z).project(camera)
+              assert(p.x*side>.20&&p.x*side<.67&&p.y>-.38&&p.y<.77&&p.z<1,
+                'East courtyard crop '+[ratio,x,z,h,p.x,p.y])
+            }
+          }
+        }
+      }
       if(s.id==='wingAutumn'){
         assert.deepEqual(v.eye,views.wingAutumn.eye)
         assert.deepEqual(v.aim,views.wingAutumn.aim)
@@ -71,11 +106,24 @@ export function checkScenic(ground:Ground){
       const f=ground.at(x,z)
       assert.ok(f!==null)
       const len=Math.hypot(u-x,w-z)
+      if(s.id==='eastLane'){
+        assert.deepEqual([x,z],[244.8213,-510.8327])
+        assert.equal(f,.045)
+        assert(Math.abs(Math.atan2(u-x,z-w)+.710062)<.00001)
+        assert(Math.abs(pitch-.019907)<.00001)
+        // Both edges of a two-metre walking strip, through the entrance
+        // crossing, between the beds, and past the opposite building ends.
+        for(const side of [-1,0,1])for(let i=0;i<=60;i++){
+          const a=x+((u-x)*i-(w-z)*side)/len,b=z+((w-z)*i+(u-x)*side)/len
+          const y=ground.at(a,b)
+          assert(y!==null&&y>=.045&&y<=.056,'East court walking strip '+[a,b,y])
+        }
+      }
       if(s.landing==='libraryStep'||s.landing==='bridgeWalk'){
         assert.equal(bridgeHeight(x,z),f,'Bridge walk hint must match the actual deck')
       }
       // Two existing shoreline views look directly toward the lake and waterway.
-      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:s.id==='westLane'?72:6
+      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:s.id==='westLane'?72:s.id==='eastLane'?60:6
       const dx=metres*(u-x)/len,dz=metres*(w-z)/len
       const [a,b]=ground.move([x,z],dx,dz,f)
       assert.ok(Math.hypot(a-x-dx,b-z-dz)<.05,'First '+metres+' metres '+s.id+' '+ratio)

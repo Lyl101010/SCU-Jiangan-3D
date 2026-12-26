@@ -3,7 +3,7 @@ import {createElement, type IconNode, Search, X, ChevronDown, ChevronRight, Slid
   Route, Layers, Map, MapPin, Info, CircleHelp, RotateCcw, Pause, Play, SkipBack, SkipForward,
   TreePine, Leaf, LibraryBig, School, Building2, Landmark, Volleyball, Bike, LocateFixed, Link2, Images, ChevronLeft, Camera, Download} from 'lucide'
 import type { Category,Weather } from '../core/types'
-import {categories,popular,search,type Place} from '../navigation/directory'
+import {categories,popular,search,type Place,type SearchEntry} from '../navigation/directory'
 
 export const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as T
 export const all=<T extends HTMLElement=HTMLButtonElement>(query:string)=>Array.from(document.querySelectorAll<T>(query))
@@ -98,14 +98,16 @@ export function info(place:Place|null){
   get('evidence').textContent=labels.join(' · ')
   get('evidence').hidden=!labels.length
 }
+type QuickView=SearchEntry&{open:()=>void}
+type Match=Place|QuickView
 export class Finder {
   readonly input=get<HTMLInputElement>('query')
   readonly box=get('searchPanel')
-  private entries:Place[]=[]
+  private entries:Match[]=[]
   private cursor=-1
   private category?:Category
   get open(){return !this.box.hidden}
-  constructor(private places:Place[],private select:(item:Place)=>void,private before:()=>void=()=>{}){
+  constructor(private places:Place[],private select:(item:Place)=>void,private before:()=>void=()=>{},private views:QuickView[]=[]){
     const list=get('filters')
     for(const [i,title] of ['推荐',...categories].entries()){
       const btn=document.createElement('button')
@@ -159,7 +161,11 @@ export class Finder {
     this.input.value='';this.category=undefined
     this.input.setAttribute('aria-expanded','false');this.input.removeAttribute('aria-activedescendant');this.input.blur()
   }
-  private choose(p:Place){this.hide();this.select(p)}
+  private choose(p:Match){
+    this.hide()
+    if('open' in p)p.open()
+    else this.select(p)
+  }
   private move(i:number){
     this.cursor=i
     const list=all('#results button')
@@ -172,7 +178,8 @@ export class Finder {
   private draw(){
     const results=get('results'),q=this.input.value.trim()
     const featured=!this.category&&!q
-    this.entries=featured?popular.map(id=>this.places.find(p=>p.id===id)!):search(this.places,q,this.category)
+    const list=q&&this.views.length?[...this.places,...this.views]:this.places
+    this.entries=featured?popular.map(id=>this.places.find(p=>p.id===id)!):search(list,q,this.category)
     const tabs=all('#filters button')
     tabs.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(this.category===categories[i-1])))
     get('resultTitle').textContent=featured?'热门地点':this.entries.length+' 个地点'
@@ -188,12 +195,12 @@ export class Finder {
       btn.id='match-'+i;btn.setAttribute('role','option');btn.setAttribute('aria-selected','false')
       const art=document.createElement('span')
       art.className='symbol'+(p.category==='校园风光'?' park':p.category==='体育运动'?' game':'')
-      art.appendChild(icon(types[p.category]))
+      art.appendChild(icon('open' in p?'Images':types[p.category]))
       const text=document.createElement('span')
       const name=document.createElement('strong'),secondary=document.createElement('small')
       name.textContent=p.name
       const alias=p.aliases.find(s=>q&&s.includes(q)&&!p.name.includes(q))
-      secondary.textContent=[p.category,alias||''].filter(Boolean).join(' · ')
+      secondary.textContent='open' in p?'风景 · 可步行':[p.category,alias||''].filter(Boolean).join(' · ')
       text.append(name,secondary)
       btn.append(art,text,icon('ChevronRight'))
       btn.onclick=()=>this.choose(p)

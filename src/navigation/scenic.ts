@@ -10,6 +10,7 @@ export interface Scenic {
   season:Season
   weather:Weather
   landing?:string
+  aliases?:string[]
 }
 export const scenes:readonly Scenic[]=entries as Scenic[]
 export const sceneById=(id:string|null)=>scenes.find(s=>s.id===id)
@@ -22,14 +23,27 @@ export function stagedPhoto(preset:string|undefined,season:Season,weather:Weathe
     preset==='library'&&weather==='sunny')
 }
 export function sceneSettings(q:URLSearchParams){
-  const scene=q.has('place')||q.has('shot')||q.get('mode')==='tour'?undefined:sceneById(q.get('scene'))
+  const id=q.has('place')||q.has('shot')||q.get('mode')==='tour'?null:q.get('scene')
+  const scene=sceneById(id)
   const sky=q.get('weather') as Weather
   const season=q.get('season')
   return {
     scene,
+    // 'east' is the existing aerial preset. The place with that ID is the gate.
+    preset:scene?.id??q.get('shot')??(id==='east'?'east':''),
     weather:skies.includes(sky)?sky:scene?.weather??'sunny',
     season:season==='summer'||season==='autumn'?season as Season:scene?.season??'summer'
   }
+}
+
+// Only turn the gallery camera. Keep the calibrated photo and the
+// original building view untouched, including on a portrait display.
+export function scenicFrame(name:string,ratio:number):View|undefined{
+  if(name!=='eastLane'||ratio>=1.1)return
+  const [x,,z]=views.eastApproach.aim
+  const scale=Math.max(.84,.46/ratio)
+  const fov=Math.min(77,Math.atan(Math.tan(72*Math.PI/360)*scale)*360/Math.PI)
+  return {eye:views.eastLane.eye,aim:[x,14,z],fov}
 }
 
 export type Station={point:Point,look:Point,pitch:number}

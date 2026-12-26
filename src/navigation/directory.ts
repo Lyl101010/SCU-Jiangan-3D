@@ -186,7 +186,8 @@ export function directory(data:Campus){
   return all
 }
 const lookup=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[\s·（）()_-]/g,'').replaceAll('寝室','宿舍').replaceAll('饭堂','食堂')
-export function search(list:Place[],raw:string,category?:Category){
+export type SearchEntry=Pick<Place,'name'|'aliases'|'rank'|'category'>
+export function search<T extends SearchEntry>(list:T[],raw:string,category?:Category){
   const key=lookup(raw)
   const result=list.filter(p=>p.rank&&(!category||p.category===category)).map(p=>{
     const score=key?Math.max(...[p.name,...p.aliases].map((label,i)=>{

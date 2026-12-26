@@ -10,7 +10,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(survey==='venues'||survey==='avenue'||survey==='west'?280000:85000)
+page.setDefaultTimeout(survey==='venues'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000)
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -53,14 +53,21 @@ const controls=async()=>{
 }
 const imgs=new Set()
 page.on('request',req=>{const url=new URL(req.url());if(url.pathname.includes('/scenery/'))imgs.add(url.pathname.split('/').at(-1))})
-async function copyLink(){
+async function copyLink(walk=false){
   if(!mobile)await page.context().grantPermissions(['clipboard-write','clipboard-read'])
   else await page.context().grantPermissions([])
-  await press('#sceneLink')
-  await page.waitForFunction(()=>!document.querySelector('#sceneUrl').hidden||
-    document.querySelector('#toast').textContent==='风景链接已复制')
-  return page.evaluate(()=>document.querySelector('#sceneUrl').hidden?
-    navigator.clipboard.readText():document.querySelector('#sceneUrl').value)
+  const field=walk?'#walkUrl':'#sceneUrl'
+  if(walk)await press('#settings')
+  await press(walk?'#walkLink':'#sceneLink')
+  await page.waitForFunction(([field,message])=>!document.querySelector(field).hidden||
+    document.querySelector('#toast').textContent===message,[field,walk?'步行起点链接已复制':'风景链接已复制'])
+  const value=await page.evaluate(field=>{
+    const input=document.querySelector(field)
+    if(input.hidden)return navigator.clipboard.readText()
+    return input.value.slice(input.selectionStart,input.selectionEnd)
+  },field)
+  if(walk)await press('#settings')
+  return value
 }
 
 // Start with both direct URLs, then test the same two places through
@@ -299,6 +306,104 @@ async function west(){
   console.log('PASS',device,'West lane',first.fov,'moved',Math.hypot(dx,dz),'return',last.fov)
 }
 
+async function east(){
+  const id='eastLane',link=entry+'?scene='+id,walking=link+'&mode=walk'
+  const {drive}=walkInput(page,mobile,tag)
+  const view=async()=>{
+    const m=await settled(id)
+    const {width,height}=page.viewportSize(),wide=width/height>=1.1
+    for(const [i,v] of [258.366,6.883,-499.526].entries())near(m.camera[i],v)
+    const target=wide?[213.216,9.242,-521.009]:[215.6804,14,-544.7318]
+    for(const [i,v] of target.entries())near(m.focus[i],v)
+    if(wide)near(m.fov,57.367)
+    else assert(m.fov>=62&&m.fov<=77)
+    assert.equal(m.weather,'overcast')
+    assert.equal(m.season,'summer')
+    assert.equal(await page.textContent('#sceneTitle'),'东园街景')
+    assert.equal(await page.getAttribute('#walk','title'),'从四舍与五舍之间的路口起步')
+    assert(await page.locator('#walkLink').isHidden())
+    opticalCentre(m)
+    await controls()
+    return m
+  }
+  const landing=async()=>{
+    const m=await settled('','walk')
+    for(const [i,v] of [244.8213,1.685,-510.8327].entries())near(m.camera[i],v)
+    near(m.heading,-.710062,.0001)
+    near(m.fov,69)
+    near(m.roll,0)
+    opticalCentre(m)
+    assert.equal(m.weather,'overcast')
+    assert.equal(m.season,'summer')
+    assert(await page.isHidden('#sceneStrip'))
+    assert(await page.isHidden('#info'))
+    await controls()
+    return m
+  }
+  await goto(link)
+  const first=await view()
+  assert.equal(imgs.size,0,'Direct East link requested a preview')
+  await snap('courtyard')
+  assert.equal(await copyLink(),link)
+  await press('#sceneTitle')
+  const card=page.locator('[data-scene-id=eastLane]')
+  await card.scrollIntoViewIfNeeded()
+  assert.equal(await card.getAttribute('aria-current'),'true')
+  assert.equal(await card.getAttribute('aria-label'),'东园街景，阴天')
+  assert.deepEqual(await card.locator('img').evaluate(async img=>{
+    await img.decode();return [img.naturalWidth,img.naturalHeight]
+  }),[384,240])
+  assert(imgs.has('eastLane.webp'))
+  await snap('card')
+  await press('[data-scene-id=eastLane]')
+  await view()
+  await press('#walk')
+  const foot=await landing()
+  await snap('landing')
+  const url=await copyLink(true)
+  assert.equal(url,walking)
+  await drive(true,()=>page.waitForFunction(([x,,z])=>{
+    const [u,,v]=window.__metrics().camera
+    return Math.hypot(u-x,v-z)>2.5
+  },foot.camera))
+  const end=await settled('','walk')
+  const dx=end.camera[0]-foot.camera[0],dz=end.camera[2]-foot.camera[2]
+  assert(dx< -1.5&&dz< -1.8&&Math.abs(dx/dz-.85964)<.02,'East courtyard direction')
+  await snap('steps')
+  if(mobile)await page.setViewportSize(size===portrait?landscape:portrait)
+  await press('#aerial')
+  const restored=await view()
+  await snap('back')
+  console.log('PASS',device,'East walk',first.fov,'moved',Math.hypot(dx,dz),'return',restored.fov)
+  await press('#sceneNext')
+  await settled('westLane')
+  await press('#sceneBack')
+  await view()
+  await press('#sceneClose')
+  await press('#magnify')
+  await page.fill('#query','东园街景')
+  assert.equal(await page.textContent('#match-0 strong'),'东园街景')
+  if(mobile)await press('#match-0')
+  else await page.keyboard.press('Enter')
+  await view()
+  assert(await page.isHidden('#info'))
+  assert(await page.isHidden('#searchPanel'))
+  console.log('PASS',device,'West / East navigation and search')
+  await goto(url)
+  await landing()
+  assert.equal(await page.locator('#sceneGrid img').count(),0)
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.waitForSelector('body[data-ready=campus]')
+  await page.waitForSelector('#loader',{state:'hidden'})
+  await landing()
+  await page.goBack({waitUntil:'domcontentloaded'})
+  assert.equal(page.url(),link)
+  await page.waitForSelector('body[data-ready=campus]')
+  await page.waitForSelector('#loader',{state:'hidden'})
+  await view()
+  console.log('PASS',device,'East walking link, reload and browser back')
+}
+
 async function gallery(){
   await goto(entry+'?quality=medium')
   await settled()
@@ -525,6 +630,7 @@ try{
   else if(survey==='summer')await summer()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()
+  else if(survey==='east')await east()
   else await gallery()
   assert.deepEqual(errors,[])
   console.log('PASS scenic',device,entry)

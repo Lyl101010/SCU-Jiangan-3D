@@ -10,14 +10,14 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   progress(35,'准备三维场景')
   const world=new Scenery(canvas,data)
   const quality=q.get('quality') as Quality
-  const {scene,weather,season}=sceneSettings(q)
+  const {scene,preset,weather,season}=sceneSettings(q)
   const small=innerWidth<=640&&navigator.hardwareConcurrency<=4
   world.setQuality(['low','medium','high'].includes(quality)?quality:small?'low':'medium')
   world.setWeather(weather)
   world.setSeason(season)
   await world.init(progress)
   const nav=new Navigator(world)
-  nav.start(scene?.id??q.get('shot')??'',!!scene)
+  nav.start(preset,!!scene)
   if(import.meta.env.VITE_PROFILE==='1')Object.assign(window,{profileScene:world,profileNav:nav})
   const ui=new Interface(nav)
   const place=nav.index.get(placeId(q.get('place')))
