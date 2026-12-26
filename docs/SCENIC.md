@@ -123,3 +123,5 @@ node tests/scenic.mjs phone-scenic mobile all
 复测用 `node tests/scenic.mjs avenue desktop avenue` 和 `node tests/scenic.mjs avenuePhone mobile avenue`，覆盖冷启动、复制链接、菜单选回启明楼、切下一张、切步行并前进。
 
 工作包 `f8093f7` 的桌面测试使用 Chromium 156，SwiftShader，1152 × 756。直达时未请求菜单图片，复制的链接可还原场景。打开菜单确认第八张为当前风景，选回启明楼再按下一张，恢复原方向和秋色。点步行保留站位并切到 69°，实际键盘向前走 3.75 米。
+
+模拟触屏 390 × 844、DPR 1，直达、复制链接降级、选卡、返回与步行也通过。实际竖屏视角 22.55°，摇杆向前走 4.88 米。用同一生产包运行 `node scripts/scenic-cards.mjs qiming,wingAutumn,bridgePhoto,sun,bridgeRail,bridgeWalk`，软件绘制时放宽测试等待时间。六张图均为 384 × 240，共 76,946 字节。单独复算的一教银杏与已有卡面相同，其余五张替换为能看到新教学楼、桥面、人物与取景的版本。32 张共 433,116 字节。
