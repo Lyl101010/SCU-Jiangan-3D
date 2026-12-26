@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import least_squares
 from shapely.affinity import translate
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 from fit_qiming_roof import corners, hit, local, marks, model, pixels
 from wing_courts import original
@@ -180,6 +180,36 @@ def roads():
               "street centreline in D C B (m)", np.round(lengths, 2))
 
 
+def surface_report(c, hall):
+    """Estimate distances from detail views without fitting camera poses to them."""
+    surfaces = study["surfaces"]
+
+    def at(k, name, h=21.5):
+        s = surfaces[k]
+        points = np.array(s[name]) / surfaces["scale"] + s["offset"]
+        return relative(k, hit(hall if k == "B" else c, points, size, 1, h)[:, ::2])
+
+    for k in "DCB":
+        for name in surfaces[k]:
+            if name == "offset":
+                continue
+            p = at(k, name, 24.12 if name == "room" else 21.5)
+            print(k, name, " ".join(f"{x:.1f}/{z:.1f}" for x, z in p))
+        path = LineString(at(k, "inner"))
+        widths = [path.distance(Point(p)) for p in at(k, "outer")]
+        print(k, "band distances", np.round(widths, 2))
+    # Assume that the three visible verticals continue up from the roof.
+    # At a trial height 1 m above the deck, the displacement is also the
+    # derivative with respect to height along that same camera ray.
+    indices = [0, 3, 2]
+    a = at("B", "room")[indices]
+    v = at("B", "room", 22.5)[indices] - a
+    delta = at("B", "roomBase") - a
+    height = (delta * v).sum(1) / (v * v).sum(1)
+    residual = np.linalg.norm(delta - v * height[:, None], axis=1)
+    print("B room heights", height.round(2), "horizontal residuals", residual.round(2))
+
+
 def report():
     a, errors = reference()
     c = camera(a)
@@ -193,7 +223,8 @@ def report():
             xz = hit(c, full(wing[k][item]), size, 1, 21.5)[:, ::2]
             coords = relative(k, xz)
             print(k, item, " ".join(f"{x:.1f}/{z:.1f}" for x, z in coords))
-    hall_view(wide_view(c))
+    hall = hall_view(wide_view(c))
+    surface_report(c, hall)
     roads()
 
 
