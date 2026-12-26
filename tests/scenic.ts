@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera,Vector3 } from 'three'
 import { bridgeHeight } from '../src/model/axial'
 import { views,frameView } from '../src/core/views'
-import { scenes,sceneSettings,scenicFrame,stagedPhoto,station } from '../src/navigation/scenic'
-import {skies} from '../src/core/types'
+import { scenes,sceneSettings,scenicFrame,scenicSearch,stagedPhoto,station } from '../src/navigation/scenic'
+import {skies,type Campus} from '../src/core/types'
+import {directory,search} from '../src/navigation/directory'
 import type { Ground } from '../src/navigation/ground'
 
-export function checkScenic(ground:Ground){
+export function checkScenic(ground:Ground,data:Campus){
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
   const from=(q:string)=>sceneSettings(new URLSearchParams(q))
   for(const key of skies)assert.equal(from('weather='+key).weather,key)
@@ -30,6 +31,26 @@ export function checkScenic(ground:Ground){
   assert.equal(shared.preset,'eastLane')
   assert.equal(shared.weather,'rain')
   assert.equal(shared.season,'autumn')
+  const places=directory(data)
+  let opened=''
+  const searchable=[...places,...scenicSearch(s=>{opened=s.id})]
+  assert.equal(search(searchable,'东园')[3]?.name,'东园街景')
+  for(const key of ['东园街景','东园四五舍','东园四舍与五舍','东园宿舍通道','eastLane','EAST LANE']){
+    opened=''
+    const item=search(searchable,key)[0]
+    assert(item&&'open' in item)
+    item.open()
+    assert.equal(opened,'eastLane')
+    assert.equal(search(places,key).length,0,'View leaked into map search')
+  }
+  for(const key of ['四舍','五舍','东园四舍','东园五舍','东园4舍','东园5舍','东园一舍','东门牌坊','西园六舍','一教']){
+    const original=search(places,key)[0]
+    assert(original)
+    assert.equal(search(searchable,key)[0],original,key+' building search')
+  }
+  const blocked={at:()=>null} as unknown as Ground
+  assert.equal(station(blocked,'eastLane',views.eastLane),undefined,'Cannot share a blocked walk')
+  assert.equal(station(ground,'eastApproach',views.eastApproach)?.scene,undefined,'No scene for a raw shot')
   const west=from('scene=westLane&mode=walk')
   assert.equal(west.scene?.landing,'westWalk')
   assert.equal(west.weather,'overcast')
@@ -70,8 +91,10 @@ export function checkScenic(ground:Ground){
           camera.position.fromArray(v.eye)
           camera.lookAt(...v.aim)
           camera.updateMatrixWorld()
-          for(const [x,z,side] of [[195.63,-546.83,-1],[214.57,-566.9,1]]){
-            for(const h of [0,53.26]){
+          for(const [id,corner,side] of [['w923118807',4,-1],['w923118700',3,1]] as const){
+            const tower=data.buildings.find(b=>b.id===id)!
+            const [x,z]=tower.plan[0][corner]
+            for(const h of [0,tower.height]){
               const p=new Vector3(x,h,z).project(camera)
               assert(p.x*side>.20&&p.x*side<.67&&p.y>-.38&&p.y<.77&&p.z<1,
                 'East courtyard crop '+[ratio,x,z,h,p.x,p.y])
@@ -98,6 +121,7 @@ export function checkScenic(ground:Ground){
       }
       const stop=station(ground,s.id,v)
       assert.ok(stop,'Cannot walk from '+s.id+' '+ratio)
+      assert.equal(stop.scene,s)
       const {point:[x,z],look:[u,w],pitch}=stop
       assert.ok(Number.isFinite(pitch)&&Math.abs(pitch)<=.48)
       const actual=s.landing?views[s.landing]:v

@@ -131,7 +131,7 @@ checkWestLow(data,ground)
 checkWestLane(data,ground,trees)
 checkLight()
 checkCrownShade(data,trees)
-checkScenic(ground)
+checkScenic(ground,data)
 let checked=0
 function sample(p:Point,open:boolean,desc:string,y?:number){
   const h=ground.at(...p)

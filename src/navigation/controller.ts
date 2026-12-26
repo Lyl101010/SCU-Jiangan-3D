@@ -52,6 +52,7 @@ export class Navigator {
   private lockTime=-10
   private preset='home'
   private showScenic=false
+  private walkScene?:Scenic
   private previous?:View|'overview'
   private speed=0
   private floor=0
@@ -118,7 +119,8 @@ export class Navigator {
     return samePose(this.snapshot,this.view(this.preset))?this.preset:undefined
   }
   get sceneOrigin(){
-    return this.showScenic&&!this.selected?sceneById(this.preset):undefined
+    if(!this.showScenic||this.selected)return
+    return this.mode==='walk'?this.walkScene:sceneById(this.preset)
   }
   get scenic(){
     return this.mode==='aerial'?this.sceneOrigin:undefined
@@ -363,6 +365,9 @@ export class Navigator {
     this.mode='walk';this.orbit.enabled=false
     this.selected=null
     const [x,z]=start
+    // Only a verified scenic station can be shared as a walk. Map
+    // teleports and route starts must not inherit a previous gallery link.
+    this.walkScene=spot?.scene
     this.walkId++
     this.stepOrigin=undefined
     this.floor=this.ground.at(x,z,spot?.floor)??0

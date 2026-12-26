@@ -2,7 +2,7 @@ import type { Weather,Quality } from '../core/types'
 import { Atlas, MapPanel, bindPlan } from './map'
 import { PhotoMode } from './photo'
 import { Gallery } from './gallery'
-import { scenes } from '../navigation/scenic'
+import { scenicSearch } from '../navigation/scenic'
 import { Labels } from './labels'
 import { all,Finder,get,icon,info,initUI,modal,notify,onclick,weatherText } from './components'
 import type { Navigator } from '../navigation/controller'
@@ -71,9 +71,7 @@ export class Interface {
       if(nav.locked)document.exitPointerLock()
       if(nav.mode==='tour')nav.interrupt()
       nav.stopInput();nav.clear();this.panels()
-    },scenes.flatMap(s=>s.aliases?[{
-      name:s.title,aliases:[s.id,...s.aliases],category:'校园风光' as const,rank:60,open:()=>nav.chooseScene(s)
-    }]:[]))
+    },scenicSearch(s=>nav.chooseScene(s)))
     this.gallery=new Gallery(nav,()=>{
       this.panels()
       if(this.finder.open)this.finder.hide()
