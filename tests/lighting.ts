@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
+import {shiftLens} from '../src/core/lens'
 import {views} from '../src/core/views'
 import {mirrorCamera} from '../src/world/reflections'
 import {skies} from '../src/core/types'
@@ -102,12 +103,13 @@ export function checkLight(){
   const rise=T.MathUtils.radToDeg(Math.asin(westSun.y))
   assert.ok(Math.abs(west-270.52)<.02&&Math.abs(rise-12.46)<.02)
   console.log('Golden hour bearing and elevation',west.toFixed(2),rise.toFixed(2))
-  // The lens is calibrated independently of the sun. Check Three's
-  // rotation convention and the matching mirrored view through the lake.
+  // Check the exterior lens including its optical shift, and the actual
+  // reflection pass with a horizontal reversal and overscan.
   const shot=views.sun
   camera.position.fromArray(shot.eye)
   camera.aspect=1000/667
   camera.fov=shot.fov!
+  shiftLens(camera,shot.shift)
   camera.lookAt(new T.Vector3(...shot.aim))
   camera.rotateZ(T.MathUtils.degToRad(shot.roll!))
   camera.updateProjectionMatrix()
@@ -116,8 +118,8 @@ export function checkLight(){
     p.project(camera)
     assert.ok(Math.hypot((1+p.x)*500-x,(1-p.y)*333.5-y)<.15)
   }
-  testPoint(westSun.clone().add(camera.position),221.55,166.19)
-  testPoint(westSun.clone().setY(-westSun.y).add(camera.position),229.02,401.50)
+  testPoint(westSun.clone().add(camera.position),218.65,169.87)
+  testPoint(westSun.clone().setY(-westSun.y).add(camera.position),235.32,400.93)
   const reflection=new T.PerspectiveCamera()
   for(const plane of [-2.76,.079]){
     mirrorCamera(reflection,camera,plane)
@@ -127,6 +129,10 @@ export function checkLight(){
       assert.ok(Math.hypot(mirror.x+.906*direct.x,mirror.y-.906*direct.y)<1e-6)
     }
   }
+  shiftLens(camera)
+  camera.updateProjectionMatrix()
+  assert.ok(!camera.view?.enabled)
+  assert.equal(Math.abs(camera.projectionMatrix.elements[8])+Math.abs(camera.projectionMatrix.elements[9]),0)
   const bearing=T.MathUtils.radToDeg(Math.atan2(sunrise.x,-sunrise.z))
   const elevation=T.MathUtils.radToDeg(Math.asin(sunrise.y))
   assert.ok(Math.abs(bearing-82.03)<.02&&Math.abs(elevation-11.20)<.02)

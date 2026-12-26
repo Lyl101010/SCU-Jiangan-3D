@@ -86,7 +86,7 @@ export function checkJingxing(data:Campus,ground:Ground){
   for(const v of [16.38,25.54,34.78])for(const e of [-.36,0,.36])cross(q(77.6,v+e),q(101,v+e))
   for(const u of [82.99,84.1,88.03,92,93.08,96.65,100.54])cross(q(u,1),q(u,44))
   // An inset at the yellow corner is narrower than the route grid.
-  const corner:Point=[-64,200]
+  const corner=qimingFrame.q(2.506,-.892)
   assert.equal(ground.at(...corner),.069)
   cross(corner,qimingFrame.q(4.39,.3))
   cross(qimingFrame.q(4.39,.3),qimingFrame.q(7.3,2.25))

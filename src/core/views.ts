@@ -1,6 +1,6 @@
-import type { Vec } from './types'
+import type { Point, Vec } from './types'
 import {overview} from './overview'
-export type View={eye:Vec,aim:Vec,fov?:number,roll?:number}
+export type View={eye:Vec,aim:Vec,fov?:number,roll?:number,shift?:Point}
 export const views:Record<string,View>={
   // Three rotations about one SCU panorama station. See data/mingyuan.json.
   mingyuanPhoto:{eye:[103.3932,1.7192,361.6022],aim:[113.0381,4.3515,354.9654],fov:97.125},
@@ -266,10 +266,10 @@ export const views:Record<string,View>={
   river:{eye:[-487,44,15],aim:[-634,2,-45],fov:49},
   canteen:{eye:[-595.7,4.2,298.8],aim:[-640,6.6,310],fov:48},
   medium:{eye:[-39,83,246],aim:[-221,2,109],fov:57},
-  // Original bridge-only camera and full-frame calibration against the
-  // square, library and both spans in SCU 35705. Angles in degrees.
-  sunBridge:{eye:[-71.7,24.2,198.2],aim:[-261.2,0,89],fov:69},
-  sun:{eye:[-74.353,23.410,198.781],aim:[-294.801,0,61.619],fov:73.062,roll:1.315},
+  // Bridge-only and joint fits to SCU 35705, just outside Qiming A.
+  // See fit_bridge_views.py. Shift is a fraction of the frame size.
+  sunBridge:{eye:[-79.5178,21.9312,199.2408],aim:[-370.3585,0,-2.9433],fov:79.1859,roll:2.7104},
+  sun:{eye:[-77.6171,22.4406,197.8685],aim:[-188.6231,0,129.5718],fov:75.2297,roll:1.7144,shift:[-.0101938,.0591413]},
   sky:{eye:[-7,229,346],aim:[-236,3,111],fov:48},
   overview:overview(1.6),
   // Calibrated turns around the stone arch plaza, level horizons.
@@ -373,7 +373,7 @@ export const views:Record<string,View>={
   bridgeLane:{eye:[-116.992,1.71,178.186],aim:[-107.17,1.59,184.079],fov:62},
   bridgeGarden:{eye:[-101.715,6,190.024],aim:[-113.963,.84,178.14],fov:51},
   bridgeNorth:{eye:[-118.013,1.71,171.009],aim:[-116.146,.95,165.285],fov:60},
-  bridgePhoto:{eye:[-74.8,23.3,198.8],aim:[-237.9,0,166.5],fov:41},
+  bridgePhoto:{eye:[-79.3648,21.7056,199.1304],aim:[-183.1382,0,173.8586],fov:43.5367,roll:1.306,shift:[.0214263,.095596]},
   shoreGrass:{eye:[-182.6,1.79,136.5],aim:[-209,1.9,179],fov:63},
   // From the grass below the two returns and from the lower promenade.
   lawnTurn:{eye:[-200,2.131,124],aim:[-194.6,1.23,110.18],fov:65},

@@ -27,6 +27,7 @@ export async function launch(canvas:HTMLCanvasElement,data:Campus,progress:(valu
   progress(92,'绘制第一帧')
   Object.assign(window,{__metrics:()=>({...world.stats(),mode:nav.mode,place:nav.selected?.id,scene:nav.scenic?.id,
     heading:nav.heading,focus:nav.focus.toArray(),mapPoint:nav.position,fov:nav.camera.fov,flight:!!nav.flight,
+    shift:[-.5*nav.camera.projectionMatrix.elements[8],.5*nav.camera.projectionMatrix.elements[9]],
     roll:Math.atan2(nav.camera.matrixWorld.elements[1],nav.camera.matrixWorld.elements[5])*180/Math.PI,
     step:nav.step,paused:nav.paused,locked:nav.locked,labels:ui.labels.enabled,
     visits:nav.places.length})})

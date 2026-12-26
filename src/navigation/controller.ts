@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import {shiftLens} from '../core/lens'
 import type { Point } from '../core/types'
 import type { Landing } from './router'
 import type { Scenery } from '../world/scenery'
@@ -40,6 +41,7 @@ export class Navigator {
   heading=0
   private pitch=0
   private roll=0
+  private shift?:Point
   private walkTime=0
   private last=0
   private sway=0
@@ -124,7 +126,7 @@ export class Navigator {
     this.change()
   }
   get snapshot():View{
-    return {eye:this.camera.position.toArray(),aim:this.focus.toArray(),fov:this.camera.fov,...(this.roll?{roll:this.roll}:{})}
+    return {eye:this.camera.position.toArray(),aim:this.focus.toArray(),fov:this.camera.fov,...(this.roll?{roll:this.roll}:{}),...(this.shift?{shift:this.shift}:{})}
   }
   private bind(){
     const canvas=this.world.canvas
@@ -256,6 +258,10 @@ export class Navigator {
     this.roll=degrees
     if(degrees)this.camera.rotateZ(T.MathUtils.degToRad(degrees))
   }
+  private offset(shift?:Point){
+    this.shift=shift
+    shiftLens(this.camera,shift)
+  }
   private pose(v:View){
     this.focus.fromArray(v.aim)
     this.camera.position.fromArray(v.eye)
@@ -263,6 +269,7 @@ export class Navigator {
     this.camera.fov=v.fov||48
     this.camera.lookAt(this.focus)
     this.bank(v.roll)
+    this.offset(v.shift)
     this.camera.updateProjectionMatrix()
     this.world.reframe()
   }
@@ -360,6 +367,7 @@ export class Navigator {
     if(distance>.5)this.heading=Math.atan2(look[0]-x,z-look[1])
     this.pitch=spot?.pitch??(p?.block?approachPitch(p.block.height,this.camera.position.y,distance):p?.id==='east'?.12:0)
     this.roll=0
+    this.offset()
     this.sway=0;this.stride=0;this.camera.fov=69;this.walkTime=performance.now()
     this.updateWalk(0)
     this.change()
@@ -419,6 +427,10 @@ export class Navigator {
     this.camera.fov=T.MathUtils.lerp(source.fov||48,dest.fov||48,k)
     this.camera.lookAt(this.focus)
     this.bank(T.MathUtils.lerp(source.roll||0,dest.roll||0,k))
+    if(source.shift||dest.shift){
+      const component=(i:number)=>T.MathUtils.lerp(source.shift?.[i]??0,dest.shift?.[i]??0,k)
+      this.offset([component(0),component(1)])
+    }
     if(u>=1||!this.walls.clear(this.camera.position.toArray())){this.pose(dest);this.flight=null;this.change()}
   }
   private intent():Point{
@@ -499,11 +511,15 @@ export class Navigator {
         this.focus.x+=x;this.focus.z+=z
       }
       this.constrainOrbit()
-      if(this.roll){
-        // Ease back to level as soon as the visitor takes control.
-        const free=this.preset==='home'||dx||dz
-        const angle=free?this.roll*Math.exp(-14*dt):this.roll
+      if(this.roll||this.shift){
+        // Ease both roll and optical offset out on manual control.
+        const decay=this.preset==='home'||dx||dz?Math.exp(-14*dt):1
+        const angle=this.roll*decay
         this.bank(Math.abs(angle)<.004?0:angle)
+        if(this.shift&&decay<1){
+          const [u,v]=this.shift
+          this.offset(Math.hypot(u,v)*decay<.00004?undefined:[u*decay,v*decay])
+        }
       }
     }
     this.rememberEye()

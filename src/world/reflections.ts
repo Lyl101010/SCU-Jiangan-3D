@@ -16,6 +16,10 @@ export function mirrorCamera(cam:T.PerspectiveCamera,eye:T.PerspectiveCamera,pla
   const matrix=cam.projectionMatrix.copy(eye.projectionMatrix)
   matrix.elements[0]*=.906
   matrix.elements[5]*=.906
+  // Mirroring the two basis vectors reverses camera right. Overscan
+  // scales the principal point displacement with the rest of the image.
+  matrix.elements[8]*=-.906
+  matrix.elements[9]*=.906
   cam.projectionMatrixInverse.copy(matrix).invert()
   cam.updateMatrixWorld()
 }

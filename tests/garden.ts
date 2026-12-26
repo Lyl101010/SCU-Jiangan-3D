@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import profile from '../data/forecourt.json'
+import {shiftLens} from '../src/core/lens'
 import {views} from '../src/core/views'
 import type {Point,Vec} from '../src/core/types'
 import {plots,gardenLamps,gardenStructure} from '../src/model/bridgeBeds'
@@ -85,6 +86,7 @@ export function checkGarden(ground:Ground){
       const v=views[photo==='1700'?'bridgePhoto':'sun']
       const [,,,w,h]=study.cameras[photo]
       const cam=new T.PerspectiveCamera(v.fov,w/h,.1,2000)
+      shiftLens(cam,v.shift)
       cam.position.fromArray(v.eye)
       cam.lookAt(...v.aim)
       cam.rotateZ(T.MathUtils.degToRad(v.roll??0))

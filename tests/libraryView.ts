@@ -173,8 +173,8 @@ export async function checkLibraryView(data:Campus,trees:Plant[]){
       const hit=r.ray.at(actual.range,new T.Vector3())
       const [u,v]=qimingFrame.local([hit.x,hit.z])
       // The bay sequence reverses as the curtain wall bends back.
-      assert.ok(Math.abs(v)<.05&&Math.abs(u-[23.2,38,40.5,30.5,10.7][i-6])<.22)
-      assert.ok(Math.abs(17+r.slope*actual.range-10.1)<.43)
+      assert.ok(Math.abs(v)<.05&&Math.abs(u-[24.85,38.44,40.56,31.24,12.73][i-6])<.22)
+      assert.ok(Math.abs(17+r.slope*actual.range-11.42)<.21)
       assert.ok(Math.abs(actual.range-wall.range)<2.2)
       assert.ok(Math.abs(wall.height-26)<.22&&wall.lit>.54)
       assert.ok(r.slope<wall.incline&&r.slope*wall.range+17>0)

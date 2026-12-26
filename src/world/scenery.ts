@@ -594,7 +594,9 @@ export class Scenery {
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
     const moved=this.lastPose.elements.some((value,i)=>Math.abs(value-camera.matrixWorld.elements[i])>1e-7)||
-      Math.abs(camera.projectionMatrix.elements[5]-this.lastProject.elements[5])>1e-6
+      Math.abs(camera.projectionMatrix.elements[5]-this.lastProject.elements[5])>1e-6||
+      Math.abs(camera.projectionMatrix.elements[8]-this.lastProject.elements[8])>1e-6||
+      Math.abs(camera.projectionMatrix.elements[9]-this.lastProject.elements[9])>1e-6
     if(moved&&this.frames>0)this.lastActive=t
     // The same camera, layers and controls as a live gesture. Allow more
     // pixels for the initial view. Movement immediately takes priority.
