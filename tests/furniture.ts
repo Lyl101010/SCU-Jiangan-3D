@@ -88,6 +88,22 @@ function checkInstances(){
     assert.ok(min.z>=benchBack-.001&&max.z<=benchFront+.001)
     if(mesh===block)assert.ok(Math.abs(max.y-eastSeatHeight)<1e-6)
   }
+  // At seated height the timber, front and rear plinth should be solid.
+  // Single-sided rays also catch inverted winding on the new bevels.
+  const geometry=new T.Mesh(block.geometry,new T.MeshBasicMaterial())
+  const ray=new T.Raycaster()
+  for(const sign of [-1,1])for(const x of [-.79,-.25,.25,.79]){
+    for(const y of [.091,.19,.411]){
+      ray.set(new T.Vector3(x,y,sign*1),new T.Vector3(0,0,-sign))
+      const hit=ray.intersectObject(geometry,false)[0]
+      const halfDepth=y<.12?(Math.abs(x)>.55?.251:.233):y>.3&&Math.abs(x)<.72?.272:.267
+      assert.ok(hit&&Math.abs(hit.point.z+.012-sign*halfDepth)<.0001,'open bench face '+[sign,x,y])
+    }
+    ray.set(new T.Vector3(x,1,0),new T.Vector3(0,-1,0))
+    const top=ray.intersectObject(geometry,false)[0]
+    assert.ok(top&&Math.abs(top.point.y-eastSeatHeight)<.005)
+  }
+  geometry.material.dispose()
   const {finish,position}=stem.geometry.attributes
   const emitter=new T.Box3(),pt=new T.Vector3()
   for(let i=0;i<finish.count;i++)if(finish.getW(i)>1.5)emitter.expandByPoint(pt.fromBufferAttribute(position,i))

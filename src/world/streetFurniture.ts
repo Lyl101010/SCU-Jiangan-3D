@@ -105,6 +105,12 @@ void main(){
     float grain=.141*sin(stripe)+.087*sin(2.3*stripe);
     base*=.974+grain*(1.-smoothstep(.63,3.6,fwidth(stripe)));
   }
+  if(surface.a>.3&&surface.a<.4){
+    vec2 q=vec2(localP.x+localP.z*.817,localP.y+localP.z*.415)*352.;
+    vec2 grid=floor(q);
+    float grit=fract(52.982*fract(dot(grid,vec2(.06711,.00583))));
+    base*=1.+(grit-.5)*.18*(1.-smoothstep(.67,2.6,length(fwidth(q))));
+  }
   vec3 sky=mix(vec3(.235,.254,.295),vec3(.604,.72,.887),up);
   vec3 day=sky+lit*vec3(1.49,1.33,1.126);
   day=mix(day,sky*1.08,clouds);
