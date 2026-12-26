@@ -850,3 +850,5 @@ D515。使用 [OSM 现有轮廓](docs/NORTHWEST_LABS.md#西北支路两排长楼
 D518。增补[东园三号楼相邻投影、遮挡和施工时间](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)。把 2020 年校方竣工照拟合到四至八舍长墙，保留照片右侧施工网作为独立检验。八舍假设下 238/243 次命中七舍，另四栋各 0/243。再次读取 6,818 个未筛选 Overture 面，未发现其它同样吻合的候选。不能据此直接确认门牌。新增三处相机，不上传照片，短翼、入口和地面待核。
 
 D519。东园四五舍庭院参照[四川大学 2019 年演练](https://www.scu.edu.cn/info/1207/12556.htm)图 3、5、6 的通道、结伴与门前尺度。八名成年行人、衣着、路线、共伞和密度均是情景设计，未导入人物照片和演练队伍，见[人物](docs/VISITORS.md)。
+
+D520。新增[2019 至 2022 年东园的 24 景 Sentinel-1A、Copernicus GLO-30 与 NGA EGM2008](docs/FOOTPRINT_EVIDENCE.md)，含原始标识、许可与署名、投影假设和复查步骤。只保存脚本和局部统计数据。Contains modified Copernicus Sentinel data 2019–2022.
