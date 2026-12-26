@@ -694,3 +694,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 启明楼相对位置
 
 [校方校园平面图](https://www.scu.edu.cn/info/1356/2435.htm)中 30 个楼角人工读数，结合既有 [GIS](https://gis.scu.edu.cn/) 稀疏测点和原始 OSM 面，见[校图记录](data/qiming-position-study.json)。补充比对 Che Yangzi et al., [3D-GloBFP Part IX v4](https://doi.org/10.6084/m9.figshare.28904453.v4)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。沿用[已核对版本](docs/HEIGHTS.md)，局部投影后仅汇总交叠面积，未转存第三方顶点、相片或底图。
+
+### 2026-12-26 启明楼与知识广场端头
+
+复用[校园全景](https://gis.scu.edu.cn/)原有的长桥、广场与教学楼平面读数，保留 13 个桥头及环岛参照点，另两处墙脚独立检验方向。明远湖 r9454822 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。[工作岸线补面](scripts/geo/qiming_position.py)由此前的悬挑底板、四根柱子及桥两侧照片推测，原始要素未动。
