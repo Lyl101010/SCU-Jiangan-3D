@@ -12,6 +12,7 @@ import {wingFrame} from '../src/model/wingFrame'
 import {serviceRun} from '../src/model/wingService'
 import {checkLakeEntrance} from './wingLanding'
 import {checkTerrace} from './wingPaving'
+import {checkGallery,checkLongWalk} from './wingGallery'
 import {checkPorch} from './wingEntry'
 import {checkLink} from './wingBridge'
 import {checkRoofEquipment,checkWingRoof} from './wingRoof'
@@ -58,7 +59,9 @@ function checkBay(root:T.Group,ring:Ring,ground:Ground,isB:boolean){
     for(const x of [w*.283,w*.681]){
       assert.equal(ground.at(...q(x,-.1)),null)
       for(let j=0;j<5;j++){
-        ray.ray.origin.fromArray(p(x,4.2*j+1.84,reach))
+        // Sample the second storey just below the support girder.
+        const y=isB&&i===2&&j===1?5.19:4.2*j+1.84
+        ray.ray.origin.fromArray(p(x,y,reach))
         const hit=ray.intersectObjects(root.children,false)[0]
         assert.ok(hit,'gap in glass at '+[i,j,x])
         assert.match(hit.object.name,/^(lit|glass|darkGlass|atriumGlass)/,'wrong court material '+[i,j,x])
@@ -113,6 +116,7 @@ function checkPaving(data:Campus,ground:Ground){
 
 export function checkWings(data:Campus,ground:Ground){
   checkPaving(data,ground)
+  checkLongWalk(ground)
   const walls=new OrbitWalls(data)
   const wings=data.buildings.filter(b=>b.kind==='wing')
   assert.equal(wings.length,3)
@@ -146,6 +150,7 @@ export function checkWings(data:Campus,ground:Ground){
       const k=spec.name as 'D'|'C'|'B'
       checkWingRoof(root,k,detail)
       checkLink(root,k,r,walls,ground)
+      checkGallery(root,k,r,ground,walls)
       checkRoofEquipment(root,r,k,walls)
       if(spec.name==='B'){
         checkPorch(root,r,ground)

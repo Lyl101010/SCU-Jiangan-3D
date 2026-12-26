@@ -50,15 +50,17 @@ export function checkPorch(root:T.Group,ring:Ring,ground:Ground){
   }
   const ray=new T.Raycaster()
   const pane=(x:number,y:number)=>{
-    ray.ray.origin.set(...p(x,y,.526))
+    // The X-rod and one post stand in front of the wall. Check
+    // glazing from just behind the rod, preserving the mullion face.
+    ray.ray.origin.set(...p(x,y,.192))
     ray.ray.direction.set(...p(x,y,-.093)).sub(ray.ray.origin).normalize()
-    ray.far=.605
+    ray.far=.253
     n++
     return ray.intersectObject(root)[0]
   }
   for(let i=0;i<12;i++){
     const x=w*(i+.5)/12
-    for(const y of [1.127,1.93,2.785,5.23,6.12,7.11,9.14,10.12,11.17,12.19,12.94,14.29,15.31,17.46,18.23,19.57]){
+    for(const y of [1.127,1.93,2.785,5.23,6.38,7.11,9.14,10.12,11.17,12.19,12.94,14.29,15.31,17.46,18.23,19.57]){
       assert.ok(pane(x,y)?.object===glass,'pane at '+[i,y])
     }
     if(i>0)assert.equal(pane(w*i/12,5.14).object.name,'metal')
@@ -84,7 +86,7 @@ export function checkPorch(root:T.Group,ring:Ring,ground:Ground){
     for(let i=0;i<98;i++){
       const z=7.234-.069*i
       const h=ground.at(...q(x,z))
-      if(h===null)continue
+      assert.ok(h!==null,'B door blocked at '+[x,z])
       assert.ok(Math.abs(h-last)<.161,'large drop toward door '+[x,z,last,h])
       last=h
       if(z>6.993)continue
@@ -95,6 +97,6 @@ export function checkPorch(root:T.Group,ring:Ring,ground:Ground){
       samples++
     }
   }
-  assert.ok(samples>300)
+  assert.equal(samples,366)
   console.log('B entry',n,'rays,',samples,'treads, 71 frame px',errors)
 }

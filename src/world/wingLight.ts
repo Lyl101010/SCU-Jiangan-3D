@@ -29,6 +29,11 @@ vec3 diffuseSkylight(vec3 light,vec3 rgb,vec3 localNormal){
   vec3 room=light*(.51+.13*(seed-.5)*fade);
   vec3 glass=room+sky*(.154+.41*fresnel)*(1.-.94*night);
   glass+=vec3(.127,.081,.034)*night*(.38+seed*.42)*(.59+.39*rgb.g);
+  // A thin mint backing admits diffuse light under the low awning.
+  if(vCampusPos.y<7.&&N.y<-.5){
+    float day=(1.-night)*(.7+.3*(1.-clouds));
+    glass=glass*.55+vec3(.254,.339,.303)*day+vec3(.018,.024,.029)*night;
+  }
   vec3 rim=light*vec3(1.64,1.37,1.17)+vec3(.029)*(1.-night);
   return mix(glass,light*.34,gasket)+frame*(rim-light*.34);
 }

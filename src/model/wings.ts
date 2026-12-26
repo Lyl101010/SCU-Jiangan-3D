@@ -1,5 +1,6 @@
 import type { Building, Polygon, Ring } from '../core/types'
 import type { Model } from './api'
+import {arcadeBounds,drawGallery,galleryPlan,galleryBarriers,galleryVolumes} from './wingGallery'
 import {entryCurtain,insideEntry,entryPaving} from './wingEntry'
 import {lakeEnd} from './wingLanding'
 import {linkPlan,wingBridge,underside,roofY} from './wingBridge'
@@ -14,15 +15,13 @@ interface Layout {
   insideEnd:number
   outerStart:number
   outerEnd:number
-  link?:number
-  arcade:[number,number]
 }
 // Arc limits index the adjusted wing-courts footprints. Each wing owns
 // its diagonal crossing, referenced to the original survey frame.
 const blocks:Record<string,Layout>={
-  w604436543:{letter:'B',insideEnd:10,outerStart:13,outerEnd:32,arcade:[141.5,190.2]},
-  w604436542:{letter:'C',insideEnd:10,outerStart:16,outerEnd:29,link:96.9,arcade:[75.5,141.5]},
-  w604436541:{letter:'D',insideEnd:8,outerStart:12,outerEnd:21,link:30.8,arcade:[10.9,75.5]}
+  w604436543:{letter:'B',insideEnd:10,outerStart:13,outerEnd:32},
+  w604436542:{letter:'C',insideEnd:10,outerStart:16,outerEnd:29},
+  w604436541:{letter:'D',insideEnd:8,outerStart:12,outerEnd:21}
 }
 const paper=0xe8e7de, limestone=0xd8d7cf, stone=0xbebdb5, top=0xaea99e
 const clay=0xcb6040, ochre=0xf0cb68, bronze=0x794439, shade=0x696a68
@@ -346,74 +345,11 @@ function stairLanding(t:Face,h:number,f:number,detail:boolean){
   }
 }
 
-const canopy=(u:number)=>-32.54-.026*u
-const canopyDepth=3.87
-/** Keep the same pier locations for both draw distances and walk collision. */
-function posts(l:Layout,put:(u:number,v:number,outer:boolean)=>void){
-  const [left,right]=l.arcade
-  const count=Math.round((right-left)/5.76)
-  for(let i=0;i<=count;i++){
-    if(i===count&&l.letter!=='B')continue
-    const u=left+i*(right-left)/count
-    if(Math.abs(u-(l.link??167.35))<3.59)continue
-    put(u,canopy(u)-.17,true)
-    // The rear row only needs free-standing columns between the teaching wings.
-    if((u>37.3&&u<63.8)||(u>104.3&&u<128.8)||u>173.1||u<17)
-      put(u,canopy(u)-canopyDepth+.22,false)
-  }
+export function wingGallery(b:Building){
+  return galleryPlan(b.plan[0],blocks[b.id].letter)
 }
-export function teachingBarriers():Polygon[] {
-  const shapes:Polygon[]=[]
-  const {q}=walkway
-  for(const l of Object.values(blocks))posts(l,(x,z)=>{
-    shapes.push([[q(x-.119,z-.119),q(x+.119,z-.119),q(x+.119,z+.119),q(x-.119,z+.119)]])
-  })
-  return shapes
-}
-
-function canopyGallery(m:Model,l:Layout,detail:boolean) {
-  const [left,right]=l.arcade
-  const {p,q}=walkway
-  const site=wall(m,q(left,canopy(left)),q(right,canopy(right)))
-  const {w,box}=site
-  const d=canopyDepth
-  box(0,w,3.81,3.88,-d-.112,.102,0xa4b9ae,'glass')
-  for(const z of [-d,-.09]){
-    box(0,w,3.52,3.86,z-.091,z+.091,rail,'metal')
-    if(detail)box(0,w,3.51,3.58,z-.124,z+.124,dark,'metal')
-  }
-  const n=Math.round(w/5.78)
-  for(let i=0;i<=n;i++){
-    const u=w*i/n
-    box(u-.081,u+.081,3.48,3.76,-d,.022,rail,'metal')
-    if(!detail||i===n)continue
-    const mid=u+.5*w/n
-    box(mid-.26,mid+.26,3.42,3.51,-2.2,-1.77,0xd3d2bb,'lit')
-    for(let j=1;j<6;j++){
-      const x=(i+j/6)*w/n
-      box(x-.03,x+.03,3.7,3.822,-d,0,stone,'metal')
-    }
-  }
-  posts(l,(u,v,front)=>{
-    m.cylinder(p(u,1.824,v),.114,3.648,0x829195,'metal',.111,detail?8:5)
-    if(detail){
-      m.cylinder(p(u,.188,v),.16,.376,shade,'stone',.16,7)
-      const z=front?-1:1
-      m.beam(p(u,2.62,v),p(u,3.57,v+z*.92),.085,.085,rail)
-      m.beam(p(u,2.79,v),p(u+.75,3.57,v),.071,.071,rail)
-    }
-  })
-  // Infill at the four rest points is kept at the edge of the covered pavement.
-  if(detail)for(const u of [15.2,54.8,120.7]) {
-    if(u<=left||u>=right)continue
-    const v=canopy(u)-3.66
-    // Tie both ends into the canopy, with clear headroom at ground level.
-    m.beam(p(u-1.8,2.42,v),p(u+1.8,3.5,v-.09),.055,.055,rail)
-    m.beam(p(u+1.8,2.42,v-.09),p(u-1.8,3.5,v),.055,.055,rail)
-    m.beam(p(u-1.8,2.42,v),p(u+1.8,2.42,v-.09),.071,.071,rail)
-    for(const side of [-1,1])
-      m.beam(p(u+1.8*side,2.42,v),p(u+1.8*side,3.57,v),.065,.065,rail)
-  }
+export function teachingBarriers(buildings:Building[]):Polygon[] {
+  return buildings.filter(b=>blocks[b.id]).flatMap(b=>galleryBarriers(wingGallery(b)))
 }
 
 /** Low, flush wells line the pedestrian avenue. Their stems come from
@@ -421,8 +357,9 @@ function canopyGallery(m:Model,l:Layout,detail:boolean) {
 function treeWells(m:Model,l:Layout,detail:boolean) {
   const {p}=walkway
   const yaw=Math.atan2(-79.89,-110.65)
+  const [left,right]=arcadeBounds(l.letter)
   for(const u of [19,42,51,60,69,78,85,107,116,136,145,154,178]){
-    if(u<l.arcade[0]||u>=l.arcade[1])continue
+    if(u<left||u>=right)continue
     const v=-28.4-.022*u
     m.box(p(u,.058,v),[3.1,.055,2.2],0x698044,yaw,'plaster')
     if(!detail)continue
@@ -438,6 +375,7 @@ export function wingTopVolumes(b:Building,add:(shape:Polygon,low:number,high:num
   const layout=blocks[b.id]
   if(!layout)return
   wingRoofBlocks(b,layout.letter,add)
+  galleryVolumes(wingGallery(b),add)
   const {outline}=linkPlan(b.plan[0],layout.letter)
   add(outline,underside-.02,roofY+.02)
 }
@@ -464,7 +402,7 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   returns(m,ring,l,f,h,detail)
   wingRoof(m,ring,l.letter,model.room,model.zRoom,h,detail)
   roofPlant(m,ring,l.letter,h,f,detail)
-  canopyGallery(m,l,detail)
+  drawGallery(m,wingGallery(b),detail)
   treeWells(m,l,detail)
   wingBridge(m,linkPlan(ring,l.letter),detail)
 }

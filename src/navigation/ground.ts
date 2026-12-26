@@ -50,8 +50,9 @@ import { courtBarriers } from '../model/courts'
 import { lakeLanding } from '../model/wingLanding'
 import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
-import { teachingBarriers } from '../model/wings'
-import { entranceSteps } from '../model/wingEntry'
+import {galleryBarriers} from '../model/wingGallery'
+import { wingGallery } from '../model/wings'
+import { entranceSteps,entryLevel } from '../model/wingEntry'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
 import {lawBarriers,lawHeight} from '../model/lawPlan'
 import { publicBarriers } from '../model/landscape'
@@ -138,6 +139,12 @@ export class Ground {
         continue
       }
       insert(b.plan,'building')
+      if(b.kind==='wing'){
+        const gallery=wingGallery(b)
+        for(const shape of galleryBarriers(gallery))insert(shape,'building')
+        for(const floor of [gallery.floor,...gallery.joints])insert(floor,'plaza',()=>entryLevel)
+        for(const step of gallery.steps)insert(step,'stepLow')
+      }
       if(b.id==='w604436543'){
         insert(serviceRun(b.plan[0]).plan,'building')
         for(const {guards,walks} of [lakeLanding(b.plan[0]),terrace(b.plan[0])]){
@@ -165,7 +172,6 @@ export class Ground {
     for(const shape of entryBarriers())insert(shape,'building')
     for(const shape of gateGardenBarriers())insert(shape,'building')
     for(const shape of shoreBarriers(data))insert(shape,'building')
-    for(const shape of teachingBarriers())insert(shape,'building')
     for(const shape of diningBarriers())insert(shape,'building')
     for(const shape of hillBarriers())insert(shape,'building')
     for(const shape of riverReservations(data))insert(shape,'building')

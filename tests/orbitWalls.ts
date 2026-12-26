@@ -101,7 +101,20 @@ export function checkOrbitWalls(data:Campus){
     assert.ok(walls.clear(p.toArray()),'blocked law awning exit')
     assert.ok(Math.abs(arcHeight(lift,k)-arcHeight(land,1-k))<1e-6,'reversible approach')
   }
-  const covered=['tennis','tennisInside','swimPorch','qizhiPorch','gymPass'].map(name=>name+' north')
+  // A north turn at the outer step just grazes the B canopy. The
+  // opposite view under the roof cannot ascend through its back wall.
+  const glass=new Vector3(...views.wingGlass.eye)
+  const above=new Vector3(...walls.north(glass,new Vector3(...views.wingGlass.aim)))
+  const away=walls.arc(glass,above),back=walls.arc(above,glass)
+  assert(away&&back)
+  for(let i=0;i<=1600;i++){
+    const k=i/1600
+    const point=glass.clone().lerp(above,k)
+    point.y+=arcHeight(away,k)
+    assert(walls.clear(point.toArray()),'B eave at '+k)
+    assert(Math.abs(arcHeight(away,k)-arcHeight(back,1-k))<1e-6,'B eave return at '+k)
+  }
+  const covered=['tennis','tennisInside','swimPorch','qizhiPorch','gymPass','wingEntry'].map(name=>name+' north')
   assert.deepEqual(cuts.sort(),[...covered,...covered].sort(),'only cut when the canopy blocks an upward flight')
   console.log('Camera transitions:',arcs,'arcs,',cuts.length,'direct cuts')
   const phoneStreet=frameView('street',390/844)!

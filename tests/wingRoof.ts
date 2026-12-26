@@ -16,9 +16,12 @@ export function checkWingRoof(root:T.Group,k:Wing,detail:boolean){
   const pt=(i:number)=>new T.Vector3().fromBufferAttribute(p,i)
   const cells=k==='B'?6:4
   const facets=detail?4:2
-  // Each wing also owns one lower glass plane over its skybridge.
-  const count=p.count-4
-  for(let i=count;i<p.count;i++)assert.ok(Math.abs(p.getY(i)-12.24)<.001)
+  // Lower panes belong to the gallery and skybridge.
+  let count=0
+  while(count<p.count&&p.getY(count)>16)count++
+  assert.ok(count<p.count-4)
+  for(let i=count;i<p.count;i++)
+    assert.ok(Math.abs(p.getY(i)-(i<p.count-4?6.166:12.24))<.001)
   const strips=(count/4-cells)/facets
   assert.ok(Number.isInteger(strips)&&strips>=8)
   const camera=k==='B'?views.wingSkylight:views.wingCourts

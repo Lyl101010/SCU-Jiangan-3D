@@ -217,16 +217,25 @@ export class OrbitWalls {
     const start=open(from,1),finish=open(to,-1)
     if(start<0||finish<0)return null
     if(start||finish)path.shelter={start,end:1-finish,dy}
-    for(let i=1;i<steps;i++){
-      const k=i/steps,t=vertical(k,path.shelter),s=4*t*(1-t)
-      if(s<=0)continue
-      const base=from.y+t*dy+rise*s
-      if(base>this.highest)continue
-      const x=from.x+k*dx,z=from.z+k*dz
-      for(const w of near){
-        if(w.high<base||!contains(w,x,w.high,z))continue
-        path.lift=Math.max(path.lift,(w.high+1.5-base)/Math.sqrt(s))
-        if(path.lift>Math.max(45,d*.66))return null
+    // The half ellipse is steepest at departure and arrival. A view
+    // just outside an eave can pass through its vertical margin before
+    // the first 24 cm sample. Use 2 cm spacing over the first/last
+    // three intervals, starting where any level approach ends.
+    const first=Math.round(start*steps),last=steps-Math.round(finish*steps)
+    const maxLift=Math.max(45,d*.66)
+    for(let i=first;i<last;i++){
+      const count=i-first<3||last-i<=3?12:1
+      for(let j=1;j<=count;j++){
+        const k=(i+j/count)/steps,t=vertical(k,path.shelter),s=4*t*(1-t)
+        if(s<=0)continue
+        const base=from.y+t*dy+rise*s
+        if(base>this.highest)continue
+        const x=from.x+k*dx,z=from.z+k*dz
+        for(const w of near){
+          if(w.high<base||!contains(w,x,w.high,z))continue
+          path.lift=Math.max(path.lift,(w.high+1.5-base)/Math.sqrt(s))
+          if(path.lift>maxLift)return null
+        }
       }
     }
     return path

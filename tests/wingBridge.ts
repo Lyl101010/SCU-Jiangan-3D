@@ -14,7 +14,7 @@ export function checkLink(group:T.Group,k:Wing,ring:Ring,walls:OrbitWalls,ground
   const mesh=group.children.find(o=>o.name==='skylight') as T.Mesh
   const vertices=mesh.geometry.getAttribute('position')
   const links=Array.from({length:vertices.count},(_,i)=>new T.Vector3().fromBufferAttribute(vertices,i))
-    .filter(p=>p.y<16)
+    .filter(p=>p.y<16&&p.y>10)
   assert.equal(links.length,4)
   const [a,b,c,d]=links
   const pt=(x:number,t:number)=>a.clone().lerp(d,x).lerp(b.clone().lerp(c,x),t)
@@ -60,7 +60,9 @@ export function checkLink(group:T.Group,k:Wing,ring:Ring,walls:OrbitWalls,ground
     assert.ok(Math.abs(height(v,6.8,1)-8.14)<.044,'under deck')
     assert.ok(Math.abs(height(v,10,-1)-8.72)<.018,'on deck')
     assert.ok(Math.abs(height(v,14,-1)-12.24)<.036,'on roof')
-    assert.ok(walls.clear([v.x,6.7,v.z])&&walls.clear([v.x,13.2,v.z]))
+    // The covered pavement now occupies the 6.7 m camera margin.
+    // Test the centre of the remaining gap between awning and deck.
+    assert.ok(walls.clear([v.x,7.15,v.z])&&walls.clear([v.x,13.2,v.z]))
     for(const y of [8.22,10,12.21])assert.ok(!walls.clear([v.x,y,v.z]))
     samples+=3
   }
