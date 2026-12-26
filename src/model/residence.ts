@@ -1,6 +1,7 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { eastSixGate } from './eastResidences'
+import { westWindows } from './westWindows'
 
 import {west,oldEast,newEast,westBays,shortEnd,pairDoor,entranceStep,entryLamps,doorOrder,type Wing} from './residencePlan'
 export function isResidence(b:Building){
@@ -167,12 +168,13 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
         m.sign(b.name,f.p(x,3.28,2.02),1.68,.32,f.yaw,0x773f37)
       }
     }
+    if(westWindows(m,b,i,detail,f))return
     for(let j=0;j<count;j++){
       const x=(j+.5)*span
-      const service=b.id==='w599579627'&&i===6?(j===0||j===count-1):end?(b.id==='w599579627'?j===2:j===0):w>=19&&j%6===0
+      const service=w>=19&&j%6===0
       const balcony=gallery&&!service&&((j+count)%4===1||i===6&&j===0)
       const u=Math.min(service?.88:balcony?2.15:1.47,span*.64),v=service?1.16:1.75
-      if(service&&!end&&detail&&w>26)face(x,(H-.89)*.5,.06,span*.62,H-.91,0xe7e6dc)
+      if(service&&detail&&w>26)face(x,(H-.89)*.5,.06,span*.62,H-.91,0xe7e6dc)
       if(detail&&balcony) {
         for(const d of [-1,1])returnWall(x+d*span*.39,step,H-.79,.04,.94,cream)
         shelf(x,H-.80,span*.78,.04,.94,cream)
@@ -197,9 +199,8 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
         }else{
           face(x,gy+.014,.081,u+.077,v+.244,cream)
           face(x,gy+v*.205,.177,u,.058,iron,'metal')
-          if(!service&&(end||k<4||j%2))face(x,gy-v*.14,.176,.061,v*.72,iron,'metal')
-          if(end&&k===b.floors-1&&!service)for(const d of [-1,1])face(x+d*(u*.5+.098),gy,.17,.178,v,cream)
-          if(!service&&!end&&k>0&&span>3.24&&(j+2*k)%7===0){
+          if(!service&&(k<4||j%2))face(x,gy-v*.14,.176,.061,v*.72,iron,'metal')
+          if(!service&&k>0&&span>3.24&&(j+2*k)%7===0){
             const ax=x+u*.5+.43
             box(ax,gy-.38,.218,.77,.49,.38,0xecebe2,'metal')
             face(ax-.07,gy-.38,.412,.48,.36,0x808784,'metal')

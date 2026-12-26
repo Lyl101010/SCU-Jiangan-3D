@@ -772,3 +772,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 2026-12-26 续。D435 [一教银杏桌面与手机仿真](docs/SCREENSHOTS.md)由 f4e19bb 正式站直接生成。未使用外部照片替换界面或画面。
 
 2026-12-26 续。D436 [西园二舍北望](docs/RESIDENCE.md#北望通道)将 Freeman Joe 的[共享资源照片](https://commons.wikimedia.org/?curid=52426098)仅作读数和外观对照，原作许可 CC BY-SA 3.0。保留十个定位点、47 个窗心及窗长宽、座边与路缘的估计。投影来自原 OSM 顶点和现有楼高，无实测地面尺寸。
+
+2026-12-26 续。D437 [北侧十列窗](docs/RESIDENCE.md#北侧十列窗)复用 D436 的 47 个窗心与窗宽高，缺失的首层和七舍部分下层用相邻列估计。无外部影像入包。

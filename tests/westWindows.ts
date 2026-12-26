@@ -1,0 +1,99 @@
+import {strict as assert} from 'node:assert'
+import * as T from 'three'
+import type {Campus} from '../src/core/types'
+import {views} from '../src/core/views'
+import {frame} from '../src/model/api'
+import {Batch,release} from '../src/model/batch'
+import {residence} from '../src/model/residence'
+import type {Materials} from '../src/world/materials'
+import study from '../data/west-lane-study.json'
+
+const panes=/^(darkGlass|lit)$/
+const avg=(a:number[])=>a.reduce((s,v)=>s+v,0)/a.length
+
+/** Extract visible glazing from the actual batches. None of the window
+ * observations were used to solve the camera in fit_west_lane.py. */
+export function checkWestWindows(data:Campus){
+  const shot=views.westLane,[w,h]=study.size
+  const camera=new T.PerspectiveCamera(shot.fov,w/h,.08,300)
+  camera.position.fromArray(shot.eye)
+  camera.lookAt(...shot.aim)
+  camera.rotateZ(T.MathUtils.degToRad(shot.roll??0))
+  camera.updateMatrixWorld()
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+  const ray=new T.Raycaster()
+  const take=new Set(study.windows.map(s=>study.buildings[s.block]))
+  for(const detail of [false,true]){
+    const batch=new Batch({use:()=>mat} as unknown as Materials)
+    batch.sign=()=>{}
+    for(const b of data.buildings)if(take.has(b.id))residence(batch,b,detail)
+    const group=batch.build('homes-west')
+    group.updateMatrixWorld(true)
+    const error:number[]=[],sizes:number[]=[]
+    let count=0,checks=0,rays=0
+    const hit=(eye:T.Vector3,target:T.Vector3,expected:RegExp)=>{
+      ray.set(eye,target.clone().sub(eye).normalize())
+      ray.far=eye.distanceTo(target)+.05
+      const first=ray.intersectObject(group,true)[0]
+      assert.match(first?.object.name??'',expected,'West window '+target.toArray())
+      rays++
+      return first.point
+    }
+    for(const {block,edge,centres} of study.windows){
+      const r=data.buildings.find(b=>b.id===study.buildings[block])!.plan[0]
+      const a=r[edge],b=r[(edge+1)%r.length]
+      const len=Math.hypot(b[0]-a[0],b[1]-a[1])
+      const f=frame(a,Math.atan2(a[1]-b[1],b[0]-a[0]))
+      const point=(x:number,y:number,d:number)=>new T.Vector3(...f.p(x,y,d))
+      const openings:{x:number;y:number;width:number;height:number}[]=[]
+      for(const o of group.children){
+        if(!(o instanceof T.Mesh)||!panes.test(o.name))continue
+        const pos=o.geometry.attributes.position
+        const v=(i:number)=>new T.Vector3().fromBufferAttribute(pos,i)
+        for(let i=0;i+3<pos.count;i+=4){
+          const lo=v(i),hi=v(i+2),mid=lo.clone().lerp(hi,.5)
+          const [x,d]=f.local([mid.x,mid.z])
+          if(x<0||x>len||Math.abs(d-.12)>.002)continue
+          const width=lo.distanceTo(v(i+1)),height=hi.y-lo.y,y=mid.y
+          assert.ok(width>.7&&width<1.4&&height>1&&height<1.8)
+          openings.push({x,y,width,height})
+          for(const s of [-1,1]){
+            const u=x+s*.24*width
+            const pane=point(u,y,.12)
+            assert.ok(hit(point(u,y,1.4),pane,panes).distanceTo(pane)<.001)
+            if(y>4){
+              assert.ok(hit(camera.position,pane,panes).distanceTo(pane)<.002)
+              checks++
+            }
+          }
+          if(detail){
+            const sill=y-height*.5-.07
+            assert.ok(hit(point(x,sill,1),point(x,sill,.225),/^plaster/).distanceTo(point(x,sill,.225))<.001)
+            hit(point(x,y,1),point(x,y,.12),width>1?/^metal/:panes)
+          }
+        }
+      }
+      count+=openings.length
+      const upper=openings.filter(o=>o.y>4).sort((a,b)=>a.x-b.x)
+      assert.equal(upper.length,centres.length*5)
+      for(const [j,col] of centres.entries()){
+        const windows=upper.slice(5*j,5*j+5).sort((a,b)=>b.y-a.y)
+        for(const [k,[u,v,,height]] of col.entries()){
+          const t=windows[k],p=point(t.x,t.y,.12).project(camera)
+          error.push(Math.hypot((1+p.x)*w/2-u,(1-p.y)*h/2-v))
+          const top=point(t.x,t.y+t.height/2,.12).project(camera)
+          sizes.push(Math.abs((top.y-p.y)*h-height))
+        }
+      }
+    }
+    console.log('West windows',detail,count,'clear',checks,'rays',rays,
+      'centre/height mean/max px',[avg(error),Math.max(...error),avg(sizes),Math.max(...sizes)].map(x=>x.toFixed(2)).join(' '))
+    assert.equal(count,58)
+    assert.equal(checks,100)
+    assert.equal(error.length,47)
+    assert.ok(avg(error)<1.8&&Math.max(...error)<3.6)
+    assert.ok(avg(sizes)<1&&Math.max(...sizes)<2.5)
+    release(group)
+  }
+  mat.dispose()
+}

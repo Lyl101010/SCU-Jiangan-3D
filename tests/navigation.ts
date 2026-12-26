@@ -52,6 +52,7 @@ import {checkGateStone} from './gateStone'
 import {checkDataRequest} from './dataRequest'
 import {checkGarden} from './garden'
 import {checkWestEntries} from './westEntry'
+import {checkWestWindows} from './westWindows'
 import { batchId } from '../src/model/registry'
 import { westCourtBarriers,westCourtNumber,westCourtGateOwner,hasCourtGate } from '../src/model/westCourts'
 import { northHallBarriers } from '../src/model/northHalls'
@@ -118,6 +119,7 @@ checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)
 checkEastTowers(data,ground,trees)
+checkWestWindows(data)
 checkLight()
 checkCrownShade(data,trees)
 checkScenic(ground)
