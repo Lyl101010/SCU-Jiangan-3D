@@ -72,11 +72,13 @@ def geometry(objects, layers, lines):
             continue
         print(f"  {fid} 与水面交叠 {overlap.area:.3f} 平方米，中心 {point(overlap)}。")
         if fid == 'w604436540':
-            # Mirror Ground's two omitted over-water lecture room corners.
-            ends = [sh.Point(-187.03, 259.26), sh.Point(-206.59, 274.12)]
-            base = sh.Polygon([p for p in g.exterior.coords
-                               if all(q.distance(sh.Point(p)) >= .1 for q in ends)])
-            print(f"  启明楼 A 座按地面碰撞轮廓复算，与水面交叠 {base.intersection(water).area:.3f} 平方米。")
+            # The registered OSM ring follows qiming_position.quay. Its
+            # third and fourth vertices are the two suspended corners.
+            ring = np.asarray(g.exterior.coords[:-1])
+            assert len(ring) == 9
+            base = sh.Polygon(ring[[0, 1, 4, 5, 6, 7, 8]])
+            assert base.is_valid and base.disjoint(water)
+            print(f"  启明楼 A 座去掉悬挑角后，与水面交叠 {base.intersection(water).area:.3f} 平方米。")
     for key in ('road', 'path', 'sport', 'bridge', 'curb'):
         print(f"{key} 与建筑轮廓交叠 {layers[key].intersection(layers['building']).area:.3f} 平方米。")
     for fid, g in objects['sport']:
@@ -142,6 +144,7 @@ import {courtBarriers,courts} from './src/model/courts'
 import {publicBarriers} from './src/model/landscape'
 import {marketBarriers} from './src/model/market'
 import {hanyaBarriers} from './src/model/hanya'
+import {qimingBarriers} from './src/model/qimingArcade'
 import {teachingBarriers} from './src/model/wings'
 import {lakeLanding} from './src/model/wingLanding'
 import {serviceRun} from './src/model/wingService'
@@ -252,20 +255,21 @@ const southGate=frame([37.42,458.06],Math.atan(.25))
 const southPass=[-12.75,-9.02,9.02,12.75].map(u=>blocked(southGate,-6,-.5,u,true))
 const eastPass=[-6.94,0,6.94].map(u=>blocked(gateFrame,-6,6,u,true))
 const wingB=data.buildings.find(b=>b.id==='w604436543').plan[0]
-const extra={east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...teachingBarriers(),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
-// Test the two alternative pedestrian lines at the eastern forecourt.
-// A raised flower bed sits over part of the mapped centreline there.
-const headBypass=[-8.5,8.5].map(v=>{
-  const pts=[[-2,v],[18,v],[26,-3.4],[35,-3.4]]
-  let closed=0
+const extra={qiming:qimingBarriers(data.buildings.find(b=>b.kind==='qiming')),east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...teachingBarriers(),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
+// Turn before the bench at bridge station (22.1,-6.63). Check the
+// shoulders and the full displacement both ways on each leg.
+const headBypass=[-8.5,8.5].flatMap(v=>[-.8,0,.8].map(offset=>{
+  const pts=[[-2,v],[16,v],[20,-3.4],[35,-3.4]].map(([u,w])=>bridgeFrame.q(u,w+offset))
+  let closed=0,miss=0
   for(let j=1;j<pts.length;j++){
-    const [x,z]=pts[j-1],dx=pts[j][0]-x,dz=pts[j][1]-z
+    const a=pts[j-1],b=pts[j],dx=b[0]-a[0],dz=b[1]-a[1]
+    miss=Math.max(miss,residual(a,b),residual(b,a))
     const n=Math.ceil(Math.hypot(dx,dz)/.10)
     for(let k=0;k<=n;k++)
-      if(model.at(...bridgeFrame.q(x+k/n*dx,z+k/n*dz))===null)closed++
+      if(model.at(a[0]+k/n*dx,a[1]+k/n*dz)===null)closed++
   }
-  return closed
-})
+  return {closed,miss}
+}))
 for(const a of data.areas.filter(a=>a.layer==='sport')){
   const one={...data,areas:[a]}, mats=[]
   // Collect flat court paint and pads only. Other primitives are modelled
@@ -313,7 +317,7 @@ def street_checks():
     from additions import base
     from streets import MARKET, SOUTH_GATE, GROVE_LINKS, LOW_LINKS
     archived = [dict(id='archive:'+key, path=np.round(sh.get_coordinates(base[key]), 2).tolist())
-                for key in (MARKET, SOUTH_GATE)]
+                for key in (MARKET, SOUTH_GATE, 'w484339152')]
     walk = []
     for way in json.loads((DATA / 'layout.json').read_bytes())['ways']:
         key, w = way['id'], way['width']
@@ -399,7 +403,11 @@ def navigation(objects, layers):
     assert rc['runs'] == 114 and not rc['rejected'] and rc['miss'] < .01 and rc['step'] < .35, rc['failures'][:3]
     for fid, p, distance in result['archivedHits']:
         print(f"原始图线 {fid[8:]} 从 ({p[0]:.2f}, {p[1]:.2f}) 起受阻约 {distance:.2f} 米。")
-    assert len(result['archivedHits']) == 3
+    assert len(result['archivedHits']) == 4
+    assert any(fid == 'archive:w484339152' and 8 < d < 8.4 for fid, _, d in result['archivedHits'])
+    qiming = sh.union_all([sh.Polygon(p[0], p[1:]) for p in result['extra']['qiming']])
+    print(f"启明楼 A 座实际地面碰撞体距水面 {qiming.distance(layers['water']):.3f} 米。")
+    assert qiming.is_valid and qiming.disjoint(layers['water'])
     print(f"实际 Ground 校内中心线采样 {result['samples']} 次，连续拦截区间 {len(result['hits'])} 段。")
     for fid, p, distance in sorted(result['hits'], key=lambda h: -h[2]):
         print(f"  {fid} 从 ({p[0]:.2f}, {p[1]:.2f}) 起连续拦截约 {distance:.2f} 米。")
@@ -411,7 +419,13 @@ def navigation(objects, layers):
     print('天桥中心下层、上层地面高度', result['levels'], '两处桥墩是否阻挡下层穿行', result['piers'])
     for key, label in (('deckWalk', '天桥上下坡'), ('roadWalk', '桥下两车道')):
         print(f"  Ground.move {label}往返终点偏差（米）", [round(d, 4) for d in result[key]])
-    print('长桥东头绕过中央花池的两条样线拦截点数', result['headBypass'])
+        assert max(result[key]) < .01
+    assert all(result['piers']) and result['levels'] == [.05, 5.96]
+    assert not any(result['bridge'] + result['cross'] + [result['south']])
+    bypass = result['headBypass']
+    print('长桥东头两侧绕花池，中线与边线拦截点数', [r['closed'] for r in bypass])
+    assert len(bypass) == 6 and all(r['closed'] == 0 and r['miss'] < .01 for r in bypass)
+    assert not any(result['southPass'] + result['eastPass'])
     print('南门校内四条通道、东门三条通道的拦截点数', result['southPass'], result['eastPass'])
     sports = dict(objects['sport'])
     count, nearest, offsite = 0, float('inf'), 0.0
@@ -427,9 +441,7 @@ def navigation(objects, layers):
         if outside > .01 or distance < 3:
             print(f"  {fid} 器材与场线越界 {outside:.2f} 平方米，距路面 {distance:.2f} 米。")
     print(f"场地障碍 {count} 个，连同平面标线越界 {offsite:.3f} 平方米，距路面最小 {nearest:.2f} 米。")
-    if not result['markings']:
-        print('未找到路面标识几何，请检查新版本地面模型。')
-        return
+    assert result['markings'], '未找到路面标识几何，请检查地面模型。'
     triangles = sh.polygons(np.asarray(result['markings']))
     paved = layers['road'].union(layers['bridge'])
     sh.prepare(paved)
@@ -465,12 +477,12 @@ if __name__ == '__main__':
         files += [ROOT / 'src' / f'{k}.ts' for k in (
             'navigation/ground', 'core/geometry', 'world/terrain', 'world/planting',
             'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
-            'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings', 'model/wingFrame', 'model/wingService', 'model/wingLanding',
+            'model/qimingArcade', 'model/auditoriumPlan', 'model/eastEntry', 'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings', 'model/wingFrame', 'model/wingService', 'model/wingLanding',
             'model/shuimingPlan', 'model/qizhiPlan', 'model/hydraulics', 'model/westHalls', 'model/westCourts')]
         files += [DATA / 'earth.json', ROOT / 'data' / 'street-furniture.json',
                   ROOT / 'data' / 'shuiming-garden.json', ROOT / 'data' / 'qizhi-garden.json',
                   ROOT / 'scripts' / 'west_gardens.py', ROOT / 'scripts' / 'geo' / 'streets.py',
-                  ROOT / 'data' / 'geo' / 'campus.geojson']
+                  ROOT / 'data' / 'east-entrance.json', ROOT / 'data' / 'geo' / 'campus.geojson']
     digests = [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
     print('检查版本', ' '.join(f'{f.name} {h[:12]}' for f, h in zip(files[:2], digests)))
     if args.navigation:

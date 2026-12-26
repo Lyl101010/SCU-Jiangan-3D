@@ -32,7 +32,10 @@ export function checkEastApron(data:Campus,ground:Ground){
     assert.equal(ground.at(...q(u,77)),null)
   }
   const spur=data.ways.find(w=>w.id==='w484339152')!
-  const [a,b]=spur.path.slice(1,3).map(local)
+  const [a,c,d,b]=spur.path.slice(1,5).map(local)
+  assert.ok(Math.hypot(c[0],c[1]-64)<.01&&Math.hypot(d[0],d[1]-52)<.01)
+  const oldX=a[0]+(b[0]-a[0])*(57-a[1])/(b[1]-a[1])
+  assert.equal(ground.at(...q(oldX,57)),null,'archived centreline crosses pavilion')
   assert.ok(Math.hypot(a[0]-4.7,a[1]-87.35)<.02&&Math.hypot(b[0]-6.17,b[1]-45.05)<.02)
   for(const [x,z,u,v] of data.paint){
     const left=local([x,z]),right=local([u,v])
@@ -53,6 +56,13 @@ export function checkEastApron(data:Campus,ground:Ground){
     }
     const end=ground.move(a,dx,dz)
     assert.ok(Math.hypot(end[0]-b[0],end[1]-b[1])<.002,'obstructed entrance')
+  }
+  // Stay inside the campus boundary at the east end of the shared apron.
+  const start=q(c[0]+(a[0]-c[0])*(74-c[1])/(a[1]-c[1]),74)
+  const axis=[start,...spur.path.slice(2,5)]
+  for(let i=1;i<axis.length;i++){
+    segment(axis[i-1],axis[i])
+    segment(axis[i],axis[i-1])
   }
   const lane=data.ways.find(w=>w.id==='e-art-lane')!
   assert(lane.side)

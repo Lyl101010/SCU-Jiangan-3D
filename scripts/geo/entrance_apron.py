@@ -2,7 +2,8 @@
 
 The retained OSM line enters the campus off-centre. The school panorama
 shows an open shared surface on the city side of the ring road. Keep the
-line and the original planting inputs. Rework the inferred art centre path.
+original paving and planting inputs. Route the displayed centreline through
+the opening and rework the inferred art centre path.
 """
 import json
 from pathlib import Path
@@ -41,6 +42,13 @@ def pave(areas,ways,paint,emit,campus,water,shells):
     assert apron.disjoint(water.union(shells))
     assert all(campus.covers(Point(xy(*q)).buffer(.326)) for k in ('left','right')
                for q in spec['stones'][k])
+    # Preserve both mapped endpoints and the ring road junction.
+    # On the shared apron, the direct chord would cut the south booth.
+    approach, = [w['path'] for w in ways if w['id']=='w484339152']
+    a,b = map(frame,approach[1:3])
+    assert abs(a[1]-87.35)<.02 and abs(b[1]-45.05)<.02
+    approach[2:2] = [list(xy(0,v)) for v in (64,52)]
+    assert apron.covers(LineString(approach[2:4]))
     old_path, = [w for w in ways if w['id']=='e-art-lane']
     path = old_path['path']
     assert -45.1 < frame(path[1])[0] < -44.9 and old_path['side']
