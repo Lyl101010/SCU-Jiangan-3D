@@ -59,8 +59,9 @@ const code=await build({
       }
       const percentile=(a,p)=>a.sort((x,y)=>x-y)[Math.floor(a.length*p)]
       const glass=root.getObjectByName('eastGlass'),plate=root.getObjectByName('eastPanel')
-      const originals=[glass.material,plate.material]
-      const masks=['1.,0.,1.','0.,1.,1.'].map(rgb=>new T.ShaderMaterial({
+      const tile=root.getObjectByName('residenceTile')
+      const originals=[glass.material,plate.material,tile.material]
+      const masks=['1.,0.,1.','0.,1.,1.','0.,0.,1.'].map(rgb=>new T.ShaderMaterial({
         vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader:'void main(){gl_FragColor=vec4('+rgb+',1.);}',toneMapped:false
       }))
@@ -75,13 +76,16 @@ const code=await build({
         sky('overcast')
         glass.material=masks[0]
         plate.material=masks[1]
-        const labels=read(),samples=[[],[]]
+        tile.material=masks[2]
+        const labels=read(),samples=[[],[],[]]
         glass.material=originals[0]
         plate.material=originals[1]
+        tile.material=originals[2]
         for(let i=0;i<labels.length;i+=4){
           if(labels[i+2]!==255)continue
           if(labels[i]===255&&labels[i+1]===0)samples[0].push(i)
           if(labels[i]===0&&labels[i+1]===255)samples[1].push(i)
+          if(labels[i]===0&&labels[i+1]===0&&i%28===0)samples[2].push(i)
         }
         for(const weather of ['overcast','sunny','rain','night']){
           sky(weather)
@@ -101,7 +105,8 @@ const code=await build({
           const label=view+'-'+weather
           if(weather!=='rain')snap(label)
           motion.set(scene,true)
-          if(!glass.material.defines.ACES_RESPONSE||plate.material.uniforms.grating.value!==originals[1].map)
+          if(!glass.material.defines.ACES_RESPONSE||plate.material.uniforms.grating.value!==originals[1].map||
+            tile.material.uniforms.ceramic.value!==originals[2].map)
             throw Error('Missing window program or plate map')
           const fast=read(),buffer=read(moving)
           if(weather==='overcast')snap(label+'-fast')
@@ -112,7 +117,7 @@ const code=await build({
             const level=p=>ids.map(i=>Math.round(.21*p[i]+.72*p[i+1]+.07*p[i+2]))
             const stats=p=>[.10,.5,.90,.98].map(t=>percentile(p,t))
             const a=diff(fast),b=diff(buffer)
-            metrics.push({view,weather,part:j?'plates':'glass',n:ids.length,
+            metrics.push({view,weather,part:['glass','plates','tile'][j],n:ids.length,
               light:stats(level(first)),pan:stats(level(buffer)),raw95:percentile(a,.95),
               median:percentile(b,.5),p95:percentile(b,.95),restored:diff(restored).filter(Boolean).length})
           }
@@ -134,7 +139,7 @@ try{
   assert.deepEqual(errors,[])
   for(const [name,content] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(content,'base64'))
   console.log(metrics.map(r=>JSON.stringify(r)).join('\n'))
-  assert.equal(metrics.length,16)
+  assert.equal(metrics.length,24)
   for(const r of metrics){
     assert.ok(r.n>140)
     assert.equal(r.restored,0)
@@ -142,8 +147,10 @@ try{
       assert.ok(r.raw95<3&&r.median<9&&r.p95<45)
       if(r.weather==='night')assert.ok(r.light[1]<41&&r.light[3]>90)
       if(r.weather==='overcast')assert.ok(r.light[2]-r.light[0]>20)
-    }else{
+    }else if(r.part==='plates'){
       assert.ok(r.raw95<=31&&r.median<8&&r.p95<35)
+    }else{
+      assert.ok(r.raw95<=24&&r.median<8&&r.p95<35)
     }
   }
 }finally{await browser.close()}

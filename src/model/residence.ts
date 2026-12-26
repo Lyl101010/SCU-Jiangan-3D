@@ -13,7 +13,7 @@ export function isResidence(b:Building){
 }
 
 const cream=0xf4efe4, zinc=0xb6b9b6, iron=0x36454a
-const brick=0xde9386, white=0xf2f0eb, dark=0x55595a
+const brick=0xe79990, white=0xf2f0eb, dark=0x55595a
 const panes=[0x395462,0x4f6974,0x3c5767,0x2f444e,0x456174,0x647980,0x455b69]
 function elevation(m:Model,a:Point,b:Point){
   const yaw=Math.atan2(a[1]-b[1],b[0]-a[0]), w=Math.hypot(a[0]-b[0],a[1]-b[1])

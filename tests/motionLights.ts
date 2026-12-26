@@ -29,6 +29,7 @@ export function checkMotionLights(){
   // These also have a daylight treatment. Sharing the generic program
   // would drop the paving, metal glint, pier shadows or library courses.
   const always:[string,Surface,string][]=[
+    ['homes-east','residenceTile','rgb=galleryFinish('],
     ['homes-east','eastGlass','rgb=galleryPane('],
     ['homes-east','eastPanel','texture2D(grating,serviceUV)'],
     ['long','paving','deckShade'],['long','metal','silverRail'],
@@ -69,6 +70,7 @@ export function checkMotionLights(){
       const before=walls.map(w=>w.shader().version)
       for(const [i,{owner,key,shader,fn}] of walls.entries()){
         const mat=shader()
+        if(owner==='homes-east'&&key==='residenceTile')assert.equal(mat.uniforms.ceramic.value,blank)
         if(key==='eastPanel'){
           assert.equal(mat.uniforms.grating.value,blank)
           assert.ok(mat.vertexShader.includes('serviceUV=uv;'))

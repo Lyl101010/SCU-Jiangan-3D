@@ -25,6 +25,7 @@ import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
+import {galleryTiles,gallerySpan,galleryLight,galleryBeam} from './eastFinish'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {rowRoots} from './returnGlass'
@@ -104,12 +105,12 @@ export function noiseTexture() {
   return t
 }
 type Fabric = 'westBlock'|'westYard'|Pattern
-type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'galleryTile'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,galleryTile:gallerySpan,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -156,6 +157,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
       }
     })
   }
+  if(fabric==='galleryTile')return repeatTexture(512,1/gallerySpan,galleryTiles)
   if(fabric==='eastPanel'){
     // SCU 12556, ground photo. The bottom dark line is the lower lip.
     // Work in millimetres so the 2 × 4 holes stay round on the façade.
@@ -935,6 +937,7 @@ export class Materials {
     const cafe=(owner==='w599571305'||owner==='youth')&&['metal','stone','plaster','foliage'].includes(key)
     const shop=owner==='market'&&key==='darkGlass'
     const arcade=owner==='market'&&['metal','stone','plaster'].includes(key)
+    const gallery=owner==='homes-east'&&key==='residenceTile'
     const laneWall=owner==='homes-west'&&(key==='residenceTile'||key==='plaster')
     const foyer=(owner==='homes-west'||owner==='homes-east')&&(key==='stone'||key==='metal')||
       owner==='w604433535'&&['metal','stone','paving','ashlar','brick'].includes(key)
@@ -949,7 +952,7 @@ export class Materials {
     const hillPath=owner==='hill-paving'
     const outcrop=owner==='hill'&&key==='plaster'
     const palms=owner==='palms'&&key==='foliage',rind=(owner==='hill'||owner==='canal')&&key==='wood'
-    const variant=laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const variant=key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const hedge=key==='foliage'&&(owner==='plaza'||owner==='jingxing')
     const cache=hedge?'cut-hedges':key+variant
     const cached=this.items.get(cache)
@@ -959,9 +962,9 @@ export class Materials {
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
-      map:textured?this.texture(basin||portal&&key==='stone'?'plaster':hedge||poolGreen?'hedge':key==='foliage'?'grass':key as Fabric):null
+      map:textured?this.texture(gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
-    if(laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     if(silver){m.roughness=.36;m.metalness=.53}
@@ -1108,6 +1111,21 @@ export class Materials {
       if(key==='grass')shader.fragmentShader=turfColour+shader.fragmentShader.replace(
         '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=turf(diffuseColor.rgb,.5);')
       if(key==='stone')this.wet.attach(shader)
+    }
+    if(gallery||key==='eastPanel')m.onBeforeCompile=s=>{
+      campusShader(s,this.env)
+      s.fragmentShader=galleryBeam+s.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        vec3 facingWorld=inverseTransformDirection(normal,viewMatrix);
+        float cover=canopyVisibility(vCampusPos,facingWorld,sun,dot(facingWorld,sun));
+        reflectedLight.directDiffuse*=cover;
+        reflectedLight.directSpecular*=cover;`)
+      if(!gallery)return
+      s.uniforms.galleryField={value:this.groundMap}
+      s.fragmentShader='uniform sampler2D galleryField;\n'+galleryLight+s.fragmentShader.replace('#include <opaque_fragment>',`
+        float lamp=night>.001?texture2D(galleryField,vCampusPos.xz/vec2(3072.,-2048.)+.5).b:0.;
+        outgoingLight=galleryFinish(outgoingLight,vCampusPos,diffuseColor.rgb,clouds,rain,night,lamp);
+        #include <opaque_fragment>`)
     }
     if(laneWall)m.onBeforeCompile=s=>{
       campusShader(s,this.env)

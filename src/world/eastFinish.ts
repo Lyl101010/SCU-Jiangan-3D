@@ -1,0 +1,71 @@
+import {seeded} from '../core/geometry'
+
+// About 18–20 joints across the nearest opening in the 830px ground
+// photograph. The vertical pitch and small variation in glaze are inferred.
+export const gallerySpan=2.4
+export function galleryTiles(c:CanvasRenderingContext2D,n:number){
+  const rng=seeded(12556),w=n/24,h=n/15
+  c.fillStyle='#e1dfdc'
+  c.fillRect(0,0,n,n)
+  for(let j=0;j<24;j++){
+    const x=j*w,lot=245+6*rng()
+    for(let i=0;i<15;i++){
+      const y=i*h,L=Math.floor(lot+5*rng())
+      c.fillStyle='rgb('+L+','+(L-1)+','+(L-1)+')'
+      c.fillRect(x+.44,y+.24,w-.83,h-.51)
+      c.fillStyle='rgba(68,50,41,.10)'
+      c.fillRect(x+.02,y,.47,h)
+      c.fillStyle='rgba(255,254,250,.41)'
+      c.fillRect(x+w-1.06,y+.04,.58,h-.87)
+      c.fillStyle='rgba(70,51,41,.04)'
+      c.fillRect(x+.11,y+.13,w-.19,.39)
+    }
+  }
+}
+
+// Project each lower wall sample to the underside of the 1.167 m
+// awning at y = 3.7625. Where the sunlight passes the end of the row,
+// the slab no longer occludes it. Cap direct light even with a live
+// shadow map. The normal bias can admit light just under the slab.
+export const galleryBeam=/* glsl */`
+float canopyVisibility(vec3 p,vec3 n,vec3 light,float beam){
+  if(p.y>=3.82||p.x<167.||beam<=0.||n.x*n.z>=0.)return 1.;
+  vec2 r=p.xz-vec2(227.48,-508.93);
+  float u=dot(r,vec2(-.64336,-.76557));
+  float v=dot(r,vec2(.76557,-.64336));
+  bool left=v<13.;
+  float inset=left?v:29.805-.0454*u-v;
+  if(abs(inset)>.3)return 1.;
+  float rise=max(0.,3.763-p.y);
+  float rim=rise*beam-(1.167-inset)*light.y;
+  float meet=u+rise*dot(light.xz,vec2(-.64336,-.76557))/max(.025,light.y);
+  float inside=left?min(meet,49.51-meet):min(meet+1.94,52.68-meet);
+  return 1.-smoothstep(-.2,.2,inside)*(1.-smoothstep(-.15,.15,rim));
+}
+`
+
+// The two walls face one another. Only the courtyard is shaded by
+// a close opposite row. Ends and the short return see a wider sky.
+export const galleryLight=/* glsl */`
+vec3 galleryFinish(vec3 rgb,vec3 p,vec3 base,float cloud,float rain,float night,float lamp){
+  if(p.x<167.)return rgb;
+  vec2 r=p.xz-vec2(227.48,-508.93);
+  float u=dot(r,vec2(-.64336,-.76557));
+  float v=dot(r,vec2(.76557,-.64336));
+  float lane=1.-smoothstep(.32,1.31,min(abs(v),abs(29.827-.045*u-v)));
+  float ground=1.-smoothstep(.14,2.45,p.y);
+  float lower=1.-smoothstep(4.,49.,p.y);
+  float joint=abs(p.y-3.78);
+  float porch=lane*(1.-smoothstep(.02,1.16,joint));
+  float diffuse=cloud*(1.-.62*rain)*(1.-night);
+  vec3 ambient=mix(vec3(.42,.48,.53),vec3(.116,.178,.202),lane*lower);
+  rgb*=1.+diffuse*ambient;
+  rgb*=1.-.145*ground-.145*porch-.047*lane*lower;
+  // The narrow projecting awning darkens the upper part of the ground
+  // wall. Keep the edge soft under cloud. The sunny pass uses real shadows.
+  if(lane>.5&&p.y<3.8)rgb*=1.-.126*smoothstep(1.3,3.80,p.y);
+  if(night>.001)rgb+=night*lamp*vec3(.843,.567,.31)*(.042+.736*base)*
+    (1.-smoothstep(2.72,7.86,p.y));
+  return rgb;
+}
+`

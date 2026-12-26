@@ -5,7 +5,7 @@ import {oldEast,pairDoor} from './residencePlan'
 
 // SCU 12556. A wall is laid out from the near end of the lane towards
 // the back. Only the face coordinate reverses on No. 5, never its normal.
-const clay=0xdf9588, chalk=0xf4f1ed, stone=0xd8cbc1
+const clay=0xe79990, chalk=0xf6f5f4, stone=0xd8cbc1
 const warm=[0x495159,0x56565b,0x3a4049,0x43404a,0x696568,0x3e434a,0x353942]
 const sides=[-1,1]
 type Opening={x:number,width:number,kind:'window'|'vent'|'stair'}
