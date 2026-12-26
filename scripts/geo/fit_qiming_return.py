@@ -48,6 +48,32 @@ def grille(c, m, level):
     return result.x, np.abs(result.fun[:5]).max()
 
 
+def slats(c):
+    # Infer vertical pitch independently along each exposed short end.
+    # Its station was estimated from the outer corners, not the stripes.
+    indices, heights = [], []
+    for corners, stripe in zip(marks["grilles"], marks["slats"], strict=True):
+        face = grille(c, corners, .07)[0][0]
+        x = sum(stripe["range"])*.5
+        y = np.array(stripe["rows"])+.5
+        z = hit(c, np.column_stack([np.full(len(y), x), y]), size, 0, face)[:, 1]
+        k = np.arange(len(y))+stripe["start"]-1
+        slope, top = np.polyfit(k, z, 1)
+        error = np.abs(z-(k*slope+top)).max()
+        print("Slat station, stripes, pitch, first centre, max m",
+              round(float(face), 2), len(y), np.round([-slope, top, error], 4))
+        indices.extend(k)
+        heights.extend(z)
+    slope, top = np.polyfit(indices, heights, 1)
+    print("Combined pitch, first centre", np.round([-slope, top], 4))
+    for pitch in (.099, .092, -slope):
+        level = np.array(heights)+np.array(indices)*pitch
+        err = np.abs(level-level.mean())
+        print("Pitch, mean/max residual m", np.round([pitch, err.mean(), err.max()], 4))
+    print("Last centres, 16/17/18 slats",
+          np.round(top+slope*np.arange(15, 18), 4))
+
+
 def portals(c):
     for k, b in marks['arrivals'].items():
         start, z = b['end']
@@ -70,6 +96,7 @@ def report():
         for m in marks['grilles']:
             p, maximum = grille(c, m, level)
             print('Grille', level, p.round(3), 'max px', round(maximum, 2))
+    slats(c)
     portals(c)
 
 
