@@ -4,7 +4,8 @@ import {inside,touches} from '../src/core/geometry'
 import type {Campus,Point} from '../src/core/types'
 import {plantRoots,canopyProfile,crownScale,type Plant} from '../src/world/planting'
 import {eastCrown} from '../src/world/eastCrown'
-import {eastTrees,eastTree} from '../src/model/eastCourtPlan'
+import {supports} from '../src/model/eastStakes'
+import {eastTrees,eastTree,courtWall} from '../src/model/eastCourtPlan'
 import {eastGarden} from '../src/model/eastGarden'
 import {planting} from '../data/east-court.json'
 import {lamps} from '../data/street-furniture.json'
@@ -54,12 +55,42 @@ export function checkEastGarden(data:Campus,trees:Plant[]){
   assert.equal(stems.length,10)
   for(const [x,z] of stems)assert.equal(eastTree(x,z)?.soil,planting.soil)
   assert.equal(posts.length,2)
+  const braces=supports()
+  assert.equal(braces.length,stems.length)
+  const low=beds.map(()=>[] as Point[])
+  for(const {u,v,h,r,soil,feet} of braces){
+    const [x,z]=courtWall.q(u,v),id=index([x,z])
+    const t=eastTree(x,z)!
+    assert.ok(id>=0&&soil===planting.soil&&h+.083<soil+.394*t.height)
+    assert.ok(r>t.height*t.width*.019)
+    assert.equal(feet.length,3)
+    // Verify the three feet straddle the trunk and are on the bed.
+    assert.ok(inside([u,v],[feet.map(([du,dv])=>[u+du,v+dv])]))
+    for(const [du,dv] of feet){
+      const d=Math.hypot(du,dv)
+      const fraction=(.7-soil+.041)/(h-soil+.041)
+      const end=1-(1-(r+.009)/d)*fraction
+      for(let j=0;j<=10;j++){
+        const scale=1+(end-1)*j/10
+        const at=courtWall.q(u+du*scale,v+dv*scale)
+        assert.equal(id,index(at))
+        low[id].push(at)
+      }
+    }
+  }
   const tile=JSON.parse(readFileSync('public/data/tiles/0_-2.json','utf8'))
   assert.ok(tile.plants.every((p:Plant)=>index(p)<0),'duplicate hedge sprites')
   for(const detail of [true,false]){
-    let triangles=0,soil=0,lowest=1,tallest=0
+    let triangles=0,soil=0,lowest=1,tallest=0,stakes=0,wraps=0
     const sections=beds.map(()=>0)
     eastGarden({quad(a,b,c,d,_,key,uv){
+      if(key==='wood'||key==='metal'){
+        const id=index([a[0],a[2]])
+        assert.ok(id>=0&&[a,b,c,d].every(([x,y,z])=>y>.003&&index([x,z])===id))
+        if(key==='wood')stakes+=2
+        else wraps+=2
+        return
+      }
       triangles+=2
       assert.equal(key,'foliage')
       if(!uv){soil++;assert.equal(a[1],planting.soil);return}
@@ -71,9 +102,12 @@ export function checkEastGarden(data:Campus,trees:Plant[]){
       const id=index(ring[0])
       assert.ok(id>=0&&ring.every(p=>index(p)===id),'shoot outside curb')
       sections[id]++
+      for(const at of low[id])assert.ok(!touches(at,[ring],.04),'stake inside clipped hedge')
       for(const [x,z] of stems)assert.ok(!touches([x,z],[ring],.34),'tree clearance')
       for(const [x,z] of posts)assert.ok(!touches([x,z],[ring],.40),'lamp clearance')
     }},detail)
+    assert.equal(stakes,detail?480:0)
+    assert.equal(wraps,detail?600:0)
     assert.equal(soil,beds.length)
     if(detail)assert.ok(sections.every(n=>n>410))
     else {

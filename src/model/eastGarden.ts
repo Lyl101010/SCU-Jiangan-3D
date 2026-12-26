@@ -1,6 +1,7 @@
 import {planting as spec} from '../../data/east-court.json'
 import type {Model} from './api'
 import {courtWall} from './eastCourtPlan'
+import {eastStakes} from './eastStakes'
 import {cutHedge} from './cutHedge'
 
 const {p}=courtWall
@@ -17,6 +18,7 @@ const tones=[
 /** Keep the extents, gaps and contact shadow in scripts/geo/east_court.py
  * and this mesh in the same wall frame. The two sides are not parallel. */
 export function eastGarden(m:Pick<Model,'quad'>,detail:boolean){
+  if(detail)eastStakes(m)
   for(const [i,heights] of spec.heights.entries()){
     const side=i%2,range=side?spec.five:spec.four
     const [a,b]=spec.beds[i>>1]
