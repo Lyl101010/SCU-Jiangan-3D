@@ -2,6 +2,7 @@ import roof from '../../data/qiming-roof.json'
 import {clayBays} from '../model/qimingArcade'
 import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
 import {rearGlass} from './returnGlass'
+import {avenueLight} from './avenueLight'
 import {glassHeight,stations,layers} from './hallView'
 
 /** Light seen from the three separate sides of Qiming A. The glass at
@@ -70,21 +71,35 @@ vec3 roofTint(vec3 colour,vec3 world){
 /** Short horizontal joints on the inside faces of the red recesses.
  * The white and coloured panels have separate runs. Filter the joint
  * in screen space to avoid dark stripes at the end of the street. */
-export const rearPanels=/* glsl */`
-vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float lowSun){
+export const rearPanels=avenueLight+/* glsl */`
+vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny){
   vec3 p=teachingPoint(pos);
   float rear=p.z+23.13+.01925*(p.x-9.08);
   float course=p.y/.66;
+  float joint=p.x/.632;
+  float radius=clamp(fwidth(joint),.001,1.);
   float width=clamp(fwidth(course),.004,1.45);
-  if(p.x<31.79||p.x>94.58||rear<-.06||rear>.54||p.y>16.81)return rgb;
+  if(p.x<29.74||p.x>94.58||rear<-.06||rear>.54||p.y>16.81)return rgb;
   float red=smoothstep(.093,.28,pigment.r-pigment.g);
   float slit=abs(fract(course+.5)-.5);
   float shadow=(1.-smoothstep(.018-width*.53,.018+width*.53,slit))*
     min(1.,.061/width);
   float inner=mix(1.,.47,smoothstep(.0,.53,rear));
   vec3 paint=rgb*(1.-.818*red*shadow)*mix(1.,inner,red);
-  if(lowSun>.5)paint*=mix(vec3(1.),vec3(.466,.557,.673),treeShadow(pos));
-  return paint;
+  paint*=mix(vec3(1.),vec3(.466,.557,.673),shade);
+  if(sunny>.01){
+    float lift=smoothstep(1.,10.,p.y);
+    vec3 light=paint*mix(mix(vec3(2.02,1.17,1.33),vec3(2.83,2.49,3.01),lift),
+                          mix(vec3(.63,.83,1.12),vec3(.84,1.17,1.54),lift),red);
+    light+=red*vec3(.004,.003,.004);
+    light*=mix(vec3(1.),vec3(.187,.261,.492),ginkgoShade(p));
+    paint=mix(paint,light,sunny);
+  }
+  // Light ashlar with fine staggered vertical joints at floor level.
+  float edge=abs(fract(joint+.5+.5*floor(p.y/4.2))-.5);
+  float line=(1.-smoothstep(.008-radius*.52,.008+radius*.52,edge))*min(1.,.024/radius);
+  float band=1.-smoothstep(.995,1.12,mod(p.y,4.2));
+  return paint*(1.-.52*line*band*(1.-red));
 }
 `
 export const teachingSpill=/* glsl */`

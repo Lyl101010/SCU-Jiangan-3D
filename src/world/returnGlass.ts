@@ -8,18 +8,35 @@ import {hallFrame,hallYaw,northEnd} from '../model/auditoriumPlan'
 export const rowRoots=new Float32Array(ginkgos.flatMap(({root,height,width})=>
   [...hallFrame.local(root),height,.78*width*height]))
 
-export const rearGlass=seasonUniform+walkSeed+walkProfile+/* glsl */`
+export const rowProjection=walkSeed+walkProfile+/* glsl */`
 uniform vec4 rowRoots[${ginkgos.length}];
 uniform sampler2D rowImage;
+vec2 aisleSeed(vec4 stem){
+  vec2 axis=vec2(${Math.cos(hallYaw).toFixed(8)},${(-Math.sin(hallYaw)).toFixed(8)});
+  vec2 root=vec2(${northEnd.join(',')})+stem.x*axis+stem.y*vec2(-axis.y,axis.x);
+  return ginkgoSeed(root);
+}
+int aisleIndex(float x){
+  int i=0;
+  // A binary search for the pair bracketing x. Keep the wider spaces
+  // under the bridges. Projection along a slanted ray is per tree.
+  int b=${ginkgos.length-1};
+  for(int j=0;j<${Math.ceil(Math.log2(ginkgos.length))};j++){
+    int m=(i+b)/2;
+    if(x>=rowRoots[m].x)i=m;
+    else b=m;
+  }
+  return i;
+}
+`
+export const rearGlass=seasonUniform+rowProjection+/* glsl */`
 vec4 aisleTree(vec3 eye,vec3 ray,vec4 stem){
   vec2 r=ray.xz/max(.001,length(ray.xz));
   vec2 v=stem.xy-eye.xz;
   float range=dot(v,r);
   float h=eye.y+range*ray.y/max(.001,length(ray.xz));
   vec2 uv=vec2(.5+dot(v,vec2(-r.y,r.x))/stem.w,h/stem.z);
-  vec2 axis=vec2(${Math.cos(hallYaw).toFixed(8)},${(-Math.sin(hallYaw)).toFixed(8)});
-  vec2 root=vec2(${northEnd.join(',')})+stem.x*axis+stem.y*vec2(-axis.y,axis.x);
-  vec2 seed=ginkgoSeed(root);
+  vec2 seed=aisleSeed(stem);
   vec4 rgba=texture2D(rowImage,clamp(ginkgoView(uv,ginkgoShape(seed)),.006,.994)*vec2(.25,.5));
   float leaf=smoothstep(-.001,.005,rgba.g-rgba.r);
   rgba.rgb=mix(rgba.rgb,rgba.g*ginkgoGold(seed),leaf*autumn);
@@ -33,15 +50,7 @@ vec3 aisle(vec3 p,vec3 r,vec3 background){
   if(dz>=-.012)return background;
   float x=p.x-r.x*v/dz;
   if(x<8.||x>189.)return background;
-  int i=0;
-  // A binary search for the pair bracketing x. Keep the wider spaces
-  // under the bridges. Projection along a slanted ray is per tree.
-  int b=${ginkgos.length-1};
-  for(int j=0;j<5;j++){
-    int m=(i+b)/2;
-    if(x>=rowRoots[m].x)i=m;
-    else b=m;
-  }
+  int i=aisleIndex(x);
   vec4 a=aisleTree(p,r,rowRoots[i]);
   vec4 c=aisleTree(p,r,rowRoots[i+1]);
   float edge=smoothstep(8.,13.,x)*(1.-smoothstep(183.,189.,x));

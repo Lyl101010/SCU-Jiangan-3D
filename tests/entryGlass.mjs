@@ -184,9 +184,50 @@ const code=await build({
       env.autumn.value=0
       fast.wallDifference=changes(fastWall,read(rear,moving))
       quick.set(scene,false)
+      // Shift only the mathematical receivers' caster positions. Neither
+      // the geometry, light nor texture changes. No glass in this test.
+      const sunChecks=[]
+      const roots=materials.teachingMaps.rowRoots.value
+      const baseline=roots.slice()
+      function shadows(id,camera){
+        for(const fast of [false,true]){
+          for(const clouds of [0,1]){
+            env.clouds.value=clouds
+            const pass=fast?moving:undefined
+            quick.set(scene,fast)
+            const original=read(camera,pass)
+            let plain
+            try{
+              for(let i=1;i<roots.length;i+=4)roots[i]-=300
+              plain=read(camera,pass)
+            }finally{roots.set(baseline)}
+            const restored=read(camera,pass)
+            sunChecks.push({id,fast,clouds,area:changes(original,plain),repeat:changes(original,restored)})
+            quick.set(scene,false)
+          }
+        }
+        env.clouds.value=0
+      }
+      shadows('returns',rear)
       release(outer)
+      const walk=new T.PerspectiveCamera(49,width/height,.08,250)
+      walk.position.fromArray(hallFrame.p(63,10,-28))
+      walk.up.set(1,0,0)
+      walk.lookAt(...hallFrame.p(63,.056,-28))
+      const stonework=new T.PlaneGeometry(32,32)
+      stonework.rotateX(-Math.PI*.5)
+      const colors=new Float32Array(stonework.attributes.position.count*3).fill(.55)
+      stonework.setAttribute('color',new T.BufferAttribute(colors,3))
+      for(const material of [materials.floor('paving',-2,'avenue'),materials.floor('knowledgePaving',-2)]){
+        const pavement=new T.Mesh(stonework,material)
+        pavement.position.fromArray(hallFrame.p(63,.056,-28))
+        scene.add(pavement)
+        shadows(material.name,walk)
+        scene.remove(pavement)
+      }
+      stonework.dispose()
       renderer.dispose()
-      return {results,colour:{plain,autumn,repeat,fast,order,wallDifference,area:changes(summer,gold)}}
+      return {results,colour:{plain,autumn,repeat,fast,order,wallDifference,sunChecks,area:changes(summer,gold)}}
     }
   `},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
@@ -202,6 +243,13 @@ try{
   console.log('Seasonal reflection',colour.area,'restored',colour.repeat,'walls',colour.wallDifference)
   console.log('Cladding changed by material order',colour.order)
   assert.equal(colour.order,0,'earlier stone draw replaced the rear cladding shader')
+  assert.equal(colour.sunChecks.length,12)
+  for(const {id,fast,clouds,area,repeat} of colour.sunChecks){
+    console.log('projected',id,fast,clouds,area,'restored',repeat)
+    assert.equal(repeat,0)
+    if(clouds)assert.equal(area,0)
+    else assert(area>350,id+' lost projected sunlight')
+  }
   const {fast}=colour
   console.log('In motion',fast)
   assert.ok(fast.bound&&fast.area>1000&&fast.repeat===0&&fast.wallDifference===0)

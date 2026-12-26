@@ -2,7 +2,8 @@ import {turfBase} from '../core/groundCover'
 import { lakeLevel,pavingLevel,poolIds } from '../core/elevation'
 import * as T from 'three'
 import type { Campus, Polygon, Layer, Point } from '../core/types'
-import { Triangles } from '../core/geometry'
+import {walkPoint as avenuePoint} from '../model/qimingWalkPlan'
+import { Triangles,inside } from '../core/geometry'
 import { Batch } from '../model/batch'
 import { frame } from '../model/api'
 import {whitePlan} from '../model/whitePlan'
@@ -117,6 +118,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
     if(southStone(a.id)){
       south.face(a.plan,southLevel,0xffffff)
+      continue
+    }
+    if(a.id==='wing-plaza'||a.id==='square'&&a.layer==='plaza'&&inside(avenuePoint(65,5),a.plan)){
+      const court=new Triangles()
+      court.face(a.plan,y,c)
+      addMesh(group,court,m.floor('paving',-2,'avenue'),'启明楼 · 银杏树下',true)
       continue
     }
     if(a.id==='knowledge'){

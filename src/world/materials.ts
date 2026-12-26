@@ -22,6 +22,7 @@ import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {rowRoots} from './returnGlass'
+import {avenueStone,clearSky} from './avenueLight'
 import {linkPane} from './linkGlass'
 import {roofGlass} from './wingLight'
 import { teachingFrame,teachingGlass,teachingRoof,teachingSpill,rearPanels } from './qimingLight'
@@ -1049,6 +1050,7 @@ export class Materials {
       campusShader(shader,this.env)
       const back=classroom&&key==='facingPanel'
       shader.fragmentShader=(classroom?teachingFrame+teachingSpill+(back?rearPanels:''):quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      if(back)Object.assign(shader.uniforms,this.teachingMaps)
       if(deckTop||back){
         Object.assign(shader.uniforms,this.crowns.field)
         shader.fragmentShader=crownOcclusion+shader.fragmentShader
@@ -1073,7 +1075,7 @@ export class Materials {
         #endif`)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         ${classroom?'if(dawn>.5)outgoingLight=hallBounce(outgoingLight,vCampusPos);':''}
-        ${back?'outgoingLight=rearCladding(outgoingLight,vCampusPos,vColor.rgb,max(afternoon,max(golden,dawn)));':''}
+        ${back?'outgoingLight=rearCladding(outgoingLight,vCampusPos,vColor.rgb,max(afternoon,max(golden,dawn))>.5?treeShadow(vCampusPos):0.,'+clearSky+');':''}
         ${pier?'outgoingLight=pierLight(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),clouds,night,dawn,golden);':''}
         ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight,dawn,golden);':''}
         ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,max(max(dawn,golden),night));':''}
@@ -1180,10 +1182,11 @@ export class Materials {
     this.items.set(cache,m)
     return m
   }
-  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'='') {
+  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'='') {
     const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
+    const avenue=area==='avenue'
     const track=area==='running-track'
     const gate=kind==='southPaving',arch=kind==='archPaving'
     const youth=kind==='youthPaving',market=kind==='marketPaving'
@@ -1205,20 +1208,21 @@ export class Materials {
     if(knowledge)m.userData.physicalArea='knowledge-entry'
     if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
-    m.customProgramCacheKey=()=>track?'running-track':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    m.customProgramCacheKey=()=>avenue?'avenue':track?'running-track':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
       Object.assign(s.uniforms,this.crowns.field)
+      if(avenue||knowledge)Object.assign(s.uniforms,this.teachingMaps)
       if(arch)s.uniforms.archMap={value:this.plazaMask}
       if(grass){
         s.uniforms.meadow={value:this.meadow}
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=crownOcclusion+contactLight+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1253,6 +1257,7 @@ export class Materials {
         sh.g+=leafShade*(mottling-.43)*.225;
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-max(max(twilight,afternoon),max(dawn,golden)));
         outgoingLight*=ao*mix(${youth?'vec3(.43,.49,.59)':arena?'vec3(.259,.391,.581)':swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
+        ${avenue||knowledge?'outgoingLight=avenueTiles(outgoingLight,teachingPoint(vCampusPos),'+clearSky+');':''}
         ${arch?'if(night>.001)outgoingLight+=night*entryLight(archLocal(vCampusPos),vCampusPos.y)*(.08+diffuseColor.rgb);':''}
         ${gate?'outgoingLight=southFinish(southApron(outgoingLight,clouds,rain,night),vCampusPos,diffuseColor.rgb,night);':''}
         ${youth?'if(night>.001)outgoingLight+=night*cafeLight(vCampusPos)*(.095+diffuseColor.rgb);':''}
