@@ -47,6 +47,7 @@ import { southBarriers } from '../model/south'
 import {southStone} from '../model/southGatePlan'
 import { marketBarriers,marketHeight } from '../model/market'
 import { courtBarriers } from '../model/courts'
+import { lakeLanding } from '../model/wingLanding'
 import { serviceRun } from '../model/wingService'
 import { entranceSteps,teachingBarriers } from '../model/wings'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
@@ -64,7 +65,7 @@ const yiming=frame([87.2,307.73],Math.atan2(-.79964465,.60047351))
 const step=(x:number)=>Math.max(0,Math.min(1,x))
 const surfaceHeight={stepLow:.15,stepHigh:.214,towerLow:.11,towerHigh:.1845,covered:.094,water:-1,river:-1,bridge:.13,building:-2,road:.05,path:.075,plaza:.07,curb:.08,sport:.09}
 type Kind=keyof typeof surfaceHeight
-type Entry={shape:Polygon;fast?:Footprint;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
+type Entry={shape:Polygon;grade?:(p:Point)=>number;fast?:Footprint;kind:Kind;minX:number;minZ:number;maxX:number;maxZ:number}
 const gridWidth=48
 const tile=(x:number,z:number)=>Math.floor(x/gridWidth)+Math.floor(z/gridWidth)*4096
 function level(x:number,z:number,bank:number) {
@@ -99,13 +100,13 @@ export class Ground {
     this.canal=canalSite(data)
     this.river=riverSite(data).walkable
     this.campus=new Footprint(data.areas.find(a=>a.layer==='campus')!.plan)
-    const insert=(shape:Polygon,kind:Kind)=>{
+    const insert=(shape:Polygon,kind:Kind,grade?:Entry['grade'])=>{
       const xs=shape[0].map(v=>v[0]),zs=shape[0].map(v=>v[1])
       const minX=Math.min(...xs)-radius,minZ=Math.min(...zs)-radius
       const maxX=Math.max(...xs)+radius,maxZ=Math.max(...zs)+radius
       const heavy=shape[0].length>48||shape.length>3
       const fast=heavy?new Footprint(shape,kind==='building'?radius:kind==='water'?.28:0):undefined
-      const e={shape,kind,minX,minZ,maxX,maxZ,fast}
+      const e={shape,kind,minX,minZ,maxX,maxZ,fast,grade}
       for(let i=Math.floor(minX/gridWidth);i<=Math.floor(maxX/gridWidth);i++)
         for(let j=Math.floor(minZ/gridWidth);j<=Math.floor(maxZ/gridWidth);j++){
           const k=i+j*4096
@@ -137,6 +138,9 @@ export class Ground {
       insert(b.plan,'building')
       if(b.id==='w604436543'){
         insert(serviceRun(b.plan[0]).plan,'building')
+        const {guards,walks}=lakeLanding(b.plan[0])
+        for(const {shape} of guards)insert(shape,'building')
+        for(const {shape,at} of walks)insert(shape,'plaza',at)
         for(const step of entranceSteps(b.plan[0]))insert(step.plan,step.height>.2?'stepHigh':'stepLow')
       }
       const door=residenceDoor(b)
@@ -229,7 +233,7 @@ export class Ground {
       }else if(e.fast?e.fast.hit(x,z):inside(p,e.shape)){
         if(e.kind==='river')banked=true
         if(e.kind==='bridge')over=true
-        base=Math.max(base,surfaceHeight[e.kind])
+        base=Math.max(base,e.grade?e.grade(p):surfaceHeight[e.kind])
       }
     }
     if(water&&!over)return canalLevel(p,this.canal)??null

@@ -1,5 +1,6 @@
 import type { Building, Polygon, Ring } from '../core/types'
 import { frame, type Model } from './api'
+import {lakeEnd} from './wingLanding'
 import {serviceWindows,coolingYard} from './wingService'
 import {length,direction,ribbon,wall,type Face} from './wingFrame'
 
@@ -347,7 +348,17 @@ function returns(m:Model,ring:Ring,l:Layout,f:number,h:number,detail:boolean) {
       for(let j=1;j<20;j++)t.panel(.04,extent,j-.019,j+.02,.194,0xbb9d50)
     }
   }
-  const t=wall(m,ring[end],ring[end+1])
+  if(l.letter==='B')lakeEnd(m,ring,h,detail)
+  else stairLanding(wall(m,ring[end],ring[end+1]),h,f,detail)
+  // Concrete landing wall and three inset stair lights.
+  for(let i=end+1;i<l.outerStart;i++){
+    const k=wall(m,ring[i],ring[i+1])
+    if(k.w<2.3)continue
+    for(let j=0;j<5;j++)k.panel(k.w*.245,k.w*.755,j*f+1.43,j*f+2.86,.079,smoke,j===3?'lit':'glass')
+  }
+}
+
+function stairLanding(t:Face,h:number,f:number,detail:boolean){
   t.box(-.05,t.w+.05,h-.49,h+.085,-.2,.21,paper,'plaster')
   t.box(-.06,t.w*.36,.2,h-.47,-.24,.125,ochre,'plaster')
   t.panel(.36*t.w+.21,.86*t.w,.32,h-.61,.16,glass,'glass')
@@ -362,12 +373,6 @@ function returns(m:Model,ring:Ring,l:Layout,f:number,h:number,detail:boolean) {
   if(detail){
     for(let j=1;j<5;j++)t.panel(t.w*(.36+.1*j)-.051,t.w*(.36+.1*j)+.051,.34,h-.49,.205,rail)
     t.box(t.w*.39,t.w*.87,3.25,3.44,-.1,1.7,stone,'metal')
-  }
-  // Concrete landing wall and three inset stair lights.
-  for(let i=end+1;i<l.outerStart;i++){
-    const k=wall(m,ring[i],ring[i+1])
-    if(k.w<2.3)continue
-    for(let j=0;j<5;j++)k.panel(k.w*.245,k.w*.755,j*f+1.43,j*f+2.86,.079,smoke,j===3?'lit':'glass')
   }
 }
 

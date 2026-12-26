@@ -10,6 +10,7 @@ import {Batch,release} from '../src/model/batch'
 import {quaySections} from '../src/model/quay'
 import {qimingFrame} from '../src/model/qimingArcade'
 import {serviceRun} from '../src/model/wingService'
+import {checkLakeEntrance} from './wingLanding'
 import {teachingWing} from '../src/model/wings'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -138,6 +139,7 @@ export function checkWings(data:Campus,ground:Ground){
       root.updateMatrixWorld(true)
       checkBay(root,r,ground,spec.name==='B')
       if(spec.name==='B'){
+        checkLakeEntrance(root,r,ground)
         const vent=root.children.find(m=>m.name==='courtVent') as T.Mesh|undefined
         if(detail)assert.equal(vent!.geometry.attributes.position.count/4,24+14*4)
         else assert.equal(vent,undefined)
@@ -154,7 +156,7 @@ export function checkWings(data:Campus,ground:Ground){
   }
   const walls=new OrbitWalls(data)
   checkService(wings.find(b=>b.id==='w604436543')!.plan[0],ground,walls)
-  for(const key of ['wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingC','wingD']){
+  for(const key of ['wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingLakeDoor','wingRamp','wingC','wingD']){
     const [x,y,z]=views[key].eye
     assert.ok(walls.clear([x,y,z]),key+' starts inside building')
     if(y<3)assert.notEqual(ground.at(x,z),null,key+' camera intersects a wall or tree')

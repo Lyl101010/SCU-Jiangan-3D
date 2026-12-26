@@ -73,7 +73,8 @@ const buildings=scene.buildings.map(b=>{
   const basis=record?.refs?.length?' '+record.refs.join('·'):''
   const ref=names[b.certainty]+basis
   const [title,file,doc,unknown]=custom[key]
-  const gap=b.id==='w604433535'?'[临水翼](docs/LAW.md)低段约五层、檐高 21.4 米，入口约 22.5 米。高段估高和背面待核':
+  const gap=b.id==='w604436543'?'[临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗与花池据全景估算，阶高、旁侧斜面与连廊高差待核':
+    b.id==='w604433535'?'[临水翼](docs/LAW.md)低段约五层、檐高 21.4 米，入口约 22.5 米。高段估高和背面待核':
     b.id==='w604433538'?'[双檐翼](docs/WENXIANG.md)窗间柱和高框据全景估算，院名排字参考效果图，位置及背面待核':
     b.id==='w604433541'?'[环路侧翼](docs/WENXIANG.md#面向东大门的短翼)五对窗、挑檐和屋脊据全景估算，山墙低窗及内院入口待核':
     b.id==='w604433542'?'[单檐翼](docs/WENXIANG.md)照片推断六层。转角横窗和侧墙据全景估算，门位、挑檐高度、下层分格及背面待核':

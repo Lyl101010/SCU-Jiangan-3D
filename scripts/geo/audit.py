@@ -143,6 +143,7 @@ import {publicBarriers} from './src/model/landscape'
 import {marketBarriers} from './src/model/market'
 import {hanyaBarriers} from './src/model/hanya'
 import {teachingBarriers} from './src/model/wings'
+import {lakeLanding} from './src/model/wingLanding'
 import {serviceRun} from './src/model/wingService'
 import {terrain} from './src/world/terrain'
 
@@ -250,7 +251,8 @@ const southGate=frame([37.42,458.06],Math.atan(.25))
 // Stop just inside the campus edge at the south gate.
 const southPass=[-12.75,-9.02,9.02,12.75].map(u=>blocked(southGate,-6,-.5,u,true))
 const eastPass=[-6.94,0,6.94].map(u=>blocked(gateFrame,-6,6,u,true))
-const extra={east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...teachingBarriers(),serviceRun(data.buildings.find(b=>b.id==='w604436543').plan[0]).plan]}
+const wingB=data.buildings.find(b=>b.id==='w604436543').plan[0]
+const extra={east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...teachingBarriers(),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
 // Test the two alternative pedestrian lines at the eastern forecourt.
 // A raised flower bed sits over part of the mapped centreline there.
 const headBypass=[-8.5,8.5].map(v=>{
@@ -460,7 +462,7 @@ if __name__ == '__main__':
         files += [ROOT / 'src' / f'{k}.ts' for k in (
             'navigation/ground', 'core/geometry', 'world/terrain', 'world/planting',
             'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
-            'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings', 'model/wingFrame', 'model/wingService',
+            'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings', 'model/wingFrame', 'model/wingService', 'model/wingLanding',
             'model/shuimingPlan', 'model/qizhiPlan', 'model/hydraulics', 'model/westHalls', 'model/westCourts')]
         files += [DATA / 'earth.json', ROOT / 'data' / 'street-furniture.json',
                   ROOT / 'data' / 'shuiming-garden.json', ROOT / 'data' / 'qizhi-garden.json',
