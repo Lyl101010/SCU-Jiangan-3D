@@ -1,8 +1,25 @@
 import type {BufferGeometry} from 'three'
-import type {Point} from '../core/types'
+import type {Building,Point,Polygon} from '../core/types'
+import {frame} from './api'
 
-export const sixEnd={l:.28,r:7.69,depth:.46,wall:0xadb9b2}
-export const sevenEnd={l:2.82,r:9.58,depth:.36,wall:0xa8b5ae}
+export const sixEnd={l:.28,r:7.69,depth:.46,wall:0xadb9b2,x:5.08,span:4.89,front:-4,rise:1.65}
+export const sevenEnd={l:2.82,r:9.58,depth:.36,wall:0xa8b5ae,x:6.21,span:4.49,front:-4.5,rise:1.53}
+export const laundry={outer:-1.71,z:-3.64,run:4.23,first:3.28,pitch:2.82}
+
+export function westOverhangs(b:Building,add:(p:Polygon,base:number,top:number)=>void){
+  const six=b.id==='w599579627'
+  if(!six&&b.id!=='w599579630')return
+  const i=six?5:7,ring=b.plan[0],a=ring[i],end=ring[(i+1)%ring.length]
+  const {q}=frame(a,Math.atan2(a[1]-end[1],end[0]-a[0]))
+  const rect=(l:number,r:number,v:number,w:number):Polygon=>[[q(l,v),q(l,w),q(r,w),q(r,v)]]
+  const {l,r,depth,x,span,front,rise}=six?sixEnd:sevenEnd
+  add(rect(l,r,0,depth),3.13,b.height)
+  add(rect(x-span/2-.055,x+span/2+.055,front-3.36,front+.06),b.height-.27,b.height+rise+.084)
+  if(six)return
+  const {outer,z,run,first,pitch}=laundry
+  add(rect(outer-.022,0,z-run,z+.002),first-.07,first+5*pitch+.36)
+}
+
 
 // Only the upper facade is split, leaving the walkable footprint and
 // ground-floor entrance unchanged. Keep the new vertices on the OSM edge.

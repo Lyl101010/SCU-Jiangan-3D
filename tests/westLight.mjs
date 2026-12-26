@@ -68,7 +68,11 @@ const code=await build({
           span:percentile(channels[1],.90)-percentile(channels[1],.10)}
       }
       const pane=root.getObjectByName('westGlass'),paint=pane.material
-      const mask=new T.MeshBasicMaterial({color:0xff00ff,toneMapped:false,fog:false})
+      const mask=new T.ShaderMaterial({
+        vertexShader:'varying float low;void main(){low=step(7.5,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:'varying float low;void main(){gl_FragColor=vec4(1.-low,low,1.,1.);}',
+        toneMapped:false
+      })
       const metrics=[]
       const luma=(pixels,i)=>.21*pixels[i]+.72*pixels[i+1]+.07*pixels[i+2]
       for(const view of ['lane','near']){
@@ -86,10 +90,12 @@ const code=await build({
         pane.material=mask
         const labels=read()
         pane.material=paint
-        const sample=view==='lane'?[[],[],[]]:[[]]
+        const sample=view==='lane'?[[],[],[],[],[]]:[[]]
         for(let i=0;i<labels.length;i+=4){
-          if(labels[i]!==255||labels[i+1]!==0||labels[i+2]!==255)continue
+          if(labels[i+2]!==255)continue
           const x=i/4%width
+          if(labels[i]===0&&labels[i+1]===255&&view==='lane')sample[x<650?3:4].push(i)
+          if(labels[i]!==255||labels[i+1]!==0)continue
           sample[view==='near'||x<470?0:x<760?1:2].push(i)
         }
         for(const weather of ['overcast','sunny','rain','night']){
@@ -98,7 +104,10 @@ const code=await build({
           if(weather!=='rain')snap(view==='lane'?weather:view+'-'+weather)
           if(view==='lane'&&weather==='overcast')results.push(
             wall('West 6',pixels,329,124,350,336),wall('West 7',pixels,889,125,914,315),
-            wall('West 7 low',pixels,839,376,855,439),wall('West 7 base',pixels,838,474,855,520))
+            wall('West 7 low',pixels,839,376,855,439),wall('West 7 base',pixels,838,474,855,520),
+            wall('West 6 south',pixels,12,483,44,563),wall('West 6 recess',pixels,166,501,198,538),
+            wall('West 6 east',pixels,270,447,302,465),wall('West 6 door',pixels,252,508,261,535),
+            wall('West 7 rim',pixels,862,342,955,354))
           motion.set(scene,true)
           if(!pane.material.defines.ACES_RESPONSE)throw Error('moving passage shader')
           const raw=read(),buffered=read(moving)
@@ -128,19 +137,25 @@ try{
   const {results,photos,metrics}=await page.evaluate(()=>window.compare())
   assert.deepEqual(errors,[])
   for(const [name,content] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(content,'base64'))
-  const reference=[[122,133,129],[117,129,126],[113,126,122],[62,75,69]]
+  const reference=[[122,133,129],[117,129,126],[113,126,122],[62,75,69],
+    [62,75,71],[84,98,91],[98,113,110],[79,102,122],[152,158,167]]
   assert.equal(results.length,reference.length)
   for(const [i,{label,rgb,span}] of results.entries()){
     console.log(label,rgb,span)
     assert.ok(rgb.every((v,k)=>Math.abs(v-reference[i][k])<15))
     assert.ok(span<18,'coarse checks on the tiled wall')
   }
-  assert.equal(metrics.length,16)
+  assert.equal(metrics.length,24)
   for(const r of metrics){
     console.log(JSON.stringify(r))
     assert.ok(r.n>600)
     assert.equal(r.repeat,0)
     assert.ok(r.raw95<=2&&r.moving<9&&r.p95<45)
+    if(r.zone>=3){
+      if(r.weather==='night')assert.ok(r.light[3]<36)
+      if(r.weather==='overcast')assert.ok(r.light[1]>24&&r.light[1]<83)
+      continue
+    }
     if(r.weather==='night')assert.ok(r.light[1]<30&&r.light[3]>80)
     if(r.weather==='overcast')assert.ok(r.light[1]>25&&r.light[1]<128&&r.light[2]-r.light[0]>23)
   }

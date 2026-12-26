@@ -1,5 +1,7 @@
 import type {Building,Point,Polygon} from '../core/types'
 import {frame} from './api'
+import {shortEnd} from '../core/buildingPlan'
+export {shortEnd}
 import {eastSixGate} from './eastResidences'
 
 /** West compounds 2, 6 and 7 surround the axis in the 2008 courtyard view.
@@ -18,26 +20,16 @@ export const oldEast=['w923118807','w923118700']
 export const newEast='w956998276'
 export const doorOrder=[...Object.keys(west),...oldEast,newEast]
 
-export function shortEnd(b:Building){
-  const six=b.id==='w599579628'
-  if(!six&&b.id!=='w599579629')return undefined
-  const r=b.plan[0].slice(),i=six?4:0,j=i+1
-  const left=r[i],right=r[j],d=six?11.65:10.64
-  const cut=([x,z]:Point,[u,v]:Point):Point=>{
-    const k=d/Math.hypot(u-x,v-z)
-    return [x+(u-x)*k,z+(v-z)*k]
-  }
-  r[i]=cut(left,r[(i-1+r.length)%r.length])
-  r[j]=cut(right,r[j+1])
-  const a=[r[i],left,right,r[j]],H=six?4.36:7.28
-  return {r,a,H,six}
-}
-
 export function westBays(b:Building,i:number,w:number,wing:Wing){
   const end=wing.end===i
+  // Keep the existing long sides, entrance steps and baked lights in
+  // place when the low roof is shortened at the end of the same ring.
+  const extra=b.lowWing&&(i===3||i===5)?11.65-9.2:0
+  const start=i===5?extra:0
+  w-=extra
   const gallery=wing.gallery.includes(i),count=end?3:b.id==='w599579627'&&i===6?4:Math.max(2,Math.round(w/(gallery?3.97:3.65)))
   const span=w/count,door=Math.floor(count*.5)
-  return {gallery,count,span,door,x:(door+.5)*span,width:Math.min(span*1.33,5.58)}
+  return {gallery,count,span,start,door,x:start+(door+.5)*span,width:Math.min(span*1.33,5.58)}
 }
 
 export const pairDoor={width:6.57,height:3.88}

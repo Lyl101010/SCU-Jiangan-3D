@@ -1,5 +1,5 @@
 import type {Model,Surface} from './api'
-import {sixEnd,sevenEnd} from './westTiles'
+import {sixEnd,sevenEnd,laundry} from './westTiles'
 import type {Vec,Point} from '../core/types'
 
 type Face={
@@ -14,7 +14,7 @@ const ivory=0xf3f8ff,metal=0x636f76
 
 export function endCap(m:Model,f:Face,six:boolean,H:number,rim:number,detail:boolean){
   const {p,w,box}=f
-  const {l,r,depth,wall}=six?sixEnd:sevenEnd
+  const {l,r,depth,wall,x,span,front,rise}=six?sixEnd:sevenEnd
   const rect=(a:number,b:number,u:number,v:number):Point[]=>{
     return [[a,u],[b,u],[b,v],[a,v]].map(([x,z])=>{
       const [e,,n]=p(x,0,z)
@@ -25,8 +25,6 @@ export function endCap(m:Model,f:Face,six:boolean,H:number,rim:number,detail:boo
   m.prism([upper],3.13,rim-3.13,wall,'residenceTile')
   m.prism([upper],rim,top-rim,ivory,'residenceTile')
   // Short white roof room, without assuming its use or internal layout.
-  const x=six?5.08:6.21,span=six?4.89:4.49,front=six?-4:-4.5
-  const rise=six?1.65:1.53
   m.prism([rect(x-span/2,x+span/2,front-3.31,front)],top-.03,rise+.30,0xe1e7e8,'residenceTile')
   box(x,H+rise+.04,front-1.65,span+.11,.087,3.42,0xcdd2d1,'roof')
   if(!detail)return
@@ -60,8 +58,7 @@ export function endCap(m:Model,f:Face,six:boolean,H:number,rim:number,detail:boo
  * front corner. Attach the slabs and drying bars to the side wall. */
 export function sideBalconies(f:Face,detail:boolean){
   const {box,face}=f
-  const outer=-1.71,z=-3.64,run=4.23
-  const first=3.28,pitch=2.82,white=0xe8e8df
+  const {outer,z,run,first,pitch}=laundry,white=0xe8e8df
   for(let k=0;k<=5;k++){
     const y=first+k*pitch
     box(outer/2,y,z-run/2,-outer+.045,.14,run,white)

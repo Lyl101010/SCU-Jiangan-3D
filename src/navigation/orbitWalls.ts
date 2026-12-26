@@ -24,6 +24,8 @@ import { recreationBarriers } from '../model/recreation'
 import { lawHeight,lawVolumes } from '../model/lawPlan'
 import { wenxiangBarriers,wenVolumes } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
+import {westOverhangs} from '../model/westTiles'
+import {blockVolumes} from '../core/buildingPlan'
 import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers,eastSixGate } from '../model/eastResidences'
 import { eastEntry } from '../model/eastEntry'
@@ -149,7 +151,8 @@ export class OrbitWalls {
         for(const p of piers)add(p,0,10.49)
         add(plan,4.02,10.49)
       }else{
-        add(plan,0,height)
+        blockVolumes(b,(shape,h)=>add(shape,0,h))
+        westOverhangs(b,add)
         if(kind==='wing')wingTopVolumes(b,add)
         if(id==='w604436543'){
           for(const step of entranceSteps(plan[0]))add(step.plan,0,step.height)

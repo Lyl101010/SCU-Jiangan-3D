@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {blockVolumes} from '../core/buildingPlan'
 import {aerialAnchors,entranceAnchors,wingAnchor} from './anchors'
 import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
@@ -51,7 +52,7 @@ export class Labels {
             this.groups.get(group)!.push(p)
           }
         }
-        g.solid(p.block.plan,0,p.y,0xffffff)
+        blockVolumes(p.block,(plan,h)=>g.solid(plan,0,h,0xffffff))
         this.ranges.push({place:p,max:g.indices.length/3})
       }
       if(p.rank<22)continue

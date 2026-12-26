@@ -1,6 +1,7 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { eastSixGate } from './eastResidences'
+import {lowResidence} from './westLow'
 import {westReveals} from './westTiles'
 import {endCap,sideBalconies} from './westEnds'
 import { westWindows } from './westWindows'
@@ -33,7 +34,7 @@ function elevation(m:Model,a:Point,b:Point){
   }
   return {p,w,yaw,face,box,returnWall,shelf}
 }
-type Face=ReturnType<typeof elevation>
+export type Face=ReturnType<typeof elevation>
 
 // The varying width of the façade must not distort the virtual hall.
 // Use metric displacement from the centreline plus the actual half-width.
@@ -84,39 +85,13 @@ function roof(f:Face,h:number,detail:boolean,tall=false){
   for(let i=0;i<3;i++)box(u+a*.5+1.06+i*1.57,h+.363,z,1.19,.75,1.14,0xcacbc6,'metal')
 }
 
-/** The photo from West 2 and the oblique campus map agree on two low
- * ends facing one another. Partition the original footprint along its two
- * parallel long edges, so the ground-level perimeter remains unchanged. */
+/** Model the two low wings separately from the main blocks. */
 function shortWing(m:Model,b:Building,detail:boolean){
   const end=shortEnd(b)
   if(!end)return b.plan[0]
   const {r,a,H,six}=end
-  const plinth=six?3.26:3.78
-  m.prism([a],0,plinth,six?0x697f76:0x6f7d74,'residenceTile')
-  m.prism([a],plinth,H-plinth-.3,six?0x9ea9a3:0xabb6b0,'residenceTile')
-  m.prism([a],H-.3,.18,cream,'plaster')
-  m.prism([a],H-.12,.12,0x90948f,'roof')
-  for(let k=0;k<3;k++){
-    const {w,face,box}=elevation(m,a[k],a[k+1])
-    const n=k===1?4:3
-    if(detail){
-      box(w/2,H+.14,-.085,w,.34,.17,cream)
-      box(w-.34,H*.49,.082,.128,H-.15,.124,zinc,'metal')
-    }
-    for(let l=0;l<n;l++){
-      const x=(l+.5)*w/n
-      const door=six&&k===1&&l===1
-      for(let j=0;j<(six?1:2);j++){
-        const u=six?1.46:1.04,v=door?2.46:j===0&&k===1?.72:1.52
-        const y=j*3.28+(door?1.28:1.84)
-        face(x,y,.145,u,v,0x3a525a,'darkGlass')
-        if(!detail)continue
-        face(x,y+v*.5+.065,.16,u+.12,.14,cream)
-        face(x,y+v*.22,.167,u,.062,iron,'metal')
-        for(let t=-1;t<=1;t++)face(x+t*u*.24,y-v*.14,.168,.045,v*.75,iron,'metal')
-      }
-    }
-  }
+  const faces=a.slice(0,-1).map((pt,i)=>elevation(m,pt,a[i+1]))
+  lowResidence(m,a,H,six,detail,faces)
   return r
 }
 
@@ -149,7 +124,7 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
       for(let k=.26;k<w;k+=3.93)face(k,H+.30,-.083,.07,.43,iron,'metal')
     }
     if(w<6.05||wing.blank===i)return
-    const {gallery,count,span,door,x:doorX,width:doorWidth}=westBays(b,i,w,wing)
+    const {gallery,count,span,start,door,x:doorX,width:doorWidth}=westBays(b,i,w,wing)
     if(detail&&w>9&&!end&&!(six&&i===6)){
       const x=.26
       box(x,(H-.9)*.5,.115,.146,H-.81,.151,zinc,'metal')
@@ -166,7 +141,7 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
     }
     if(westWindows(m,b,i,detail,f))return
     for(let j=0;j<count;j++){
-      const x=(j+.5)*span
+      const x=start+(j+.5)*span
       const service=w>=19&&j%6===0
       const laundry=seven&&i===6&&j===count-2
       const balcony=gallery&&!service&&!laundry&&((j+count)%4===1||i===6&&j===0)

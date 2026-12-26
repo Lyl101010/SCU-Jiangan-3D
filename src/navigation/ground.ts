@@ -42,6 +42,7 @@ import { recreationBarriers } from '../model/recreation'
 import { eastSiteBarriers } from '../model/eastSites'
 import { hydraulicsBarriers } from '../model/hydraulics'
 import { westHallBarriers } from '../model/westHalls'
+import {footprint} from '../core/buildingPlan'
 import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
@@ -147,7 +148,7 @@ export class Ground {
           p=>surfaceHeight.curb+(surfaceHeight.plaza-surfaceHeight.curb)*rampDepth(rim,p))
         continue
       }
-      insert(b.plan,'building')
+      insert(footprint(b),'building')
       if(b.kind==='wing'){
         const portal=wingArrival(b)
         for(const shape of arrivalBlocks(portal))insert(shape,'building')

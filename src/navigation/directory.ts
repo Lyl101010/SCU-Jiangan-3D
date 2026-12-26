@@ -1,5 +1,6 @@
 import {side as wenSide,short as wenGlass,tall as wenHigh} from '../../data/wenxiang.json'
 import type { Building, Campus, Category, Point, Polygon, Ring } from '../core/types'
+import {footprint} from '../core/buildingPlan'
 import { hasCourtGate } from '../model/westGatePlan'
 import { gymApproach,gymTarget } from '../model/arenaPlan'
 import { swimApproach,swimTarget } from '../model/swimPlan'
@@ -112,7 +113,7 @@ function buildingPlace(b:Building):Place{
   }:undefined)
   const rank=item?.rank??(b.name?b.certainty==='crosscheck'?43:b.certainty==='group'?29:22:0)
   return {id:b.id,name:b.name||'未命名建筑',category:b.category,aliases:b.aliases,point:b.center,
-    shape:b.plan,y:b.height,block:b,...item,rank}
+    shape:footprint(b),y:b.height,block:b,...item,rank}
 }
 function midway(path:Ring):Point{
   let len=0

@@ -6,6 +6,7 @@ export const westGlass=westVarying+/* glsl */`
 vec3 residenceWindow(vec3 p,vec3 n,vec3 eye,vec3 tint,float cloud,float wet,float lowSun,float nights){
   vec2 tags=floor(.5*westUV+.25);
   vec2 uv=westUV-2.*tags;
+  bool lower=tags.y>=4.;
   float lit=mod(tags.y,2.),narrow=step(2.,tags.y);
   float left=mod(tags.x,2.),right=mod(floor(tags.x*.5),2.);
   float sheer=mod(floor(tags.x*.25),2.);
@@ -17,12 +18,20 @@ vec3 residenceWindow(vec3 p,vec3 n,vec3 eye,vec3 tint,float cloud,float wet,floa
   bool across=n.x>.65, six=p.x< -844.;
   vec2 a=across?vec2(-835.55,568.11):six?vec2(-848.92,590.41):vec2(-831.25,583.26);
   vec2 b=across?vec2(-844.83,529.71):six?vec2(-913.96,606.02):vec2(-784.63,570.93);
+  if(lower){
+    if(across){a=vec2(-831.25,583.26);b=vec2(-828.87,592.14);}
+    else if(n.x< -.65){a=vec2(-844.29,601.85);b=vec2(-847.14,589.98);}
+    else if(n.z>.5){a=vec2(-837.64,634.58);b=vec2(-777.43,619.42);}
+    else if(six){a=vec2(-861.06,581.32);b=vec2(-850.85,578.73);}
+    else{a=vec2(-835.55,568.11);b=vec2(-826.15,565.86);}
+  }
   vec2 axis=normalize(b-a),side=vec2(-axis.y,axis.x);
   float denom=dot(side,ray.xz);
   float dist=dot(a-p.xz,side)/(abs(denom)>.001?denom:.001);
   float x=dot(p.xz-a+dist*ray.xz,axis),y=p.y+dist*ray.y;
   float end=across?0.:six?11.65:10.64;
   float roof=mix(six?4.36:7.28,20.1,smoothstep(end-.08,end+.08,x));
+  if(lower)roof=across?7.49:n.x< -.65?4.08:20.1;
   float block=step(.01,dist)*smoothstep(-.08,.08,min(x,length(b-a)-x))
              *(1.-smoothstep(roof-.12,roof+.12,y));
   vec2 bays=vec2((x-end)/3.51,(y-.28)/3.14);
@@ -63,6 +72,19 @@ vec3 residenceWindow(vec3 p,vec3 n,vec3 eye,vec3 tint,float cloud,float wet,floa
   vec3 lamp=mix(vec3(.93,.535,.206),vec3(.68,.605,.397),linen);
   vec3 evening=lamp*lit*(.61+.27*uv.y)*mix(1.,(.22+.39*sheer)*pleat,draw);
   vec3 ambient=reflected*vec3(.066,.098,.163)*(.82+.67*graze)+.038*room;
+  if(lower){
+    // Frosted service panes and two barred upper windows. The low
+    // wing has neither tall bedroom lights nor a full view of the sky.
+    float privacy=step(2.5,tags.x);
+    float barred=step(1.5,tags.x)*(1.-privacy);
+    float top=smoothstep(.704,.763,uv.y);
+    vec3 inside=mix(vec3(.014,.016,.021),vec3(.033,.033,.04),privacy);
+    inside+=barred*mix(vec3(.0,.005,.011),vec3(.034,.027,.024),top);
+    if(tags.x>3.5)inside=vec3(.043,.055,.061)*pleat;
+    vec3 sheet=inside+reflected*(.375+.43*graze+.064*wet);
+    sheet*=.9+.1*smoothstep(.02,.20,1.-uv.y);
+    return rim*mix(sheet*mix(1.,.72,lowSun),ambient+.012*sheet,nights);
+  }
   return rim*mix(rgb,ambient+evening,nights);
 }
 `

@@ -15,6 +15,8 @@ export interface Building {
   category: Category
   center: Point
   plan: Polygon
+  /** Photo-derived West 6 return. Original ring vertices 4 and 5 remain in plan. */
+  lowWing?:{ring:Ring;height:number}
   height: number
   floors: number
   evidence: string

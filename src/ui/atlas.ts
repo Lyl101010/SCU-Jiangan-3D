@@ -1,4 +1,5 @@
 import type { Campus, Point, Polygon } from '../core/types'
+import {footprint} from '../core/buildingPlan'
 import {poolIds} from '../core/elevation'
 import {exposed,inside} from '../core/polygon'
 import {canalSite} from '../model/canalPlan'
@@ -60,7 +61,7 @@ export class Atlas {
         id:crossing.east?'culture-walk':'culture-west'})
     }
     for(const b of data.buildings){
-      this.shapes.push({...path(b.plan),id:b.id,kind:'block',fill:blocks[b.category]||'#d3b099'})
+      this.shapes.push({...path(footprint(b)),id:b.id,kind:'block',fill:blocks[b.category]||'#d3b099'})
     }
     for(const {id,plan,fill} of this.gates)this.shapes.push({...path(plan),id,fill,kind:'gate'})
     const map=this.map

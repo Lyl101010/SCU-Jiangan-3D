@@ -88,7 +88,8 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w604461377'?'各座分界、矮带用途、[内院](docs/MINGYUAN.md#明远楼后院的三排树)、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
     b.id==='w599579627'?'[临路两面](docs/RESIDENCE.md#北侧十列窗)按旧照片校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[错台](docs/RESIDENCE.md#端墙与侧阳台)、底层与内院待核':
     b.id==='w599579630'?'[南端三列窗](docs/RESIDENCE.md#北侧十列窗)按旧照校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[侧阳台](docs/RESIDENCE.md#端墙与侧阳台)深度与背面待核':
-    ['w599579628','w599579629'].includes(b.id)?'[低翼](docs/RESIDENCE.md#北望通道)退让、檐高与底层窗待核':
+    b.id==='w599579628'?'[折角低楼](docs/RESIDENCE.md#低楼转角复原)按旧照补片，进深、蓝门和背面待核':
+    b.id==='w599579629'?'[低楼](docs/RESIDENCE.md#低楼门窗与通行)上窗位置按旧照估计，遮挡区和后排待核':
     b.id==='w599628789'?'[北望机位](docs/RESIDENCE.md#北望通道)由照片推定，拍摄楼外墙待核':
     ['w599573411','w599573412'].includes(b.id)?'十舍阳台深度、晾衣与设备数量、背立面':unknown
   facets.add(file)

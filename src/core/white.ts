@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import {canalSite} from '../model/canalPlan'
+import {blockVolumes} from './buildingPlan'
 import { exposed } from './polygon'
 import { Triangles } from './geometry'
 import type { Campus } from './types'
@@ -15,7 +16,7 @@ export function whiteModel(canvas:HTMLCanvasElement,data:Campus) {
   controls.target.set(-50,0,0)
   camera.position.set(510,1680,1650)
   const geo=new Triangles()
-  for(const b of data.buildings)geo.solid(b.plan,.01,b.height,0xc6c8cc,0xfafafa)
+  for(const b of data.buildings)blockVolumes(b,(plan,h)=>geo.solid(plan,.01,h,0xc6c8cc,0xfafafa))
   const buildings=new T.Mesh(geo.bake(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
   buildings.castShadow=true
   scene.add(buildings)
