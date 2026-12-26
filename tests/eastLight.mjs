@@ -13,6 +13,8 @@ const code=await build({
     import {Materials,conditions} from './src/world/materials'
     import {Motion,MotionTarget} from './src/world/motion'
     import {Atmosphere} from './src/world/atmosphere'
+    import {Triangles} from './src/core/geometry'
+    import {eastSlabs} from './src/world/eastSlabs'
     import {oldEast} from './src/model/residencePlan'
     import {views} from './src/core/views'
     import {Batch,release} from './src/model/batch'
@@ -58,6 +60,15 @@ const code=await build({
         motion.lighting()
       }
       const percentile=(a,p)=>a.sort((x,y)=>x-y)[Math.floor(a.length*p)]
+      const compare=(view,weather,part,ids,first,fast,buffer,restored)=>{
+        const diff=p=>ids.map(i=>Math.max(...[0,1,2].map(c=>Math.abs(first[i+c]-p[i+c]))))
+        const level=p=>ids.map(i=>Math.round(.21*p[i]+.72*p[i+1]+.07*p[i+2]))
+        const stats=p=>[.10,.5,.90,.98].map(t=>percentile(p,t))
+        const a=diff(fast),b=diff(buffer)
+        metrics.push({view,weather,part,n:ids.length,
+          light:stats(level(first)),pan:stats(level(buffer)),raw95:percentile(a,.95),
+          median:percentile(b,.5),p95:percentile(b,.95),restored:diff(restored).filter(Boolean).length})
+      }
       const glass=root.getObjectByName('eastGlass'),plate=root.getObjectByName('eastPanel')
       const tile=root.getObjectByName('residenceTile')
       const originals=[glass.material,plate.material,tile.material]
@@ -113,16 +124,47 @@ const code=await build({
           motion.set(scene,false)
           const restored=read()
           for(const [j,ids] of samples.entries()){
-            const diff=p=>ids.map(i=>Math.max(...[0,1,2].map(c=>Math.abs(first[i+c]-p[i+c]))))
-            const level=p=>ids.map(i=>Math.round(.21*p[i]+.72*p[i+1]+.07*p[i+2]))
-            const stats=p=>[.10,.5,.90,.98].map(t=>percentile(p,t))
-            const a=diff(fast),b=diff(buffer)
-            metrics.push({view,weather,part:['glass','plates','tile'][j],n:ids.length,
-              light:stats(level(first)),pan:stats(level(buffer)),raw95:percentile(a,.95),
-              median:percentile(b,.5),p95:percentile(b,.95),restored:diff(restored).filter(Boolean).length})
+            compare(view,weather,['glass','plates','tile'][j],ids,first,fast,buffer,restored)
           }
         }
       }
+      scene.remove(root)
+      // Compare projected joints on the actual exported paving, leaving
+      // the building shadow map out so individual edges are measurable.
+      const pavement=new Triangles()
+      for(const a of data.areas)
+        if(a.plan[0][0][0]>=156&&['east-setts','east-lane','east-band','east-border','east-rim'].includes(a.id))
+          eastSlabs(pavement,a)
+      const stone=m.floor('eastPaving',-5)
+      const path=new T.Mesh(pavement.bake(),stone)
+      path.layers.set(1)
+      scene.add(path)
+      const o=views.eastSlabs
+      camera.position.fromArray(o.eye)
+      camera.fov=o.fov
+      camera.updateProjectionMatrix()
+      focus.fromArray(o.aim)
+      camera.lookAt(focus)
+      camera.updateMatrixWorld()
+      path.material=masks[0]
+      const codes=read(),ids=[]
+      for(let i=0;i<codes.length;i+=32)
+        if(codes[i]===255&&codes[i+1]===0&&codes[i+2]===255)ids.push(i)
+      path.material=stone
+      for(const weather of ['overcast','sunny','rain','night']){
+        sky(weather)
+        const first=read()
+        if(weather==='overcast')snap('paving-'+weather)
+        motion.set(scene,true)
+        if(path.material.uniforms.entryMap.value!==stone.map||path.material.defines.EAST_PAVING!==1)
+          throw Error('Paver routing failed')
+        const fast=read(),buffer=read(moving)
+        if(weather==='overcast')snap('paving-'+weather+'-fast')
+        motion.set(scene,false)
+        const restored=read()
+        compare('eastSlabs',weather,'stone',ids,first,fast,buffer,restored)
+      }
+      path.geometry.dispose()
       for(const m of masks)m.dispose()
       release(root)
       renderer.dispose()
@@ -139,7 +181,7 @@ try{
   assert.deepEqual(errors,[])
   for(const [name,content] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(content,'base64'))
   console.log(metrics.map(r=>JSON.stringify(r)).join('\n'))
-  assert.equal(metrics.length,24)
+  assert.equal(metrics.length,28)
   for(const r of metrics){
     assert.ok(r.n>140)
     assert.equal(r.restored,0)
@@ -149,6 +191,8 @@ try{
       if(r.weather==='overcast')assert.ok(r.light[2]-r.light[0]>20)
     }else if(r.part==='plates'){
       assert.ok(r.raw95<=31&&r.median<8&&r.p95<35)
+    }else if(r.part==='stone'){
+      assert.ok(r.n>28000&&r.raw95<17&&r.median<=6&&r.p95<17)
     }else{
       assert.ok(r.raw95<=24&&r.median<8&&r.p95<35)
     }

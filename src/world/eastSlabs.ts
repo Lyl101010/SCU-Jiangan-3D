@@ -1,0 +1,58 @@
+import {type Triangles,seeded} from '../core/geometry'
+import type {Area} from '../core/types'
+import {courtPlan,eastApron,courtWall} from '../model/eastCourtPlan'
+
+const {course,band}=courtPlan
+export const eastSpan=course*12
+
+/** The first four rows of small grey stones follow the asphalt edge.
+ * The rest of the court has longer blocks, with one light transverse
+ * course. Keep the same metre basis across the two mapped drives. */
+export function eastSlabs(out:Triangles,a:Area){
+  const border=a.id==='east-border',bar=a.id==='east-band',rim=a.id==='east-rim'
+  const start=out.uvs.length
+  out.face(a.plan,rim?.115:.056,rim?0xb6b4ac:bar?0xe9dfd6:border?0xd3d1d0:0xdacaba)
+  for(let i=start;i<out.uvs.length;i+=2){
+    const [u,v]=(rim?courtWall:eastApron).local([out.uvs[i],out.uvs[i+1]])
+    out.uvs[i]=rim?u*.42:border?u:u-band+.5*course
+    out.uvs[i+1]=rim?v*.5:border?v+.117:v*.5
+  }
+  if(rim)out.sides(a.plan,-.02,.115,0xaaa69f,.71)
+}
+
+// A muted, nearly neutral mineral surface. Colour and proportion are
+// supplied by the mesh. One repeating image covers all of the finishes.
+export function eastGranite(c:CanvasRenderingContext2D,n:number){
+  const rnd=seeded(12556),w=n/12
+  c.fillStyle='#716d64'
+  c.fillRect(0,0,n,n)
+  for(let j=0;j<12;j++)for(let i=0;i<12;i++){
+    const x=i*w,y=j*w
+    const value=207+16*rnd(),warm=5*rnd()-2.5
+    const stone=c.createLinearGradient(x,y,x+w,y+.6*w)
+    const tint=(a:number)=>'rgb('+(value+a+warm)+','+(value+a)+','+(value+a-1-warm)+')'
+    stone.addColorStop(0,tint(1))
+    stone.addColorStop(.26+.39*rnd(),tint(8*rnd()-3))
+    stone.addColorStop(1,tint(-4))
+    c.fillStyle=stone
+    c.fillRect(x+.41,y+.26,w-.82,w-.52)
+    c.fillStyle='rgba(255,252,249,.58)'
+    c.fillRect(x+.48,y+.38,.76,w-.92)
+    c.fillRect(x+1.04,y+.4,w-1.83,.53)
+    c.fillStyle='rgba(63,53,46,.24)'
+    c.fillRect(x+w-1.16,y+.4,.75,w-.85)
+    c.fillRect(x+.61,y+w-.82,w-1.67,.56)
+    for(let k=0;k<21;k++){
+      c.fillStyle=k%3?'rgba(93,79,64,.27)':'rgba(250,246,238,.56)'
+      c.fillRect(x+rnd()*w,y+rnd()*w,.28+.9*rnd(),.22+.72*rnd())
+    }
+  }
+  const im=c.getImageData(0,0,n,n)
+  for(let i=0;i<im.data.length;i+=4){
+    const v=(rnd()+rnd()-1)*31
+    im.data[i]+=v
+    im.data[i+1]+=v
+    im.data[i+2]+=v
+  }
+  c.putImageData(im,0,0)
+}

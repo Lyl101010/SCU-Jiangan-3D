@@ -241,6 +241,9 @@ export const views:Record<string,View>={
   westLamps:{eye:[-839.5886,1.715,597.1531],aim:[-844.139,2.18,592.3778],fov:56},
   westWalk:{eye:[-834.1336,1.715,610.6611],aim:[-839.3137,3.28,587.0002],fov:59},
   westCourtyard:{eye:[-831.3769,4.8,611.9484],aim:[-830.931,0.37,605.1035],fov:46},
+  // Estimated ground-level checks along the approach and the crossing.
+  eastApproach:{eye:[244.8213,1.43,-510.8327],aim:[215.6804,2.33,-544.7318],fov:58},
+  eastSlabs:{eye:[244.8213,1.715,-510.8327],aim:[241.659,.065,-514.964],fov:45},
   eastScreens:{eye:[230.5408,1.715,-518.0334],aim:[221.9793,5.4,-515.4756],fov:45},
   eastGallery:{eye:[233.9711,1.715,-518.3036],aim:[220.4031,5.8,-517.3512],fov:52},
   eastLane:{eye:[258.366,6.883,-499.526],aim:[213.216,9.242,-521.009],fov:57.367},

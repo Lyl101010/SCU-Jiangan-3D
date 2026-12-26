@@ -1,4 +1,4 @@
-import {courtWall} from '../model/eastCourtPlan'
+import {eastSlabs} from './eastSlabs'
 import {westBike} from '../model/westBike'
 import {westTurf} from '../model/westTurf'
 import {turfBase} from '../core/groundCover'
@@ -64,6 +64,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const {zone,seed}=strip.profile
     addMesh(group,bankGeometry(strip,data.areas),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
   }
+  const apronEast=new Triangles()
   const square=new Triangles(),east=new Triangles(),qizhi=new Triangles(),south=new Triangles()
   const entry=new Triangles()
   const towerFront=frame([130.08,-513.96],Math.atan2(41.34,-32.93))
@@ -75,17 +76,16 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     if(!style||a.id==='canal-shoulder'||canal.aprons.has(a)||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
     if(a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-border'||a.id==='east-rim'){
-      const rim=a.id==='east-rim'
-      const start=east.uvs.length
-      east.face(a.plan,rim?.115:.056,rim?0xb1b3b4:a.id==='east-band'?0xffffff:a.id==='east-border'?0xcad0dc:0xdce0e5)
       // East 6 is west of the detached court between 4 and 5.
-      const {local}=a.plan[0][0][0]<156?towerFront:courtWall
+      if(a.plan[0][0][0]>=156){eastSlabs(apronEast,a);continue}
+      const start=east.uvs.length
+      east.face(a.plan,.056,0xdce0e5)
+      const {local}=towerFront
       for(let i=start;i<east.uvs.length;i+=2){
         const [s,t]=local([east.uvs[i],east.uvs[i+1]])
         east.uvs[i]=s*.62
         east.uvs[i+1]=t*.62
       }
-      if(rim)east.sides(a.plan,-.02,.115,0xb4b2ac,.71)
       continue
     }
     if(a.id==='w599640325'){
@@ -221,7 +221,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
   }
   addMesh(group,entry,m.floor('archPaving',-2),'东大门 · 门前铺地',true)
-  addMesh(group,east,m.floor('residencePaving',-5),'东园 · 楼间石板与花池边',true)
+  addMesh(group,east,m.floor('residencePaving',-5),'东园 · 六舍门前',true)
+  addMesh(group,apronEast,m.floor('eastPaving',-5),'东园 · 楼间石板与花池边',true)
   addMesh(group,qizhi,m.floor('labPaving',-2),'启智楼 · 侧院人字砖',true)
   addMesh(group,south,m.floor('southPaving',-2),'南大门 · 广场和横向车道',true)
   addMesh(group,square,m.floor('officePaving',-2),'明远楼石板和启智楼院内石带',true)

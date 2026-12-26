@@ -49,6 +49,8 @@ export function checkMotionLights(){
   const walls=[...cases,...always].map(([owner,key,fn])=>({...item(m.use(key,owner)),owner,key,fn}))
   const basic=item(m.use('metal',''))
   const paving=item(m.floor('southPaving',-2))
+  const court=item(m.floor('eastPaving',-5))
+  const porch=item(m.floor('residencePaving',-5))
   let transitions=0
   for(const from of skies){
     const set=(weather:typeof skies[number])=>{
@@ -67,6 +69,15 @@ export function checkMotionLights(){
       assert.ok(apron.fragmentShader.includes('rgb=southFinish('))
       assert.equal(apron.uniforms.gateGrain,undefined)
       assert.equal(apron.uniforms.entryMap.value,paving.original.map)
+      for(const t of [court,porch]){
+        const stone=t.shader()
+        assert.equal(stone.uniforms.entryMap.value,t.original.map)
+        assert.equal(stone.uniforms.entryUV.value,t.original.map!.matrix)
+        assert.equal(stone.defines?.PAVING_COORDS,1)
+        assert.ok(stone.vertexShader.includes('pavingUV=uv;'))
+      }
+      assert.equal(court.shader().defines?.EAST_PAVING,1)
+      assert.equal(court.shader().defines?.ACES_RESPONSE,1)
       const before=walls.map(w=>w.shader().version)
       for(const [i,{owner,key,shader,fn}] of walls.entries()){
         const mat=shader()
@@ -95,7 +106,7 @@ export function checkMotionLights(){
       transitions++
     }
     motion.set(root,false)
-    for(const {mesh,original} of [...walls,basic,paving])assert.equal(mesh.material,original)
+    for(const {mesh,original} of [...walls,basic,paving,court,porch])assert.equal(mesh.material,original)
   }
   geo.dispose()
   console.log('Movement lighting',cases.length,'lamp variants,',always.length,'daytime treatments,',transitions,'states')
