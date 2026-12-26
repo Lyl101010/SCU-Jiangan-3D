@@ -4379,3 +4379,8 @@
 
 - D461。0755c8e 五个生产视角对照见[院灯复查](docs/WEST_LANE.md#院灯调整后复查)及[灯下实拍](docs/screenshots/2026-12-26/0755c8e-west-lamps.png)。06f2f2b 的全量测试、GIS 通行与 12 组移动灯光切换通过。灯下草地移动时暗部仍见色带。
 - 比较线性八位与 sRGB 八位中间画面，半精度离屏结果作参照。先看同姿态差异与计时，再确定是否改动。硬件常规路径不变。
+
+### 2026-12-26 六处暗部对照
+
+- D462。用实际移动时的场景做三种精度的同帧对照。半精度复拍无差异，院灯暗面色带明显减少，六处每个颜色分量的最大差从 6–10 级降到 1–2 级。结果和口径见[性能记录](docs/PERFORMANCE.md)。
+- 接下来用 `node tests/motionColour.mjs bench dist westLamps@night,bridgePhoto@night,library@rain,home 1000x720 2` 及 390x844 检查耗时，再决定应用范围。
