@@ -1,0 +1,61 @@
+import { defineConfig } from 'vite'
+import { readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
+
+function stamp(dir:string){
+  const files:Record<string,string>={}
+  for(const file of readdirSync(dir,{recursive:true,encoding:'utf8'}).sort()){
+    if(!/\.(json|webp)$/.test(file))continue
+    files[file.replaceAll('\\','/')]=createHash('sha256')
+      .update(readFileSync(resolve(dir,file))).digest('hex').slice(0,12)
+  }
+  return files
+}
+
+export default defineConfig(({command})=>({
+  define:{__CAMPUS_FILES__:JSON.stringify(command==='build'?stamp('public'):{})},
+  // The full-viewport canvas, fallback plan and opening screen must be
+  // laid out even when a separate stylesheet request would have failed.
+  // Let Vite process each style tag (including its public URLs) as usual.
+  plugins:[{
+    name:'campus-entry-style',
+    apply:'build',
+    transformIndexHtml:{
+      order:'pre',
+      handler(html){
+        return html.replace(/<link rel="stylesheet" href="\.\/src\/ui\/(site|opening|gallery)\.css"\s*\/>/g,
+          (_,name)=>'<style>'+readFileSync(resolve('src/ui',name+'.css'),'utf8')+'</style>')
+      }
+    }
+  }],
+  base: './',
+  build: {
+    target: 'es2020', chunkSizeWarningLimit: 680, assetsInlineLimit: 2048,
+    rollupOptions: {output: {
+      // Page controls and weather change independently of the much larger
+      // modelling code. Keep the coordinate helpers shared with the 2D map
+      // out of this chunk, and the facade shader with the renderer.
+      onlyExplicitManualChunks: false,
+      manualChunks(id){
+        if(id.includes('/node_modules/three/'))return 'three'
+        // Dimensions used by both the standalone plan and the detailed 3D models.
+        if(/\/src\/core\/(polygon|buildingPlan)\.ts$/.test(id)||/\/data\/(wenxiang|east-entrance)\.json$/.test(id))return 'plan'
+        if(id.endsWith('/src/core/geometry.ts'))return 'geometry'
+        // The three wings and the auditorium only depend on the shared
+        // site frame. Keep their modelling code in a separate cacheable
+        // chunk, with the same startup order and 2D dependency boundary.
+        if(/\/src\/model\/(?:wing\w+|hall(?:Access|Entry|Room)|qiming(?:Hall|Roof|Return\w*|Walk\w*))\.ts$/.test(id))return 'qiming'
+        // Keep the residence facades and their registry with the 3D entry.
+        // Edits to a dormitory no longer invalidate every other building.
+        if(/\/src\/model\/(?:residence|residenceFace|east(?:Residences|Screens|Six|TowerFace)|sixEntry|registry)\.ts$/.test(id))return
+        // These water and surface effects depend only on the shared plans,
+        // geometry and Three. In particular they don't use the model registry.
+        if(/\/src\/world\/(?:water|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
+        if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
+        return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
+      },
+    }},
+  },
+  server: { host: '0.0.0.0' }
+}))
