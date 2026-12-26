@@ -12,7 +12,7 @@ import {qimingFrame} from '../src/model/qimingArcade'
 import {serviceRun} from '../src/model/wingService'
 import {checkLakeEntrance} from './wingLanding'
 import {checkTerrace} from './wingPaving'
-import {checkWingRoof} from './wingRoof'
+import {checkRoofEquipment,checkWingRoof} from './wingRoof'
 import {teachingWing} from '../src/model/wings'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -111,6 +111,7 @@ function checkPaving(data:Campus,ground:Ground){
 
 export function checkWings(data:Campus,ground:Ground){
   checkPaving(data,ground)
+  const walls=new OrbitWalls(data)
   const wings=data.buildings.filter(b=>b.kind==='wing')
   assert.equal(wings.length,3)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
@@ -140,7 +141,9 @@ export function checkWings(data:Campus,ground:Ground){
       const root=model.build(b.id)
       root.updateMatrixWorld(true)
       checkBay(root,r,ground,spec.name==='B')
-      checkWingRoof(root,spec.name as 'D'|'C'|'B',detail)
+      const k=spec.name as 'D'|'C'|'B'
+      checkWingRoof(root,k,detail)
+      checkRoofEquipment(root,r,k,walls)
       if(spec.name==='B'){
         checkLakeEntrance(root,r,ground)
         checkTerrace(root,ground)
@@ -158,9 +161,8 @@ export function checkWings(data:Campus,ground:Ground){
     }
     console.log('Qiming',spec.name,triangles.join('/'),'triangles, glazed corner and ground')
   }
-  const walls=new OrbitWalls(data)
   checkService(wings.find(b=>b.id==='w604436543')!.plan[0],ground,walls)
-  for(const key of ['wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingLakeDoor','wingRamp','wingPlaza','wingStairs','wingTurn','wingC','wingD']){
+  for(const key of ['wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingLakeDoor','wingRamp','wingPlaza','wingStairs','wingTurn','wingMast','wingRoofC','wingRoofB','wingStreet','wingC','wingD']){
     const [x,y,z]=views[key].eye
     assert.ok(walls.clear([x,y,z]),key+' starts inside building')
     if(y<3)assert.notEqual(ground.at(x,z),null,key+' camera intersects a wall or tree')

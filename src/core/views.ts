@@ -396,6 +396,11 @@ export const views:Record<string,View>={
   // Two crops of the SCU aerial panoramas, 1280 x 848. See wing-roof-study.json.
   wingCourts:{eye:[-181.1704,88.4165,192.9713],aim:[-132.1203,20.2602,247.2743],fov:48.10491,roll:.17684},
   wingSkylight:{eye:[-178.0969,84.6164,196.0178],aim:[-198.4563,43.2222,284.7422],fov:49.49382,roll:.00114},
+  // Terrace close-ups and the separate entrance lens (1280 × 848).
+  wingMast:{eye:[-30.78,37.26,249.39],aim:[-59.65,25.63,265.86],fov:45},
+  wingRoofC:{eye:[-93.47,43.73,282.87],aim:[-112.48,22.7,305.31],fov:41},
+  wingRoofB:{eye:[-219.83,32.35,308.54],aim:[-217.38,21.24,329.61],fov:48},
+  wingStreet:{eye:[-12.671,2.649,267.269],aim:[-62.418,7.093,264.939],fov:104.308},
   wingGlass:{eye:[-191.584,1.71,333.219],aim:[-187.934,5.14,339.48],fov:88},
   wingLakeDoor:{eye:[-231.14,1.71,310.97],aim:[-223.13,7.12,325.41],fov:66},
   wingRamp:{eye:[-239.34,1.71,316.99],aim:[-225.49,2.44,324.59],fov:58},

@@ -5,6 +5,7 @@ import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
 import {length,direction,ribbon,wall,type Face} from './wingFrame'
 import {terraceWall,wingRoof,type Wing} from './wingRoof'
+import {backRoom,roofPlant,wingRoofBlocks} from './wingPlant'
 
 interface Layout {
   letter:Wing
@@ -31,7 +32,7 @@ const frost=0x83a9a6, glass=0x63858d
 function shell(s:Face,ring:Ring,h:number,f:number,k:Wing){
   const {m,w,local,q,box}=s
   const [x1,z1]=local(ring[1])
-  const shift=2.65, cut=.638*w, room=.467*w
+  const shift=2.65, cut=.638*w, room=backRoom[k]
   const outer=w-(w-x1)*shift/(-z1)
   const zRoom=terraceWall(k,room,local(ring[2]))
   const lower=[q(cut,0),q(cut,-shift),q(outer,-shift),...ring.slice(1)]
@@ -533,6 +534,11 @@ function treeWells(m:Model,l:Layout,detail:boolean) {
   }
 }
 
+export function wingTopVolumes(b:Building,add:(shape:Polygon,low:number,high:number)=>void){
+  const layout=blocks[b.id]
+  if(layout)wingRoofBlocks(b,layout.letter,add)
+}
+
 /** Separate LOD pairs for B/C/D. Every plan, including its concave garden
  * edge, uses the OSM ring with a photo-derived corner. */
 export function teachingWing(m:Model,b:Building,detail:boolean){
@@ -555,6 +561,7 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   returns(m,ring,l,f,h,detail)
   galleryEntry(m,ring,l,f,detail)
   wingRoof(m,ring,l.letter,model.room,model.zRoom,h,detail)
+  roofPlant(m,ring,l.letter,h,f,detail)
   canopyGallery(m,l,detail)
   treeWells(m,l,detail)
   if(l.link!==undefined)highBridge(m,l.link,detail)

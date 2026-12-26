@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import type {Point,Ring} from '../src/core/types'
+import type {OrbitWalls} from '../src/navigation/orbitWalls'
+import {frame} from '../src/model/api'
 import {views} from '../src/core/views'
 import type {Wing} from '../src/model/wingRoof'
 import study from '../data/wing-roof-study.json'
@@ -72,4 +75,61 @@ export function checkWingRoof(root:T.Group,k:Wing,detail:boolean){
       assert.ok(size>.95&&size<2.12,'squeezed roof pane '+[k,i,j,size])
     }
   }
+}
+
+/** Independent samples on the assembled roof, including the detached
+ * C shaft. Each plinth needs a solid slab below it on both LODs. */
+export function checkRoofEquipment(root:T.Group,r:Ring,k:Wing,walls:OrbitWalls){
+  const anchor=(a:Point,b:Point)=>frame(a,Math.atan2(a[1]-b[1],b[0]-a[0]))
+  const front=anchor(r.at(-1)!,r[0])
+  const end=anchor(r[10],r[11])
+  const centres:Record<Wing,number[][]>={
+    D:[[12.39,-8.63,35],[12.58,-3.79,24.51],[7.86,-10.27],[9.36,-10.35],[11.4,-47.31],[12.79,-48.19]],
+    C:[[.69,-10.72,27.87],[12.53,-10.52,27.29],[26.68,-9.66,27.24],[7.23,-11.14],[8.67,-11.29],[9.32,-9.8]],
+    B:[[10.16,-13.75],[10.47,-15.28],[11.87,-15.37],[11.19,-51.74],[12.61,-49.8]]
+  }
+  const roof=root.children.filter(x=>x.name==='roof')
+  const ray=new T.Raycaster()
+  ray.ray.direction.set(0,-1,0)
+  let n=0
+  const deck=([x,z]:Point)=>{
+    ray.ray.origin.set(x,21.38,z)
+    const hit=ray.intersectObjects(roof,false)[0]
+    assert.ok(hit&&hit.point.y>=21.075,'missing plant support '+[x,z,hit?.point.y])
+    n++
+  }
+  const cast=([x,z]:Point,y:number,room=false)=>{
+    ray.ray.origin.set(x,38,z)
+    const top=ray.intersectObjects(root.children,false)[0]
+    assert.ok(top&&Math.abs(top.point.y-y)<(room?.135:.081),'equipment height '+[k,x,z,y,top?.point.y])
+    assert.ok(!walls.clear([x,y-.061,z])&&walls.clear([x,y+.72,z]),'roof avoidance '+[x,z,y])
+  }
+  for(const [x,z,high] of centres[k]){
+    for(const u of [-.54,.54])for(const v of [-.44,.44])deck(front.q(x+u,z+v))
+    const loc=front.q(x,z)
+    if(high)cast(loc,high)
+    else{
+      const [a,b]=loc
+      ray.ray.origin.set(a,22.19,b)
+      const hit=ray.intersectObjects(root.children,false)[0]
+      assert.ok(hit&&hit.point.y>21.82&&hit.point.y<22.16)
+      assert.ok(!walls.clear([a,22.08,b]))
+    }
+  }
+  if(k==='B'){
+    for(const u of [1.07,3.07,7.37])for(const d of [-3.39,-.56]){
+      const loc=end.q(u,d)
+      deck(loc);cast(loc,24.12,true)
+    }
+    const look=new T.Vector3(...end.p(0,0,0)).sub(new T.Vector3(...end.p(0,0,1))).normalize()
+    ray.ray.direction.copy(look)
+    ray.far=1.96
+    for(const u of [1.4,2.72,3.35,4.3,5.22,5.8,6.8]){
+      ray.ray.origin.fromArray(end.p(u,22.56,1.03))
+      const first=ray.intersectObjects(root.children,false)[0]
+      assert.ok(first)
+      assert.equal(first.object.name==='darkGlass',u>2.4&&u<3.73||u>4.8&&u<6.04)
+    }
+  }
+  console.log('Wing',k,n,'base probes plus roof avoidance')
 }

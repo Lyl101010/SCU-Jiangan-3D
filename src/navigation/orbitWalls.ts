@@ -10,6 +10,7 @@ import { arenaBarriers,arenaRoofVolumes,drum,gymRow,parkedBikes,stairLevel } fro
 import { swimVolumes } from '../model/swimPlan'
 import { tennisVolumes } from '../model/services'
 import { qizhiVolumes } from '../model/qizhiPlan'
+import {wingTopVolumes} from '../model/wings'
 import { lakeLanding } from '../model/wingLanding'
 import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
@@ -142,6 +143,7 @@ export class OrbitWalls {
         add(plan,4.02,10.49)
       }else{
         add(plan,0,height)
+        if(kind==='wing')wingTopVolumes(b,add)
         if(id==='w604436543'){
           const landing=lakeLanding(plan[0])
           for(const {shape,top} of landing.guards)add(shape,0,top)
