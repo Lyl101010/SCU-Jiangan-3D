@@ -84,6 +84,11 @@ export const views:Record<string,View>={
   workshopYard:{eye:[-303,146,-162],aim:[-325,4,-360],fov:43},
   westWork:{eye:[-872.41,1.715,466.87],aim:[-889.81,4.21,457.12],fov:48},
   engineering:{eye:[-398.6,1.72,-285.53],aim:[-381.07,7,-298.82],fov:52},
+  // The 2020 construction photograph names project 3, without a current
+  // address. Compare the two western towers against the same camera.
+  eastEightOuter:{eye:[-29.27095,2.60474,-550.77348],aim:[20.49321,25.70482,-546.91155],fov:61.58459},
+  eastEightGate:{eye:[8.84803,1.715,-536.10834],aim:[16.25773,3.31,-542.05362],fov:65},
+  eastSevenOuter:{eye:[-23.76129,2.57081,-479.56839],aim:[25.92882,25.67089,-474.84832],fov:61.58459},
   eastEight:{eye:[104,76,-570],aim:[31,22,-550],fov:59},
   eastCourts:{eye:[130,84,-438],aim:[51,19,-522],fov:59},
   southBench:{eye:[907.53,1.71,276.04],aim:[903.93,.64,282.54],fov:61},

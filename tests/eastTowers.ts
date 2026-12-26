@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import {readFileSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
+import {views} from '../src/core/views'
 import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {inside} from '../src/core/polygon'
@@ -112,6 +113,24 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(slim,6)
   view.dispose()
   const walls=new OrbitWalls(data)
+  // Hold out the neighbouring tower when transferring the construction
+  // photo. The modelled corner falls just inside the mesh screen in SCU
+  // 17707. This tests the comparison camera, not a building address.
+  for(const id of ['eastEightOuter','eastEightGate','eastSevenOuter'] as const){
+    const {eye,aim,fov}=views[id]
+    assert.ok(walls.clear(eye))
+    assert.notEqual(ground.at(eye[0],eye[2]),null)
+    if(id!=='eastEightOuter')continue
+    const camera=new T.PerspectiveCamera(fov,586/734,.1,300)
+    camera.position.fromArray(eye)
+    camera.lookAt(...aim)
+    camera.updateMatrixWorld()
+    const other=data.buildings.find(b=>b.id==='w956998275')!
+    const [a,b]=other.plan[0][6]
+    const corner=new T.Vector3(a,other.height,b).project(camera)
+    assert.ok(Math.abs(293*(1+corner.x)-546)<1&&Math.abs(367*(1-corner.y)-315)<1)
+    assert.ok(corner.z>0&&corner.z<1)
+  }
   const row=sixSupports()
   assert.equal(row.length,6)
   const wide=six.plan[0]
