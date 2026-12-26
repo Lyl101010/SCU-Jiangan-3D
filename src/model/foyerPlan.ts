@@ -1,5 +1,6 @@
 import {eastSixGate,eightId} from './eastTowerPlan'
-import {doorOrder,residenceDoor} from './residencePlan'
+import {doorOrder,newEast,residenceDoor} from './residencePlan'
+import {sixSill} from './sixSteps'
 import {lawFront,lawSpec} from './lawPlan'
 import type {Building} from '../core/types'
 
@@ -13,5 +14,6 @@ export function lobbyPane(b:Building){
       sill:frame,height:lintel-frame,radius:96,spread:1.16}
   }
   const {f,x,width,tower}=residenceDoor(b)!
-  return {f,x,width,depth:tower?eastSixGate.glass:.39,sill:.14,height:3.21,radius:54,spread:5}
+  const sill=b.id===newEast?sixSill:.14
+  return {f,x,width,depth:tower?eastSixGate.glass:.39,sill,height:3.35-sill,radius:54,spread:5}
 }

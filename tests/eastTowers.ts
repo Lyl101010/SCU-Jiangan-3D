@@ -2,6 +2,7 @@ import {strict as assert} from 'node:assert'
 import {readFileSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
 import {views} from '../src/core/views'
+import {checkSixEntry} from './sixEntry'
 import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {inside} from '../src/core/polygon'
@@ -62,9 +63,9 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(records.byteLength,3344)
   for(let i=0;i<11;i++){
     const k=4*(i*view.image.width+sillIndex)
-    assert.ok(Math.abs(records[k]-(i===9?lawSpec.porch.frame:.14))<.001)
-    assert.equal(records[k+2],+(i===8||i===10),'the two tower entrances use separate rows')
-    if(i!==9)assert.ok(Math.abs(records[k+1]-3.21)<.001)
+    assert.ok(Math.abs(records[k]-(i===9?lawSpec.porch.frame:i===8?.446:.14))<.001)
+    assert.equal(records[k+2],i===8?2:+(i===10),'the two tower entrances use separate rows')
+    if(i!==9)assert.ok(Math.abs(records[k+1]-(i===8?2.904:3.21))<.001)
   }
   const front=4*9*view.image.width
   const {left,right,glass}=lawSpec.porch
@@ -309,16 +310,17 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
           }
         }
         for(let k=2;k<16;k++)hit(front,4.29,6.71+(k-2+.625)*(b.height-.64-6.71)/14,detail?/^eastGlass$/:/^(darkGlass|lit)$/)
-        for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,23.12,h,/^foyerGlass$/)-.395)<.01)
+        checkSixEntry(group,detail,front,ground,walls)
+        for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,22.91,h,/^foyerGlass$/)-.395)<.01)
         if(detail){
           const metal=/^metal(-instances)?$/
-          const pitch=9.75/8
+          const pitch=9.75/9
           for(const sign of [-1,1]){
-            const bar=22.57+sign*pitch
+            const bar=22.57+(2+sign*.75)*pitch
             for(const side of [-1,1]){
-              const u=bar+side*.116
-              assert.ok(Math.abs(hit(front,u,1.33,metal)-.6025)<.001)
-              for(const y of [1.018,1.642]){
+              const u=bar+side*.105
+              assert.ok(Math.abs(hit(front,u,1.845,metal)-.6025)<.001)
+              for(const y of [1.56,2.12]){
                 // Check the mounting stems from one side, behind the grip.
                 const eye=new T.Vector3(...front.p(u+side*.066,y,.456))
                 const end=new T.Vector3(...front.p(u,y,.456))
@@ -328,9 +330,10 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
                 assert.ok(Math.abs(first.distance-.045)<.001)
               }
             }
-            const mid=22.57+sign*.63
-            for(const y of [2.507,4.465])assert.ok(Math.abs(hit(front,mid,y,metal)-.4735)<.001)
-            assert.ok(Math.abs(hit(front,mid,.28,metal)-.423)<.001)
+            const mid=22.57+sign*4.3
+            assert.ok(Math.abs(hit(front,mid,2.24,metal)-.4885)<.001)
+            assert.ok(Math.abs(hit(front,mid,4.465,metal)-.4735)<.001)
+            assert.ok(Math.abs(hit(front,mid,.46,metal)-.492)<.001)
           }
         }
         // Avoid the vertical mortar joint on the axis of each stone pier.
@@ -361,8 +364,10 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
     const [,v]=f.local(stop)
     const limit=tower?1.02:.57
     assert.ok(v>=limit+.314&&v<limit+.41,b.id+' door stop '+v)
-    assert.equal(ground.at(...stop),tower?.1845:.214)
-    assert.equal(ground.at(...f.q(x,tower?1.78:1.38)),tower?.11:.15)
+    const six=b.id===newEast
+    assert.equal(ground.at(...stop),six?.446:tower?.1845:.214)
+    assert.equal(ground.at(...f.q(x,tower?1.78:1.38)),six?.316:tower?.11:.15)
+    if(six)assert.equal(ground.at(...f.q(x,2.09)),.186)
     assert.ok(!walls.clear(f.p(x,1.6,limit+.23)))
     assert.ok(walls.clear(f.p(x,1.74,1.75)))
     if(!tower){

@@ -1,6 +1,6 @@
 import type { Building } from '../core/types'
 import type { Model } from './api'
-import {sixVestibule} from './eastSix'
+import {sixEntry} from './sixEntry'
 import {elevation,foyer,type Face} from './residenceFace'
 import {towerFace} from './eastTowerFace'
 import {sixStakes} from './eastStakes'
@@ -224,7 +224,7 @@ function eastTower(m:Model,b:Building,detail:boolean){
     const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box}=f
     const front=i===7,wing=i===4,side=i===6
     if(front){
-      sixVestibule(m,f,detail,b.name)
+      sixEntry(m,f,detail,b.name)
       if(detail)sixStakes(m)
       const {x,width,pier,top,head,glass}=eastSixGate
       foyer(m,f,x,width-2*pier,top-head,glass,newEast)

@@ -51,6 +51,7 @@ import { westHallBarriers } from '../model/westHalls'
 import {footprint} from '../core/buildingPlan'
 import {sixSupports} from '../model/eastCourtPlan'
 import { residenceDoor,newEast } from '../model/residencePlan'
+import {sixTreads} from '../model/sixSteps'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
@@ -175,11 +176,15 @@ export class Ground {
       }
       const door=residenceDoor(b)
       if(door){
-        if(b.id===newEast)for(const t of sixSupports())insert([t.outline],'building')
+        if(b.id===newEast){
+          for(const t of sixSupports())insert([t.outline],'building')
+          for(const {plan,top} of sixTreads(door.f))insert(plan,'plaza',()=>top)
+        }else{
+          insert(door.first,door.tower?'towerLow':'stepLow')
+          insert(door.second,door.tower?'towerHigh':'stepHigh')
+        }
         if(door.panel)insert(door.panel,'building')
         if(door.facade)insert(door.facade,'building')
-        insert(door.first,door.tower?'towerLow':'stepLow')
-        insert(door.second,door.tower?'towerHigh':'stepHigh')
       }
       if(b.id==='w604461377')for(const fins of yimingBarriers(b))insert(fins,'building')
     }

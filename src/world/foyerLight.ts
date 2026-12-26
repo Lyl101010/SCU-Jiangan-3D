@@ -126,6 +126,12 @@ vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,floa
   // reflection on each curtain-wall unit. Other foyers keep their tint.
   if(fascia.z>.5){
     float u=4.*doorway.x/halfWidth;
+    // East Six keeps eight upper lights. Below the soffit the two
+    // double doors occupy three of nine units between the fixed panes.
+    if(fascia.z>1.5 && upper<.5){
+      float bay=4.5*(doorway.x/halfWidth+1.);
+      u=bay+clamp((bay-5.)/3.,0.,1.);
+    }
     float resolution=clamp(.62*fwidth(u),.002,.22);
     float edge=abs(fract(u+.5)-.5);
     float post=1.-smoothstep(.052-resolution,.109+resolution,edge);

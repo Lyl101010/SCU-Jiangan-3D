@@ -7,7 +7,7 @@ import {open,entry} from './browser.mjs'
 const [tag='eastWalk',which='4,5,6',weather='sunny',quality='medium']=process.argv.slice(2)
 const {buildings}=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 const {page,browser,errors}=await open({width:1024,height:668})
-page.setDefaultTimeout(85000)
+page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||85000)
 const stable=()=>page.waitForFunction(()=>{
   const m=window.__metrics()
   return m.mode==='walk'&&!m.loading&&!m.drawing&&!m.fast&&!m.flight&&m.scale===1
@@ -49,9 +49,13 @@ try{
     const edge=tower?1.02:.57
     await move('w',plane,edge+.42)
     const at=await capture(n+'-step')
+    if(tower){
+      const along=(at.camera[0]-a)*nz-(at.camera[2]-b)*nx
+      assert.ok(Math.abs(along-23.924)<.08,'East 6 should face the first double door: '+along)
+    }
     const gap=distance(at.camera)-edge
     assert.ok(gap>.302&&gap<.44,n+' clearance '+gap)
-    assert.ok(Math.abs(at.camera[1]-(tower?1.8245:1.854))<.06,n+' stair height '+at.camera[1])
+    assert.ok(Math.abs(at.camera[1]-(tower?2.086:1.854))<.06,n+' stair height '+at.camera[1])
     await move('s',plane,3.35)
     const back=await capture(n+'-return')
     assert.ok(distance(back.camera)>3.2&&back.camera[1]<1.78)
