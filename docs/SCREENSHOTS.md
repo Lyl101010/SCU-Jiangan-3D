@@ -1,6 +1,14 @@
 # 江安漫游 · 阶段截图
 
-## 2026 年 12 月 26 日正式站 · f4e19bb
+## 2026 年 12 月 26 日正式站 · eba3d5d
+
+[西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane)的桌面实拍和[西园步道](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane&mode=walk)手机仿真。夏季阴天，云端 Chromium 156 软件绘制。历史照片与当前楼号、树龄、行人位置的区别见[西园实景对照](WEST_LANE.md)。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。
+
+[![从两座低楼和方树池上方看向北侧步道，1152 × 756](screenshots/2026-12-26/eba3d5d-west-north.png)](screenshots/2026-12-26/eba3d5d-west-north.png)
+
+[手机仿真沿步道向前走 5.52 米，390 × 844](screenshots/2026-12-26/eba3d5d-west-mobile.png)
+
+## 同日较早版本 · f4e19bb
 
 [一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn)的真实操作画面，包含界面。云端 Chromium 156 软件绘制，晴天、秋季。楼间桥上的行人、树下灯具、树影和外墙机罩均由三维场景绘制。细部依据与限制见[启明楼](WINGS.md)。
 

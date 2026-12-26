@@ -75,6 +75,7 @@ import { hanyaBarriers } from '../src/model/hanya'
 import { directory } from '../src/navigation/directory'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import {checkEastTowers} from './eastTowers'
+import {checkEastScreens} from './eastScreens'
 import { checkNorthOffice } from './northOffice'
 import { checkVisitorShade } from './visitorShade'
 import { checkHome,checkOverview } from './home'
@@ -122,6 +123,7 @@ checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)
 checkEastTowers(data,ground,trees)
+checkEastScreens(data)
 checkWestWindows(data)
 checkWestLow(data,ground)
 checkWestLane(data,ground,trees)
