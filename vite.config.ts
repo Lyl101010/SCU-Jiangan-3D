@@ -42,6 +42,10 @@ export default defineConfig(({command})=>({
         // Dimensions used by both the standalone plan and the detailed 3D models.
         if(id.endsWith('/src/core/polygon.ts')||/\/data\/(wenxiang|east-entrance)\.json$/.test(id))return 'plan'
         if(id.endsWith('/src/core/geometry.ts'))return 'geometry'
+        // The three wings and the auditorium only depend on the shared
+        // site frame. Keep their modelling code in a separate cacheable
+        // chunk, with the same startup order and 2D dependency boundary.
+        if(/\/src\/model\/(?:wing\w+|hall(?:Access|Entry|Room)|qiming(?:Hall|Roof|Return\w*|Walk\w*))\.ts$/.test(id))return 'qiming'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
         return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
       },
