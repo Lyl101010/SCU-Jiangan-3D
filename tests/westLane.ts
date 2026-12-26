@@ -1,9 +1,13 @@
 import {strict as assert} from 'node:assert'
-import {DoubleSide,MeshBasicMaterial,Raycaster,Texture,Vector2,Vector3} from 'three'
+import {DoubleSide,MeshBasicMaterial,PerspectiveCamera,Raycaster,Texture,Vector2,Vector3} from 'three'
+import study from '../data/west-lane-study.json'
+import {views} from '../src/core/views'
 import {inside} from '../src/core/polygon'
 import type {Campus,Point} from '../src/core/types'
 import {laneBeds,laneLocal,lanePoint,laneTree,laneTrees,westLane} from '../src/model/westLanePlan'
 import {Batch,release} from '../src/model/batch'
+import {westCovers,westGrates} from '../src/model/westDrainage'
+import {laneMargins} from '../src/model/westMargins'
 import {westGarden} from '../src/model/westGarden'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Materials} from '../src/world/materials'
@@ -93,12 +97,13 @@ export function checkWestLane(data:Campus,ground:Ground,trees:number[][]){
   walk([11.19,5.85],[11.19,18.15])
   walk([11.19,18.15],[11.19,5.85])
   checkBeds(data,ground)
+  checkSite(ground)
   console.log('West 6–7, paving samples',surfaces,'two-way runs',walks)
 }
 
 function checkBeds(data:Campus,ground:Ground){
   const walls=new OrbitWalls(data)
-  let rays=0,stops=0
+  let rays=0,stops=0,edges=0,lids=0,peak=0
   const material=new MeshBasicMaterial({side:DoubleSide})
   for(const detail of [false,true]){
     const batch=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
@@ -138,8 +143,73 @@ function checkBeds(data:Campus,ground:Ground){
         }
       }
     }
+    for(const kerb of laneMargins){
+      const {profile}=kerb
+      for(let i=1;i<profile.length;i++){
+        const a=profile[i-1],b=profile[i]
+        const length=Math.hypot(b.inner[0]-a.inner[0],b.inner[1]-a.inner[1])
+        const n=Math.ceil(length/.131)
+        for(let k=0;k<n;k++){
+          const t=(k+.5)/n
+          const q=(j:number)=>.5*((a.inner[j]+a.outer[j])*(1-t)+(b.inner[j]+b.outer[j])*t)
+          const p:Point=[q(0),q(1)]
+          assert.equal(ground.at(...p),kerb.height)
+          assert.ok(Math.abs(height(p)-kerb.height)<.0001)
+          edges++
+        }
+      }
+    }
+    if(detail){
+      const yard=data.areas.find(a=>a.id==='west-yard')!.plan
+      for(const part of [...westCovers,...westGrates]){
+        for(const q of part.shape[0]){
+          assert.equal(inside(q,yard),!('lawn' in part&&part.lawn),'drain beyond apron')
+          assert.ok(laneMargins.every(m=>!inside(q,m.shape)),'drain intersects kerb')
+        }
+        const y=ground.at(...part.center)
+        assert.equal(y,part.height)
+        const delta=Math.abs(height(part.center)-part.height)
+        peak=Math.max(delta,peak)
+        assert.ok(delta<.016)
+        lids++
+      }
+    }
     release(root)
   }
   material.dispose()
-  console.log('West seats, near/far vertical rays',rays,'walking stops',stops)
+  console.log('West seats, near/far vertical rays',rays-edges-lids,'walking stops',stops)
+  console.log('West edges',edges,'covers and grates',lids,'max grade mismatch',peak.toFixed(4))
+}
+
+function checkSite(ground:Ground){
+  const shot=views.westLane,[w,h]=study.size
+  const camera=new PerspectiveCamera(shot.fov,w/h,.08,300)
+  camera.position.fromArray(shot.eye)
+  camera.lookAt(...shot.aim)
+  camera.rotateZ((shot.roll??0)*Math.PI/180)
+  camera.updateMatrixWorld()
+  function offset([x,z]:Point,y:number,points:number[][]){
+    const point=new Vector3(x,y,z).project(camera)
+    const mean=(i:number)=>points.reduce((n,p)=>n+p[i],0)/points.length
+    return Math.hypot((point.x+1)*w/2-mean(0),(1-point.y)*h/2-mean(1))
+  }
+  const {grates,lids,lawn}=study.drainage
+  const bars=westGrates.map(({center,height},i)=>offset(center,height,grates[i]))
+  const covers=westCovers.map(({center,height},i)=>
+    offset(center,height,i<3?lids[i]:[lawn[i-3]]))
+  assert.ok(Math.max(...covers)<2.1&&bars[0]<3&&bars[1]<13,'drainage '+[...covers,...bars])
+  let peak=0,visits=0
+  for(let i=-15;i<19;i+=.115){
+    let y=ground.at(...lanePoint(i,4.88))
+    for(let j=4.89;j<=6.49;j+=.03){
+      const next=ground.at(...lanePoint(i,j))
+      assert.ok(next!==null&&y!==null)
+      peak=Math.max(peak,Math.abs(next-y))
+      visits++
+      y=next
+    }
+  }
+  assert.ok(Math.abs(peak-.109)<.001)
+  console.log('West apron',visits,'max step',peak,'projected offset px for covers and drains',
+    [Math.max(...covers),...bars].map(v=>v.toFixed(2)))
 }

@@ -57,6 +57,19 @@ if __name__ == '__main__':
         pts = local(corners, .55)
         print('Bed', i+1, 'centre', pts.mean(axis=0).round(2), 'lengths',
               np.linalg.norm(pts-np.roll(pts, 1, axis=0), axis=1).round(2))
+    drains = study['drainage']
+    for corners in drains['grates']:
+        p = local(corners)
+        print('Grate centre', p.mean(axis=0).round(3), 'edges',
+              np.linalg.norm(p-np.roll(p, 1, axis=0), axis=1).round(3))
+    for edges in drains['lids']:
+        p = local(edges)
+        print('Lid centre', p.mean(axis=0).round(3), 'diameters',
+              np.linalg.norm(p[1::2]-p[::2], axis=1).round(3))
+    print('Lawn covers', local(drains['lawn'], .124).round(2).tolist())
+    kerb = local(drains['apron'], .184)
+    print('South kerb run, joints', np.polyfit(*kerb.T, 1).round(3),
+          np.linalg.norm(np.diff(kerb, axis=0), axis=1).round(3))
     if len(sys.argv) > 1:
         rgb = np.asarray(Image.open(Path(sys.argv[1])).convert('RGB'))
         assert rgb.shape == (2304, 3072, 3)
