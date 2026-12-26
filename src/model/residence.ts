@@ -1,6 +1,6 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import {sixBase} from './eastSix'
+import {sixBase,sixVestibule} from './eastSix'
 import {eastScreens} from './eastScreens'
 import { eastSixGate } from './eastResidences'
 import {lowResidence} from './westLow'
@@ -14,7 +14,7 @@ export function isResidence(b:Building){
 }
 
 const cream=0xf4efe4, zinc=0xb6b9b6, iron=0x36454a
-const brick=0xe79990, white=0xf2f0eb, dark=0x55595a
+const brick=0xe79990, white=0xf2f0eb, dark=0x84949c
 const panes=[0x395462,0x4f6974,0x3c5767,0x2f444e,0x456174,0x647980,0x455b69]
 function elevation(m:Model,a:Point,b:Point){
   const yaw=Math.atan2(a[1]-b[1],b[0]-a[0]), w=Math.hypot(a[0]-b[0],a[1]-b[1])
@@ -248,43 +248,6 @@ function eastPair(m:Model,b:Building,detail:boolean){
   })
 }
 
-/** A two-storey stone portal, including recessed green glazing,
- * upper lights and four door leaves below the transom. */
-function towerPortal(m:Model,f:Face,detail:boolean,name:string){
-  const {face,box}=f
-  const {x,width,d,top}=eastSixGate
-  const pier=2.27,inside=width-2*pier,head=1.38,h=top-head
-  const basalt=0x43494a,sash=0x334144
-  for(const sign of [-1,1])box(x+sign*(inside+pier)/2,h/2,d/2,pier,h,d,basalt,'stone')
-  box(x,h+head/2,d/2,width,head,d,basalt,'stone')
-  foyer(m,f,x,inside,h,.395,newEast)
-  box(x,3.20,.604,inside,.22,.44,sash,'metal')
-  box(x,.051,.95,inside+.44,.118,1.94,0xa39c91,'stone')
-  if(!detail)return
-  box(x,.141,.815,inside+.22,.087,1.59,0xc6beb1,'stone')
-  for(let j=0;j<=8;j++){
-    const u=x+inside*(j/8-.5)
-    box(u,h/2,.545,j%2?.065:.105,h,.225,sash,'metal')
-    if(j===3||j===5){
-      for(const e of [-1,1])box(u+e*.125,1.44,.719,.048,.78,.091,zinc,'metal')
-    }
-  }
-  face(x,3.26,.839,inside,.086,0xbccccc,'metal')
-  for(const y of [.27,2.53,5.65])face(x,y,.676,inside,.075,0x4e6264,'metal')
-  for(const offset of entryLamps(width,true)){
-    box(x+offset,3.089,.683,1.21,.062,.24,iron,'metal')
-    face(x+offset,3.069,.814,1.15,.059,0xffe7bf,'opal')
-  }
-  if(name)m.sign(name,f.p(x,h+head*.5,d+.036),3.11,.623,f.yaw,0xf7eacf,'serif',0,.59)
-  for(let k=-6;k<=6;k++)face(x+k*width/13,h+head*.5,d+.012,.026,head,0x272e30)
-  for(const sign of [-1,1]){
-    const u=x+sign*(inside+pier)/2
-    for(let i=1;i<=6;i++)face(u,i*h/7,d+.012,pier,.026,0x2b3437)
-    face(u,top*.5,d+.012,.036,top,0x30383a)
-  }
-  box(x,top+.025,d*.46,width+.14,.085,d*1.25,0x71807f,'metal')
-}
-
 /** Paired ivory gallery bays, coral returns and the open frame above
  * the eaves in the 2020 East Garden completion photo. The construction
  * serial number is independent of the present dormitory address. */
@@ -300,7 +263,9 @@ function eastTower(m:Model,b:Building,detail:boolean){
     const front=i===7,wing=i===4,side=i===6
     if(front){
       roof(f,H,detail,true)
-      towerPortal(m,f,detail,b.name)
+      sixVestibule(m,f,detail,b.name)
+      const {x,width,pier,top,head,glass}=eastSixGate
+      foyer(m,f,x,width-2*pier,top-head,glass,newEast)
     }
     if(detail){
       box(w*.5,H+.13,-.08,w,.33,.18,coral)

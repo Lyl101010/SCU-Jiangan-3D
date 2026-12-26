@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {newEast} from '../model/residencePlan'
 import {entrances,lobbyPane} from '../model/foyerPlan'
 import type {Campus,Point} from '../core/types'
 import type {Plant} from './planting'
@@ -19,7 +20,7 @@ export function foyerView(data:Campus,plants:Plant[]){
       return [u-door.x,v-door.depth]
     }
     const base=index*stride
-    scene.set([door.sill,door.height,0,0],4*(base+sillIndex))
+    scene.set([door.sill,door.height,+(id===newEast),0],4*(base+sillIndex))
     // The law doorway faces a lawn. Extend the horizon there and
     // reject grazing rays hidden behind the two deep entrance piers.
     const {radius,spread}=door

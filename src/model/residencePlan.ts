@@ -34,7 +34,7 @@ export function westBays(b:Building,i:number,w:number,wing:Wing){
 
 export const pairDoor={width:6.57,height:3.88}
 export function entryLamps(width:number,tower=false){
-  const spacing=tower?(width-4.54)*.29:width*.258
+  const spacing=tower?(width-2*eastSixGate.pier)*.29:width*.258
   return [-spacing,spacing]
 }
 export const entranceStep=[
@@ -57,7 +57,7 @@ export function residenceDoor(b:Building){
     [f.q(center-span/2,0),f.q(center+span/2,0),f.q(center+span/2,d),f.q(center-span/2,d)]
   ]
   if(tower){
-    const inner=width-4.54
+    const inner=width-2*eastSixGate.pier
     return {f,x,width,first:rect(inner+.44,1.92),second:rect(inner+.22,1.61),tower}
   }
   const [low,high]=entranceStep

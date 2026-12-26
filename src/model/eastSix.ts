@@ -1,5 +1,7 @@
 import type {Model} from './api'
 import type {Face} from './residence'
+import {eastSixGate} from './eastResidences'
+import {entryLamps} from './residencePlan'
 
 // East Garden completion view. The construction number is not an address.
 // Only the long left window and its neighbouring high light are clearly
@@ -71,4 +73,73 @@ export function sixBase(m:Model,f:Face,j:number,x:number,width:number,detail:boo
       face(x,.132,.2,width,.105,0x677170,'stone')
     }
   }
+}
+
+/** Inset anodised profiles with one glass plane for the whole vestibule.
+ * Keep the opening, lamps, step footprint and stop plane together. */
+export function sixVestibule(m:Model,f:Face,detail:boolean,name:string){
+  const {face,box}=f
+  const {x,width,d,top,pier,head}=eastSixGate
+  const inside=width-2*pier,h=top-head
+  const basalt=0x86959a,sash=0x415459,hood=0x465960
+  for(const sign of [-1,1]){
+    const centre=x+sign*(inside+pier)/2
+    box(centre,h/2,d/2,pier,h,d,basalt,'stone')
+    if(detail){
+      // A recessed inner return is darker than the outward-facing panels.
+      const jamb=x+sign*(inside/2-.006)
+      m.quad(f.p(jamb,0,.4),f.p(jamb,0,1.018),f.p(jamb,h,1.018),f.p(jamb,h,.4),0x586569,'stone')
+      face(centre,.182,d+.018,pier,.364,0x566063,'stone')
+      face(centre,.362,d+.027,pier,.036,0x9aabaa,'metal')
+      for(let i=1;i<=6;i++)face(centre,i*h/7,d+.012,pier,.021,0x394448,'metal')
+      face(centre,.5*(h+.372),d+.024,.028,h-.372,0x394448,'metal')
+    }
+  }
+  box(x,h+head/2,d/2,width,head,d,basalt,'stone')
+  box(x,3.20,.604,inside,.209,.44,hood,'metal')
+  box(x,.051,.95,inside+.44,.118,1.94,0xc0b9ac,'stone')
+  if(!detail)return
+  box(x,.141,.815,inside+.22,.087,1.59,0xd6d1c8,'stone')
+  const pitch=inside/8
+  for(let j=-4;j<=4;j++){
+    const u=x+pitch*j
+    const main=j%2===0
+    box(u,(h+.185)/2,.448,main?.084:.051,h-.185,.116,sash,'metal')
+    face(u,(h+.185)/2,.512,main?.048:.022,h-.185,0x7d9292,'metal')
+    if(j===-1||j===1){
+      for(const side of [-1,1]){
+        const a=u+side*.116
+        // Four handles, each anchored through the pane at both ends.
+        box(a,1.33,.578,.039,.787,.049,0xbdc4bd,'metal')
+        for(const y of [1.018,1.642]){
+          box(a,y,.483,.042,.041,.181,0x9ca59d,'metal')
+          face(a,y,.606,.041,.033,0x80918d,'metal')
+        }
+        face(u+side*.045,1.355,.516,.027,2.32,0x759290,'metal')
+      }
+    }
+    if(j<4){
+      const centre=u+pitch*.5
+      const door=j>=-2&&j<2
+      face(centre,.267,.423,pitch-.082,.155,door?0x698083:hood,'metal')
+      face(centre,.344,.428,pitch-.079,.025,0x96a7a6,'metal')
+      if(door)face(centre,2.418,.429,pitch-.082,.078,alloy,'metal')
+    }
+  }
+  box(x,3.236,.78,inside+.04,.092,.188,0x9db5b0,'metal')
+  face(x,3.268,.882,inside,.025,0xc6d4cc,'metal')
+  for(const y of [.223,2.508,4.466,5.675,5.83]){
+    const heavy=y===2.508||y===5.83
+    box(x,y,.434,inside,heavy?.075:.048,.079,sash,'metal')
+    face(x,y+.014,.482,inside,.015,0x738785,'metal')
+  }
+  for(const offset of entryLamps(width,true)){
+    box(x+offset,3.089,.683,1.21,.062,.24,shadow,'metal')
+    face(x+offset,3.069,.814,1.15,.059,0xffe7bf,'opal')
+  }
+  if(name)m.sign(name,f.p(x,h+head*.5,d+.045),3.11,.623,f.yaw,0xf7eacf,'serif',0,.59)
+  for(let k=-6;k<=6;k++)face(x+k*width/13,h+head*.5,d+.012,.022,head,0x455358,'metal')
+  face(x,h+.038,d+.016,width,.057,0x46555b,'metal')
+  box(x,top+.025,d*.46,width+.14,.085,d*1.25,0x899799,'metal')
+  face(x,top-.034,d*1.085+.008,width+.14,.036,0x4e5b60,'metal')
 }

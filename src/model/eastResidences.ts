@@ -7,7 +7,8 @@ const first='w573626727',second='w573626705',third='w604433995'
 const sixth='w956998276',seventh='w956998275',eighth='w956998274'
 // Exterior stone rectangle in the frame of the eighth edge.
 // See scripts/geo/fit_east_towers.py. Used by the mesh and both controls.
-export const eastSixGate={x:22.57,width:14.29,d:1.02,top:7.25,plinth:6.71}
+export const eastSixGate={x:22.57,width:14.29,d:1.02,top:7.25,plinth:6.71,
+  pier:2.27,head:1.38,glass:.395}
 const halls=[first,second,third,seventh,eighth]
 export function isEastResidence(b:Building){return halls.includes(b.id)}
 const isTower=(id:string)=>id===seventh||id===eighth

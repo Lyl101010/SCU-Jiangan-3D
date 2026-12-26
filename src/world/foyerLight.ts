@@ -15,7 +15,7 @@ vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,floa
   float halfWidth=mod(doorway.y,8.);
   float doubleHeight=step(4.,halfWidth);
   float upper=step(3.2,p.y)*doubleHeight;
-  vec2 fascia=texelFetch(foyerView,ivec2(${sillIndex},row),0).xy;
+  vec3 fascia=texelFetch(foyerView,ivec2(${sillIndex},row),0).xyz;
   float base=mix(fascia.x,3.23,upper);
   float height=mix(fascia.y,2.83,upper);
   vec2 o=vec2(doorway.x,p.y-base);
@@ -120,6 +120,20 @@ vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,floa
   float reflectance=.286+.606*angle*angle*angle;
   float frost=1.-smoothstep(.042,.048,abs(p.y-fascia.x-1.07));
   vec3 colour=mix(room*vec3(.68,.92,.94),outdoor,reflectance);
+  // The newer residence has a muted grey-green insulating façade.
+  // A dark reveal at the head and at the meeting rails keeps a narrow
+  // reflection on each curtain-wall unit. Other foyers keep their tint.
+  if(fascia.z>.5){
+    float u=4.*doorway.x/halfWidth;
+    float resolution=clamp(.62*fwidth(u),.002,.22);
+    float edge=abs(fract(u+.5)-.5);
+    float post=1.-smoothstep(.052-resolution,.109+resolution,edge);
+    float reveal=1.-smoothstep(.03,.4,min(abs(p.y-3.2),abs(p.y-5.87)));
+    float glass=1.-.29*post-.23*reveal;
+    colour*=mix(vec3(.95,.78,.88),vec3(1.04,.87,1.03),upper);
+    colour*=mix(glass,.82+.18*glass,night);
+    frost*=.54;
+  }
   return mix(colour,vec3(.34,.426,.419)*(1.-.74*night),frost*.59);
 }
 `

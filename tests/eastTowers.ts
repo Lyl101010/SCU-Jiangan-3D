@@ -53,6 +53,7 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   for(let i=0;i<10;i++){
     const k=4*(i*view.image.width+sillIndex)
     assert.ok(Math.abs(records[k]-(i===9?lawSpec.porch.frame:.14))<.001)
+    assert.equal(records[k+2],+(i===8),'East Six tint must stay on its own row')
     if(i<9)assert.ok(Math.abs(records[k+1]-3.21)<.001)
   }
   const front=4*9*view.image.width
@@ -161,6 +162,29 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
         }
         for(let k=2;k<16;k++)hit(front,4.29,6.71+(k-2+.625)*(b.height-.64-6.71)/14)
         for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,23.12,h,/^foyerGlass$/)-.395)<.01)
+        if(detail){
+          const metal=/^metal(-instances)?$/
+          const pitch=9.75/8
+          for(const sign of [-1,1]){
+            const bar=22.57+sign*pitch
+            for(const side of [-1,1]){
+              const u=bar+side*.116
+              assert.ok(Math.abs(hit(front,u,1.33,metal)-.6025)<.001)
+              for(const y of [1.018,1.642]){
+                // Check the mounting stems from one side, behind the grip.
+                const eye=new T.Vector3(...front.p(u+side*.066,y,.456))
+                const end=new T.Vector3(...front.p(u,y,.456))
+                ray.set(eye,end.sub(eye).normalize())
+                const first=ray.intersectObject(group,true)[0]
+                assert.match(first?.object.name||'',metal)
+                assert.ok(Math.abs(first.distance-.045)<.001)
+              }
+            }
+            const mid=22.57+sign*.63
+            for(const y of [2.507,4.465])assert.ok(Math.abs(hit(front,mid,y,metal)-.4735)<.001)
+            assert.ok(Math.abs(hit(front,mid,.28,metal)-.423)<.001)
+          }
+        }
         // Avoid the vertical mortar joint on the axis of each stone pier.
         for(const x of [16.3,28.84]){
           assert.ok(Math.abs(hit(front,x,1.95,/^stone(-instances)?$/)-1.02)<.01)
@@ -203,6 +227,6 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   const path='data/residence-lights.json'
   if(process.argv.includes('--write-residence-lights'))writeFileSync(path,JSON.stringify(lights)+'\n')
   assert.deepEqual(lights,JSON.parse(readFileSync(path,'utf8')),'update residence lights and rebake')
-  assert.equal(openings,208)
+  assert.equal(openings,218)
   console.log('East 4–6 façade rays',openings,'and portal clearances')
 }
