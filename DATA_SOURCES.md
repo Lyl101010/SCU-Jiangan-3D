@@ -722,3 +722,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 复用校网[《秋日、阳光、银杏中的一教》](https://www.scu.edu.cn/info/1927/35570.htm)和[校园地图](https://gis.scu.edu.cn/)第一教学楼 B 门全景。保留[桥头、窗洞、树灯位置](data/qiming-walk-study.json)，不含人物或原图。[两端比较](docs/WINGS.md#秋日的银杏步道)约束种植带、灯高及红窗墙尺度。沿路远处遮挡和推断保留，不视为实测。
 
 2026-12-26 续。沿用 35570 与南向看报告厅的 B 座入口反向视图，不增加图片文件。依据见[树带方案](docs/WINGS.md#更新树带数据)。树木种类参照校方照片标题，株数、第二排灯具、混合树色及几何细节为推断。
+
+2026-12-26 续用校方 [35570](https://www.scu.edu.cn/info/1927/35570.htm) 的像素坐标。另记 [启明楼窗列和百叶箱、C 及 B 座连桥下方](docs/WINGS.md#a-座后墙和桥脚读数)。软件对照图未混入参考影像。
