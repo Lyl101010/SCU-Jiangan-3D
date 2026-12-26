@@ -121,3 +121,5 @@ node tests/scenic.mjs phone-scenic mobile all
 [第八张卡片](../public/scenery/wingAutumn.webp)接在启明楼之后。用 `?scene=wingAutumn` 进入，先看秋季晴天，点步行从相同位置沿楼边走。对照依据见 [步道摄影机](WINGS.md)。宽屏垂直视角 11.72°，竖屏放宽至约 22.65°。只改取景范围，保留桥头与道路方向。六种画幅、32 个起点均有落脚检查，新增机位沿视线再向前检测 65 米。菜单使用自绘三维缩略图，直达链接无需预载图集。
 
 复测用 `node tests/scenic.mjs avenue desktop avenue` 和 `node tests/scenic.mjs avenuePhone mobile avenue`，覆盖冷启动、复制链接、菜单选回启明楼、切下一张、切步行并前进。
+
+工作包 `f8093f7` 的桌面测试使用 Chromium 156，SwiftShader，1152 × 756。直达时未请求菜单图片，复制的链接可还原场景。打开菜单确认第八张为当前风景，选回启明楼再按下一张，恢复原方向和秋色。点步行保留站位并切到 69°，实际键盘向前走 3.75 米。
