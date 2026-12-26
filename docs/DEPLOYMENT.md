@@ -298,3 +298,5 @@ Git 逐文件核对受测归档后，main 快进至 `16cf3cf903b1e6eabe7b6f023e1
 
 - 逐字节核对 f4e19bb 的 Git 源码与通过测试的构建目录后，授权仓库 main 由 969f66e 快进至 [f4e19bb](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/f4e19bbaf764f40596d9b8ee8a22b0b7aedf8dc9)。远程引用已复核。09:42 UTC [Actions 51929629217](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51929629217) 的 build、deploy 两个作业均成功。
 - 对[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)执行 `node --use-env-proxy scripts/check-site.mjs --json`，112/112 HTTP 200，脚本、图片、文档及数据的内容类型与 SHA-256 校验通过，解码后共 6,511,436 字节。入口 SHA-256 与上文一致。后续补录交互与性能实测。
+
+[一教银杏直达](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn)已在真实网址用 `tests/scenic.mjs` 的 desktop avenue、mobile avenue 分别检查。1152 × 756 和 390 × 844 触屏仿真，均确认直达未提前下载图集、当前风景和复制链接准确、相册解码通过、切到夏季启明后返回秋季、原地转步行且朝向正确。实际移动分别为 4.46 与 4.93 米。[两张在线截图](SCREENSHOTS.md)。

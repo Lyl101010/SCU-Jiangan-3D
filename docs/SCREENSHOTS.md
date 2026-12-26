@@ -1,6 +1,14 @@
 # 江安漫游 · 阶段截图
 
-## 2026 年 12 月 26 日正式站
+## 2026 年 12 月 26 日正式站 · f4e19bb
+
+[一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn)的真实操作画面，包含界面。云端 Chromium 156 软件绘制，晴天、秋季。楼间桥上的行人、树下灯具、树影和外墙机罩均由三维场景绘制。细部依据与限制见[启明楼](WINGS.md)。
+
+[![从灯柱和银杏间看向启明连廊，1152 × 756](screenshots/2026-12-26/f4e19bb-av-silver.png)](screenshots/2026-12-26/f4e19bb-av-silver.png)
+
+[手机触屏仿真沿楼前走 4.93 米，390 × 844](screenshots/2026-12-26/f4e19bb-mobile-steps.png)
+
+## 同日较早版本 · 969f66e
 
 从[一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn)打开。下面是 `969f66e` 在 GitHub Pages 的实拍，云端 Chromium 156 软件渲染。点击图片看原始 PNG。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。
 
