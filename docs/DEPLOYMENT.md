@@ -293,3 +293,8 @@ Git 逐文件核对受测归档后，main 快进至 `16cf3cf903b1e6eabe7b6f023e1
 用 `diff -qr` 比较 094b046 与 f4e19bb 的 dist。六张图的短哈希逐个与 SHA-256 的前 12 个十六进制字符相符。屏蔽这六处值和三段脚本名中的哈希后，入口 HTML、入口脚本、start 与 wayfinder 的文本逐字相同。其它文件一致。可沿用前一个生产包的场景对照。线上仍需逐文件核对并验证真实访问。
 
 同包 `node tests/mapDetail.mjs` 与 `node tests/smoke.mjs flat` 通过。核对校门和碑体点击、比例尺、长桥两幅桥面与岸线、庭院留空、搜索“一教”到启明 A 座、复位和版权面板。独立地图未请求三维包、瓦片或风景图片。本项从二维入口进入。
+
+### 2026-12-26 正式站启明街景
+
+- 逐字节核对 f4e19bb 的 Git 源码与通过测试的构建目录后，授权仓库 main 由 969f66e 快进至 [f4e19bb](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/f4e19bbaf764f40596d9b8ee8a22b0b7aedf8dc9)。远程引用已复核。09:42 UTC [Actions 51929629217](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/51929629217) 的 build、deploy 两个作业均成功。
+- 对[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)执行 `node --use-env-proxy scripts/check-site.mjs --json`，112/112 HTTP 200，脚本、图片、文档及数据的内容类型与 SHA-256 校验通过，解码后共 6,511,436 字节。入口 SHA-256 与上文一致。后续补录交互与性能实测。
