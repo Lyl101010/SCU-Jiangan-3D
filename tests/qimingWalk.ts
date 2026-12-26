@@ -4,7 +4,8 @@ import type {Point} from '../src/core/types'
 import {views} from '../src/core/views'
 import {entranceAnchors} from '../src/ui/anchors'
 import type {Ground} from '../src/navigation/ground'
-import {avenueBeds,ginkgos,walkLights,walkPoint,walkPosts} from '../src/model/qimingWalkPlan'
+import {frame} from '../src/model/api'
+import {avenueBeds,ginkgos,walkLights,walkPoint,walkPosts,walkYaw} from '../src/model/qimingWalkPlan'
 
 function checkPins(root:T.Group){
   const ray=new T.Raycaster(),id='w604436540'
@@ -26,7 +27,7 @@ function checkPins(root:T.Group){
   }
 }
 
-export function checkAvenue(root:T.Group,ground:Ground){
+export function checkAvenue(root:T.Group,ground:Ground,detail:boolean){
   const ray=new T.Raycaster(undefined,undefined,0,1.3)
   const down=new T.Vector3(0,-1,0)
   function height([x,z]:Point,objects=root.children){
@@ -38,6 +39,21 @@ export function checkAvenue(root:T.Group,ground:Ground){
   for(const {root:p,top} of walkPosts){
     assert.equal(ground.at(...p),null)
     assert.ok(Math.abs(height(p)-top)<.002,'missing path fixture '+p)
+  }
+  let faces=0
+  for(const {root:p} of walkLights)for(let k=0;k<4;k++){
+    const local=frame(p,walkYaw+k*Math.PI*.5)
+    function front(x:number,y:number){
+      const eye=new T.Vector3(...local.p(x,y,.315))
+      const foot=new T.Vector3(...local.p(x,y,0))
+      ray.set(eye,foot.sub(eye).normalize())
+      return ray.intersectObjects(root.children,false)[0]?.object.name
+    }
+    assert.equal(front(-.037,.931),'opal')
+    assert.equal(front(.037,.931),'opal')
+    assert.ok(front(.068,.835)?.startsWith('metal'))
+    assert.equal(front(0,.928),detail?'metal-instances':'opal')
+    faces++
   }
   const lawn=root.children.filter(m=>m.name==='grass')
   let n=0
@@ -58,5 +74,5 @@ export function checkAvenue(root:T.Group,ground:Ground){
       assert.ok(Math.hypot(p[0]-end[0],p[1]-end[1])<.001,'avenue traffic '+[d,p,end])
     }
   }
-  console.log('Qiming walk',walkPosts.length,'fixtures',n,'lawn rays and eight traversals')
+  console.log('Qiming walk',walkPosts.length,'fixtures',faces,'lamp faces',n,'lawn rays and eight traversals')
 }

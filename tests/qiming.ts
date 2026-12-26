@@ -223,7 +223,7 @@ export function checkQiming(data:Campus,ground:Ground){
     root.updateMatrixWorld(true)
     checkLakeOpenings(root,detail)
     checkQimingRoof(root,detail)
-    checkAvenue(root,ground)
+    checkAvenue(root,ground,detail)
     checkRear(root,ground)
     checkHallEntry(root,ground,detail)
     const ray=new T.Raycaster()

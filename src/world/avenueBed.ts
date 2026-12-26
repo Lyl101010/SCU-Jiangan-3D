@@ -1,4 +1,5 @@
-import {centre,lamps,sides} from '../../data/qiming-avenue.json'
+import {pathLights} from './pathLamp'
+import {centre} from '../../data/qiming-avenue.json'
 import {avenueLight,clearSky} from './avenueLight'
 import {teachingFrame} from './qimingLight'
 import {seasonUniform} from './foliage'
@@ -8,23 +9,9 @@ import {crownOcclusion} from './crownShade'
 // Four narrow beds in the teaching street. Ground occlusion, low-angle
 // tree shadows, trunk positions and the actual bollards use world metres.
 // Do not multiply a projected crown, a baked crown, and a shadow map.
-const lights=lamps.map(x=>x.toFixed(4))
-export const soil=seasonUniform+teachingFrame+avenueLight+contactLight+crownOcclusion+/* glsl */`
+export const soil=seasonUniform+teachingFrame+pathLights+avenueLight+contactLight+crownOcclusion+/* glsl */`
 uniform sampler2D soilGrain,soilShade,soilGrass;
 uniform vec3 groundSky,groundBeam;
-const float pathLamps[${lamps.length}]=float[${lamps.length}](${lights.join(',')});
-float pathBulb(vec2 pt){
-  int i=0,b=${lamps.length-1};
-  for(int j=0;j<${Math.ceil(Math.log2(lamps.length))};j++){
-    int mid=(i+b)/2;
-    if(pt.x>=pathLamps[mid])i=mid;
-    else b=mid;
-  }
-  float x=min(abs(pt.x-pathLamps[i]),abs(pt.x-pathLamps[b]));
-  float y=min(abs(pt.y-(${sides[0]})),abs(pt.y-(${sides[1]})));
-  return x*x+y*y;
-}
-
 // One fallen fan, two lobes, a fine cleft and a short stalk. Generate
 // from the existing noise table, fixed to the ground as the view moves.
 // The lobes become area coverage when narrower than the projected pixel.
@@ -87,8 +74,8 @@ vec3 gardenLight(vec3 pos,vec3 sunRay,float sunlit,
   vec3 colour=albedo*(groundSky*ambient+groundBeam*direct)*.31831;
   float lamp=pathBulb(pt);
   colour+=nightTime*(.028+albedo)*vec3(1.49,.786,.334)*
-    (1.07/(.794+lamp)+sh.b*.18);
-  colour*=.59+.41*smoothstep(.016,.136,lamp);
+    (.738/(.794+lamp)+sh.b*.112);
+  colour*=.31+.69*smoothstep(.016,.118,lamp);
   return colour*(1.-wet*.284)*groundContact(pos);
 }
 `

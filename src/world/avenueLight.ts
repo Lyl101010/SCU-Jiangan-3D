@@ -1,6 +1,7 @@
 import {hallYaw} from '../model/auditoriumPlan'
 import {rowProjection} from './returnGlass'
 import {centre} from '../../data/qiming-avenue.json'
+import {pathLights} from './pathLamp'
 import {daylight} from './twilight'
 
 // Fixed solar direction of the clear sky, rotated into A's local frame.
@@ -43,7 +44,7 @@ float ginkgoShade(vec3 p){
 }
 `
 
-export const avenueStone=avenueLight+/* glsl */`
+export const avenueStone=avenueLight+pathLights+/* glsl */`
 vec3 avenueTiles(vec3 rgb,vec3 p,float sunny){
   float z=p.z-(${f(centre[0])}+${f(centre[1])}*p.x);
   float edge=smoothstep(10.,16.,p.x)*(1.-smoothstep(176.,181.,p.x))*

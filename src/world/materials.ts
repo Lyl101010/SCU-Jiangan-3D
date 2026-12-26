@@ -25,6 +25,7 @@ import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {rowRoots} from './returnGlass'
 import {soil,sunlitBed} from './avenueBed'
+import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
 import {linkPane} from './linkGlass'
 import {roofGlass} from './wingLight'
@@ -861,6 +862,7 @@ export class Materials {
     const readingGlass=readingRoom&&['lit','darkGlass','glass'].includes(key)
     const granite=door&&key!=='metal'
     const lab=owner==='w604461378'&&['stone','grass','plaster','metal'].includes(key)
+    const fixture=classroom&&(key==='stone'||key==='metal')
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)
     const cafe=(owner==='w599571305'||owner==='youth')&&['metal','stone','plaster','foliage'].includes(key)
@@ -895,7 +897,7 @@ export class Materials {
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     if(silver){m.roughness=.36;m.metalness=.53}
-    m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'||classroom&&key==='facingPanel'?key:'solid')+variant
+    m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'||classroom?key:'solid')+variant
     if(hillPath){
       m.userData.physicalArea=variant
       m.polygonOffset=true
@@ -1097,7 +1099,7 @@ export class Materials {
     if(classroom||quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
       const back=classroom&&key==='facingPanel'
-      shader.fragmentShader=(classroom?teachingFrame+teachingSpill+(back?rearPanels:''):quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
+      shader.fragmentShader=(classroom?teachingFrame+teachingSpill+(back?rearPanels:fixture?fixtureLights:''):quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
       if(back)Object.assign(shader.uniforms,this.teachingMaps)
       if(deckTop||back){
         Object.assign(shader.uniforms,this.crowns.field)
@@ -1128,7 +1130,7 @@ export class Materials {
         ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight,dawn,golden);':''}
         ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,max(max(dawn,golden),night));':''}
         if(night>.001){
-          vec3 spill=${classroom?'teachingLights':quay?'quayLights':deck?'bridgeLights':forecourt?'officeLights':'doorSpill'}(vCampusPos);
+          vec3 spill=${fixture?'teachingFixture':classroom?'teachingLights':quay?'quayLights':deck?'bridgeLights':forecourt?'officeLights':'doorSpill'}(vCampusPos);
           outgoingLight+=night*spill*(.063+diffuseColor.rgb);
         }
         #include <opaque_fragment>`)
@@ -1328,6 +1330,7 @@ export class Materials {
         ${knowledge?'if(night>.001)outgoingLight+=night*teachingLights(vCampusPos)*(.09+diffuseColor.rgb);':''}
         ${square?'if(night>.001)outgoingLight+=night*officeLights(vCampusPos)*(.035+diffuseColor.rgb);':''}
         ${court?'if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);':''}
+        ${avenue||knowledge?'if(night>.001)sh.b=avenueNight(teachingPoint(vCampusPos),sh.b);':''}
         // Light falls on the walk. Lawns along the abutments catch only a muted spill.
         outgoingLight+=night*sh.b*vec3(1.49,.745,.274)*${grass?'(.019+diffuseColor.rgb*.18)':market?'(.089+diffuseColor.rgb*.496)':'(.143+diffuseColor.rgb)'};
         ${grass?'':`

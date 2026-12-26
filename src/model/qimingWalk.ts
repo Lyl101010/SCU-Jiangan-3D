@@ -1,3 +1,4 @@
+import {avenueLamp} from './avenueLamp'
 import {frame,type Model} from './api'
 import type {Point,Vec} from '../core/types'
 import {avenueBeds,ginkgos,turfLevel,walkLights,walkPoint,walkTap,walkYaw} from './qimingWalkPlan'
@@ -24,22 +25,7 @@ export function qimingWalk(m:Model,detail:boolean){
   if(detail)for(const {root:[x,z],height:h} of ginkgos){
     m.cylinder([x,.081,z],h*.032,.036,0x665542,'stone',h*.028,11)
   }
-  for(const {root,top:cap} of walkLights){
-    const {p}=frame(root,walkYaw)
-    m.box(p(0,.448,0),[.231,.724,.231],0x878983,walkYaw,'metal')
-    m.box(p(0,.917,0),[.162,.224,.162],0xf4e5bf,walkYaw,'lit')
-    m.box(p(0,cap-.023,0),[.324,.046,.324],0xb7b6ac,walkYaw,'metal')
-    if(!detail)continue
-    m.box(p(0,.136,0),[.252,.092,.252],0x565756,walkYaw,'metal')
-    m.box(p(0,.979,0),[.291,.054,.291],0x564e40,walkYaw,'metal')
-    for(const k of [-1,1]){
-      const stem=(side:boolean,d:number,y:number)=>side?p(k*d,y,0):p(0,y,k*d)
-      for(const side of [true,false]){
-        m.beam(stem(side,.135,.105),stem(side,.135,1.022),.046,.051,0xbebcb1,'metal')
-        m.beam(stem(side,.108,.731),stem(side,.201,1.019),.035,.029,0x9b9990,'metal')
-      }
-    }
-  }
+  for(const {root,top:cap} of walkLights)avenueLamp(m,root,cap,detail)
   const {p}=frame(walkTap.root,walkYaw)
   m.cylinder(p(0,.469,0),.111,.761,0x9b3026,'metal',.119,12)
   m.cylinder(p(0,.891,0),.147,.104,0xcc4931,'metal',.075,12)

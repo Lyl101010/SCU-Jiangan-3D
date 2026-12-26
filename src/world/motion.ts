@@ -16,6 +16,7 @@ import { teachingFrame,teachingGlass,teachingSpill,rearPanels } from './qimingLi
 import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {movingBed} from './avenueBed'
+import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
@@ -106,7 +107,7 @@ void main(){
 }`
 const fragment=/* glsl */`
 #include <fog_pars_fragment>
-#if defined(SERVICE_FINISH) && !defined(TONE_MAPPING)
+#if defined(ACES_RESPONSE) && !defined(TONE_MAPPING)
   #include <tonemapping_pars_fragment>
 #endif
 varying vec3 tint;
@@ -124,6 +125,9 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
   varying float surface;
 #else
   uniform float surface;
+#endif
+#ifdef AVENUE_LIGHTS
+  uniform vec3 groundSky,groundBeam;
 #endif
 uniform sampler2D ground;
 #ifdef ENTRY_PAVING
@@ -168,10 +172,18 @@ void main(){
       rgb*=mix(vec3(1.),vec3(.83,.96,.65),1.-apron.b);
     #endif
     float direct=(1.-sh.g)*(1.-night)*(1.-clouds*.69)*(1.-max(max(twilight,afternoon),max(dawn,golden)));
-    #ifdef ARENA_PAVING
+    #ifdef AVENUE_LIGHTS
+      // Match the hemispheric term, sun and lamp falloff at rest.
+      // Paving changes the colour reflected from the lamp as well.
+      vec3 groundTint=tint*texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb*(1.-rain*.24);
+      rgb=groundTint*(groundSky+groundBeam*sun)*.31831;
+      #ifdef KNOWLEDGE_PAVING
+        rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.552,.634,.751),direct*.91);
+      #else
+        rgb*=(.25+.75*sh.r*sh.r)*mix(vec3(1.),vec3(.159,.24,.359),direct*.91);
+      #endif
+    #elif defined(ARENA_PAVING)
       rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.291,.409,.585),direct);
-    #elif defined(KNOWLEDGE_PAVING)
-      rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.53,.59,.661),direct);
     #else
       rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
     #endif
@@ -181,13 +193,18 @@ void main(){
     #ifdef OFFICE_PAVING
       rgb*=1.+.29*direct;
     #endif
-    #ifdef SHOP_PAVING
+    #ifdef AVENUE_LIGHTS
+      if(night>.001){
+        sh.b=avenueNight(teachingPoint(surfacePos),sh.b);
+        rgb+=night*sh.b*(.143+groundTint)*vec3(1.49,.745,.274);
+      }
+    #elif defined(SHOP_PAVING)
       rgb+=night*sh.b*vec3(.75,.422,.195)*(.191+tint);
     #else
       rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
     #endif
   }
-  #ifdef ENTRY_PAVING
+  #if defined(ENTRY_PAVING) && !defined(AVENUE_LIGHTS)
     vec3 pavingTint=texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb;
     #ifdef SHOP_PAVING
       pavingTint=marketStone(pavingTint,surfacePos.xz);
@@ -262,7 +279,7 @@ void main(){
   // LANDMARK_SPILL
   // GROUND_CONTACT
   // A light-weight fit of the same filmic response used while at rest.
-  #ifdef SERVICE_FINISH
+  #ifdef ACES_RESPONSE
     rgb=ACESFilmicToneMapping(rgb);
   #else
     rgb*=.62;
@@ -324,7 +341,8 @@ export class Motion {
       const rail=local==='deck'&&name==='metal'
       const pier=local==='deck'&&name==='stone'
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
-      const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill:local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
+      const fixture=local==='knowledge-entry'&&(name==='stone'||name==='metal')
+      const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill+(fixture?fixtureLights:''):local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
       const reading=local==='reading-room'
@@ -405,13 +423,13 @@ export class Motion {
         (local==='knowledge-entry'?'if(dawn>.5)rgb=hallBounce(rgb,surfacePos);':
          pier?'rgb=pierLight(rgb,tint,surfacePos,normalize(paneNormal),clouds,night,dawn,golden);':
          rail?'rgb=silverRail(rgb,tint,surfacePos,normalize(paneNormal),normalize(cameraPosition-surfacePos),sunDirection,clouds,night,twilight,dawn,golden);':'')+
-        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
+        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':fixture?'teachingFixture':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       // A separate value below 2.5 marks non-emissive spandrels.
       const vegetation=name.startsWith('floor-grass')
       const surface=reading&&name==='darkGlass'?2.25:vegetation?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
       const arch=name.startsWith('floor-archPaving')
-      const entry=(name==='floor-paving0'||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=(name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
       const ground=(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(local==='market-entry'?shopFloor:'')+contactLight:
@@ -421,7 +439,7 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:service||link?{SERVICE_FINISH:1,SURFACE_NORMAL:1}:vent?{SERVICE_FINISH:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:service||link?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):link?
           finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent?
           serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,
@@ -459,6 +477,10 @@ export class Motion {
           local==='entrance'&&!granite)){
         this.lamps.set(item,item.fragmentShader)
         if(!this.lit)item.fragmentShader=fragment
+      }
+      if(aisle){
+        item.defines.AVENUE_LIGHTS=1
+        item.defines.ACES_RESPONSE=1
       }
       this.materials.set(original,item)
     }

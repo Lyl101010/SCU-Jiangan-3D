@@ -125,6 +125,56 @@ const code=await build({
           cloud:changes(grey,clear),season:changes(clear,gold),night:changes(night,gold),rain:changes(rain,gold),repeat:changes(gold,rest)})
         quick.set(scene,false)
       }
+      // A metre-scale view of the lights. Give the plaza its real
+      // vertex tint, height and global paving coordinates.
+      const tile=new T.PlaneGeometry(22,38)
+      tile.rotateX(-Math.PI*.5)
+      const tone=new T.Color(0xb5a99b)
+      const tint=new T.BufferAttribute(new Float32Array(tile.attributes.position.count*3),3)
+      tile.translate(...at(56,.056,2))
+      for(let i=0;i<tint.count;i++){
+        const p=tile.attributes.position
+        tile.attributes.uv.setXY(i,p.getX(i),p.getZ(i))
+        tint.setXYZ(i,tone.r,tone.g,tone.b)
+      }
+      tile.setAttribute('color',tint)
+      const floor=new T.Mesh(tile,materials.floor('paving',-2,'avenue'))
+      scene.add(floor)
+      const eye=new T.PerspectiveCamera(47,width/height,.06,250)
+      eye.position.fromArray(at(52.86,1.45,3.05))
+      eye.lookAt(...at(54.53,.631,2.54))
+      const medians=(rgb,x,y,w,h)=>{
+        const patch=[[],[],[]]
+        for(let t=y;t<y+h;t++)for(let u=x;u<x+w;u++){
+          const i=((height-t-1)*width+u)*4
+          for(let c=0;c<3;c++)patch[c].push(rgb[i+c])
+        }
+        return patch.map(row=>row.sort((a,b)=>a-b)[row.length>>1])
+      }
+      for(const [i,fast] of [false,true].entries()){
+        const key=results[i].key
+        sky('sunny')
+        quick.set(scene,fast)
+        const day=read(eye,fast?moving:undefined)
+        png(key+'-lamp')
+        sky('night')
+        if(fast)quick.lighting()
+        const dark=read(eye,fast?moving:undefined)
+        png(key+'-lamp-night')
+        const lit=rgb=>{
+          let total=0
+          for(let y=132;y<181;y++)for(let x=309;x<386;x++)
+            if(rgb[((height-y-1)*width+x)*4+1]>210)total++
+          return total
+        }
+        const paving=rgb=>[
+          medians(rgb,449,347,41,43),medians(rgb,506,234,49,46),medians(rgb,523,140,62,16)
+        ].flat()
+        results[i].lamp={day:lit(day),night:lit(dark),road:paving(day),evening:paving(dark),
+          side:medians(dark,322,181,13,48),base:medians(dark,316,339,12,8)}
+        quick.set(scene,false)
+      }
+      tile.dispose()
       release(outer)
       renderer.dispose()
       return {results,photos}
@@ -141,6 +191,10 @@ try{
   for(const [name,content] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(content,'base64'))
   for(const test of results){
     console.log('Ginkgo bed',test)
+    const {lamp}=test
+    assert(lamp.day===0&&lamp.night>260&&lamp.night<570)
+    assert(lamp.side[0]>lamp.side[2]+21&&lamp.side[0]>lamp.base[0]+40)
+    assert(lamp.evening[0]>lamp.evening[3]+37)
     assert(test.bound)
     assert.equal(test.repeat,0)
     assert(test.area>210000&&test.rain>90000&&test.cloud>80000&&test.night>200000)
@@ -148,5 +202,10 @@ try{
     for(const [count,p95,p99] of [test.pan,test.far]){
       assert(count>30000&&p95<=6&&p99<=12)
     }
+  }
+  for(const key of ['road','evening']){
+    const diff=results[0].lamp[key].map((channel,i)=>Math.abs(channel-results[1].lamp[key][i]))
+    console.log(key,'maximum median change',Math.max(...diff))
+    assert(Math.max(...diff)<12)
   }
 }finally{await browser.close()}
