@@ -108,7 +108,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599571305](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599571305) | 西园一餐厅 | 交叉核对 M·EN·F·G | -686, 333 | OSM | 3 / 14.2 | 照片推断·估高 | [专项](src/model/commons.ts) | 门厅桁架、弧窗分格、后墙及挑檐高度 |
 | [w599579626](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579626) | 西园二餐厅 | 交叉核对 M·F·G | -908, 513 | OSM | 3 / 13 | 照片推断·估高 | [专项](src/model/commons.ts) | 餐厅背立面与遮棚 |
-| [w914373394](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w914373394) | 东园三食堂 | 交叉核对 M·F·G | 264, -471 | OSM | 4 / 18 | 校方层数·估高 | [专项](src/model/commons.ts) | 餐厅背立面与遮棚 |
+| [w914373394](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w914373394) | 东园三食堂 | 交叉核对 M·F·G | 264, -471 | OSM | 4 / 18 | 校方层数·估高 | [专项](src/model/commons.ts) | [院路凹窗与柱廊](docs/EAST_DINING_FRONT.md)按演练照片推断。四层有校方记录，窗深、屋高、末端分格和背面待核 |
 
 ### [东园高层宿舍](docs/RESIDENCE.md) · 3 个面
 
@@ -339,7 +339,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w573626705](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w573626705) | 东园2舍 | 交叉核对 G·M·EN | 130, -372 | OSM | 6 / 20.1 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | 低翼与门厅、阳台布置 |
 | [w573626727](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w573626727) | 东园1舍 | 交叉核对 G·M·EN | 111, -404 | OSM | 6 / 20.1 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | 低翼与门厅、阳台布置 |
 | [w604433995](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433995) | 东园3舍 | 交叉核对 G·M·EN | 159, -357 | OSM | 6 / 20.1 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | 低翼与门厅、阳台布置 |
-| [w956998274](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998274) | 东园8舍 | 交叉核对 G·M·EN | 30, -550 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | [三号楼较有力的候选](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)，[西南面七组开间、两层玻璃门厅和灰石基座](docs/EAST_RESIDENCES.md#八舍西南面)按照片推断，院内入口、背面和层高待核 |
+| [w956998274](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998274) | 东园8舍 | 交叉核对 G·M·EN | 30, -550 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | [三号楼较有力的候选](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)，[西南面七组开间、两层玻璃门厅和灰石基座](docs/EAST_RESIDENCES.md#八舍西南面)按照片推断，[门前树和步路](docs/EAST_EIGHT_WALK.md)估计。院内入口、背面和层高待核 |
 | [w956998275](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998275) | 东园7舍 | 交叉核对 G·M·EN | 34, -479 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | [相邻施工网](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)视线抵达此楼，短翼、楼层和现状门位仍按同组推断 |
 
 ### [南区食堂与宿舍](docs/SOUTH_LIVING.md) · 4 个面

@@ -1,5 +1,6 @@
 import type { Building, Point, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import {eastDiningFront} from './eastDiningFront'
 import { bays,dining,diningCenter,diningYaw,displays,portals,radius as diningRadius,sector,sectorAngle,treads } from './youthPlan'
 
 const ivory=0xe7e3d9, shell=0xdedbd1, zinc=0xa6b0b1, basalt=0x5b5c59, dark=0x35444b
@@ -492,17 +493,21 @@ function eastThree(m:Model,b:Building,detail:boolean) {
   const podium=[L(-9.66),R(-9.66),R(-14.6),L(-14.6)]
   const upper=[L(-14.56),R(-14.56),r[2],r[3]]
   const lower=[L(-14.6),R(-14.6,2.05),R(d[1],2.05),r[3]]
-  m.prism([lower],0,6.29,cream,'plaster')
-  m.prism([upper],6.27,h-6.27,cocoa,'plaster')
+  const court=eastDiningFront(m,r,h-.01,detail)
+  // Join the walls at the podium corner without the former 4 cm overlap.
+  // Keep the roof perimeter, opposite elevation and stairs in place.
+  const joined=[podium[3],...upper.slice(1)]
+  m.prism([court.main(lower)],0,6.27,cream,'plaster')
+  m.prism([court.main(joined)],6.27,h-.01-6.27,cocoa,'plaster')
   m.prism([upper],h-.01,.12,0xb4aaa0,'roof')
   edge(m,upper,h+.19,umber)
-  m.prism([podium],0,16.19,cream,'plaster')
+  m.prism([court.stair(podium)],0,16.17,cream,'plaster')
   m.prism([podium],16.17,.10,0xcec6b9,'roof')
   grille(f,detail,24.34,16.26,-9.81,48.93,.89)
   plant(f,detail,16,h+.11,-52,12.9,6.28)
   plant(f,detail,37,h+.11,-24,6.59,5.48)
   service(m,r[2],r[3],detail,6.27,5.56,2)
-  service(m,r[3],L(-14.6),detail,0,4.21,4)
+  service(m,r[3],court.remaining,detail,0,4.21,4)
 
   // Long south-east elevation. The shadow gap under the upper two bands is
   // open between the columns, and the red blades shade the panes above it.

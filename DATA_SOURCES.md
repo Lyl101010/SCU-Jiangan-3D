@@ -858,3 +858,5 @@ D522。八舍第 0 边采用[校方 17707 建设图](https://www.scu.edu.cn/info
 D524。补入[校保卫部 2024 年江安演练](https://bwc.scu.edu.cn/info/1015/2837.htm)及[三校区汇总](https://bwc.scu.edu.cn/info/1015/2839.htm)。汇总重复使用同两幅六舍门照，按前文实际画幅读取。[2019 年消防演练](https://bwc.scu.edu.cn/info/1015/1971.htm)另见[三舍低翼、四舍、六舍和食堂对照](docs/EAST_OUTSIDE.md)，[六舍近景](docs/EAST_SIX_DOOR.md)。未保存照片到仓库。活动地点、照片拍摄方位、同组建筑都分开记录。
 
 D525。把[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)原图的六处树冠和根脚按 D518、D520 的判断用在[八舍西南面](docs/EAST_EIGHT_WALK.md)。六舍先前参考同图的树列仅作同类公寓的环境估计。道路衔接、沿街树径和相机深度没有实测数据。
+
+D526。三食堂西北长边参考[保卫部 2019 年演练简报](https://bwc.scu.edu.cn/info/1015/1971.htm)的图 1、3、7、9 及[开业报道](https://www.scu.edu.cn/info/1207/6254.htm)。保存[点位](data/east-dining-study.json)、[标定脚本](scripts/geo/fit_east_dining.py)和[机位及误差](docs/EAST_DINING_FRONT.md)。未将照片及横幅等收入项目。楼层有校方依据，背景楼的对应关系、窗深和颜色为推断。

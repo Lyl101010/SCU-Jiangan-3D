@@ -79,6 +79,7 @@ import {checkEastGarden} from './eastGarden'
 import {checkEastTowers} from './eastTowers'
 import {checkEight,checkEightApproach} from './eastEight'
 import {checkRoofClearance} from './roofClearance'
+import {checkEastDining} from './eastDiningFront'
 import {checkEastScreens} from './eastScreens'
 import { checkNorthOffice } from './northOffice'
 import { checkNorthwestRows } from './northwestRows'
@@ -132,6 +133,7 @@ checkNorthOffice(data,ground)
 checkNorthwestRows(data,ground)
 checkEastTowers(data,ground,trees)
 checkRoofClearance(data)
+checkEastDining(data,ground)
 checkEight(data,trees)
 checkEightApproach(data,ground)
 checkEastGarden(data,trees)
