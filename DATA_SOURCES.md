@@ -738,3 +738,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 2026-12-26 续。D411 复用校方 35570 做树冠四个区域的汇总亮度比较。仅作图像对照。树枝和叶片仍由项目的 scripts/trees.py 等程序生成。此次存档的两张网页截图来自正式站 969f66e，保留底图署名。
 
 2026-12-26 续。D416 的 `public/data/ginkgo.webp` 是 `scripts/ginkgo.py` 和 `scripts/trees.py` 生成的枝叶与透光纹理，输入为本项目代码、种子和参数，SHA-256 为 `4b961f10d1aad2e112aee06d925519f1031d34d2631479638716bfb7b9344a61`。沿用 35570 四处取样框核对整树叶色和明暗变化，未采集或分发照片像素。
+
+2026-12-26 续。D418 再读[四川大学校园地图](https://gis.scu.edu.cn/)江安教学之旅的第一教学楼 B 正门、弧形百叶与机组、朝湖方向。三向均为同一全景站。用图像对应点在云端确认横带和转角的连续性，仓库只存[局部坐标摘记](data/wing-service-study.json)、复算程序与估计尺寸。详见 [B 座弧墙](docs/WINGS.md#b-座弧墙的百叶分格)。
