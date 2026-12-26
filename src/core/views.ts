@@ -600,6 +600,9 @@ export const portraits:Record<string,View>={
   nanoHalls:views.nanoDoor,
   mediaStudio:{...views.mediaStudio,fov:67},
   trackOffice:{...views.trackOffice,fov:67},
+  // Same upstairs station as the measured image. Widen vertically
+  // and centre the opening between the two residential wings.
+  westLane:{...views.westLane,fov:57,shift:[-.08,0]},
   westEightGate:views.westEightPortrait,
   westTenGate:views.westTenPortrait,
   innerAnnex:{...views.innerAnnex,eye:[63.6,64.5,-81.43],fov:61}
