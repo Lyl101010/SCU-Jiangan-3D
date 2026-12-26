@@ -150,7 +150,16 @@ def landing(c, marks, edge):
         print("B end steps", h, ((xy - start) @ np.stack([axis, normal], axis=1)).round(2).tolist())
 
 
-def ground_test(dz):
+def entrance_image(c, xyz):
+    x, y, z, focal, yaw, pitch = c
+    s, t = np.sin(yaw), np.cos(yaw)
+    sp, cp = np.sin(pitch), np.cos(pitch)
+    axes = np.array([[t, 0, s], [-sp*s, cp, sp*t], [s*cp, sp, -t*cp]])
+    q = (xyz - c[:3]) @ axes.T
+    return q[:, :2] / q[:, 2, None] * [focal, -focal] + np.array(size)*.5
+
+
+def entrance_camera(dz):
     xyz, uv = [], []
     for k, j, h, u, v in study["entrance"]["points"]:
         x, z = rings[k][j]
@@ -158,15 +167,13 @@ def ground_test(dz):
         uv.append([u, v])
 
     def error(c):
-        x, y, z, f, yaw, pitch = c
-        s, t = np.sin(yaw), np.cos(yaw)
-        sp, cp = np.sin(pitch), np.cos(pitch)
-        axes = np.array([[t, 0, s], [-sp*s, cp, sp*t], [s*cp, sp, -t*cp]])
-        q = (xyz - c[:3]) @ axes.T
-        delta = q[:, :2] / q[:, 2, None] * [f, -f] + np.array(size)*.5 - uv
-        return np.r_[delta.ravel(), (y - 1.7)*6]
+        return np.r_[(entrance_image(c, xyz)-uv).ravel(), (c[1] - 1.7)*6]
 
-    fit = least_squares(error, [-12.67, 2.65, 267.27, 329, -1.52, .09], x_scale="jac")
+    return least_squares(error, [-12.67, 2.65, 267.27, 329, -1.52, .09], x_scale="jac")
+
+
+def ground_test(dz):
+    fit = entrance_camera(dz)
     return np.linalg.norm(fit.fun[:-1].reshape(-1, 2), axis=1)
 
 
@@ -210,6 +217,48 @@ def surface_report(c, hall):
     print("B room heights", height.round(2), "horizontal residuals", residual.round(2))
 
 
+def terrace_report(c, hall):
+    """Independently project the set-back top floor and the tall post at D."""
+    detail = study["details"]
+    deck = 21.08
+    for k in "DCB":
+        s = detail[k]
+        for name in ("head", "return", "rear", "awning", "seam"):
+            if name not in s:
+                continue
+            uv = np.array(s[name]) / s["scale"] + s["offset"]
+            h = 20.05 if name == "awning" else 21.5
+            xz = relative(k, hit(hall if k == "B" else c, uv, size, 1, h)[:, ::2])
+            print(k, name, " ".join(f"{x:.1f}/{z:.1f}" for x, z in xz))
+        for pair in s.get("posts", []):
+            uv = np.array(pair) / s["postScale"] + s["postOffset"]
+            base, high = relative(k, hit(c, uv, size, 1, deck)[:, ::2])
+            v = relative(k, hit(c, uv[1:], size, 1, deck+1)[:, ::2])[0] - high
+            rise = (base - high) @ v / (v @ v)
+            print(k, "post", base.round(1), "rise", round(rise, 2),
+                  "horizontal residual", round(np.linalg.norm(base-high-rise*v), 2))
+
+    s = detail["D"]
+    uv = np.array(s["posts"][0]) / s["postScale"] + s["postOffset"]
+    entrance = entrance_camera(0).x
+
+    def absolute(ring, p):
+        u, v = ring[0] - ring[-1]
+        return ring[-1] + p @ np.array([[u, v], [-v, u]]) / np.hypot(u, v)
+
+    def residual(p):
+        # The two cameras use the A frame and the campus frame respectively.
+        x, z = absolute(plans["D"], p[:2])
+        air = pixels(c, np.array([[x, deck, z], [x, p[2], z]]), size)
+        x, z = absolute(rings["D"], p[:2])
+        street = entrance_image(entrance, np.array([[x, p[2], z]]))
+        return np.r_[(air-uv).ravel(), street[0]-s["streetTop"]]
+
+    fit = least_squares(residual, [12.45, -8.4, 34.7])
+    print("D joint post x/z/y", fit.x.round(2),
+          "pixels", np.linalg.norm(fit.fun.reshape(-1, 2), axis=1).round(2))
+
+
 def report():
     a, errors = reference()
     c = camera(a)
@@ -225,6 +274,7 @@ def report():
             print(k, item, " ".join(f"{x:.1f}/{z:.1f}" for x, z in coords))
     hall = hall_view(wide_view(c))
     surface_report(c, hall)
+    terrace_report(c, hall)
     roads()
 
 

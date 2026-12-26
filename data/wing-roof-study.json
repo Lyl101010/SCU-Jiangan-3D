@@ -91,6 +91,39 @@
       "roomBase": [[818,183],[850,198],[912,173]]
     }
   },
+  "details": {
+    "note": "Separate hand readings from enlarged crops to estimate the stair enclosures, notches and posts. Vertical pairs go from foot to top. The terrace ground is hidden. Only the visible edges are retained. Post crops use their own offsets and scales. The first two D pairs use a common foot, with a top against trees and a lower platform. streetTop is a full-frame reading from the independent east entrance view.",
+    "D": {
+      "offset": [386,220],
+      "scale": 3.8,
+      "head": [[234,306],[314,248],[389,274],[308,325]],
+      "return": [[12,294],[236,305],[139,365]],
+      "rear": [[338,96],[504,150]],
+      "awning": [[412,221],[488,184],[524,202],[471,245]],
+      "posts": [[[258,659],[158,185]],[[258,659],[212,409]],[[134,607],[112,501]]],
+      "postOffset": [484,127],
+      "postScale": 5,
+      "streetTop": [793,352]
+    },
+    "C": {
+      "offset": [844,218],
+      "scale": 3.8,
+      "head": [[296,397],[353,342],[432,368],[389,421]],
+      "return": [[69,382],[292,397],[248,454]],
+      "rear": [[261,180],[479,232]],
+      "awning": [[382,309],[417,267],[515,304],[496,348]],
+      "posts": [[[356,139],[368,54]],[[299,205],[309,125]],[[218,289],[222,207]]],
+      "postOffset": [831,176],
+      "postScale": 2
+    },
+    "B": {
+      "offset": [442,456],
+      "scale": 3,
+      "head": [[211,382],[372,316],[392,352],[229,422]],
+      "rear": [[173,298],[332,266],[469,240],[524,302]],
+      "seam": [[332,266],[274,163],[418,153]]
+    }
+  },
   "entrance": {
     "note": "Teaching tour, first classroom building. Block, vertex, estimated height, full-frame u and v. Hedges partly obscure the base.",
     "points": [
