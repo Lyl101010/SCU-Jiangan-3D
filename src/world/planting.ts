@@ -5,7 +5,7 @@ import { officeProfile } from '../model/officeCourt'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
-import {eastTree} from '../model/eastCourtPlan'
+import {eastTree,eastDistance} from '../model/eastCourtPlan'
 import {laneTree,lawnGrade,westLane,westTreeTest} from '../model/westLanePlan'
 import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
@@ -79,7 +79,7 @@ void main(){
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   bool avenue=k==4.&&ginkgoRow(stem.xy);
   bool bed=k==4.&&westBed(stem.xy);
-  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<((avenue||bed||east)?abs(region.w):region.w)){
+  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*(east?${eastDistance}:1.)<((avenue||bed||east)?abs(region.w):region.w)){
     gl_Position=vec4(-2.,-2.,-2.,1.);
     return;
   }

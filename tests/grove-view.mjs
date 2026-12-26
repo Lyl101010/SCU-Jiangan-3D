@@ -179,7 +179,7 @@ const bundle=await build({
             close.tick(camera,tier,fast,()=>{})
             const c=close.region.value
             const want=selected.filter(([a,b,h])=>
-              (a-c.x)**2+(base(a,b)+h*.47-c.y)**2+(b-c.z)**2<Math.abs(c.w))
+              (a-c.x)**2+(base(a,b)+h*.47-c.y)**2+(b-c.z)**2<Math.abs(c.w)*(eastTree(a,b)?5:1))
             if(close.count!==want.length||fast&&close.root.visible||
               !fast&&close.walking.visible)throw Error('Residence tree count '+[east,tier,fast,i,close.count,want.length])
             const parts=fast?row:close.meshes[east?10:9]
@@ -206,13 +206,13 @@ const bundle=await build({
         return probes
       }
       const motion=new MotionTarget()
-      window.drawStand=({id,autumn,fast,weather,far})=>{
+      window.drawStand=({id,autumn,fast,weather,far,tier='medium'})=>{
         const focus=setLens(id)
         env.autumn.value=+autumn
         air.set(weather)
         env.clock.value=.36
-        air.tick(camera,focus,camera.position.distanceTo(focus),'medium',fast)
-        close.tick(camera,'medium',fast,()=>{})
+        air.tick(camera,focus,camera.position.distanceTo(focus),tier,fast)
+        close.tick(camera,tier,fast,()=>{})
         if(far){
           close.root.visible=close.walking.visible=false
           close.region.value.w=0
@@ -258,13 +258,25 @@ try{
     console.log('East, West, avenue, West, East',results)
   }
   if(group==='west'||group==='east')assert.equal(await page.evaluate(side=>window.walkBeds(side),group==='east'),606)
+  if(group==='east'){
+    for(const tier of ['low','high'])for(const id of ['eastLane','eastApproach']){
+      const test={tier,id,autumn:false,weather}
+      const a=await page.evaluate(p=>window.drawStand(p),{...test,fast:false})
+      const b=await page.evaluate(p=>window.drawStand(p),{...test,fast:true})
+      assert.equal(a.close,b.close)
+      assert(a.png===b.png,'East residence colours jump on '+tier+' at '+id)
+      assert(a.calls<=3&&a.triangles<=24744)
+      assert(tier==='low'?a.close>0&&a.close<12:a.close===12)
+      console.log('East tier',tier,id,a.close,a.triangles)
+    }
+  }
   const still=new Map()
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
     const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
-    if(group==='east'&&['eastApproach','eastScreens','eastSlabs'].includes(id)){
-      assert.equal(info.close,id==='eastScreens'?10:8)
-      assert(info.calls<=3&&info.triangles<21000)
+    if(group==='east'&&['eastApproach','eastScreens','eastSlabs','eastLane','eastBeds','eastNotch'].includes(id)){
+      assert.equal(info.close,12)
+      assert(info.calls<=3&&info.triangles<25000)
       const key=id+'-'+autumn
       if(!fast)still.set(key,bytes)
       else assert(still.get(key).equals(bytes),'East saplings changed during a gesture at '+key)

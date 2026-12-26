@@ -19,3 +19,8 @@ export const eastTrees=saplings.map(([x,z,height,width],i)=>({
 const index=new Map(eastTrees.map(t=>[Math.round(t.x*10)*1e5+Math.round(t.z*10),t]))
 export const eastTree=(x:number,z:number)=>x>=198&&x<=249&&z> -562&&z< -493?
   index.get(Math.round(x*10)*1e5+Math.round(z*10)):undefined
+
+// Keep the small, open crowns in the same row visible down the
+// residential lane. Weight squared distance both in the instance list
+// and on the GPU. Unrelated trees keep their usual range and budget.
+export const eastDistance=.20

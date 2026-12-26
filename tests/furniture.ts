@@ -5,16 +5,20 @@ import {Streetlights} from '../src/world/lights'
 import {conditions,type Materials} from '../src/world/materials'
 import {frame} from '../src/model/api'
 import {seats,lamps,benchRise,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
-import type {Ground} from '../src/navigation/ground'
+import {Ground} from '../src/navigation/ground'
+import {inside} from '../src/core/geometry'
+import type {Campus} from '../src/core/types'
+import type {Plant} from '../src/world/planting'
 
 /** Check the backs, both ends and the ground under each generated seat.
  * The first index omits only these fixtures. The second is the same one
  * used by the visitor, including furniture, landings and wall clearance. */
-export function checkFurniture(soil:Ground,ground:Ground){
+export function checkFurniture(data:Campus,trees:Plant[],ground:Ground){
+  const soil=new Ground(data,[trees],false)
   let points=0,maximum=0,attempts=0
   let raised=0
-  const test=(x:number,z:number,rise=0)=>{
-    const floor=soil.at(x,z)
+  const test=(x:number,z:number,rise=0,base=soil)=>{
+    const floor=base.at(x,z)
     assert.ok(floor!==null&&Math.abs(floor-rise)<.105,'obstructed fixture at '+[x,z]+' ground '+floor)
     if(rise>0)assert.ok(Math.abs(floor-rise-.07)<1e-6,'uneven raised bench')
     maximum=Math.max(maximum,Math.abs(floor-rise))
@@ -32,11 +36,28 @@ export function checkFurniture(soil:Ground,ground:Ground){
     assert.ok(local(finish)[1]>.54,'walked through a bench')
     attempts++
   }
+  // A lamp may be planted inside an impassable bed. Its entire foot
+  // must fit on the soil, clear of the stone rim and other obstacles.
+  // For those posts alone, sample the grade without the eight planters.
+  const beds=data.areas.filter(a=>a.id==='east-rim').map(a=>[a.plan[1]])
+  const under=new Ground({...data,areas:data.areas.filter(a=>a.id!=='east-rim')},[trees],false)
+  let planted=0
   for(const [x,z] of lamps){
-    test(x,z)
+    const bed=beds.find(b=>inside([x,z],b))
+    if(bed)planted++
     assert.equal(ground.at(x,z),null)
-    for(let i=0;i<8;i++)test(x+lightBase*Math.cos(i*Math.PI/4),z+lightBase*Math.sin(i*Math.PI/4))
+    for(let i=0;i<=8;i++){
+      const r=i===8?0:lightBase
+      const a=x+r*Math.cos(i*Math.PI/4),b=z+r*Math.sin(i*Math.PI/4)
+      if(bed){
+        assert.ok(inside([a,b],bed),'lamp overlaps the garden rim')
+        assert.equal(soil.at(a,b),null)
+        assert.equal(ground.at(a,b),null)
+        test(a,b,0,under)
+      }else test(a,b)
+    }
   }
+  assert.equal(planted,2)
   checkInstances()
   assert.equal(raised,1)
   assert.equal(seats.length,482)

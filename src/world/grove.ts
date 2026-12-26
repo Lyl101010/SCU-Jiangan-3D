@@ -17,7 +17,7 @@ import { hedgeSpill } from './terraceLight'
 import {laneTree,westTreeTest} from '../model/westLanePlan'
 import {westCrown} from './westCrown'
 import {eastCrown} from './eastCrown'
-import {eastTree} from '../model/eastCourtPlan'
+import {eastTree,eastDistance} from '../model/eastCourtPlan'
 import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
 import {archLime,archTree} from '../model/archGardenPlan'
@@ -32,6 +32,9 @@ type TreeShape=[number[],number[]]
 const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0)
 const foliage=[0x63843a,0x52763c,0x406a45,0x88a44b,0x839c41,0x517745]
 const limit=96
+const nearRadius=(level:Quality)=>level==='low'?19:level==='medium'?35:56
+// Highest tier extends to 125.3 m. Leave an extra step for camera reuse.
+const nearEast=(x:number,z:number)=>x>72&&x<375&&z> -688&&z< -366
 
 /** Decode a compact branch graph in units of 1/10000 tree heights. The
  * taper and the lateral branches come from the very same tree as the
@@ -257,7 +260,7 @@ void main(){
   #include <fog_fragment>
 }`
 
-type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number}
+type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number;east:boolean}
 export class Grove {
   readonly root=new T.Group()
   readonly region={value:new T.Vector4(0,0,0,0)}
@@ -344,13 +347,13 @@ export class Grove {
         const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
         const angle=archTree(x,z)?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
         this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
-          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0})
+          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,east:!!eastTree(x,z)})
       }
       for(const item of this.items){
         const [x,z]=item.p
         if(avenueTree(x,z))this.row.push(item)
         if(laneTree(x,z)?.raised)this.courtyard.push(item)
-        if(eastTree(x,z))this.saplings.push(item)
+        if(item.east)this.saplings.push(item)
       }
       // The two representations are mutually exclusive. Reuse geometry,
       // bulb attributes and materials and repack on each mode change.
@@ -389,7 +392,7 @@ export class Grove {
     const {x,y,z}=cam.position,c=this.region.value
     this.walking.visible=false
     const west=x< -781&&x> -866&&z>553&&z<651
-    const east=x>158&&x<291&&z> -604&&z< -452
+    const east=nearEast(x,z)
     const trees=east?this.saplings:west?this.courtyard:this.row
     const parts=east?this.eastFront:west?this.courtyardFront:this.front
     if(!this.walking.parent||!parts.length||y>27||(!east&&!west&&(x< -218||x> -18||z<188||z>356))){c.w=0;return}
@@ -398,7 +401,7 @@ export class Grove {
       this.activeFront=parts
       c.w=0
     }
-    const radius=west||east?(level==='low'?19:32):level==='low'?17:23
+    const radius=east?nearRadius(level):west?(level==='low'?19:32):level==='low'?17:23
     if(c.w===-radius*radius&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6){
       this.walking.visible=parts[0].count>0
       return
@@ -408,7 +411,7 @@ export class Grove {
     for(const tree of trees){
       const [a,b,h]=tree.p
       const sq=(a-x)**2+(tree.height+h*.47-y)**2+(b-z)**2
-      if(sq< -c.w)this.place(tree,parts)
+      if(sq*(tree.east?eastDistance:1)< -c.w)this.place(tree,parts)
     }
     this.walking.visible=parts[0].count>0
     if(this.walking.visible)this.changedParts(parts)
@@ -446,8 +449,8 @@ export class Grove {
   tick(cam:T.PerspectiveCamera,level:Quality,fast:boolean,changed:()=>void){
     const {x,y,z}=cam.position,c=this.region.value
     if(this.makeCourtyard&&y<74&&x> -902&&x< -748&&z>524&&z<680)this.makeCourtyard()
-    if(this.makeEast&&y<74&&x>138&&x<310&&z> -623&&z< -432)this.makeEast()
-    const radius=level==='low'?19:level==='medium'?35:56
+    if(this.makeEast&&y<74&&nearEast(x,z))this.makeEast()
+    const radius=nearRadius(level)
     if(fast){
       this.root.visible=false
       this.alongWalk(cam,level)
@@ -501,7 +504,8 @@ export class Grove {
     for(const item of this.items){
       const [a,b,h]=item.p
       const sq=(a-x)**2+(item.height+h*.47-y)**2+(b-z)**2
-      if(sq<radius*radius){item.distance=sq;near.push(item)}
+      const priority=sq*(item.east?eastDistance:1)
+      if(priority<radius*radius){item.distance=priority;near.push(item)}
     }
     near.sort((a,b)=>a.distance-b.distance)
     const max=level==='low'?24:level==='medium'?55:limit
@@ -511,7 +515,7 @@ export class Grove {
     for(const tree of near){
       if(tree.distance>=clip)break
       const [a,b,,k]=tree.p
-      const group=eastTree(a,b)?10:laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
+      const group=tree.east?10:laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
       this.place(tree,this.meshes[group])
     }
     this.meshes.forEach(parts=>this.changedParts(parts))
