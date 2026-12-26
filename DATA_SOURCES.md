@@ -784,3 +784,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 2026-12-26 续。D441 [九点低楼研究](docs/RESIDENCE.md#低楼转角复原)据 Freeman Joe 的 [CC BY-SA 3.0 旧照](https://commons.wikimedia.org/?curid=52426098)和 [w599579628](https://www.openstreetmap.org/way/599579628) 的既有数据推断六舍附属墙脚和檐口。补片不作为新增建筑或测量记录。七舍采用原环。未包含照片。
 
 2026-12-26 续。D442 [低楼门窗和通行](docs/RESIDENCE.md#低楼门窗与通行)沿用 D441 的角点和窗读数。六舍蓝门和七舍南面两列上窗按照片估计，外推的后排窗、窗扇开度及屋顶构造尚未现场核实。角标、边墙与材质均由程序绘制。
+
+2026-12-26 续。D444 [西园通道证据与尺度](docs/WEST_LANE.md)结合 w484351210 的原始中心线、校方可视化地图对照和 Freeman Joe 2008 年的照片。砖距和树池按透视估计。未复制地图和照片材质，无实测通行限制。
