@@ -254,6 +254,8 @@ export class Atmosphere {
     // software motion pass on the same sky and directional light values.
     e.groundSky.value.copy(this.hemi.color).multiplyScalar(preset.ambient)
     e.groundBeam.value.copy(this.sun.color).multiplyScalar(preset.direct)
+    // Vertical cladding sees one half of each hemisphere.
+    e.wallSky.value.copy(this.hemi.color).lerp(this.hemi.groundColor,.5).multiplyScalar(preset.ambient)
     this.fog.color.setHex(preset.fog)
     this.scene.background=this.fog.color
     this.rain.visible=wet

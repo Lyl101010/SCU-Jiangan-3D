@@ -378,8 +378,15 @@ export class Motion {
         service?serviceGlass+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           rgb=classroomScreen(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
             clouds,rain,max(max(golden,dawn),twilight),night);`):
-        plate?serviceVarying+'uniform sampler2D grating;\n'+fragment.replace('// LANDMARK_SPILL',
-          'rgb*=texture2D(grating,serviceUV).rgb;'):
+        plate?serviceVarying+'uniform sampler2D grating; uniform vec3 wallSky,groundBeam,sunDirection; varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
+          float direct=sun;
+          // A low plate faces the gallery's projecting canopy. Estimate
+          // the shadow of its 1.10 m extension before the map catches up.
+          if(surfacePos.y<3.82&&paneNormal.x*paneNormal.z<0.){
+            float rim=(3.77-surfacePos.y)*sun-1.10*sunDirection.y;
+            direct*=smoothstep(-.15,.15,rim);
+          }
+          rgb=tint*texture2D(grating,serviceUV).rgb*(wallSky+groundBeam*direct)*.31354;`):
         vent?serviceGrille+'uniform sampler2D grating;\n'+fragment.replace('// LANDMARK_SPILL',
           'rgb=grilleTone(rgb*texture2D(grating,serviceUV).rgb,surfacePos.y,clouds,night,max(max(dawn,golden),twilight));'):
         rear?teachingFrame+teachingSpill+rearPanels+fragment.replace('// LANDMARK_SPILL',
@@ -457,7 +464,7 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:west||east||service||link||fold?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:west||east||service||link||fold||plate?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):east?
           eastVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;roomUV=uv;'):west?
           westVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;westUV=uv;'):fold?
@@ -578,8 +585,13 @@ export class MotionTarget {
           vec3 d=texture2D(source,tex+dy).rgb;
           vec3 avg=(a+b+c+d)*.25;
           // Subtle post-filter only at hard edges, not on lettering/UI.
-          float delta=abs(dot(avg-p,vec3(.23,.69,.08)));
-          gl_FragColor=vec4(mix(p,avg,.52*smoothstep(.015,.125,delta)),1.);
+          vec3 luma=vec3(.23,.69,.08);
+          float delta=dot(avg-p,luma);
+          // A bright sunlit rim can otherwise flood a dark opening only
+          // one or two pixels wide. Keep the filter within local contrast.
+          float weight=.52*smoothstep(.015,.125,abs(delta));
+          float limit=(.017+.27*dot(p,luma))/max(.001,delta);
+          gl_FragColor=vec4(mix(p,avg,min(weight,limit)),1.);
           #include <colorspace_fragment>
         }
       `,depthTest:false,depthWrite:false,toneMapped:false

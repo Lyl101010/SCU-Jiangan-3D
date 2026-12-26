@@ -61,6 +61,7 @@ export interface Conditions {
   sun:{value:T.Vector3}
   groundBeam:{value:T.Color}
   groundSky:{value:T.Color}
+  wallSky:{value:T.Color}
   edgeBulb:{value:T.Vector3}
   mounts:{value:T.Vector4[]}
   mountCount:{value:number}
@@ -75,7 +76,7 @@ export interface Conditions {
   clock: {value:number}
 }
 export function conditions():Conditions {
-  return {sun:{value:daylight.clone()},groundBeam:{value:new T.Color()},groundSky:{value:new T.Color()},edgeBulb:{value:new T.Vector3()},
+  return {sun:{value:daylight.clone()},groundBeam:{value:new T.Color()},groundSky:{value:new T.Color()},wallSky:{value:new T.Color()},edgeBulb:{value:new T.Vector3()},
     mounts:{value:Array.from({length:contactLimit},()=>new T.Vector4())},mountCount:{value:0},autumn:{value:0},dawn:{value:0},afternoon:{value:0},golden:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {

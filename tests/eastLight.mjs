@@ -1,0 +1,137 @@
+/** Compare East 4 and 5, stationary/fast/restored at fixed positions. */
+import assert from 'node:assert/strict'
+import {build} from 'esbuild'
+import {writeFile} from 'node:fs/promises'
+import {open,entry} from './browser.mjs'
+
+assert(!process.env.CAMPUS_URL,'offline material comparison only')
+const tag=process.argv[2]||'east'
+const code=await build({
+  stdin:{resolveDir:process.cwd(),contents:`
+    import * as T from 'three'
+    import {loadMap,loadData} from './src/core/assets'
+    import {Materials,conditions} from './src/world/materials'
+    import {Motion,MotionTarget} from './src/world/motion'
+    import {Atmosphere} from './src/world/atmosphere'
+    import {oldEast} from './src/model/residencePlan'
+    import {views} from './src/core/views'
+    import {Batch,release} from './src/model/batch'
+    import {residence} from './src/model/residence'
+    import {foyerView} from './src/world/foyerView'
+    import study from './data/east-pair-study.json'
+    window.compare=async()=>{
+      const [data,plants,ground,trees]=await Promise.all([loadData('layout.json'),
+        loadData('canopy.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
+      const [width,height]=study.size
+      const env=conditions()
+      const m=new Materials(env,ground,trees,trees,null,null,()=>foyerView(data,plants))
+      const scene=new T.Scene(),renderer=new T.WebGLRenderer({preserveDrawingBuffer:true})
+      renderer.setSize(width,height)
+      renderer.toneMapping=T.ACESFilmicToneMapping
+      const motion=new Motion(m,env.sun.value),moving=new MotionTarget()
+      const air=new Atmosphere(scene,m,renderer)
+      air.sky.visible=false
+      const batch=new Batch(m)
+      for(const b of data.buildings)if(oldEast.includes(b.id))residence(batch,b,true)
+      const root=batch.build('homes-east')
+      scene.add(root)
+      const shot=views.eastLane,focus=new T.Vector3(...shot.aim)
+      const camera=new T.PerspectiveCamera(shot.fov,width/height,.08,300)
+      camera.layers.enable(1)
+      camera.position.fromArray(shot.eye)
+      camera.lookAt(focus)
+      camera.rotateZ(T.MathUtils.degToRad(shot.roll??0))
+      camera.updateMatrixWorld()
+      const gl=renderer.getContext(),photos=[],metrics=[]
+      const snap=name=>photos.push([name,renderer.domElement.toDataURL().split(',')[1]])
+      const read=target=>{
+        if(target)target.draw(renderer,scene,camera)
+        else renderer.render(scene,camera)
+        const rgb=new Uint8Array(width*height*4)
+        gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgb)
+        if(gl.getError()!==gl.NO_ERROR)throw Error('East residence render failed')
+        return rgb
+      }
+      const sky=name=>{
+        air.set(name)
+        air.tick(camera,focus,camera.position.distanceTo(focus),'medium')
+        motion.lighting()
+      }
+      const percentile=(a,p)=>a.sort((x,y)=>x-y)[Math.floor(a.length*p)]
+      const glass=root.getObjectByName('eastGlass'),plate=root.getObjectByName('eastPanel')
+      const originals=[glass.material,plate.material]
+      const masks=['1.,0.,1.','0.,1.,1.'].map(rgb=>new T.ShaderMaterial({
+        vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:'void main(){gl_FragColor=vec4('+rgb+',1.);}',toneMapped:false
+      }))
+      for(const view of ['eastLane','eastScreens']){
+        const o=views[view]
+        camera.position.fromArray(o.eye)
+        camera.fov=o.fov
+        camera.updateProjectionMatrix()
+        focus.fromArray(o.aim)
+        camera.lookAt(focus)
+        camera.updateMatrixWorld()
+        sky('overcast')
+        glass.material=masks[0]
+        plate.material=masks[1]
+        const labels=read(),samples=[[],[]]
+        glass.material=originals[0]
+        plate.material=originals[1]
+        for(let i=0;i<labels.length;i+=4){
+          if(labels[i+2]!==255)continue
+          if(labels[i]===255&&labels[i+1]===0)samples[0].push(i)
+          if(labels[i]===0&&labels[i+1]===255)samples[1].push(i)
+        }
+        for(const weather of ['overcast','sunny','rain','night']){
+          sky(weather)
+          const first=read()
+          const label=view+'-'+weather
+          if(weather!=='rain')snap(label)
+          motion.set(scene,true)
+          if(!glass.material.defines.ACES_RESPONSE||plate.material.uniforms.grating.value!==originals[1].map)
+            throw Error('Missing window program or plate map')
+          const fast=read(),buffer=read(moving)
+          if(weather==='overcast')snap(label+'-fast')
+          motion.set(scene,false)
+          const restored=read()
+          for(const [j,ids] of samples.entries()){
+            const diff=p=>ids.map(i=>Math.max(...[0,1,2].map(c=>Math.abs(first[i+c]-p[i+c]))))
+            const level=p=>ids.map(i=>Math.round(.21*p[i]+.72*p[i+1]+.07*p[i+2]))
+            const stats=p=>[.10,.5,.90,.98].map(t=>percentile(p,t))
+            const a=diff(fast),b=diff(buffer)
+            metrics.push({view,weather,part:j?'plates':'glass',n:ids.length,
+              light:stats(level(first)),pan:stats(level(buffer)),raw95:percentile(a,.95),
+              median:percentile(b,.5),p95:percentile(b,.95),restored:diff(restored).filter(Boolean).length})
+          }
+        }
+      }
+      for(const m of masks)m.dispose()
+      release(root)
+      renderer.dispose()
+      return {photos,metrics}
+    }
+  `},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
+})
+const {page,browser,errors}=await open({root:'public'})
+try{
+  await page.route(entry+'east.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+  await page.goto(entry+'east.html')
+  await page.addScriptTag({content:code.outputFiles[0].text})
+  const {photos,metrics}=await page.evaluate(()=>window.compare())
+  assert.deepEqual(errors,[])
+  for(const [name,content] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(content,'base64'))
+  console.log(metrics.map(r=>JSON.stringify(r)).join('\n'))
+  assert.equal(metrics.length,16)
+  for(const r of metrics){
+    assert.ok(r.n>140)
+    assert.equal(r.restored,0)
+    if(r.part==='glass'){
+      assert.ok(r.raw95<3&&r.median<9&&r.p95<45)
+      if(r.weather==='night')assert.ok(r.light[1]<41&&r.light[3]>90)
+      if(r.weather==='overcast')assert.ok(r.light[2]-r.light[0]>20)
+    }else{
+      assert.ok(r.raw95<=31&&r.median<8&&r.p95<35)
+    }
+  }
+}finally{await browser.close()}
