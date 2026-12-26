@@ -686,3 +686,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 报告厅侧门与 B 门
 
 [四川大学校园地图](https://gis.scu.edu.cn/)中进入江安校区、校园航拍、江安航拍、教学之旅、第一教学楼 B。以玻璃角点、窗框、柱边和外露台基观察侧门、坡道扶手和转角宽度。另核对 B 门、上方钢桥和低棚。仅记录[手工落点](data/hall-entry-study.json)和[比例估计](docs/WINGS.md#b-门外回看报告厅)，不同缩放共用观察点。不得把楼高先验和图上像素偏差解释成地面实测精度。不收录原图、全景或图块。
+
+### 2026-12-26 启明楼 B 座正门
+
+[校方校园地图](https://gis.scu.edu.cn/)同一 B 座全景的门廊和弧墙方向，各取格栅、门头、立柱和阶梯少量像素。用[入口脚本](scripts/geo/fit_wing_entry.py)核对十二个分格，并与 [A 座侧门](scripts/geo/fit_hall_entry.py)的相机比对。只保存[手工读数](data/wing-entry-study.json)。两种楼位推得的相机不一致，下一步对照校方[校园图](https://www.scu.edu.cn/info/1356/2435.htm)、OSM 和现有航拍。
