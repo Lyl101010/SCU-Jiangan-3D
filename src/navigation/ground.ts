@@ -223,6 +223,12 @@ export class Ground {
     for(const hedge of hedgeBarriers())insert(hedge,'building')
     for(const a of data.areas){
       if(a.id==='west-turf'){insert(a.plan,'plaza',lawnGrade);continue}
+      if(a.id==='east-rim'){insert([a.plan[0]],'building');continue}
+      if(['east-setts','east-band','east-border','east-lane'].includes(a.id)){
+        insert(a.plan,'plaza',()=>.056)
+        continue
+      }
+      if(a.id==='east-return'){insert(a.plan,'road',()=>.045);continue}
       if(a.id==='qiming-rim'){insert([a.plan[0]],'building');continue}
       if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue
       insert(a.plan,a.channel?'river':southStone(a.id)?'plaza':a.layer as Kind)

@@ -55,9 +55,20 @@ def crossing(start, end, lo, hi):
     return four.region(point(start,lo),point(end,lo),point(end,hi),point(start,hi))
 
 
-apron=crossing(0,5.5,*design['outer'])
+# Ease the two visible corners into the asphalt. The left-hand planter
+# in the photograph projects onto the mapped carriageway. Preserve the
+# drive and its clear width there. These short radii are inferred.
+lo,hi=design['outer']
+def edge_at(v):
+    return design['crossing'][0]+design['rake']*(v-design['crossing'][1])
+apron=four.region(
+    (-3.50,1.86),(-3.85,1.86),(-3.91,2.36),(-4.11,2.84),(-4.45,3.27),
+    (-4.86,3.59),(-5.35,3.79),(-5.87,3.86),(-6.61,3.86),(-6.99,3.93),
+    (-7.31,4.15),(-7.52,4.46),(edge_at(lo),lo),
+    (edge_at(hi),hi),(-5.56,23.54),(-5.22,23.84),(-4.61,24.02),
+    (-4.22,24.24),(-3.96,24.58),(-3.85,25.01),(-3.50,25.01))
 court=court.union(apron)
-header=crossing(0,design['borderDepth'],*design['outer'])
+header=crossing(0,design['borderDepth'],lo-1,hi+1.2).intersection(apron)
 open_lane=four.region((-8,5.03),(51,5.03),(51,20.71),(-8,23.16))
 stripes=[]
 for j in range(9):

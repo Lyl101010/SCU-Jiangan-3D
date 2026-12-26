@@ -17,6 +17,9 @@ export function eastSlabs(out:Triangles,a:Area){
     out.uvs[i]=rim?u*.42:border?u:u-band+.5*course
     out.uvs[i+1]=rim?v*.5:border?v+.117:v*.5
   }
+  // The driveway sits 11 mm lower. Close the visible edge so oblique
+  // rays cannot reach the grass between two adjoining horizontal faces.
+  if(border)out.sides(a.plan,.03,.056,0x787168,.84)
   if(rim)out.sides(a.plan,-.02,.115,0xaaa69f,.71)
 }
 

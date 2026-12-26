@@ -20,12 +20,13 @@ import type {Materials} from '../src/world/materials'
 export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   const area=data.areas.filter(a=>['east-setts','east-lane','east-border','east-band','east-return','drive'].includes(a.id))
   const {band,interval,borderDepth}=courtPlan
-  for(const v of [-5.63,-2.41,.34,2.82,4.63]){
+  for(const v of [-5.11,-2.41,.34,2.82,4.63]){
     const paving=(u:number)=>{
       const p=eastApron.q(u,v)
       const matches=area.filter(a=>inside(p,a.plan))
       assert.equal(matches.length,1,'unique east paving at '+[u,v])
-      assert.notEqual(ground.at(...p),null,'clear court at '+[u,v])
+      if(u<0)assert.notEqual(ground.at(...p),null,'clear road at '+[u,v])
+      else assert.equal(ground.at(...p),.056,'level court at '+[u,v])
       return matches[0]
     }
     assert.match(paving(-.17).id,/^(drive|east-return)$/)
@@ -36,6 +37,13 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
       assert.equal(paving(u).id,'east-band')
       for(const d of [-.24,.24])assert.match(paving(u+d).id,/^east-(lane|setts)$/)
     }
+  }
+  const planters=data.areas.filter(a=>a.id==='east-rim')
+  assert.equal(planters.length,8)
+  for(const bed of planters){
+    const ring=bed.plan[1]
+    const x=ring.reduce((s,p)=>s+p[0]/ring.length,0),z=ring.reduce((s,p)=>s+p[1]/ring.length,0)
+    assert.equal(ground.at(x,z),null)
   }
   assert.deepEqual(courtWall.q(0,0),data.buildings.find(b=>b.id==='w923118807')!.plan[0][3])
   const view=foyerView(data,trees)
