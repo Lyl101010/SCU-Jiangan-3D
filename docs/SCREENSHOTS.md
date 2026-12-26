@@ -1,5 +1,17 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 26 日正式站
+
+从[一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn)打开。下面是 `969f66e` 在 GitHub Pages 的实拍，云端 Chromium 156 软件渲染。点击图片看原始 PNG。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。
+
+[![启明楼之间的秋日步道，1152 × 756](screenshots/2026-12-26/969f66e-av-silver.png)](screenshots/2026-12-26/969f66e-av-silver.png)
+
+[手机触屏仿真向前走 5.10 米，390 × 844](screenshots/2026-12-26/969f66e-mobile-steps.png)
+
+## 历次交接
+
+[2026 年 12 月 23 日交接与六张画面](PAUSE-2026-12-23.md#本轮已有画面)区分线上视角和当时的启明楼 A 座独立包。
+
 [2026 年 12 月 22 日暂停交接与九张画面](PAUSE-2026-12-22.md#已保存的画面)分为线上校园、工作版体育馆和游泳馆单馆对照。
 
 [2026 年 12 月 20 日的 15 张截图](PAUSE-2026-12-20.md#已保存的画面)分列 GitHub Pages 正式站与尚未上线的工作分支画面。
