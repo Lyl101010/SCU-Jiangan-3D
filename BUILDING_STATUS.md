@@ -48,9 +48,9 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w604436541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436541) | 启明楼D座 | 交叉核对 M·N·EN·O·B·G | -67, 274 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | 玻璃墙脚、连廊高差与入口待核 |
-| [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 313 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | 玻璃墙脚、连廊高差与入口待核 |
-| [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 350 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗与花池据全景估算，[转角阶](docs/WINGS.md#报告厅至花池的转角阶)、地坪坡度、旁侧斜面与连廊高差待核 |
+| [w604436541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436541) | 启明楼D座 | 交叉核对 M·N·EN·O·B·G | -67, 274 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)据全景拟合，玻璃墙脚、连廊高差、顶层设备和入口待核 |
+| [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 313 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)据全景拟合，玻璃墙脚、连廊高差、顶层设备和入口待核 |
+| [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 350 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗、花池及[三角采光顶](docs/WINGS.md#三翼采光顶和弧带)据全景估算，[转角阶](docs/WINGS.md#报告厅至花池的转角阶)、地坪坡度、旁侧斜面与连廊高差待核 |
 
 ### [明远楼](docs/MINGYUAN.md) · 1 个面
 

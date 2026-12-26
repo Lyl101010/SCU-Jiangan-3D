@@ -1,5 +1,7 @@
 /** Horizontal coordinates are [east, south] in metres. Y is up. Rings do not repeat the closing vertex. */
 export type Point = [number,number]
+// Rectangular bounds, or four independent UV pairs for a skewed plate.
+export type QuadUV = [number,number,number,number] | [number,number,number,number,number,number,number,number]
 export type Ring = Point[]
 export type Polygon = Ring[]
 export type Vec = [number,number,number]

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Point, Polygon, Ring, Vec } from './types'
+import type { Point, Polygon, QuadUV, Ring, Vec } from './types'
 import { inside } from './polygon'
 export { inside, insideRing } from './polygon'
 
@@ -46,8 +46,16 @@ export class Triangles {
     this.colors.push(tint.r*k,tint.g*k,tint.b*k)
     this.uvs.push(u,v)
   }
-  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,shade=1,uv?:[number,number,number,number]) {
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,shade=1,uv?:QuadUV) {
     const i=this.positions.length/3
+    if(uv?.length===8){
+      this.vertex(...a,uv[0],uv[1],color,shade)
+      this.vertex(...b,uv[2],uv[3],color,shade)
+      this.vertex(...c,uv[4],uv[5],color)
+      this.vertex(...d,uv[6],uv[7],color)
+      this.indices.push(i,i+1,i+2,i,i+2,i+3)
+      return
+    }
     const [u,v,s,t]=uv ?? [0,0,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2])]
     this.vertex(...a,u,v,color,shade)
     this.vertex(...b,s,v,color,shade)

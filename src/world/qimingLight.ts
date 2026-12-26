@@ -33,6 +33,17 @@ float roofBox(vec2 p,vec4 shape){
 }
 vec3 roofTint(vec3 colour,vec3 world){
   vec3 p=teachingPoint(world);
+  // The three classroom wings have a lower membrane, interrupted by
+  // the glazed caps. Sample the same aggregate at different scales.
+  if(abs(p.y-21.08)<.009){
+    vec2 uv=mat2(.968,.25,-.25,.968)*world.xz;
+    vec2 bloom=texture2D(qimingNoise,uv*.00068).rg-.5;
+    vec2 stain=texture2D(qimingNoise,uv*.0049+bloom*.012).gb-.5;
+    vec2 rough=texture2D(qimingNoise,uv*.063+.042*stain).ra-.5;
+    float dust=smoothstep(.11,.53,bloom.x+.49*stain.y+rough.x*.47);
+    float speck=clamp(.91+bloom.y*.45+stain.x*.66+rough.y*.82+dust*.55,.36,1.96);
+    return colour*speck*mix(vec3(.964,.993,1.),vec3(1.16,1.073,.98),dust);
+  }
   if(abs(p.y-${fixed(roof.slab)})>.006)return colour;
   vec2 q=p.xz;
   vec2 grain=texture2D(qimingNoise,q*vec2(.00054,.00078)).rg-.5;

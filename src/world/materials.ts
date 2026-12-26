@@ -19,6 +19,7 @@ import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import {roofGlass} from './wingLight'
 import { teachingFrame,teachingGlass,teachingRoof,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
@@ -703,6 +704,27 @@ export class Materials {
       this.items.set(key,mat)
       return mat
     }
+    const wing=owner==='w604436541'||owner==='w604436542'||owner==='w604436543'
+    if(wing&&key==='skylight'){
+      const id='wing-skylight'
+      const cached=this.items.get(id)
+      if(cached)return cached
+      // The backing is opaque. No alpha sorting against the window walls.
+      const mat=new T.MeshStandardMaterial({
+        name:id,vertexColors:true,side:T.DoubleSide,roughness:.284,metalness:.16
+      })
+      mat.customProgramCacheKey=()=>id
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.uniforms.lightNoise={value:this.noise}
+        s.vertexShader='varying vec2 wingGrid;\n'+s.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nwingGrid=uv;')
+        s.fragmentShader=s.fragmentShader.replace('void main() {',roofGlass+'\n$&').replace('#include <opaque_fragment>',
+          'outgoingLight=diffuseSkylight(outgoingLight,diffuseColor.rgb,normal);\n#include <opaque_fragment>')
+      }
+      this.items.set(id,mat)
+      return mat
+    }
     if(key==='skylight'){
       const known=this.items.get(key)
       if(known)return known
@@ -728,7 +750,7 @@ export class Materials {
     const pool=owner==='w1174250744'&&key!=='opal'
     const poolPane=pool&&['glass','lit','darkGlass'].includes(key)
     const poolGreen=pool&&key==='foliage'
-    const waterproofing=owner==='w604436540'&&key==='roof'
+    const waterproofing=(owner==='w604436540'||wing)&&key==='roof'
     const classroom=owner==='w604436540'&&['paving','stone','facingPanel','metal'].includes(key)
     const lampFace=owner==='long'&&key==='lit'
     const teaching=owner==='w604436540'&&['glass','lit','darkGlass'].includes(key)

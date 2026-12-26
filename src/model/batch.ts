@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Vec, Polygon } from '../core/types'
+import type { Vec, Polygon, QuadUV } from '../core/types'
 import { Triangles } from '../core/geometry'
 import type { Materials } from '../world/materials'
 import type { Model, Surface } from './api'
@@ -86,7 +86,7 @@ export class Batch implements Model {
   prism(plan:Polygon,base:number,height:number,color:number,surface:Surface='stone'){
     this.bucket(surface).solid(plan,base,base+height,color)
   }
-  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone',uv?:[number,number,number,number]){
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone',uv?:QuadUV){
     const g=this.bucket(surface)
     g.quad(a,b,c,d,color,.95,uv)
     if(surface==='facingPanel'){

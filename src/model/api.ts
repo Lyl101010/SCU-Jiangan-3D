@@ -1,4 +1,4 @@
-import type { Polygon, Vec, Point } from '../core/types'
+import type { Polygon, QuadUV, Vec, Point } from '../core/types'
 export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'skylight'|'foyerGlass'|'cafeGlass'|'hall'|'marketPaving'|'youthPaving'|'glass'|'metal'|'lit'|'plaster'|'roof'|'paving'|'opal'|'courtVent'|'fanPanel'|'residenceTile'|'facingPanel'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'foliage'|'tile'|'asphalt'
 /**
  * All inputs use absolute metres X east, Y up, Z south.
@@ -6,14 +6,14 @@ export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'skylight
  * A box's width follows (cos(yaw),0,-sin(yaw)), depth follows (sin(yaw),0,cos(yaw)).
  * prism() extrudes a horizontal footprint with holes. Winding is normalized internally.
  * A quad is drawn double-sided. Its normal follows (b-a) cross (c-a). Prefer outward order.
- * Optional quad UV bounds are [left, bottom, right, top] in texture space.
+ * Optional UVs use [left, bottom, right, top] bounds or [uA,vA,...,uD,vD] pairs.
  * sign() uses a transparent-background text panel whose normal is (sin(yaw),0,cos(yaw)).
  * Width, height and depth are full sizes. Cylinder axis is Y. 'lit' gains a warm glow at night.
  */
 export interface Model {
   box(pos:Vec, size:Vec, color:number, yaw?:number, surface?:Surface):void
   prism(plan:Polygon, base:number, height:number, color:number, surface?:Surface):void
-  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:[number,number,number,number]):void
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface):void
   /** lamp controls extra nighttime illumination for signs beside a fixture. */

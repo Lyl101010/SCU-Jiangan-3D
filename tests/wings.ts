@@ -12,6 +12,7 @@ import {qimingFrame} from '../src/model/qimingArcade'
 import {serviceRun} from '../src/model/wingService'
 import {checkLakeEntrance} from './wingLanding'
 import {checkTerrace} from './wingPaving'
+import {checkWingRoof} from './wingRoof'
 import {teachingWing} from '../src/model/wings'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
@@ -139,6 +140,7 @@ export function checkWings(data:Campus,ground:Ground){
       const root=model.build(b.id)
       root.updateMatrixWorld(true)
       checkBay(root,r,ground,spec.name==='B')
+      checkWingRoof(root,spec.name as 'D'|'C'|'B',detail)
       if(spec.name==='B'){
         checkLakeEntrance(root,r,ground)
         checkTerrace(root,ground)

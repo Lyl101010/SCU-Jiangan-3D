@@ -4,8 +4,8 @@ import {lakeEnd} from './wingLanding'
 import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
 import {length,direction,ribbon,wall,type Face} from './wingFrame'
+import {terraceWall,wingRoof,type Wing} from './wingRoof'
 
-type Wing = 'B'|'C'|'D'
 interface Layout {
   letter:Wing
   insideEnd:number
@@ -28,18 +28,18 @@ const dark=0x25323b, rail=0x656f72, silver=0xc2c9c7, smoke=0x465b65
 const frost=0x83a9a6, glass=0x63858d
 /** Each east elevation has a real setback and a cut-out on level five.
  * Its solid cross-beam joins a tall pale pier and the yellow return. */
-function shell(s:Face,ring:Ring,h:number,f:number){
+function shell(s:Face,ring:Ring,h:number,f:number,k:Wing){
   const {m,w,local,q,box}=s
-  const [x1,z1]=local(ring[1]),[x2,z2]=local(ring[2])
+  const [x1,z1]=local(ring[1])
   const shift=2.65, cut=.638*w, room=.467*w
   const outer=w-(w-x1)*shift/(-z1)
-  const zRoom=z1+(z2-z1)*(x1-room)/(x1-x2)
+  const zRoom=terraceWall(k,room,local(ring[2]))
   const lower=[q(cut,0),q(cut,-shift),q(outer,-shift),...ring.slice(1)]
   const upper=[q(room,0),q(room,zRoom),...ring.slice(2)]
   m.prism([lower],.0,4*f-.11,limestone,'plaster')
   m.prism([lower],4*f-.11,.11,top,'roof')
   m.prism([upper],4*f,f-.08,limestone,'plaster')
-  m.prism([upper],5*f-.08,h-5*f+.08,top,'roof')
+  m.prism([upper],5*f-.08,h-.42-(5*f-.08),0x615d59,'roof')
   // Beam, return and yellow liner of the opening.
   box(-.24,w+.25,h-1.25,h+.12,-.72,.26,paper,'plaster')
   box(w-1.82,w+.25,0,h-.67,-.91,.26,paper,'plaster')
@@ -66,7 +66,7 @@ function shell(s:Face,ring:Ring,h:number,f:number){
     const x=(patio.w-.22)*i/4+.095
     patio.box(x-.048,x+.048,4*f+.25,4*f+.91,-.18,-.085,silver,'metal')
   }
-  return {cut,shift,outer,room}
+  return {cut,shift,outer,room,zRoom}
 }
 
 /** Twelve alternating narrow panes and ceramic joints are visible looking
@@ -533,24 +533,6 @@ function treeWells(m:Model,l:Layout,detail:boolean) {
   }
 }
 
-function roofDetails(s:Face,l:Layout,h:number,detail:boolean) {
-  const {box,p,m}=s
-  box(-9.65,-2.25,h,h+1.42,-6.95,-2.59,limestone,'plaster')
-  box(-9.83,-2.06,h+1.4,h+1.63,-7.13,-2.42,stone,'roof')
-  box(3.17,11.9,h,h+.26,-9.8,-6.94,0x6b858b,'glass')
-  if(!detail)return
-  box(-8.12,-3.9,h+.41,h+1.18,-2.67,-2.52,smoke,'darkGlass')
-  for(let j=1;j<8;j++)box(3.17+j*1.08,3.24+j*1.08,h+.26,h+.33,-9.8,-6.94,silver,'metal')
-  if(l.letter==='D'){
-    m.cylinder(p(7.51,h+2.57,-4),.057,5.14,rail,'metal',.048,7)
-    for(const sign of [-1,1]){
-      m.beam(p(7.51,h+3.25,-4),p(7.51+sign*1.8,h,-4.5),.031,.031,rail)
-      box(7.51+.33*sign-.092,7.51+.33*sign+.092,h+4,h+4.87,-4.04,-3.91,stone,'metal')
-    }
-    box(7.08,7.95,h+3.99,h+4.06,-4.03,-3.94,rail,'metal')
-  }
-}
-
 /** Separate LOD pairs for B/C/D. Every plan, including its concave garden
  * edge, uses the OSM ring with a photo-derived corner. */
 export function teachingWing(m:Model,b:Building,detail:boolean){
@@ -559,7 +541,7 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   if(!l||!ring||ring.length<=l.outerEnd+3)throw new Error('启明楼翼楼轮廓需要重新核对')
   const h=b.height,f=(h-.5)/5
   const front=wall(m,ring[ring.length-1],ring[0])
-  const model=shell(front,ring,h,f)
+  const model=shell(front,ring,h,f,l.letter)
   east(front,l,detail,h,f,model)
   stair(wall(m,ring[ring.length-3],ring[ring.length-2]),detail,h,f)
   corners(m,ring,l,f,h,detail)
@@ -572,7 +554,7 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   curvedFacade(m,ring.slice(l.outerStart,l.outerEnd+1),f,h,true,detail)
   returns(m,ring,l,f,h,detail)
   galleryEntry(m,ring,l,f,detail)
-  roofDetails(front,l,h,detail)
+  wingRoof(m,ring,l.letter,model.room,model.zRoom,h,detail)
   canopyGallery(m,l,detail)
   treeWells(m,l,detail)
   if(l.link!==undefined)highBridge(m,l.link,detail)
