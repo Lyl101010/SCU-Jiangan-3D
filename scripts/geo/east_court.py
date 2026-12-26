@@ -39,7 +39,6 @@ court=four.region((-3.85,-.19),(50.96,-.19),(50.96,27.60),(-3.85,30.08))
 # assertion that the street continues through or has a mapped junction.
 return_pad=four.region((-11.62,10),(-3.85,10),(-3.85,25.63),(-11.62,25.63))
 porch=six.rect(13.94,31.34,-.17,6.63)
-paint_cut=four.rect(-13,51.52,2.5,23)
 def levels(u,side):
     if not side:return planting_plan['four']
     base,slope=planting_plan['opposite']
@@ -83,6 +82,9 @@ apron=four.region(
     (edge_at(hi),hi),(-5.56,23.54),(-5.22,23.84),(-4.61,24.02),
     (-4.22,24.24),(-3.96,24.58),(-3.85,25.01),(-3.50,25.01))
 court=court.union(apron)
+# The curved apron continues beyond both ends of the original rectangular
+# paint exclusion. Trim the approach to the same snapped stone edge.
+paint_cut=four.rect(-13,51.52,2.5,23).union(sh.set_precision(court,.01))
 header=crossing(0,design['borderDepth'],lo-1,hi+1.2).intersection(apron)
 open_lane=four.region((-8,5.03),(51,5.03),(51,20.71),(-8,23.16))
 stripes=[]

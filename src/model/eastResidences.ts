@@ -61,6 +61,23 @@ export function eastResidenceBarriers(blocks:Building[]):Polygon[]{
   return result
 }
 
+const porchSteps=[
+  {y:.065,h:.143,d:1.62,extra:.14,tint:0xae9e8e},
+  {y:.157,h:.066,d:1.24,extra:.10,tint:0xcbbfb1}
+]
+
+// East Seven walks up the same two treads that the porch renders.
+export function eastSevenSteps(blocks:Building[]){
+  const b=blocks.find(b=>b.id===seventh)
+  if(!b)return []
+  const {x,width,q}=entrance(b)
+  return porchSteps.map(({y,h,d,extra})=>{
+    const a=(width+extra)/2
+    const plan:Polygon=[[q(x-a,0),q(x+a,0),q(x+a,d),q(x-a,d)]]
+    return {plan,top:y+h/2}
+  })
+}
+
 function porch(m:Model,b:Building,detail:boolean){
   const {edge,x,width,d}=entrance(b)
   const f=wall(m,b.plan[0],edge),{box,panel,p,yaw}=f
@@ -72,8 +89,7 @@ function porch(m:Model,b:Building,detail:boolean){
   const y=tall?courtGate.y:2.72
   box(x,y,1.06,width+.38,.105,2.18,zinc,'metal')
   // Both entrance treads fit below the pedestrian controller's 20 cm step.
-  box(x,.065,.81,width+.14,.143,1.62,0xae9e8e,'stone')
-  box(x,.157,.62,width+.1,.066,1.24,0xcbbfb1,'stone')
+  for(const t of porchSteps)box(x,t.y,t.d/2,width+t.extra,t.h,t.d,t.tint,'stone')
   if(!detail)return
   box(x,y+.076,1.15,width+.16,.049,1.89,0x557d8b,'glass')
   for(let k=1;k<6;k++){

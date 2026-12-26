@@ -93,7 +93,7 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w604433995'?'[沿街低翼](docs/EAST_THIRD_WING.md)两处高窗参考校方旧照。屋顶高度、侧墙、入口和铺面用途待核':
     b.id==='w914373394'?'[院路凹窗与柱廊](docs/EAST_DINING_FRONT.md)按演练照片推断。四层有校方记录，窗深、屋高、末端分格和背面待核':
     b.id==='w956998274'?'[三号楼较有力的候选](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)，[西南面七组开间、两层玻璃门厅和灰石基座](docs/EAST_RESIDENCES.md#八舍西南面)按照片推断，[门前树和步路](docs/EAST_EIGHT_WALK.md)估计。院内入口、背面和层高待核':
-    b.id==='w956998275'?'[相邻施工网](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)视线抵达此楼，短翼、楼层和现状门位仍按同组推断':
+    b.id==='w956998275'?'[相邻施工网](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)视线抵达此楼。[门前步道和院内树列](docs/EAST_SEVEN.md)按斜视图估算，短翼、楼层和门位待核':
     b.id==='w956998276'?'[三道石阶和两组双开门](docs/EAST_SIX_DOOR.md)参考校方近照。[高窗](docs/RESIDENCE.md#六舍正面局部)与[树列](docs/RESIDENCE.md#六舍树列)依同组推断，入口全宽、方位与楼高待核':
     b.id==='w599579627'?'[临路两面](docs/RESIDENCE.md#北侧十列窗)按旧照片校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[错台](docs/RESIDENCE.md#端墙与侧阳台)、底层与内院待核':
     b.id==='w599579630'?'[南端三列窗](docs/RESIDENCE.md#北侧十列窗)按旧照校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[侧阳台](docs/RESIDENCE.md#端墙与侧阳台)深度与背面待核':

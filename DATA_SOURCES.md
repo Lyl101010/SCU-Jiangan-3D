@@ -866,3 +866,5 @@ D527。按[保卫部演练](https://bwc.scu.edu.cn/info/1015/1971.htm)图 5 右�
 D528。比对[四舍演练](https://bwc.scu.edu.cn/info/1015/1971.htm)的图 1、6、7 与[学校后勤公告](https://hqbzb.scu.edu.cn/info/1023/8999.htm)，三舍临街底层有历史蓝牌，未将旧照文字套用于当前商户或独立服务点。保存[两张照片的读点](data/east-third-wing.json)、[相机拟合](scripts/geo/fit_east_third.py)和[立面接续、道路误差与遮挡](docs/EAST_THIRD_WING.md)。
 
 D530。沿用[保卫部 2837](https://bwc.scu.edu.cn/info/1015/2837.htm)图 3、4，估计[门前铺地](docs/EAST_SIX_DOOR.md)长缝间距 30.5 厘米、向外偏约 9.7 度。长边、错缝和颜色是近似。图 1、2 用[路角试算](scripts/geo/check_east_six_corner.py)保留不同焦距和边界误差，暂不加入当时白线、红灰铺装和树位。
+
+D531。[校方平台](https://gis.scu.edu.cn/)江安斜视图与[既有植被分析](docs/VEGETATION.md)共同用于[七舍院前估算](docs/EAST_SEVEN.md)。[手工记录](data/east-seven.json)含估计位置和尺寸。五棵树参考图上符号，实际数量、门位、楼层和铺地轮廓仍待核。四五舍石面裁线依据已有铺装与人行范围。

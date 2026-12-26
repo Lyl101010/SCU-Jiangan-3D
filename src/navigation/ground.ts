@@ -53,7 +53,7 @@ import {eightId} from '../model/eastTowerPlan'
 import {sixSupports,eightSupports} from '../model/eastCourtPlan'
 import { residenceDoor,newEast } from '../model/residencePlan'
 import {sixTreads} from '../model/sixSteps'
-import { eastResidenceBarriers } from '../model/eastResidences'
+import { eastResidenceBarriers,eastSevenSteps } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
 import { wenxiangBarriers,wenxiangHeight } from '../model/wenxiang'
 import { southBarriers } from '../model/south'
@@ -222,6 +222,7 @@ export class Ground {
     for(const shape of hydraulicsBarriers(data.buildings))insert(shape,'building')
     for(const shape of westHallBarriers(data.buildings))insert(shape,'building')
     for(const shape of eastResidenceBarriers(data.buildings))insert(shape,'building')
+    for(const {plan,top} of eastSevenSteps(data.buildings))insert(plan,'plaza',()=>top)
     for(const shape of southLivingBarriers(data.buildings))insert(shape,'building')
     for(const shape of wenxiangBarriers(data.buildings))insert(shape,'building')
     for(const shape of southBarriers(data.buildings))insert(shape,'building')

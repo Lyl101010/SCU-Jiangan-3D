@@ -449,7 +449,12 @@ def navigation(objects, layers):
     sh.prepare(paved)
     exterior = sh.union_all(triangles[~sh.covers(paved, triangles)]).difference(paved)
     print(f"标线 {len(triangles)} 个三角面，超出车行路面与桥板 {exterior.area:.3f} 平方米。")
-    masks = {'未架桥水面': layers['water'].difference(layers['bridge']),
+    # Some mapped drives are paved in stone. Check the meshes against
+    # that finish too, even when the underlying layer is still "road".
+    court = sh.union_all([g for items in objects.values() for key,g in items
+                          if key in ('east-setts','east-lane','east-band','east-border','east-rim')])
+    assert not court.is_empty
+    masks = {'东园院口石面': court, '未架桥水面': layers['water'].difference(layers['bridge']),
              '楼体': layers['building'], '运动场': layers['sport']}
     for kind, plans in result['extra'].items():
         obstacles = sh.union_all([sh.make_valid(sh.Polygon(p[0], p[1:])) for p in plans])

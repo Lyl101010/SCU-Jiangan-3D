@@ -78,6 +78,7 @@ import { catalog, search, walkPoint, stops, visit, placeId } from '../src/naviga
 import {checkEastGarden} from './eastGarden'
 import {checkThirdWing} from './eastThirdWing'
 import {checkEastTowers} from './eastTowers'
+import {checkEastSeven} from './eastSeven'
 import {checkEight,checkEightApproach} from './eastEight'
 import {checkEastPairDoor} from './eastPairDoor'
 import {checkRoofClearance} from './roofClearance'
@@ -139,6 +140,7 @@ checkRoofClearance(data)
 checkEastDining(data,ground)
 checkEight(data,trees)
 checkEightApproach(data,ground)
+checkEastSeven(data,ground,trees)
 checkEastGarden(data,trees)
 checkThirdWing(data,ground)
 checkEastScreens(data)
