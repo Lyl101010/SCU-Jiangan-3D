@@ -838,3 +838,7 @@ D507。取现有 OSM 四舍第 4、5、6、7 边和五舍第 3 边（从零编�
 D510。东园街景卡片使用 eada479 自有网站三维渲染，夏季阴天，960 × 600 转为 384 × 240 的 WebP，15,152 字节。沿用东园街景的校方影像校准和原 OSM 几何，未复制校方照片。步行方向取自模型内实测可行走通道。
 
 D512。沿用[东园新宿舍竣工报道](https://www.scu.edu.cn/info/1207/17707.htm)的 586 × 734 配图，记录[六组根部、冠尖、冠幅及深度假定](data/east-six-study.json)，推算见[六舍树列](docs/RESIDENCE.md#六舍树列)。工程序号与现状门牌未建立确证关系。未用施工前树图校正逐株位置，未加入照片或影像。
+
+### 2019 年树冠和四处轮廓
+
+D514。新增[四处轮廓与东园的历史对照及逐项署名](docs/FOOTPRINT_EVIDENCE.md)。[校方 2013 年四季度公示](https://hqbzb.scu.edu.cn/info/1034/2675.htm)和[2026 年 5 月走访](https://hqbzb.scu.edu.cn/info/1179/12775.htm)支持东园商业配套存在，没有单栋平面和实景对应。按 2019 年 8 月 16 日 CHMv2 的源日期，与相邻两次 Sentinel-2 观测及三次冬季影像交叉核查。Meta / WRI CHMv2 遵循 CC BY 4.0，Sentinel 部分为修改的 Copernicus Sentinel 数据。统计窗口和偏移可通过[脚本](scripts/geo/check_footprint_canopy.py)重算。区域差异和施工变化显著，不将这些旧数据替代新楼、门位和单株树木的实测。
