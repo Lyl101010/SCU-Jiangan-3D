@@ -509,6 +509,8 @@ from geo.wing_plaza import grove as wing_grove
 wing_grove(canopy,hedges,lights+benches,wing_terrace,water,shells,paths,campus)
 from geo.qiming_ginkgo import avenue, lamps as ginkgo_lamps
 spread.update(avenue(canopy,lights+benches,paths,campus,water,shells))
+from geo.west_lane import planting as west_lane_planting
+spread.update(west_lane_planting(canopy,hedges,benches,lights,areas,buildings))
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

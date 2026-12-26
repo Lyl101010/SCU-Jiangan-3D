@@ -5,6 +5,7 @@ import { officeProfile } from '../model/officeCourt'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
+import {laneTree} from '../model/westLanePlan'
 import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
@@ -28,7 +29,7 @@ export function hill(x:number,z:number) {
 // The thin inner avenue in SCU photo 1701 leaves all three arches visible.
 // Only narrow the row in its local planting pits. Keep the trunk height.
 export function canopyProfile(x:number,z:number){
-  if(x<0)return avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
+  if(x<0)return laneTree(x,z)?.width??avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
   return archTree(x,z)?.width??officeProfile(x,z)??1
 }

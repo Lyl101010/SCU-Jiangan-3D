@@ -23,7 +23,7 @@ export function squarePavers(ctx:CanvasRenderingContext2D,n:number){
   ctx.fillRect(0,0,n,n)
   for(let i=0;i<24;i++)for(let j=0;j<24;j++){
     const x=i*w,y=j*w,band=i%6===0||j===23
-    const value=(band?166:188)+22*(rnd()-.5)+3*Math.sin(i*.5+j*.7)
+    const value=(band?170:188)+18*(rnd()-.5)+3*Math.sin(i*.5+j*.7)
     const warm=rnd()*7-3.5
     const shade=(d:number)=>'rgb('+(value+d+warm+(band?11:4))+','+
       (value+d-1)+','+(value+d-5-warm)+')'

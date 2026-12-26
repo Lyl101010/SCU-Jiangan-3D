@@ -13,3 +13,16 @@ export const laneLocal=(q:Point):Point=>{
   const [u,v]=basis.local(q)
   return [u,-v]
 }
+
+// The generated planting table uses decimetres. Match it by position so
+// an insertion elsewhere cannot reassign a crown to another tree.
+const key=(x:number,z:number)=>Math.round(x*10)*32768+Math.round(z*10)
+export const laneTrees=[
+  ...plan.beds.map(([u,s],i)=>[u,s,plan.crowns[i][0],4,plan.crowns[i][1]]),
+  ...plan.trees
+].map(([u,s,h,kind,width],i)=>{
+  const root=lanePoint(u,s).map(v=>Math.round(v*10)/10) as Point
+  return {root,h:Math.round(h*10)/10,kind,width,raised:i<plan.beds.length}
+})
+const stems=new Map(laneTrees.map(t=>[key(...t.root),t]))
+export const laneTree=(x:number,z:number)=>x< -819&&x> -868&&z>530&&z<617?stems.get(key(x,z)):undefined
