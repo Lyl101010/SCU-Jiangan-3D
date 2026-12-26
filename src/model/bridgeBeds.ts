@@ -5,7 +5,8 @@ import type {frame, Model} from './api'
 type Basis=ReturnType<typeof frame>
 const {u,width,gap,stations,centralLimit,lampU,lampV,top,trees,treeU}=layout
 const radius=width/2,cut=gap/Math.SQRT2
-const strip=[15.38,18.87,-63.11,37.15]
+// Finish after the last tree ring, before the Qiming lake facade.
+const strip=[15.38,18.87,-63.11,trees[trees.length-1]+1.58]
 const bands=[14.18,14.65,15.12]
 const courseHeight=.099
 

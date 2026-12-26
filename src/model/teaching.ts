@@ -1,6 +1,7 @@
 import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
+import { wingFrame } from './wingFrame'
 import { northEnd,southEnd } from './auditoriumPlan'
 import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
@@ -362,8 +363,9 @@ function auditorium(s: Site, detail: boolean) {
 /** The covered open-sided passage seen between A and B from the southwest. */
 function classroomBridge(s: Site, detail: boolean) {
   const { box, beam } = s
+  const [,dv]=wingFrame.local(northEnd)
   const left = 165.6, right = 169.1
-  const near = -26.7, far = -40.75
+  const near = -26.7, far = -40.75-dv
   const roof = 7.97
   const metal = 0x5a6669
   box(left,right,4.4,4.84,far,near,0xbdbcb3)

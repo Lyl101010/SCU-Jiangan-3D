@@ -107,7 +107,7 @@ function checkMasts(tips:T.Vector3[]){
   assert.equal(delta.length,21)
   const rms=Math.sqrt(errors.reduce((a,b)=>a+b)/errors.length),median=delta.sort((a,b)=>a-b)[10]
   const {eye,aim,fov}=views.bridgeRail,project=pixels(eye,aim,fov!,1000,667)
-  const tip=poles.filter(({local})=>local[1]>0)[4].p
+  const tip=poles.filter(({local})=>local[1]>0)[5].p
   const close=project(tip).distanceTo(new T.Vector2(...marks.close.lamp[0]))
   console.log('Bridge mast errors, px. RMS, span median, close tip',...[rms,median,close].map(v=>v.toFixed(3)))
   assert.ok(rms<6.4&&median<1.85&&close<9)

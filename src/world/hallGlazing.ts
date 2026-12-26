@@ -1,3 +1,8 @@
+import {northEnd} from '../model/auditoriumPlan'
+import {wingFrame} from '../model/wingFrame'
+
+const [du,dv]=wingFrame.local(northEnd)
+
 /** Local view from the two panes at the auditorium entrance. Trace the
  * reflected ray to the nearest face of B and the tree by the walk.
  * Interior tables, lamps, galleries and frames have their own geometry. */
@@ -43,7 +48,7 @@ vec4 hallSchool(vec3 o,vec3 v){
 `
 
 export const hallPane=/* glsl */`
-  vec3 o=teachingPoint(vCampusPos);
+  vec3 o=teachingPoint(vCampusPos)+vec3(${du.toFixed(5)},0.,${dv.toFixed(5)});
   vec3 eye=normalize(vCampusPos-cameraPosition);
   vec3 N=inverseTransformDirection(normal,viewMatrix);
   vec3 ray=teachingAxis(reflect(eye,N));

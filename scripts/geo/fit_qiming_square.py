@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from fit_plaza import deck
+from qiming_position import registration
 from scipy.optimize import least_squares
 
 garden = json.loads((Path(__file__).resolve().parents[2] / "data/qiming-garden.json").read_text())
@@ -37,6 +38,12 @@ island = (
     / np.hypot(1, 0.25)
 )
 marks.append((*island, 416, 107))
+north = registration["north"]
+offset = np.array([.25, -1])/np.hypot(.25, 1)*north
+prior = np.array(marks[12:14])
+for i in [12, 13]:
+    u, v, x, y = marks[i]
+    marks[i] = (u+offset[0], v+offset[1], x, y)
 lawn = [
     [581, 252],
     [584, 247],
@@ -89,8 +96,8 @@ def fit(indices):
 
 def ground_view(points):
     # The independent school photograph 34851, using the existing camera.
-    eye = np.array([-36.5804, 1.7015, 137.4061])
-    aim = np.array([-86.7067, 22.496, 230.7814])
+    eye = np.array([-36.5804, 1.7015, 137.4061-north])
+    aim = np.array([-86.7067, 22.496, 230.7814-north])
 
     def unit(v):
         return v / np.linalg.norm(v)
@@ -104,6 +111,10 @@ def ground_view(points):
 
 if __name__ == "__main__":
     np.set_printoptions(precision=2, suppress=True)
+    held = fit([*range(12), 14])
+    for gap in (np.zeros(2), offset):
+        error = project(held, prior[:, :2]+gap)-prior[:, 2:]
+        print("Without A, offset", gap, "held-out wall corner errors", np.linalg.norm(error, axis=1))
     h = fit(list(range(len(marks))))
     # Sensitivity to the sheltered glazed corner of the teaching block.
     fit([k for k in range(len(marks)) if k != 12])

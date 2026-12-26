@@ -2,18 +2,19 @@ import type {Point,Polygon,Ring,Vec} from '../core/types'
 import type {Model} from './api'
 import {hallAccess,buildHallAccess} from './hallAccess'
 import {hallBay as hall} from './auditoriumPlan'
-import {qimingFrame as axis} from './qimingArcade'
 import {lakeLanding,planterCorner,type Pavement} from './wingLanding'
-import {wall} from './wingFrame'
+import {wall,wingFrame as axis} from './wingFrame'
 
 // A shallow grade joins the B paving and the broad steps. The separate
 // hall door, short flight, ramp and planter sit on this same grade.
-const base=.076,top=.46,rise=.13,back=-27.12,wide=.582
+// The upper tread now spans from A's bottom post to the fixed B
+// planter. Cant the whole plane so its far edge meets the ramp foot.
+const base=.076,top=.46,rise=.13,back=-26.35,wide=.582,cant=.371
 const station=(a:Point)=>{
   const [u,v]=axis.local(a)
-  return v+.046*(u-194.36)
+  return v+cant*(u-194.36)
 }
-const cross=(u:number,t:number)=>axis.q(u,t-.046*(u-194.36))
+const cross=(u:number,t:number)=>axis.q(u,t-cant*(u-194.36))
 const corner=(d:number,t:number)=>{
   const a=station(hall.q(0,d)),b=station(hall.q(1,d))
   return hall.q((t-a)/(b-a),d)

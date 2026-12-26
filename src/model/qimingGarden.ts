@@ -30,6 +30,7 @@ export function gardenDetail(m:Pick<Model,'box'|'quad'>,detail:boolean){
   for(const [i,v] of centres.entries())
     cutHedge(m,u,v,width-.16,length-.22,top,colours[i],48769+i*577,'bed')
   // A flush pale frame in the turf. Its use is unknown.
-  m.box(p(60.57,.193,21.74),[1.08,.064,1.17],0xc9c3b7,bridgeYaw,'stone')
-  m.box(p(60.57,.222,21.74),[.69,.033,.75],0x564d43,bridgeYaw,'metal')
+  const [x,z]=plan.inset
+  m.box(p(x,.193,z),[1.08,.064,1.17],0xc9c3b7,bridgeYaw,'stone')
+  m.box(p(x,.222,z),[.69,.033,.75],0x564d43,bridgeYaw,'metal')
 }

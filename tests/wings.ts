@@ -8,7 +8,7 @@ import {OrbitWalls} from '../src/navigation/orbitWalls'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {quaySections} from '../src/model/quay'
-import {qimingFrame} from '../src/model/qimingArcade'
+import {wingFrame} from '../src/model/wingFrame'
 import {serviceRun} from '../src/model/wingService'
 import {checkLakeEntrance} from './wingLanding'
 import {checkTerrace} from './wingPaving'
@@ -79,14 +79,14 @@ function checkBay(root:T.Group,ring:Ring,ground:Ground,isB:boolean){
 function checkPaving(data:Campus,ground:Ground){
   const area=data.areas.find(s=>s.id==='wing-plaza')!
   assert.equal(data.areas.filter(s=>s.id==='wing-plaza').length,1)
-  const {q}=qimingFrame
+  const {q}=wingFrame
   const rim=data.areas.find(s=>s.id==='r9454822')!.plan[0]
   const quay=quaySections(rim).at(-1)!
-  const [a,b]=[0,1].map(t=>qimingFrame.local(quay.q(t,0))[0])
+  const [a,b]=[0,1].map(t=>wingFrame.local(quay.q(t,0))[0])
   let visits=0
   for(let u=172;u<=231;u+=.5){
     const t=(u-a)/(b-a)
-    const [,edge]=qimingFrame.local(quay.q(t,0))
+    const [,edge]=wingFrame.local(quay.q(t,0))
     assert.equal(ground.at(...quay.q(t,-.49)),null,'guard at lake')
     assert.notEqual(ground.at(...quay.q(t,-.86)),null,'path at lake')
     for(let v=1;v<edge-.86;v+=.33){

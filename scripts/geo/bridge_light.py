@@ -6,6 +6,7 @@ the actual shooting date, brightness, trees or uses of distant buildings.
 """
 
 import json
+from qiming_position import registration
 from collections import Counter
 from math import asin, atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
@@ -27,7 +28,7 @@ def dot(p, q):
 # positions instead of treating the surface like a single flat photograph.
 axis = unit((-110.65, 79.89))
 normal = unit((-axis[1], -1.02/(15.075-7.517), axis[0]))
-eye = (-160.0609, 1.9245, 200.9604)  # bridgeRail, wide screen
+eye = (-175.5903, 1.8188, 206.7671)  # bridgeRail, wide screen
 latitude = radians(30.56)
 
 
@@ -38,7 +39,7 @@ def angles(ray):
 
 def trace(u, y):
     v = 22.06 - .215 + (y-7.517)*1.02/(15.075-7.517)
-    p = (-62.49 + axis[0]*u - axis[1]*v, y, 197.81 + axis[1]*u + axis[0]*v)
+    p = (-62.49 + axis[0]*u - axis[1]*v, y, 197.81 - registration["north"] + axis[1]*u + axis[0]*v)
     to_eye = unit(tuple(a-b for a, b in zip(eye, p)))
     reflected = tuple(2*dot(normal, to_eye)*n-d for n, d in zip(normal, to_eye))
     a, h = angles(reflected)

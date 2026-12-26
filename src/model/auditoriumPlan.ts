@@ -1,9 +1,10 @@
 import {frame} from './api'
 import type {Point} from '../core/types'
+import fix from '../../data/qiming-position.json'
 
 // Controls on the lake-facing edge of Qiming A. The optical model and
 // structural model must agree on the footprint and tilted glazing.
-export const northEnd:Point=[-62.49,197.81],southEnd:Point=[-173.14,277.70]
+export const northEnd:Point=[-62.49,197.81-fix.north],southEnd:Point=[-173.14,277.70-fix.north]
 export const hallYaw=Math.atan2(northEnd[1]-southEnd[1],southEnd[0]-northEnd[0])
 export const hallFrame=frame(northEnd,hallYaw)
 // The building outline follows the mapped corners. Dimensions of the

@@ -60,7 +60,7 @@ function serviceSteps(m:Model,origin:Point,yaw:number,detail:boolean){
  * end clear. Lamp and planting positions are estimates from the photos. */
 const beds=[
   [1,3,15],[1,18,31],[1,34,47],[1,52,59],
-  [2,2,12],[3,2,11],[3,14,24],[4,3,10]
+  [2,1.52,8.03],[3,1.75,10.88],[3,13.76,22.5],[4,2.12,9.35]
 ]
 const bedZ=-2.826
 export function quayBeds(data:Campus){

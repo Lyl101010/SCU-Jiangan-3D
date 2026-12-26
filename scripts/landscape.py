@@ -12,7 +12,7 @@ from west_gardens import garden_planting
 from geo.library_walk import path as garden_row, point as library_point, east as east_layout
 from geo.streets import MARKET, surface_spec
 from geo.arena_shadow import arena_shadow
-from prepare import (ROOT,areas,wing_terrace,law,wen,arena_roof,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
+from prepare import (ROOT,areas,planting_hall,planting_lake,wing_terrace,law,wen,arena_roof,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
                      buildings,asphalt,plaza,office_front,library_garden,east_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -34,7 +34,10 @@ courts=unary_union([geoms[i] for i in ids('sport')])
 # Keep the original planted verge outside the narrower market pavement.
 market_verge=geoms[MARKET].buffer(surface_spec(MARKET,tags[MARKET])[0]/2,quad_segs=3)
 paths=unary_union([asphalt,base_walks,deck,market_verge])
-banned=unary_union([shells.buffer(2.2),water.buffer(1.3),paths.buffer(1.2),plaza,courts.buffer(1.2),
+# Reproduce the campus scatter before applying local edits at the hall.
+seed_shells=shells.difference(geoms['w604436540']).union(planting_hall)
+seed_water=water.union(planting_lake)
+banned=unary_union([seed_shells.buffer(2.2),seed_water.buffer(1.3),paths.buffer(1.2),plaza,courts.buffer(1.2),
                    geoms['e-south-bridge'].buffer(7.6),rect(37.42,458.06,48,14,14.036),
                    rect(40.08,468.74,29,4,14.036),rect(-556,182,98,12),
                    LineString([(-158,-117),(-116.5,-149)]).buffer(7),
@@ -132,7 +135,7 @@ for way in planting_ways:
             if not check(campus,x,z) or any(check(g,x,z) for g in (shells,water,courts,paths)):continue
             lights.append([*xy((x,z)),round(math.atan2(-dx,dz),3)])
 # Waterfront walkways, willow groups and alternating shrubs.
-shore=geoms['r9454822']
+shore=planting_lake
 for j,r in enumerate([shore.exterior,*shore.interiors]):
     for d in np.arange(0,r.length,6):
         a=r.interpolate(d); b=r.interpolate(d+1 if d+1<r.length else d)

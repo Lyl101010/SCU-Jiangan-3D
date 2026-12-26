@@ -1,12 +1,12 @@
 import { frame } from './api'
-import { hallBay } from './auditoriumPlan'
+import { hallBay,hallFrame,hallYaw,northEnd,southEnd } from './auditoriumPlan'
 import type { Site } from './teaching'
 import type { Building, Point, Polygon } from '../core/types'
 
 /** The yellow return, narrow first window, then 37 full-width openings.
  * Shared by the arcade masonry, street camera and walking clearance. */
-export const qimingYaw=Math.atan2(-79.89,-110.65)
-export const qimingFrame=frame([-62.49,197.81],qimingYaw)
+export const qimingYaw=hallYaw
+export const qimingFrame=hallFrame
 export const qimingStorey=4.2
 export const start=5.65, end=136.48, bay=(end-start)/37.5
 export const grid=(i:number)=>start+i*bay
@@ -28,7 +28,7 @@ const iron=0x394447, steel=0xb3b4ad, shadow=0x4c514e
  * but it is possible to walk all the way along the glazed lobby. */
 export function qimingBarriers(b:Building):Polygon[]{
   const {q,local}=qimingFrame
-  const last=local(b.plan[0].find(pt=>Math.hypot(pt[0]+173.14,pt[1]-277.7)<.2)??q(end,0))
+  const last=local(b.plan[0].find(pt=>Math.hypot(pt[0]-southEnd[0],pt[1]-southEnd[1])<.2)??q(end,0))
   const body:Point[]=[
     q(0,cornerDepth+.1),q(start,cornerDepth+.1),q(start,wall+.17),q(slotL,wall+.17),
     q(slotL,.15),q(last[0],.15),q(end,-1.24),q(161.6,-1.24),q(167.9,-1.09),
@@ -51,7 +51,7 @@ export function qimingBarriers(b:Building):Polygon[]{
 }
 
 export function qimingHeight(x:number,z:number){
-  if(x< -87||x> -61||z<197||z>219)return 0
+  if(x< -87||x> -61||z<northEnd[1]-1||z>northEnd[1]+22)return 0
   const [u,v]=qimingFrame.local([x,z])
   if(u>=0&&u<left&&v>=cornerDepth-.04&&v<=.166)return .069
   if(u>=start&&u<left&&v>=wall&&v<cornerDepth-.04)return .069

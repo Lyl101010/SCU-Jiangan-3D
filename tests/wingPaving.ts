@@ -9,8 +9,8 @@ import {frame} from '../src/model/api'
 /** Exercise both flights in the rendered B tile. Use independent landmarks
  * in A's coordinates so a displacement of the whole court also fails. */
 export function checkTerrace(root:T.Group,ground:Ground,walls:OrbitWalls){
-  const {q}=qimingFrame
-  const hall=frame(q(170.65,-2.5),qimingYaw+Math.atan2(24.74,7.71))
+  const {q}=frame([-62.49,197.81],qimingYaw)
+  const hall=frame(qimingFrame.q(170.65,-2.5),qimingYaw+Math.atan2(24.74,7.71))
   const ray=new T.Raycaster()
   ray.ray.direction.set(0,-1,0)
   ray.far=1.16
@@ -63,16 +63,14 @@ export function checkTerrace(root:T.Group,ground:Ground,walls:OrbitWalls){
     // immediately beside the facade, which still blocks high viewpoints.
     assert.equal(walls.clear([pos[0],2.62,pos[1]]),d>.8,'handrail clearance '+[x,d])
   }
-  // The first path across the old open forecourt now clips a rail.
-  // Keep that contact and a second route one metre further out.
-  const near=(t:number)=>q(180,t-(180-194.36)*.046)
-  assert.equal(ground.at(...near(-25.19)),null,'missing end post')
-  both(near(-24.45),near(-8))
-  for(const x of [181,182.57,186.33,190.99,193.59]){
-    const approach=(t:number)=>q(x,t-(x-194.36)*.046)
+  // Check the end post plus a parallel path outside the return.
+  assert.equal(ground.at(...h(23.78,2.14)),null,'missing end post')
+  both(h(23.7,4.68),h(9,4.68))
+  for(const x of [178.2,181,182.57,186.33,190.99,193.59]){
+    const approach=(t:number)=>q(x,t-(x-194.36)*.371)
     let last=.07
     for(let i=0;i<=63;i++){
-      const h=sample(approach(-27.034+i*.244),true)
+      const h=sample(approach(-26.271+i*.231),true)
       assert.ok(h>last&&h<last+.009)
       last=h
     }
@@ -87,14 +85,14 @@ export function checkTerrace(root:T.Group,ground:Ground,walls:OrbitWalls){
   for(const d of [.73,1.48,2.74]){
     let last=.07
     for(let j=0;j<37;j++){
-      const pt=h(6.56+j*.088,d)
+      const pt=h(6.21+j*.102,d)
       const value=ground.at(...pt)
       assert.ok(value!==null&&Math.abs(value-last)<.136,'step along wall '+[j,last,value])
       if(value>.072)sample(pt,true)
       last=value
     }
     assert.ok(last>.405)
-    both(h(6.6,d),h(9.78,d))
+    both(h(6.2,d),h(9.78,d))
   }
   console.log('B terrace',tested,'floor probes, max deviation inc. cover plates',delta.toFixed(5),'m,',moves,'traversals')
 }

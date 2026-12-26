@@ -14,7 +14,7 @@ export function checkQuay(data:Campus,ground:Ground){
   const spans=quaySections(lake[0])
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   assert.equal(spans.length,6)
-  assert.ok(Math.abs(spans.reduce((s,p)=>s+p.width,0)-201)<.1)
+  assert.ok(Math.abs(spans.reduce((s,p)=>s+p.width,0)-191.4)<.1)
   const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
   const move=(a:Point,b:Point)=>assert.ok(distance(ground.move(a,b[0]-a[0],b[1]-a[1]),b)<.008,'blocked by quay '+b)
   for(const detail of [false,true]){

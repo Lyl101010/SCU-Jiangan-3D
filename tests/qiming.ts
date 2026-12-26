@@ -17,7 +17,7 @@ import type {Ground} from '../src/navigation/ground'
 import type {Campus, Point, Vec} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
 
-const {p,q,local}=frame([-62.49,197.81],Math.atan2(-79.89,-110.65))
+const {p,q,local}=frame([-62.49,187.81],Math.atan2(-79.89,-110.65))
 const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 // Test the built depth of every row, including at the model switch.
@@ -138,16 +138,15 @@ function checkSquare(data:Campus,ground:Ground){
     count++
   }})
   assert.equal(count,3)
-  // The green rectangle in the old 390 x 844 library portrait was at
-  // (-60.66,185.12). It should now land on paving, ahead of the stone edge.
-  const sample:Point=[-60.66,185.12]
+  // The arc now sits between the wall and the end of the walk.
+  const sample:Point=bridgeFrame.q(59,7.6)
   assert.equal(ground.at(...sample),.07)
   assert.ok(lanes.some(a=>inside(sample,a.plan))||by('qiming-dark').some(a=>inside(sample,a.plan))||
     by('knowledge').some(a=>inside(sample,a.plan)))
-  assert.ok(inside(bridgeFrame.q(59,22),turf))
-  assert.equal(groundAt(59,22),null)
-  for(const v of [7,16.32,24.78,33.24])for(const offset of [-1,0,1]){
-    const a=bridgeFrame.q(70,v+offset),b=bridgeFrame.q(80,v+offset)
+  assert.ok(inside(bridgeFrame.q(59,15),turf))
+  assert.equal(groundAt(59,15),null)
+  for(const v of [2.1,8.97,15.27,22.15])for(const offset of [-1,0,1]){
+    const a=bridgeFrame.q(69,v+offset),b=bridgeFrame.q(80,v+offset)
     assert.ok(distance(ground.move(a,b[0]-a[0],b[1]-a[1]),b)<.02,'blocked hedge aisle')
   }
   console.log('Qiming garden, shared paving edges, low hedges and 12 clear crossings')

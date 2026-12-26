@@ -1,9 +1,10 @@
 import type { Building, Polygon, Ring } from '../core/types'
 import { frame, type Model } from './api'
 import {lakeEnd} from './wingLanding'
+import {northEnd} from './auditoriumPlan'
 import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
-import {length,direction,ribbon,wall,type Face} from './wingFrame'
+import {length,direction,ribbon,wall,wingFrame as walkway,type Face} from './wingFrame'
 import {terraceWall,wingRoof,type Wing} from './wingRoof'
 import {backRoom,roofPlant,wingRoofBlocks} from './wingPlant'
 
@@ -16,13 +17,12 @@ interface Layout {
   arcade:[number,number]
 }
 // Arc limits index the adjusted wing-courts footprints. The gallery uses
-// the same local axes as Qiming A. That model already supplies the B bridge.
+// original survey frame. The A model supplies the bridge towards B.
 const blocks:Record<string,Layout>={
   w604436543:{letter:'B',insideEnd:10,outerStart:13,outerEnd:32,arcade:[141.5,190.2]},
   w604436542:{letter:'C',insideEnd:10,outerStart:16,outerEnd:29,link:96.9,arcade:[75.5,141.5]},
   w604436541:{letter:'D',insideEnd:8,outerStart:12,outerEnd:21,link:30.8,arcade:[10.9,75.5]}
 }
-const walkway=frame([-62.49,197.81],Math.atan2(-79.89,-110.65))
 const paper=0xe8e7de, limestone=0xd8d7cf, stone=0xbebdb5, top=0xaea99e
 const clay=0xcb6040, ochre=0xf0cb68, bronze=0x794439, shade=0x696a68
 const dark=0x25323b, rail=0x656f72, silver=0xc2c9c7, smoke=0x465b65
@@ -414,7 +414,7 @@ function galleryEntry(m:Model,ring:Ring,l:Layout,f:number,detail:boolean) {
  * teaching.ts. Both new decks meet A and their wing without any ground piers. */
 function highBridge(m:Model,u:number,detail:boolean) {
   const {p,q}=walkway
-  const start=-22.8,end=-36.8-.035*u
+  const start=-22.8+walkway.local(northEnd)[1],end=-36.8-.035*u
   const low=4.4,h=7.96
   const site=wall(m,q(u-1.73,0),q(u+1.73,0))
   const {box,w}=site

@@ -1,8 +1,8 @@
 {
-  "note": "Qiming B and lecture hall plaza. Coordinates in metres along Qiming A's lake facade then toward the water. Pave inside the observed ground limits and beneath the inner bevel of the existing quay. Retain the original water boundary.",
+  "note": "Qiming B and lecture hall plaza. Coordinates in the original frame parallel to Qiming A's lake facade then toward the water. Pave inside the observed ground limits and beneath the inner bevel of the existing quay. Keep the bend next to the B planter fixed.",
   "origin": [-62.49,197.81],
   "along": [-110.65,79.89],
-  "limit": [[162.4,-7.4],[173.1,-21.7],[178.9,-29.2],[190.25,-29.7],[191.5,-45.6],[209,-41],[214,-19],[224,-16],[231.6,-5.2],[232.6,5.3],[235.2,9],[235.45,10.73],[169.7,12.3],[162.4,3.4]],
+  "limit": [[154.5,4.8],[160.2,-8],[166,-22.38],[176,-29.4],[190.25,-29.7],[191.5,-45.6],[209,-41],[214,-19],[224,-16],[231.6,-5.2],[232.6,5.3],[235.2,9],[235.45,10.73],[155.2,13.1]],
   "clearShore": [[-256.1,325.5],[-250.7,322.6],[-246.2,318.6],[-240.4,316.4],[-235.9,312.4],[-230.5,309.6],[-227.4,303.8],[-222.6,300.2],[-215.8,299.2],[-211.6,294.8]],
   "grove": [[228.5,-14.4],[231.6,-10.7],[235.2,-6.5],[235.8,-0.1],[237.7,4.3],[243.6,4.7],[246.2,-0.6],[242.5,-6.6],[238.1,-11.2],[234.2,-15.6]]
 }

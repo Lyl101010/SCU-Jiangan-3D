@@ -12,6 +12,7 @@ import numpy as np
 from scipy.optimize import least_squares
 from fit_qiming import features, references, world
 from pinhole import orientation
+from qiming_position import registration
 
 data = Path(__file__).resolve().parents[2] / 'data'
 marks = json.loads((data / 'bridge-rail.json').read_text())
@@ -21,7 +22,7 @@ center = np.array(close['viewport']) / 2
 # The four theatre corners and both ends of the four column axes.
 shape = features([5.65, .41, 15.88, -1.38, 15.075, 7.517, 17.165, 4.653,
                   142.284, 155.485, 10.806, 14.343])
-hall = np.array([world(shape[k]) for k in close['marks']])
+hall = np.array([world(shape[k]) for k in close['marks']]) - [0, 0, registration["north"]]
 image = np.array(list(close['marks'].values()))
 
 
@@ -85,7 +86,16 @@ def study(index, height):
             result.append(np.polyval(coefficients, g[:, 0])-g[:, 1])
         return np.concatenate([*result, [(q[1]-1.64)*20]])
 
-    q = solve(residual, [u+11, 1.68, 7.1, 960, -2.596, .11], 4.)
+    # The tip is isolated on sky. The bottom and rail are partly
+    # obscured, and using a robust loss alone can reject the whole lamp.
+    def weighted(q):
+        d = residual(q)
+        d[24:26] *= 2.5
+        return d
+
+    fit = least_squares(weighted, [u+11, 1.68, 7.1, 960, -2.596, .11], x_scale="jac")
+    assert fit.success
+    q = fit.x
     cam = camera(q)
     d = residual(q)
     print('mast', index+1, 'mean hall, pole, line errors (px)',

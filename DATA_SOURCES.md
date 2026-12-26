@@ -698,3 +698,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 启明楼与知识广场端头
 
 复用[校园全景](https://gis.scu.edu.cn/)原有的长桥、广场与教学楼平面读数，保留 13 个桥头及环岛参照点，另两处墙脚独立检验方向。明远湖 r9454822 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。[工作岸线补面](scripts/geo/qiming_position.py)由此前的悬挑底板、四根柱子及桥两侧照片推测，原始要素未动。
+
+### 2026-12-26 长桥灯杆和广场重算
+
+既有 [35749](https://www.scu.edu.cn/info/1935/35749.htm)、[34851](https://www.scu.edu.cn/info/1876/34851.htm) 和[校园全景](https://gis.scu.edu.cn/)的手工取点。长桥灯位存在两个解释，见[对照结果](docs/EVENING.md#a-座北移后的桥上照片)。桥头末组花池和树池在照片上不完整，依据建筑净距调整，非现场实测。

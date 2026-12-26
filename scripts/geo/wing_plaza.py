@@ -25,7 +25,7 @@ def pave(areas, emit, campus, water, shells):
     extent = sh.set_precision(extent, .01)
     cut = extent.difference(shells.buffer(.032, join_style="mitre"))
     assert cut.geom_type == "Polygon" and cut.is_valid and campus.covers(cut)
-    assert 1850 < cut.area < 1920 and cut.distance(water) > 1.89
+    assert 2070 < cut.area < 2090 and cut.distance(water) > 1.89
     removed = 0
     seams = []
     design = areas.copy()

@@ -4,17 +4,19 @@ Work in the same frame as the stone inlays and bridgehead planters. All
 operations end on the same centimetre grid as prepare.emit.
 """
 
-import math
+import numpy as np
 
 from shapely import get_parts, polygonize, set_precision, union_all
 from shapely.geometry import Polygon
 
 
 def qiming_square(spec, point, rect, footprint, buildings, ribbons, emit):
-    x, z, rx, rz = spec["arc"]
-    front = [
-        (x - rx * math.cos(i * math.pi / 32), z - rz * math.sin(i * math.pi / 32)) for i in range(33)
-    ]
+    # The front edge opens more gradually on the side of the yellow
+    # end wall. Two cubic segments share a horizontal tangent at the tip.
+    knots = np.asarray(spec["arc"])
+    t = np.linspace(0, 1, 17)
+    weights = np.array([(1-t)**3, 3*t*(1-t)**2, 3*t**2*(1-t), t**3]).T
+    front = np.vstack([(weights @ knots[:4])[:-1], weights @ knots[3:]]).tolist()
     lawn = set_precision(Polygon([point(u, v) for u, v in front + spec["back"]]), 0.01)
     assert lawn.is_valid and lawn.disjoint(buildings)
     assert footprint.covers(lawn) and lawn.disjoint(ribbons)

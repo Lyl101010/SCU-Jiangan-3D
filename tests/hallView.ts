@@ -46,7 +46,7 @@ export async function checkHallView(data:Campus,trees:Plant[]){
   const reflected=target.sub(new T.Vector3(...views.bridgeRail.eye)).normalize().reflect(normal)
   const angle=Math.atan2(reflected.x,reflected.z)-hallYaw
   const slot=Math.floor((angle/Math.PI+.5)*bearings)
-  assert.equal(slot,875)
+  assert.equal(slot,837)
   const hits=[0,1,2].map(layer=>{
     const at=(bearings*(Math.floor(stations/2)+layer*stations)+slot)*4
     const [e,g,b,a]=tex.image.data.slice(at,at+4)
@@ -56,12 +56,20 @@ export async function checkHallView(data:Campus,trees:Plant[]){
     const ray=glassHeight+range*reflected.y/Math.hypot(reflected.x,reflected.z)
     return {range,height,lit:b/255,visible:ray<height}
   })
-  for(const [i,[range,y]] of [[670.20,20.1],[452.1,14.2],[291,10]].entries()){
-    assert(Math.abs(hits[i].range-range)<10)
-    assert(Math.abs(hits[i].height-y)<(i===2?1:.13))
+  // Independent plan intersections in the centre of bearing 837.
+  // West 12, West Dining Hall 1 and the crown at (-643.9, 280.1).
+  for(const [i,[range,y]] of [[535.14,20.1],[460.34,14.2],[447.95,11.312]].entries()){
+    const h=hits[i]
+    assert(Math.abs(h.range-range)<10)
+    assert(Math.abs(h.height-y)<.15)
+    // Quantised distance is less accurate than the encoded roof angle.
+    assert(Math.abs((h.height-glassHeight)/h.range-(y-glassHeight)/range)<.000025)
   }
   assert(hits[0].lit>.93)
-  assert.deepEqual(hits.map(h=>h.visible),[true,false,false])
+  assert.deepEqual(hits.map(h=>h.visible),[false,false,false])
+  // Lower the slope between the two buildings. The further residence
+  // must still be resolved above the nearer dining room.
+  assert.deepEqual(hits.map(h=>glassHeight+.01*h.range<h.height),[true,false,false])
   let freed=0
   tex.addEventListener('dispose',()=>{freed++})
   observe(view,'overview',notify)

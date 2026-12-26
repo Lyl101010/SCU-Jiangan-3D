@@ -1,6 +1,10 @@
 import type { Point, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 
+// The original survey axes are independent of the registered A facade.
+// Keep the planted avenue, the three entrances and the B terrace fixed.
+export const wingFrame=frame([-62.49,197.81],Math.atan2(-79.89,-110.65))
+
 export const length=(a:Point,b:Point)=>Math.hypot(b[0]-a[0],b[1]-a[1])
 export const direction=(a:Point,b:Point)=>Math.atan2(a[1]-b[1],b[0]-a[0])
 export function wall(m:Model,a:Point,b:Point) {
