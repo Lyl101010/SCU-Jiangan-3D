@@ -118,6 +118,11 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
   const front=(id:string)=>landing(ground,destination(places.find(p=>p.id===id)!))
   const north=front('w599535946'),south=front('w599535947')
   cases.push(['rows-south',north,south],['rows-north',south,north])
+  const four=front('w923118807'),five=front('w923118700')
+  const six=front('w956998276'),eight=front('w956998274')
+  cases.push(['east-to-four',five,four],['east-to-five',four,five])
+  for(const end of [four,five,six,eight])assert.equal(end.floor,.056,'outside the East doorway steps')
+  if(all)cases.push(['east-to-six',four,six],['east-to-eight',six,eight],['east-leave-eight',eight,six])
   for(const id of Object.keys(approaches)){
     const goal=front(id),view=show(id)
     assert.ok(clearLine(ground,...view.point,view.floor,...goal.point,goal.floor,.42),'doorway '+id)
@@ -157,6 +162,13 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       if(name==='rows-south'||name==='rows-north'){
         assert.ok(route.length>25&&route.length<26,'land at the doors, not the adjacent viewpoints')
         assert.equal(route.points.length,2,'direct path through the tree row')
+      }
+      if(name==='east-to-four'||name==='east-to-five'){
+        assert.ok(route.length>21.5&&route.length<22.3,'use the entrances, not their viewpoints')
+        assert.equal(route.points.length,2,'both garden openings must remain reachable from each other')
+      }
+      if(name==='east-to-six'||name==='east-to-eight'||name==='east-leave-eight'){
+        assert.ok(route.length<2*separation(a.point,b.point),'detour around East entrances')
       }
       if(name==='below'||name==='start-below')assert.ok(route.length<31,'underpass detour')
       if(name==='up')assert.ok(route.length<90,'upper deck detour')
