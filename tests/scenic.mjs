@@ -10,7 +10,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(survey==='venues'||survey==='avenue'?280000:85000)
+page.setDefaultTimeout(survey==='venues'||survey==='avenue'||survey==='west'?280000:85000)
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -230,6 +230,73 @@ async function avenue(){
   assert.ok(dx< -1.94&&dz>1.2,'walking in the wrong direction')
   await snap('steps')
   console.log('PASS',device,'Qiming avenue',start.fov,'walk',end.camera,'moved',Math.hypot(dx,dz))
+}
+
+async function west(){
+  const id='westLane',link=entry+'?scene='+id
+  const hint='从六舍与七舍之间起步'
+  const {drive}=walkInput(page,mobile,tag)
+  const checkView=async()=>{
+    const m=await settled(id)
+    const wide=page.viewportSize().width/page.viewportSize().height>=1.1
+    assert.equal(m.weather,'overcast')
+    assert.equal(m.season,'summer')
+    assert.equal(await page.textContent('#sceneTitle'),'西园北望')
+    assert.equal(await page.getAttribute('#walk','title'),hint)
+    for(const [i,v] of [-818.143935,9.248626,628.45136].entries())near(m.camera[i],v)
+    near(m.roll,.057924)
+    if(wide)near(m.fov,37.396094)
+    else assert(m.fov>51&&m.fov<66)
+    opticalCentre(m,wide?0:-.08)
+    await controls()
+    return m
+  }
+  await goto(link)
+  const first=await checkView()
+  assert.equal(imgs.size,0,'deep link requested the gallery')
+  await snap('north')
+  assert.equal(await copyLink(),link)
+  await press('#sceneTitle')
+  const card=page.locator('[data-scene-id=westLane]')
+  await card.scrollIntoViewIfNeeded()
+  const dimensions=await card.locator('img').evaluate(async img=>{
+    await img.decode()
+    return [img.naturalWidth,img.naturalHeight]
+  })
+  assert.deepEqual(dimensions,[384,240])
+  assert.equal(await card.getAttribute('aria-current'),'true')
+  assert.ok(imgs.has(id+'.webp'))
+  await snap('card')
+  await press('[data-scene-id=westLane]')
+  await checkView()
+  const checkFoot=async()=>{
+    const m=await settled('','walk')
+    for(const [i,v] of [-834.1336,1.715,610.6611].entries())near(m.camera[i],v)
+    near(m.heading,Math.atan2(-839.3137+834.1336,610.6611-587.0002))
+    near(m.roll,0)
+    near(m.fov,69)
+    opticalCentre(m)
+    assert.equal(m.weather,'overcast')
+    return m
+  }
+  await press('#walk')
+  const foot=await checkFoot()
+  await snap('ground')
+  await drive(true,()=>page.waitForFunction(([x,,z])=>{
+    const [u,,v]=window.__metrics().camera
+    return Math.hypot(u-x,v-z)>2.5
+  },foot.camera))
+  const end=await settled('','walk')
+  const dx=end.camera[0]-foot.camera[0],dz=end.camera[2]-foot.camera[2]
+  assert.ok(dz< -2.2&&dx< -.41&&Math.abs(dx/dz-.2189)<.04)
+  await snap('steps')
+  if(mobile)await page.setViewportSize(size===portrait?landscape:portrait)
+  await press('#aerial')
+  const last=await checkView()
+  await snap('back')
+  await goto(link+'&mode=walk')
+  await checkFoot()
+  console.log('PASS',device,'West lane',first.fov,'moved',Math.hypot(dx,dz),'return',last.fov)
 }
 
 async function gallery(){
@@ -457,6 +524,7 @@ try{
   if(survey==='venues')await venues()
   else if(survey==='summer')await summer()
   else if(survey==='avenue')await avenue()
+  else if(survey==='west')await west()
   else await gallery()
   assert.deepEqual(errors,[])
   console.log('PASS scenic',device,entry)

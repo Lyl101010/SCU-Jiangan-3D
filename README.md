@@ -22,12 +22,12 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 | 沿河走走 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [从河畔起步](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w291753949&mode=walk) |
 | 历史文化长廊 | [东段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-walk&mode=walk) · [西段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-west&mode=walk) · [长廊桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=corridor-bridge) · [水道夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalWalk&weather=night) |
 | 不高山 | [题字石和扇叶林](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=hillWalk) · [从白石桥北侧步道上坡](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w681334505&mode=walk) |
-| 学生生活区 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) · [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) · [走到临街橱窗](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=marketWindow) · [雨中美食广场](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=marketLane&weather=rain) |
+| 学生生活区 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) · [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) · [走到临街橱窗](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=marketWindow) · [雨中美食广场](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=marketLane&weather=rain) |
 | 运动场馆 | [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) · [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [游泳馆西梯](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=swimStair) · [柱廊前的花池](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=swimBeds) · [网球场内](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=tennisInside) |
 
 - **鸟瞰**　鼠标拖动旋转，右键拖动平移，滚轮缩放。手机用单指旋转，双指平移或捏合。用右下方取景框查看[全校](docs/CONTEXT.md#全校取景)，竖屏从东向西看，红色指针指北。点击校徽回到起点。
 - **步行**　从初始首页或全校视角直接点步行会站到长桥上。WASD 或方向键行走，按住 Shift 快走。拖动转向，单击锁定鼠标，Esc 释放，E 查询正前方。手机用左下角摇杆移动，另一只手拖动转向。
-- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在[校园地图](docs/MAP_VIEW.md)上选点。放大后能看清校门、楼体内院和桥面间隙。[180 个导览地点](docs/LANDINGS.md)中有 156 项带名称，合并同名项后可搜到 122 项。[22 站巡游](src/navigation/directory.ts)支持暂停和切站。[32 张风景卡](docs/SCENIC.md)可切换和分享。
+- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在[校园地图](docs/MAP_VIEW.md)上选点。放大后能看清校门、楼体内院和桥面间隙。[180 个导览地点](docs/LANDINGS.md)中有 156 项带名称，合并同名项后可搜到 122 项。[22 站巡游](src/navigation/directory.ts)支持暂停和切站。[33 张风景卡](docs/SCENIC.md)可切换和分享。
 - **步行路线**　在地点详情和校园地图点「路线」可换起终点，查看步行距离和方向。路线只用于模型漫游。点上方提示回看计划，点叉号结束引路。选定两个目录地点后可以复制链接。详见[步行路线](docs/WALK_ROUTE.md)。
 - **取景拍照**　在显示设置中点「取景拍照」或按 H。调整角度后点「拍照」或按空格，预览满意再保存。用叉号、Esc 或 H 恢复界面。照片由浏览器生成，详见[取景说明](docs/SCENIC.md#取景拍照)。
 - **光线和画质**　支持晴天、阴天、雨天、晨光、午后、夕照、黄昏、夜间，夏秋两种植被配色及流畅、均衡、高清三档。移动期间可暂时降低分辨率和反射细节。画面静止后恢复细节需要时间。
@@ -38,7 +38,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 - [江安图书馆](docs/LIBRARY.md)、[长桥与牌坊](docs/AXIAL.md)、[东大门与入口广场](docs/EAST_APPROACH.md)、[明远湖岸](docs/SHORE.md)、[白石桥与江安河](docs/RIVER.md)、[历史文化长廊](docs/CANAL.md)、[不高山](docs/HILL.md)、[知识广场](docs/PLAZA.md)
 - [明远楼](docs/MINGYUAN.md)、[易明楼](docs/COLLEGES.md#用明远楼全景复核易明楼)、[启明楼](docs/TEACHING.md)、[启智楼与水明楼](docs/LABS.md)、[文襄楼](docs/WENXIANG.md)、[艺术教育中心](docs/ARTS_CENTER.md)
-- [东园](docs/EAST_RESIDENCES.md)、[西园](docs/WEST_COURTS.md)、[生活区与食堂](docs/SOUTH_LIVING.md)、[商业街](docs/MARKET.md)、[场地](docs/COURTS.md)、[体育馆与游泳馆](docs/ARENA.md)
+- [东园](docs/EAST_RESIDENCES.md)、[西园](docs/WEST_COURTS.md)、[六七舍通道](docs/WEST_LANE.md)、[生活区与食堂](docs/SOUTH_LIVING.md)、[商业街](docs/MARKET.md)、[场地](docs/COURTS.md)、[体育馆与游泳馆](docs/ARENA.md)
 
 本项目为非官方室外导览。影像角度、拍摄年份和地图版本不同。楼高、部分轮廓、门窗背面、树位、坡度与灯光有推断，人物、店招和天气为场景表现。步行范围主要在室外和部分架空区域。不能据此判断当前门禁、道路通行状况或施工尺寸。
 

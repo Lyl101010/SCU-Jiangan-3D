@@ -14,6 +14,9 @@ export function checkScenic(ground:Ground){
   assert.equal(scenes[avenue-1]?.id,'qiming')
   assert.equal(from('scene=wingAutumn').season,'autumn')
   assert.equal(from('scene=wingAutumn&mode=walk').scene?.id,'wingAutumn')
+  const west=from('scene=westLane&mode=walk')
+  assert.equal(west.scene?.landing,'westWalk')
+  assert.equal(west.weather,'overcast')
   const summer=from('scene=lakeSummer&mode=walk')
   assert.equal(summer.scene?.landing,'lakeBend')
   assert.equal(summer.weather,'afternoon')
@@ -49,6 +52,15 @@ export function checkScenic(ground:Ground){
         const span=2*3559.794*ratio*Math.tan(v.fov!*Math.PI/360)
         assert.ok(span>560&&span<1670,'unintended crop width '+span)
       }
+      if(s.id==='westLane'){
+        assert.deepEqual(v.eye,views.westLane.eye)
+        assert.deepEqual(v.aim,views.westLane.aim)
+        // Safe width on a narrow display. Keep the aisle between the
+        // two wings and the first planter, using 1080x810 photo pixels.
+        const half=405*ratio*Math.tan(v.fov!*Math.PI/360)/Math.tan(views.westLane.fov!*Math.PI/360)
+        const mid=540-2*half*(v.shift?.[0]??0)
+        assert(mid-half<398&&mid+half>817,'West courtyard crop '+ratio)
+      }
       const stop=station(ground,s.id,v)
       assert.ok(stop,'Cannot walk from '+s.id+' '+ratio)
       const {point:[x,z],look:[u,w],pitch}=stop
@@ -63,7 +75,7 @@ export function checkScenic(ground:Ground){
         assert.equal(bridgeHeight(x,z),f,'Bridge walk hint must match the actual deck')
       }
       // Two existing shoreline views look directly toward the lake and waterway.
-      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:6
+      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:s.id==='westLane'?72:6
       const dx=metres*(u-x)/len,dz=metres*(w-z)/len
       const [a,b]=ground.move([x,z],dx,dz,f)
       assert.ok(Math.hypot(a-x-dx,b-z-dz)<.05,'First '+metres+' metres '+s.id+' '+ratio)

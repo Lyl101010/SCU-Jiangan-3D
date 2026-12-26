@@ -14,6 +14,7 @@
   {"id":"libraryMirror","title":"图书馆倒影","weather":"dusk","season":"summer","landing":"libraryStep"},
   {"id":"youthWalk","title":"青春广场","weather":"sunny","season":"summer"},
   {"id":"eastPorch","title":"东园一舍","weather":"sunny","season":"summer"},
+  {"id":"westLane","title":"西园北望","weather":"overcast","season":"summer","landing":"westWalk"},
   {"id":"westEightGate","title":"西园八舍","weather":"night","season":"summer"},
   {"id":"swimming","title":"未来游泳馆","weather":"sunny","season":"summer"},
   {"id":"gymPhoto","title":"江安体育馆","weather":"sunny","season":"summer"},

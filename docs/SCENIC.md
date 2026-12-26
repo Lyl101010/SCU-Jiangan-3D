@@ -1,6 +1,6 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [32 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [33 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 [明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
 
@@ -9,6 +9,8 @@
 [雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass)
 
 [南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street)
+
+[东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)
 
 ## 相机与步行
 
@@ -138,3 +140,9 @@ node tests/scenic.mjs phone-scenic mobile all
 在 094b046 解包生产版运行 `node tests/scenic.mjs avenuePhone mobile avenue` 与 `node tests/scenic.mjs avenueDesk desktop avenue`。Chromium 156 软件渲染，视口分别为 390 × 844 和 1152 × 756。竖屏垂直视场约 22.5504°，桌面约 11.7245°。两端直达时不请求图集，复制链接、打开图集、当前项解码、切到夏季启明后返回秋季、沿原方向切换为 69° 步行均通过。触屏仿真前移 4.90 米，桌面 3.19 米。实测距离取自前移终点，不用于推算行走速度。
 
 D432 用同一生产包重取启明和一教银杏 32,870 字节，长桥夜灯、桥面、栏杆和夕照合计 45,528 字节。逐张对照原图，新银杏最明显，另五处整体构图相同，局部反光、人物和远景更新。32 张均为 384 × 240 WebP，共 434,568 字节。
+
+## 2026-12-26 西园北望
+
+「西园北望」在「东园一舍」和「西园八舍」之间。用[楼上视角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane)看低层、步道和两座方树池，点步行即可从广场进入六舍、七舍之间。也可[直接步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane&mode=walk)。默认夏季阴天，与[2008 年参考照片的方向](WEST_LANE.md)一致。人物和植物属于模拟。
+
+[预览图](../public/scenery/westLane.webp)从 7e5c89f 的 960 × 600 夏季阴天生产画面取得，脚本按临时清单拍摄。新增 13,236 字节。33 张合计 447,804 字节，打开选景时才请求。窄屏以同一拍摄点和朝向调整视野。由入口 westWalk 向北试走 72 米。33 张 × 6 种画幅的几何检查及 16 个界面尺寸初查通过。
