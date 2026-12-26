@@ -1,4 +1,4 @@
-/** Render the two entrances and one bridge with their production materials.
+/** Render the classroom facade, entrances and bridge using their production materials.
  * A shader that fails during compilation must fail even a fast CPU run. */
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
@@ -17,6 +17,8 @@ const code=await build({
     import {Batch,release} from './src/model/batch'
     import {wall} from './src/model/wingFrame'
     import {hallEntry} from './src/model/hallEntry'
+    import {hallFrame} from './src/model/auditoriumPlan'
+    import {qimingReturn} from './src/model/qimingReturn'
     import {hallRoom} from './src/model/hallRoom'
     import {linkPlan,wingBridge} from './src/model/wingBridge'
     import {entryCurtain,entryPaving} from './src/model/wingEntry'
@@ -121,8 +123,31 @@ const code=await build({
         }
         release(group)
       }
+      // Isolate one return. No actual trees or grass are in the scene,
+      // so the seasonal difference must come through the glazing.
+      env.night.value=0
+      hemi.intensity=1.75
+      direct.intensity=2.15
+      const wallBatch=new Batch(materials)
+      qimingReturn(wallBatch,true)
+      const outer=wallBatch.build('w604436540')
+      scene.add(outer)
+      const rear=new T.PerspectiveCamera(77,width/height,.08,250)
+      rear.position.fromArray(hallFrame.p(63.6,1.76,-30.57))
+      rear.lookAt(...hallFrame.p(64.25,4.37,-24.1))
+      const summer=read(rear),plain=renderer.domElement.toDataURL().split(',')[1]
+      env.autumn.value=1
+      const gold=read(rear),autumn=renderer.domElement.toDataURL().split(',')[1]
+      env.autumn.value=0
+      const repeat=changes(read(rear),summer)
+      for(const part of outer.children)
+        if(['glass','lit','darkGlass'].includes(part.name))part.visible=false
+      const opaque=read(rear)
+      env.autumn.value=1
+      const wallDifference=changes(opaque,read(rear))
+      release(outer)
       renderer.dispose()
-      return results
+      return {results,colour:{plain,autumn,repeat,wallDifference,area:changes(summer,gold)}}
     }
   `},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
@@ -131,8 +156,12 @@ try{
   await page.route(entry+'entry.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto(entry+'entry.html')
   await page.addScriptTag({content:code.outputFiles[0].text})
-  const rows=await page.evaluate(()=>window.measure())
+  const {results:rows,colour}=await page.evaluate(()=>window.measure())
   assert.deepEqual(errors,[])
+  for(const k of ['plain','autumn'])
+    await writeFile('artifacts/'+tag+'-window-'+k+'.png',Buffer.from(colour[k],'base64'))
+  console.log('Seasonal reflection',colour.area,'restored',colour.repeat,'walls',colour.wallDifference)
+  assert.ok(colour.area>1000&&colour.repeat===0&&colour.wallDifference===0)
   for(const {id,night,through,glass,hall,repeated,png} of rows){
     await writeFile('artifacts/'+tag+'-'+id+'-'+night+'.png',Buffer.from(png,'base64'))
     console.log(id,night?'night':'day','glass',glass,id.endsWith('2')?'rails':'hall',hall,'repeat',repeated,'through',through)

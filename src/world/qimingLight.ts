@@ -1,6 +1,7 @@
 import roof from '../../data/qiming-roof.json'
 import {clayBays} from '../model/qimingArcade'
 import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
+import {rearGlass} from './returnGlass'
 import {glassHeight,stations,layers} from './hallView'
 
 /** Light seen from the three separate sides of Qiming A. The glass at
@@ -139,11 +140,16 @@ float qimingBar(float x,float w){
   float fw=clamp(fwidth(x),.001,.49);
   return 1.-smoothstep(w-fw*.48,w+fw*.5,abs(fract(x)-.5));
 }
+${rearGlass}
 vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVector,
                  float nights,float cloud,float dusk,float morning,float afternoon){
   vec3 p=teachingPoint(point);
   vec3 d=teachingAxis(gaze);
   vec2 tilt=d.xy/max(.18,-d.z);
+  if(p.x>11.&&p.x<183.&&p.z< -29.&&p.y<1.068)
+    return initial*.69+vec3(1.806,1.187,.529)*nights;
+  if(p.x>12.44&&p.x<168.87&&p.y<25.25&&p.z< -21.91&&p.z> -28.1)
+    return classroomReturn(initial,p,d,teachingAxis(reflectedRay),nights,cloud,max(dusk,morning));
   if(p.x>136.84&&p.x<161.58&&p.z>21.84&&p.y>7.46&&p.y<15.16){
     // Above the stage, rows of lights are successively further away in
     // the glass. Two framing layers move relative to the outer curtain.
