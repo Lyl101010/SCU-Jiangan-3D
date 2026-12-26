@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {westWalkway} from '../model/westLanePlan'
 import {bridgeFrame,bridgeYaw} from '../model/axialPlan'
 import {daylight,sunrise,afternoonSun,westSun} from './twilight'
 
@@ -190,11 +191,11 @@ export class VisitorShade {
       this.wheelIds.array.fill(k+1,w0,w1)
       this.rims.count=w1
     }
-    this.pavement(k,bridge,x,y,fade)
+    this.pavement(k,bridge,x,y,z,fade)
     return true
   }
 
-  private pavement(k:number,bridge:boolean,x:number,y:number,fade:number){
+  private pavement(k:number,bridge:boolean,x:number,y:number,z:number,fade:number){
     const a=this.anchors[k],[u,v]=bridgeFrame.local([a.x,a.z])
     const {coverU:span,coverV:depth}=this.slot
     const p=u-span*.5,q=u+span*.5
@@ -212,7 +213,7 @@ export class VisitorShade {
     }
     if(!bridge){
       // Allow for the raised strips between paving panels.
-      const h=Math.max(y,x< -530?.131:.092)
+      const h=westWalkway(x,z)?y:Math.max(y,x< -530?.131:.092)
       quad(p,q,h,h)
       return
     }

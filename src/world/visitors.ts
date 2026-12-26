@@ -11,6 +11,7 @@ import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
 import {campusShader,type Materials} from './materials'
 import {walkPoint,walkYaw} from '../model/qimingWalkPlan'
 import {linkPlan,deckY} from '../model/wingBridge'
+import {westWalkway,westLane,westLaneYaw} from '../model/westLanePlan'
 import {visitorLight} from './visitorLight'
 
 const { PI,cos,sin,hypot,min,max,abs,sqrt } = Math
@@ -34,6 +35,7 @@ const footway=(o:Point,yaw:number,l:number,r:number,v:number,radius:number,speed
 // side of the lamps. The sign before them leaves less room on the right.
 const marketRoute=footway(marketOrigin,marketYaw+.003,-34,89,-.025,1.72,1.28)
 const marketBend=2.72
+const gardenPath=footway(westLane.origin as Point,westLaneYaw+PI*.5,17.9,77.4,0,1.3,1.236)
 const rampSlope=(t:number)=>6*t*(1-t)
 type Location={x:number;z:number;c:number;s:number;turn:number;distance:number}
 const location=():Location=>({x:0,z:0,c:1,s:0,turn:0,distance:0})
@@ -65,7 +67,7 @@ function follow(o:Location,p:Course,d:number,offset:number,personal=false) {
   const q=theta===0?1:theta===PI?-1:0
   let drift=0
   if(q!==0) {
-    const amp=p.deck ? .057 : (p.bridge||p===avenue) ? .069 : .19
+    const amp=p.deck ? .057 : (p.bridge||p===avenue||p===gardenPath) ? .069 : .19
     const k=tau*Math.max(1,Math.round(w/38))/w
     const t=sin(k*u)
     v+=amp*t*t*t
@@ -94,7 +96,7 @@ function follow(o:Location,p:Course,d:number,offset:number,personal=false) {
     }
   }
   // Looking down the avenue, outbound walkers keep to the trees.
-  const side=p===avenue?-1:1
+  const side=p===avenue||p===gardenPath?-1:1
   v*=side
   const angle=(theta-drift)*side
   o.x=p.x+(p.start+u)*p.c-(p.v+v)*p.s
@@ -155,6 +157,7 @@ class Paving {
       for(let i=0;i<this.crossings.length;i++)if(contains(this.crossings[i],x,z))return .074
       return .056
     }
+    if(x< -830&&westWalkway(x,z))return .074
     if(x< -530)return marketHeight(x,z)||youthHeight(x,z)
     const dx=x-libraryX[0],dz=z-libraryX[1]
     const u=dx*lc-dz*ls,v=dx*ls+dz*lc-15.4
@@ -693,6 +696,24 @@ function visitors(data:Campus) {
     a.shade=0
     a.offset*=.26
   }
+  // The old courtyard view has one walker near the blue door, a
+  // group in the middle distance and a quieter northern crossing.
+  const start=people.length
+  add(gardenPath,[22,-25.6,30,-39.7,42.7,67,74,90,-97.5,101.7,109.1,121.9],false,[2,3,4,6,8,10])
+  // Here the route is mirrored. Keep the umbrella carrier on the left.
+  for(const a of people.slice(start))if(a.glance)a.offset=-a.offset
+  // Keep the pale foreground coat and two warm accents of the street
+  // view. Other clothing and faces use the ordinary synthetic palette.
+  const top=(a:Student,colour:number)=>{
+    new T.Color(colour).toArray(a.color,3*Dye.Top)
+    a.shade=.47
+  }
+  const near=people[people.length-1]
+  top(people[start],0xb93437)
+  top(people[people.length-2],0xd67b40)
+  top(near,0xe9e9df)
+  near.offset=.54
+  new T.Color(0x968f85).toArray(near.color,3*Dye.Jeans)
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }

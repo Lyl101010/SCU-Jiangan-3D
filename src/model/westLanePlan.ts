@@ -14,6 +14,14 @@ export const laneLocal=(q:Point):Point=>{
   return [u,-v]
 }
 
+// The two hard surfaces meet at the same height. Visitors and their
+// daytime shadows only need the unobstructed central strip.
+export function westWalkway(east:number,south:number){
+  if(east< -859||east> -830||south<536||south>611)return false
+  const [u,v]=basis.local([east,south])
+  return Math.abs(u)<westLane.width*.5&&v< -12&&v> -81
+}
+
 // Distance to the three artificial boundaries of the courtyard survey.
 // At each open edge, the lawn falls gently back into the campus field.
 const [left,right,end,run,high,low]=plan.turf
