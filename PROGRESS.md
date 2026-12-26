@@ -4384,3 +4384,8 @@
 
 - D462。用实际移动时的场景做三种精度的同帧对照。半精度复拍无差异，院灯暗面色带明显减少，六处每个颜色分量的最大差从 6–10 级降到 1–2 级。结果和口径见[性能记录](docs/PERFORMANCE.md)。
 - 接下来用 `node tests/motionColour.mjs bench dist westLamps@night,bridgePhoto@night,library@rain,home 1000x720 2` 及 390x844 检查耗时，再决定应用范围。
+
+### 2026-12-26 走动颜色和速度的权衡
+
+- D463。中档同帧软件绘制，sRGB 横屏四个视角中位数之和增加 5.67%，竖屏增加 3.96%。[详表](docs/PERFORMANCE.md)。先比较另外两种线性格式的颜色与时间，再选方案。
+- 在 D462 命令末尾加 `packed` 或 `half`。试验环境需要浮点颜色缓冲扩展。当前网站没有此依赖。
