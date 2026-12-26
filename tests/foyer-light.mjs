@@ -10,14 +10,16 @@ const [tag='foyer']=process.argv.slice(2)
 const script=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
-    import {Motion} from './src/world/motion'
+    import {Motion,MotionTarget} from './src/world/motion'
     import {loadData,loadMap} from './src/core/assets'
     import {Materials,conditions} from './src/world/materials'
     import {Atmosphere} from './src/world/atmosphere'
     import {Batch,release} from './src/model/batch'
     import {residence} from './src/model/residence'
     import {colleges} from './src/model/colleges'
-    import {lobbyPane} from './src/model/foyerPlan'
+    import {oldEast,newEast} from './src/model/residencePlan'
+    import {lawSpec} from './src/model/lawPlan'
+    import {lobbyPane,entrances} from './src/model/foyerPlan'
     import {foyerView} from './src/world/foyerView'
 
     window.testLighting=async()=>{
@@ -106,8 +108,66 @@ const script=await build({
         motion.set(root,false)
         release(root)
       }
+      // All ten panes keep their normal material during a gesture. The
+      // offscreen render must still apply the display curve exactly once.
+      // Render just the pane to measure the change away from its metal rim.
+      const target=new MotionTarget(),glass=[]
+      const screen=()=>{
+        target.draw(renderer,scene,camera)
+        const pixels=new Uint8Array(width*height*4)
+        gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+        if(gl.getError()!==gl.NO_ERROR)throw Error('Failed to read moving foyer')
+        return pixels
+      }
+      camera.fov=36
+      camera.updateProjectionMatrix()
+      for(const id of entrances){
+        const b=data.buildings.find(b=>b.id===id)
+        const {f,x,depth,sill,height:h}=lobbyPane(b)
+        const batch=new Batch(m)
+        if(id===lawSpec.id)colleges(batch,b,false)
+        else residence(batch,b,false)
+        const root=batch.build(id===lawSpec.id?id:oldEast.includes(id)||id===newEast?'homes-east':'homes-west')
+        const pane=root.getObjectByName('foyerGlass')
+        if(!pane)throw Error('Missing entrance pane '+id)
+        for(const o of root.children)o.visible=o===pane
+        scene.add(root)
+        const y=sill+Math.min(1.51,h*.5)
+        camera.position.fromArray(f.p(x-.69,y,depth+4.5))
+        const focus=new T.Vector3(...f.p(x,y,depth))
+        camera.lookAt(focus)
+        camera.updateMatrixWorld()
+        for(const sky of ['overcast','sunny','rain','night']){
+          air.set(sky)
+          scene.background=null
+          air.tick(camera,focus,4.55,'medium',true)
+          const first=read()
+          motion.set(root,true)
+          const active=screen()
+          motion.set(root,false)
+          const restored=read()
+          const differences=[]
+          let sum=0
+          for(let y=13;y<height-13;y+=2)for(let x=17;x<width-17;x+=2){
+            const i=4*(y*width+x)
+            if(first[i+3]<252)continue
+            sum+=first[i+1]
+            let error=0
+            for(let k=0;k<3;k++){
+              if(first[i+k]!==restored[i+k])throw Error('Pane not restored '+id)
+              error=Math.max(error,Math.abs(first[i+k]-active[i+k]))
+            }
+            differences.push(error)
+          }
+          differences.sort((a,b)=>a-b)
+          const n=differences.length
+          glass.push({id,sky,n,mean:Math.round(sum/n),median:differences[n>>1],p95:differences[Math.floor(n*.95)]})
+        }
+        scene.remove(root)
+        release(root)
+      }
       renderer.dispose()
-      return trials
+      return {trials,glass}
     }
   `},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
@@ -116,7 +176,11 @@ try{
   await page.route(entry+'door.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto(entry+'door.html')
   await page.addScriptTag({content:script.outputFiles[0].text})
-  const results=await page.evaluate(()=>window.testLighting())
+  const {trials:results,glass}=await page.evaluate(()=>window.testLighting())
+  console.log('Glazing during motion',glass.length,'cases, smallest area',Math.min(...glass.map(g=>g.n)),
+    'worst median / p95',Math.max(...glass.map(g=>g.median)),Math.max(...glass.map(g=>g.p95)))
+  assert.equal(glass.length,40)
+  for(const g of glass)assert.ok(g.n>11500&&g.mean>8&&g.median<=1&&g.p95<=3,JSON.stringify(g))
   assert.deepEqual(errors,[])
   for(const {group,sky,count,changed,brighter,darker,absolute,max,repeated,image,reference} of results){
     console.log(group,sky,count,changed,brighter,darker,absolute,max,repeated)

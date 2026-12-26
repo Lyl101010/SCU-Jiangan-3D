@@ -96,7 +96,13 @@ export function checkMotionLights(){
         }
         const label=owner+'/'+key+' '+from+' to '+to
         if(i>=cases.length||lit)assert.ok(mat.fragmentShader.includes(fn),label)
-        else {
+        else if(owner==='homes-east'&&key==='stone'){
+          assert.ok(mat.fragmentShader.includes('rgb=roughFace(surfacePos,panel,sun)'),label)
+          assert.ok(!mat.fragmentShader.includes(fn),label)
+          assert.equal(mat.uniforms.facingStone.value,blank)
+          assert.equal(mat.defines.ACES_RESPONSE,1)
+          assert.ok(mat.vertexShader.includes('serviceUV=uv;'))
+        }else {
           assert.equal(mat.fragmentShader,generic.fragmentShader,label)
           assert.equal(mat.vertexShader,generic.vertexShader,label)
           assert.deepEqual(mat.defines,generic.defines,label)

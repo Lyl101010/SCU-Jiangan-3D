@@ -88,11 +88,10 @@ vec3 bedLight(vec3 rgb,vec3 leaf,vec3 p,float rain,float cloud,float night,float
 }
 `
 
-// Direct specular from the regular leaf material. Keep the same
-// roughness (0.85) and metallic fraction (0.015) on the moving path.
-// The hedge is flat shaded, so the roughness is constant within a face.
-export const leafGlint=/* glsl */`
-vec3 bedGlint(vec3 p,vec3 n,vec3 light,float nl,vec3 leaf){
+// The foliage, ceramic and granite batches all use roughness 0.85
+// and metalness 0.015. Share their directional specular response.
+export const roughSun=/* glsl */`
+vec3 roughGlint(vec3 p,vec3 n,vec3 light,float nl,vec3 tint){
   if(nl<=0.)return vec3(0.);
   vec3 v=normalize(cameraPosition-p);
   vec3 h=normalize(v+light);
@@ -103,8 +102,21 @@ vec3 bedGlint(vec3 p,vec3 n,vec3 light,float nl,vec3 leaf){
   float spread=1.-(1.-a2)*nh*nh;
   float ggx=a2*.31830989/(spread*spread);
   float g=nl*sqrt(mix(a2,1.,nv*nv))+nv*sqrt(mix(a2,1.,nl*nl));
-  vec3 tint=mix(vec3(.04),leaf,.015);
-  vec3 reflectance=mix(tint,vec3(1.),pow(1.-vh,5.));
+  vec3 base=mix(vec3(.04),tint,.015);
+  vec3 reflectance=mix(base,vec3(1.),pow(1.-vh,5.));
   return reflectance*(.5*ggx/max(.000001,g));
+}
+`
+
+// Match the sky and directional terms on extruded façades. A vertical
+// wall sees half the sky, a ledge or soffit sees the full elevation range.
+export const facadeLight=roughSun+/* glsl */`
+uniform vec3 groundSky,wallSky,groundBeam,sunDirection;
+varying vec3 paneNormal;
+vec3 roughFace(vec3 p,vec3 tint,float direct){
+  vec3 n=normalize(gl_FrontFacing?paneNormal:-paneNormal);
+  vec3 sky=mix(wallSky,groundSky,n.y);
+  vec3 highlight=roughGlint(p,n,sunDirection,direct,tint);
+  return tint*(sky+groundBeam*direct)*.31354+groundBeam*direct*highlight;
 }
 `

@@ -734,6 +734,15 @@ export class Materials {
           vec3 eye=normalize(vCampusPos-cameraPosition);
           outgoingLight=entranceGlass(vCampusPos,normalW,eye,clouds,twilight,night);
           #include <opaque_fragment>`)
+        // The moving sRGB target skips Three's display transform.
+        // Use the same exposure once, before the screen-space filter.
+        s.fragmentShader='#ifndef TONE_MAPPING\n#include <tonemapping_pars_fragment>\n#endif\n'+
+          s.fragmentShader.replace('#include <tonemapping_fragment>',`
+          #ifdef TONE_MAPPING
+            #include <tonemapping_fragment>
+          #else
+            gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
+          #endif`)
       }
       this.items.set(key,pane)
       return pane
