@@ -29,6 +29,18 @@ export function checkWestWindows(data:Campus){
     for(const b of data.buildings)if(take.has(b.id))residence(batch,b,detail)
     const group=batch.build('homes-west')
     group.updateMatrixWorld(true)
+    // Read the on-wall UV gradient in metres, including short strips.
+    const cladding=group.getObjectByName('residenceTile') as T.Mesh
+    const geo=cladding.geometry as T.BufferGeometry
+    const {uv,position}=geo.attributes,index=geo.index!
+    assert.ok(index.count>100)
+    for(let i=0;i<index.count;i+=3){
+      const a=index.getX(i),b=index.getX(i+1)
+      const metres=new T.Vector3().fromBufferAttribute(position,a)
+        .distanceTo(new T.Vector3().fromBufferAttribute(position,b))
+      const repeats=Math.hypot(uv.getX(a)-uv.getX(b),uv.getY(a)-uv.getY(b))
+      assert.ok(Math.abs(metres*1.6-repeats)<.00032,'West ceramic tile pitch')
+    }
     const error:number[]=[],sizes:number[]=[]
     let count=0,checks=0,rays=0
     const hit=(eye:T.Vector3,target:T.Vector3,expected:RegExp)=>{

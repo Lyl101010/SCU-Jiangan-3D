@@ -253,6 +253,11 @@ export class Batch implements Model {
           g.uvs[i/3*2]=g.positions[i];g.uvs[i/3*2+1]=g.positions[i+2]
         }
       }
+      // West 6/7 ceramic cladding. Keep the 28 courses of the existing
+      // 2.16 m atlas but set the tile pitch to about 48 mm on these walls.
+      if(name==='homes-west'&&key==='residenceTile'){
+        for(let i=0;i<g.uvs.length;i++)g.uvs[i]*=1.6
+      }
       const geo=g.bake()
       if(name==='east'&&key==='brick')gateCourses(geo)
       if(key==='linkFinish'||key==='glass'||key==='courtGlass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)

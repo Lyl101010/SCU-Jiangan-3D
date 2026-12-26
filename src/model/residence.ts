@@ -89,8 +89,9 @@ function shortWing(m:Model,b:Building,detail:boolean){
   const end=shortEnd(b)
   if(!end)return b.plan[0]
   const {r,a,H,six}=end
-  m.prism([a],0,3.26,0x788e80,'mosaic')
-  m.prism([a],3.26,H-3.56,0xb0c0ac,'mosaic')
+  const plinth=six?3.26:3.78
+  m.prism([a],0,plinth,six?0x697f76:0x6f7d74,'residenceTile')
+  m.prism([a],plinth,H-plinth-.3,six?0x9ea9a3:0xabb6b0,'residenceTile')
   m.prism([a],H-.3,.18,cream,'plaster')
   m.prism([a],H-.12,.12,0x90948f,'roof')
   for(let k=0;k<3;k++){
@@ -121,10 +122,13 @@ function shortWing(m:Model,b:Building,detail:boolean){
 function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
   const r=shortWing(m,b,detail),H=b.height,step=(H-.85)/b.floors
   const pale=b.id.startsWith('w599628')
-  const wall=pale?0xd8ddd8:0xb7c8b8
-  m.prism([r],0,step+.03,pale?0x9faeaf:0x809484,'mosaic')
-  m.prism([r],step+.03,H-step-.84,wall,'mosaic')
-  m.prism([r],H-.81,.74,cream,'plaster')
+  const wall=pale?0xd8ddd8:b.id==='w599579627'?0xadb9b2:0xa8b5ae
+  const tile=pale?'mosaic':'residenceTile'
+  const plinth=pale?step+.03:3.13
+  const rim=H-(pale?.81:b.id==='w599579630'?1.45:1.34)
+  m.prism([r],0,plinth,pale?0x9faeaf:0x698074,tile)
+  m.prism([r],plinth,rim-plinth,wall,tile)
+  m.prism([r],rim,H-.07-rim,pale?cream:0xf3f8ff,pale?'plaster':tile)
   m.prism([r],H-.07,.07,0x9c9d99,'roof')
   r.forEach((a,i)=>{
     const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box,shelf,returnWall}=f
