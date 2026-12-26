@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Campus,Vec} from '../src/core/types'
+import {laneBulbs} from '../src/model/westLamps'
 import {footprint} from '../src/core/buildingPlan'
 import {inside} from '../src/core/polygon'
 import {ginkgos,avenueTree} from '../src/model/qimingWalkPlan'
@@ -24,6 +25,7 @@ export function checkTreeLights(data:Campus,trees:Plant[]){
   const unique=new Set(bulbs.map(p=>p.join(',')))
   assert.equal(unique.size,bulbs.length)
   assert.deepEqual(lighting.at(-5000,-5000),[0,0])
+  const low=new Set<Vec>()
   let maxError=0,lit=0,pairs=0
   const hidden:string[]=[]
   const bounds=data.buildings.map(b=>{
@@ -54,12 +56,15 @@ export function checkTreeLights(data:Campus,trees:Plant[]){
       if(!expected[i]){assert.equal(raw,0);continue}
       if(i)++pairs
       else ++lit
-      const p=unpack(raw,x,z),goal=expected[i]
+      const p=unpack(Math.abs(raw),x,z),goal=expected[i]
+      assert.equal(raw<0,laneBulbs.includes(goal))
+      if(raw<0)low.add(goal)
       const error=Math.hypot(...p.map((s,k)=>s-goal[k]))
       maxError=Math.max(error,maxError)
       assert(error<.094,'packing error '+[x,z,raw,error])
     }
   }
+  assert.equal(low.size,laneBulbs.length)
   assert.deepEqual(hidden.sort(),['西园16舍','西园17舍','西园20舍','西园21舍'])
   const first=qizhiLamps[0],last=qizhiLamps.at(-1)!
   for(const [index,lamp] of qizhiLamps.entries()){

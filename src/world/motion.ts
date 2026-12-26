@@ -29,7 +29,7 @@ import { contactLight } from './contact'
 import { cycleShade,rows } from './cycleShade'
 import { terraceLight } from './terraceLight'
 import { foyerSpill } from './foyerLight'
-import { gateLight } from './westLight'
+import { gateLight,laneWalls,laneFloor } from './westLight'
 import { portalFrame } from './gateMasonry'
 import {libraryCourseLines,libraryMotionBars} from './libraryMotion'
 import { libraryGlazing,libraryBays,rimLight } from './libraryLight'
@@ -169,6 +169,9 @@ void main(){
   #endif
   if(surface<.5){
     vec3 sh=texture2D(ground,coord).rgb;
+    #ifdef LANE_FLOOR
+      if(night>.001)sh.b=courtyardPool(surfacePos,sh.b,surface<-.5);
+    #endif
     #ifdef ARCH_PAVING
       vec3 apron=plazaShade(surfacePos);
       sh.rg=archContact(sh.rg,apron.rg);
@@ -295,7 +298,7 @@ void main(){
 
 // These additions have no effect in daytime. Keep the other treatments
 // (glass, wet stone, paving, rails and piers) on their own programs.
-const lampsOnly=new Set(['east-shelter','courtyard','foyer-frame','shop-walk','cafe-entry','lab-court',
+const lampsOnly=new Set(['west-tower','east-shelter','courtyard','foyer-frame','shop-walk','cafe-entry','lab-court',
   'bridge-lamp','globe','knowledge-entry','office-entry','quay'])
 
 export class Motion {
@@ -404,6 +407,8 @@ export class Motion {
         'rgb=gatePane(rgb,surfacePos,night);'):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        local==='west-tower'?laneWalls+fragment.replace('// LANDMARK_SPILL',
+        'if(night>.001)rgb+=night*laneBounce(surfacePos,tint);'):
         local==='foyer-frame'?foyerSpill+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*entranceSpill(tint,surfacePos,texture2D(ground,coord).b);'):
         local==='pedestrian'?'varying vec3 paneNormal;\n'+visitorLight+fragment.replace('// LANDMARK_SPILL',
@@ -456,7 +461,7 @@ export class Motion {
           finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent?
           serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,
         vertexColors:true,side:original.side,
-        fragmentShader:surface<.5?crownOcclusion+ground+shader.replace('// GROUND_CONTACT',district+shade+
+        fragmentShader:surface<.5?crownOcclusion+ground+laneFloor+shader.replace('// GROUND_CONTACT',district+shade+
           (aisle?'rgb=avenueTiles(rgb,teachingPoint(surfacePos),'+clearSky+');':'')+`
           if(max(afternoon,max(dawn,golden))>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
           rgb*=groundContact(surfacePos);`):tiles?crownOcclusion+shader:shader,

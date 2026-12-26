@@ -118,7 +118,7 @@ void main(){
   if(golden>.5)canopy=vec3(.496,.524,.506)+vec3(1.08,.639,.152)*y*(.54+position.x*flank);
   if(twilight>.5)canopy=vec3(.126,.118,.167)+vec3(.149,.034,.007)*y*(.54+position.x*flank);
   footPool=0.;
-  if(night>.01&&nightBulbs.x>.5){
+  if(night>.01&&abs(nightBulbs.x)>.5){
     // Billboard corners are outside the crown. Sample at a representative
     // point in the leaves or lower stem rather than at the transparent edge.
     vec2 offsetXZ=(loc.xz-base.xz)*mix(.18,.48,y);

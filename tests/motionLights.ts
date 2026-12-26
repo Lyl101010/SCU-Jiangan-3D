@@ -19,6 +19,7 @@ export function checkMotionLights(){
   const cases:[string,Surface,string][]=[
     ['east-entrance','metal','entryLight'],['w604461378','stone','labLights'],
     ['west-court-8','metal','gateLights'],['market','metal','marketSpill'],
+    ['homes-west','residenceTile','laneBounce'],['homes-west','plaster','laneBounce'],
     ['homes-west','metal','entranceSpill'],['homes-east','stone','entranceSpill'],
     ['w604433535','paving','entranceSpill'],['w599571305','metal','cafeLight'],
     ['w604436540','paving','hallBounce'],['w604461376','stone','officeLights'],

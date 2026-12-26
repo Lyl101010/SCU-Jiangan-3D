@@ -23,10 +23,14 @@ export function outdoorBulbs(data:Campus):Vec[]{
 
 const radius=15
 const cell=(x:number,z:number)=>Math.floor(x/radius)+Math.floor(z/radius)*4096
+const garden=new Set(laneBulbs)
+// The sign carries the output class of the five lower garden lights.
+// Magnitudes remain exact. Zero still denotes no source.
 // Two 24-bit integers are exact in a vec2. Relative XZ in eighths of a
 // metre, absolute height in sixteenths. Reserve zero for an empty slot.
 const encode=(x:number,z:number,lamp:Vec|undefined)=>lamp?
-  Math.round(lamp[1]*16)*65536+(Math.round((lamp[2]-z)*8)+128)*256+Math.round((lamp[0]-x)*8)+128:0
+  (garden.has(lamp)?-1:1)*(Math.round(lamp[1]*16)*65536+
+    (Math.round((lamp[2]-z)*8)+128)*256+Math.round((lamp[0]-x)*8)+128):0
 
 type Edge=[Point,Point]
 type Source={point:Vec;walls:Edge[]}
@@ -99,7 +103,8 @@ export class TreeLights{
 // bark, and light wraps around the edges of a nearby group of leaves.
 export const canopyLamps=/* glsl */`
 attribute vec2 nightBulbs;
-float canopyLux(float key,vec3 p,vec3 n,bool avenue){
+float canopyLux(float source,vec3 p,vec3 n,bool avenue){
+  float key=abs(source);
   if(key<.5)return 0.;
   vec3 lamp=vec3((mod(key,256.)-128.)*.125,floor(key/65536.)*.0625,
                  (mod(floor(key/256.),256.)-128.)*.125);
@@ -109,11 +114,12 @@ float canopyLux(float key,vec3 p,vec3 n,bool avenue){
   float facing=clamp(dot(n,d*inversesqrt(.0001+r))*.81+.55,.24,1.);
   // The low Qiming lights sit below the whitewash. Their small
   // apertures cast a short pool and leave the upper forks in shade.
+  if(source<0.)return falloff*facing*.56/(1.42+.22*r);
   if(avenue&&lamp.y<1.1)return falloff*facing*1.034/(.995+.936*r);
   return falloff*facing*3.39/(1.+.29*r);
 }
 vec3 treeSpill(vec3 p,vec3 n,bool avenue){
-  if(nightBulbs.x<.5)return vec3(0.);
+  if(abs(nightBulbs.x)<.5)return vec3(0.);
   float amount=canopyLux(nightBulbs.x,p,n,avenue)+canopyLux(nightBulbs.y,p,n,avenue);
   return vec3(1.,.606,.268)*min(1.17,amount);
 }`
