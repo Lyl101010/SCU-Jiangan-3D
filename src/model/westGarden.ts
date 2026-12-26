@@ -1,5 +1,6 @@
 import type {Model} from './api'
 import type {Vec} from '../core/types'
+import {westLamps} from './westLamps'
 import {westDrainage} from './westDrainage'
 import {westMargins} from './westMargins'
 import {laneBeds,westLane,westLaneYaw} from './westLanePlan'
@@ -64,6 +65,7 @@ function surround(m:Model,bed:Bed,detail:boolean,index:number){
 
 export function westGarden(m:Model,detail:boolean){
   westMargins(m,detail)
+  westLamps(m,detail)
   if(detail)westDrainage(m)
   laneBeds.forEach((bed,i)=>surround(m,bed,detail,i))
 }

@@ -796,3 +796,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 2026-12-26 续。D453 [灯杆与草地](docs/WEST_LANE.md#亮度校验和庭院灯取点)沿用 Wikimedia Commons 52426098，Freeman Joe，CC BY-SA 3.0。仅保留少量取点、颜色统计及估算，照片不打包。
 
 2026-12-26 续。D454。新增五个推断草地面 west-turf。取边沿 w484351210 和庭院模型，范围与标高见[草坡算法](docs/WEST_LANE.md#庭院草坡)。地面总数 620，建筑与道路数不变。
+
+2026-12-26 续。D455 [五处庭院照明](docs/WEST_LANE.md#帽檐路灯和树后白球)。首两根可见底座，两处树后位置与远处一灯均推断，亮度和用灯情况为模拟。未将照片作为纹理。

@@ -509,7 +509,7 @@ from geo.wing_plaza import grove as wing_grove
 wing_grove(canopy,hedges,lights+benches,wing_terrace,water,shells,paths,campus)
 from geo.qiming_ginkgo import avenue, lamps as ginkgo_lamps
 spread.update(avenue(canopy,lights+benches,paths,campus,water,shells))
-from geo.west_lane import planting as west_lane_planting
+from geo.west_lane import planting as west_lane_planting, spec as west_lane, point as lane_point
 spread.update(west_lane_planting(canopy,hedges,benches,lights,areas,buildings))
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
@@ -666,6 +666,15 @@ x,z=edge_trees['lamp']
 shade_tree(n,x,z,6,6,255)
 shade_tree(a,x,z,.56,.56,64)
 bed_sun.line(pixels([(x,z),(x-5.2,z-1.06)]),fill=136)
+# Five West 6–7 luminaires. The narrow pool beneath each bulb is
+# composited with a broader lobe, and a separate daylight shadow.
+for u,d,top,globe in west_lane['lights']:
+    x,z=lane_point(u,d)
+    radius=top*(.9 if globe else 1.12)
+    shade_tree(n,x,z,radius,radius,163 if globe else 211)
+    shade_tree(spots,x,z,radius*.55,radius*.55,186 if globe else 229)
+    shade_tree(a,x,z,.39,.39,85)
+    bed_sun.line(pixels([(x,z),(x-1.03*top,z-.21*top)]),fill=162,width=1)
 sun=ImageChops.darker(sun,local_sun)
 s=ImageDraw.Draw(sun)
 del bed_sun,local_sun

@@ -9,6 +9,7 @@ import type {Campus,Point} from '../src/core/types'
 import {laneBeds,laneLocal,lanePoint,laneTree,laneTrees,lawnGrade,westLane} from '../src/model/westLanePlan'
 import {Batch,release} from '../src/model/batch'
 import {westCovers,westGrates} from '../src/model/westDrainage'
+import {laneLamps} from '../src/model/westLamps'
 import {laneMargins} from '../src/model/westMargins'
 import {westGarden} from '../src/model/westGarden'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
@@ -204,6 +205,21 @@ function checkBeds(data:Campus,ground:Ground){
         }
       }
     }
+    for(const {center,p,top,r} of laneLamps){
+      assert.equal(ground.at(...center),null)
+      assert.ok(!walls.clear(p(0,1.6,0)))
+      assert.ok(!walls.clear(p(.22,top-.09,0)))
+      assert.ok(walls.clear(p(0,top+.59,0)))
+      ray.set(new Vector3(center[0],5,center[1]),new Vector3(0,-1,0))
+      const hit=ray.intersectObject(root,true)[0]
+      assert.ok(hit&&Math.abs(hit.point.y-top)<.0001,'lantern cap '+center)
+      const [u,s]=laneLocal(center)
+      const dx=u<0?1:-1
+      const start=lanePoint(u+dx*(r+.53),s)
+      assert.ok(ground.at(...start)!==null)
+      const pos=ground.move(start,center[0]-start[0],center[1]-start[1])
+      assert.ok(Math.abs(Math.hypot(center[0]-pos[0],center[1]-pos[1])-r-.315)<.008)
+    }
     for(const kerb of laneMargins){
       const {profile}=kerb
       for(let i=1;i<profile.length;i++){
@@ -259,18 +275,28 @@ function checkSite(ground:Ground){
   const covers=westCovers.map(({center,height},i)=>
     offset(center,height,i<3?lids[i]:[lawn[i-3]]))
   assert.ok(Math.max(...covers)<2.1&&bars[0]<3&&bars[1]<13,'drainage '+[...covers,...bars])
-  let peak=0,visits=0
+  const tips=laneLamps.map(({center,top},i)=>offset(center,top,[study.lights.tops[i]]))
+  assert.ok(Math.max(...tips.slice(0,4))<2&&tips[4]<14,'lanterns '+tips)
+  const [x,s]=laneLocal(laneLamps[0].center),r=laneLamps[0].r
+  let peak=0,visits=0,blocked=0
   for(let i=-15;i<19;i+=.115){
     let y=ground.at(...lanePoint(i,4.88))
     for(let j=4.89;j<=6.49;j+=.03){
       const next=ground.at(...lanePoint(i,j))
-      assert.ok(next!==null&&y!==null)
+      // Separate the actual square foundation and the walker radius from
+      // the full-width paving test. The entire kerb must remain accessible.
+      const clear=Math.hypot(Math.max(Math.abs(i-x)-r,0),Math.max(Math.abs(j-s)-r,0))
+      assert.equal(next===null,clear<.315)
+      if(next===null){assert.ok(j>6.06);blocked++;y=next;continue}
+      assert.ok(y!==null)
       peak=Math.max(peak,Math.abs(next-y))
       visits++
       y=next
     }
   }
   assert.ok(Math.abs(peak-.109)<.001)
+  assert.equal(visits+blocked,15984)
+  console.log('West lamp tips px',tips.map(t=>t.toFixed(2)),'shielded foot clearance',blocked)
   console.log('West apron',visits,'max step',peak,'projected offset px for covers and drains',
     [Math.max(...covers),...bars].map(v=>v.toFixed(2)))
 }

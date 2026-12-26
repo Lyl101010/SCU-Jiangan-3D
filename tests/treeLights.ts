@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Campus,Vec} from '../src/core/types'
+import {footprint} from '../src/core/buildingPlan'
 import {inside} from '../src/core/polygon'
 import {ginkgos,avenueTree} from '../src/model/qimingWalkPlan'
 import {qizhiLamps} from '../src/model/qizhiGarden'
@@ -25,7 +26,8 @@ export function checkTreeLights(data:Campus,trees:Plant[]){
   assert.deepEqual(lighting.at(-5000,-5000),[0,0])
   let maxError=0,lit=0,pairs=0
   const hidden:string[]=[]
-  const bounds=data.buildings.map(({plan,name})=>{
+  const bounds=data.buildings.map(b=>{
+    const plan=footprint(b),name=b.name
     const xs=plan[0].map(p=>p[0]),zs=plan[0].map(p=>p[1])
     return {lowX:Math.min(...xs),highX:Math.max(...xs),lowZ:Math.min(...zs),highZ:Math.max(...zs),plan,name}
   })

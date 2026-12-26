@@ -1,3 +1,5 @@
+import {footprint} from '../core/buildingPlan'
+import {laneBulbs} from '../model/westLamps'
 import type {Campus,Vec,Point} from '../core/types'
 import {canalLamps} from '../model/canalGardenPlan'
 import {walkLights} from '../model/qimingWalkPlan'
@@ -16,7 +18,7 @@ export function outdoorBulbs(data:Campus):Vec[]{
   const courts=new Set(data.buildings.map(b=>westCourtNumber(b.id)))
   // The single slope light already has an independent canopy treatment.
   return [...lamps.map(roadBulb),...walkLights.map(l=>l.bulb),...canalLamps.map(l=>l.top),...bridgeLamps(),...whiteBulbs(),hillBulb,...riverBulbs(data),...quayLamps(data),
-    ...libraryLights(),...qizhiLamps,...sportsMasts.arena.bulbs,...sportsMasts.aquatic.bulbs,...[...courts].flatMap(n=>westCourtLamps(n))]
+    ...laneBulbs,...libraryLights(),...qizhiLamps,...sportsMasts.arena.bulbs,...sportsMasts.aquatic.bulbs,...[...courts].flatMap(n=>westCourtLamps(n))]
 }
 
 const radius=15
@@ -50,7 +52,8 @@ function blocked(x:number,z:number,[a,,b]:Vec,walls:Edge[]){
 export class TreeLights{
   private bins=new Map<number,Source[]>()
   constructor(bulbs:Vec[],data:Campus){
-    const footprints=data.buildings.map(({plan})=>{
+    const footprints=data.buildings.map(b=>{
+      const plan=footprint(b)
       const x=plan[0].map(p=>p[0]),z=plan[0].map(p=>p[1])
       return {minX:Math.min(...x)-radius,maxX:Math.max(...x)+radius,
         minZ:Math.min(...z)-radius,maxZ:Math.max(...z)+radius,plan}
