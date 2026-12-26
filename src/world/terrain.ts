@@ -2,6 +2,7 @@ import {turfBase} from '../core/groundCover'
 import { lakeLevel,pavingLevel,poolIds } from '../core/elevation'
 import * as T from 'three'
 import type { Campus, Polygon, Layer, Point } from '../core/types'
+import {walkApron,paveEdge} from '../model/qimingWalkEdge'
 import {walkPoint as avenuePoint} from '../model/qimingWalkPlan'
 import { Triangles,inside } from '../core/geometry'
 import { Batch } from '../model/batch'
@@ -65,6 +66,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   const eastFront=frame([227.48,-508.93],Math.atan2(37.90,-31.85))
   const towerFront=frame([130.08,-513.96],Math.atan2(41.34,-32.93))
   const mats=new Map<string,Triangles>()
+  const apron=walkApron(data.areas)
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
   for(const a of areas){
     const style=roadStyle[a.layer]
@@ -123,12 +125,14 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     if(a.id==='wing-plaza'||a.id==='square'&&a.layer==='plaza'&&inside(avenuePoint(65,5),a.plan)){
       const court=new Triangles()
       court.face(a.plan,y,c)
+      if(apron&&a===apron.parts[1].area)paveEdge(court,apron.parts[1],c)
       addMesh(group,court,m.floor('paving',-2,'avenue'),'启明楼 · 银杏树下',true)
       continue
     }
     if(a.id==='knowledge'){
       const pavers=new Triangles()
       pavers.face(a.plan,y,0xffffff)
+      if(apron&&a===apron.parts[0].area)paveEdge(pavers,apron.parts[0],0xffffff)
       addMesh(group,pavers,m.floor('knowledgePaving',-2),'知识广场 · 斜铺小砖',true)
       continue
     }
@@ -160,6 +164,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
     if(!mats.has(a.layer))mats.set(a.layer,new Triangles())
     const g=mats.get(a.layer)!
+    if(apron&&a===apron.curb){
+      g.face([apron.front],y,c)
+      continue
+    }
     if(a.id==='qiming-lawn'){
       g.face(a.plan,.176,0x7d9944)
       continue

@@ -19,6 +19,7 @@ import { yimingBarriers } from '../model/colleges'
 import { jingxingBarriers } from '../model/jingxingPlan'
 import { hedgeBarriers } from '../model/qimingGarden'
 import {screens} from '../model/qimingReturnPlan'
+import {rampDepth,walkApron} from '../model/qimingWalkEdge'
 import {avenueBeds,turfLevel,walkPosts} from '../model/qimingWalkPlan'
 import { qimingBarriers,qimingHeight } from '../model/qimingArcade'
 import { mingyuanBarriers,mingyuanHeight } from '../model/mingyuanPlaza'
@@ -142,6 +143,8 @@ export class Ground {
         for(const {plan} of screens)insert(plan,'building')
         for(const {plan} of walkPosts)insert(plan,'building')
         for(const {plan} of avenueBeds)insert(plan,'plaza',()=>turfLevel)
+        for(const {rim} of walkApron(data.areas)?.parts??[])insert([rim],'plaza',
+          p=>surfaceHeight.curb+(surfaceHeight.plaza-surfaceHeight.curb)*rampDepth(rim,p))
         continue
       }
       insert(b.plan,'building')

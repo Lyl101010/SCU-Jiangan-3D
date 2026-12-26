@@ -3,6 +3,7 @@ import * as T from 'three'
 import { lakeLevel } from '../src/core/elevation'
 import {checkHallEntry} from './hallEntry'
 import {checkRear} from './qimingReturn'
+import {checkWalkApron} from './qimingWalkEdge'
 import {checkAvenue} from './qimingWalk'
 import {checkQimingRoof} from './qimingRoof'
 import {summerQiming} from './lakeSummer'
@@ -156,6 +157,7 @@ function checkSquare(data:Campus,ground:Ground){
 
 export function checkQiming(data:Campus,ground:Ground){
   checkSquare(data,ground)
+  checkWalkApron(data,ground)
   const building=data.buildings.find(b=>b.kind==='qiming')!
   for(const detail of [false,true]){
     const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
