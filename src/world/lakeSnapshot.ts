@@ -1,5 +1,9 @@
 import * as T from 'three'
 
+// WaterSight reserves the same room for a future moving observer.
+export const snapshotWalk=(a:number)=>Math.min(62,5+.54*a)
+export const snapshotLift=(a:number)=>.55+.17*a
+
 /** Reuse a nearby planar reflection while a software renderer is moving.
  * A turn in place can use the previous projection exactly. A moving eye
  * changes parallax. Choose one reference height over the water for the
@@ -35,8 +39,8 @@ export class LakeSnapshot {
       return 0
     }
     const dx=this.from.x-eye.x,dz=this.from.z-eye.z
-    const walk=Math.hypot(dx,dz)/Math.min(62,5+.54*a)
-    const lift=Math.abs(b-a)/(.55+.17*a)
+    const walk=Math.hypot(dx,dz)/snapshotWalk(a)
+    const lift=Math.abs(b-a)/snapshotLift(a)
     const travel=Math.max(walk,lift)
     if(travel>=1){
       this.invalidate()

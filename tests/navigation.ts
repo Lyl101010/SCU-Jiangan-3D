@@ -44,6 +44,7 @@ import {checkDistance} from './distance'
 import {checkMotionLights} from './motionLights'
 import {checkCoverage} from './sampleCoverage'
 import {checkMirrorPrograms} from './mirrorPrograms'
+import {checkWaterSight} from './waterSight'
 import {checkLakeSnapshot} from './lakeSnapshot'
 import {checkFountain} from './fountain'
 import {checkBridge} from './bridge'
@@ -469,6 +470,7 @@ for(const shape of courtBarriers(data))sample(shape[0][0],false,'sports barrier'
 // walkable stairs in both directions and no straight drop across a guard.
 const court=frame([922.692,270.103],32*Math.PI/180)
 const soil:Campus['buildings'][0]['plan'][]=JSON.parse(readFileSync('public/data/earth.json','utf8'))
+checkWaterSight(data,soil)
 const surfaces=soil.concat(data.areas.filter(a=>a.layer!=='campus').map(a=>a.plan))
 for(const u of [-12,0,11])for(const v of [-5,0,5]){
   const p=court.q(u,v)

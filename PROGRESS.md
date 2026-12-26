@@ -4434,3 +4434,8 @@
 
 - D472。7e5c89f 生产包六张通过。见[性能记录](docs/PERFORMANCE.md)。已查明室外相机用旧反射作软件移动的短时过渡，只有静止画面一致还不够。
 - 在本次提交的 `VITE_PROFILE=1` 诊断包检查院灯、树池、步道、校门和湖边。同帧记录正常、禁用和复拍的差异。先保留现有交互和站点。
+
+### 2026-12-26 远水被岸线遮住时减少重复绘制
+
+- D473。保留低档、软件到达与移动、在岸边和空中的逻辑。改用实际地面孔洞和 841 个水面三角形缩小静止镜面范围。首次实测见[性能记录](docs/PERFORMANCE.md)。原校门和长桥对照都检出水面，固定深度仅重放水面后通过重复性检查。
+- `npm run check`、三种画幅相机与人工水池小测通过。待在本次提交的 `VITE_PROFILE=1` 构建用 `node tests/reflectionCoverage.mjs mirror-test dist westSeats,westWalk,westLamps@night,westLane@overcast,gate,bridgePhoto 896x672 test` 检查。还要独立验证可见水与移动范围，再做生产包和正式发布前核查。

@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {drawMirror,type MirrorPrograms} from './mirrorPrograms'
 import type { Materials } from './materials'
-import type { Area, Quality } from '../core/types'
+import type { Area, Polygon, Quality } from '../core/types'
 import { WaterPlanes,waterHeight,lakeLevel,canalWater } from '../core/elevation'
 import { mirrorCamera,clipBelow } from './reflections'
 import {selectSpray} from './waterside'
 import {underBridge} from './underBridge'
 import {lakeWind} from './lakeWind'
+import {WaterSight} from './waterSight'
 import {LakeSnapshot} from './lakeSnapshot'
 import { Triangles } from '../core/geometry'
 const vertex=`
@@ -393,6 +394,7 @@ export class Lake {
   private rt:T.WebGLRenderTarget
   private readonly boundaries:T.Box3[]=[]
   private planes:WaterPlanes
+  private readonly sight?:WaterSight
   private mirrorY={value:lakeLevel}
   private cam=new T.PerspectiveCamera()
   private transform=new T.Matrix4()
@@ -411,7 +413,7 @@ export class Lake {
   motionMesh(quality:Quality){
     return new T.Mesh(this.mesh.geometry,quality==='low'?this.light:this.moving)
   }
-  constructor(data:Area[],m:Materials,floatColor:boolean) {
+  constructor(data:Area[],m:Materials,floatColor:boolean,earth?:Polygon[]) {
     this.rt=new T.WebGLRenderTarget(512,320,{type:floatColor?T.HalfFloatType:T.UnsignedByteType})
     this.cam.layers.enable(2)
     this.planes=new WaterPlanes(data)
@@ -445,6 +447,7 @@ export class Lake {
       defines:{MOVING_LAKE:1},fog:true,vertexColors:true,side:T.FrontSide})
     this.mesh=new T.Mesh(g.bake(),shader)
     this.mesh.name='明远湖和校园水体'
+    if(earth)this.sight=new WaterSight(earth,this.mesh.geometry,this.planes)
   }
   changed(){this.needs=true}
   discard(){
@@ -453,10 +456,11 @@ export class Lake {
     this.needs=true
     this.last=-5
   }
-  private inReach(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum,limit=880){
+  private inReach(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum,limit=880,fast=false){
     const h=camera.position.y
-    return quality!=='low'&&h<=560&&h>lakeLevel&&
-      this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<limit)
+    if(quality==='low'||h>560||h<=lakeLevel)return false
+    if(!this.boundaries.some(b=>frustum.intersectsBox(b)&&b.distanceToPoint(camera.position)<limit))return false
+    return fast||!this.sight||this.sight.possible(camera,frustum)
   }
   preparePrograms(camera:T.PerspectiveCamera,quality:Quality,frustum:T.Frustum){
     this.mesh.material=this.standard
@@ -483,7 +487,7 @@ export class Lake {
     // on foot near the lake. Further gestures reuse it as usual. Preserve
     // the original full camera and render target for the restored view.
     const preview=arrival&&fast&&h<48
-    if(!this.inReach(camera,quality,frustum,preview?42:880)){
+    if(!this.inReach(camera,quality,frustum,preview?42:880,fast)){
       this.discard()
       return
     }

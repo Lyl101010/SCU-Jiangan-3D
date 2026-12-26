@@ -218,7 +218,7 @@ export class Scenery {
     stage.add(this.lights.crossing,this.furniture.root)
     this.details=new Planting(m,canopy,crowns,this.grove.region,lighting,rootHeight)
     this.atmosphere=new Atmosphere(stage,m,this.renderer)
-    this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'))
+    this.water=new Lake(this.data.areas,m,this.renderer.extensions.has('EXT_color_buffer_float'),earth)
     this.fountain=new Fountain(this.data,this.env)
     stage.add(this.fountain.root)
     progress(49,'绘制明远湖与校园道路')

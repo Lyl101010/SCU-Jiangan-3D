@@ -2,6 +2,8 @@ import * as T from 'three'
 import {drawMirror,type MirrorPrograms} from './mirrorPrograms'
 import type { Quality } from '../core/types'
 
+export const mirrorScale=.906
+
 /** Mirror across a horizontal surface, including a small overscan for
  * waves and roughness. Layer 2 supplies distant landmark silhouettes. */
 export function mirrorCamera(cam:T.PerspectiveCamera,eye:T.PerspectiveCamera,plane:number) {
@@ -14,12 +16,12 @@ export function mirrorCamera(cam:T.PerspectiveCamera,eye:T.PerspectiveCamera,pla
   cam.up.y*=-1
   cam.lookAt(f.add(cam.position))
   const matrix=cam.projectionMatrix.copy(eye.projectionMatrix)
-  matrix.elements[0]*=.906
-  matrix.elements[5]*=.906
+  matrix.elements[0]*=mirrorScale
+  matrix.elements[5]*=mirrorScale
   // Mirroring the two basis vectors reverses camera right. Overscan
   // scales the principal point displacement with the rest of the image.
-  matrix.elements[8]*=-.906
-  matrix.elements[9]*=.906
+  matrix.elements[8]*=-mirrorScale
+  matrix.elements[9]*=mirrorScale
   cam.projectionMatrixInverse.copy(matrix).invert()
   cam.updateMatrixWorld()
 }
