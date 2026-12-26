@@ -5,6 +5,9 @@ import {overpass,type Ground} from '../src/navigation/ground'
 import {approaches,destination} from '../src/navigation/destination'
 import {walkPoint,type Place} from '../src/navigation/places'
 import {Network,plan,separation,type Landing,type Itinerary} from '../src/navigation/router'
+import {walkPoint as avenue} from '../src/model/qimingWalkPlan'
+import {hallBay} from '../src/model/auditoriumPlan'
+import {wingArrival} from '../src/model/wings'
 import {officeFrame} from '../src/model/mingyuanPlaza'
 import {Guidance} from '../src/navigation/guidance'
 import {count,neighbor,clearLine} from '../src/navigation/walkGrid'
@@ -90,6 +93,28 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
     ['return',upstairs,street],['bridge-library',show('long'),show('w599647565')],
     ['teaching',show('w604436540'),show('hall')],['far',show('east'),show('w925856181')]
   ]
+  // Exercise the registered A wall and the three different crossings.
+  // Some of these paths begin or end on a raised landing, others start
+  // underneath a beam. The ramp has handrails on both sides.
+  const byTree=(u:number,d:number)=>landing(ground,avenue(u,d))
+  const hall=(u:number,d:number)=>landing(ground,hallBay.q(u,d))
+  const head=(id:string)=>{
+    const block=places.find(p=>p.id===id)!.block!
+    const portal=wingArrival(block)
+    return (x:number,d:number)=>landing(ground,portal.q(x,d))
+  }
+  const B=head('w604436543'),C=head('w604436542'),D=head('w604436541')
+  const qiming:[string,Landing,Landing][]=[
+    ['aisle',byTree(12,4.57),byTree(182.8,4.57)],
+    ['trunk',byTree(63.42,-4.11),byTree(63.42,3.58)],
+    ['D-wall',D(-4,1.42),D(4,1.42)],
+    ['C-steps',C(-.11,1),show('w604436542')],
+    ['B-steps',show('w604436543'),B(-.11,1)],
+    ['two-links',C(-.11,1),B(-.11,1)],
+    ['hall-door',show('w604436543'),hall(12.61,1.33)],
+    ['hall-ramp',hall(12.61,1.33),hall(24.17,1.33)]
+  ]
+  cases.push(...qiming)
   for(const id of Object.keys(approaches)){
     const p=places.find(p=>p.id===id)!
     const goal=landing(ground,destination(p)),view=show(id)
@@ -115,6 +140,14 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       const route=await plan(graph,ground,a,b)
       times.push(performance.now()-t)
       assert.ok(route,'no path')
+      if(qiming.some(([key])=>name===key)){
+        console.log('Qiming route',name,route.length.toFixed(2),'m',route.points.length,'points')
+        assert.ok(route.length<separation(a.point,b.point)*1.35,'unnecessary detour at '+name)
+        if(name==='trunk')assert.ok(route.points.length>2,'cannot walk through a tree')
+        if(name==='D-wall'||name==='hall-ramp')assert.equal(route.points.length,2)
+        if(name==='C-steps'||name==='two-links')assert.ok(a.floor>.69)
+        if(name==='B-steps'||name==='two-links')assert.ok(b.floor>.63)
+      }
       if(name==='tree-rows'){
         assert.ok(route.length>17.72&&route.length<27,'expected a local detour around three trunks')
         assert.ok(route.points.length>2)
