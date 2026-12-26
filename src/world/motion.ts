@@ -545,7 +545,11 @@ export class Motion {
 /** During a camera gesture CPU rasterizers need just one sample per pixel.
  * Keep the browser's multisampled canvas and the complete resting pass intact. */
 export class MotionTarget {
-  private buffer=new T.WebGLRenderTarget(1,1,{samples:0,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+  // Keep dark gradients at four bytes per pixel. WebGL2 encodes RGB on
+  // store and decodes the five texture reads below before edge filtering.
+  private buffer=new T.WebGLRenderTarget(1,1,{
+    samples:0,colorSpace:T.SRGBColorSpace,minFilter:T.NearestFilter,magFilter:T.NearestFilter
+  })
   private screen=new T.Scene()
   private eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
   constructor(){

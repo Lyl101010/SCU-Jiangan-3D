@@ -30,6 +30,11 @@ try{
         w.setWeather(sky)
         w.lastActive=t+.05*index
         if(!w.render(w.lastActive,nav.focus,true)||!w.fast)throw Error('No moving frame')
+        r.setRenderTarget(w.target.buffer)
+        const encoding=gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING)
+        const depth=gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.FRAMEBUFFER_ATTACHMENT_RED_SIZE)
+        r.setRenderTarget(null)
+        if(encoding!==gl.SRGB||depth!==8)throw Error('Missing sRGB8 motion target')
         const {width,height}=canvas
         const draw=()=>{
           r.info.reset()
