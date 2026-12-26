@@ -9,7 +9,7 @@ import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
 import {canalLime,alleyTree} from '../model/canalGardenPlan'
-import {avenueTree,ginkgos,walkRow,walkProfile} from '../model/qimingWalkPlan'
+import {avenueTree,ginkgos,walkRow,walkProfile,limeTone} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
 import { foliageColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
@@ -128,19 +128,20 @@ void main(){
   shade*=canopy;
   #include <fog_vertex>
 }`
-const plantFs=walkProfile+`
+const plantFs=walkProfile+limeTone+`
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top,footPool;
 varying vec4 raised;
 varying vec4 treeTint;
 uniform sampler2D leafMap, crownMap, lakeMap, rowMap;
-uniform float lakeReady,autumn,rowReady;
+uniform float lakeReady,autumn,rowReady,clouds,night;
+uniform sampler2D treeGrain;
 #if defined(MOVING) && !defined(TONE_MAPPING)
   #include <tonemapping_pars_fragment>
 #endif
 #ifdef MOVING
-uniform float night,clouds,dawn,golden;
+uniform float dawn,golden;
 #endif
 #include <fog_pars_fragment>
 vec3 broadTop(vec3 c){
@@ -205,7 +206,13 @@ void main(){
  if(raised.x==0.&&raised.y!=0.&&!roof){
    float foot=abs(raised.y);
    float lime=1.-smoothstep(.96,1.01,foot);
-   if(raised.y<0.&&foot<1.3)c.rgb=ginkgoBark(c.rgb,imageUv.x*4.,foot);
+   if(raised.y<0.&&foot<1.3){
+     float u=imageUv.x*4.;
+     c.rgb=ginkgoBark(c.rgb,u,foot);
+     vec2 marks=texture2D(treeGrain,vec2(u*5.71,foot*.211)+raised.zw).ra;
+     float flank=clamp(.5+21.*(u-.5),.0,1.);
+     c.rgb*=mix(vec3(1.),washLayer(flank,foot,marks,1.-max(night,clouds)),lime);
+   }
    else c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
  }
  if(joining){
@@ -329,7 +336,7 @@ export class Planting {
     this.lakeMap={value:atlas}
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
-      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,region,leafMap:{value:atlas},crownMap:{value:overhead},
+      uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,region,treeGrain:{value:mat.noise},leafMap:{value:atlas},crownMap:{value:overhead},
         lakeReady:this.lakeReady,lakeMap:this.lakeMap,rowReady:this.rowReady,rowMap:this.rowMap},
       fog:true,side:T.DoubleSide})
   }

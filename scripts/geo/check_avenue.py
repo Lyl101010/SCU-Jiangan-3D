@@ -48,6 +48,25 @@ def patches(image, name):
     return meter
 
 
+def trunks(image, name):
+    """Paint samples from 35570. Edges overlap the background in the
+    photo. Only the render exposes alpha for masking it out."""
+    areas = [(20, 619, 45, 696), (75, 616, 92, 668), (116, 613, 130, 658)]
+    values = []
+    for x0, y0, x1, y1 in areas:
+        box = image[y0:y1, x0:x1]
+        c = box[box[:, :, 3] > 200, :3]
+        assert len(c) > 240
+        values.append([*np.median(c, axis=0), *np.percentile(c[:, 1], [10, 90])])
+    colours = np.array(values)
+    print(name, "low trunk RGB median and green p10/p90",
+          colours.round().astype(int).tolist())
+    if name == "rest":
+        assert np.all((colours[:, 1] > 33) & (colours[:, 1] < 101))
+        assert np.all(colours[:, 0] > colours[:, 2] + 18)
+        assert np.all(colours[:, 4] - colours[:, 3] > 28)
+
+
 def compare(tag, view, season):
     still, moving, screen = (read(ROOT / f"{tag}-{view}-{mode}-{season}.png")
                              for mode in ("full", "fast", "screen"))
@@ -62,6 +81,7 @@ def compare(tag, view, season):
     assert iou > .97 and delta < 5
     if view == "wingAutumn":
         if season == "autumn":
+            trunks(still, "rest")
             x, y = patches(still, "rest"), patches(screen, "moving")
             assert np.max(np.abs(x[:, :3] - y[:, :3])) < 6
             for z in (x, y):
@@ -79,7 +99,9 @@ if __name__ == "__main__":
     parser.add_argument("--photo", type=Path)
     args = parser.parse_args()
     if args.photo:
-        patches(read(args.photo), "photo")
+        photo = read(args.photo)
+        patches(photo, "photo")
+        trunks(photo, "photo")
     for view in ("wingAutumn", "wingFoyer"):
         summer, fall = (compare(args.tag, view, season) for season in ("summer", "autumn"))
         if view == "wingAutumn":

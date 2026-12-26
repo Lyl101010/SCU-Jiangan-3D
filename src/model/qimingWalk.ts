@@ -1,7 +1,7 @@
 import {avenueLamp} from './qimingWalkLamp'
 import {frame,type Model} from './api'
 import type {Point,Vec} from '../core/types'
-import {avenueBeds,ginkgos,turfLevel,walkLights,walkPoint,walkTap,walkYaw} from './qimingWalkPlan'
+import {avenueBeds,turfLevel,walkLights,walkPoint,walkTap,walkYaw} from './qimingWalkPlan'
 
 /** The walk in SCU 35570 and the reverse view of the auditorium entrance.
  * Beds are flush. Only the trunk, lamps and hydrant stop a pedestrian. */
@@ -21,9 +21,6 @@ export function qimingWalk(m:Model,detail:boolean){
     }
     rim(walkPoint(lo,south),walkPoint(lo,north),0xb9b4a6)
     rim(walkPoint(hi,south),walkPoint(hi,north),0xb9b4a6)
-  }
-  if(detail)for(const {root:[x,z],height:h} of ginkgos){
-    m.cylinder([x,.081,z],h*.032,.036,0x665542,'stone',h*.028,11)
   }
   for(const {root,top:cap} of walkLights)avenueLamp(m,root,cap,detail)
   const {p}=frame(walkTap.root,walkYaw)

@@ -18,7 +18,7 @@ import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
 import {archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
-import {avenueTree,walkRow} from '../model/qimingWalkPlan'
+import {avenueTree,limeTone,walkRow} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
 import { foliageColour } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
@@ -125,6 +125,7 @@ varying vec3 coord;
  attribute float treeKind;
 #else
  varying float whiteFoot;
+ varying vec2 trunkLight;
 #endif
 uniform float clock,night,rain,clouds,twilight,dawn,golden;
 uniform vec3 sun;
@@ -138,6 +139,7 @@ void main(){
     float height=y<=.32?y*(shape.x/.32):shape.x+(y-.32)*((1.-shape.x)/.68);
     relative.y=length(instanceMatrix[1].xyz)*height;
     relative.xz*=mix(abs(shape.y),1.,smoothstep(.206,.32,y));
+    relative.xz*=1.+.127*(1.-smoothstep(-.003,.051,y));
   }
   vec3 local=origin+relative;
   vec3 toSun=sun;
@@ -169,6 +171,7 @@ void main(){
     float direct=max(0.,dot(norm,toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
     float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
+    trunkLight=vec2(ginkgo?.5+.5*dot(norm.xz,normalize(sun.xz)):-1.,1.-max(night,clouds));
     whiteFoot=ginkgo||hillAvenue(origin.xz)||canalAvenue(origin.xz)||archRow(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
   #endif
   vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
@@ -203,6 +206,8 @@ varying vec3 vLight;
 varying vec3 coord;
 #ifndef LEAF
  varying float whiteFoot;
+ varying vec2 trunkLight;
+ ${limeTone}
 #endif
 void main(){
   #ifdef LEAF
@@ -216,7 +221,20 @@ void main(){
     float lichen=texture2D(atlas,cell*.041).r;
     vec3 base=vLight*(.53+rough.r*.41+rough.g*.32+lichen*.35);
     float white=1.-smoothstep(whiteFoot-.042,whiteFoot+.014,coord.y+.036*rough.g);
-    base*=mix(vec3(1.),vec3(4.3,5.4,6.6),white);
+    vec3 lime=vec3(4.3,5.4,6.6);
+    if(trunkLight.x>=0.&&coord.y<2.7){
+      // Long grooves turning across the trunk and a shorter chipped layer.
+      float u=coord.z-.77*coord.x;
+      vec2 st=vec2(u,coord.y);
+      vec2 wear=texture2D(atlas,st*vec2(.127,.047)+.013*rough).gb;
+      vec2 chip=texture2D(atlas,cell*vec2(.575,.226)).ra;
+      float line=smoothstep(.21,.29,abs(rough.g-.5)+.29*wear.g);
+      base*=.62+.54*wear.x+.24*chip.g-.16*line;
+      float clear=trunkLight.y;
+      lime*=washLayer(trunkLight.x,coord.y/whiteFoot,vec2(chip.x,wear.y),clear);
+      white=1.-smoothstep(whiteFoot-.077,whiteFoot+.024,coord.y+.112*(wear.g-.5)+.037*rough.g);
+    }
+    base*=mix(vec3(1.),lime,white);
     base*=.68+.32*smoothstep(0.,.63,coord.y);
   #endif
   gl_FragColor=vec4(base,1.);

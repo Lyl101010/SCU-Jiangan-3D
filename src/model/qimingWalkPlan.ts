@@ -47,6 +47,19 @@ vec3 ginkgoGold(vec2 seed){
   return vec3(1.03+.63*amber,1.078-.192*amber,.009+.016*seed.x)*(.82+.182*seed.x);
 }
 `
+// Worn whitewash on the low bark, both geometries. The warm entrance
+// and the red reveals bounce some light onto one side of the tree.
+// Strength follows the direct light, never the season palette.
+export const limeTone=/* glsl */`
+vec3 washLayer(float flank,float foot,vec2 marks,float clear){
+  vec3 side=mix(vec3(.313,.244,.173),vec3(.92,.47,.34),flank);
+  float abrasion=smoothstep(.12,.89,marks.x*.66+marks.y*.34);
+  float tooth=1.-.355*(1.-smoothstep(.12,.44,marks.x));
+  float chips=.34+.68*abrasion+.6*marks.y;
+  float light=mix(.76,1.,smoothstep(.0,.33,foot));
+  return mix(vec3(1.),side,clear)*light*mix(1.,chips*tooth,.47+.53*clear);
+}
+`
 export const walkProfile=/* glsl */`
 vec2 ginkgoView(vec2 st,vec2 shape){
   float y=st.y<=shape.x?st.y*(.32/shape.x):.32+(st.y-shape.x)*(.68/(1.-shape.x));
@@ -56,11 +69,11 @@ vec2 ginkgoView(vec2 st,vec2 shape){
 vec3 ginkgoBark(vec3 bark,float x,float foot){
   // Dappled whitewash with darker rain stains at the base and flanks.
   float flank=clamp(.5+14.*(x-.5),0.,1.);
-  vec2 tile=floor(vec2(x*610.,foot*19.));
+  vec2 tile=floor(vec2(x*834.,foot*43.));
   float grain=fract(dot(tile,vec2(.43471,.23753))*(1.+fract(dot(tile,vec2(.643,.117)))));
   float white=1.-smoothstep(.944,.985,foot+.071*(grain-.5));
   vec3 wood=mix(bark,vec3(.463,.394,.313),white);
-  return wood*(.45+.52*flank+.44*grain)*(.48+.52*smoothstep(0.,.64,foot));
+  return wood*(.315+.5*flank+.765*grain)*(.48+.52*smoothstep(0.,.64,foot));
 }
 `
 export const walkRow=walkSeed+/* glsl */`
