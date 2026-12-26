@@ -167,7 +167,7 @@ export function checkQiming(data:Campus,ground:Ground){
     const marks:Record<string,Vec>={}
     const skin:Vec[]=[],supports:Vec[]=[],openings:Vec[]=[]
     const quad=model.quad.bind(model),cylinder=model.cylinder.bind(model)
-    model.quad=(a,b,c,d,tint,key)=>{
+    model.quad=(a,b,c,d,tint,key,uv)=>{
       if(key==='facingPanel')skin.push(a,b,c,d)
       // Locate the recessed pane behind each aperture without the outer sash.
       const [x,v]=local([a[0],a[2]])
@@ -175,7 +175,7 @@ export function checkQiming(data:Campus,ground:Ground){
         const z=local([c[0],c[2]])[1]
         openings.push([x,(a[1]+c[1])*.5,v*.67+z*.33])
       }
-      quad(a,b,c,d,tint,key)
+      quad(a,b,c,d,tint,key,uv)
     }
     model.cylinder=(xyz,r,h,...rest)=>{
       if(h>7&&xyz[1]-h/2<lakeLevel)supports.push([xyz[0],xyz[1]+h*.5,xyz[2]])
@@ -226,7 +226,7 @@ export function checkQiming(data:Campus,ground:Ground){
     checkLakeOpenings(root,detail)
     checkQimingRoof(root,detail)
     checkAvenue(root,ground,detail)
-    checkRear(root,ground)
+    checkRear(root,ground,detail)
     checkHallEntry(root,ground,detail)
     const ray=new T.Raycaster()
     const lake=data.areas.find(a=>a.id==='r9454822')!.plan

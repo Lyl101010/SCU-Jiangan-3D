@@ -3,11 +3,11 @@ import * as T from 'three'
 import type {Ground} from '../src/navigation/ground'
 import {views} from '../src/core/views'
 import {hallFrame} from '../src/model/auditoriumPlan'
-import {rearPoint} from '../src/model/qimingReturnPlan'
+import {rearPoint,screens} from '../src/model/qimingReturnPlan'
 import walk from '../data/qiming-walk-study.json'
 import photo from '../data/qiming-return-study.json'
 
-export function checkRear(root:T.Group,ground:Ground){
+export function checkRear(root:T.Group,ground:Ground,detail:boolean){
   const view=views.wingAutumn,[w,h]=walk.size
   const camera=new T.PerspectiveCamera(view.fov,w/h,.08,4600)
   camera.position.fromArray(view.eye)
@@ -18,6 +18,7 @@ export function checkRear(root:T.Group,ground:Ground){
     const {x,y}=p.clone().project(camera)
     return [(x+1)*w*.5,(1-y)*h*.5]
   }
+  if(detail)checkBlades(root,screen)
   const skin=(root.getObjectByName('facingPanel') as T.Mesh).geometry
   const {position:pos,color:col}=skin.attributes
   const slots=new Map<number,T.Vector3[]>()
@@ -89,4 +90,53 @@ export function checkRear(root:T.Group,ground:Ground){
   assert.ok(Math.max(...louvreErrors)<3.6,'screen top '+louvreErrors)
   console.log('Rear panes',n,'width references',errors.length,'max px',
     Math.max(...errors).toFixed(2),'louvres',Math.max(...louvreErrors).toFixed(2))
+}
+
+/** Trace both long bays and both end faces. The narrow band above
+ * each fold shows the recessed liner rather than another red blade.
+ * The jamb and middle post have to hide the tabs at every height. */
+function checkBlades(root:T.Group,screen:(p:T.Vector3)=>number[]){
+  const metal=root.children.filter(m=>m.name.startsWith('metal'))
+  const ray=new T.Raycaster(undefined,undefined,.001,.38)
+  let n=0
+  const residuals:number[]=[]
+  for(const [i,{lo,hi,depth:d,back:z}] of screens.entries()){
+    const mid=(lo+hi)/2
+    for(const [j,y] of Array.from({length:17},(_,j)=>1.631-j*.093).entries()){
+      const cast=(u:number,depth:number,du:number,dd:number,h:number)=>{
+        const [x,r]=rearPoint(u,depth),[ex,er]=rearPoint(u+du,depth+dd)
+        ray.set(new T.Vector3(x,h,r),new T.Vector3(ex-x,0,er-r).normalize())
+        const hit=ray.intersectObjects(metal,false)[0]
+        assert.ok(hit,'missing screen '+[i,j,u,depth,h])
+        n++
+        return hit
+      }
+      for(const dir of [-1,1]){
+        const at=dir>0?lo:hi,end=at-dir*.2
+        const face=(h:number)=>cast((mid+at)/2,d+.2,0,-1,h)
+        const side=(h:number)=>cast(end,(z+d)/2,dir,0,h)
+        for(const shoot of [face,side]){
+          const outer=shoot(y),inner=shoot(y+.042)
+          assert.ok(outer.distance<.221&&outer.distance>.192)
+          assert.ok(inner.distance-outer.distance>.084)
+          assert.ok(outer.face!.normal.y>.56&&outer.face!.normal.y<.72)
+        }
+        const corner=cast(end,d-.017,dir,0,y)
+        assert.ok(corner.distance<.187&&corner.object.name==='metal-instances')
+      }
+      for(const h of [y,y+.041]){
+        const post=cast(mid,d+.2,0,-1,h)
+        assert.ok(post.distance<.18&&post.object.name==='metal-instances')
+      }
+      const {start,rows}=photo.slats[i]
+      const reference=rows[j-start+1]
+      if(reference===undefined)continue
+      const p=cast(lo-.2,(z+d)/2,1,0,y)
+      residuals.push(Math.abs(screen(p.point)[1]-(reference+.5)))
+    }
+  }
+  const peak=Math.max(...residuals),average=residuals.reduce((a,b)=>a+b,0)/residuals.length
+  console.log('Rear blades, rays, crests, mean and max px',n,residuals.length,average.toFixed(2),peak.toFixed(2))
+  assert.equal(residuals.length,48)
+  assert.ok(average<1.2&&peak<2.9)
 }

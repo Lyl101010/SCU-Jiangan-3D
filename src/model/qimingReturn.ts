@@ -93,25 +93,45 @@ function redClassrooms(f:Wall,detail:boolean){
   }
 }
 
-/** Slats tip out from a dark perforated back. Short sides stay visible
- * from the oblique position of the matched autumn photograph. */
-function enclosures({m,front,box}:Wall,detail:boolean){
+/** Folded blades sit *between* continuous corner posts. Keep the dark
+ * inner lining clear of the folds, including at the two short ends. */
+function enclosures({m,box}:Wall,detail:boolean){
+  const enamel=0x923b3b,border=0x843338,lip=0x64282c
   for(const {lo:a,hi:b,back:z,depth:d} of screens){
-    const tone=0xa34235
-    box(a,b,.055,1.725,z,d,detail?0x512b27:0x813128)
-    box(a-.018,b+.018,1.691,1.733,z-.008,d+.037,tone)
-    if(!detail)continue
-    for(const u of [a+.018,b-.018,(a+b)/2]){
-      box(u-.027,u+.027,.08,1.72,d-.022,d+.039,0x87352a)
+    const l=a+.037,r=b-.037,front=d+.017,stop=z+.047
+    box(a-.02,b+.02,1.685,1.733,z-.005,d+.031,border)
+    if(!detail){
+      box(a,b,.066,1.685,z,d,0x803134)
+      continue
     }
-    for(let j=0;j<16;j++){
-      const y=.12+j*.099,w=d+.06
-      const c=j%3?0xac4836:0xa94433
-      m.quad(p(b,y,w),p(a,y,w),p(a,y+.064,d+.013),p(b,y+.064,d+.013),c,'metal')
-      front(a,b,y-.016,y,w,0x843226,'metal')
-      for(const k of [-1,1]){
-        const i=k>0?a:b,u=i-k*.048
-        m.quad(p(u,y,z),p(u,y,w),p(i-.012*k,y+.064,d+.013),p(i-.012*k,y+.064,z),c,'metal')
+    box(a-.011,b+.011,.061,.099,z,d+.025,lip)
+    box(a+.123,b-.123,.098,1.683,z+.054,d-.108,0x42252a)
+    for(const x of [a+.013,b-.013]){
+      for(const start of [z,d-.053]){
+        box(x-.028,x+.028,.094,1.689,start,start+.078,border)
+      }
+      // Narrow returns in the shadow of the grille. No assumption
+      // about the number of machines behind this screen.
+      const u=x<a+.1?x+.1:x-.1
+      for(const t of [.18,.86]){
+        const v=z+(d-z)*t
+        box(u-.012,u+.012,.107,1.678,v-.047,v+.047,0xb6a196)
+      }
+    }
+    const mid=(a+b)*.5
+    box(mid-.023,mid+.023,.096,1.688,d-.064,d+.024,border)
+    for(let j=0;j<17;j++){
+      const y=.143+j*.093,h=y+.031,k=y-.031
+      const face=j%3?enamel:0x953c3c
+      for(const [i,o] of [[l,mid-.018],[mid+.018,r]]){
+        m.quad(p(o,k,front),p(i,k,front),p(i,h,front-.051),p(o,h,front-.051),face,'metal',[0,0,1,1])
+        m.quad(p(o,k-.012,front),p(i,k-.012,front),p(i,k,front),p(o,k,front),lip,'metal',[0,-1,1,0])
+      }
+      for(const sign of [1,-1]){
+        const u=sign>0?a-.006:b+.006,v=u+sign*.049
+        const [s,t]=sign>0?[d-.049,stop]:[stop,d-.049]
+        m.quad(p(u,k,s),p(u,k,t),p(v,h,t),p(v,h,s),face,'metal',[2,0,3,1])
+        m.quad(p(u,k-.012,s),p(u,k-.012,t),p(u,k,t),p(u,k,s),lip,'metal',[2,-1,3,0])
       }
     }
   }
