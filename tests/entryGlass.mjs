@@ -137,6 +137,24 @@ const code=await build({
       const rear=new T.PerspectiveCamera(77,width/height,.08,250)
       rear.position.fromArray(hallFrame.p(63.6,1.76,-30.57))
       rear.lookAt(...hallFrame.p(64.25,4.37,-24.1))
+      // Qiming stone shares all the standard map toggles with the rear
+      // cladding. The first material compiled must not choose the other's
+      // panel shader. Use the same vertices, camera and lights both ways.
+      const facing=outer.children.find(o=>o.name==='facingPanel')
+      const stone=materials.use('stone','w604436540')
+      function warm(first){
+        stone.dispose()
+        facing.material.dispose()
+        outer.visible=false
+        const sample=new T.Mesh(facing.geometry,first)
+        scene.add(sample)
+        read(rear)
+        scene.remove(sample)
+        outer.visible=true
+        return read(rear)
+      }
+      const stoneFirst=warm(stone),panelFirst=warm(facing.material)
+      const order=changes(stoneFirst,panelFirst)
       const summer=read(rear),plain=renderer.domElement.toDataURL().split(',')[1]
       env.autumn.value=1
       const gold=read(rear),autumn=renderer.domElement.toDataURL().split(',')[1]
@@ -168,7 +186,7 @@ const code=await build({
       quick.set(scene,false)
       release(outer)
       renderer.dispose()
-      return {results,colour:{plain,autumn,repeat,fast,wallDifference,area:changes(summer,gold)}}
+      return {results,colour:{plain,autumn,repeat,fast,order,wallDifference,area:changes(summer,gold)}}
     }
   `},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
@@ -182,6 +200,8 @@ try{
   for(const k of ['plain','autumn'])
     await writeFile('artifacts/'+tag+'-window-'+k+'.png',Buffer.from(colour[k],'base64'))
   console.log('Seasonal reflection',colour.area,'restored',colour.repeat,'walls',colour.wallDifference)
+  console.log('Cladding changed by material order',colour.order)
+  assert.equal(colour.order,0,'earlier stone draw replaced the rear cladding shader')
   const {fast}=colour
   console.log('In motion',fast)
   assert.ok(fast.bound&&fast.area>1000&&fast.repeat===0&&fast.wallDifference===0)

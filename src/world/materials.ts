@@ -846,7 +846,7 @@ export class Materials {
     m.name=key
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     if(silver){m.roughness=.36;m.metalness=.53}
-    m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'?key:'solid')+variant
+    m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'||classroom&&key==='facingPanel'?key:'solid')+variant
     if(hillPath){
       m.userData.physicalArea=variant
       m.polygonOffset=true
