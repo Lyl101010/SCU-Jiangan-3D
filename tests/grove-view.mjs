@@ -9,7 +9,7 @@ import {open,entry} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','transfer','all'].includes(group))
 const broken=process.argv.includes('--bad-map')
 if(broken)assert.equal(group,'avenue')
 const bundle=await build({
@@ -34,8 +34,10 @@ const bundle=await build({
       // Isolate the peninsula and the island on the near side of the
       // Qiming facade. Ignore unrelated trees behind its walls.
       const banks=([x,z])=>x>=-303&&x< -140&&z>=31&&z<=202
-      const selected=plants.filter(p=>group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
+      const selected=plants.filter(p=>group==='transfer'?laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1]):
+        group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
         group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
+      if(group==='transfer'&&selected.length!==22)throw Error('Unexpected walking tree counts')
       if(group==='west'&&selected.length!==2)throw Error('Unexpected number of West courtyard trees')
       if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
@@ -139,7 +141,7 @@ const bundle=await build({
             if(close.root.visible||expected.length!==close.count)throw Error('Incorrect number of close ginkgos')
             const wanted=new Set(expected.map(([a,b])=>Math.round(a*10)*1e5+Math.round(b*10)))
             for(const m of close.walking.children){
-              if(!close.walking.visible)continue
+              if(!close.walking.visible||!m.visible)continue
               if(wanted.size!==m.count)throw Error('Wrong trunk count')
               const matrix=new T.Matrix4(),found=new Set()
               for(let j=0;j<m.count;j++){
@@ -163,9 +165,9 @@ const bundle=await build({
         }
         return {visits,peak}
       }
-      window.walkWest=()=>{
+      window.walkWest=(deferred=true)=>{
         let probes=0
-        if(close.courtyardFront.length)throw Error('Deferred West tree meshes loaded at lake')
+        if(deferred&&close.courtyardFront.length)throw Error('Deferred West tree meshes loaded at lake')
         for(const tier of ['low','medium','high'])for(const fast of [true,false]){
           for(let i=-28;i<=72;i++){
             const [x,z]=lanePoint(10.5,i)
@@ -177,6 +179,7 @@ const bundle=await build({
             if(close.count!==want.length||fast&&close.root.visible||
               !fast&&close.walking.visible)throw Error('West tree count '+[tier,fast,i,close.count,want.length])
             const parts=fast?close.courtyardFront:close.meshes[9]
+            if(fast&&close.walking.visible&&close.front.some(m=>m.visible))throw Error('Ginkgo retained in West')
             if(parts.length!==2)throw Error('Expected separate West wood and leaves')
             for(const m of parts){
               if(!want.length&&fast&&!close.walking.visible)continue
@@ -239,6 +242,11 @@ try{
     const route=await page.evaluate(()=>window.crossAvenue())
     console.log('Walk past the avenue',route)
     assert(route.peak>=6&&route.peak<=8)
+  }
+  if(group==='transfer'){
+    const results=await page.evaluate(()=>[window.walkWest(),window.crossAvenue().visits,window.walkWest(false)])
+    assert.deepEqual(results,[606,1308,606])
+    console.log('Courtyard, avenue, courtyard',results)
   }
   if(group==='west')assert.equal(await page.evaluate(()=>window.walkWest()),606)
   const still=new Map()
