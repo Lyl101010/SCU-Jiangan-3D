@@ -1,5 +1,6 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import {eastScreens} from './eastScreens'
 import { eastSixGate } from './eastResidences'
 import {lowResidence} from './westLow'
 import {westReveals} from './westTiles'
@@ -191,137 +192,55 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
 }
 function namePlate(id:string){return id==='w599579627'||id==='w599579629'||id==='w599579630'||id==='w599628789'}
 
-/** Continuous ground canopy and the paired screens in SCU 12556.
- * Local u starts at the near end of the west wall of the courtyard.
- * Continue the observed near bays in a repeated rhythm beyond the stair. */
-function inward(m:Model,f:Face,b:Building,detail:boolean,ground:number,step:number,cut:number,second:boolean){
-  const {face,returnWall,shelf,box,w}=f,H=b.height
-  const u=(v:number)=>second?w-v:v
-  const silk=0xe2a098,frame=0x65575a
-  const door=w*.5
-  entry(m,f,detail,door,pairDoor.width,ground,brick,b.name,b.id)
-  box(door,ground-.09,.55,w,.146,1.22,0x58585b,'metal')
-  if(detail){
-    face(door,ground-.05,1.171,w,.04,0xc5b7ac,'metal')
-    for(let j=0;j<13;j++){
-      const x=(j+.5)*w/13
-      if(Math.abs(x-door)>3.72)box(x,ground-.26,.41,.08,.26,.86,iron,'metal')
-    }
-  }
-  const bay=(w-2.46)/5.5
-  const slots:{x:number;width:number;vent:boolean}[]=[]
-  const add=(pos:number,width:number,vent=false)=>slots.push({x:u(pos),width,vent})
-  const rib=(v:number,width:number,d:number)=>{
-    const x=u(v)
-    if(detail){
-      box(x,cut*.5,d/2,width,cut,d,silk)
-      box(x,(H+cut)*.5,d/2,width,H-cut,d,white)
-    }else if(width>.29){
-      face(x,cut*.5,d,width,cut,silk)
-      face(x,(H+cut)*.5,d,width,H-cut,white)
-    }
-  }
-  for(let i=0;i<5;i++){
-    const start=i*bay+(i>=2?2.46:0)
-    for(const j of [.195,.769])add(start+j*bay,bay*.209)
-    for(const j of [.409,.566])add(start+j*bay,bay*.103,true)
-    if(i>0)rib(start,.19,.45)
-    rib(start+.487*bay,.107,.28)
-  }
-  const stair=bay*2+1.23
-  face(u(stair),H*.5,.034,2.46,H,brick,'residenceTile')
-  rib(stair-1.23,.36,.51)
-  add(stair,.82)
-  add(w-bay*.282,bay*.202)
-  rib(w-bay*.5,.15,.35)
-  for(const [j,{x,width,vent}] of slots.entries()){
-    for(let k=0;k<b.floors;k++){
-      if(!k&&Math.abs(x-door)<3.57+width*.5)continue
-      const h=k?step:ground,y=k?ground+(k-1)*step:0
-      const high=k>=6,c=high?white:brick
-      const seed=3*k+5*j+(second?2:0)
-      const sill=y+h*(vent?.156:k?.357:.25)
-      const height=h*(vent?.72:k?.427:.535)
-      const cy=sill+height/2
-      if(vent){
-        face(x,cy,.129,width,height,high?0x665f5a:0x683d3b,'metal')
-        if(!detail)continue
-        // The slats read edge-on at the far end of the passage.
-        for(let l=0;l<9;l++)face(x,sill+(l+.5)*height/9,.18,width,.091,high?0xd3cbc2:0xb76b63,'metal')
-        face(x,cy,.207,.034,height,high?0xbfb3a9:0xa66356,'metal')
-        continue
-      }
-      const lit=seed%6===0,glass=panes[seed%panes.length]
-      face(x,cy,.084,width,height,lit?0x586e74:glass,lit?'lit':'darkGlass')
-      if(!detail)continue
-      const d=.368
-      shelf(x,sill,width,.073,d,c)
-      shelf(x,sill+height,width,.073,d,high?0xb1aaa2:0xaf7065)
-      for(const sign of [-1,1])returnWall(x+sign*width/2,sill,sill+height,.066,d,c)
-      face(x,cy,.112,.05,height,frame,'metal')
-      face(x,sill+height*.77,.137,width,.052,frame,'metal')
-      for(const h of [.118,.347])face(x,sill+h,d-.02,width,.04,0xb8b7af,'metal')
-      if(width>1.55&&k&&seed%4!==0){
-        const ax=x+(j%4===0?-1:1)*(width*.5+.18)*(second?-1:1)
-        face(ax,cy,.17,.246,.95,high?0xc6bdb4:0xce817b)
-        for(const offset of [-.23,0,.23])face(ax,cy+offset,.186,.103,.095,0x825f58,'metal')
-      }
-    }
-  }
-}
-
+/** The two 17-storey towers enclose a pedestrian court. The front and
+ * flank are true pierced walls. Keep the roof separate so a solid prism
+ * cannot cover the recessed glass. Rear elevations are approximate. */
 function eastPair(m:Model,b:Building,detail:boolean){
   const r=b.plan[0],H=b.height,n=b.floors,ground=pairDoor.height,step=(H-.69-ground)/(n-1)
   const cut=19.32,second=b.id===oldEast[1]
   const tile=detail?'residenceTile':'mosaic'
-  m.prism(b.plan,0,cut,brick,tile)
-  m.prism(b.plan,cut,H-cut-.18,white,tile)
   m.prism(b.plan,H-.18,.18,0xa1958a,'roof')
   r.forEach((a,i)=>{
     const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box,shelf,returnWall}=f
     const front=i===3,flank=second?i===6:i===0,end=second?i===4:i===2
     if(detail)box(w*.5,H+.20,-.082,w,.42,.187,cream)
-    if(front){
-      roof(f,H,detail,true)
-      inward(m,f,b,detail,ground,step,cut,second)
+    if(front||flank){
+      if(front){
+        roof(f,H,detail,true)
+        entry(m,f,detail,w/2,pairDoor.width,ground,brick,b.name,b.id)
+        box(w/2,ground-.073,.558,w,.089,1.218,0x74868a,'metal')
+      }
+      eastScreens(m,f,b,detail,flank,cut,step)
       return
     }
-    // This return is a blank wall behind the single stair window.
-    if(second?i===5:i===1){face(w/2,H*.5,.045,w,H,brick,tile);return}
-    const count=flank?7:end?1:Math.max(1,Math.round(w/4.25)),span=w/count
-    if(end||flank){
-      const band=end?4.12:w*.39
-      const x=end?(second?w-band/2:band/2):(second?band/2:w-band/2)
-      face(x,(H+cut)*.5,.04,band,H-cut,brick,tile)
-    }
+    // Blank return behind the column of stair lights.
+    const top=H-.18
+    if(second?i===5:i===1){face(w/2,top*.5,0,w,top,brick,tile);return}
+    face(w/2,cut/2,0,w,cut,brick,tile)
+    const band=end?4.12:0,ym=(top+cut)*.5
+    if(end)face(second?w-band/2:band/2,ym,0,band,top-cut,brick,tile)
+    face((w+(second?-band:band))*.5,ym,0,w-band,top-cut,white,tile)
+    const count=end?1:Math.max(1,Math.round(w/4.25)),span=w/count
     for(let j=0;j<count;j++){
-      const index=second?count-1-j:j
-      if(flank&&index>4)continue
-      const service=flank&&(index===1||index===3)
       const x=end?(second?w-3.31:3.31):(j+.5)*span
-      const u=service?span*.55:end?1.31:Math.min(2.25,span*.62)
+      const u=end?1.31:Math.min(2.25,span*.62)
       for(let k=0;k<n;k++){
         const base=k?ground+(k-1)*step:0,h=k?step:ground
-        const y=base+h*(end&&k?.66:service?.54:.59)
-        const high=k>=6,c=high?white:brick
+        const y=base+h*(end&&k?.66:.59)
         const tint=panes[(i+3*j+k*4)%panes.length]
-        const sy=service?h*.72:end?h*.52:h*.45
-        face(x,y,.121,u,sy,service?0x634e4b:tint,service?'metal':(k+3*j+i)%5===0?'lit':'darkGlass')
+        const sy=end?h*.52:h*.45
+        face(x,y,.073,u,sy,tint,(k+3*j+i)%5===0?'lit':'darkGlass')
         if(!detail)continue
-        if(service){
-          for(let l=-4;l<=4;l++)face(x,y+l*sy/9,.183,u+.061,.093,high?0xd3cdc2:0xc57562,'metal')
-          for(const d of [-1,0,1])face(x+d*u*.28,y,.199,.066,sy,c)
-        }else if(flank||end){
+        if(end){
           const sill=y-sy*.5
-          shelf(x,sill,u,.09,.28,c)
+          shelf(x,sill,u,.065,.145,0xd2b9ae)
           for(const d of [-1,1]){
-            returnWall(x+d*u*.5,sill,sill+sy,.087,.28,end?brick:c)
-            face(x+d*u*.28,y,.165,.053,sy,iron,'metal')
+            returnWall(x+d*u*.5,sill,sill+sy,.064,.145,brick)
+            face(x+d*u*.28,y,.09,.053,sy,iron,'metal')
           }
-          if(!end)face(x,sill+.33,.27,u,.065,cream,'metal')
         }else{
-          face(x,y,.21,.064,sy,zinc,'metal')
-          face(x,y-sy/2,.222,u+.11,.082,cream)
+          face(x,y,.098,.064,sy,zinc,'metal')
+          face(x,y-sy/2,.115,u+.11,.082,cream)
         }
       }
     }

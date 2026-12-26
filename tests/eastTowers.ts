@@ -57,7 +57,8 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   view.dispose()
   const walls=new OrbitWalls(data)
   const ray=new T.Raycaster()
-  ray.far=3.55
+  // The near balconies of 4 and 5 now recess the glazing behind v=0.
+  ray.far=4.1
   let openings=0
   for(const [index,id] of ['w923118807','w923118700','w956998276'].entries()){
     const b=data.buildings.find(o=>o.id===id)!
@@ -95,7 +96,8 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
         const u=.195*(front.w-2.46)/5.5+.24
         for(let k=1;k<17;k++){
           const step=(b.height-.69-3.88)/16,base=3.88+(k-1)*step
-          hit(front,index?front.w-u:u,base+step*.60)
+          const pane=hit(front,index?front.w-u:u,base+step*.60)
+          assert.ok(Math.abs(pane-(detail?-.482:.035))<.001,id+' balcony glazing depth')
           hit(end,index?end.w-3.31:3.31,base+step*.66)
         }
       }else{

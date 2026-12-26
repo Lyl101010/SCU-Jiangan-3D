@@ -102,12 +102,12 @@ export function noiseTexture() {
   return t
 }
 type Fabric = 'westBlock'|'westYard'|Pattern
-type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -152,6 +152,27 @@ function surfaceMap(fabric:Pattern):T.Texture {
         c.fillStyle='#d3d4d0';c.fillRect(256,y,256,1.8)
         c.fillStyle='#51595d';c.fillRect(256,y+6,256,2)
       }
+    })
+  }
+  if(fabric==='eastPanel'){
+    // SCU 12556, ground photo. The bottom dark line is the lower lip.
+    // Work in millimetres so the 2 × 4 holes stay round on the façade.
+    return repeatTexture(128,1,(c,n)=>{
+      c.scale(n/484,n/1216)
+      const paint=c.createLinearGradient(0,0,0,1216)
+      paint.addColorStop(0,'#ded6d4');paint.addColorStop(.12,'#f7f4f2')
+      paint.addColorStop(.84,'#fefcf8');paint.addColorStop(1,'#eadeda')
+      c.fillStyle=paint;c.fillRect(0,0,484,1216)
+      const disc=(x:number,y:number,r:number,col:string)=>{
+        c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=col;c.fill()
+      }
+      for(const x of [119,365])for(const y of [182,466,750,1034]){
+        disc(x,y+4,44,'#fffdf8')
+        disc(x,y,41,'#956f63')
+        disc(x,y-4,36,'#362a2c')
+        disc(x,y-9,29,'#211d22')
+      }
+      c.fillStyle='#8e7770';c.fillRect(0,1205,484,11)
     })
   }
   if(fabric==='fanPanel'){
