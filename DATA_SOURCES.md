@@ -770,3 +770,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 2026-12-26 续。D434 [正式版本 f4e19bb](docs/DEPLOYMENT.md#2026-12-26-正式站启明街景)的 112 项下载、响应类型、SHA-256 和[移动测量](docs/PERFORMANCE.md#2026-12-26-正式站-f4e19bb-的移动仿真)取自授权的 GitHub Pages 地址，使用软件绘制。
 
 2026-12-26 续。D435 [一教银杏桌面与手机仿真](docs/SCREENSHOTS.md)由 f4e19bb 正式站直接生成。未使用外部照片替换界面或画面。
+
+2026-12-26 续。D436 [西园二舍北望](docs/RESIDENCE.md#北望通道)将 Freeman Joe 的[共享资源照片](https://commons.wikimedia.org/?curid=52426098)仅作读数和外观对照，原作许可 CC BY-SA 3.0。保留十个定位点、47 个窗心及窗长宽、座边与路缘的估计。投影来自原 OSM 顶点和现有楼高，无实测地面尺寸。
