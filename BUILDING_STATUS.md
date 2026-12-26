@@ -116,7 +116,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w923118700](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118700) | 东园5舍 | 交叉核对 G·M·EN·H | 242, -557 | OSM | 17 / 53.26 | 公开层数·估高 | [专项](src/model/residence.ts) | [百叶及双板](docs/RESIDENCE.md#四舍和五舍的内凹窗)借鉴对楼，[庭院路口](docs/RESIDENCE.md#东园四五舍入口铺地)由照片推定，侧翼色带、背面与设备位置待核 |
 | [w923118807](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118807) | 东园4舍 | 交叉核对 G·M·EN·E | 201, -518 | OSM | 17 / 53.26 | 校方层数·估高 | [专项](src/model/residence.ts) | [内院窗组](docs/RESIDENCE.md#四舍和五舍的内凹窗)和[楼前石面](docs/RESIDENCE.md#东园四五舍入口铺地)依校方照片，窗深、左端轮廓与背面待核 |
-| [w956998276](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998276) | 东园6舍 | 交叉核对 G·M·EN | 99, -527 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/residence.ts) | 侧翼、设备与背立面推断 |
+| [w956998276](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998276) | 东园6舍 | 交叉核对 G·M·EN | 99, -527 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/residence.ts) | [入口与错位高窗](docs/RESIDENCE.md#六舍正面局部)依同片区竣工照推断，项目楼号、右侧底窗、背面与设备待核 |
 
 ### [西园宿舍](docs/RESIDENCE.md) · 6 个面
 

@@ -1,5 +1,6 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import {sixBase} from './eastSix'
 import {eastScreens} from './eastScreens'
 import { eastSixGate } from './eastResidences'
 import {lowResidence} from './westLow'
@@ -316,12 +317,13 @@ function eastTower(m:Model,b:Building,detail:boolean){
         const left=front?3.12+j*span+(j>stair?2.07:0):.8+j*span
         const x=left+pitch*.365
         const inGate=front&&(opening||j===3)
-        const low=inGate?eastSixGate.top:plinth*.47
+        const low=inGate?eastSixGate.top:front?2.56:plinth*.47
         const mid=(H+low)/2
         const width=pitch*(opening?.588:.727),half=width*.5
         const center=opening?left+pitch*.321:x
         // First floor and the lower pair of windows stop at the portal.
-        if(!inGate){
+        if(front&&!inGate)sixBase(m,f,j,x,width,detail)
+        else if(!inGate){
           face(x,low*.51,.091,width*.81,low*.60,0x394b4f,'darkGlass')
           if(detail){
             for(let l=-2;l<=2;l++)face(x+l*width*.149,low*.51,.119,.061,low*.60,iron,'metal')
@@ -368,9 +370,9 @@ function eastTower(m:Model,b:Building,detail:boolean){
         if(detail)for(let k=-3;k<=3;k++)face(x+k*.163,mid,1.066,.035,H-low,0x93999a,'metal')
         for(let k=inGate?2:1;k<b.floors;k++){
           const y=k===1?low:plinth+(k-2)*step
-          const h=k===1?plinth-low:step
+          const h=k===1?(front?3.16:plinth-low):step
           const sill=Math.max(y,low)
-          const rail=k===1?.46:.947
+          const rail=k===1?(front?.93:.46):.947
           const c=k===1?0xbebeb4:white
           face(x,(sill+y+rail)/2,1.018,width,y+rail-sill,c,tile)
           for(const d of [-1,1]){
@@ -384,6 +386,11 @@ function eastTower(m:Model,b:Building,detail:boolean){
             }
           }
           if(!detail)continue
+          if(k===1&&front){
+            shelf(x,y,width,.018,1.043,0xb2b4ad)
+            shelf(x,y+h,width,1.043,.018,0x948f89)
+            face(x,y+h+(plinth-y-h)*.5,1.019,width,plinth-y-h,0x758084,'stone')
+          }
           if(sill===y)shelf(x,y+.106,width,.055,1.025,white)
           shelf(x,y+rail,width,.055,1.053,cream)
           if(sill===y)face(x,y+.059,1.05,width,.054,0x888e90,'metal')

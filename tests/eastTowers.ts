@@ -131,6 +131,34 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
           hit(end,index?end.w-3.31:3.31,base+step*.66)
         }
       }else{
+        // Six has one long window, an unequal pair, then three pairs
+        // of low windows with the divider carried down to the base.
+        const baseGlass=detail?/^eastGlass$/:/^darkGlass$/
+        for(const [x,h] of [[3.11,1.36],[5.54,2.22],[7.414,1.129],
+            [10.47,1.12],[11.35,2.16],[12.89,2.17],[13.8,2.03],
+            [33.36,1.43],[37.23,1.44],[40.26,1.42],[44.13,1.43],[47.16,1.34],[51.03,1.35]]){
+          assert.ok(Math.abs(hit(front,x,h,baseGlass)-.076)<.002)
+        }
+        for(const [x,h] of [[5.53,.68],[10.8,.51],[12.95,1.37],[13.72,.75]]){
+          assert.ok(Math.abs(hit(front,x,h,/^stone$/))<.002)
+        }
+        for(const x of [35.31,42.21,49.11])
+          assert.ok(Math.abs(hit(front,x,1.52,detail?/^residenceTile$/:/^mosaic$/)-.186)<.002)
+        if(detail){
+          for(const [x,h] of [[3.97,.85],[10.51,.81],[13.82,1.79],[33.76,.30]]){
+            assert.ok(Math.abs(hit(front,x,h,/^stone$/)-.215)<.002)
+          }
+          // An oblique line of sight into the long window strikes the
+          // side return before it can see the edge of the glass.
+          for(const [edge,sign] of [[2.9285,-1],[7.6285,1]]){
+            const eye=new T.Vector3(...front.p(edge+sign*1.18,1.54,1.1))
+            const aim=new T.Vector3(...front.p(edge,1.54,.097))
+            ray.set(eye,aim.clone().sub(eye).normalize())
+            const first=ray.intersectObject(group,true)[0]
+            assert.equal(first.object.name,'plaster')
+            assert.ok(first.point.distanceTo(aim)<.008)
+          }
+        }
         for(let k=2;k<16;k++)hit(front,4.29,6.71+(k-2+.625)*(b.height-.64-6.71)/14)
         for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,23.12,h,/^foyerGlass$/)-.395)<.01)
         // Avoid the vertical mortar joint on the axis of each stone pier.
@@ -175,6 +203,6 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   const path='data/residence-lights.json'
   if(process.argv.includes('--write-residence-lights'))writeFileSync(path,JSON.stringify(lights)+'\n')
   assert.deepEqual(lights,JSON.parse(readFileSync(path,'utf8')),'update residence lights and rebake')
-  assert.equal(openings,164)
+  assert.equal(openings,208)
   console.log('East 4–6 façade rays',openings,'and portal clearances')
 }
