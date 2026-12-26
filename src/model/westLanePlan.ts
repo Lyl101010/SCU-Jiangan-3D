@@ -22,7 +22,8 @@ export const laneTrees=[
   ...plan.trees
 ].map(([u,s,h,kind,width],i)=>{
   const root=lanePoint(u,s).map(v=>Math.round(v*10)/10) as Point
-  return {root,h:Math.round(h*10)/10,kind,width,raised:i<plan.beds.length}
+  const raised=i<plan.beds.length
+  return {root,h,kind,width,raised,sheet:raised?width*plan.sheetScale:width}
 })
 const stems=new Map(laneTrees.map(t=>[key(...t.root),t]))
 export const laneTree=(x:number,z:number)=>x< -819&&x> -868&&z>530&&z<617?stems.get(key(x,z)):undefined
@@ -34,3 +35,11 @@ export const laneBeds=plan.beds.map(([u,s],i)=>{
   const shape:Polygon=[ring(0)]
   return {u,s,top,a,b,p,q,ring,shape,root:laneTrees[i].root}
 })
+
+// Match the same two decimetre grid cells in instanced and distant trees.
+const treePosition=({root:[x,z]}:typeof laneBeds[number])=>'vec2('+x.toFixed(1)+','+z.toFixed(1)+')'
+export const westTreeTest=/* glsl */`
+bool westBed(vec2 p){
+  return ${laneBeds.map(t=>'distance(p,'+treePosition(t)+')<.06').join('||')};
+}
+`

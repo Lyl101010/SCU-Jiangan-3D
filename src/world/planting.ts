@@ -5,7 +5,7 @@ import { officeProfile } from '../model/officeCourt'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
-import {laneTree,westLane} from '../model/westLanePlan'
+import {laneTree,westLane,westTreeTest} from '../model/westLanePlan'
 import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
@@ -29,12 +29,14 @@ export function hill(x:number,z:number) {
 // The thin inner avenue in SCU photo 1701 leaves all three arches visible.
 // Only narrow the row in its local planting pits. Keep the trunk height.
 export function canopyProfile(x:number,z:number){
-  if(x<0)return laneTree(x,z)?.width??avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
+  if(x<0)return laneTree(x,z)?.sheet??avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
   return archTree(x,z)?.width??officeProfile(x,z)??1
 }
 export function crownScale(x:number,z:number){
-  return Math.abs(canopyProfile(x,z))
+  // The clipped West canopy has its own full-width three-dimensional
+  // branches. Only the shared silhouette needs to be expanded.
+  return laneTree(x,z)?.width??Math.abs(canopyProfile(x,z))
 }
 // A change elsewhere on campus must not rotate or recolour this tree.
 export function specimenSeed(x:number,z:number){
@@ -48,7 +50,7 @@ export function plantRoots(data:Campus){
   const cells=riverSite(data).walkable
   return (x:number,z:number)=>gradeAt(cells,x,z)??plantBase(x,z)
 }
-const plantVs=walkRow+archLime+canalLime+hillLime+canopyLamps+`
+const plantVs=westTreeTest+walkRow+archLime+canalLime+hillLime+canopyLamps+`
 ${foliageColour}
 attribute vec4 stem;
 attribute vec2 profile;
@@ -71,7 +73,8 @@ void main(){
   // Keep the whole tree in the reflected view below the lake.
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   bool avenue=k==4.&&ginkgoRow(stem.xy);
-  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<(avenue?abs(region.w):region.w)){
+  bool bed=k==4.&&westBed(stem.xy);
+  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<((avenue||bed)?abs(region.w):region.w)){
     gl_Position=vec4(-2.,-2.,-2.,1.);
     return;
   }
@@ -97,8 +100,9 @@ void main(){
   }
   raised.xy=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
   treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.));
-  float y=position.y;
+  float y=bed?position.y*(1.+.067*(1.-top)):position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
+  if(bed){raised.z=-1.;treeTint=vec4(.447,.576,.366,1.);}
   float span=mix(h,w,high);
   vec3 loc=base+vec3(0.,h*(.5+.12*high),0.)+right*(position.x*w+swing)+upper*((y-.5)*span);
   vec4 mvPosition=viewMatrix*vec4(loc,1.);
@@ -107,7 +111,7 @@ void main(){
   imageUv.y*=2.;
   float flank=dot(right.xz,normalize(sun.xz));
   float fill=mix(.68,1.11,y)+position.x*flank*.29;
-  shade=pigment*mix(fill,.99,high)*(1.-.39*clouds);
+  shade=(bed?mix(pigment,vec3(.953),.79):pigment)*mix(fill,.99,high)*(1.-.39*clouds);
   vec3 canopy=mix(vec3(1.),vec3(.049,.077,.155),night);
   if(dawn>.5)canopy=vec3(.272,.281,.352)+vec3(.88,.271,.022)*y*y*(.42+position.x*flank);
   if(golden>.5)canopy=vec3(.496,.524,.506)+vec3(1.08,.639,.152)*y*(.54+position.x*flank);
@@ -180,6 +184,13 @@ void main(){
  if(raised.x==0.&&raised.y<0.&&!roof){
    local=ginkgoView(imageUv*vec2(4.,2.),raised.zw)*vec2(.25,.5);
  }
+ if(raised.z<0.&&!roof){
+   // A wide, low tier and a tapered tip in the shared broadleaf cell.
+   float h=local.y*2.;
+   local.y+=(.377-.235*h)*h*(1.-h);
+   float narrow=mix(.917,1.26,smoothstep(.49,.995,h));
+   local.x=.125+clamp((local.x-.125)*narrow,-.124,.124);
+ }
  vec4 c=roof ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) :
    raised.z>0.&&rowReady>.5 ? texture2D(rowMap,local*vec2(4.,2.)) : texture2D(leafMap,local);
  if(trunk){
@@ -237,6 +248,12 @@ void main(){
  if(treeTint.a>0.&&!trunk){
    float leaf=raised.z>0.?smoothstep(-.001,.005,c.g-c.r):smoothstep(.0,.017,c.g-c.r);
    vec3 colour=treeTint.rgb*c.g;
+   if(raised.z<0.){
+     float luminance=.023+sqrt(max(0.,c.g))*.378;
+     colour=treeTint.rgb*luminance;
+     leaf=max(leaf,smoothstep(.104,.144,imageUv.y));
+     if(!roof)c.rgb*=mix(2.4,1.,smoothstep(.031,.056,imageUv.y));
+   }
    if(raised.z>0.){
      // Transmitted yellow-green in shadow, deeper gold on exposed edges.
      float dim=1.-smoothstep(.035,.207,c.g);
@@ -259,7 +276,7 @@ void main(){
      float gain=mix(1.34,.84,smoothstep(.008,.123,a.g));
      a*=mix(1.,gain,leaf*(1.-top));
    }
-   if(raised.z>0.){
+   if(raised.z!=0.){
      // The fast frame is usually drawn to a linear render target.
      gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
    }else gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);

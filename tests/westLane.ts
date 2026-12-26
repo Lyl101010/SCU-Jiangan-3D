@@ -7,7 +7,7 @@ import {Batch,release} from '../src/model/batch'
 import {westGarden} from '../src/model/westGarden'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Materials} from '../src/world/materials'
-import {canopyProfile,plantRoots} from '../src/world/planting'
+import {canopyProfile,crownScale,plantRoots} from '../src/world/planting'
 import {seats} from '../src/model/streetFurniture'
 import type {Ground} from '../src/navigation/ground'
 import {alignWest} from '../src/world/westPaving'
@@ -41,7 +41,8 @@ export function checkWestLane(data:Campus,ground:Ground,trees:number[][]){
     const [x,z]=row,t=laneTree(x,z)!
     assert.deepEqual(row,[...t.root,t.h,t.kind])
     assert.equal(base(x,z),t.raised?westLane.soil:0)
-    assert.equal(canopyProfile(x,z),t.width)
+    assert.equal(canopyProfile(x,z),t.sheet)
+    assert.equal(crownScale(x,z),t.width)
     assert.ok(paved.every(a=>!inside([x,z],a.plan)),'trees in paving '+[x,z])
     assert.equal(ground.at(x,z),null)
   }

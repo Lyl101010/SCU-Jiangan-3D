@@ -1,4 +1,4 @@
-/** Fixed-clock colour comparison of the lakeside trees and Qiming avenue.
+/** Fixed-clock colour comparison of lakeside, Qiming and West trees.
  * Uses the production tree meshes, impostors, lens, atmospheric fog
  * and tone mapping, without buildings, ground or other occluders. */
 import {strict as assert} from 'node:assert'
@@ -16,7 +16,7 @@ const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
     import {Planting,plantRoots} from './src/world/planting'
-    import {laneTree} from './src/model/westLanePlan'
+    import {lanePoint,laneTree} from './src/model/westLanePlan'
     import {avenueTree,walkPoint} from './src/model/qimingWalkPlan'
     import {outdoorBulbs,TreeLights} from './src/world/treeLight'
     import {Grove} from './src/world/grove'
@@ -163,14 +163,49 @@ const bundle=await build({
         }
         return {visits,peak}
       }
+      window.walkWest=()=>{
+        let probes=0
+        if(close.courtyardFront.length)throw Error('Deferred West tree meshes loaded at lake')
+        for(const tier of ['low','medium','high'])for(const fast of [true,false]){
+          for(let i=-28;i<=72;i++){
+            const [x,z]=lanePoint(10.5,i)
+            camera.position.set(x,1.715,z)
+            close.tick(camera,tier,fast,()=>{})
+            const c=close.region.value
+            const want=selected.filter(([a,b,h])=>
+              (a-c.x)**2+(base(a,b)+h*.47-c.y)**2+(b-c.z)**2<Math.abs(c.w))
+            if(close.count!==want.length||fast&&close.root.visible||
+              !fast&&close.walking.visible)throw Error('West tree count '+[tier,fast,i,close.count,want.length])
+            const parts=fast?close.courtyardFront:close.meshes[9]
+            if(parts.length!==2)throw Error('Expected separate West wood and leaves')
+            for(const m of parts){
+              if(!want.length&&fast&&!close.walking.visible)continue
+              if(m.count!==want.length)throw Error('West geometry count')
+              const matrix=new T.Matrix4()
+              for(let j=0;j<m.count;j++){
+                m.getMatrixAt(j,matrix)
+                const pos=matrix.elements
+                if(!want.some(([u,v])=>Math.hypot(u-pos[12],v-pos[14],base(u,v)-pos[13])<.0001))
+                  throw Error('West tree position '+pos.slice(12,15))
+              }
+            }
+            probes++
+          }
+        }
+        return probes
+      }
       const motion=new MotionTarget()
-      window.drawStand=({id,autumn,fast,weather})=>{
+      window.drawStand=({id,autumn,fast,weather,far})=>{
         const focus=setLens(id)
         env.autumn.value=+autumn
         air.set(weather)
         env.clock.value=.36
         air.tick(camera,focus,camera.position.distanceTo(focus),'medium',fast)
         close.tick(camera,'medium',fast,()=>{})
+        if(far){
+          close.root.visible=close.walking.visible=false
+          close.region.value.w=0
+        }
         trees.cull(camera,frustum,height,fast)
         renderer.render(scene,camera)
         const stats=renderer.info.render
@@ -205,10 +240,25 @@ try{
     console.log('Walk past the avenue',route)
     assert(route.peak>=6&&route.peak<=8)
   }
+  if(group==='west')assert.equal(await page.evaluate(()=>window.walkWest()),606)
   const still=new Map()
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
     const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
+    if(group==='west'&&id==='westLane'){
+      assert.equal(info.close,2)
+      assert(info.calls<=3&&info.triangles<7300)
+      if(!fast)still.set(autumn,bytes)
+      else {
+        assert(still.get(autumn).equals(bytes),'West trees changed on a gesture')
+        if(!autumn){
+          const far=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather,far:true})
+          assert.equal(far.triangles,4)
+          assert.equal(far.close,0)
+          await writeFile('artifacts/'+tag+'-westLane-far-summer.png',Buffer.from(far.png,'base64'))
+        }
+      }
+    }
     const name=[tag,id,fast?'fast':'full',autumn?'autumn':'summer'].join('-')
     await writeFile('artifacts/'+name+'.png',bytes)
     if(screen){

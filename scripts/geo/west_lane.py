@@ -164,7 +164,7 @@ def planting(canopy, hedges, seats, lights, areas, buildings):
             canopy[change[i]] = tree
         else:
             canopy.append(tree)
-        widths[xz] = width
+        widths[xz] = width*(spec['sheetScale'] if i < len(beds) else 1)
         roots.append(xz)
     edits = {(-844.6, 610.2): (-9.81, 13.43, 1.14, 0), (-841.5, 611.3): (-7.53, 13.69, .98, 1),
              (-845.5, 610.): (-11.43, 13.34, 1.21, 1)}
