@@ -43,7 +43,7 @@ export default defineConfig(({command})=>({
         if(id.endsWith('/src/core/polygon.ts')||/\/data\/(wenxiang|east-entrance)\.json$/.test(id))return 'plan'
         if(id.endsWith('/src/core/geometry.ts'))return 'geometry'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
-        return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade)\.ts$/.test(id)?'plan':'buildings'
+        return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
       },
     }},
   },
