@@ -32,6 +32,7 @@ export function checkMotionLights(){
   const always:[string,Surface,string][]=[
     ['homes-east','foliage','rgb=bedLight('],
     ['homes-east','residenceTile','rgb=galleryFinish('],
+    ['homes-east','towerScreen','rgb=galleryFinish('],
     ['homes-east','eastGlass','rgb=galleryPane('],
     ['homes-east','eastPanel','texture2D(grating,serviceUV)'],
     ['long','paving','deckShade'],['long','metal','silverRail'],
@@ -85,7 +86,7 @@ export function checkMotionLights(){
       const before=walls.map(w=>w.shader().version)
       for(const [i,{owner,key,shader,fn}] of walls.entries()){
         const mat=shader()
-        if(owner==='homes-east'&&key==='residenceTile')assert.equal(mat.uniforms.ceramic.value,blank)
+        if(owner==='homes-east'&&(key==='residenceTile'||key==='towerScreen'))assert.equal(mat.uniforms.ceramic.value,blank)
         if(owner==='homes-east'&&key==='foliage'){
           assert.equal(mat.uniforms.leafMap.value,blank)
           assert.ok(mat.vertexShader.includes('serviceUV=uv;'))
@@ -95,7 +96,7 @@ export function checkMotionLights(){
           assert.ok(mat.vertexShader.includes('serviceUV=uv;'))
         }
         const label=owner+'/'+key+' '+from+' to '+to
-        if(owner==='homes-east'&&(key==='stone'||key==='residenceTile')){
+        if(owner==='homes-east'&&(key==='stone'||key==='residenceTile'||key==='towerScreen')){
           assert.ok(mat.lights&&mat.defines.FACADE_SHADOW===1,label)
           assert.ok(mat.uniforms.directionalShadowMatrix&&mat.uniforms.directionalShadowMap,label)
           assert.ok(mat.vertexShader.includes('validDepth=step('),label)

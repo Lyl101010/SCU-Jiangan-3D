@@ -144,7 +144,29 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
           assert.ok(Math.abs(hit(front,x,h,/^stone$/))<.002)
         }
         for(const x of [35.31,42.21,49.11])
-          assert.ok(Math.abs(hit(front,x,1.52,detail?/^residenceTile$/:/^mosaic$/)-.186)<.002)
+          assert.ok(Math.abs(hit(front,x,1.52,detail?/^towerScreen$/:/^mosaic$/)-(detail?.236:.186))<.002)
+        // Metalwork on the paired galleries ends at the grey cornice.
+        for(const x of [5.6385,12.5385,28.4085,35.3085,42.2085,49.1085]){
+          for(const h of [8.23,23.75,47.53]){
+            const z=hit(front,x,h,detail?/^towerScreen$/:/^mosaic$/)
+            assert.ok(Math.abs(z-(detail?1.112:1.043))<.002)
+          }
+        }
+        if(detail){
+          const strips=(group.getObjectByName('towerScreen') as T.Mesh).geometry
+          // Nine upper runs, five lower pieces and three short drops.
+          assert.equal(strips.index!.count,17*6)
+          const uv=strips.getAttribute('uv')
+          assert.equal(uv.count,17*4)
+          for(let i=0;i<uv.count;i+=4){
+            assert.ok(Math.abs(uv.getX(i+1)-uv.getX(i)-2.4)<.001)
+            assert.ok(uv.getY(i+2)-uv.getY(i)>1.8)
+          }
+          for(const x of [5.6385,12.5385]){
+            assert.ok(Math.abs(hit(front,x,4.5,/^towerScreen$/)-1.112)<.002)
+            assert.ok(Math.abs(hit(front,x,6.12,/^residenceTile$/)-1.043)<.002)
+          }
+        }
         if(detail){
           for(const [x,h] of [[3.97,.85],[10.51,.81],[13.82,1.79],[33.76,.30]]){
             assert.ok(Math.abs(hit(front,x,h,/^stone$/)-.215)<.002)
@@ -227,6 +249,6 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   const path='data/residence-lights.json'
   if(process.argv.includes('--write-residence-lights'))writeFileSync(path,JSON.stringify(lights)+'\n')
   assert.deepEqual(lights,JSON.parse(readFileSync(path,'utf8')),'update residence lights and rebake')
-  assert.equal(openings,218)
+  assert.equal(openings,258)
   console.log('East 4–6 façade rays',openings,'and portal clearances')
 }

@@ -1,6 +1,6 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import {sixBase,sixVestibule} from './eastSix'
+import {sixBase,sixVestibule,sixScreen} from './eastSix'
 import {eastScreens} from './eastScreens'
 import { eastSixGate } from './eastResidences'
 import {lowResidence} from './westLow'
@@ -254,7 +254,7 @@ function eastPair(m:Model,b:Building,detail:boolean){
 function eastTower(m:Model,b:Building,detail:boolean){
   const r=b.plan[0],H=b.height,plinth=eastSixGate.plinth
   const step=(H-.64-plinth)/(b.floors-2)
-  const coral=0xe69c85,tile=detail?'residenceTile':'mosaic'
+  const coral=0xeda996,tile=detail?'residenceTile':'mosaic'
   m.prism(b.plan,0,plinth,dark,'stone')
   m.prism(b.plan,plinth,H-plinth-.12,coral,tile)
   m.prism(b.plan,H-.12,.12,0xb2a7a0,'roof')
@@ -332,7 +332,11 @@ function eastTower(m:Model,b:Building,detail:boolean){
           returnWall(edge,low,H,.055,1.024,white)
           returnWall(x+d*divider*.5,low,H,.055,1.043,cream)
         }
-        if(detail)for(let k=-3;k<=3;k++)face(x+k*.163,mid,1.066,.035,H-low,0x93999a,'metal')
+        if(detail){
+          const bottom=front?Math.max(plinth,low):low
+          sixScreen(m,f,x,divider,bottom,H-.50,b.floors-(front?2:1))
+          if(front&&!inGate)sixScreen(m,f,x,divider,low,low+3.16,1)
+        }
         for(let k=inGate?2:1;k<b.floors;k++){
           const y=k===1?low:plinth+(k-2)*step
           const h=k===1?(front?3.16:plinth-low):step
@@ -361,7 +365,6 @@ function eastTower(m:Model,b:Building,detail:boolean){
           if(sill===y)face(x,y+.059,1.05,width,.054,0x888e90,'metal')
           for(let q=0;q<2;q++)face(x,y+rail+.13+q*.166,1.06,width,.052,zinc,'metal')
           for(let q=0;q<8;q++)face(x+(q-3.5)*width*.116,y+rail+.15,1.069,.04,.291,zinc,'metal')
-          for(let q=0;q<7;q++)face(x,sill+(q+.46)*(y+h-sill)/7,1.074,divider,.035,0x93999a,'metal')
         }
         face(x,H-.19,1.02,width,.62,white,tile)
         if(detail)box(x,H-.031,.50,width,.18,1.14,white)

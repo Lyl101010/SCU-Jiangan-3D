@@ -5,7 +5,7 @@ import * as T from 'three'
 import {views} from '../src/core/views'
 
 export function sixProbe({root,camera,focus,sky,read,snap,motion,moving,compare,metrics,percentile,air,renderer}){
-  const names=['foyerGlass','stone','eastGlass','residenceTile']
+  const names=['foyerGlass','stone','eastGlass','residenceTile','towerScreen']
   const labels=names.map((name,i)=>new T.ShaderMaterial({
     vertexShader:`
       void main(){

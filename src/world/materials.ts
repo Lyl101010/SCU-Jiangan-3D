@@ -26,7 +26,7 @@ import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
 import {eastGranite,eastSpan} from './eastSlabs'
-import {galleryTiles,gallerySpan,galleryLight,galleryBeam,galleryHedge} from './eastFinish'
+import {galleryTiles,sixPanels,gallerySpan,galleryLight,galleryBeam,galleryHedge} from './eastFinish'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {rowRoots} from './returnGlass'
@@ -106,12 +106,12 @@ export function noiseTexture() {
   return t
 }
 type Fabric = 'westBlock'|'westYard'|Pattern
-type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'galleryTile'|'eastPaving'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'towerScreen'|'galleryTile'|'eastPaving'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -159,6 +159,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
     })
   }
   if(fabric==='eastPaving')return repeatTexture(512,1/eastSpan,eastGranite)
+  if(fabric==='towerScreen')return repeatTexture(256,1/gallerySpan,sixPanels)
   if(fabric==='galleryTile')return repeatTexture(512,1/gallerySpan,galleryTiles)
   if(fabric==='eastPanel'){
     // SCU 12556, ground photo. The bottom dark line is the lower lip.
@@ -949,7 +950,7 @@ export class Materials {
     const cafe=(owner==='w599571305'||owner==='youth')&&['metal','stone','plaster','foliage'].includes(key)
     const shop=owner==='market'&&key==='darkGlass'
     const arcade=owner==='market'&&['metal','stone','plaster'].includes(key)
-    const gallery=owner==='homes-east'&&key==='residenceTile'
+    const gallery=owner==='homes-east'&&(key==='residenceTile'||key==='towerScreen')
     const laneWall=owner==='homes-west'&&(key==='residenceTile'||key==='plaster')
     const foyer=owner==='homes-east'&&key==='wood'||
       (owner==='homes-west'||owner==='homes-east')&&(key==='stone'||key==='metal')||
@@ -976,7 +977,7 @@ export class Materials {
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
-      map:textured?this.texture(gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen?'hedge':key==='foliage'?'grass':key as Fabric):null
+      map:textured?this.texture(key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
     if(beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key

@@ -69,6 +69,7 @@ export function sixBase(m:Model,f:Face,j:number,x:number,width:number,detail:boo
     face(x,mid,.186,1.32,2.41,porcelain,detail?'residenceTile':'mosaic')
     face(x,.236,.184,width,.193,granite,'stone')
     if(detail){
+      sixScreen(m,f,x,1.32,.193,2.52,.8,.236)
       for(const u of [x-half,x-.66,x+.66,x+half])returnWall(u,.145,2.555,.008,.187,granite)
       face(x,.132,.2,width,.105,0x677170,'stone')
     }
@@ -142,4 +143,21 @@ export function sixVestibule(m:Model,f:Face,detail:boolean,name:string){
   face(x,h+.038,d+.016,width,.057,0x46555b,'metal')
   box(x,top+.025,d*.46,width+.14,.085,d*1.25,0x899799,'metal')
   face(x,top-.034,d*1.085+.008,width+.14,.036,0x4e5b60,'metal')
+}
+
+/** A folded sheet over the narrow centre of a pair of balconies.
+ * Use one texture repeat per storey. The rim and returns give the
+ * plate thickness in grazing views without modelling individual holes. */
+export function sixScreen(m:Model,f:Face,x:number,width:number,lo:number,hi:number,repeat:number,z=1.112){
+  const {p,face,returnWall,shelf}=f
+  const edge=.073,l=x-width/2+edge,r=x+width/2-edge
+  const back=z-.109
+  m.quad(p(l,lo,z),p(r,lo,z),p(r,hi,z),p(l,hi,z),0xf8f9fa,'towerScreen',[0,0,2.4,2.4*repeat])
+  for(const side of [-1,1]){
+    const u=x+side*width/2
+    face(u-side*edge/2,(lo+hi)*.5,z,edge,hi-lo,0xefefee,'residenceTile')
+    returnWall(u,lo,hi,back,z,0xc5c6c5)
+  }
+  shelf(x,lo,width,z,back,0xbdbfbd)
+  shelf(x,hi,width,back,z,0xe8e9e6)
 }

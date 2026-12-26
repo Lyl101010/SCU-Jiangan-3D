@@ -48,7 +48,14 @@ float canopyVisibility(vec3 p,vec3 n,vec3 light,float beam){
 // a close opposite row. Ends and the short return see a wider sky.
 export const galleryLight=/* glsl */`
 vec3 galleryFinish(vec3 rgb,vec3 p,vec3 base,float cloud,float rain,float night,float lamp){
-  if(p.x<167.)return rgb;
+  if(p.x<167.){
+    // More open sky above the newer tower. A soft lift under cloud
+    // helps separate the white sheets and peach piers from the recesses.
+    float coral=smoothstep(.055,.17,base.r-base.g);
+    float exposure=cloud*(1.-night)*(1.-.78*rain);
+    vec3 spill=mix(vec3(.412,.453,.492),vec3(.799,.705,.667),coral);
+    return rgb*(1.+exposure*spill);
+  }
   vec2 r=p.xz-vec2(227.48,-508.93);
   float u=dot(r,vec2(-.64336,-.76557));
   float v=dot(r,vec2(.76557,-.64336));
@@ -160,3 +167,33 @@ export const shadeLight=/* glsl */`
   }
 #endif
 `
+
+/** The fine diagonals on the 586 px reference can be aliases of a
+ * punched screen. Use staggered slots as a proxy. Mipmaps blend the
+ * apertures away before they turn into a shimmering line grid. */
+export function sixPanels(c:CanvasRenderingContext2D,n:number){
+  const cols=7,rows=20
+  c.scale(n/cols,n/rows)
+  c.fillStyle='#f9f9f6'
+  c.fillRect(0,0,cols,rows)
+  for(let j=0;j<rows;j++){
+    for(let i=-1;i<=cols;i++){
+      c.save()
+      c.translate(i+(j%2?.69:.31),j+.5)
+      c.transform(1,-.19,0,1,0,0)
+      const slot=(x:number,y:number,w:number,h:number,fill:string)=>{
+        c.fillStyle=fill
+        c.beginPath()
+        c.roundRect(x,y,w,h,.094)
+        c.fill()
+      }
+      slot(-.34,-.34,.68,.71,'#ffffff')
+      slot(-.32,-.34,.64,.592,'#bec2c0')
+      slot(-.30,-.313,.60,.475,'#646965')
+      slot(-.29,-.30,.58,.257,'#393c3d')
+      c.restore()
+    }
+  }
+  c.fillStyle='#b9bcb9';c.fillRect(0,0,cols,.098)
+  c.fillStyle='#fefefe';c.fillRect(0,.098,cols,.078)
+}
