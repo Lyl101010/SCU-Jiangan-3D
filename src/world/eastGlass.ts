@@ -1,35 +1,42 @@
-import {sixNeighbours} from '../model/eastNeighbours'
+import {sixNeighbours,eightNeighbours} from '../model/eastNeighbours'
 
-// East 4, 5 and 6. Pass corner UVs plus a small integer per opening. This
+// East 4, 5, 6 and 8. Pass corner UVs plus a small integer per opening. This
 // keeps room lighting stable across every pane as the observer walks.
 export const eastVarying='varying vec2 roomUV;\n'
 export const eastGlass=eastVarying+/* glsl */`
-// The newer tower faces open ground with the earlier pair to its left.
-// Intersect the reflected direction with five short OSM wall segments.
-// No geometry is copied across the view and no extra camera is needed.
+// Outer windows of No. 6 face the older pair. The long southwest face
+// of No. 8 sees No. 7 instead. Only use the edges visible on that side.
 const vec4 nearBlocks[${sixNeighbours.length}]=vec4[](
   ${sixNeighbours.map(([, ,x,z,a,b])=>'vec4('+[x,z,a-x,b-z].map(n=>n.toFixed(2)).join(',')+')').join(',\n  ')}
 );
+const vec4 southBlocks[${eightNeighbours.length}]=vec4[](
+  ${eightNeighbours.map(([,x,z,a,b])=>'vec4('+[x,z,a-x,b-z].map(n=>n.toFixed(2)).join(',')+')').join(',\n  ')}
+);
 vec3 towerView(vec3 p,vec3 ray,vec3 sky){
+  // x ranges do not overlap. No. 8 ends at 35 and No. 6 starts at 97.
+  bool eight=p.x<60.;
   float dist=1e4;
   vec2 projected=vec2(-2.,-2.);
   for(int i=0;i<${sixNeighbours.length};i++){
-    vec4 line=nearBlocks[i];
+    if(eight&&i>=${eightNeighbours.length})break;
+    vec4 line=eight?southBlocks[min(i,${eightNeighbours.length-1})]:nearBlocks[i];
     float det=ray.x*line.w-ray.z*line.z;
     if(det<.00001)continue;
     vec2 to=line.xy-p.xz;
     float d=(to.x*line.w-to.y*line.z)/det;
     float t=(to.x*ray.z-to.y*ray.x)/det;
     float h=p.y+d*ray.y;
-    if(d<=.0||d>=dist||t<0.||t>1.||h<0.||h>53.26)continue;
+    if(d<=.0||d>=dist||t<0.||t>1.||h<0.||h>(eight?50.18:53.26))continue;
     dist=d;
     projected=vec2(t*length(line.zw),h);
   }
-  vec2 st=(projected-vec2(0.,3.88))/vec2(3.69,3.043);
+  vec2 st=eight?(projected-vec2(.64,6.19))/vec2(3.30,3.096):
+    (projected-vec2(0.,3.88))/vec2(3.69,3.043);
   vec2 fw=min(.31*fwidth(st)+vec2(.015),vec2(.225));
   vec2 q=abs(fract(st)-vec2(.5,.57));
   vec2 pane=1.-smoothstep(vec2(.231,.263)-fw,vec2(.231,.263)+fw,q);
   vec3 building=mix(vec3(.275,.136,.124),vec3(.291,.323,.368),smoothstep(19.,19.61,projected.y));
+  if(eight)building=mix(vec3(.048,.068,.081),vec3(.334,.201,.144),smoothstep(6.,6.31,projected.y));
   building=mix(building,vec3(.031,.060,.081),pane.x*pane.y);
   return mix(sky,building,step(dist,204.));
 }

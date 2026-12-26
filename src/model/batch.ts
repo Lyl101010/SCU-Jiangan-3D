@@ -257,7 +257,7 @@ export class Batch implements Model {
       }
       const geo=g.bake()
       if(name==='homes-west'&&key==='residenceTile')westTiles(geo)
-      if(name==='homes-east'&&key==='residenceTile')joinEastTiles(geo)
+      if((name==='homes-east'||name==='w956998274')&&key==='residenceTile')joinEastTiles(geo)
       if(name==='east'&&key==='brick')gateCourses(geo)
       if(key==='linkFinish'||key==='glass'||key==='courtGlass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
       const bed=floor==='grass'&&name==='w604436540'

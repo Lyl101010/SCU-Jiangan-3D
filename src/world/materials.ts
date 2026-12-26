@@ -950,10 +950,10 @@ export class Materials {
     const cafe=(owner==='w599571305'||owner==='youth')&&['metal','stone','plaster','foliage'].includes(key)
     const shop=owner==='market'&&key==='darkGlass'
     const arcade=owner==='market'&&['metal','stone','plaster'].includes(key)
-    const gallery=owner==='homes-east'&&(key==='residenceTile'||key==='towerScreen')
+    const gallery=(owner==='homes-east'||owner==='w956998274')&&(key==='residenceTile'||key==='towerScreen')
     const laneWall=owner==='homes-west'&&(key==='residenceTile'||key==='plaster')
     const foyer=owner==='homes-east'&&key==='wood'||
-      (owner==='homes-west'||owner==='homes-east')&&(key==='stone'||key==='metal')||
+      (owner==='homes-west'||owner==='homes-east'||owner==='w956998274')&&(key==='stone'||key==='metal')||
       owner==='w604433535'&&['metal','stone','paving','ashlar','brick'].includes(key)
     const gatePane=owner==='south'&&key==='glass'
     const gateWall=owner==='south'&&(key==='stone'||key==='metal')

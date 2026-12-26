@@ -17,6 +17,8 @@ const script=await build({
     import {Batch,release} from './src/model/batch'
     import {residence} from './src/model/residence'
     import {colleges} from './src/model/colleges'
+    import {eastResidence} from './src/model/eastResidences'
+    import {eightId} from './src/model/eastTowerPlan'
     import {oldEast,newEast} from './src/model/residencePlan'
     import {lawSpec} from './src/model/lawPlan'
     import {lobbyPane,entrances} from './src/model/foyerPlan'
@@ -59,12 +61,13 @@ const script=await build({
         return {changed,brighter,darker,absolute,max}
       }
       const trials=[]
-      for(const [id,group] of [['w923118807','homes-east'],['w599579627','homes-west'],['w604433535','w604433535']]){
+      for(const [id,group] of [[eightId,eightId],['w923118807','homes-east'],['w599579627','homes-west'],['w604433535','w604433535']]){
         const building=data.buildings.find(b=>b.id===id)
         const {f,x,width:w,depth:z,sill,height:h}=lobbyPane(building)
         const batch=new Batch(m)
-        const law=group===id
+        const law=id===lawSpec.id
         if(law)colleges(batch,building,false)
+        else if(id===eightId)eastResidence(batch,building,false)
         else residence(batch,building,false)
         const root=batch.build(group)
         scene.add(root)
@@ -126,8 +129,9 @@ const script=await build({
         const {f,x,depth,sill,height:h}=lobbyPane(b)
         const batch=new Batch(m)
         if(id===lawSpec.id)colleges(batch,b,false)
+        else if(id===eightId)eastResidence(batch,b,false)
         else residence(batch,b,false)
-        const root=batch.build(id===lawSpec.id?id:oldEast.includes(id)||id===newEast?'homes-east':'homes-west')
+        const root=batch.build(id===lawSpec.id||id===eightId?id:oldEast.includes(id)||id===newEast?'homes-east':'homes-west')
         const pane=root.getObjectByName('foyerGlass')
         if(!pane)throw Error('Missing entrance pane '+id)
         for(const o of root.children)o.visible=o===pane
@@ -179,7 +183,7 @@ try{
   const {trials:results,glass}=await page.evaluate(()=>window.testLighting())
   console.log('Glazing during motion',glass.length,'cases, smallest area',Math.min(...glass.map(g=>g.n)),
     'worst median / p95',Math.max(...glass.map(g=>g.median)),Math.max(...glass.map(g=>g.p95)))
-  assert.equal(glass.length,40)
+  assert.equal(glass.length,44)
   for(const g of glass)assert.ok(g.n>11500&&g.mean>8&&g.median<=1&&g.p95<=3,JSON.stringify(g))
   assert.deepEqual(errors,[])
   for(const {group,sky,count,changed,brighter,darker,absolute,max,repeated,image,reference} of results){

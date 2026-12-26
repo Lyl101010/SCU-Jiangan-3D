@@ -773,7 +773,7 @@ assert (len(market_light['lamps']),len(market_light['arcade']))==(9,54)
 # Closed lobby doors in East and West Garden. Centres are exported by
 # tests/eastTowers.ts from the same two lamp offsets used in each mesh.
 foyer_lights=json.loads((ROOT/'data/residence-lights.json').read_text())
-assert len(foyer_lights)==18
+assert len(foyer_lights)==20
 for x,z in foyer_lights:
     shade_tree(spots,x*.01,z*.01,2.83,2.83,205)
 # Three lights just below the law entrance awning. Keep the same

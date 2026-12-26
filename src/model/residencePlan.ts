@@ -2,7 +2,7 @@ import type {Building,Point,Polygon} from '../core/types'
 import {frame} from './api'
 import {shortEnd} from '../core/buildingPlan'
 export {shortEnd}
-import {eastSixGate} from './eastResidences'
+import {eastSixGate,eightId,frontGate} from './eastTowerPlan'
 
 /** West compounds 2, 6 and 7 surround the axis in the 2008 courtyard view.
  * East 4/5 and 6 belong to two different generations of high-rise design.
@@ -34,7 +34,7 @@ export function westBays(b:Building,i:number,w:number,wing:Wing){
 
 export const pairDoor={width:6.57,height:3.88}
 export function entryLamps(width:number,tower=false){
-  const spacing=tower?(width-2*eastSixGate.pier)*.29:width*.258
+  const spacing=tower?width*(1-2*eastSixGate.pier/eastSixGate.width)*.29:width*.258
   return [-spacing,spacing]
 }
 export const entranceStep=[
@@ -45,20 +45,22 @@ export const entranceStep=[
 /** Keep the closed glass and projecting handles solid. The roof can be
  * flown over or walked under. Its edge is not a ground-level barrier. */
 export function residenceDoor(b:Building){
-  const wing=west[b.id],pair=oldEast.includes(b.id),tower=b.id===newEast
+  const wing=west[b.id],pair=oldEast.includes(b.id),tower=b.id===newEast||b.id===eightId
   if(!wing&&!pair&&!tower)return
   const r=wing?shortEnd(b)?.r??b.plan[0]:b.plan[0]
-  const i=wing?wing.front:pair?3:7
+  const i=wing?wing.front:pair?3:b.id===eightId?0:7
   const a=r[i],c=r[(i+1)%r.length],w=Math.hypot(a[0]-c[0],a[1]-c[1])
   if(w<6.05||wing?.blank===i)return
   const f=frame(a,Math.atan2(a[1]-c[1],c[0]-a[0]))
-  const {width,x}=wing?westBays(b,i,w,wing):pair?{...pairDoor,x:w*.5}:eastSixGate
+  const gate=frontGate(b.id,w)
+  const {width,x}=wing?westBays(b,i,w,wing):pair?{...pairDoor,x:w*.5}:gate
   const rect=(span:number,d:number,center=x):Polygon=>[
     [f.q(center-span/2,0),f.q(center+span/2,0),f.q(center+span/2,d),f.q(center-span/2,d)]
   ]
   if(tower){
-    const inner=width-2*eastSixGate.pier
-    return {f,x,width,first:rect(inner+.44,1.92),second:rect(inner+.22,1.61),tower}
+    const inner=width-2*gate.pier
+    return {f,x,width,first:rect(inner+.44*gate.k,1.92),second:rect(inner+.22*gate.k,1.61),
+      surround:rect(width,gate.d),tower}
   }
   const [low,high]=entranceStep
   return {f,x,width,tower,

@@ -1,11 +1,11 @@
-import {eastSixGate} from './eastResidences'
+import {eastSixGate,eightId} from './eastTowerPlan'
 import {doorOrder,residenceDoor} from './residencePlan'
 import {lawFront,lawSpec} from './lawPlan'
 import type {Building} from '../core/types'
 
 // Preserve the existing residence texture rows. A row describes the
 // outside of a closed door. The room is only an optical approximation.
-export const entrances=[...doorOrder,lawSpec.id]
+export const entrances=[...doorOrder,lawSpec.id,eightId]
 export function lobbyPane(b:Building){
   if(b.id===lawSpec.id){
     const {left,right,frame,lintel,glass}=lawSpec.porch

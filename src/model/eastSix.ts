@@ -1,6 +1,6 @@
 import type {Model} from './api'
-import type {Face} from './residence'
-import {eastSixGate} from './eastResidences'
+import type {Face} from './residenceFace'
+import {eastSixGate} from './eastTowerPlan'
 import {entryLamps} from './residencePlan'
 
 // East Garden completion view. The construction number is not an address.

@@ -5,6 +5,16 @@ import {frame,type Model,type Surface} from './api'
 const sixth='w956998276',seventh='w956998275',eighth='w956998274'
 export const eastSixGate={x:22.57,width:14.29,d:1.02,top:7.25,plinth:6.71,
   pier:2.27,head:1.38,glass:.395}
+export const eightId=eighth
+// Transfer the fitted long front in local coordinates. Only horizontal
+// dimensions change. Step heights and offsets from the face stay metric.
+export const referenceFront=Math.hypot(130.08-97.15,555.30-513.96)
+export const frontScale=(w:number)=>w/referenceFront
+export function frontGate(id:string,w:number){
+  const k=id===eighth?frontScale(w):1
+  const {width,x,pier}=eastSixGate
+  return {...eastSixGate,x:x*k,width:width*k,pier:pier*k,k}
+}
 export const courtGate={width:6.42,d:.74,cap:6.37,y:3.34}
 
 type Volume=(shape:Polygon,low:number,high:number)=>void
@@ -71,12 +81,12 @@ function coping(r:Ring,six:boolean):Polygon{
   return [offset(six?.01:.0485),offset(six?-.17:-.1845).reverse()]
 }
 
-function structure(b:Building,detail:boolean,m?:Model,add?:Volume,eightScale=0){
+function structure(b:Building,detail:boolean,m?:Model,add?:Volume){
   const six=b.id===sixth,eight=b.id===eighth
   if(!six&&!eight&&b.id!==seventh)return
   const r=b.plan[0],H=b.height,B=2*(H-.64)/b.floors
   const outer=six?7:eight?0:1,court=eight?3:4
-  const tint=six?0xeca38f:0xdb856d
+  const tint=six||eight?0xeca38f:0xdb856d
   const rim=coping(r,six),bottom=H-(six?.035:.0165),height=six?.33:.329
   m?.prism(rim,bottom,height,tint,'plaster')
   add?.(rim,bottom,bottom+height)
@@ -98,14 +108,15 @@ function structure(b:Building,detail:boolean,m?:Model,add?:Volume,eightScale=0){
       if(six)roofRoom({w,box,face},H,detail,true)
       else headroom({box,panel:face},w*(eight?.41:.51),H,detail)
     }
-    if(six&&add)volume(-.03,w+.03,0,.525,eastSixGate.plinth-.079,eastSixGate.plinth+.079)
+    if((six||eight&&i===outer)&&add)volume(-.03,w+.03,0,.525,eastSixGate.plinth-.079,eastSixGate.plinth+.079)
     if(i!==outer&&i!==court)return
     // Posts and beams remain separate at both distances. A low orbit can
     // still pass through the space between uprights and above the coping.
-    if(six){
-      const post=(t:number)=>box(t,H+1.3,.093,.54,2.71,.55,tint)
-      for(const {left} of sixBays(w,i===outer))post(left-.27)
-      post(w-.72)
+    const aligned=eight&&i===outer,k=aligned?frontScale(w):1
+    if(six||aligned){
+      const post=(t:number)=>box(t*k,H+1.3,.093,.54*k,2.71,.55,tint)
+      for(const {left} of sixBays(w/k,i===outer))post(left-.27)
+      post(w/k-.72)
       box(w*.5,H+2.556,.093,w+.08,.228,.56,0xa85c4b,'metal')
     }else{
       const post=(t:number)=>box(t,H+1.21,.026,.419,2.55,.419,tint)
@@ -114,12 +125,10 @@ function structure(b:Building,detail:boolean,m?:Model,add?:Volume,eightScale=0){
       box(w/2,H+2.49,.026,w-.81,.278,.446,0x9f5646,'metal')
     }
     if(!add)return
-    const scale=eight&&i===outer?eightScale:0
-    if(six||scale){
-      const k=scale||1
+    if(six||aligned){
       for(const {center,half,opening,low} of sixBays(w/k,i===outer)){
         const extent=half+(opening?.35:.002)
-        volume((center-extent)*k,(center+extent)*k,0,opening?.865:1.07,low,H+(opening?.04:.12))
+        volume((center-extent)*k,(center+extent)*k,0,opening?.865:1.112,low,H+(opening?.04:.12))
       }
     }else{
       for(const {k,stair,x,sw} of courtBays(w,i===court)){
@@ -140,6 +149,6 @@ function structure(b:Building,detail:boolean,m?:Model,add?:Volume,eightScale=0){
 export function renderEastRoof(m:Model,b:Building,detail:boolean){
   structure(b,detail,m)
 }
-export function eastTowerVolumes(b:Building,add:Volume,eightScale=0){
-  structure(b,true,undefined,add,eightScale)
+export function eastTowerVolumes(b:Building,add:Volume){
+  structure(b,true,undefined,add)
 }

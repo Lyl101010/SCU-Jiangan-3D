@@ -8,3 +8,11 @@ export const sixNeighbours=[
   [0,7,175.55,-505.15,185.94,-494.81],
   [1,3,214.57,-566.90,251.61,-526.68]
 ] as const
+
+// The outer panes of No. 8 face southwest. Only three segments of No. 7
+// are first hits from this side within the same 204 metre cutoff.
+export const eightNeighbours=[
+  [6,51.11,-505.02,27.9,-490.12],
+  [7,27.9,-490.12,20.42,-497.57],
+  [0,20.42,-497.57,8.06,-487.89]
+] as const

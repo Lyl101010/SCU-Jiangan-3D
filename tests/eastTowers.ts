@@ -57,14 +57,14 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   }
   assert.deepEqual(courtWall.q(0,0),data.buildings.find(b=>b.id==='w923118807')!.plan[0][3])
   const view=foyerView(data,trees)
-  assert.equal(view.image.height,10)
+  assert.equal(view.image.height,11)
   const records=view.image.data
-  assert.equal(records.byteLength,3040)
-  for(let i=0;i<10;i++){
+  assert.equal(records.byteLength,3344)
+  for(let i=0;i<11;i++){
     const k=4*(i*view.image.width+sillIndex)
     assert.ok(Math.abs(records[k]-(i===9?lawSpec.porch.frame:.14))<.001)
-    assert.equal(records[k+2],+(i===8),'East Six tint must stay on its own row')
-    if(i<9)assert.ok(Math.abs(records[k+1]-3.21)<.001)
+    assert.equal(records[k+2],+(i===8||i===10),'the two tower entrances use separate rows')
+    if(i!==9)assert.ok(Math.abs(records[k+1]-3.21)<.001)
   }
   const front=4*9*view.image.width
   const {left,right,glass}=lawSpec.porch
@@ -371,7 +371,7 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
     }
     entrances++
   }
-  assert.equal(entrances,9)
+  assert.equal(entrances,10)
   const path='data/residence-lights.json'
   if(process.argv.includes('--write-residence-lights'))writeFileSync(path,JSON.stringify(lights)+'\n')
   assert.deepEqual(lights,JSON.parse(readFileSync(path,'utf8')),'update residence lights and rebake')

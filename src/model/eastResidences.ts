@@ -1,10 +1,13 @@
 import type { Building, Point, Polygon, Ring } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import {courtBays,courtGate,eastSixGate,headroom,renderEastRoof} from './eastTowerPlan'
-export {eastSixGate}
+import {courtBays,courtGate,eastSixGate,frontScale,headroom,renderEastRoof} from './eastTowerPlan'
+import {residenceDoor} from './residencePlan'
+import {towerFace} from './eastTowerFace'
+import {elevation,foyer} from './residenceFace'
+import {sixVestibule} from './eastSix'
 
-// East 4, 5 and 6 remain in residence.ts. Only the collision outline of
-// the existing East 6 portal is shared with the new group below.
+// East 4, 5 and 6 remain in residence.ts. The two similar west-facing
+// entrances of 6 and 8 have their own local frames and approach paths.
 const first='w573626727',second='w573626705',third='w604433995'
 const sixth='w956998276',seventh='w956998275',eighth='w956998274'
 const halls=[first,second,third,seventh,eighth]
@@ -37,9 +40,8 @@ type Wall=ReturnType<typeof wall>
 
 function entrance(b:Building){
   const r=b.plan[0],id=b.id
-  const edge=id===first?2:id===second?0:id===sixth?7:id===eighth?3:4
+  const edge=id===first?2:id===second?0:id===eighth?3:4
   const {w,q}=axis(r[edge],r[(edge+1)%r.length])
-  if(id===sixth)return {edge,...eastSixGate,q}
   const x=w*(id===first?.714:id===third?.70:.5)
   return {edge,x,width:isTower(id)?courtGate.width:id===third?4.15:4.68,d:isTower(id)?courtGate.d:.55,q}
 }
@@ -47,9 +49,11 @@ function entrance(b:Building){
 export function eastResidenceBarriers(blocks:Building[]):Polygon[]{
   const result:Polygon[]=[]
   for(const b of blocks){
-    if(!isEastResidence(b)&&b.id!==sixth)continue
-    const {x,width,d,q}=entrance(b),l=x-width/2,r=x+width/2
-    result.push([[q(l,0),q(l,d),q(r,d),q(r,0)]])
+    if(isEastResidence(b)){
+      const {x,width,d,q}=entrance(b),l=x-width/2,r=x+width/2
+      result.push([[q(l,0),q(l,d),q(r,d),q(r,0)]])
+    }
+    if(b.id===sixth||b.id===eighth)result.push(residenceDoor(b)!.surround!)
   }
   return result
 }
@@ -314,12 +318,25 @@ function tower(m:Model,b:Building,detail:boolean){
   // follows its own outline, including the short stepped wing.
   const north=b.id===eighth,outer=north?0:1,front=north?3:4
   const ends=north?[1,4,5,9]:[0,2,5]
-  m.prism(b.plan,0,B,basalt,'stone')
-  m.prism(b.plan,B,H-B,clay,'mosaic')
+  m.prism(b.plan,0,B,north?0x84949c:basalt,'stone')
+  m.prism(b.plan,B,H-B,north?0xeca38f:clay,north&&detail?'residenceTile':'mosaic')
   m.prism(b.plan,H,.104,0x968d84,'roof')
   renderEastRoof(m,b,detail)
   r.forEach((_,i)=>{
     const f=wall(m,r,i),{w,box,panel}=f
+    if(north&&i===outer){
+      // The two tall frontages have slightly different lengths. Keep the
+      // opposite courtyard, porch, stepped return and roof room independent.
+      const g=elevation(m,r[i],r[i+1],frontScale(w))
+      const {plinth,x,width,pier,top,head,glass}=eastSixGate
+      g.face(g.w*.5,(B+plinth)*.5,.016,g.w,plinth-B,0x84949c,'stone')
+      g.box(g.w*.5,plinth,.19,g.w+.06,.158,.67,0x84949c,'metal')
+      if(detail)g.face(g.w*.5,plinth-.22,.02,g.w,.22,0x3f4748,'stone')
+      sixVestibule(m,g,detail,b.name)
+      foyer(m,g,x,width-2*pier,top-head,glass,b.id)
+      towerFace(m,b,g,i,detail,true)
+      return
+    }
     if(i===outer||i===front)towerBays(f,b,detail,i===front,R)
     else{
       const end=ends.includes(i),court=i===front-1

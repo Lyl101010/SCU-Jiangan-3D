@@ -852,3 +852,5 @@ D518。增补[东园三号楼相邻投影、遮挡和施工时间](docs/FOOTPRIN
 D519。东园四五舍庭院参照[四川大学 2019 年演练](https://www.scu.edu.cn/info/1207/12556.htm)图 3、5、6 的通道、结伴与门前尺度。八名成年行人、衣着、路线、共伞和密度均是情景设计，未导入人物照片和演练队伍，见[人物](docs/VISITORS.md)。
 
 D520。新增[2019 至 2022 年东园的 24 景 Sentinel-1A、Copernicus GLO-30 与 NGA EGM2008](docs/FOOTPRINT_EVIDENCE.md)，含原始标识、许可与署名、投影假设和复查步骤。只保存脚本和局部统计数据。Contains modified Copernicus Sentinel data 2019–2022.
+
+D522。八舍第 0 边采用[校方 17707 建设图](https://www.scu.edu.cn/info/1207/17707.htm)与 OSM w956998274、w956998275 的相对方位。门位、窗格、照明、背面和树位依据与误差见[八舍西南面](docs/EAST_RESIDENCES.md#八舍西南面)。未把工程编号当作宿舍门牌。卡图取自三维模型。
