@@ -9,7 +9,7 @@ import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
 import {canalLime,alleyTree} from '../model/canalGardenPlan'
-import {avenueTree,walkRow,walkProfile} from '../model/qimingWalkPlan'
+import {avenueTree,ginkgos,walkRow,walkProfile} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
 import { foliageColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
@@ -126,8 +126,8 @@ varying vec3 shade;
 varying float top;
 varying vec4 raised;
 varying vec4 treeTint;
-uniform sampler2D leafMap, crownMap, lakeMap;
-uniform float lakeReady,autumn;
+uniform sampler2D leafMap, crownMap, lakeMap, rowMap;
+uniform float lakeReady,autumn,rowReady;
 #if defined(MOVING) && !defined(TONE_MAPPING)
   #include <tonemapping_pars_fragment>
 #endif
@@ -168,7 +168,8 @@ void main(){
  if(raised.x==0.&&raised.y<0.&&!roof){
    local=ginkgoView(imageUv*vec2(4.,2.),raised.zw)*vec2(.25,.5);
  }
- vec4 c=roof ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) : texture2D(leafMap,local);
+ vec4 c=roof ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) :
+   raised.z>0.&&rowReady>.5 ? texture2D(rowMap,local*vec2(4.,2.)) : texture2D(leafMap,local);
  if(trunk){
    float base=raised.x*(imageUv.y*2.-1.);
    vec3 bark=mix(vec3(.541,.553,.539),vec3(.121,.094,.068),smoothstep(${limeHeight}-.048,${limeHeight}+.01,base));
@@ -253,9 +254,46 @@ export class Planting {
   private readonly lakeReady={value:0}
   private readonly lakeMap:{value:T.Texture}
   private state:'initial'|'loading'|'ready'|'fallback'='initial'
-  get pending(){return this.state==='loading'}
+  private readonly rowReady={value:0}
+  private readonly rowMap:{value:T.Texture}
+  private rowState:'initial'|'loading'|'ready'|'fallback'='initial'
+  private readonly rowBounds=ginkgos.map(({root:[x,z],height})=>
+    new T.Sphere(new T.Vector3(x,height*.52,z),height*.62))
+  get pending(){return this.state==='loading'||this.rowState==='loading'}
+  private rowDetail(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number,changed:()=>void){
+    // Leave a wide gap between loading and eviction so that going past
+    // either end or turning away cannot make this image churn.
+    if(this.rowState==='ready'){
+      if(this.rowBounds.every(s=>s.center.distanceToSquared(camera.position)>260**2)){
+        this.rowMap.value.dispose()
+        this.rowMap.value=this.material.uniforms.leafMap.value
+        this.rowReady.value=0
+        this.rowState='initial'
+      }
+      return
+    }
+    if(this.rowState!=='initial'||camera.position.y>34)return
+    const pixels=height*camera.projectionMatrix.elements[5]*.5
+    // Request just once, below rooftop height and when an individual tree
+    // on the teaching walk actually spans a substantial part of the view.
+    if(!this.rowBounds.some(s=>frustum.intersectsSphere(s)&&
+      s.center.distanceToSquared(camera.position)<Math.min(152,pixels*s.radius/107)**2))return
+    this.rowState='loading'
+    void loadMap('ginkgo.webp',true).then(map=>{
+      map.anisotropy=1
+      this.rowMap.value=map
+      this.rowReady.value=1
+      this.rowState='ready'
+      changed()
+    },()=>{
+      this.rowState='fallback'
+      window.dispatchEvent(new Event('tileerror'))
+      changed()
+    })
+  }
   get lakeState(){return this.state}
   detail(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number,changed:()=>void){
+    this.rowDetail(camera,frustum,height,changed)
     if(this.state!=='initial'||!frustum.intersectsSphere(this.stand))return
     const dist=Math.max(1,this.stand.distanceToPoint(camera.position))
     const size=height*camera.projectionMatrix.elements[5]*10/dist
@@ -276,11 +314,12 @@ export class Planting {
     })
   }
   constructor(readonly mat:Materials,atlas:T.Texture,overhead:T.Texture,region:{value:T.Vector4},private lamps?:TreeLights,private rootHeight=plantBase){
+    this.rowMap={value:atlas}
     this.lakeMap={value:atlas}
     atlas.anisotropy=overhead.anisotropy=1
     this.material=new T.ShaderMaterial({vertexShader:plantVs,fragmentShader:plantFs,
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...mat.env,region,leafMap:{value:atlas},crownMap:{value:overhead},
-        lakeReady:this.lakeReady,lakeMap:this.lakeMap},
+        lakeReady:this.lakeReady,lakeMap:this.lakeMap,rowReady:this.rowReady,rowMap:this.rowMap},
       fog:true,side:T.DoubleSide})
   }
   /** A spatial bucket fits the ground elevations. Frustum culling happens by bucket. */

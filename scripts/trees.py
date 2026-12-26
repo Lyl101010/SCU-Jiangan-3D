@@ -188,7 +188,7 @@ class Crown:
         lit=color[None,:]*power[:,None]*np.stack((.86+sun*.16,np.ones_like(y),1.06-sun*.21),axis=1)
         self.colors=np.uint8(np.clip(lit,0,255))
         self.leaves=L
-    def render(self,edge,above=False):
+    def render(self,edge,above=False,outline=None):
         W=edge*3
         canvas=Image.new('RGBA',(W,W))
         d=ImageDraw.Draw(canvas)
@@ -231,7 +231,8 @@ class Crown:
         dy=-(direction@up)*s*scaleY
         thick=self.np.uniform(*((.12,.32) if self.k==3 else (.28,.65)),size=len(s))
         u=-dy*thick;w=dx*thick
-        pts=np.stack([x-dx,y-dy,x+u,y+w,x+dx,y+dy,x-u,y-w],1)
+        pts=(outline(x,y,dx,dy,u,w) if outline else
+             np.stack([x-dx,y-dy,x+u,y+w,x+dx,y+dy,x-u,y-w],1))
         depths=bucket(z)
         order=np.argsort(depths,kind='stable')
         runs=np.searchsorted(depths[order],np.arange(len(stems)+1))

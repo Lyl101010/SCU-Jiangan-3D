@@ -47,6 +47,8 @@ async function webp(key,width,height){
 let previews=0
 for(const scene of scenes)previews+=await webp('scenery/'+scene.id+'.webp',384,240)
 console.log('Scenic previews:',scenes.length,'files,',previews,'bytes on demand.')
+const tree=await webp('data/ginkgo.webp',720,720)
+console.log('Optional ginkgo canopy:',tree,'bytes.')
 const sky=await webp('data/cumulus.webp',1104,1104)
 console.log('Optional summer cloud data:',sky,'bytes.')
 const wide=await webp('opening/bridge-wide.webp',1440,900)

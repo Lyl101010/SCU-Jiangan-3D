@@ -10,6 +10,8 @@ import {open,entry} from './browser.mjs'
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
 assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','all'].includes(group))
+const broken=process.argv.includes('--bad-map')
+if(broken)assert.equal(group,'avenue')
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
@@ -22,7 +24,7 @@ const bundle=await build({
     import {Atmosphere} from './src/world/atmosphere'
     import {lakeLens} from './tests/lakeLens'
     import {loadData,loadMap} from './src/core/assets'
-    window.createStand=async(group)=>{
+    window.createStand=async(group,broken)=>{
       const [layout,plants,atlas,top]=await Promise.all([
         loadData('layout.json'),loadData('canopy.json'),loadMap('trees.webp',true),loadMap('crowns.webp',true)])
       const special=([x,z])=>!!(lakeWidth(x,z)||broadWidth(x,z))
@@ -70,6 +72,39 @@ const bundle=await build({
         new Promise(r=>close.tick(camera,'medium',false,r))
       ])
       if(trees.lakeState!=='ready'||close.state!=='ready')throw Error('Missing tree meshes')
+      if(group==='avenue'){
+        if(trees.rowState!=='initial')throw Error('A lake shot loaded the Qiming canopy')
+        let warnings=0,changes=0
+        window.addEventListener('tileerror',()=>warnings++)
+        setLens('wingAutumn')
+        await new Promise((ok,fail)=>{
+          const changed=()=>{changes++;ok()}
+          trees.detail(camera,frustum,height,changed)
+          trees.detail(camera,frustum,height,changed)
+          if(trees.rowState!=='loading')fail(Error('Avenue detail not requested'))
+        })
+        trees.detail(camera,frustum,height,()=>changes++)
+        const state=broken?'fallback':'ready'
+        if(trees.pending||trees.rowState!==state||warnings!==+broken||changes!==1)
+          throw Error('Unexpected fan-leaf load state')
+        if(broken?trees.rowMap.value!==atlas:trees.rowMap.value.image.width!==720)
+          throw Error('Incorrect Qiming canopy')
+        window.leaveAvenue=()=>{
+          let drops=0
+          const original=trees.rowMap.value
+          original.addEventListener('dispose',()=>drops++)
+          camera.position.set(-130,98,290)
+          trees.detail(camera,frustum,height,()=>changes++)
+          if(drops||trees.rowMap.value!==original)throw Error('View change churned the tree map')
+          setLens('lakeSummer')
+          trees.detail(camera,frustum,height,()=>changes++)
+          trees.detail(camera,frustum,height,()=>changes++)
+          if(drops!==+!broken||trees.rowMap.value!==atlas||trees.rowReady.value!==0||
+            changes!==1||trees.rowState!==(broken?'fallback':'initial'))
+            throw Error('Avenue disposal did not restore the shared atlas')
+        }
+        setLens('lakeSummer')
+      }
       const readings=document.createElement('canvas')
       readings.width=1000
       readings.height=Math.ceil(667*.53)
@@ -153,7 +188,14 @@ try{
   await page.route(entry+'stand.html',route=>route.fulfill({body:'<!doctype html><body></body>',contentType:'text/html'}))
   await page.goto(entry+'stand.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
-  await page.evaluate(g=>window.createStand(g),group)
+  let downloads=0
+  if(group==='avenue')await page.route('**/data/ginkgo.webp*',route=>{
+    downloads++
+    if(broken)return route.fulfill({contentType:'image/webp',body:'undecodable'})
+    return route.fallback()
+  })
+  await page.evaluate(([g,b])=>window.createStand(g,b),[group,broken])
+  assert.equal(downloads,group==='avenue'?1:0)
   if(group==='avenue'){
     const route=await page.evaluate(()=>window.crossAvenue())
     console.log('Walk past the avenue',route)
@@ -183,5 +225,7 @@ try{
     }
     console.log(name,info.count,info.close,info.calls,info.triangles,createHash('sha256').update(bytes).digest('hex'))
   }
+  if(group==='avenue')await page.evaluate(()=>window.leaveAvenue())
+  assert.equal(downloads,group==='avenue'?1:0)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
