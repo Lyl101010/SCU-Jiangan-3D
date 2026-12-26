@@ -1,4 +1,4 @@
-import {avenueLamp} from './avenueLamp'
+import {avenueLamp} from './qimingWalkLamp'
 import {frame,type Model} from './api'
 import type {Point,Vec} from '../core/types'
 import {avenueBeds,ginkgos,turfLevel,walkLights,walkPoint,walkTap,walkYaw} from './qimingWalkPlan'
