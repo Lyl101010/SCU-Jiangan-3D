@@ -99,19 +99,22 @@ def initial():
                  atan2(y, np.hypot(x, z)), 0, 0, 0, 4.67, 7.59]
 
 
-def columns(c):
+def columns(c, stepped=False):
     """Invert the rays independently on each of the three upper walls."""
     for w in study['windows']:
         k, j = w['block'], w['edge']
         for i, col in enumerate(w['centres']):
             data = np.array(col)
             xy = data[:, :2]
-            positions = elevation(c, xy, k, j, .12)
+            depth = .12
+            if stepped:
+                depth += .46 if j == 5 and i < 2 else .36 if j == 7 and i > 0 else 0
+            positions = elevation(c, xy, k, j, depth)
             sizes = []
             for m, axis in enumerate(([1, 0], [0, -1])):
                 half = data[:, 2:]*axis*.5
-                plus = elevation(c, xy+half, k, j, .12)
-                minus = elevation(c, xy-half, k, j, .12)
+                plus = elevation(c, xy+half, k, j, depth)
+                minus = elevation(c, xy-half, k, j, depth)
                 sizes.append(np.median(plus[:, m]-minus[:, m]))
             yield (k, j, i), positions, np.array(sizes)
 
@@ -151,5 +154,13 @@ if __name__ == '__main__':
     print('building, edge, column / centre x / vertical spacing / width height (m)')
     for key, p, wh in columns(c):
         print(key, round(p[:, 0].mean(), 3), round(-np.diff(p[:, 1]).mean(), 3), wh.round(3))
+    print('Upper projecting walls at assumed depths, x and pitch')
+    for (k, j, i), p, wh in columns(c, stepped=True):
+        if (j == 5 and i < 2) or (j == 7 and i > 0):
+            print(k, j, i, round(p[:, 0].mean(), 3), round(-np.diff(p[:, 1]).mean(), 3))
+    for k, j, z, uv in [(0, 5, -4., [[351, 44], [440, 38]]),
+                        (3, 7, -4.5, [[925, 40], [1019, 38]]),
+                        (3, 7, -3.64, [[809, 180], [808, 232], [810, 284], [812, 335], [814, 391]])]:
+        print('Roof and balcony reference edges at assumed depths', k, j, z, elevation(c, uv, k, j, z).round(2))
     for name, uv, y in [('paving', study['lane'], .075), ('seats', study['seats'], .55)]:
         print(name, ground(c, np.reshape(uv, (-1, 2)), y)[:, ::2].round(2))

@@ -1,6 +1,8 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { eastSixGate } from './eastResidences'
+import {westReveals} from './westTiles'
+import {endCap,sideBalconies} from './westEnds'
 import { westWindows } from './westWindows'
 
 import {west,oldEast,newEast,westBays,shortEnd,pairDoor,entranceStep,entryLamps,doorOrder,type Wing} from './residencePlan'
@@ -127,43 +129,33 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
   const plinth=pale?step+.03:3.13
   const rim=H-(pale?.81:b.id==='w599579630'?1.45:1.34)
   m.prism([r],0,plinth,pale?0x9faeaf:0x698074,tile)
-  m.prism([r],plinth,rim-plinth,wall,tile)
-  m.prism([r],rim,H-.07-rim,pale?cream:0xf3f8ff,pale?'plaster':tile)
-  m.prism([r],H-.07,.07,0x9c9d99,'roof')
+  const six=b.id==='w599579627',seven=b.id==='w599579630'
+  m.prism([wing.end!==undefined?westReveals(r,six):r],plinth,rim-plinth,wall,tile)
+  const top=six||seven?H-.27:H
+  m.prism([r],rim,top-.07-rim,pale?cream:0xf3f8ff,pale?'plaster':tile)
+  m.prism([r],top-.07,.07,0x9c9d99,'roof')
   r.forEach((a,i)=>{
     const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box,shelf,returnWall}=f
     const main=wing.front===i,end=wing.end===i
-    if(i===wing.roof)roof(f,H,detail)
-    if(detail&&w>7){
+    if(end)endCap(m,f,six,H,rim,detail)
+    else if(i===wing.roof&&!six)roof(f,top,detail)
+    if(detail&&w>7&&!end&&(six||seven)){
+      box(w/2,top+.254,-.113,w,.037,.043,iron,'metal')
+      box(w/2,top+.098,-.113,w,.031,.043,iron,'metal')
+      for(let k=.12;k<w;k+=1.52)box(k,top+.135,-.113,.037,.274,.04,iron,'metal')
+    }else if(detail&&w>7&&!end){
       face(w/2,H+.10,.008,w,.22,cream)
       box(w/2,H+.47,-.11,w,.063,.067,iron,'metal')
       for(let k=.26;k<w;k+=3.93)face(k,H+.30,-.083,.07,.43,iron,'metal')
     }
     if(w<6.05||wing.blank===i)return
     const {gallery,count,span,door,x:doorX,width:doorWidth}=westBays(b,i,w,wing)
-    if(detail&&w>9){
-      const x=end?(b.id==='w599579627'?w-.38:.38):.26
+    if(detail&&w>9&&!end&&!(six&&i===6)){
+      const x=.26
       box(x,(H-.9)*.5,.115,.146,H-.81,.151,zinc,'metal')
       if(!gallery&&w>24)box(w-.22,(H-.9)*.5,.11,.14,H-.81,.145,zinc,'metal')
     }
-    // The left corner of West 7 has stacked balconies over the footpath.
-    if(end&&b.id==='w599579630'){
-      const x=-.82,u=1.69
-      face(x,(H+step)*.5,-1.03,u,H-step,wall)
-      returnWall(-1.67,step,H,-1.03,-.08,wall)
-      returnWall(.02,step,H,-1.03,-.08,wall)
-      for(let k=1;k<b.floors;k++){
-        const y=k*step
-        face(x,y+.50,-.08,u,1.02,cream)
-        face(x,y+1.59,-1.01,u*.86,2.47,0x354846,'darkGlass')
-        shelf(x,y,u,-1.04,-.07,cream)
-        if(!detail)continue
-        face(x,y+1.13,-.065,u,.059,zinc,'metal')
-        face(x,y+2.41,-.32,u,.044,zinc,'metal')
-        if(k%3)face(x+(k%2-.5)*.47,y+1.91,-.38,.62,.85,k%2?0xd2c1b4:0x697e81)
-      }
-      shelf(x,H,u,-1.04,-.07,cream)
-    }
+    if(end&&seven)sideBalconies(f,detail)
     if(main){
       entry(m,f,detail,doorX,doorWidth,3.14,cream,'',b.id)
       if(detail&&namePlate(b.id)){
@@ -176,7 +168,8 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
     for(let j=0;j<count;j++){
       const x=(j+.5)*span
       const service=w>=19&&j%6===0
-      const balcony=gallery&&!service&&((j+count)%4===1||i===6&&j===0)
+      const laundry=seven&&i===6&&j===count-2
+      const balcony=gallery&&!service&&!laundry&&((j+count)%4===1||i===6&&j===0)
       const u=Math.min(service?.88:balcony?2.15:1.47,span*.64),v=service?1.16:1.75
       if(service&&detail&&w>26)face(x,(H-.89)*.5,.06,span*.62,H-.91,0xe7e6dc)
       if(detail&&balcony) {
@@ -185,6 +178,12 @@ function westWing(m:Model,b:Building,detail:boolean,wing:Wing){
       }
       for(let k=0;k<b.floors;k++){
         if(!k&&main&&j===door)continue
+        if(laundry&&k>0){
+          const centre=3.28+(k-1)*2.82+1.24
+          face(x,centre,.13,1.68,2.29,0x415965,'darkGlass')
+          if(detail)face(x,centre,.151,.061,2.29,zinc,'metal')
+          continue
+        }
         const y=(k+.55)*step
         const tint=panes[(7*i+5*j+3*k+i*j)%panes.length]
         const rail=balcony&&k>0

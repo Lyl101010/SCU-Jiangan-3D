@@ -1,5 +1,6 @@
 import type {Model,Surface} from './api'
 import type {Building,Vec} from '../core/types'
+import {sixEnd,sevenEnd} from './westTiles'
 
 type Front={
   x:number[]
@@ -28,22 +29,29 @@ const panes=[0x4f677b,0x748b9a,0x496479,0x556c7d,0x698191]
 /** The two end walls have mirrored stair windows and white surrounds only
  * at the uppermost broad openings. Four closer bays look onto the lane. */
 export function westWindows(m:Model,b:Building,edge:number,detail:boolean,
-    {p,yaw}:{p:(x:number,y:number,z:number)=>Vec;yaw:number}){
+    {p:pt,yaw}:{p:(x:number,y:number,z:number)=>Vec;yaw:number}){
   const front=b.id==='w599579627'?(edge===5?front6:edge===6?flank6:null):
     b.id==='w599579630'&&edge===7?front7:null
   if(!front)return false
+  let offset=0
+  const p=(x:number,y:number,d:number)=>pt(x,y,d+offset)
   const panel=(l:number,r:number,lo:number,hi:number,d:number,c:number,s:Surface)=>
     m.quad(p(l,lo,d),p(r,lo,d),p(r,hi,d),p(l,hi,d),c,s)
   const trim=(x:number,y:number,w:number,h:number,d:number,c:number)=>
     m.box(p(x,y,d*.5-.005),[w,h,d+.01],c,yaw,'plaster')
-  for(const [j,x] of front.x.entries()){
+  for(const [j,baseX] of front.x.entries()){
     const small=front.narrow.includes(j)
     const width=small?front.stair:front.wide,height=small?1.12:1.68
-    const l=x-width/2,r=x+width/2
     for(let k=0;k<b.floors;k++){
       // Both entrance bays retain their separate glazed doors and steps.
       if(!k&&front!==flank6&&j===1)continue
-      const y=front.first+(k-1)*front.pitch+(small?.25:0)
+      const projected=k>0&&!small&&front!==flank6
+      offset=projected?(front===front6?sixEnd:sevenEnd).depth:0
+      // Reproject broad upper windows on the projecting tiled wall.
+      const x=projected?(front===front6?[2.26,5.85]:[0,4.81,8.14])[j]:baseX
+      const l=x-width/2,r=x+width/2
+      const y=projected?(front===front6?5.08+3.084*(k-1):5.525+2.973*(k-1)):
+        front.first+(k-1)*front.pitch+(small?.25:0)
       const lo=y-height/2,hi=y+height/2
       const tint=panes[(edge*4+2*j+k*3)%panes.length]
       const lit=(k+j*3+edge)%5===0

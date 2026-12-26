@@ -122,10 +122,10 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w599579627](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579627) | 西园6舍 | 交叉核对 M·EN·O·G | -890, 566 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | [临路两面](docs/RESIDENCE.md#北侧十列窗)按旧照片校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，底层与内院待核 |
+| [w599579627](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579627) | 西园6舍 | 交叉核对 M·EN·O·G | -890, 566 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | [临路两面](docs/RESIDENCE.md#北侧十列窗)按旧照片校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[错台](docs/RESIDENCE.md#端墙与侧阳台)、底层与内院待核 |
 | [w599579628](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579628) | 西园6舍 | 交叉核对 M·EN·O·G | -890, 603 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | [低翼](docs/RESIDENCE.md#北望通道)退让、檐高与底层窗待核 |
 | [w599579629](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579629) | 西园7舍 | 交叉核对 M·EN·O·G | -794, 563 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | [低翼](docs/RESIDENCE.md#北望通道)退让、檐高与底层窗待核 |
-| [w599579630](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579630) | 西园7舍 | 交叉核对 M·EN·O·G | -821, 530 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | [南端三列窗](docs/RESIDENCE.md#北侧十列窗)按旧照校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，阳台深度与背面待核 |
+| [w599579630](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579630) | 西园7舍 | 交叉核对 M·EN·O·G | -821, 530 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | [南端三列窗](docs/RESIDENCE.md#北侧十列窗)按旧照校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[侧阳台](docs/RESIDENCE.md#端墙与侧阳台)深度与背面待核 |
 | [w599628789](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628789) | 西园2舍 | 交叉核对 M·EN·O·G | -813, 638 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | [北望机位](docs/RESIDENCE.md#北望通道)由照片推定，拍摄楼外墙待核 |
 | [w599628791](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599628791) | 西园2舍 | 交叉核对 M·EN·O·G | -796, 669 | OSM | 6 / 20.1 | 层高估算 | [专项](src/model/residence.ts) | 端墙、古树与院门 |
 

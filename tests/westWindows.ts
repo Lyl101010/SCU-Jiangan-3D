@@ -70,7 +70,25 @@ export function checkWestWindows(data:Campus){
       const len=Math.hypot(b[0]-a[0],b[1]-a[1])
       const f=frame(a,Math.atan2(a[1]-b[1],b[0]-a[0]))
       const point=(x:number,y:number,d:number)=>new T.Vector3(...f.p(x,y,d))
-      const openings:{x:number;y:number;width:number;height:number}[]=[]
+      if(edge===5||edge===7){
+        const six=edge===5,apron=point(3.48,8.5,six?.46:.36)
+        assert.ok(hit(point(3.48,8.5,2),apron,/^residenceTile/).distanceTo(apron)<.001)
+        const room=six?point(5.08,21.8335,-5.65):point(6.21,21.7135,-6.15)
+        assert.ok(hit(room.clone().add(new T.Vector3(0,3,0)),room,/^roof/).distanceTo(room)<.001)
+        if(!six){
+          for(let j=0;j<5;j++){
+            const y=3.28+2.82*j
+            const front=point(-.81,y+.59,-3.638)
+            assert.ok(hit(point(-.81,y+.59,-2.1),front,/^plaster/).distanceTo(front)<.002)
+          }
+          const bottom=point(-.81,3.21,-5.64)
+          assert.ok(hit(point(-.81,.1,-5.64),bottom,/^plaster/).distanceTo(bottom)<.001)
+        }else if(detail){
+          const pipe=point(10.16,11.01,.185)
+          assert.ok(hit(point(10.16,11.01,.71),pipe,/^plaster/).distanceTo(pipe)<.004)
+        }
+      }
+      const openings:{x:number;y:number;d:number;width:number;height:number}[]=[]
       for(const o of group.children){
         if(!(o instanceof T.Mesh)||!panes.test(o.name))continue
         const pos=o.geometry.attributes.position
@@ -78,13 +96,14 @@ export function checkWestWindows(data:Campus){
         for(let i=0;i+3<pos.count;i+=4){
           const lo=v(i),hi=v(i+2),mid=lo.clone().lerp(hi,.5)
           const [x,d]=f.local([mid.x,mid.z])
-          if(x<0||x>len||Math.abs(d-.12)>.002)continue
+          const reach=mid.y>4?(edge===5&&x<7.69?.46:edge===7&&x>2.82?.36:0):0
+          if(x<0||x>len||Math.abs(d-.12-reach)>.002)continue
           const width=lo.distanceTo(v(i+1)),height=hi.y-lo.y,y=mid.y
           assert.ok(width>.7&&width<1.4&&height>1&&height<1.8)
-          openings.push({x,y,width,height})
+          openings.push({x,y,d,width,height})
           for(const s of [-1,1]){
             const u=x+s*.24*width
-            const pane=point(u,y,.12)
+            const pane=point(u,y,d)
             assert.ok(hit(point(u,y,1.4),pane,panes).distanceTo(pane)<.001)
             if(y>4){
               assert.ok(hit(camera.position,pane,panes).distanceTo(pane)<.002)
@@ -93,8 +112,8 @@ export function checkWestWindows(data:Campus){
           }
           if(detail){
             const sill=y-height*.5-.07
-            assert.ok(hit(point(x,sill,1),point(x,sill,.225),/^plaster/).distanceTo(point(x,sill,.225))<.001)
-            hit(point(x,y,1),point(x,y,.12),width>1?/^metal/:panes)
+            assert.ok(hit(point(x,sill,1),point(x,sill,reach+.225),/^plaster/).distanceTo(point(x,sill,reach+.225))<.001)
+            hit(point(x,y,1),point(x,y,d),width>1?/^metal/:panes)
           }
         }
       }
@@ -104,9 +123,9 @@ export function checkWestWindows(data:Campus){
       for(const [j,col] of centres.entries()){
         const windows=upper.slice(5*j,5*j+5).sort((a,b)=>b.y-a.y)
         for(const [k,[u,v,,height]] of col.entries()){
-          const t=windows[k],p=point(t.x,t.y,.12).project(camera)
+          const t=windows[k],p=point(t.x,t.y,t.d).project(camera)
           error.push(Math.hypot((1+p.x)*w/2-u,(1-p.y)*h/2-v))
-          const top=point(t.x,t.y+t.height/2,.12).project(camera)
+          const top=point(t.x,t.y+t.height/2,t.d).project(camera)
           sizes.push(Math.abs((top.y-p.y)*h-height))
         }
       }
