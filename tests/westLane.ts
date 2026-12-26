@@ -2,11 +2,12 @@ import {strict as assert} from 'node:assert'
 import {Texture,Vector2} from 'three'
 import {inside} from '../src/core/polygon'
 import type {Campus,Point} from '../src/core/types'
-import {laneLocal,lanePoint,westLane} from '../src/model/westLanePlan'
+import {laneLocal,lanePoint,laneTree,laneTrees,westLane} from '../src/model/westLanePlan'
+import {seats} from '../src/model/streetFurniture'
 import type {Ground} from '../src/navigation/ground'
 import {alignWest} from '../src/world/westPaving'
 
-export function checkWestLane(data:Campus,ground:Ground){
+export function checkWestLane(data:Campus,ground:Ground,trees:number[][]){
   const way=data.ways.find(w=>w.id==='w484351210')!
   assert.deepEqual(way.path.slice(0,2),[westLane.origin,westLane.end])
   assert.equal(way.width,8.8)
@@ -27,6 +28,18 @@ export function checkWestLane(data:Campus,ground:Ground){
     const [r,s]=laneLocal([(x+u)/2,(z+v)/2])
     assert.ok(Math.abs(r)>4.59||s<4.66||s>82.12,'paint crossing West 6–7')
   }
+  assert.equal(forecourt.plan.length,3)
+  const selected=trees.filter(([x,z])=>laneTree(x,z))
+  assert.equal(selected.length,laneTrees.length)
+  for(const row of selected){
+    const [x,z]=row,t=laneTree(x,z)!
+    assert.deepEqual(row,[...t.root,t.h,t.kind])
+    assert.ok(paved.every(a=>!inside([x,z],a.plan)),'trees in paving '+[x,z])
+    assert.equal(ground.at(x,z),null)
+  }
+  const [u,s]=westLane.bench,[a,b]=lanePoint(u,s)
+  assert.ok(seats.some(([x,z])=>Math.hypot(x-a,z-b)<.01))
+  assert.equal(ground.at(a,b),null)
   let surfaces=0,walks=0
   for(const s of [4.5,4.82,13,18.02,18.8,22,38,42,77,81,82.02,82.23]){
     for(const u of [-3.08,-2.2,-.13,.5,2.68,3.08]){
@@ -54,6 +67,14 @@ export function checkWestLane(data:Campus,ground:Ground){
     for(const d of [-1.52,0,1.52]){
       walk([0,s+d],[x,s+d])
       walk([x,s+d],[0,s+d])
+    }
+  }
+  for(const s of [20.3,20.76,21.22]){
+    walk([0,s],[-6.35,s])
+    walk([-6.35,s],[0,s])
+    for(let i=1;i<=65;i++){
+      const p=lanePoint(-i/10,s)
+      assert.ok((ground.at(...p)??0)>.07)
     }
   }
   console.log('West 6–7, paving samples',surfaces,'two-way runs',walks)
