@@ -15,6 +15,7 @@ import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill,rearPanels } from './qimingLight'
 import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
+import {movingBed} from './avenueBed'
 import {avenueStone,clearSky} from './avenueLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
@@ -308,6 +309,15 @@ export class Motion {
     if(!item){
       const name=original.name
       const local=original.userData.physicalArea
+      if(local==='avenue-lawn'){
+        item=new T.ShaderMaterial({
+          vertexShader:vertex,fragmentShader:movingBed,vertexColors:true,fog:true,toneMapped:false,
+          uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,
+            ...this.m.bedMaps,sunDirection:{value:this.sun}}
+        })
+        this.materials.set(original,item)
+        return item
+      }
       const dressed=local==='south-stone'&&name==='stone'
       const running=local==='running-track'
       const causeway=local==='causeway'

@@ -24,6 +24,7 @@ import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {rowRoots} from './returnGlass'
+import {soil,sunlitBed} from './avenueBed'
 import {avenueStone,clearSky} from './avenueLight'
 import {linkPane} from './linkGlass'
 import {roofGlass} from './wingLight'
@@ -570,6 +571,11 @@ export class Materials {
   private archMap?:T.Texture
   get hallMaps(){
     return {hallNoise:{value:this.noise},hallTree:{value:this.trees}}
+  }
+  get bedMaps(){
+    return {rowRoots:{value:rowRoots},rowImage:{value:this.trees},
+      soilShade:{value:this.groundMap},soilGrain:{value:this.noise},soilGrass:{value:this.texture('grass')},
+      ...this.crowns.field}
   }
   get teachingMaps(){
     return {hallView:this.hall.texture,rowRoots:{value:rowRoots},rowImage:{value:this.trees}}
@@ -1224,10 +1230,23 @@ export class Materials {
     this.items.set(cache,m)
     return m
   }
-  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'='') {
+  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'='') {
     const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
+    if(area==='avenue-lawn'){
+      const bed=new T.MeshStandardMaterial({name:cache,vertexColors:true,roughness:1})
+      bed.userData.physicalArea=area
+      bed.customProgramCacheKey=()=>area
+      bed.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        Object.assign(s.uniforms,this.bedMaps)
+        s.fragmentShader=soil+s.fragmentShader.replace('#include <opaque_fragment>',
+          sunlitBed+'\n#include <opaque_fragment>')
+      }
+      this.items.set(cache,bed)
+      return bed
+    }
     const avenue=area==='avenue'
     const track=area==='running-track'
     const gate=kind==='southPaving',arch=kind==='archPaving'
