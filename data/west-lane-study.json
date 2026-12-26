@@ -31,6 +31,20 @@
     [154, 449],
     [159, 577]
   ],
+  "return6": [
+    [143, 13], [154, 411], [121, 452], [126, 584],
+    [152, 447], [158, 577], [231, 448], [237, 580], [393, 413]
+  ],
+  "returnNotes": "West 6 tall wall and three pairs of low corners, then the far eastern edge. Some are also used for the camera. The lower corner by the drain is partly hidden. Each visible opening below is represented by opposite corners.",
+  "openings6": {
+    "south": [[59, 493], [95, 545]],
+    "step": [[159, 479], [208, 496]],
+    "east": [[249, 486], [266, 563], [291, 473], [302, 494], [328, 461], [337, 481], [341, 457], [350, 477]]
+  },
+  "openings7": [
+    [912, 378], [938, 430], [982, 379], [1009, 431],
+    [910, 482], [938, 505], [981, 483], [1008, 506]
+  ],
   "windows": [
     {
       "block": 0,
