@@ -56,10 +56,10 @@ export function drawArrival(m:Model,g:Portal,detail:boolean){
     }
     return
   }
-  const stone=0xb1ab9e,edge=0xc6c3ba
+  const stone=0x967675,edge=0xa6a9b6
   const end=wall(m,q(left,0),q(right,0))
   for(const {top,far,near,lower} of treads){
-    m.prism(lower,.042,top-.086,stone,'mosaic')
+    m.prism(lower,.042,top-.086,stone,'linkFinish')
     end.box(0,right-left,top-.046,top,near-.016,far,edge,'stone')
     if(!detail)continue
     end.box(0,right-left,top-.061,top-.045,far-.02,far+.001,0x585850,'metal')
@@ -71,21 +71,21 @@ export function drawArrival(m:Model,g:Portal,detail:boolean){
   for(const {x,d,r,silver} of posts){
     const n=detail?22:12
     const point=(y:number)=>p(x,y,d)
-    const surface=silver?'metal':'plaster'
-    m.cylinder(point((8.14+head)*.5),r,8.14-head,silver?0xc2c9c7:0xcbc9c0,surface,r,n)
-    m.cylinder(point(head+.046),r+.025,.092,0x817f74,'metal',r+.024,n)
+    const surface=silver?'linkSleeve':'linkFinish'
+    m.cylinder(point((8.14+head)*.5),r,8.14-head,silver?0xa4adbf:0xb5b2af,surface,r,n)
+    m.cylinder(point(head+.046),r+.025,.092,0x5b5760,'metal',r+.024,n)
     m.cylinder(point(8.083),r+.031,.109,0x777d7b,'metal',r+.052,n)
     if(!detail)continue
     if(silver){
       for(let j=1;j<=6;j++)
-        m.cylinder(point(8.14-j*1.214),r+.006,.021,0x545a5d,'metal',r+.006,n)
+        m.cylinder(point(8.14-j*1.214),r+.006,.021,0x30323b,'metal',r+.006,n)
       for(const sign of [-1,1]){
         const seam=(y:number)=>p(x+sign*(r+.001),y,d)
         m.beam(seam(head+.09),seam(8.051),.014,.013,0x5a6060)
       }
     }else{
       m.cylinder(point(7.97),r+.009,.037,0x96928d,'metal',r+.009,n)
-      m.cylinder(point(head+.19),r+.005,.204,0xb0aca1,'stone',r+.005,n)
+      m.cylinder(point(head+.19),r+.005,.204,0x62617a,'stone',r+.005,n)
     }
   }
   // Reflective public entrance below a double-height stair window.

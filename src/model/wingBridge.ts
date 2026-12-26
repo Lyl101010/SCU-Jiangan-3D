@@ -110,7 +110,7 @@ export function wingBridge(m:Model,link:Plan,detail:boolean){
   const {p,strip,span}=link
   landings(m,link,detail)
   const deck=1.76,post=1.602,cap=11.964,hand=9.89
-  m.prism(strip(deck,-.12),underside,deckY-underside,0xb0b4ae,'plaster')
+  m.prism(strip(deck,-.12),underside,deckY-underside,0xa6a9af,'linkFinish')
   // The first two roof corners are on the wing. A's overhang hides
   // the other end in the aerial photograph.
   m.quad(p(-half,roofY,0),p(-half,roofY,span),p(half,roofY,span),p(half,roofY,0),

@@ -19,6 +19,7 @@ import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
@@ -762,6 +763,24 @@ export class Materials {
       return mat
     }
     const wing=owner==='w604436541'||owner==='w604436542'||owner==='w604436543'
+    if(key==='linkFinish'){
+      const previous=this.items.get(key)
+      if(previous)return previous
+      const mat=new T.MeshStandardMaterial({name:key,vertexColors:true,side:T.DoubleSide,roughness:.57,metalness:.13})
+      mat.customProgramCacheKey=()=>key
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.uniforms.linkNoise={value:this.noise}
+        s.vertexShader=finishVarying+s.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nlinkUV=uv;')
+        s.fragmentShader=bridgeFinish+s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=linkCoating(vCampusPos,inverseTransformDirection(normal,viewMatrix),
+            outgoingLight,vColor.rgb,clouds,max(max(golden,dawn),twilight),night);
+          #include <opaque_fragment>`)
+      }
+      this.items.set(key,mat)
+      return mat
+    }
     if(key==='linkGlass'){
       const previous=this.items.get(key)
       if(previous)return previous

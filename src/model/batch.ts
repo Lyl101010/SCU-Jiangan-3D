@@ -91,7 +91,11 @@ export class Batch implements Model {
     g.quad(k,f,r,l,c)
   }
   prism(plan:Polygon,base:number,height:number,color:number,surface:Surface='stone'){
-    this.bucket(surface).solid(plan,base,base+height,color)
+    const g=this.bucket(surface),start=g.uvs.length
+    g.solid(plan,base,base+height,color)
+    // Keep the distance along each face. The second channel tells the
+    // shared bridge finish which surface receives light from the sky.
+    if(surface==='linkFinish')for(let i=start+1;i<g.uvs.length;i+=2)g.uvs[i]=0
   }
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone',uv?:QuadUV){
     const g=this.bucket(surface)
@@ -110,7 +114,7 @@ export class Batch implements Model {
   }
   cylinder([x,y,z]:Vec,radius:number,height:number,color:number,surface:Surface='metal',topRadius=radius,segments=12){
     const points:Vec[]=[],tops:Vec[]=[]
-    const g=this.bucket(surface)
+    const g=this.bucket(surface==='linkSleeve'?'linkFinish':surface),uv=g.uvs.length
     const low=y-height*.5,hi=y+height*.5
     for(let i=0;i<segments;i++){
       const a=i*Math.PI*2/segments,c=Math.cos(a),s=-Math.sin(a)
@@ -127,6 +131,9 @@ export class Batch implements Model {
       const start=g.positions.length/3
       for(const [a,b,c] of arr)g.vertex(a,b,c,a,c,color)
       for(let i=1;i<segments-1;i++)g.indices.push(start,start+i+(invert?1:0),start+i+(invert?0:1))
+    }
+    if(surface==='linkFinish'||surface==='linkSleeve'){
+      for(let i=uv+1;i<g.uvs.length;i+=2)g.uvs[i]=surface==='linkSleeve'?2:1
     }
   }
   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface:Surface='metal',part?:'guard'){
@@ -248,7 +255,7 @@ export class Batch implements Model {
       }
       const geo=g.bake()
       if(name==='east'&&key==='brick')gateCourses(geo)
-      if(key==='glass'||key==='courtGlass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
+      if(key==='linkFinish'||key==='glass'||key==='courtGlass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
       const material=floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key

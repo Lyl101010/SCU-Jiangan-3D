@@ -21,6 +21,7 @@ const code=await build({
     import {hallFrame} from './src/model/auditoriumPlan'
     import {qimingReturn} from './src/model/qimingReturn'
     import {hallRoom} from './src/model/hallRoom'
+    import {drawArrival,arrival} from './src/model/wingArrival'
     import {linkPlan,wingBridge} from './src/model/wingBridge'
     import {entryCurtain,entryPaving} from './src/model/wingEntry'
     window.measure=async()=>{
@@ -226,8 +227,49 @@ const code=await build({
         scene.remove(pavement)
       }
       stonework.dispose()
+      // Check the short stairs from below. Removing all other materials
+      // would expose shafts hidden by a door, hoop, or neighbouring post.
+      const fixed=views.wingStepsC,eye=new T.PerspectiveCamera(fixed.fov,width/height,.08,250)
+      eye.position.fromArray(fixed.eye)
+      eye.lookAt(...fixed.aim)
+      const c=campus.buildings.find(o=>o.id==='w604436542')
+      const deck=linkPlan(c.plan[0],'C'),arrive=new Batch(materials)
+      wingBridge(arrive,deck,true)
+      drawArrival(arrive,arrival(deck,'C'),true)
+      const approach=arrive.build(c.id)
+      scene.add(approach)
+      const span=approach.getObjectByName('linkFinish')
+      const original=span.material
+      const match=read(eye)
+      // Label visible pier, sleeve, tile and soffit pixels only. The
+      // other surfaces still contribute their usual depth.
+      span.material=new T.ShaderMaterial({
+        toneMapped:false,side:T.DoubleSide,
+        vertexShader:'varying float role;void main(){role=uv.y==0.?(position.y<1.?3.:4.):uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:'varying float role;void main(){gl_FragColor=vec4(1.,role*50./255.,0.,1.);}'
+      })
+      const mask=read(eye)
+      span.material.dispose()
+      span.material=original
+      quick.set(scene,true)
+      if(span.material.uniforms.linkNoise?.value!==materials.noise)throw Error('missing bridge finish')
+      const drag=read(eye,moving)
+      quick.set(scene,false)
+      const bridge={repeat:changes(match,read(eye)),parts:[]}
+      for(const [j,part] of ['pier','sleeve','tile','soffit'].entries()){
+        const delta=[]
+        let dark=0
+        for(let i=0;i<match.length;i+=4){
+          if(mask[i]<250||mask[i+2]>5||Math.abs(mask[i+1]-50*(j+1))>2)continue
+          if(match[i+1]<18)dark++
+          delta.push(Math.max(...[0,1,2].map(k=>Math.abs(match[i+k]-drag[i+k]))))
+        }
+        delta.sort((a,b)=>a-b)
+        bridge.parts.push({part,n:delta.length,dark,median:delta[delta.length>>1],p95:delta[delta.length*.95|0]})
+      }
+      release(approach)
       renderer.dispose()
-      return {results,colour:{plain,autumn,repeat,fast,order,wallDifference,sunChecks,area:changes(summer,gold)}}
+      return {results,colour:{bridge,plain,autumn,repeat,fast,order,wallDifference,sunChecks,area:changes(summer,gold)}}
     }
   `},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
@@ -249,6 +291,11 @@ try{
     assert.equal(repeat,0)
     if(clouds)assert.equal(area,0)
     else assert(area>350,id+' lost projected sunlight')
+  }
+  assert.equal(colour.bridge.repeat,0)
+  for(const {part,n,dark,median,p95} of colour.bridge.parts){
+    console.log('Bridge finish',part,n,'dark',dark,'pan median/p95',median,p95)
+    assert(n>1500&&dark<.01*n&&median<14&&p95<36)
   }
   const {fast}=colour
   console.log('In motion',fast)
