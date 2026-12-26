@@ -96,7 +96,7 @@ export class TreeLights{
 // bark, and light wraps around the edges of a nearby group of leaves.
 export const canopyLamps=/* glsl */`
 attribute vec2 nightBulbs;
-float canopyLux(float key,vec3 p,vec3 n){
+float canopyLux(float key,vec3 p,vec3 n,bool avenue){
   if(key<.5)return 0.;
   vec3 lamp=vec3((mod(key,256.)-128.)*.125,floor(key/65536.)*.0625,
                  (mod(floor(key/256.),256.)-128.)*.125);
@@ -104,10 +104,13 @@ float canopyLux(float key,vec3 p,vec3 n){
   float r=dot(d,d);
   float falloff=(1.-smoothstep(39.,111.,r))*(1.-.94*smoothstep(-.06,2.37,-d.y));
   float facing=clamp(dot(n,d*inversesqrt(.0001+r))*.81+.55,.24,1.);
+  // The low Qiming lights sit below the whitewash. Their small
+  // apertures cast a short pool and leave the upper forks in shade.
+  if(avenue&&lamp.y<1.1)return falloff*facing*1.034/(.995+.936*r);
   return falloff*facing*3.39/(1.+.29*r);
 }
-vec3 treeSpill(vec3 p,vec3 n){
+vec3 treeSpill(vec3 p,vec3 n,bool avenue){
   if(nightBulbs.x<.5)return vec3(0.);
-  float amount=canopyLux(nightBulbs.x,p,n)+canopyLux(nightBulbs.y,p,n);
+  float amount=canopyLux(nightBulbs.x,p,n,avenue)+canopyLux(nightBulbs.y,p,n,avenue);
   return vec3(1.,.606,.268)*min(1.17,amount);
 }`

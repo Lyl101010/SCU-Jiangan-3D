@@ -177,7 +177,7 @@ void main(){
   if(twilight>.5)canopy=vec3(.103,.102,.155)+vec3(.235,.059,.013)*direct*direct;
   if(night>.01){
     vec3 offsets=vec3(local.x-origin.x,local.y,local.z-origin.z);
-    vec3 spill=treeSpill(offsets,norm);
+    vec3 spill=treeSpill(offsets,norm,ginkgo);
     #ifdef LEAF
       // Reuse the leaf colour without tinting the lamp by the sun angle.
       vLight=vLight*(canopy+night*edgeLight(local)*.83)+night*leaf*spill*.96;

@@ -17,6 +17,7 @@ const bundle=await build({
     import * as T from 'three'
     import {Planting,plantRoots} from './src/world/planting'
     import {avenueTree,walkPoint} from './src/model/qimingWalkPlan'
+    import {outdoorBulbs,TreeLights} from './src/world/treeLight'
     import {Grove} from './src/world/grove'
     import {MotionTarget} from './src/world/motion'
     import {lakeWidth,broadWidth} from './src/world/libraryGrove'
@@ -46,8 +47,9 @@ const bundle=await build({
       const scene=new T.Scene()
       scene.fog=air.fog
       const base=plantRoots(layout)
-      const close=new Grove(mat,selected,base)
-      const trees=new Planting(mat,atlas,top,close.region,undefined,base)
+      const bulbs=group==='avenue'?new TreeLights(outdoorBulbs(layout),layout):undefined
+      const close=new Grove(mat,selected,base,undefined,bulbs)
+      const trees=new Planting(mat,atlas,top,close.region,bulbs,base)
       scene.add(trees.forest(selected),close.root,close.walking)
       const camera=new T.PerspectiveCamera(50,width/height,.1,5000)
       camera.layers.enable(1)

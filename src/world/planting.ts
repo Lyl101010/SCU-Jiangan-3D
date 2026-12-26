@@ -52,7 +52,7 @@ attribute vec2 profile;
 attribute vec3 pigment;
 varying vec2 imageUv;
 varying vec3 shade;
-varying float top;
+varying float top,footPool;
 varying vec4 raised;
 varying vec4 treeTint;
 uniform float clock, night, rain, clouds, twilight, dawn, golden;
@@ -109,13 +109,21 @@ void main(){
   if(dawn>.5)canopy=vec3(.272,.281,.352)+vec3(.88,.271,.022)*y*y*(.42+position.x*flank);
   if(golden>.5)canopy=vec3(.496,.524,.506)+vec3(1.08,.639,.152)*y*(.54+position.x*flank);
   if(twilight>.5)canopy=vec3(.126,.118,.167)+vec3(.149,.034,.007)*y*(.54+position.x*flank);
+  footPool=0.;
   if(night>.01&&nightBulbs.x>.5){
     // Billboard corners are outside the crown. Sample at a representative
     // point in the leaves or lower stem rather than at the transparent edge.
     vec2 offsetXZ=(loc.xz-base.xz)*mix(.18,.48,y);
     vec3 samplePoint=vec3(offsetXZ.x,base.y+h*mix(.25,.694,y),offsetXZ.y);
     vec3 n=normalize(vec3(offsetXZ.x,y-.51,offsetXZ.y)+.52*fwd);
-    canopy+=night*treeSpill(samplePoint,n)*.87;
+    canopy+=night*treeSpill(samplePoint,n,avenue)*.87;
+    if(avenue){
+      // A bollard cannot reach the middle of a 16 m crown. Sample
+      // its light separately on the trunk facing the viewer.
+      vec3 face=normalize(vec3(fwd.x,.015,fwd.z));
+      vec3 stemPoint=vec3(0.,base.y+.62,0.)+.167*face;
+      footPool=night*treeSpill(stemPoint,face,true).x;
+    }
   }
   shade*=canopy;
   #include <fog_vertex>
@@ -123,7 +131,7 @@ void main(){
 const plantFs=walkProfile+`
 varying vec2 imageUv;
 varying vec3 shade;
-varying float top;
+varying float top,footPool;
 varying vec4 raised;
 varying vec4 treeTint;
 uniform sampler2D leafMap, crownMap, lakeMap, rowMap;
@@ -228,7 +236,10 @@ void main(){
    }
    c.rgb=mix(c.rgb,colour,treeTint.a*leaf);
  }
- gl_FragColor=vec4(c.rgb*shade,1.);
+ vec3 received=shade;
+ if(footPool>.0&&!roof)received+=vec3(2.26,1.59,.94)*footPool*
+   (1.-smoothstep(.74,1.76,-raised.y));
+ gl_FragColor=vec4(c.rgb*received,1.);
  #ifdef MOVING
    vec3 a=gl_FragColor.rgb*.61;
    // Match sunlit leaf contrast to the close branches while moving.
@@ -240,7 +251,7 @@ void main(){
    }
    if(raised.z>0.){
      // The fast frame is usually drawn to a linear render target.
-     gl_FragColor.rgb=ACESFilmicToneMapping(c.rgb*shade);
+     gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
    }else gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
  #else
    #include <tonemapping_fragment>
