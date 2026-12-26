@@ -23,7 +23,14 @@ PATCHES = {
     "B windows": (368, 442, 457, 534),
     "sky": (357, 20, 487, 161),
     "tree bed": (99, 661, 143, 698),
-    "lane": (373, 656, 651, 709)
+    "lane": (373, 656, 651, 709),
+    # Restrict the first two cases to the area above the photo caption.
+    "screen 1 long": (749, 581, 775, 643),
+    "screen 1 end": (789, 582, 845, 642),
+    "screen 2 long": (650, 582, 661, 641),
+    "screen 2 end": (669, 581, 713, 642),
+    "screen 3 end": (592, 582, 616, 659),
+    "screen 4 end": (545, 582, 567, 645)
 }
 
 

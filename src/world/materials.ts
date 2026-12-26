@@ -19,6 +19,7 @@ import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import {foldVarying,louvreFinish} from './louvreFinish'
 import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {wingInside,wingReturn} from './wingGlazing'
@@ -573,13 +574,14 @@ export class Materials {
   get hallMaps(){
     return {hallNoise:{value:this.noise},hallTree:{value:this.trees}}
   }
+  get avenueMaps(){return {rowRoots:{value:rowRoots},rowImage:{value:this.trees}}}
   get bedMaps(){
-    return {rowRoots:{value:rowRoots},rowImage:{value:this.trees},
+    return {...this.avenueMaps,
       soilShade:{value:this.groundMap},soilGrain:{value:this.noise},soilGrass:{value:this.texture('grass')},
       ...this.crowns.field}
   }
   get teachingMaps(){
-    return {hallView:this.hall.texture,rowRoots:{value:rowRoots},rowImage:{value:this.trees}}
+    return {hallView:this.hall.texture,...this.avenueMaps}
   }
   get plazaMask(){return this.archMap??=archShade(this.trees)}
   private arenaMap?:T.Texture
@@ -770,6 +772,24 @@ export class Materials {
       return mat
     }
     const wing=owner==='w604436541'||owner==='w604436542'||owner==='w604436543'
+    if(key==='metalLouvre'){
+      const previous=this.items.get(key)
+      if(previous)return previous
+      const mat=new T.MeshStandardMaterial({name:key,vertexColors:true,side:T.DoubleSide,roughness:.39,metalness:.26})
+      mat.customProgramCacheKey=()=>key
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        Object.assign(s.uniforms,this.avenueMaps)
+        s.vertexShader=foldVarying+s.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nfoldUV=uv;')
+        s.fragmentShader=louvreFinish+s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=foldedEnamel(vCampusPos,inverseTransformDirection(normal,viewMatrix),
+            vColor.rgb,sun,${clearSky},clouds,rain,night);
+          #include <opaque_fragment>`)
+      }
+      this.items.set(key,mat)
+      return mat
+    }
     if(key==='linkFinish'){
       const previous=this.items.get(key)
       if(previous)return previous

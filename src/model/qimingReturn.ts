@@ -124,14 +124,14 @@ function enclosures({m,box}:Wall,detail:boolean){
       const y=.143+j*.093,h=y+.031,k=y-.031
       const face=j%3?enamel:0x953c3c
       for(const [i,o] of [[l,mid-.018],[mid+.018,r]]){
-        m.quad(p(o,k,front),p(i,k,front),p(i,h,front-.051),p(o,h,front-.051),face,'metal',[0,0,1,1])
-        m.quad(p(o,k-.012,front),p(i,k-.012,front),p(i,k,front),p(o,k,front),lip,'metal',[0,-1,1,0])
+        m.quad(p(o,k,front),p(i,k,front),p(i,h,front-.051),p(o,h,front-.051),face,'metalLouvre',[0,0,1,1])
+        m.quad(p(o,k-.012,front),p(i,k-.012,front),p(i,k,front),p(o,k,front),lip,'metalLouvre',[0,-1,1,0])
       }
       for(const sign of [1,-1]){
         const u=sign>0?a-.006:b+.006,v=u+sign*.049
         const [s,t]=sign>0?[d-.049,stop]:[stop,d-.049]
-        m.quad(p(u,k,s),p(u,k,t),p(v,h,t),p(v,h,s),face,'metal',[2,0,3,1])
-        m.quad(p(u,k-.012,s),p(u,k-.012,t),p(u,k,t),p(u,k,s),lip,'metal',[2,-1,3,0])
+        m.quad(p(u,k,s),p(u,k,t),p(v,h,t),p(v,h,s),face,'metalLouvre',[2,0,3,1])
+        m.quad(p(u,k-.012,s),p(u,k-.012,t),p(u,k,t),p(u,k,s),lip,'metalLouvre',[2,-1,3,0])
       }
     }
   }
