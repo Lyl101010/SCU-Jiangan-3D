@@ -244,7 +244,7 @@ export class Batch implements Model {
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
       mesh.userData.fixedSurface=true
-      put(mesh,this.root,key!=='skylight'&&key!=='cafeGlass')
+      put(mesh,this.root,key!=='skylight'&&key!=='cafeGlass'&&key!=='atriumGlass')
     }
     for(const [key,items] of this.boxes){
       const mesh=this.instances(sharedBox,key,name,items,key+'-instances')

@@ -2,6 +2,7 @@ import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
 import { northEnd,southEnd } from './auditoriumPlan'
+import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
 import { bay,clayBays,clayPitch,classroomPier,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
@@ -328,7 +329,8 @@ function auditorium(s: Site, detail: boolean) {
   const { m, box, prism, beam } = s
   // Shorter transverse wing leading into the lecture room.
   const plan: Point[] = [[end,-1.68],[161.93,-1.84],[170.65,-2.5],[178.36,-27.24],[end,back(end)]]
-  prism(plan,0,16.74,0x9f9d92)
+  prism(hollowCorner(plan),0,16.74,0x9f9d92)
+  hallRoom(m,detail)
   prism(plan,16.74,17.06,0xc4bfae,'roof')
   glazing(s,detail,end,163.8,.06,15.58,-1.43,15,4,0x456069)
   box(end,169.52,15.49,17.07,-2.48,-1.08,yellow,'facingPanel')

@@ -19,7 +19,7 @@ function curtain(face:Face,detail:boolean,side:boolean){
     const a=grid[i],b=grid[i+1],door=side&&i===1
     panel(a,b,door?sill+2.58:sill,head,.11,
       (side?[0x76969e,0x7f9da3,0x70929e,0x71949f,0x7193a0,0x7c99a1,0x7396a1]:
-        [0x6c8589,0x6e888d,0x657e84,0x70878c,0x71898e,0x647f87,0x768d91])[i],'glass')
+        [0x6c8589,0x6e888d,0x657e84,0x70878c,0x71898e,0x647f87,0x768d91])[i],'atriumGlass')
   }
   for(const [index,x] of grid.entries()){
     // The projecting outer corner covers the meeting edges of both planes.
@@ -53,7 +53,7 @@ function entrance(f:Face,detail:boolean){
   const {box,panel}=f
   const a=doorLeft,b=doorRight,c=(a+b)/2
   const top=sill+2.59,handle=sill+1.09
-  panel(a,b,sill,top,.058,0x506765,'darkGlass')
+  panel(a,b,sill,top,.058,0x506765,'atriumGlass')
   for(const x of [a,b])box(x-.078,x+.078,sill,top,-.06,.218,0x374549,'metal')
   box(a-.08,b+.08,top-.062,top+.092,-.05,.216,trim,'metal')
   box(a,b,sill,sill+.048,.065,.268,0x838d91,'metal')

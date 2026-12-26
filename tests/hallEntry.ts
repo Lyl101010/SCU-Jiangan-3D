@@ -65,5 +65,38 @@ export function checkHallEntry(root:T.Group,ground:Ground,detail:boolean){
     assert.ok(hit&&hit.distance<.476,'open corner at '+y)
     count++
   }
+  // No opaque fill between the two glass faces and the room. Check the
+  // door, upper walls and the first tables without depending on colours.
+  ray.far=16
+  const panes=root.children.find(o=>o.name==='atriumGlass')!
+  assert.ok(panes&&!panes.castShadow,'opaque shadow on the lobby')
+  const behind=root.children.filter(o=>o!==panes)
+  let windows=0
+  for(const [f,spots] of [[side,[13.09,15.3,17.44,19.57,22.2]],[back,[.54,1.53,3.74,4.62,5.59]]] as const){
+    for(const x of spots)for(const y of [2.46,4.47,7.64,11.717,14.44]){
+      ray.ray.origin.fromArray(f.p(x,y,.92))
+      ray.ray.direction.fromArray(f.p(x,y,-1)).sub(ray.ray.origin).normalize()
+      // The double-sided test mesh may also hit the far face from inside
+      // the acute corner. Only one outward pane should face the camera.
+      const through=ray.intersectObject(panes,false)
+      const glass=through.filter(hit=>hit.face!.normal.dot(ray.ray.direction)<0)
+      assert.equal(glass.length,1,'missing or overlapping glass '+[x,y])
+      const interior=ray.intersectObjects(behind,false)[0]
+      const next=through.find(hit=>hit.face!.normal.dot(ray.ray.direction)>0)
+      const free=Math.min(interior?.distance??Infinity,next?.distance??Infinity)-glass[0].distance
+      assert.ok(Number.isFinite(free)&&free>.58,
+        'no depth behind pane '+[f===side?'left':'right',x,y,interior?.object.name,interior?.distance])
+      windows++
+    }
+  }
+  const room=root.children.filter(o=>o.name.startsWith('hall'))
+  for(const x of [16.52,18.68,20.84,23]){
+    ray.ray.origin.fromArray(side.p(x,4.57,-1.17))
+    ray.ray.direction.set(0,-1,0)
+    const hits=ray.intersectObjects(room,false)
+    for(const y of [3.54,1.792,1.04])
+      assert.ok(hits.some(hit=>Math.abs(hit.point.y-y)<(y>3?.37:.003)),'missing fixture '+[x,y])
+  }
+  console.log('Hall glazing',windows,'clear panes, four rows of lamps, tables and floor')
   console.log('Hall entrance',detail?'near':'far',count,'rays, 16 courses, two leaves')
 }

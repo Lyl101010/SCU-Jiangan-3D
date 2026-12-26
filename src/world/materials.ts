@@ -19,6 +19,7 @@ import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {roofGlass} from './wingLight'
 import { teachingFrame,teachingGlass,teachingRoof,teachingSpill } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
@@ -681,6 +682,29 @@ export class Materials {
       }
       this.items.set(key,pane)
       return pane
+    }
+    if(key==='atriumGlass'||(key==='hall'&&owner==='w604436540')){
+      const id='lecture-'+key
+      const known=this.items.get(id)
+      if(known)return known
+      const opening=key==='atriumGlass'
+      const mat=new T.MeshStandardMaterial({
+        name:key,vertexColors:true,side:opening?T.FrontSide:T.DoubleSide,
+        roughness:opening?.18:.72,metalness:opening?.12:.027,
+        transparent:opening,depthWrite:!opening
+      })
+      mat.customProgramCacheKey=()=>id
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        if(opening){
+          s.uniforms.hallNoise={value:this.noise}
+          s.uniforms.hallTree={value:this.trees}
+        }
+        s.fragmentShader=teachingFrame+(opening?hallReflection:'')+s.fragmentShader
+          .replace('#include <opaque_fragment>',(opening?hallPane:hallInside)+'\n#include <opaque_fragment>')
+      }
+      this.items.set(id,mat)
+      return mat
     }
     if(key==='cafeGlass'||key==='hall'){
       const known=this.items.get(key)
