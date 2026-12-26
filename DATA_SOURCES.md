@@ -690,3 +690,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 启明楼 B 座正门
 
 [校方校园地图](https://gis.scu.edu.cn/)同一 B 座全景的门廊和弧墙方向，各取格栅、门头、立柱和阶梯少量像素。用[入口脚本](scripts/geo/fit_wing_entry.py)核对十二个分格，并与 [A 座侧门](scripts/geo/fit_hall_entry.py)的相机比对。只保存[手工读数](data/wing-entry-study.json)。两种楼位推得的相机不一致，下一步对照校方[校园图](https://www.scu.edu.cn/info/1356/2435.htm)、OSM 和现有航拍。
+
+### 2026-12-26 启明楼相对位置
+
+[校方校园平面图](https://www.scu.edu.cn/info/1356/2435.htm)中 30 个楼角人工读数，结合既有 [GIS](https://gis.scu.edu.cn/) 稀疏测点和原始 OSM 面，见[校图记录](data/qiming-position-study.json)。补充比对 Che Yangzi et al., [3D-GloBFP Part IX v4](https://doi.org/10.6084/m9.figshare.28904453.v4)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。沿用[已核对版本](docs/HEIGHTS.md)，局部投影后仅汇总交叠面积，未转存第三方顶点、相片或底图。
