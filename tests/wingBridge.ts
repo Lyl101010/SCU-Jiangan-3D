@@ -7,6 +7,7 @@ import type {Wing} from '../src/model/wingRoof'
 import type {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Ground} from '../src/navigation/ground'
 import study from '../data/wing-bridges-study.json'
+import autumn from '../data/qiming-walk-study.json'
 
 /** Locate the crossing in each finished building, including the distant
  * version. The test does not call the model's line intersection routine. */
@@ -30,6 +31,23 @@ export function checkLink(group:T.Group,k:Wing,ring:Ring,walls:OrbitWalls,ground
       const gap=line.closestPointToPoint(axis,true,new T.Vector3()).distanceTo(axis)-.32
       assert.ok(gap>.055,'roof clearance to column '+gap)
     }
+  }
+  // View from the other direction. Check that the A-side edge of
+  // each built bridge matches the post line used to fit the long lens.
+  const narrow=autumn.bridges.find(o=>o.wing===k)
+  if(narrow){
+    const view=views.wingAutumn
+    const [width,height]=autumn.size
+    const lens=new T.PerspectiveCamera(view.fov,width/height,.1,4600)
+    lens.position.fromArray(view.eye)
+    lens.lookAt(...view.aim)
+    lens.rotateZ(T.MathUtils.degToRad(view.roll!))
+    lens.updateMatrixWorld()
+    const errors=narrow.marks.map(([y,i,j])=>{
+      const screen=b.clone().setY(y).project(lens)
+      return Math.hypot((screen.x+1)*width*.5-i,(1-screen.y)*height*.5-j)
+    })
+    assert.ok(Math.max(...errors)<6.6,'autumn bridge '+k+' '+errors)
   }
   const ref=study.aerial[k],shot=k==='B'?views.wingSkylight:views.wingCourts
   const cam=new T.PerspectiveCamera(shot.fov,1280/848,.1,4600)

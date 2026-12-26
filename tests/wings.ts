@@ -171,7 +171,7 @@ export function checkWings(data:Campus,ground:Ground){
     console.log('Qiming',spec.name,triangles.join('/'),'triangles, glazed corner and ground')
   }
   checkService(wings.find(b=>b.id==='w604436543')!.plan[0],ground,walls)
-  for(const key of ['wingPorch','wingPortal','wingLinkB','wingLinkC','wingLinkD','wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingLakeDoor','wingRamp','wingPlaza','wingStairs','wingTurn','wingFoyer','wingAccess','wingThreshold','wingMast','wingRoofC','wingRoofB','wingStreet','wingC','wingD']){
+  for(const key of ['wingAutumn','wingPorch','wingPortal','wingLinkB','wingLinkC','wingLinkD','wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingLakeDoor','wingRamp','wingPlaza','wingStairs','wingTurn','wingFoyer','wingAccess','wingThreshold','wingMast','wingRoofC','wingRoofB','wingStreet','wingC','wingD']){
     const [x,y,z]=views[key].eye
     assert.ok(walls.clear([x,y,z]),key+' starts inside building')
     if(y<3)assert.notEqual(ground.at(x,z),null,key+' camera intersects a wall or tree')

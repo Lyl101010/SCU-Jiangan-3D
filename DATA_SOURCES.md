@@ -716,3 +716,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 复用[同一全景站点](https://gis.scu.edu.cn/)和[此前读数](data/wing-entry-study.json)。主玻璃和入口标志以原照片分格及[现楼名](docs/WINGS.md)为依据。新增[柱脚与阶沿联合复算](scripts/geo/fit_wing_entry.py)，无新增影像入库。明暗、钢件、室内楼梯细节与门牌版式为项目重建，非校方导视复刻。
 
 2026-12-26 追加 B 座前六柱。使用前述校方门前第一幅相同取景和既有裁剪，补四根柱上下端各一读数。记录在 [arcadeRow](data/wing-entry-study.json)。远距离柱脚受树、低清和透视影响，见[计算与局限](docs/WINGS.md#门前六根柱子)。
+
+### 2026-12-26 反向核对银杏步道
+
+复用校网[《秋日、阳光、银杏中的一教》](https://www.scu.edu.cn/info/1927/35570.htm)和[校园地图](https://gis.scu.edu.cn/)第一教学楼 B 门全景。保留[桥头、窗洞、树灯位置](data/qiming-walk-study.json)，不含人物或原图。[两端比较](docs/WINGS.md#秋日的银杏步道)约束种植带、灯高及红窗墙尺度。沿路远处遮挡和推断保留，不视为实测。

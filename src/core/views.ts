@@ -407,6 +407,9 @@ export const views:Record<string,View>={
   wingPlaza:{eye:[-194.76,1.71,333.22],aim:[-213.2,3.12,307.11],fov:79},
   wingStairs:{eye:[-213.43,1.71,303.09],aim:[-201.36,3.83,321.51],fov:65},
   // Same station looking at B from the outer steps and along the low shelter.
+  // SCU 35570, looking along the ginkgo avenue. This is an optical
+  // close-up of the two far links, not a pedestrian's field of view.
+  wingAutumn:{eye:[-46.953594,1.707359,211.602003],aim:[-125.071063,7.478715,265.354701],fov:11.724543,roll:.01125},
   wingPorch:{eye:[-195.56945,1.64689,331.84458],aim:[-178.89363,2.69453,340.88997],fov:97.28436,roll:.67527},
   wingPortal:{eye:[-195.56945,1.64689,331.84458],aim:[-189.90432,8.38980,348.68024],fov:97.50549,roll:2.22025},
   wingLinkD:{eye:[-58.419,1.75,225.947],aim:[-70.182,8.2,234.677],fov:74},
