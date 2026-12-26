@@ -182,6 +182,14 @@
     "lawn":[[264.5,608],[183.8,602.3],[170.2,623],[160.4,647.3]],
     "apron":[[26.3,758],[67.1,764.5],[113,770.6],[156.6,775.3],[204,781.4],[255.6,785.6],[304.8,791.7],[353.6,796.4]]
   },
+  "lights":{
+    "first":[7.8,742.9,546.7,551,-18,16],
+    "second":[417.5,533.1,428.6,433,405.3,424.8],
+    "tops":[[0,546.7],[415.2,428.6],[787.9,411.4],[452,427],[630.9,373.4]],
+    "partial":[[956,793],[702,354]],
+    "notes":"First and second rows record foot x y, top y, rim y and both rim x values. First rim left is extrapolated past crop. Top observations 3 to 5 lack measured feet. Partial tops near the south and north roads are not sufficient to place obstacles."
+  },
+  "fittings":{"board":[49,659,561],"redPost":[138,620,601],"bin":[450,518,504]},
   "order": "Image coordinates in px, origin at upper left. Eaves, feet and low rows contain building index, corner index, x and y. Window rows contain centre x and y, width and height from the top visible row down.",
   "baseline": {
     "eye": [-821.56, 9.48, 619.32],
