@@ -194,6 +194,8 @@
   "panels":[[[20.4,561],[38,563],[21.5,593.5],[39.4,596.3]],[[48.2,575.9],[66.4,577.8],[49.1,609.2],[67,611.7]]],
   "cycle":[[339.7,567.4],[368.5,567.4],[339.5,540.3]],
   "panelNotes":"Approximate extents of visible fronts before corner rounding. No inscription is legible. Cycle points are estimated tyre contacts front, rear, then the near handlebar. Tyre edges merge with dark grass.",
+  "crowd":[[566,571],[555,495],[602,484],[612,500],[594,469],[623,483],[618,467],[641,461],[654,460],[668,451],[678,438],[632,443],[638,437],[683,409],[698,401]],
+  "crowdNotes":"Coarse ground contacts of visible walkers only. Several feet are concealed by shrubs or another walker. Use for spacing, not identities or daily counts.",
   "order": "Image coordinates in px, origin at upper left. Eaves, feet and low rows contain building index, corner index, x and y. Window rows contain centre x and y, width and height from the top visible row down.",
   "baseline": {
     "eye": [-821.56, 9.48, 619.32],

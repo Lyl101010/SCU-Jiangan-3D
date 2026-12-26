@@ -70,6 +70,8 @@ if __name__ == '__main__':
     for name, level in [('first', .075), ('second', .10)]:
         print(name, post(lights[name], level))
     verify_fittings()
+    stations = local(study['crowd'], .074)[:, 1]
+    print('Road crowd, north metres', np.sort(stations).round(1).tolist())
     for i, tip in enumerate(lights['tops'][2:]+lights['partial'], 3):
         lo, hi = (2.91, 3.31) if i == 4 else (3.76, 4.16)
         print('Top', i, 'possible x and north for height', lo, hi,

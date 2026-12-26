@@ -802,3 +802,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 2026-12-26 续。D457 记录同一照片东侧草地的九个参考点。局部干湿和颜色按画面估计，只复现大致位置。
 
 2026-12-26 续。D465 在原 [Freeman Joe 西园照片](https://commons.wikimedia.org/?curid=52426098)（2008-07-06，CC BY-SA 3.0）上补充估计牌面边界和蓝色自行车落点。使用公开图的几何观察，不分发原图或裁片。红柱和桶的用途、告示文字及现状未核实。尺寸、朝向与让出通道的差异见[西园记录](docs/WEST_LANE.md)。
+
+2026-12-26 续。D469 取[西园照片](https://commons.wikimedia.org/?curid=52426098)（Freeman Joe，2008-07-06，CC BY-SA 3.0）中十五个粗略地面点，按原相机重投影，仅参考人流疏密。未使用照片人像。
