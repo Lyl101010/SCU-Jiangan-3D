@@ -804,3 +804,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 2026-12-26 续。D465 在原 [Freeman Joe 西园照片](https://commons.wikimedia.org/?curid=52426098)（2008-07-06，CC BY-SA 3.0）上补充估计牌面边界和蓝色自行车落点。使用公开图的几何观察，不分发原图或裁片。红柱和桶的用途、告示文字及现状未核实。尺寸、朝向与让出通道的差异见[西园记录](docs/WEST_LANE.md)。
 
 2026-12-26 续。D469 取[西园照片](https://commons.wikimedia.org/?curid=52426098)（Freeman Joe，2008-07-06，CC BY-SA 3.0）中十五个粗略地面点，按原相机重投影，仅参考人流疏密。未使用照片人像。
+
+## 2026-12-26 · 东园四舍成组照片复查
+
+D478。在已存档的[2019 年校方报道](https://www.scu.edu.cn/info/1207/12556.htm)中，除此前的[高处通道图](https://www.scu.edu.cn/__local/F/53/06/31F49A2DF25C08A6EB360BAB675_3BA90602_24915.jpeg)，另查[地面侧向近景](https://www.scu.edu.cn/__local/5/03/34/7583A392B8D1A4E2E4730EDABDD_F4B1C3FA_219C5.jpeg)与[地面看向通道末端](https://www.scu.edu.cn/__local/3/9A/7B/313B24B4E74FE02BB0862BF4843_01BC506D_1EBFE.jpeg)。三张都是 830 × 554。同幅高处图的两个本地版本仅压缩有别，逐颜色分量的绝对差中位数 0、95% 分位 2，计为同一视角。保留照片标记和推算，不打包校方原图或纹理。近景可见窗间成对小孔板、横向百叶、浅色窗栏、深色内墙、入口上方短雨棚、方格铺地、浅色横带、低矮修剪灌木与支撑小树。临时演练器材和人群不当作固定场景。
