@@ -506,6 +506,9 @@ export const views:Record<string,View>={
 /** Narrow screens need actual lines of sight. Moving a landscape camera
  * straight backwards can put it inside a tree or behind another building. */
 export const portraits:Record<string,View>={
+  // Keep the same walking origin. Take in both the canopy and the red
+  // window reveals when the narrow lens crops the sides on a phone.
+  wingAutumn:{...views.wingAutumn,fov:22.65},
   trackTurn:{eye:[-338.458245,1.104356,502.145505],aim:[-351.22,4.03,473.01],fov:74},
   // Look past the roadside tree to the door, slit windows and glass link.
   yimingWalk:{eye:[92.5,2.15,363.5],aim:[97.4,8.6,318.4],fov:69},

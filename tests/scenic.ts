@@ -10,6 +10,10 @@ export function checkScenic(ground:Ground){
   const from=(q:string)=>sceneSettings(new URLSearchParams(q))
   for(const key of skies)assert.equal(from('weather='+key).weather,key)
   assert.equal(from('weather=bad').weather,'sunny')
+  const avenue=scenes.findIndex(s=>s.id==='wingAutumn')
+  assert.equal(scenes[avenue-1]?.id,'qiming')
+  assert.equal(from('scene=wingAutumn').season,'autumn')
+  assert.equal(from('scene=wingAutumn&mode=walk').scene?.id,'wingAutumn')
   const summer=from('scene=lakeSummer&mode=walk')
   assert.equal(summer.scene?.landing,'lakeBend')
   assert.equal(summer.weather,'afternoon')
@@ -37,6 +41,14 @@ export function checkScenic(ground:Ground){
     assert.equal(reset.season,'summer')
     for(const ratio of [.38,.46,.94,1.1,1.6,2.16]){
       const v=frameView(s.id,ratio)??views[s.id]
+      if(s.id==='wingAutumn'){
+        assert.deepEqual(v.eye,views.wingAutumn.eye)
+        assert.deepEqual(v.aim,views.wingAutumn.aim)
+        // From the unchanged station the two bridge heads must fit
+        // even on narrow screens. Keep at least 560 px of the reference.
+        const span=2*3559.794*ratio*Math.tan(v.fov!*Math.PI/360)
+        assert.ok(span>560&&span<1670,'unintended crop width '+span)
+      }
       const stop=station(ground,s.id,v)
       assert.ok(stop,'Cannot walk from '+s.id+' '+ratio)
       const {point:[x,z],look:[u,w],pitch}=stop
@@ -51,7 +63,7 @@ export function checkScenic(ground:Ground){
         assert.equal(bridgeHeight(x,z),f,'Bridge walk hint must match the actual deck')
       }
       // Two existing shoreline views look directly toward the lake and waterway.
-      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:6
+      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:6
       const dx=metres*(u-x)/len,dz=metres*(w-z)/len
       const [a,b]=ground.move([x,z],dx,dz,f)
       assert.ok(Math.hypot(a-x-dx,b-z-dz)<.05,'First '+metres+' metres '+s.id+' '+ratio)

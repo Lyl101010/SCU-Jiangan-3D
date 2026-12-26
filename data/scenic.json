@@ -6,6 +6,7 @@
   {"id":"bridgePhoto","title":"长桥夜灯","place":"长桥远眺","weather":"night","season":"summer","landing":"bridgeWalk"},
   {"id":"canalWalk","title":"景观水道","weather":"sunny","season":"summer"},
   {"id":"qiming","title":"启明楼","weather":"sunny","season":"summer"},
+  {"id":"wingAutumn","title":"一教银杏","place":"启明楼步道","weather":"sunny","season":"autumn"},
   {"id":"mingyuanPhoto","title":"雨中明远楼","place":"明远楼","weather":"rain","season":"summer"},
   {"id":"fountain","title":"明远广场","weather":"sunny","season":"summer"},
   {"id":"bridgeWalk","title":"长桥散步","weather":"sunny","season":"summer"},

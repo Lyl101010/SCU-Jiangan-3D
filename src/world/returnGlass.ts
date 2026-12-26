@@ -1,3 +1,4 @@
+import {seasonUniform} from './foliage'
 import {ginkgos,walkProfile,walkSeed} from '../model/qimingWalkPlan'
 import {centre} from '../../data/qiming-avenue.json'
 import {hallFrame,hallYaw,northEnd} from '../model/auditoriumPlan'
@@ -7,10 +8,9 @@ import {hallFrame,hallYaw,northEnd} from '../model/auditoriumPlan'
 export const rowRoots=new Float32Array(ginkgos.flatMap(({root,height,width})=>
   [...hallFrame.local(root),height,.78*width*height]))
 
-export const rearGlass=walkSeed+walkProfile+/* glsl */`
+export const rearGlass=seasonUniform+walkSeed+walkProfile+/* glsl */`
 uniform vec4 rowRoots[${ginkgos.length}];
 uniform sampler2D rowImage;
-uniform float autumn;
 vec4 aisleTree(vec3 eye,vec3 ray,vec4 stem){
   vec2 r=ray.xz/max(.001,length(ray.xz));
   vec2 v=stem.xy-eye.xz;

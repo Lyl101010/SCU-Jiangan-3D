@@ -565,6 +565,9 @@ export class Materials {
   private meadowMap?:T.DataTexture
   get meadow(){return this.meadowMap??=this.projectMeadow()}
   private archMap?:T.Texture
+  get teachingMaps(){
+    return {hallView:this.hall.texture,rowRoots:{value:rowRoots},rowImage:{value:this.trees}}
+  }
   get plazaMask(){return this.archMap??=archShade(this.trees)}
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
@@ -1093,11 +1096,7 @@ export class Materials {
       }
       if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
       if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
-      if(teaching){
-        shader.uniforms.hallView=this.hall.texture
-        shader.uniforms.rowRoots={value:rowRoots}
-        shader.uniforms.rowImage={value:this.trees}
-      }
+      if(teaching)Object.assign(shader.uniforms,this.teachingMaps)
       shader.fragmentShader='uniform sampler2D skyNoise;\n'+(gatePane?southGlass:shop?shopWindow:arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.

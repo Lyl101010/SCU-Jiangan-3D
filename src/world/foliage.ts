@@ -1,9 +1,16 @@
+// Grass and glass can share a single program during a camera gesture.
+export const seasonUniform=/* glsl */`
+#ifndef CAMPUS_SEASON
+#define CAMPUS_SEASON
+uniform float autumn;
+#endif
+`
+
 // Per-tree colours in linear space. The distant cutouts use green as a
 // luminance channel, so leave bark and the painted bases out of the mix.
 // The tall grove is deciduous. The other conifers, darker evergreens and
 // clipped shrubs stay green in both palettes.
-export const foliageColour=`
-uniform float autumn;
+export const foliageColour=seasonUniform+/* glsl */`
 vec4 treePalette(vec2 positionXZ,float species){
   if(autumn<.5){
     // As in the fall view, more light reaches the stand west of
@@ -32,8 +39,7 @@ vec4 treePalette(vec2 positionXZ,float species){
 
 // Let some green survive on the cooler patches. The fine mottling already
 // exists on lawns, the motion and terrace paths use the average colour.
-export const turfColour=/* glsl */`
-uniform float autumn;
+export const turfColour=seasonUniform+/* glsl */`
 vec3 turf(vec3 colour,float moisture){
   vec3 dry=vec3(colour.r*1.087+colour.g*.645,colour.g*.741,colour.b*1.223+colour.g*.047);
   return mix(colour,dry,autumn*clamp(.926-.75*moisture,.18,.872));

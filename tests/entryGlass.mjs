@@ -12,6 +12,7 @@ const code=await build({
     import * as T from 'three'
     import {loadData,loadMap} from './src/core/assets'
     import {Materials,conditions} from './src/world/materials'
+    import {Motion,MotionTarget} from './src/world/motion'
     import {HallView} from './src/world/hallView'
     import {views} from './src/core/views'
     import {Batch,release} from './src/model/batch'
@@ -38,8 +39,9 @@ const code=await build({
       direct.position.copy(env.sun.value)
       scene.add(hemi,direct)
       const gl=renderer.getContext(),results=[]
-      const read=camera=>{
-        renderer.render(scene,camera)
+      const read=(camera,target)=>{
+        if(target)target.draw(renderer,scene,camera)
+        else renderer.render(scene,camera)
         const rgb=new Uint8Array(width*height*4)
         gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgb)
         if(gl.getError()!==gl.NO_ERROR)throw Error('Entry material failed to draw')
@@ -140,14 +142,33 @@ const code=await build({
       const gold=read(rear),autumn=renderer.domElement.toDataURL().split(',')[1]
       env.autumn.value=0
       const repeat=changes(read(rear),summer)
+      // The first frame and camera gestures use a separate shader and framebuffer.
+      const quick=new Motion(materials,env.sun.value),moving=new MotionTarget()
+      quick.set(scene,true)
+      const panes=outer.children.filter(n=>n.material?.defines?.TEACHING_GLASS)
+      const bound=panes.length>0&&panes.every(n=>{
+        const u=n.material.uniforms
+        return u.rowRoots?.value.length===80&&u.rowImage?.value===trees&&u.hallView===hall.texture
+      })
+      const fastGreen=read(rear,moving)
+      env.autumn.value=1
+      const fastGold=read(rear,moving)
+      env.autumn.value=0
+      const fast={bound,area:changes(fastGreen,fastGold),repeat:changes(read(rear,moving),fastGreen)}
+      quick.set(scene,false)
       for(const part of outer.children)
         if(['glass','lit','darkGlass'].includes(part.name))part.visible=false
       const opaque=read(rear)
       env.autumn.value=1
       const wallDifference=changes(opaque,read(rear))
+      quick.set(scene,true)
+      const fastWall=read(rear,moving)
+      env.autumn.value=0
+      fast.wallDifference=changes(fastWall,read(rear,moving))
+      quick.set(scene,false)
       release(outer)
       renderer.dispose()
-      return {results,colour:{plain,autumn,repeat,wallDifference,area:changes(summer,gold)}}
+      return {results,colour:{plain,autumn,repeat,fast,wallDifference,area:changes(summer,gold)}}
     }
   `},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
@@ -161,6 +182,9 @@ try{
   for(const k of ['plain','autumn'])
     await writeFile('artifacts/'+tag+'-window-'+k+'.png',Buffer.from(colour[k],'base64'))
   console.log('Seasonal reflection',colour.area,'restored',colour.repeat,'walls',colour.wallDifference)
+  const {fast}=colour
+  console.log('In motion',fast)
+  assert.ok(fast.bound&&fast.area>1000&&fast.repeat===0&&fast.wallDifference===0)
   assert.ok(colour.area>1000&&colour.repeat===0&&colour.wallDifference===0)
   for(const {id,night,through,glass,hall,repeated,png} of rows){
     await writeFile('artifacts/'+tag+'-'+id+'-'+night+'.png',Buffer.from(png,'base64'))

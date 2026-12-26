@@ -10,7 +10,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(survey==='venues'?280000:85000)
+page.setDefaultTimeout(survey==='venues'||survey==='avenue'?280000:85000)
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -180,6 +180,56 @@ async function summer(){
   await goto(link+'&mode=walk')
   checkBank(await settled('','walk'))
   console.log('PASS',device,'share, previous and next, menu, sunshine and walking link')
+}
+
+async function avenue(){
+  const id='wingAutumn',link=entry+'?scene='+id
+  const {drive}=walkInput(page,mobile,tag)
+  await goto(link)
+  const start=await settled(id)
+  assert.equal(start.season,'autumn')
+  assert.equal(start.weather,'sunny')
+  assert.equal(imgs.size,0,'A deep link should not load the gallery')
+  assert.equal(await page.textContent('#sceneTitle'),'一教银杏')
+  opticalCentre(start)
+  near(start.camera[0],-46.953594)
+  near(start.camera[2],211.602003)
+  if(size.width/size.height>=1.1)near(start.fov,11.724543)
+  else assert.ok(start.fov>19&&start.fov<28)
+  await controls()
+  await snap('silver')
+  assert.equal(await copyLink(),link)
+  await press('#sceneTitle')
+  const card=page.locator('[data-scene-id=wingAutumn]')
+  await card.scrollIntoViewIfNeeded()
+  const width=await card.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth})
+  assert.equal(width,384)
+  assert.equal(await card.getAttribute('aria-current'),'true')
+  assert.ok(imgs.has('wingAutumn.webp'))
+  await snap('card')
+  await press('[data-scene-id=qiming]')
+  assert.equal((await settled('qiming')).season,'summer')
+  await press('#sceneNext')
+  const back=await settled(id)
+  near(start.fov,back.fov)
+  near(start.heading,back.heading)
+  assert.equal(back.season,'autumn')
+  await press('#walk')
+  const foot=await settled('','walk')
+  for(const k of [0,2])near(foot.camera[k],start.camera[k])
+  near(start.heading,foot.heading)
+  near(foot.fov,69)
+  opticalCentre(foot)
+  assert.equal(foot.season,'autumn')
+  await drive(true,()=>page.waitForFunction(([x,,z])=>{
+    const [u,,v]=window.__metrics().camera
+    return Math.hypot(u-x,v-z)>2.5
+  },foot.camera))
+  const end=await settled('','walk')
+  const dx=end.camera[0]-foot.camera[0],dz=end.camera[2]-foot.camera[2]
+  assert.ok(dx< -1.94&&dz>1.2,'walking in the wrong direction')
+  await snap('steps')
+  console.log('PASS',device,'Qiming avenue',start.fov,'walk',end.camera,'moved',Math.hypot(dx,dz))
 }
 
 async function gallery(){
@@ -406,6 +456,7 @@ async function gallery(){
 try{
   if(survey==='venues')await venues()
   else if(survey==='summer')await summer()
+  else if(survey==='avenue')await avenue()
   else await gallery()
   assert.deepEqual(errors,[])
   console.log('PASS scenic',device,entry)

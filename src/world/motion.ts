@@ -409,7 +409,7 @@ export class Motion {
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting},libraryView:this.m.libraryView.texture}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
-          ...(teaching?{hallView:this.m.hall.texture}:{}),
+          ...(teaching?this.m.teachingMaps:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(arch?{archMap:{value:this.m.plazaMask}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),

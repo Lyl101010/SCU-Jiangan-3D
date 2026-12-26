@@ -1,6 +1,6 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [31 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [32 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 [明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
 
@@ -99,7 +99,7 @@ node tests/scenic.mjs phone-scenic mobile all
 
 - [校方 35780 的镜头](LIBRARY_GROVE.md)在水面上方，站立点另用柳树旁的 `lakeBend`。两点相距约 36 米，步行起点距地 1.64 米。以 32 个方向各行进 2 米，前方 6 米检查岸坡、树干、水岸等阻挡。对前方 25 米做了 875 次枝叶遮挡采样，均通过。
 - [缩略图](../public/scenery/lakeSummer.webp)取自 `afd37bc` 生产包。晴天、午后都保留，卡片默认用午后。该图 13,002 字节，384 × 240。风景按钮按需创建缩略图。菜单前两张分别是秋色和夏日，打开后用前后键可以来回切换。
-- [场景测试](../tests/scenic.ts)覆盖 31 张卡片在 6 种画幅的起点与朝向。另可在生产包上运行 `node tests/scenic.mjs lake desktop summer` 及 `node tests/scenic.mjs lakePhone mobile summer`，验证分享、前后切换、键盘或摇杆移动、转屏和回到湖面。
+- [场景测试](../tests/scenic.ts)覆盖 32 张卡片在 6 种画幅的起点与朝向。另可在生产包上运行 `node tests/scenic.mjs lake desktop summer` 及 `node tests/scenic.mjs lakePhone mobile summer`，验证分享、前后切换、键盘或摇杆移动、转屏和回到湖面。
 
 ### 六幅湖岸预览
 
@@ -115,3 +115,9 @@ node tests/scenic.mjs phone-scenic mobile all
 ### 2026-12-23 · 东区体育场馆
 
 使用 `d3c70a4` 的独立生产构建，在晴天夏季重拍[江安体育馆](../public/scenery/gymPhoto.webp)和[未来游泳馆](../public/scenery/swimming.webp)。云端 Chromium 156，SwiftShader，从 960 × 600 取景缩至 384 × 240。前者保留斜檐、外侧支墩和灯架，后者能看到拆分的遮阳片、柱廊下的入口和成排花池。两张合计 26,934 字节，31 张共 412,428 字节。只改缩略图，维持场景编号、步行起点、菜单按需请求与分享链接。
+
+### 一教银杏
+
+[第八张卡片](../public/scenery/wingAutumn.webp)接在启明楼之后。用 `?scene=wingAutumn` 进入，先看秋季晴天，点步行从相同位置沿楼边走。对照依据见 [步道摄影机](WINGS.md)。宽屏垂直视角 11.72°，竖屏放宽至约 22.65°。只改取景范围，保留桥头与道路方向。六种画幅、32 个起点均有落脚检查，新增机位沿视线再向前检测 65 米。菜单使用自绘三维缩略图，直达链接无需预载图集。
+
+复测用 `node tests/scenic.mjs avenue desktop avenue` 和 `node tests/scenic.mjs avenuePhone mobile avenue`，覆盖冷启动、复制链接、菜单选回启明楼、切下一张、切步行并前进。
