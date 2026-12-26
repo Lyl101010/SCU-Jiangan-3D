@@ -3,6 +3,7 @@ import {inside} from '../core/polygon'
 import {Triangles,seeded,signedArea} from '../core/geometry'
 import {turfBase} from '../core/groundCover'
 import type {Point,Polygon} from '../core/types'
+import {gardenFixtures} from './westFixtures'
 import {laneLocal,lanePoint,laneTrees,lawnGrade,lawnMix,lawnPlanes,westLane} from './westLanePlan'
 
 const field=new Color(turfBase.plain),shade=new Color(0x718253)
@@ -42,13 +43,17 @@ function pieces(points:Point[],emit:(ps:Point[])=>void){
 function accents(g:Triangles,plan:Polygon){
   const cuts:Polygon=[]
   const earth=new Color(),leaf=new Color()
-  function patch(u:number,s:number,ru:number,rs:number,n:number,stages:number,kind:'root'|'cover'|'thin'){
+  function patch(u:number,s:number,ru:number,rs:number,n:number,stages:number,kind:'root'|'cover'|'thin'|'foot'){
     const mid=lanePoint(u,s)
     if(!inside(mid,plan))return
     const rnd=seeded(Math.floor(u*1007+s*1301))
     const worn=kind==='thin'
     const tint=(x:number,y:number,t:number)=>{
       if(t===1)return shade.getHex()
+      if(kind==='foot'){
+        const t0=Math.max(0,(t-.14)/.86)
+        return leaf.copy(shade).multiplyScalar(.135+.865*t0*t0*(3-2*t0)).getHex()
+      }
       const scatter=rnd()
       const pale=earth.setHex(worn?0xc9aa92:kind==='cover'?0xa08a6b:0x453b2f)
       let weight=1-t
@@ -72,7 +77,7 @@ function accents(g:Triangles,plan:Polygon){
     for(let k=1;k<=stages;k++){
       const t=k/stages,start=g.positions.length/3
       for(let i=0;i<n;i++){
-        const r=run[i]*(t+(k===stages?0:(rnd()-.5)*.62/stages))
+        const r=kind==='foot'?t:run[i]*(t+(k===stages?0:(rnd()-.5)*.62/stages))
         const a=axes[i]
         const x=u+r*ru*Math.cos(a),y=s+r*rs*Math.sin(a)
         const p=lanePoint(x,y)
@@ -88,6 +93,11 @@ function accents(g:Triangles,plan:Polygon){
   patch(10.91,20.48,2.24,1.58,28,9,'thin')
   for(const tree of laneTrees)if(!tree.raised)patch(...laneLocal(tree.root),.53,.49,9,2,'root')
   for(const [u,s] of westLane.lawnCovers)patch(u,s,.53,.55,14,3,'cover')
+  // Narrow contact shadows need finer placement than the metre grid.
+  for(const part of Object.values(gardenFixtures)){
+    const r=part===gardenFixtures.bin?.471:part===gardenFixtures.board?.36:.32
+    patch(...laneLocal(part.center),r,r,10,3,'foot')
+  }
   return cuts
 }
 

@@ -149,6 +149,11 @@ function checkTurf(data:Campus,ground:Ground){
   }
   const pale=westLane.worn.map(([u,s])=>redAt(lanePoint(u,s)))
   const plain=redAt(lanePoint(11,17.48))
+  for(const {center,q} of Object.values(gardenFixtures)){
+    assert.ok(redAt(center)<plain*.18)
+    for(const s of [-1,1])assert.ok(redAt(q(0,s*.18))>redAt(center)&&redAt(q(0,s*.18))<redAt(q(0,s*.49)))
+  }
+  console.log('Turf including three fixture footprints',model.indices.length/3,'triangles')
   assert.ok(pale.reduce((a,b)=>a+b)/pale.length>1.16*plain)
   for(const cover of westCovers.filter(c=>c.lawn)){
     const rim=cover.height-height(cover.center)

@@ -4404,3 +4404,8 @@
 
 - D466。73fc6a9 的四项运动对照通过，见[性能记录](docs/PERFORMANCE.md)。三件设施两档检查通过。灰桶退向草内 15.8 厘米，使有效通行空间保持不变。
 - 生产构建并用 `node tests/views.mjs test westNotices@overcast,westNotices,westLane@overcast,westLamps@overcast 1080 810 medium summer --bare` 检查。接着加入蓝门短轴距自行车和地面接触，再查人流。
+
+### 2026-12-26 西园牌框和草面近景
+
+- D467。已登记用户说明的 Codex Fast 模式。按原质量和发布计划继续。9244c63 通过生产核验和五张近景对照。补牌脚、短柱和灰桶接触，加密后仍低于原 2,500 三角形预算。详见[西园近景](docs/WEST_LANE.md)。
+- 再核对单车位置。下一步按缩放后的实际车轮、脚撑、车把检查接地、阴影和避让。保留 34 次通行和全部石缘检查。
