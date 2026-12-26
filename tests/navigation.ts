@@ -42,6 +42,7 @@ import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
 import {checkMotionLights} from './motionLights'
+import {checkMotionResolution} from './motionResolution'
 import {checkCoverage} from './sampleCoverage'
 import {checkMirrorPrograms} from './mirrorPrograms'
 import {checkWaterSight} from './waterSight'
@@ -88,6 +89,7 @@ import {checkLaw} from './law'
 import { checkFurniture } from './furniture'
 import { checkCrownShade } from './crownShade'
 import { checkLight } from './lighting'
+import {checkLabelOcclusion} from './labelOcclusion'
 import { checkScenic } from './scenic'
 import { Ground,eyeLevel } from '../src/navigation/ground'
 import { approachPitch } from '../src/navigation/landings'
@@ -107,6 +109,7 @@ await checkDataRequest()
 checkLakeSnapshot(data)
 checkMirrorPrograms()
 checkMotionLights()
+checkMotionResolution()
 checkCoverage()
 checkFountain(data)
 checkWestEntries(data)
@@ -194,6 +197,7 @@ assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')
 for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
+checkLabelOcclusion(places)
 await checkRoutes(ground,places)
 // Only the walkthrough needs overrides for where to stand and where to look.
 const visibleFields=({walk,look,...rest}:typeof places[number])=>rest

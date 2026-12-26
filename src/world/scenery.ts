@@ -85,6 +85,7 @@ import {HallView} from './hallView'
 import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
 import { Motion, MotionTarget } from './motion'
+import { MotionResolution } from './motionResolution'
 import { DistantBuildings } from './distance'
 import type { Model } from '../model/api'
 import { Startup } from './startup'
@@ -121,8 +122,7 @@ export class Scenery {
   private stagedStart=false
   private lastActive=0
   private drawnQuality=1
-  private averageTime=18
-  private watch=0
+  private readonly adaptive?:MotionResolution
   readonly env=conditions()
   readonly landmarks:Landmark[]=[]
   private staticBuildings?:StaticBuildings
@@ -191,6 +191,10 @@ export class Scenery {
     const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
     this.software=!!info&&/swiftshader|llvmpipe|softpipe|software|lavapipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
     if(this.software)this.mirrors=new MirrorPrograms()
+    else{
+      const adaptive=this.adaptive=new MotionResolution()
+      document.addEventListener('visibilitychange',()=>adaptive.reset())
+    }
     renderer.outputColorSpace=T.SRGBColorSpace
     renderer.toneMapping=T.ACESFilmicToneMapping
     this.camera.layers.enable(1)
@@ -388,6 +392,7 @@ export class Scenery {
     }).catch(()=>window.dispatchEvent(new Event('tileerror'))).finally(()=>{this.outside=false})
   }
   resize(){
+    this.adaptive?.reset()
     const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
@@ -417,7 +422,7 @@ export class Scenery {
     this.quality=level
     this.mat?.sampling(this.software&&level!=='high'?1:4)
     this.detailRadius=level==='low'?105:level==='medium'?211:344
-    this.moving=false;this.watch=0;this.averageTime=18;this.drawnQuality=1
+    this.moving=false;this.drawnQuality=1
     this.lastTileCheck=-5
     this.resize()
   }
@@ -434,6 +439,7 @@ export class Scenery {
   }
   setSeason(season:Season){
     if(this.season===season)return
+    this.adaptive?.reset()
     this.season=season
     this.env.autumn.value=Number(season==='autumn')
     this.atmosphere?.set(this.weather)
@@ -441,6 +447,7 @@ export class Scenery {
     this.changed()
   }
   setWeather(weather:Weather){
+    this.adaptive?.reset()
     if(this.weather!==weather)this.water?.discard()
     this.weather=weather
     this.atmosphere?.set(weather)
@@ -452,6 +459,7 @@ export class Scenery {
   // Hysteresis avoids repeated loads as someone walks across a boundary.
   // A deliberate return to a preset should have its original working set.
   reframe(){
+    this.adaptive?.reset()
     this.lastTileCheck=-5
     this.resetRanges=true
     this.changed()
@@ -616,20 +624,14 @@ export class Scenery {
     // pixels for the initial view. Movement immediately takes priority.
     const opening=this.frames===0&&this.stagedStart
     const active=opening||this.frames>0&&(moved||t-this.lastActive<.26&&this.lastActive>0)
-    if(active){
-      const dt=(t-this.lastRender)*1000
-      if(this.moving&&dt>5&&dt<500)this.averageTime=.87*this.averageTime+.13*dt
-      if(this.software){
-        // draw scale multiplies the resting pixel ratio, including on HiDPI
-        const ratio=this.restRatio
-        const motionLimit=this.quality==='low'?135000:this.quality==='high'?246000:175000
-        const limit=opening?536000:motionLimit
-        this.drawnQuality=Math.min(opening?1:.82,Math.sqrt(limit/(innerWidth*innerHeight))/ratio)
-      }
-      else if(this.watch++%16===0){
-        if(this.averageTime>38)this.drawnQuality=Math.max(.61,this.drawnQuality-.12)
-        if(this.averageTime<22)this.drawnQuality=Math.min(1,this.drawnQuality+.08)
-      }
+    const movingFrame=active&&moved&&!force
+    if(this.adaptive)this.drawnQuality=this.adaptive.before(active,movingFrame,this.resolution)
+    else if(active){
+      // draw scale multiplies the resting pixel ratio, including on HiDPI
+      const ratio=this.restRatio
+      const motionLimit=this.quality==='low'?135000:this.quality==='high'?246000:175000
+      const limit=opening?536000:motionLimit
+      this.drawnQuality=Math.min(opening?1:.82,Math.sqrt(limit/(innerWidth*innerHeight))/ratio)
     }
     if(this.idleFence)this.checkIdle(t,active)
     // Let the compositor present the first campus before expensive mirrors.
@@ -766,6 +768,7 @@ export class Scenery {
       this.refinement??=new Refinement(this.renderer)
       this.refinement.first(this.scene,camera,this.canvas.width,this.canvas.height,this.visitors.root)
     }else this.renderer.render(this.scene,camera)
+    if(movingFrame)this.adaptive?.submitted(t)
     if(this.software&&(!active||opening))this.waitForDisplay()
     this.completeFrame()
     return true

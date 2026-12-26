@@ -25,10 +25,56 @@ function pinAt(pin:HTMLButtonElement,x:number,y:number){
 const lens=new T.Vector3()
 const v=new T.Vector3()
 const lakeIds=['r9454822','w291753949','w604526845','w836330308']
+type FaceRange={place:Place;max:number}
+
+/** A pin needs the first opaque building along a finite ray. Keep the
+ * original triangle order for exact ties and the picker’s full proxy intact. */
+export class LabelOcclusion {
+  private readonly mesh:T.Mesh
+  private readonly hits:T.Intersection[]=[]
+  private readonly blocks:{place:Place;box:T.Box3;start:number;count:number}[]=[]
+  constructor(proxy:T.Mesh,ranges:FaceRange[]){
+    const original=proxy.geometry,index=original.index!,position=original.attributes.position
+    // The proxy is in world coordinates. A separate draw range can reuse
+    // its exact float vertices and indices without changing click picking.
+    const geometry=new T.BufferGeometry()
+    geometry.setAttribute('position',position)
+    geometry.setIndex(index)
+    geometry.boundingSphere=original.boundingSphere
+    this.mesh=new T.Mesh(geometry,proxy.material)
+    let start=0
+    const point=new T.Vector3()
+    for(const {place,max} of ranges){
+      const box=new T.Box3(),end=max*3
+      for(let i=start;i<end;i++)box.expandByPoint(point.fromBufferAttribute(position,index.getX(i)))
+      // Allow for roundoff when a ray just touches an edge.
+      if(end>start)this.blocks.push({place,box:box.expandByScalar(.001),start,count:end-start})
+      start=end
+    }
+  }
+  first(caster:T.Raycaster){
+    const {mesh,hits,blocks}=this,{ray}=caster
+    let place:Place|undefined,far=caster.far
+    for(let i=0;i<blocks.length;i++){
+      const block=blocks[i]
+      if(!ray.intersectsBox(block.box)||block.box.distanceToPoint(ray.origin)>far)continue
+      mesh.geometry.setDrawRange(block.start,block.count)
+      mesh.raycast(caster,hits)
+      for(let j=0;j<hits.length;j++){
+        const d=hits[j].distance
+        if(!place||d<far){place=block.place;far=d}
+      }
+      hits.length=0
+    }
+    return place
+  }
+}
+
 const emblem='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 1.5 4.4v1h13v-1Zm-5 6v5m3.3-5v5m3.4-5v5m3.3-5v5M1 14h14" stroke="currentColor" fill="none" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 export class Labels {
   readonly proxy:T.Mesh
-  private ranges:{place:Place;max:number}[]=[]
+  private ranges:FaceRange[]=[]
+  private readonly occlusion:LabelOcclusion
   private objects:Anchor[]=[]
   private ray=new T.Raycaster()
   private bounds=new T.Sphere()
@@ -74,12 +120,8 @@ export class Labels {
       this.objects.push({place:p,pin,pos,last:false,x:0,y:0})
     }
     this.proxy=new T.Mesh(g.bake(),new T.MeshBasicMaterial({side:T.DoubleSide}))
+    this.occlusion=new LabelOcclusion(this.proxy,this.ranges)
     this.objects.sort((a,b)=>b.place.rank-a.place.rank)
-  }
-  private rayPlace(){
-    const first=this.ray.intersectObject(this.proxy,false)[0]
-    if(!first||first.faceIndex==null)return
-    return this.ranges.find(r=>first.faceIndex!<r.max)?.place
   }
   private landmark(id:string,{x,z}:T.Vector3) {
     const p:Point=[x,z]
@@ -213,7 +255,7 @@ export class Labels {
         // the other side of a building, including when walking in a courtyard.
         v.copy(pos).sub(cam.position).normalize()
         this.ray.set(cam.position,v);this.ray.far=dist-2
-        const blocker=this.rayPlace()
+        const blocker=this.occlusion.first(this.ray)
         if(blocker&&blocker!==p)return
         boxes.push(box)
         seen.push(p.name)
