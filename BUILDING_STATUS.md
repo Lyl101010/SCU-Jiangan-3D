@@ -338,7 +338,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w573626705](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w573626705) | 东园2舍 | 交叉核对 G·M·EN | 130, -372 | OSM | 6 / 20.1 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | 低翼与门厅、阳台布置 |
 | [w573626727](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w573626727) | 东园1舍 | 交叉核对 G·M·EN | 111, -404 | OSM | 6 / 20.1 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | 低翼与门厅、阳台布置 |
-| [w604433995](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433995) | 东园3舍 | 交叉核对 G·M·EN | 159, -357 | OSM | 6 / 20.1 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | 低翼与门厅、阳台布置 |
+| [w604433995](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604433995) | 东园3舍 | 交叉核对 G·M·EN | 159, -357 | OSM | 6 / 20.1 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | [沿街低翼](docs/EAST_THIRD_WING.md)两处高窗参考校方旧照。屋顶高度、侧墙、入口和铺面用途待核 |
 | [w956998274](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998274) | 东园8舍 | 交叉核对 G·M·EN | 30, -550 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | [三号楼较有力的候选](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)，[西南面七组开间、两层玻璃门厅和灰石基座](docs/EAST_RESIDENCES.md#八舍西南面)按照片推断，[门前树和步路](docs/EAST_EIGHT_WALK.md)估计。院内入口、背面和层高待核 |
 | [w956998275](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998275) | 东园7舍 | 交叉核对 G·M·EN | 34, -479 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/eastResidences.ts) | [相邻施工网](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)视线抵达此楼，短翼、楼层和现状门位仍按同组推断 |
 

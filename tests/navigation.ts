@@ -76,6 +76,7 @@ import { hanyaBarriers } from '../src/model/hanya'
 import { directory } from '../src/navigation/directory'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import {checkEastGarden} from './eastGarden'
+import {checkThirdWing} from './eastThirdWing'
 import {checkEastTowers} from './eastTowers'
 import {checkEight,checkEightApproach} from './eastEight'
 import {checkEastPairDoor} from './eastPairDoor'
@@ -139,6 +140,7 @@ checkEastDining(data,ground)
 checkEight(data,trees)
 checkEightApproach(data,ground)
 checkEastGarden(data,trees)
+checkThirdWing(data,ground)
 checkEastScreens(data)
 checkWestWindows(data)
 checkWestLow(data,ground)

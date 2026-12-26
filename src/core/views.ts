@@ -96,6 +96,10 @@ export const views:Record<string,View>={
   lowerBench:{eye:[919.19,-1.53,275.83],aim:[911.93,-2.45,275.53],fov:61},
   southTerrace:{eye:[906,41,242],aim:[921,0,269],fov:46},
   eastEighthDoor:{eye:[78.21,4.9,-536.35],aim:[45.11,21,-558.65],fov:67},
+  // SCU Security 1971, photos 6 and 7 at 3:2. The closer view uses walking height.
+  eastThirdPhoto:{eye:[228.805,1.539,-504.465],aim:[193.453,-1.157,-469.106],fov:21.024,roll:.3786},
+  eastThirdSide:{eye:[242.883,1.593,-504.66],aim:[225.289,-4.296,-457.858],fov:22.845,roll:-.6139},
+  eastThirdFront:{eye:[163.9379,1.64,-423.358],aim:[155.4172,6,-408.1134],fov:56},
   eastLow:{eye:[104,64,-249],aim:[136,8,-368],fov:52},
   eastSeven:{eye:[79.06,4.9,-463.76],aim:[47.73,21,-485.84],fov:69},
   eastPorch:{eye:[129.39,1.71,-394.73],aim:[127.07,4.4,-403.92],fov:68},

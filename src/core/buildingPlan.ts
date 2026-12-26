@@ -1,4 +1,5 @@
 import type {Building,Point,Polygon} from './types'
+import {thirdId,thirdPlan} from './eastThirdPlan'
 
 /** Single map and ground outline. Keep the original ordered ring available
  * for photo orientation and for every other building's own detail model. */
@@ -31,6 +32,12 @@ export function shortEnd(b:Building){
 }
 
 export function blockVolumes(b:Building,add:(shape:Polygon,h:number)=>void){
+  if(b.id===thirdId){
+    const {main,parts}=thirdPlan(b.plan[0])
+    add([main],b.height)
+    for(const {ring,height} of parts)add([ring],height)
+    return
+  }
   const end=shortEnd(b)
   if(!end)return add(b.plan,b.height)
   add([end.r],b.height)

@@ -90,6 +90,7 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w604461377'?'各座分界、矮带用途、[内院](docs/MINGYUAN.md#明远楼后院的三排树)、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
     b.id==='w923118807'?'[门位和楼梯间](docs/EAST_PAIR_DOOR.md)、[窗组](docs/RESIDENCE.md#四舍和五舍的内凹窗)及[铺地](docs/RESIDENCE.md#东园四五舍入口铺地)依校方照片，窗深、左端轮廓与背面待核':
     b.id==='w923118700'?'[百叶及双板](docs/RESIDENCE.md#四舍和五舍的内凹窗)借鉴对楼，[庭院路口](docs/RESIDENCE.md#东园四五舍入口铺地)由照片推定，侧翼色带、背面与设备位置待核':
+    b.id==='w604433995'?'[沿街低翼](docs/EAST_THIRD_WING.md)两处高窗参考校方旧照。屋顶高度、侧墙、入口和铺面用途待核':
     b.id==='w914373394'?'[院路凹窗与柱廊](docs/EAST_DINING_FRONT.md)按演练照片推断。四层有校方记录，窗深、屋高、末端分格和背面待核':
     b.id==='w956998274'?'[三号楼较有力的候选](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)，[西南面七组开间、两层玻璃门厅和灰石基座](docs/EAST_RESIDENCES.md#八舍西南面)按照片推断，[门前树和步路](docs/EAST_EIGHT_WALK.md)估计。院内入口、背面和层高待核':
     b.id==='w956998275'?'[相邻施工网](docs/FOOTPRINT_EVIDENCE.md#三号楼竣工照更像哪一舍)视线抵达此楼，短翼、楼层和现状门位仍按同组推断':

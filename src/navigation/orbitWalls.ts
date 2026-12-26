@@ -31,6 +31,7 @@ import {laneBeds} from '../model/westLanePlan'
 import {westOverhangs} from '../model/westTiles'
 import {northwestRowOverhangs} from '../model/northwestRows'
 import {eastTowerVolumes} from '../model/eastTowerPlan'
+import {eastThirdOverhangs} from '../model/eastResidences'
 import {blockVolumes} from '../core/buildingPlan'
 import {sixSupports,eightSupports} from '../model/eastCourtPlan'
 import { residenceDoor,newEast } from '../model/residencePlan'
@@ -167,6 +168,7 @@ export class OrbitWalls {
         add(plan,4.02,10.49)
       }else{
         blockVolumes(b,(shape,h)=>add(shape,0,h))
+        eastThirdOverhangs(b,add)
         westOverhangs(b,add)
         northwestRowOverhangs(b,add)
         eastTowerVolumes(b,add)

@@ -6,10 +6,12 @@ import {towerFace} from './eastTowerFace'
 import {elevation,foyer} from './residenceFace'
 import {eightStakes} from './eastStakes'
 import {sixVestibule} from './eastSix'
+import {thirdId as third,thirdPlan,thirdRoof,thirdShade} from '../core/eastThirdPlan'
+import {thirdWing} from './eastThirdWing'
 
 // East 4, 5 and 6 remain in residence.ts. The two similar west-facing
 // entrances of 6 and 8 have their own local frames and approach paths.
-const first='w573626727',second='w573626705',third='w604433995'
+const first='w573626727',second='w573626705'
 const sixth='w956998276',seventh='w956998275',eighth='w956998274'
 const halls=[first,second,third,seventh,eighth]
 export function isEastResidence(b:Building){return halls.includes(b.id)}
@@ -134,11 +136,35 @@ function rooms(f:Wall,detail:boolean,R:number,N:number,n:number,offset:number,do
   }
 }
 
+const galleryDepth=.914,galleryStairs=[4,10]
+/** Low shop awning and roof rail, plus the pre-existing balcony bands,
+ * two stair rooms and porch on the high bar. Leave the walk open below. */
+export function eastThirdOverhangs(b:Building,add:(plan:Polygon,lower:number,upper:number)=>void){
+  if(b.id!==third)return
+  const {main,strip}=thirdPlan(b.plan[0])
+  const {start,end,lower,upper,depth}=thirdShade
+  add([strip(start,end,0,depth)],lower,upper)
+  add([strip(thirdRoof.start,thirdRoof.end,-.33,-.14)],thirdRoof.high,thirdRoof.high+.56)
+  const side=axis(main[1],main[2]),street=axis(main[2],main[3])
+  const band=(f:typeof side,a:number,c:number,z:number,t:number,base:number,top:number)=>
+    add([[f.q(a,z),f.q(c,z),f.q(c,t),f.q(a,t)]],base,top)
+  const H=b.height,R=(H-.82)/b.floors,g=galleryDepth
+  band(side,0,side.w,0,g+.022,R,H+.03)
+  band(street,-g,street.w,0,g+.022,R,H+.03)
+  for(const k of galleryStairs){
+    const u=(k+.5)*street.w/15
+    band(street,u-2.205,u+2.205,-7.305,-2.035,H-.035,H+2.048)
+  }
+  const {x,width,d}=entrance(b)
+  band(street,x-width/2,x+width/2,0,d,0,3.21)
+  band(street,x-width/2-.19,x+width/2+.19,0,2.23,2.55,3)
+}
+
 /** East 2 and 3 have six continuous light balcony bands. The aerial
  * view shows the railings wrapping the short ends facing the stream. */
 function gallery(f:Wall,b:Building,detail:boolean,end:boolean,R:number){
   const {w,panel,ledge,reveal}=f,n=end?4:15,pitch=w/n,H=b.height
-  const pale=b.id===third,d=.914
+  const pale=b.id===third,d=galleryDepth
   const l=end?0:-d,r=end?w+d:w
   const entry=pale&&!end?entrance(b):undefined
   for(let j=0;j<b.floors;j++){
@@ -174,7 +200,7 @@ function gallery(f:Wall,b:Building,detail:boolean,end:boolean,R:number){
   }
   if(end)return
   // Two deep stair strips have different finishes on the two long bars.
-  for(const k of [4,10]){
+  for(const k of galleryStairs){
     const u=(k+.5)*pitch,lo=R,sw=pitch*.93
     const col=pale?taupe:0x403735
     panel(u,(H+lo)/2,d+.075,sw,H-lo,col,pale?'mosaic':'stone')
@@ -188,49 +214,15 @@ function gallery(f:Wall,b:Building,detail:boolean,end:boolean,R:number){
   }
 }
 
-// The long, narrow east return of the third outline is lower than the
-// residence. Its shop-like openings have no invented business labels.
-function lowerWing(m:Model,r:Ring,detail:boolean,h:number,cut:Point){
-  const annex=[r[0],r[1],r[2],cut,r[5],r[6],r[7]]
-  m.prism([annex],0,3.58,0x82786b,'stone')
-  m.prism([annex],3.58,h-3.58,0xcf7958,'mosaic')
-  m.prism([annex],h,.095,0x9a9487,'roof')
-  annex.forEach((_,i)=>{
-    if(i===3)return // internal join with the six-storey bar
-    const f=wall(m,annex,i),{w,panel,box}=f
-    if(detail)box(w/2,h+.143,-.036,w,.216,.175,0xc5bfb0)
-    const street=i===6
-    if(!street&&i!==1) return
-    const n=Math.round(w/4.44),pitch=w/n
-    for(let k=0;k<n;k++){
-      const x=(k+.5)*pitch
-      // The two buildings nearly touch along parts of the inner wall.
-      if(!street&&(x<20||x>38&&x<54))continue
-      const entry=street&&(k===7||k===16)
-      panel(x,1.63,.072,pitch*.86,2.81,entry?sky:0x41535b,entry?'glass':'darkGlass')
-      for(const y of [5.26,8.53])panel(x,y,.068,pitch*.64,1.64,0x53707d,'darkGlass')
-      if(!detail)continue
-      for(const y of [5.26,8.53]){
-        panel(x,y,.095,.061,1.64,zinc,'metal')
-        panel(x,y-.83,.122,pitch*.68,.075,ivory)
-      }
-      panel(x,1.63,.107,.085,2.81,zinc,'metal')
-      panel(x,2.43,.122,pitch*.86,.071,zinc,'metal')
-      if(entry)box(x,3.13,.72,pitch,.136,1.56,0x717d80,'metal')
-    }
-    box(w/2,3.52,.17,w,.17,.37,ivory)
-  })
-}
-
 function lowRise(m:Model,b:Building,detail:boolean){
   const r=b.plan[0],H=b.height,R=(H-.82)/b.floors
   const one=b.id===first,two=b.id===second,base=one?0xb7aaa0:0xb6a193
   const door=entrance(b)
   let top=r
   if(!one&&!two){
-    const back=axis(r[2],r[3]),cut=back.q(back.local(r[5])[0],0)
-    top=[cut,r[3],r[4],r[5]]
-    lowerWing(m,r,detail,10.5,cut)
+    const wing=thirdPlan(r)
+    top=wing.main
+    thirdWing(m,wing,detail)
   }
   m.prism([top],0,H,base,'mosaic')
   m.prism([top],H,.079,0xa7a199,'roof')
