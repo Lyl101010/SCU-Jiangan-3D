@@ -83,12 +83,20 @@ void main(){
     tint*=tint;
     surface=kind>3.5?-1.:kind;
   #endif
+  #if defined(USE_INSTANCING_COLOR) && (defined(READING_ROOM) || defined(TEACHING_GLASS))
+    // A negative red channel marks the original, already transformed pane.
+    // Leave its position, normal and colour exactly as on the plain path.
+    if(instanceColor.r>=0.){
+  #endif
   #ifdef USE_INSTANCING
     p=instanceMatrix*p;
     n=normalize(mat3(instanceMatrix)*n);
   #endif
   #ifdef USE_INSTANCING_COLOR
     tint*=instanceColor;
+  #endif
+  #if defined(USE_INSTANCING_COLOR) && (defined(READING_ROOM) || defined(TEACHING_GLASS))
+    }
   #endif
   #ifdef PAVING_COORDS
     pavingUV=uv;
@@ -343,6 +351,7 @@ const lampsOnly=new Set(['west-tower','east-shelter','courtyard','foyer-frame','
 
 export class Motion {
   private readonly regular=new WeakMap<T.Mesh,T.Material>()
+  private readonly panes=new WeakMap<T.Mesh,T.InstancedMesh>()
   private readonly materials=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
   private readonly lamps=new Map<T.ShaderMaterial,{off:string,on:string}>()
   private lit=false
@@ -598,17 +607,53 @@ export class Motion {
   }
   set(root:T.Object3D,active:boolean){
     if(active)this.lighting()
+    const paired:T.Mesh[]=[]
     root.traverse(el=>{
       if(el.userData.stationary)el.visible=!active
       if(!(el instanceof T.Mesh))return
       if(active&&el.material instanceof T.MeshStandardMaterial&&!el.material.transparent&&el.material.name!=='hall'&&el.material.name!=='foyerGlass'){
         this.regular.set(el,el.material)
-        el.material=this.material(el.material)
+        const shader=el.material=this.material(el.material)
+        if(el.userData.pairedBoxes&&!el.layers.isEnabled(1)&&
+          (shader.defines.READING_ROOM||shader.defines.TEACHING_GLASS))paired.push(el)
       }else if(!active&&this.regular.has(el)){
         el.material=this.regular.get(el)!
         this.regular.delete(el)
+        if(this.panes.has(el))paired.push(el)
       }
     })
+    // Use a single identity instance for the plain surfaces. The original
+    // box transforms stay on the GPU. A child inherits visibility and uses
+    // the same clipped index buffer. Restore the source for every still.
+    for(const source of paired){
+      let pane=this.panes.get(source)
+      if(active){
+        if(!pane){
+          pane=new T.InstancedMesh(source.geometry,source.material,1)
+          pane.setColorAt(0,new T.Color(-1,0,0))
+          pane.name=source.name
+          pane.castShadow=source.castShadow
+          pane.receiveShadow=source.receiveShadow
+          this.panes.set(source,pane)
+          // A restored surface no longer has this instance as a child.
+          // Drop its per-instance attributes when that surface is released.
+          // During motion release() will reach the attached instance itself.
+          const held=pane
+          const forget=()=>{
+            source.geometry.removeEventListener('dispose',forget)
+            this.panes.delete(source)
+            if(!held.parent)held.dispose()
+          }
+          source.geometry.addEventListener('dispose',forget)
+        }
+        pane.layers.mask=source.layers.mask
+        source.layers.mask=0
+        source.add(pane)
+      }else if(pane?.parent===source){
+        source.layers.mask=pane.layers.mask
+        source.remove(pane)
+      }
+    }
   }
 }
 

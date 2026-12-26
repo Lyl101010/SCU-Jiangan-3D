@@ -5,6 +5,54 @@ import {Materials,conditions} from '../src/world/materials'
 import {lighting} from '../src/world/skyPresets'
 import {skies} from '../src/core/types'
 import type {Surface} from '../src/model/api'
+import {Batch,release} from '../src/model/batch'
+
+function glassInputs(m:Materials,motion:Motion){
+  for(const id of ['w599647565','w604436540','w604461376']){
+    const b=new Batch(m)
+    b.quad([0,0,0],[5,0,0],[5,4,0],[0,4,0],0x3a6c7b,'glass')
+    b.box([4,2,-.2],[1,3,.05],0x4e6976,.42,'glass')
+    b.quad([1,0,1],[2,0,1],[2,1,1],[1,1,1],0x385f70,'lit')
+    const root=b.build(id),surface=root.getObjectByName('glass') as T.Mesh
+    const boxes=root.getObjectByName('glass-instances') as T.InstancedMesh
+    const material=surface.material,transform=boxes.instanceMatrix.array.slice()
+    const colors=boxes.instanceColor!.array.slice(),vertices=surface.geometry.attributes.position.array.slice()
+    let first:T.InstancedMesh|undefined
+    for(const layer of [0,1,2,0]){
+      root.traverse(o=>o.layers.set(layer))
+      const joined=id!=='w604461376'&&layer!==1
+      motion.set(root,true)
+      assert.equal(surface.children.length,Number(joined))
+      assert.equal(root.getObjectByName('lit')!.children.length,0)
+      if(joined){
+        const pane=surface.children[0]
+        assert(pane instanceof T.InstancedMesh)
+        first??=pane
+        assert.equal(pane,first)
+        assert.equal(pane.geometry,surface.geometry)
+        assert.equal(pane.material,boxes.material)
+        assert.equal(pane.layers.mask,1<<layer)
+        assert.equal(surface.layers.mask,0)
+        assert.equal(pane.count,1)
+        assert.equal(pane.instanceColor!.getX(0),-1)
+        assert.deepEqual([...pane.instanceMatrix.array],new T.Matrix4().elements)
+      }
+      motion.set(root,false)
+      assert.equal(surface.material,material)
+      assert.equal(boxes.material,material)
+      assert.equal(surface.children.length,0)
+      assert.equal(surface.layers.mask,1<<layer)
+      assert.deepEqual(surface.geometry.attributes.position.array,vertices)
+      assert.deepEqual(boxes.instanceMatrix.array,transform)
+      assert.deepEqual(boxes.instanceColor!.array,colors)
+    }
+    let disposed=0
+    first?.addEventListener('dispose',()=>disposed++)
+    if(id==='w604436540')motion.set(root,true)
+    release(root)
+    assert.equal(disposed,Number(!!first))
+  }
+}
 
 /** Use the real material routing. No need to load the decorative maps to
  * check which shader is selected, or to draw on a GPU in the build job. */
@@ -15,6 +63,7 @@ export function checkMotionLights(){
     {} as Materials['hall'],{} as Materials['libraryView'])
   m.texture=()=>blank
   const motion=new Motion(m,env.sun.value)
+  glassInputs(m,motion)
   const root=new T.Group()
   const cases:[string,Surface,string][]=[
     ['east-entrance','metal','entryLight'],['w604461378','stone','labLights'],

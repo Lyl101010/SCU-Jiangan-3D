@@ -265,6 +265,9 @@ export class Batch implements Model {
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
       mesh.userData.fixedSurface=true
+      // An ordinary surface and boxes of the same finish can use the same
+      // vertex inputs on the software motion pass. Keep both batches intact.
+      if(this.boxes.has(key))mesh.userData.pairedBoxes=true
       put(mesh,this.root,key!=='skylight'&&key!=='cafeGlass'&&key!=='atriumGlass'&&key!=='linkGlass')
     }
     for(const [key,items] of this.boxes){
