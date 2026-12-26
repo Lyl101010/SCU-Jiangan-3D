@@ -30,6 +30,7 @@ import {laneLamps} from '../model/westLamps'
 import {laneBeds} from '../model/westLanePlan'
 import {westOverhangs} from '../model/westTiles'
 import {blockVolumes} from '../core/buildingPlan'
+import {sixSupports} from '../model/eastCourtPlan'
 import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers,eastSixGate } from '../model/eastResidences'
 import { eastEntry } from '../model/eastEntry'
@@ -181,7 +182,10 @@ export class OrbitWalls {
           for(const {shape,at} of court.walks)add(shape,0,Math.max(...shape[0].map(at)))
         }
         const gate=residenceDoor(b)
-        if(gate?.tower)add(eastResidenceBarriers([b])[0],0,eastSixGate.top)
+        if(gate?.tower){
+          add(eastResidenceBarriers([b])[0],0,eastSixGate.top)
+          for(const t of sixSupports())add([t.outline],0,t.h+.085)
+        }
         if(gate?.panel)add(gate.panel,0,gate.facade?3.88:3.14)
         if(gate?.canopy)add(gate.canopy,2.91,3.09)
         if(gate?.eave)add(gate.eave,3.62,3.88)

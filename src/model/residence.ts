@@ -1,6 +1,7 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import {sixBase,sixVestibule,sixScreen,sixGlass,sixLamp} from './eastSix'
+import {sixStakes} from './eastStakes'
 import {eastScreens} from './eastScreens'
 import { eastSixGate } from './eastResidences'
 import {lowResidence} from './westLow'
@@ -264,6 +265,7 @@ function eastTower(m:Model,b:Building,detail:boolean){
     if(front){
       roof(f,H,detail,true)
       sixVestibule(m,f,detail,b.name)
+      if(detail)sixStakes(m)
       const {x,width,pier,top,head,glass}=eastSixGate
       foyer(m,f,x,width-2*pier,top-head,glass,newEast)
     }

@@ -49,6 +49,7 @@ import { eastSiteBarriers } from '../model/eastSites'
 import { hydraulicsBarriers } from '../model/hydraulics'
 import { westHallBarriers } from '../model/westHalls'
 import {footprint} from '../core/buildingPlan'
+import {sixSupports} from '../model/eastCourtPlan'
 import { residenceDoor } from '../model/residencePlan'
 import { eastResidenceBarriers } from '../model/eastResidences'
 import { southLivingHeight,southLivingBarriers } from '../model/southLiving'
@@ -174,6 +175,7 @@ export class Ground {
       }
       const door=residenceDoor(b)
       if(door){
+        if(door.tower)for(const t of sixSupports())insert([t.outline],'building')
         if(door.panel)insert(door.panel,'building')
         if(door.facade)insert(door.facade,'building')
         insert(door.first,door.tower?'towerLow':'stepLow')

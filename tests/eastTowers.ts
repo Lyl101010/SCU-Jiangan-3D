@@ -4,11 +4,11 @@ import * as T from 'three'
 import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {inside} from '../src/core/polygon'
-import {courtPlan,courtWall,eastApron} from '../src/model/eastCourtPlan'
+import {courtPlan,courtWall,eastApron,sixWall,sixSupports,eastTree} from '../src/model/eastCourtPlan'
 import {Batch,release} from '../src/model/batch'
 import {residence} from '../src/model/residence'
 import {sixNeighbours} from '../src/model/eastNeighbours'
-import {oldEast} from '../src/model/residencePlan'
+import {oldEast,newEast} from '../src/model/residencePlan'
 import {lawSpec,lawFront} from '../src/model/lawPlan'
 import {foyerView,stemCount,wallCount,sillIndex} from '../src/world/foyerView'
 import type {Plant} from '../src/world/planting'
@@ -94,8 +94,47 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
       assert.ok(Math.abs(records[k])>6&&records[k+1]>2,id+' no upright tree in the middle')
     }
   }
+  const six=data.buildings.find(b=>b.id===newEast)!
+  const door=residenceDoor(six)!
+  const glassRow=doorOrder.indexOf(newEast)*view.image.width*4
+  let slim=0
+  for(let i=0;i<stemCount;i++){
+    const j=glassRow+i*4
+    const tree=eastTree(...sixWall.q(door.x+records[j],.395+records[j+1]))
+    if(!tree){
+      assert.ok(records[j+3]>=0)
+      continue
+    }
+    assert.ok(Math.abs(records[j+2]-tree.height)<.001)
+    assert.ok(Math.abs(records[j+3]+.78*tree.width)<.0001)
+    if(tree.band===1)slim++
+  }
+  assert.equal(slim,6)
   view.dispose()
   const walls=new OrbitWalls(data)
+  const row=sixSupports()
+  assert.equal(row.length,6)
+  const wide=six.plan[0]
+  assert.deepEqual(sixWall.q(0,0),wide[7])
+  assert.ok(Math.abs(sixWall.local(wide[8])[1])<.001)
+  for(const {u,v,h,r,outline} of row){
+    const t=eastTree(...sixWall.q(u,v))!
+    assert.ok(t?.band===1&&h+.083<t.height*.394&&r>.019*t.width*t.height)
+    assert.ok(inside([t.x,t.z],[outline]))
+    for(const [x,z] of outline){
+      assert.equal(ground.at(x,z),null,'pole through walking space')
+      assert.ok(!walls.clear([x,.14,z]))
+      assert.ok(walls.clear([x,h+.68,z]))
+    }
+    assert.ok(!walls.clear(sixWall.p(u,h,v)))
+  }
+  // Use the same day-to-day footpath as the low cameras beside the doors.
+  for(const d of [3.49,4.55,5.8])for(let i=0;i<=310;i++){
+    const p=sixWall.q(i*.1,d)
+    const y=ground.at(...p)
+    assert.ok(y===.075||y===.056,'blocked Six entrance path '+[...p,y])
+    assert.ok(walls.clear([p[0],1.69,p[1]]))
+  }
   const ray=new T.Raycaster()
   // The near balconies of 4 and 5 now recess the glazing behind v=0.
   ray.far=4.1

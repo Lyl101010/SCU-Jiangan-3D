@@ -106,12 +106,13 @@ vec3 entranceGlass(vec3 p,vec3 normalW,vec3 eye,float clouds,float twilight,floa
     vec2 delta=stem.xy-origin;
     float along=dot(dir,delta);
     float across=dot(vec2(-dir.y,dir.x),delta);
-    float aspect=stem.w==2.?.433:stem.w==3.?1.15:stem.w==4.?.78:.965;
+    float cell=stem.w<0.?4.:stem.w;
+    float aspect=stem.w<0.?-stem.w:cell==2.?.433:cell==3.?1.15:cell==4.?.78:.965;
     vec2 uv=vec2(.5+across/(aspect*max(.1,stem.z)),(p.y+rise*along)/max(.1,stem.z));
     vec2 factor=vec2(.25,.5);
     vec2 dx=dFdx(uv)*factor,dy=dFdy(uv)*factor;
     if(stem.z<.1||along<=0.||along>nearest||min(uv.x,uv.y)<.003||max(uv.x,uv.y)>.997)continue;
-    vec2 index=vec2(mod(stem.w,4.),1.-floor(stem.w*.25));
+    vec2 index=vec2(mod(cell,4.),1.-floor(cell*.25));
     vec4 crown=textureGrad(foyerTrees,(uv+index)*factor,dx,dy);
     crown.rgb=mix(crown.rgb,vec3(1.49,.98,.24)*crown.g,autumn*.83);
     outdoor=mix(outdoor,crown.rgb*vec3(.53,.73,.62)*(1.-.954*night),.92*crown.a);

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {eastTree} from '../model/eastCourtPlan'
 import {newEast} from '../model/residencePlan'
 import {entrances,lobbyPane} from '../model/foyerPlan'
 import type {Campus,Point} from '../core/types'
@@ -29,7 +30,10 @@ export function foyerView(data:Campus,plants:Plant[]){
       if(k>=6||Math.abs(a-x)>radius||Math.abs(c-z)>radius)continue
       const [u,v]=local([a,c])
       if(v<.7||v>radius||Math.abs(u)>spread*v+door.width)continue
-      trees.push({u,v,h,k,d:Math.hypot(u,v)})
+      // Dedicated broadleaf rows share atlas cell 4 but have different
+      // crown widths. A negative code carries the width / height ratio.
+      const bed=k===4?eastTree(a,c):undefined
+      trees.push({u,v,h,k:bed?-.78*bed.width:k,d:Math.hypot(u,v)})
     }
     trees.sort((a,b)=>a.d-b.d)
     for(const [i,t] of trees.slice(0,stemCount).entries())scene.set([t.u,t.v,t.h,t.k],4*(i+base))
