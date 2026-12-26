@@ -37,6 +37,7 @@ import { mechanicsBarriers } from '../model/mechanics'
 import { energyBarriers, energyHeight } from '../model/energy'
 import { mailBarriers } from '../model/mail'
 import {westGrates,westCovers} from '../model/westDrainage'
+import {westBikeParts} from '../model/westBike'
 import {gardenFixtures,panelBoxes} from '../model/westFixtures'
 import {laneLamps} from '../model/westLamps'
 import {laneMargins} from '../model/westMargins'
@@ -203,7 +204,7 @@ export class Ground {
     for(const shape of mailBarriers(data.buildings))insert(shape,'building')
     for(const {shape,height} of [...laneMargins,...westCovers,...westGrates])insert(shape,'plaza',()=>height)
     for(const bed of laneBeds)insert(bed.shape,'building')
-    for(const part of [...Object.values(gardenFixtures),...panelBoxes])insert(part.shape,'building')
+    for(const part of [...Object.values(gardenFixtures),...panelBoxes,...westBikeParts])insert(part.shape,'building')
     for(const light of laneLamps)insert(light.plinth,'building')
     for(const shape of westCourtBarriers(data.buildings))insert(shape,'building')
     for(const shape of northHallBarriers(data.buildings))insert(shape,'building')

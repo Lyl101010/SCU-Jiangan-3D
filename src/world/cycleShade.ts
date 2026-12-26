@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Point,Vec} from '../core/types'
 import {frame} from '../model/api'
+import {westBike} from '../model/westBike'
 import {parkedCycle} from '../model/arenaCycles'
 import {stadium,parkedBikes,arenaYaw} from '../model/arenaPlan'
 import {dining,diningYaw,yellowCycles} from '../model/youthPlan'
@@ -11,13 +12,14 @@ import {bridgeYaw} from '../model/axialPlan'
 import {vergeMapping,vergeUV} from './vergeUV'
 import {daylight} from './twilight'
 
-type Cycle={origin:Point,yaw:number,color:number}
+type Cycle={origin:Point,yaw:number,color:number,scale?:number}
 export const rows:Record<string,Cycle[]>={
   'arena-entry':parkedBikes.map(([u,v,t,color])=>({origin:stadium.q(u,v),yaw:arenaYaw+t,color})),
   'cafe-entry':yellowCycles.map(([u,v,t,color])=>({origin:dining.q(u,v),yaw:diningYaw+t,color})),
   'office-entry':labBikes,
   'market-entry':marketCycles,
-  'knowledge-entry':jingxingCycles
+  'knowledge-entry':jingxingCycles,
+  'west-park':[westBike]
 }
 
 export const texelsPerMetre=44
@@ -32,9 +34,9 @@ export function projectedRow(row:Cycle[]){
   const lines:{a:Point,b:Point,stroke:number}[]=[]
   const tyres:Point[]=[]
   const project=([x,y,z]:Vec):Point=>pack([x-y*daylight.x/daylight.y,z-y*daylight.z/daylight.y])
-  for(const {origin,yaw,color} of row){
+  for(const {origin,yaw,color,scale:size=1} of row){
     const {q}=frame(origin,yaw)
-    for(const z of [-.527,.527])tyres.push(pack(q(0,z)))
+    for(const z of [-.527,.527])tyres.push(pack(q(0,z*size)))
     parkedCycle({
       beam(from,to,w,h){
         const d=Math.hypot(w,h)*.78
@@ -46,7 +48,7 @@ export function projectedRow(row:Cycle[]){
         const ends=(s:number)=>project(at.p(wide?s*w/2:0,y,wide?0:s*d/2))
         lines.push({a:ends(-1),b:ends(1),stroke:Math.hypot(h,Math.min(w,d))})
       }
-    },true,origin,0,yaw,color)
+    },true,origin,0,yaw,color,size)
   }
   const pts=lines.flatMap(l=>[l.a,l.b]).concat(tyres)
   const extent=(axis:number)=>{
@@ -83,9 +85,12 @@ export function cycleMap(site:string){
     ctx.fillRect(-1,-1,2,2)
     ctx.restore()
   }
-  for(const {origin,yaw} of row)spot(pack(origin),yaw-angle,.408,1.04,132)
+  for(const {origin,yaw,scale:k=1} of row)spot(pack(origin),yaw-angle,.408*k,1.04*k,132)
   ctx.globalCompositeOperation='lighter'
-  for(const [i,p] of tyres.entries())spot(p,row[i>>1].yaw-angle,.122,.286,213)
+  for(const [i,p] of tyres.entries()){
+    const {yaw,scale:k=1}=row[i>>1]
+    spot(p,yaw-angle,.122*k,.286*k,213)
+  }
   ctx.lineCap='round'
   ctx.strokeStyle='#00ff00'
   for(const {a,b,stroke} of lines){

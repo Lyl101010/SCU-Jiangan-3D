@@ -1282,7 +1282,7 @@ export class Materials {
     this.items.set(cache,m)
     return m
   }
-  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'='') {
+  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'|'west-park'='') {
     const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
@@ -1312,7 +1312,7 @@ export class Materials {
     m.name=cache
     if(area)m.userData.physicalArea=area
     this.layer(m,kind)
-    const cycles=square||youth||arena||knowledge||market
+    const cycles=square||youth||arena||knowledge||market||area==='west-park'
     if(gate)m.userData.physicalArea='south-stone'
     if(youth)m.userData.physicalArea='cafe-entry'
     if(court)m.userData.physicalArea='courtyard'
@@ -1321,7 +1321,7 @@ export class Materials {
     if(knowledge)m.userData.physicalArea='knowledge-entry'
     if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
-    m.customProgramCacheKey=()=>avenue?'avenue':track?'running-track':yard?'west-yard':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    m.customProgramCacheKey=()=>area==='west-park'?area:avenue?'avenue':track?'running-track':yard?'west-yard':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))

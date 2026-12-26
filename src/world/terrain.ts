@@ -1,3 +1,4 @@
+import {westBike} from '../model/westBike'
 import {westTurf} from '../model/westTurf'
 import {turfBase} from '../core/groundCover'
 import { lakeLevel,pavingLevel,poolIds } from '../core/elevation'
@@ -176,7 +177,11 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       continue
     }
     if(a.id==='west-turf'){
-      westTurf(g,a.plan)
+      if(inside(westBike.origin,a.plan)){
+        const parking=new Triangles()
+        westTurf(parking,a.plan)
+        addMesh(group,parking,m.floor('grass',-1,'west-park'),'西园六舍 · 蓝门旁草地',true)
+      }else westTurf(g,a.plan)
       continue
     }
     if(a.id==='qiming-lawn'){

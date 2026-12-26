@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {OBB} from 'three/addons/math/OBB.js'
+import {westBike} from '../src/model/westBike'
 import {parkedCycle} from '../src/model/arenaCycles'
 import {beamPose} from '../src/model/beam'
 import {bridgeFrame} from '../src/model/axialPlan'
@@ -28,7 +29,10 @@ export function checkCycleShade(){
     }
     pixels+=width*height;tubes+=lines.length;feet+=tyres.length
   }
-  assert.equal(feet,30+126+4)
+  const park=projectedRow(rows['west-park'])
+  assert.deepEqual(park.tyres,[-.527,.527].map(z=>westBike.q(0,z)))
+  assert.equal(park.lines.length,connected)
+  assert.equal(feet,30+126+4+2)
   assert.ok(pixels<262144*2&&tubes>8200)
   console.log('Connected cycle parts',connected,'stationary cycle shading',feet,'wheels',tubes,'parts',pixels,'texels')
 }

@@ -9,6 +9,7 @@ import type {Campus,Point} from '../src/core/types'
 import {laneBeds,laneLocal,lanePoint,laneTree,laneTrees,lawnGrade,westLane} from '../src/model/westLanePlan'
 import {Batch,release} from '../src/model/batch'
 import {westCovers,westGrates} from '../src/model/westDrainage'
+import {westBike,westBikeParts} from '../src/model/westBike'
 import {gardenFixtures} from '../src/model/westFixtures'
 import {laneLamps} from '../src/model/westLamps'
 import {laneMargins} from '../src/model/westMargins'
@@ -258,6 +259,21 @@ function checkBeds(data:Campus,ground:Ground){
       const pos=ground.move(start,center[0]-start[0],center[1]-start[1])
       assert.ok(Math.hypot(pos[0]-center[0],pos[1]-center[1])>.34)
     }
+    const bike=westBike
+    for(const {shape} of westBikeParts)for(const pos of shape[0]){
+      assert.ok(data.areas.some(a=>a.id==='west-turf'&&inside(pos,a.plan)),'bike off lawn')
+      assert.ok(laneMargins.every(edge=>!inside(pos,edge.shape)),'bike on kerb')
+      assert.equal(ground.at(...pos),null)
+      assert.equal(lawnGrade(pos),bike.level)
+    }
+    assert.ok(!walls.clear(bike.p(.239,1.01,.31)))
+    const supports=[[0,.527],[0,-.527]]
+    if(detail)supports.push([-.194,-.144])
+    for(const [x,z] of supports){
+      ray.set(new Vector3(...bike.p(x,-.08,z)),new Vector3(0,1,0))
+      const hit=ray.intersectObject(root,true)[0]
+      assert.ok(hit&&Math.abs(hit.point.y-bike.level)<.00024,'cycle contact '+[x,z,hit?.point.y])
+    }
     const {q,p}=gardenFixtures.board
     for(const [u,y] of westLane.panels){
       const center=q(u,0)
@@ -317,6 +333,10 @@ function checkSite(ground:Ground){
     const mean=(i:number)=>points.reduce((n,p)=>n+p[i],0)/points.length
     return Math.hypot((point.x+1)*w/2-mean(0),(1-point.y)*h/2-mean(1))
   }
+  const bicycle=[[0,.527],[0,-.527],[1.012,.309]].map(([y,z],i)=>
+    offset(westBike.q(0,z),westBike.level+y*westBike.scale,[study.cycle[i]]))
+  assert.ok(Math.max(...bicycle)<8,'cycle reference offset '+bicycle)
+  console.log('Blue door cycle, contacts and bar in pixels',bicycle.map(v=>v.toFixed(2)))
   const markers=[study.fittings.board,study.fittings.redPost,study.fittings.bin]
   const objects=Object.values(gardenFixtures).map(({center,base,top},i)=>{
     const [x,y,end]=markers[i]

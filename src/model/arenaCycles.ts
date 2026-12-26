@@ -1,6 +1,6 @@
 import {pavingLevel} from '../core/elevation'
 import {frame,type Model} from './api'
-import type {Point} from '../core/types'
+import type {Point,Vec} from '../core/types'
 import {arenaYaw,parkedBikes,stadium} from './arenaPlan'
 
 export function arenaCycles(m:Model,detail:boolean){
@@ -10,7 +10,16 @@ export function arenaCycles(m:Model,detail:boolean){
 
 // Local z points towards the front wheel. The hosting landmark owns
 // the metal instances, floor elevation and parking clearance.
-export function parkedCycle(m:Pick<Model,'box'|'beam'>,detail:boolean,origin:Point,level:number,yaw:number,color:number){
+export function parkedCycle(m:Pick<Model,'box'|'beam'>,detail:boolean,origin:Point,level:number,yaw:number,color:number,scale=1):void{
+  if(scale!==1){
+    // Reuse all the joints and contact points for both the smaller
+    // bikes and their projected shadows.
+    const pos=([x,y,z]:Vec):Vec=>[origin[0]+x*scale,level+y*scale,origin[1]+z*scale]
+    return parkedCycle({
+      beam:(a,b,w,h,c,s)=>m.beam(pos(a),pos(b),w*scale,h*scale,c,s),
+      box:(p,[w,h,d],c,r,s)=>m.box(pos(p),[w*scale,h*scale,d*scale],c,r,s)
+    },detail,[0,0],0,yaw,color)
+  }
   const rubber=0x202029,chrome=0xbccbd4
   const at=frame(origin,yaw)
   const p=(x:number,y:number,z:number)=>at.p(x,level+y,z)
