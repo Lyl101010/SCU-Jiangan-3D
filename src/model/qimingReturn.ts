@@ -144,6 +144,9 @@ function upper({front,box}:Wall,a:number,b:number,j:number,n:number,detail:boole
 
 export function qimingReturn(m:Model,detail:boolean){
   const f=surface(m)
+  // Bridge the 2–3 cm GIS tolerance between the paving and the mapped
+  // rear face. The plinth is fully inside the wall collision margin.
+  f.box(12.48,end,.027,.103,-.017,.137,0x817b72,'stone')
   redClassrooms(f,detail)
   enclosures(f,detail)
   curtain(f,detail,12.47,27.61,10,15.56)

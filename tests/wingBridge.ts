@@ -80,7 +80,12 @@ export function checkLink(group:T.Group,k:Wing,ring:Ring,walls:OrbitWalls,ground
     assert.ok(Math.abs(height(v,14,-1)-12.24)<.036,'on roof')
     // The covered pavement now occupies the 6.7 m camera margin.
     // Test the centre of the remaining gap between awning and deck.
-    assert.ok(walls.clear([v.x,7.15,v.z])&&walls.clear([v.x,13.2,v.z]))
+    // At the last cross section both outer rays pass beside the new
+    // shafts. There is air above and below the beam, but less than
+    // 52 cm on the sides. Only the middle camera fits there.
+    const nextToPier=t===.936&&x!==.5
+    assert.equal(walls.clear([v.x,7.15,v.z]),!nextToPier,'pier clearance '+[k,x,t])
+    assert.ok(walls.clear([v.x,13.2,v.z]))
     for(const y of [8.22,10,12.21])assert.ok(!walls.clear([v.x,y,v.z]))
     samples+=3
   }

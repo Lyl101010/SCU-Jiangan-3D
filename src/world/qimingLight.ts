@@ -73,7 +73,7 @@ export const rearPanels=/* glsl */`
 vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float lowSun){
   vec3 p=teachingPoint(pos);
   float rear=p.z+23.13+.01925*(p.x-9.08);
-  float course=p.y/.614;
+  float course=p.y/.66;
   float width=clamp(fwidth(course),.004,1.45);
   if(p.x<31.79||p.x>94.58||rear<-.06||rear>.54||p.y>16.81)return rgb;
   float red=smoothstep(.093,.28,pigment.r-pigment.g);

@@ -14,6 +14,7 @@ import {checkLakeEntrance} from './wingLanding'
 import {checkTerrace} from './wingPaving'
 import {checkGallery,checkLongWalk} from './wingGallery'
 import {checkPorch} from './wingEntry'
+import {checkArrival} from './wingArrival'
 import {checkLink} from './wingBridge'
 import {checkRoofEquipment,checkWingRoof} from './wingRoof'
 import {teachingWing} from '../src/model/wings'
@@ -150,6 +151,7 @@ export function checkWings(data:Campus,ground:Ground){
       const k=spec.name as 'D'|'C'|'B'
       checkWingRoof(root,k,detail)
       checkLink(root,k,r,walls,ground)
+      checkArrival(root,b,walls,ground)
       checkGallery(root,k,r,ground,walls)
       checkRoofEquipment(root,r,k,walls)
       if(spec.name==='B'){

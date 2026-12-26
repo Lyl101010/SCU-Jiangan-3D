@@ -53,7 +53,8 @@ import { lakeLanding } from '../model/wingLanding'
 import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
 import {galleryBarriers} from '../model/wingGallery'
-import { wingGallery } from '../model/wings'
+import {arrivalBlocks} from '../model/wingArrival'
+import {wingArrival,wingGallery} from '../model/wings'
 import { entranceSteps,entryLevel } from '../model/wingEntry'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
 import {lawBarriers,lawHeight} from '../model/lawPlan'
@@ -145,6 +146,9 @@ export class Ground {
       }
       insert(b.plan,'building')
       if(b.kind==='wing'){
+        const portal=wingArrival(b)
+        for(const shape of arrivalBlocks(portal))insert(shape,'building')
+        for(const {shape,top} of portal.treads)insert(shape,'plaza',()=>top)
         const gallery=wingGallery(b)
         for(const shape of galleryBarriers(gallery))insert(shape,'building')
         for(const floor of [gallery.floor,...gallery.joints])insert(floor,'plaza',()=>entryLevel)

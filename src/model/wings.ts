@@ -3,6 +3,7 @@ import type { Model } from './api'
 import {drawGallery,galleryPlan,galleryBarriers,galleryVolumes} from './wingGallery'
 import {entryCurtain,insideEntry,entryPaving} from './wingEntry'
 import {lakeEnd} from './wingLanding'
+import {arrival,arrivalBlocks,drawArrival} from './wingArrival'
 import {linkPlan,wingBridge,underside,roofY} from './wingBridge'
 import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
@@ -348,8 +349,13 @@ function stairLanding(t:Face,h:number,f:number,detail:boolean){
 export function wingGallery(b:Building){
   return galleryPlan(b.plan[0],blocks[b.id].letter)
 }
+export function wingArrival(b:Building){
+  const k=blocks[b.id].letter
+  return arrival(linkPlan(b.plan[0],k),k)
+}
 export function teachingBarriers(buildings:Building[]):Polygon[] {
-  return buildings.filter(b=>blocks[b.id]).flatMap(b=>galleryBarriers(wingGallery(b)))
+  return buildings.filter(b=>blocks[b.id]).flatMap(b=>[
+    ...galleryBarriers(wingGallery(b)),...arrivalBlocks(wingArrival(b))])
 }
 
 export function wingTopVolumes(b:Building,add:(shape:Polygon,low:number,high:number)=>void){
@@ -357,8 +363,10 @@ export function wingTopVolumes(b:Building,add:(shape:Polygon,low:number,high:num
   if(!layout)return
   wingRoofBlocks(b,layout.letter,add)
   galleryVolumes(wingGallery(b),add)
-  const {outline}=linkPlan(b.plan[0],layout.letter)
-  add(outline,underside-.02,roofY+.02)
+  const porch=wingArrival(b)
+  for(const {shape,top} of porch.treads)add(shape,0,top)
+  for(const shape of arrivalBlocks(porch))add(shape,0,underside)
+  add(porch.link.outline,underside-.02,roofY+.02)
 }
 
 /** Separate LOD pairs for B/C/D. Every plan, including its concave garden
@@ -384,5 +392,7 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   wingRoof(m,ring,l.letter,model.room,model.zRoom,h,detail)
   roofPlant(m,ring,l.letter,h,f,detail)
   drawGallery(m,wingGallery(b),detail)
-  wingBridge(m,linkPlan(ring,l.letter),detail)
+  const porch=wingArrival(b)
+  drawArrival(m,porch,detail)
+  wingBridge(m,porch.link,detail)
 }
