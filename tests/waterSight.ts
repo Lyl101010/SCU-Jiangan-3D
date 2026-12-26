@@ -9,7 +9,7 @@ import {WaterSight} from '../src/world/waterSight'
 import {WaterPlanes} from '../src/core/elevation'
 import {Triangles} from '../src/core/geometry'
 
-function pose(v:View,ratio:number){
+export function pose(v:View,ratio:number){
   const camera=new T.PerspectiveCamera(v.fov??48,ratio,.13,4700)
   camera.position.fromArray(v.eye)
   shiftLens(camera,v.shift)
