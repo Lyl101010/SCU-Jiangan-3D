@@ -191,6 +191,9 @@
   },
   "thinGrass":[[780,605],[797,612],[813,615],[840,612],[860,616],[847,603],[836,622],[870,623],[855,627]],
   "fittings":{"board":[49,659,561],"redPost":[138,620,601],"bin":[450,518,504]},
+  "panels":[[[20.4,561],[38,563],[21.5,593.5],[39.4,596.3]],[[48.2,575.9],[66.4,577.8],[49.1,609.2],[67,611.7]]],
+  "cycle":[[339.7,567.4],[368.5,567.4],[339.5,540.3]],
+  "panelNotes":"Approximate extents of visible fronts before corner rounding. No inscription is legible. Cycle points are estimated tyre contacts front, rear, then the near handlebar. Tyre edges merge with dark grass.",
   "order": "Image coordinates in px, origin at upper left. Eaves, feet and low rows contain building index, corner index, x and y. Window rows contain centre x and y, width and height from the top visible row down.",
   "baseline": {
     "eye": [-821.56, 9.48, 619.32],
