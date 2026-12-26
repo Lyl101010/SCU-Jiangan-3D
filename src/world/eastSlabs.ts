@@ -1,4 +1,4 @@
-import {type Triangles,seeded} from '../core/geometry'
+import {type Triangles,seeded,signedArea} from '../core/geometry'
 import type {Area} from '../core/types'
 import {courtPlan,eastApron,courtWall} from '../model/eastCourtPlan'
 
@@ -19,7 +19,18 @@ export function eastSlabs(out:Triangles,a:Area){
   }
   // The driveway sits 11 mm lower. Close the visible edge so oblique
   // rays cannot reach the grass between two adjoining horizontal faces.
-  if(border)out.sides(a.plan,.03,.056,0x787168,.84)
+  if(border){
+    // The same stones cross two mapped layers. Do not extrude either
+    // the cut between them or the back edge against the next stones.
+    const ring=a.plan[0],reverse=signedArea(ring)>0
+    for(let i=0;i<ring.length;i++){
+      const j=(i+1)%ring.length
+      const a=ring[reverse?j:i],b=ring[reverse?i:j]
+      const l=eastApron.local(a)[0],r=eastApron.local(b)[0]
+      if(Math.min(l,r)>courtPlan.borderDepth-.016||Math.abs(l-r)>courtPlan.borderDepth-.025)continue
+      out.quad([a[0],.03,a[1]],[b[0],.03,b[1]],[b[0],.056,b[1]],[a[0],.056,a[1]],0x787168,.84)
+    }
+  }
   if(rim)out.sides(a.plan,-.02,.115,0xaaa69f,.71)
 }
 

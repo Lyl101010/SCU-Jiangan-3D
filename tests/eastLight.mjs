@@ -154,7 +154,19 @@ const code=await build({
       for(const weather of ['overcast','sunny','rain','night']){
         sky(weather)
         const first=read()
-        if(weather==='overcast')snap('paving-'+weather)
+        if(weather==='overcast'){
+          snap('paving-'+weather)
+          // The driveway cuts through this strip. A vertical side on
+          // the inside cut used to draw a dotted dark line over the top.
+          const L=i=>(first[i]+first[i+1]+first[i+2])/3
+          let seam=0
+          for(let y=322;y<=395;y++)for(let x=349;x<375;x++){
+            if(Math.abs(x-369+(y-320)*.19)>=5)continue
+            const i=4*((height-1-y)*width+x)
+            if(Math.min(L(i+4),L(i-4))-L(i)>30)seam++
+          }
+          if(seam>1)throw Error('Vertical face between adjoining stones '+seam)
+        }
         motion.set(scene,true)
         if(path.material.uniforms.entryMap.value!==stone.map||path.material.defines.EAST_PAVING!==1)
           throw Error('Paver routing failed')
