@@ -347,21 +347,7 @@ function auditorium(s: Site, detail: boolean) {
       side.box(1.96,25.67,y-.046,y+.046,.06,.148,graphite,'metal')
       rear.box(.53,40.9,y-.046,y+.046,.085,.178,graphite,'metal')
     }
-    side.box(2.16,14.42,0,.46,.08,1.43,concrete,'paving')
-    for (let i=0; i<3; i++) {
-      const z = 1.43+i*.38
-      side.box(2.16,14.42,0,.46-i*.153,z,z+.38,sill,'paving')
-    }
-    for (const x of [2.34,8.29,14.24]) {
-      for (const z of [.51,1.36,2.46]) {
-        const y = z>2 ? .15 : .46
-        side.box(x-.037,x+.037,y,y+1,z-.037,z+.037,windowSilver,'metal')
-      }
-      for (const h of [1,1.43]) {
-        side.beam([x,h,.31],[x,h,1.42],.066,.066,windowSilver)
-        side.beam([x,h,1.42],[x,h-.39,2.67],.066,.066,windowSilver)
-      }
-    }
+    // The stairs turn into the B forecourt. Both legs use wingPaving.
     for (let j=0; j<4; j++)
       box(166.22,167.09,1.22+j*4.1,3.16+j*4.1,-1.17,-1.03,blueGlass,'darkGlass')
     for (let j=0; j<4; j++){

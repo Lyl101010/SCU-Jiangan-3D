@@ -17,7 +17,7 @@ const extra=Object.fromEntries((await json('data/geo/additions.geojson')).featur
 const group=(items,key)=>Object.groupBy(items,b=>b[key])
 const custom={
   library:['图书馆','library','LIBRARY','正面、侧廊、湖面四段玻璃、午后反光、顶环、低弧下八处柱脚、环内顶盖和南侧草坪错阶有照片校核。门廊仍有偏差，庭院进深、底层、转角、阶高和顶盖高度估算'],
-  qiming:['启明 A 座及报告厅','teaching','TEACHING','隔湖立面、宽窄教室窗、四层密窗带及屋面五组蓝板有照片校核，屋面小间、支架和杆件、门前三级高差、东侧草坪与矮篱、后院、悬挑底板与柱距仍有估算'],
+  qiming:['启明 A 座及报告厅','teaching','TEACHING','隔湖立面、宽窄教室窗、四层密窗带及屋面五组蓝板有照片校核，屋面小间、支架和杆件、门前三级高差、东侧草坪与矮篱、[转角阶](docs/WINGS.md#报告厅至花池的转角阶)、悬挑底板与柱距仍有估算'],
   wings:['启明其余三翼','wings','WINGS','玻璃墙脚、连廊高差与入口待核'],
   mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、[后院树列](docs/MINGYUAN.md#明远楼后院的三排树)、前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影)'],
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],
@@ -73,7 +73,7 @@ const buildings=scene.buildings.map(b=>{
   const basis=record?.refs?.length?' '+record.refs.join('·'):''
   const ref=names[b.certainty]+basis
   const [title,file,doc,unknown]=custom[key]
-  const gap=b.id==='w604436543'?'[临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗与花池据全景估算，阶高、旁侧斜面与连廊高差待核':
+  const gap=b.id==='w604436543'?'[临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗与花池据全景估算，[转角阶](docs/WINGS.md#报告厅至花池的转角阶)、地坪坡度、旁侧斜面与连廊高差待核':
     b.id==='w604433535'?'[临水翼](docs/LAW.md)低段约五层、檐高 21.4 米，入口约 22.5 米。高段估高和背面待核':
     b.id==='w604433538'?'[双檐翼](docs/WENXIANG.md)窗间柱和高框据全景估算，院名排字参考效果图，位置及背面待核':
     b.id==='w604433541'?'[环路侧翼](docs/WENXIANG.md#面向东大门的短翼)五对窗、挑檐和屋脊据全景估算，山墙低窗及内院入口待核':

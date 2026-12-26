@@ -8,6 +8,7 @@ const slate=0x666964, cap=0xb7b5aa
 const level=.85, run=.41, rise=.13, depth=2.14, end=depth+5*run
 const start=7.14, foot=18.96, railBack=.41
 const left=3.18,right=6.79
+export const planterCorner:Point=[-4.66,.018]
 const ramp=(x:number)=>level-(level-.09)*Math.min(1,Math.max(0,(x-start)/(foot-start)))
 
 export type Pavement={shape:Polygon,at:(p:Point)=>number}
@@ -30,7 +31,7 @@ export function lakeLanding(ring:Ring){
     {shape:rect(right-.06,right+.095,depth-.05,end+.042),top:level+.94},
     {shape:rect(right,foot,depth-.047,depth+.067),top:level+.94},
     {shape:rect(start,foot,railBack-.065,railBack+.054),top:level+.94},
-    {shape:rect(-4.66,left,.018,1.91),top:1.18}
+    {shape:rect(planterCorner[0],left,planterCorner[1],1.91),top:1.18}
   ]
   return {...basis,walks,guards}
 }
@@ -137,8 +138,8 @@ function approach(s:Face,detail:boolean){
 }
 
 function planter({m,p,box}:Face,detail:boolean){
-  const a=-4.66,b=left
-  box(a,b,.019,.497,.018,1.91,slate)
+  const [a,d]=planterCorner,b=left
+  box(a,b,.019,.497,d,1.91,slate)
   box(a-.026,b+.024,.498,.563,-.013,1.944,cap)
   box(a+.126,b-.129,.562,.59,.16,1.783,0x534b36,'stone')
   for(let i=0;i<7;i++){

@@ -1,6 +1,7 @@
 import type { Building, Polygon, Ring } from '../core/types'
 import { frame, type Model } from './api'
 import {lakeEnd} from './wingLanding'
+import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
 import {length,direction,ribbon,wall,type Face} from './wingFrame'
 
@@ -564,7 +565,9 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   corners(m,ring,l,f,h,detail)
   if(l.letter==='B'){
     serviceWindows(m,ring,f,h,detail)
-    coolingYard(m,ring,detail)
+    const court=terrace(ring)
+    courtSteps(m,court,detail)
+    coolingYard(m,ring,detail,court.riseAt)
   }else curvedFacade(m,ring.slice(4,l.insideEnd+1),f,h,false,detail)
   curvedFacade(m,ring.slice(l.outerStart,l.outerEnd+1),f,h,true,detail)
   returns(m,ring,l,f,h,detail)

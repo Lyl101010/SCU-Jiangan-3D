@@ -1,4 +1,4 @@
-import type {Point,Polygon,Ring} from '../core/types'
+import type {Point,Polygon,Ring,Vec} from '../core/types'
 import type {Model} from './api'
 import {length,offsetLine,ribbon,wall,type Face} from './wingFrame'
 
@@ -99,45 +99,55 @@ export function serviceRun(ring:Ring){
   return {base,loop,plan}
 }
 
-/** Continuous green welded mesh surrounding the outdoor cabinets.
- * The same offset corners define the walk and orbit exclusion. */
-function wire(s:Face,detail:boolean){
-  const {w,box,panel}=s
+type Rise=(a:Point)=>number
+
+/** Both horizontal bands follow the grade while the individual posts
+ * and outdoor cabinets stay upright. */
+function wire(s:Face,detail:boolean,rise:Rise){
+  const {m,w,p,q,box}=s
   const n=Math.max(1,Math.ceil(w/2.84))
+  const at=(x:number,y:number,z:number)=>p(x,y+rise(q(x,z)),z)
   for(let i=0;i<n;i++){
-    const x=w*i/n
-    box(x-.03,x+.03,.05,2.067,-.028,.028,fenceGreen,'metal')
-    if(detail)box(x-.095,x+.095,.065,.161,-.09,.09,shadow,'stone')
+    const x=w*i/n,y=rise(q(x,0))
+    box(x-.03,x+.03,y+.05,y+2.067,-.028,.028,fenceGreen,'metal')
+    if(detail)box(x-.095,x+.095,y+.065,y+.161,-.09,.09,shadow,'stone')
   }
-  for(const y of [.231,1.97])box(0,w,y,y+.054,-.026,.026,fenceGreen,'metal')
+  for(const y of [.258,1.997])m.beam(at(0,y,0),at(w,y,0),.052,.054,fenceGreen)
   if(!detail)return
-  // Thin wires share one batch and leave the view through to the grilles open.
+  const panel=(a:number,b:number,y:number,h:number,z:number)=>
+    m.quad(at(a,y,z),at(b,y,z),at(b,h,z),at(a,h,z),meshGreen,'metal')
   const count=Math.ceil(w/.113)
   for(let i=0;i<count;i++){
     const x=w*(i+.5)/count
-    panel(x-.0041,x+.0041,.268,1.974,.002,meshGreen)
+    panel(x-.0041,x+.0041,.268,1.974,.002)
   }
-  for(let y=.344;y<1.95;y+=.108)panel(0,w,y,y+.009,.008,meshGreen)
+  for(let y=.344;y<1.95;y+=.108)panel(0,w,y,y+.009,.008)
 }
 
-export function coolingYard(m:Model,ring:Ring,detail:boolean){
-  const {base,loop,plan}=serviceRun(ring)
-  m.prism(plan,.01,.109,0xbdbcb2,'stone')
-  for(let i=1;i<loop.length;i++)wire(wall(m,loop[i-1],loop[i]),detail)
+export function coolingYard(m:Model,ring:Ring,detail:boolean,rise:Rise){
+  const {base,loop}=serviceRun(ring)
+  const foot=(a:Point):Vec=>[a[0],.124+rise(a),a[1]]
+  const low=(a:Point):Vec=>[a[0],.015,a[1]]
+  for(let i=1;i<loop.length;i++){
+    const a=loop[i-1],b=loop[i]
+    m.quad(low(a),low(b),foot(b),foot(a),0x968f84,'stone')
+    wire(wall(m,a,b),detail,rise)
+  }
   for(let i=0;i<units.length;i++){
+    m.quad(foot(base[i]),foot(loop[i+1]),foot(loop[i+2]),foot(base[i+1]),0xbdbcb2,'stone')
     const s=wall(m,base[i],base[i+1])
     const {box,w,panel}=s
     const n=units[i],pitch=w/n
-    box(.035,w-.035,.132,.301,.45,1.013,shadow,'metal')
     for(let j=0;j<n;j++){
       const mid=(j+.5)*pitch,half=Math.min(.494,pitch*.418)
-      const a=mid-half,b=mid+half,top=1.848+((j+i)%3)*.027
-      box(a,b,.30,top,.267,1.093,0xe4e5e0,'metal')
+      const y=rise(s.q(mid,.71)),a=mid-half,b=mid+half,top=y+1.848+((j+i)%3)*.027
+      box(a,b,y+.098,y+.301,.45,1.013,shadow,'metal')
+      box(a,b,y+.30,top,.267,1.093,0xe4e5e0,'metal')
       if(!detail){
-        panel(a+.08,b-.08,.392,top-.193,1.103,0x3b474b)
+        panel(a+.08,b-.08,y+.392,top-.193,1.103,0x3b474b)
         continue
       }
-      grate(s,a,b,.307,top-.015,1.113,true)
+      grate(s,a,b,y+.307,top-.015,1.113,true)
       box(a-.019,b+.019,top-.044,top+.024,.234,1.122,0xecece9,'metal')
     }
   }

@@ -48,6 +48,7 @@ import {southStone} from '../model/southGatePlan'
 import { marketBarriers,marketHeight } from '../model/market'
 import { courtBarriers } from '../model/courts'
 import { lakeLanding } from '../model/wingLanding'
+import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
 import { entranceSteps,teachingBarriers } from '../model/wings'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
@@ -138,9 +139,10 @@ export class Ground {
       insert(b.plan,'building')
       if(b.id==='w604436543'){
         insert(serviceRun(b.plan[0]).plan,'building')
-        const {guards,walks}=lakeLanding(b.plan[0])
-        for(const {shape} of guards)insert(shape,'building')
-        for(const {shape,at} of walks)insert(shape,'plaza',at)
+        for(const {guards,walks} of [lakeLanding(b.plan[0]),terrace(b.plan[0])]){
+          for(const {shape} of guards)insert(shape,'building')
+          for(const {shape,at} of walks)insert(shape,'plaza',at)
+        }
         for(const step of entranceSteps(b.plan[0]))insert(step.plan,step.height>.2?'stepHigh':'stepLow')
       }
       const door=residenceDoor(b)

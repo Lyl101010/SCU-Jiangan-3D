@@ -11,6 +11,7 @@ import { swimVolumes } from '../model/swimPlan'
 import { tennisVolumes } from '../model/services'
 import { qizhiVolumes } from '../model/qizhiPlan'
 import { lakeLanding } from '../model/wingLanding'
+import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
 import { qimingBarriers } from '../model/qimingArcade'
 import { hanyaVolumes } from '../model/hanya'
@@ -142,10 +143,17 @@ export class OrbitWalls {
       }else{
         add(plan,0,height)
         if(id==='w604436543'){
-          add(serviceRun(plan[0]).plan,0,2.067)
           const landing=lakeLanding(plan[0])
           for(const {shape,top} of landing.guards)add(shape,0,top)
           for(const {shape} of landing.walks)add(shape,0,.85)
+          const court=terrace(plan[0])
+          const {base,loop}=serviceRun(plan[0])
+          for(let i=1;i<base.length;i++){
+            const strip=[base[i-1],base[i],loop[i+1],loop[i]]
+            add([strip],0,2.067+Math.max(...strip.map(court.riseAt)))
+          }
+          for(const {shape,top} of court.guards)add(shape,0,top)
+          for(const {shape} of court.walks)add(shape,0,.46)
         }
         const gate=residenceDoor(b)
         if(gate?.tower)add(eastResidenceBarriers([b])[0],0,eastSixGate.top)
