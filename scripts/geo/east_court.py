@@ -143,8 +143,8 @@ def planting(canopy,benches,lights,campus,paths,shells):
     # Apply adjustments after the last random draw. The six trees at the
     # approach and entrances were generic mature crowns unrelated to the
     # younger street trees in the reference views.
-    resize={(234.5,-495.1):(6.1,2), (241.7,-501.1):(5.2,2), (242.1,-528.4):(5.3,2),
-            (139.1,-520.9):(5.25,2), (147.5,-527.2):(4.5,2), (161.6,-519.3):(6.2,2)}
+    resize={(139.1,-520.9):(5.25,2), (147.5,-527.2):(4.5,2), (161.6,-519.3):(6.2,2)}
+    resize.update({(x,z):(h,4) for x,z,h,_ in study['saplings'][:3]})
     for p in canopy:
         key=tuple(p[:2])
         if key in resize:p[2:]=resize.pop(key)
@@ -154,20 +154,21 @@ def planting(canopy,benches,lights,campus,paths,shells):
     seats[0][:]=[*four(9.36,22.52),four.yaw-pi]
     for u,v,yaw in [(-1.48,4.26,four.yaw-pi/2),(34.79,22.28,four.yaw+pi/2)]:
         lights.append([*four(u,v),yaw])
-    def sapling(w,u,v,h):
-        x,z=map(lambda n:round(n,1),w(u,v))
+    def sapling(x,z,h,kind):
         pt=Point(x,z)
         assert campus.contains(pt) and pt.distance(paths)>.74 and pt.distance(shells)>2.1,(x,z)
         assert min(hypot(x-a[0],z-a[1]) for a in canopy+lights+benches)>2.15,(x,z)
-        canopy.append([x,z,h,2])
-    for u,v,h in [(1.17,3.52,5.6),(6.28,3.48,4.2),(14.86,3.57,4.9),
-                  (34.68,3.42,5.5),(45.65,3.52,4.4),
-                  (.29,25.27,5.15),(14.92,24.69,5.1),(32.38,23.99,4.9),(45.68,23.44,5.57)]:
-        assert garden.contains(Point(four(u,v)))
-        sapling(four,u,v,round(h,1))
+        canopy.append([x,z,h,kind])
+    for x,z,h,_ in study['saplings'][3:]:
+        assert garden.contains(Point(x,z))
+        sapling(x,z,h,4)
     for u,v,h in [(2.1,2.23,5.4),(8.48,2.24,4.7),(12.38,2.21,5.8),
                   (33.4,3.16,4.6),(40.46,3.11,5.5),(48.54,3.19,4.8)]:
-        sapling(six,u,v,h)
+        x,z=map(lambda n:round(n,1),six(u,v))
+        sapling(x,z,h,2)
+    # The broadleaf sheet is 0.78 heights across. Bake its projected
+    # spread at the same width as the visible crown.
+    return {(x,z):.78*w for x,z,h,w in study['saplings']}
 
 
 def garden_shade(a,pixels):

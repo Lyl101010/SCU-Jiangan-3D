@@ -16,6 +16,8 @@ import { canopyLamps,type TreeLights } from './treeLight'
 import { hedgeSpill } from './terraceLight'
 import {laneTree,westTreeTest} from '../model/westLanePlan'
 import {westCrown} from './westCrown'
+import {eastCrown} from './eastCrown'
+import {eastTree} from '../model/eastCourtPlan'
 import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
 import {archLime,archTree} from '../model/archGardenPlan'
@@ -68,7 +70,7 @@ function barkGeometry(limbs:number[]){
 function sprays(clusters:number[],species:number,raised=false,kind=raised?6:species){
   const xyz:number[]=[],uv:number[]=[],idx:number[]=[],rgb:number[]=[]
   const centre=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),pos=new T.Vector3()
-  const rnd=seeded(2578+species),color=new T.Color(kind===8?0x4c5540:raised?0x6f9048:foliage[species])
+  const rnd=seeded(2578+species),color=new T.Color(kind===9?0x69804c:kind===8?0x4c5540:raised?0x6f9048:foliage[species])
   function fan(cell:number,spin:number,pitch:number,w:number,h:number,hang=0){
     const origin=xyz.length/3
     u.set(Math.cos(spin),0,Math.sin(spin))
@@ -154,7 +156,9 @@ void main(){
     float cap=clamp(position.y,0.,1.);
     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
     vec4 treeTint=treePalette(origin.xz,treeKind);
+    if(treeKind==9.)treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.86);
     vec3 leaf=mix(color,treeTint.rgb*color.g,treeTint.a);
+    if(treeKind==9.)leaf*=1.22;
     if(treeKind==8.)leaf*=mix(.72,1.28,direct)*(.72+cap*.37);
     if(treeKind==7.&&autumn<.5)
       leaf*=vec3(.58,.55,.42);
@@ -264,6 +268,9 @@ export class Grove {
   private readonly courtyard:Specimen[]=[]
   private readonly courtyardFront:T.InstancedMesh[]=[]
   private makeCourtyard?:()=>void
+  private readonly saplings:Specimen[]=[]
+  private readonly eastFront:T.InstancedMesh[]=[]
+  private makeEast?:()=>void
   private activeFront=this.courtyardFront
   private readonly front:T.InstancedMesh[]=[]
   private readonly items:Specimen[]=[]
@@ -283,7 +290,7 @@ export class Grove {
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):this.walking.visible?this.activeFront[0].count:0}
   constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus,private lamps?:TreeLights){
-    this.walking.name='银杏步道与西园树池近树'
+    this.walking.name='银杏步道与东西园树池近树'
     this.walking.visible=false
     this.root.name='近处枝叶'
     this.root.visible=false
@@ -307,11 +314,11 @@ export class Grove {
         }
       })
       const bark=material(false),leaf=material(true)
-      // Slots 6–7 serve the lake. Slot 8 belongs to the arch, 9 to the two West beds.
+      // Slots 6–7 serve the lake. Slots 8, 9 and 10 serve the arch, West and East.
       const pair=(index:number,[limbs,tips]:TreeShape)=>{
-        const capacity=index===9?2:index===8?1:limit
+        const capacity=index===10?this.saplings.length:index===9?2:index===8?1:limit
         const [wood,sprigs]=index===6?lakeTreeParts([limbs,tips]):index===7?
-          broadTreeParts([limbs,tips]):[barkGeometry(limbs),index===9?sprays(tips,4,false,8):sprays(tips,index===8?4:index)]
+          broadTreeParts([limbs,tips]):[barkGeometry(limbs),index===10?sprays(tips,4,false,9):index===9?sprays(tips,4,false,8):sprays(tips,index===8?4:index)]
         const meshes=[
           new T.InstancedMesh(wood,bark,capacity),
           new T.InstancedMesh(sprigs,leaf,capacity)
@@ -323,7 +330,9 @@ export class Grove {
           m.instanceMatrix.setUsage(T.DynamicDrawUsage)
           this.root.add(m)
         }
-        this.meshes.push(meshes)
+        // Either campus garden can be visited first. Use fixed slots
+        // and skip empty slots when iterating over the active buffers.
+        this.meshes[index]=meshes
       }
       forms.forEach((shape,i)=>pair(i,shape))
       pair(8,thinCrown())
@@ -341,6 +350,7 @@ export class Grove {
         const [x,z]=item.p
         if(avenueTree(x,z))this.row.push(item)
         if(laneTree(x,z)?.raised)this.courtyard.push(item)
+        if(eastTree(x,z))this.saplings.push(item)
       }
       // The two representations are mutually exclusive. Reuse geometry,
       // bulb attributes and materials and repack on each mode change.
@@ -361,6 +371,11 @@ export class Grove {
         share(9,this.courtyardFront,this.courtyard.length)
         this.makeCourtyard=undefined
       }
+      if(this.saplings.length)this.makeEast=()=>{
+        pair(10,eastCrown())
+        share(10,this.eastFront,this.saplings.length)
+        this.makeEast=undefined
+      }
       this.state='ready'
       changed()
     }catch{
@@ -368,20 +383,22 @@ export class Grove {
       window.dispatchEvent(new Event('tileerror'))
     }
   }
-  // Keep the closest ginkgos and the two low tree beds through gestures.
-  // A negative radius clips only these groups, which are 800 m apart.
+  // Keep the closest ginkgos and the two residence rows through gestures.
+  // A negative radius clips only these spatially separate groups.
   private alongWalk(cam:T.PerspectiveCamera,level:Quality){
     const {x,y,z}=cam.position,c=this.region.value
     this.walking.visible=false
     const west=x< -781&&x> -866&&z>553&&z<651
-    const trees=west?this.courtyard:this.row,parts=west?this.courtyardFront:this.front
-    if(!this.walking.parent||!parts.length||y>27||(!west&&(x< -218||x> -18||z<188||z>356))){c.w=0;return}
+    const east=x>158&&x<291&&z> -604&&z< -452
+    const trees=east?this.saplings:west?this.courtyard:this.row
+    const parts=east?this.eastFront:west?this.courtyardFront:this.front
+    if(!this.walking.parent||!parts.length||y>27||(!east&&!west&&(x< -218||x> -18||z<188||z>356))){c.w=0;return}
     if(this.activeFront!==parts){
       for(const m of this.activeFront)m.visible=false
       this.activeFront=parts
       c.w=0
     }
-    const radius=west?(level==='low'?19:32):level==='low'?17:23
+    const radius=west||east?(level==='low'?19:32):level==='low'?17:23
     if(c.w===-radius*radius&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6){
       this.walking.visible=parts[0].count>0
       return
@@ -429,6 +446,7 @@ export class Grove {
   tick(cam:T.PerspectiveCamera,level:Quality,fast:boolean,changed:()=>void){
     const {x,y,z}=cam.position,c=this.region.value
     if(this.makeCourtyard&&y<74&&x> -902&&x< -748&&z>524&&z<680)this.makeCourtyard()
+    if(this.makeEast&&y<74&&x>138&&x<310&&z> -623&&z< -432)this.makeEast()
     const radius=level==='low'?19:level==='medium'?35:56
     if(fast){
       this.root.visible=false
@@ -489,13 +507,13 @@ export class Grove {
     const max=level==='low'?24:level==='medium'?55:limit
     const clip=near.length>max?(near[max].distance+near[max-1].distance)*.5:radius*radius
     c.set(x,y,z,clip)
-    for(const parts of this.meshes)for(const m of parts)m.count=0
+    this.meshes.forEach(parts=>{for(const m of parts)m.count=0})
     for(const tree of near){
       if(tree.distance>=clip)break
       const [a,b,,k]=tree.p
-      const group=laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
+      const group=eastTree(a,b)?10:laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
       this.place(tree,this.meshes[group])
     }
-    for(const parts of this.meshes)this.changedParts(parts)
+    this.meshes.forEach(parts=>this.changedParts(parts))
   }
 }

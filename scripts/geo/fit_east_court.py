@@ -19,6 +19,25 @@ def ground(camera, marks):
     return np.array([local(p) for p in points[:, [0, 2]]])
 
 
+def tree_sizes(camera, study):
+    """Vertical from an approximate crown tip to a locally flat bed."""
+    rot=orientation(camera)
+    result=[]
+    for x, y, tip, width in study['treeMarks']:
+        ray=rot @ np.array([x-WIDE[0]/2, y-WIDE[1]/2, camera[3]])
+        feet=camera[:3]+ray*((study['planting']['soil']-camera[1])/ray[1])
+        # Match the tip's image row along the vertical through the base.
+        d=(feet-camera[:3]) @ rot
+        ty=(tip-WIDE[1]/2)/camera[3]
+        h=(d[2]*ty-d[1])/(rot[1,1]-ty*rot[1,2])
+        w=width*(d[2]+rot[1,2]*h*.7)/camera[3]
+        result.append((h,w))
+    measured=np.array(result)
+    print('height and visible width, min/median/max (m)',
+          np.round(np.percentile(measured,[0,50,100],axis=0),2).tolist())
+    assert np.all((measured[:,0]>3.) & (measured[:,0]<5.2))
+
+
 if __name__ == '__main__':
     camera, _ = solve()
     study = json.loads((ROOT/'data/east-court.json').read_text())
@@ -26,6 +45,7 @@ if __name__ == '__main__':
     u, v = design['crossing']
     norm = hypot(1, design['rake'])
     assert study['size'] == WIDE.tolist()
+    tree_sizes(camera,study)
     for surface in ['edge', 'band', 'border']:
         points = ground(camera, study[surface])
         x, y = points.T

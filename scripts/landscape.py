@@ -466,7 +466,7 @@ for u,v,h,k in dining['trees']:
     canopy.append([x,z,h,k])
 
 from geo.east_court import planting as east_planting, garden_shade as east_garden_shade
-east_planting(canopy,benches,lights,campus,paths,shells)
+spread.update(east_planting(canopy,benches,lights,campus,paths,shells))
 from geo.lab_courts import planting as labs_planting, qizhi_trees, qizhi_shade
 labs_planting(canopy,benches,lights,campus,paths,shells)
 qizhi_trees(canopy,benches,lights,campus,paths,shells)

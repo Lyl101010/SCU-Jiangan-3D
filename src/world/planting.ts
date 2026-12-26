@@ -5,6 +5,7 @@ import { officeProfile } from '../model/officeCourt'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
+import {eastTree} from '../model/eastCourtPlan'
 import {laneTree,lawnGrade,westLane,westTreeTest} from '../model/westLanePlan'
 import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
@@ -31,7 +32,7 @@ export function hill(x:number,z:number) {
 export function canopyProfile(x:number,z:number){
   if(x<0)return laneTree(x,z)?.sheet??avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
-  return archTree(x,z)?.width??officeProfile(x,z)??1
+  return eastTree(x,z)?.width??archTree(x,z)?.width??officeProfile(x,z)??1
 }
 export function crownScale(x:number,z:number){
   // The clipped West canopy has its own full-width three-dimensional
@@ -43,6 +44,8 @@ export function specimenSeed(x:number,z:number){
   return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
 }
 export function plantBase(x:number,z:number){
+  const bed=eastTree(x,z)
+  if(bed?.soil)return bed.soil
   const t=laneTree(x,z)
   return t?(t.raised?westLane.soil:lawnGrade(t.root)):shoreHeight(x,z)??hill(x,z)
 }
@@ -66,16 +69,17 @@ uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
-  bool broad=stem.w>=12.;
-  bool tower=stem.w>=8.&&!broad;
-  float k=broad?1.:tower?2.:stem.w;
+  bool east=stem.w==16.;
+  bool broad=stem.w>=12.&&!east;
+  bool tower=stem.w>=8.&&stem.w<12.;
+  float k=east?4.:broad?1.:tower?2.:stem.w;
   float h=stem.z;
   vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   bool avenue=k==4.&&ginkgoRow(stem.xy);
   bool bed=k==4.&&westBed(stem.xy);
-  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<((avenue||bed)?abs(region.w):region.w)){
+  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<((avenue||bed||east)?abs(region.w):region.w)){
     gl_Position=vec4(-2.,-2.,-2.,1.);
     return;
   }
@@ -104,6 +108,10 @@ void main(){
   float y=bed?position.y*(1.+.067*(1.-top)):position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   if(bed){raised.z=-1.;treeTint=vec4(.447,.576,.366,1.);}
+  if(east){
+    raised.w=-1.;
+    treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.94);
+  }
   float span=mix(h,w,high);
   vec3 loc=base+vec3(0.,h*(.5+.12*high),0.)+right*(position.x*w+swing)+upper*((y-.5)*span);
   vec4 mvPosition=viewMatrix*vec4(loc,1.);
@@ -277,7 +285,7 @@ void main(){
      float gain=mix(1.34,.84,smoothstep(.008,.123,a.g));
      a*=mix(1.,gain,leaf*(1.-top));
    }
-   if(raised.z!=0.){
+   if(raised.z!=0.||raised.w<0.){
      // The fast frame is usually drawn to a linear render target.
      gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
    }else gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
@@ -374,7 +382,7 @@ export class Planting {
     for(const [x,z,h,k] of plants){
       if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
-      const slot=side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
+      const slot=k===4&&eastTree(x,z)?16:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
       stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),canopyProfile(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48

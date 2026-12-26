@@ -1,4 +1,4 @@
-import {layout} from '../../data/east-court.json'
+import {layout,saplings,planting} from '../../data/east-court.json'
 import type {Point} from '../core/types'
 import {frame} from './api'
 
@@ -10,3 +10,12 @@ export const courtWall=frame(origin as Point,courtYaw)
 export const apronOrigin=courtWall.q(crossing[0],crossing[1])
 export const apronYaw=courtYaw+Math.atan(rake)
 export const eastApron=frame(apronOrigin,apronYaw)
+
+// A separate branch form only at these twelve positions. Outside trees
+// retain the lawn level. The other ten rise from the soil between rows.
+export const eastTrees=saplings.map(([x,z,height,width],i)=>({
+  x,z,height,width,soil:i>=2?planting.soil:0
+}))
+const index=new Map(eastTrees.map(t=>[Math.round(t.x*10)*1e5+Math.round(t.z*10),t]))
+export const eastTree=(x:number,z:number)=>x>=198&&x<=249&&z> -562&&z< -493?
+  index.get(Math.round(x*10)*1e5+Math.round(z*10)):undefined
