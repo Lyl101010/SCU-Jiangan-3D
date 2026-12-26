@@ -1,5 +1,5 @@
-/** Measure support, mutual separation and turn clearances on the three
- * courses at Qiming. Run separately from the short CI regression. */
+/** Measure support, mutual separation and turn clearances on the four
+ * courses at Qiming and Knowledge Square, including the older loop. */
 import assert from 'node:assert/strict'
 import {Vector3,Matrix4} from 'three'
 import {Visitors,Joint,data,inside,groundWithTrees,position,follow,location,qimingRoutes,wheelR} from './peopleRig.mjs'
@@ -11,7 +11,7 @@ const {people,at,pose}=crowd
 const school=people.filter(a=>qimingRoutes.includes(a.course))
 const walkers=school.filter(a=>!a.ride)
 const bikes=school.filter(a=>a.ride)
-assert.equal(walkers.length,24)
+assert.equal(walkers.length,33)
 assert.equal(bikes.length,3)
 const slabs=data.areas.filter(a=>a.id==='knowledge'||a.id==='zigzag'||a.id==='qiming-light'||a.id==='qiming-dark')
 // Use the actual base height and stone band elevations, which differ

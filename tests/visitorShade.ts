@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Campus} from '../src/core/types'
+import {shiftLens} from '../src/core/lens'
 import {views,frameView} from '../src/core/views'
 import {bridgeFrame,bridgeYaw} from '../src/model/axialPlan'
 import {daylight,sunrise,afternoonSun,westSun} from '../src/world/twilight'
@@ -17,6 +18,7 @@ export function checkVisitorShade(data:Campus){
   const set=(id:string)=>{
     camera.position.set(...views[id].eye)
     camera.fov=views[id].fov??52
+    shiftLens(camera,views[id].shift)
     camera.updateProjectionMatrix()
     camera.lookAt(...views[id].aim)
     camera.rotateZ(T.MathUtils.degToRad(views[id].roll??0))
@@ -151,6 +153,7 @@ export function checkVisitorShade(data:Campus){
     camera.rotateZ(T.MathUtils.degToRad(v.roll??0))
     camera.fov=v.fov!
     camera.aspect=aspect
+    shiftLens(camera,v.shift)
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
     for(const t of [.18,.36]){

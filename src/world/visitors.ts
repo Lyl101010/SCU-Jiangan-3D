@@ -609,11 +609,14 @@ function bridgeCadence(a:Student) {
 // SCU 34851: one line of students near the entrance, another crossing
 // the plaza. Stay parallel to the path by the bridge-end flower beds.
 const crossing=(radius:number,speed:number)=>
-  footway(bridgeX,bridgeAngle-PI/2,-41.25,10,-66.4,radius,speed)
+  footway(bridgeX,bridgeAngle-PI/2,-47.25,4,-66.4,radius,speed)
 const qimingRoutes=[
   // Complete the turn west of the raised lawn at the yellow end wall.
-  footway(qimingFrame.q(0,0),qimingYaw,7.5,24.2,6.59,2.78,1.22),
-  crossing(2.08,1.39),crossing(4.45,3.24)
+  footway(qimingFrame.q(0,0),qimingYaw,8.72,25.42,6.59,2.78,1.22),
+  crossing(2.08,1.39),crossing(4.45,3.24),
+  // The earlier square walk now turns between the library and the
+  // arcade group. Keep each lap length and the order of the students.
+  footway(bridgeX,bridgeAngle-PI/2,-44.35,7.15,-32.3,5.64,1.32)
 ]
 
 function visitors() {
@@ -653,7 +656,7 @@ function visitors() {
   const court=(r:number,velocity:number)=>footway(libraryX,libraryAngle,-20.1,15.2,18.49,r,velocity)
   add(court(6.65,1.21),[3,-16,28,40,-58,72,87,-103],false,[2,4,5,7])
   add(court(10.11,3.08),[25],true)
-  add(footway(bridgeX,bridgeAngle-PI/2,-35.9,15.6,-32.3,5.64,1.32),[2,18,-36,59,84,-108,130])
+  add(qimingRoutes[3],[2,18,-36,59,84,-108,130])
   // From the steps out to the bridge, along both sides of the flagpole.
   // Keep the older paths first so their clothing and timing stay unchanged.
   add(footway(diningCenter,diningYaw-PI/2,33,95,0,4.65,1.31),[2,-17,36,54,-70,89,113,-133],false,[2,4,6])
