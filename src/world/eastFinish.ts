@@ -87,3 +87,24 @@ vec3 bedLight(vec3 rgb,vec3 leaf,vec3 p,float rain,float cloud,float night,float
   return rgb;
 }
 `
+
+// Direct specular from the regular leaf material. Keep the same
+// roughness (0.85) and metallic fraction (0.015) on the moving path.
+// The hedge is flat shaded, so the roughness is constant within a face.
+export const leafGlint=/* glsl */`
+vec3 bedGlint(vec3 p,vec3 n,vec3 light,float nl,vec3 leaf){
+  if(nl<=0.)return vec3(0.);
+  vec3 v=normalize(cameraPosition-p);
+  vec3 h=normalize(v+light);
+  float nv=clamp(dot(n,v),0.,1.);
+  float nh=clamp(dot(n,h),0.,1.);
+  float vh=clamp(dot(v,h),0.,1.);
+  const float a2=.52200625;
+  float spread=1.-(1.-a2)*nh*nh;
+  float ggx=a2*.31830989/(spread*spread);
+  float g=nl*sqrt(mix(a2,1.,nv*nv))+nv*sqrt(mix(a2,1.,nl*nl));
+  vec3 tint=mix(vec3(.04),leaf,.015);
+  vec3 reflectance=mix(tint,vec3(1.),pow(1.-vh,5.));
+  return reflectance*(.5*ggx/max(.000001,g));
+}
+`

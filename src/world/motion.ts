@@ -19,7 +19,7 @@ import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
-import {gallerySpan,galleryLight,galleryBeam,galleryHedge} from './eastFinish'
+import {gallerySpan,galleryLight,galleryBeam,galleryHedge,leafGlint} from './eastFinish'
 import {movingBed} from './avenueBed'
 import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
@@ -412,11 +412,14 @@ export class Motion {
         service?serviceGlass+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           rgb=classroomScreen(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
             clouds,rain,max(max(golden,dawn),twilight),night);`):
-        bed?galleryHedge+serviceVarying+'uniform sampler2D leafMap; uniform vec3 groundSky,wallSky,groundBeam; varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
+        bed?galleryHedge+leafGlint+serviceVarying+'uniform sampler2D leafMap; uniform vec3 groundSky,wallSky,groundBeam,sunDirection; varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           vec3 leaf=tint*texture2D(leafMap,serviceUV*1.09).rgb;
           float lamp=night>.001?texture2D(ground,coord).b:0.;
-          vec3 sky=mix(wallSky,groundSky,gl_FrontFacing?paneNormal.y:-paneNormal.y);
-          rgb=bedLight(leaf*(sky+groundBeam*sun)*.31354,leaf,surfacePos,rain,clouds,night,lamp);`):
+          vec3 normalWorld=normalize(gl_FrontFacing?paneNormal:-paneNormal);
+          vec3 sky=mix(wallSky,groundSky,normalWorld.y);
+          vec3 glint=bedGlint(surfacePos,normalWorld,sunDirection,sun,leaf);
+          vec3 radiance=leaf*(sky+groundBeam*sun)*.31354+groundBeam*sun*glint;
+          rgb=bedLight(radiance,leaf,surfacePos,rain,clouds,night,lamp);`):
         gallery?galleryLight+galleryBeam+serviceVarying+'uniform sampler2D ceramic; uniform vec3 wallSky,groundBeam,sunDirection; varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           vec3 tile=tint*texture2D(ceramic,serviceUV/${gallerySpan}).rgb;
           float lamp=night>.001?texture2D(ground,coord).b:0.;
