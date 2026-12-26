@@ -12,3 +12,4 @@ await build({entryPoints:['tests/navigation.ts'],platform:'node',format:'esm',ex
 await import('../artifacts/navigation.mjs')
 await import('./bikeMotion.mjs')
 await import('./teachingTraffic.mjs')
+await import('./avenueTraffic.mjs')

@@ -102,7 +102,7 @@ assert.ok(spacing>.85&&others>4&&clearance>-.0001&&contact<.0001)
 // Verify visible students against a per-person reference with no route culling.
 const centre=crowd.centre.clone()
 let frames=0,peak=0
-for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch','qiming','qimingDoor','marketWindow','street','marketLane','marketEnd']){
+for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch','qiming','qimingDoor','wingAutumn','wingLinkC','marketWindow','street','marketLane','marketEnd']){
   for(const phone of [false,true]){
     const view=phone&&portraits[id]||views[id]
     const camera=new PerspectiveCamera(view.fov??53,phone?390/844:16/9,.05,2220)
@@ -118,9 +118,9 @@ for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch
       for(const [i,a] of people.entries()){
         if((fast||quality==='low')&&a.optional)continue
         position(at,a,t)
-        centre.center.set(at.x,1,at.z)
+        centre.center.set(at.x,1+(a.course.deck??0),at.z)
         const e=camera.position
-        if(e.distanceToSquared(centre.center)>far*far||e.y<2.5&&(at.x-e.x)**2+(at.z-e.z)**2<(a.ride?.93:.32))continue
+        if(e.distanceToSquared(centre.center)>far*far||Math.abs(e.y-centre.center.y)<1.5&&(at.x-e.x)**2+(at.z-e.z)**2<(a.ride?.93:.32))continue
         if(!crowd.view.intersectsSphere(centre))continue
         const actor=crowd.visible[count++]
         assert.equal(actor.id,i)

@@ -9,6 +9,8 @@ import {marketOrigin,marketYaw} from '../model/marketLane'
 import {marketHeight} from '../model/market'
 import { diningCenter,diningYaw,youthHeight } from '../model/youthPlan'
 import {campusShader,type Materials} from './materials'
+import {walkPoint,walkYaw} from '../model/qimingWalkPlan'
+import {linkPlan,deckY} from '../model/wingBridge'
 import {visitorLight} from './visitorLight'
 
 const { PI,cos,sin,hypot,min,max,abs,sqrt } = Math
@@ -22,6 +24,7 @@ const mod=(x:number,p:number)=>x-Math.floor(x/p)*p
 type Course={
   x:number;z:number;c:number;s:number;start:number;length:number;v:number
   radius:number;lap:number;bridge:boolean;speed:number
+  deck?:number
 }
 const footway=(o:Point,yaw:number,l:number,r:number,v:number,radius:number,speed:number,bridge=false):Course=>({
   x:o[0],z:o[1],c:cos(yaw),s:-sin(yaw),start:l,length:r-l,v,radius,
@@ -62,7 +65,7 @@ function follow(o:Location,p:Course,d:number,offset:number,personal=false) {
   const q=theta===0?1:theta===PI?-1:0
   let drift=0
   if(q!==0) {
-    const amp=p.bridge?.069:.19
+    const amp=p.deck ? .057 : (p.bridge||p===avenue) ? .069 : .19
     const k=tau*Math.max(1,Math.round(w/38))/w
     const t=sin(k*u)
     v+=amp*t*t*t
@@ -90,7 +93,10 @@ function follow(o:Location,p:Course,d:number,offset:number,personal=false) {
       v+=q*offset*(cos(drift)-1)
     }
   }
-  const angle=theta-drift
+  // Looking down the avenue, outbound walkers keep to the trees.
+  const side=p===avenue?-1:1
+  v*=side
+  const angle=(theta-drift)*side
   o.x=p.x+(p.start+u)*p.c-(p.v+v)*p.s
   o.z=p.z+(p.start+u)*p.s+(p.v+v)*p.c
   o.c=p.c*cos(angle)+p.s*sin(angle)
@@ -619,7 +625,20 @@ const qimingRoutes=[
   footway(bridgeX,bridgeAngle-PI/2,-44.35,7.15,-32.3,5.64,1.32)
 ]
 
-function visitors() {
+// SCU 35570: a sparse group in the lane, and someone crossing above.
+const avenue=footway(walkPoint(0,0),walkYaw,17,155,5.1,.872,1.23)
+function schoolLink(data:Campus,k:'B'|'C'|'D'){
+  const id={B:'w604436543',C:'w604436542',D:'w604436541'}[k]
+  const b=data.buildings.find(b=>b.id===id)
+  if(!b)return
+  const link=linkPlan(b.plan[0],k)
+  const a=link.q(0,0),c=link.q(0,link.span)
+  const yaw=Math.atan2(a[1]-c[1],c[0]-a[0])
+  const course=footway(a,yaw,2.31,link.span-2.43,0,.807,k==='B'?1.21:k==='C'?1.19:1.28)
+  course.deck=deckY
+  return course
+}
+function visitors(data:Campus) {
   const people:Student[]=[],walk:Patterns[]=[],cycles:Patterns[]=[]
   const rand=seeded(170235705)
   let cycleId=0
@@ -665,6 +684,15 @@ function visitors() {
   add(qimingRoutes[1],[-10,21,31,-48,59,69,-78,89,103,116],false,[1,2,5,6,9])
   add(qimingRoutes[2],[14,65,108],true)
   add(marketRoute,[8,-32,62,91,125,154,185,-210,238],false,[0,3,5,8])
+  add(avenue,[39.23,137,148],false,[1])
+  for(const k of ['C','B','D'] as const){
+    const p=schoolLink(data,k)
+    if(!p)continue
+    add(p,[k==='C'?27.64:k==='B'?18.05:13.4],false,k==='C'?[]:[0])
+    const a=people[people.length-1]
+    a.shade=0
+    a.offset*=.26
+  }
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }
@@ -853,25 +881,26 @@ const soles=[4,6,9].map((n,lod)=>Array.from({length:n},(_,i):Point=>[
  * accumulating an integration error, even after a camera or quality change. */
 export class Visitors {
   readonly root=new T.Group()
-  private readonly people=visitors()
+  private readonly people:Student[]
   private readonly figures:Figures
   private readonly tyres:ReturnType<typeof wheels>
   private light?:VisitorShade
   get sunPatches(){return this.light?.count??0}
   releaseShade(){this.light?.release()}
   drawShade(renderer:T.WebGLRenderer,camera:T.Camera){this.light?.draw(renderer,camera)}
-  private readonly contacts=shadowPatches(this.people.length)
+  private readonly contacts:ReturnType<typeof shadowPatches>
   private readonly covers=[shadePattern(0),shadePattern(1),shadePattern(2)]
   private readonly twinCovers=[shadePattern(0,true),shadePattern(1,true),shadePattern(2,true)]
   private nearest=Infinity
   private readonly mirrorFoot={scene:new T.Scene(),height:.079}
   private readonly movingMaterial=new T.MeshBasicMaterial({vertexColors:true,color:0xa4acb4})
   private readonly reflectedWheels:T.InstancedMesh
-  get nearby(){return this.nearest<52*52}
+  private motionRange=52
+  get nearby(){return this.nearest<this.motionRange*this.motionRange}
   get reflection(){return this.nearest<64*64?this.mirrorFoot:undefined}
   private readonly pose=new Pose()
   private at=location()
-  private readonly visible=this.people.map(()=>({at:location(),id:0,d2:0,base:0,shade:false,pair:false}))
+  private readonly visible:{at:Location;id:number;d2:number;base:number;shade:boolean;pair:boolean}[]
   private readonly step=location()
   private readonly paving:Paving
   private readonly feet=[foot(),foot()]
@@ -881,6 +910,9 @@ export class Visitors {
   private readonly view=new T.Frustum()
   private readonly centre=new T.Sphere(new T.Vector3(),1.65)
   constructor(private m:Materials,data:Campus){
+    this.people=visitors(data)
+    this.contacts=shadowPatches(this.people.length)
+    this.visible=this.people.map(()=>({at:location(),id:0,d2:0,base:0,shade:false,pair:false}))
     this.paving=new Paving(data)
     const textile=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,metalness:.02})
     textile.name='织物与皮肤'
@@ -899,7 +931,7 @@ export class Visitors {
     }
     this.figures=new Figures(textile)
     this.tyres=wheels(textile,2*this.people.filter(a=>a.ride).length)
-    this.root.name='长桥、知识广场、青春广场与商业街的同学'
+    this.root.name='长桥、启明楼、知识广场、青春广场与商业街的同学'
     this.root.add(this.figures.mesh,this.tyres,this.contacts)
     // The camera enables layer 1. Exclude the moving extras from the cached
     // lake reflection and the static campus shadow map.
@@ -932,8 +964,8 @@ export class Visitors {
       +.48*smooth(clamp((q-.16)/.65))
     const z=k*.088*s
     const u=step.x-z*step.s,v=step.z+z*step.c
-    const pb=a.course.bridge
-    const h=paving.height(u,v,pb)
+    const {bridge:pb,deck}=a.course
+    const h=deck??paving.height(u,v,pb)
     const dx=u-at.x,dz=v-at.z
     f.x=(at.c*dx+at.s*dz)/s
     f.z=(at.c*dz-at.s*dx)/s
@@ -943,7 +975,7 @@ export class Visitors {
     f.yaw=Math.atan2(at.c*step.s-at.s*step.c,at.c*step.c+at.s*step.s)+.058*k
     f.support=h
     let rise=0
-    if(q>0) {
+    if(q>0&&deck===undefined) {
       // Interpolate between successive planted soles. On a step down, the
       // swing begins on the upper surface even after the foot clears its lip.
       const start=at.distance+a.stride*(.2695-p)
@@ -962,7 +994,7 @@ export class Visitors {
     for(let j=0;j<corners.length;j++) {
       const x=corners[j][0],side=corners[j][1]*s
       const ahead=(ca*x+.078*sa)*s
-      const height=paving.height(u+c*ahead-b*side,v+b*ahead+c*side,pb)
+      const height=deck??paving.height(u+c*ahead-b*side,v+b*ahead+c*side,pb)
       contact=max(contact,height/s+.078*ca-x*sa)
     }
     f.y=q>0?max(contact,f.support/s+.078*ca+f.lift):contact
@@ -1117,8 +1149,13 @@ export class Visitors {
     figures.count=figures.elements=tyres.count=contacts.count=0
     const eye=camera.position,low=quality==='low'
     const far=fast?162:low?231:quality==='high'?490:375
-    const detail=fast?0:low?8.5:quality==='high'?25:16.3
-    const middle=fast?17:low?34:quality==='high'?78:53
+    // A full-height walker at 53 m on the 12° avenue lens covers
+    // more pixels than one at 16 m in a regular street view. Scale
+    // the pose and cadence thresholds, leaving culling and lights in metres.
+    const zoom=clamp(1+.4*(camera.projectionMatrix.elements[5]-3),1,3.65)
+    this.motionRange=52*min(2.4,zoom)
+    const detail=zoom*(fast?0:low?8.5:quality==='high'?25:16.3)
+    const middle=zoom*(fast?17:low?34:quality==='high'?78:53)
     this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const weather=this.m.env
     const early=!!weather.dawn?.value,afternoon=!!weather.afternoon?.value,west=!!weather.golden?.value
@@ -1146,15 +1183,16 @@ export class Visitors {
         // Distance to the segment through both turn centres. One metre
         // covers the partner offset, lateral drift and stance variation.
         const margin=p.radius+1+(p===marketRoute?marketBend:0)
-        farAway=max(0,-u,u-p.length)**2+v*v+(eye.y-1)**2>(far+margin)**2
+        farAway=max(0,-u,u-p.length)**2+v*v+(eye.y-1-(p.deck??0))**2>(far+margin)**2
       }
       if(farAway)continue
       const slot=visible[n],at=slot.at
       position(at,a,t)
-      const dx=at.x-eye.x,dz=at.z-eye.z,dy=eye.y-1
+      const y=1+(p.deck??0)
+      const dx=at.x-eye.x,dz=at.z-eye.z,dy=eye.y-y
       const d2=dx*dx+dy*dy+dz*dz
-      if(d2>far*far||eye.y<2.5&&dx*dx+dz*dz<(a.ride?.93:.32))continue
-      this.centre.center.set(at.x,1,at.z)
+      if(d2>far*far||abs(dy)<1.5&&dx*dx+dz*dz<(a.ride?.93:.32))continue
+      this.centre.center.set(at.x,y,at.z)
       if(!this.view.intersectsSphere(this.centre))continue
       slot.id=i
       slot.d2=d2
@@ -1182,8 +1220,18 @@ export class Visitors {
       else this.walk(a,t,shade,lod)
       figures.append(a.patterns[lod],a.color,pose)
       if(shade)figures.append(canopy[lod],a.color,pose)
-      const h=this.paving.height(at.x,at.z,p.bridge)
-      if(d2<this.nearest){this.nearest=d2;this.mirrorFoot.height=h}
+      const h=p.deck??this.paving.height(at.x,at.z,p.bridge)
+      if(d2<this.nearest){
+        this.nearest=d2
+        // Rain mirrors the pavement under a covered crossing, never
+        // a plane at the height of the roofed corridor.
+        this.mirrorFoot.height=p.deck===undefined?h:this.paving.height(at.x,at.z,false)
+      }
+      if(p.deck!==undefined){
+        // The roof cuts direct sun. Keep a short contact patch on deck.
+        this.shadow(at.x,at.z,h,at.c,at.s,.78,.466)
+        continue
+      }
       let cast=0
       if(direct&&d2<=last){
         if(!this.light){
