@@ -842,3 +842,7 @@ D512。沿用[东园新宿舍竣工报道](https://www.scu.edu.cn/info/1207/1770
 ### 2019 年树冠和四处轮廓
 
 D514。新增[四处轮廓与东园的历史对照及逐项署名](docs/FOOTPRINT_EVIDENCE.md)。[校方 2013 年四季度公示](https://hqbzb.scu.edu.cn/info/1034/2675.htm)和[2026 年 5 月走访](https://hqbzb.scu.edu.cn/info/1179/12775.htm)支持东园商业配套存在，没有单栋平面和实景对应。按 2019 年 8 月 16 日 CHMv2 的源日期，与相邻两次 Sentinel-2 观测及三次冬季影像交叉核查。Meta / WRI CHMv2 遵循 CC BY 4.0，Sentinel 部分为修改的 Copernicus Sentinel 数据。统计窗口和偏移可通过[脚本](scripts/geo/check_footprint_canopy.py)重算。区域差异和施工变化显著，不将这些旧数据替代新楼、门位和单株树木的实测。
+
+### 西北支路南北两排
+
+D515。使用 [OSM 现有轮廓](docs/NORTHWEST_LABS.md#西北支路两排长楼)和 [2026 年编辑明细](https://api.openstreetmap.org/api/0.6/changeset/177925543/download)，重查 2019 年树冠和 2023 至 2026 年六期 Sentinel-2 真彩色格心，用 [独立脚本](scripts/geo/northwest_rows.py)比较屋顶相对亮度。2023 年结果受格心位置影响大，随后五期各九个偏移下南排均较亮。辐射值不能证明楼层、颜色或楼面材料。北排保留空名和存续疑问，南排名称只来自 OSM。建筑位置和高度沿用原数据。门窗、朝向路面的悬挑雨棚、估算短步道均为展示推断，未增添 OSM 道路中心线。

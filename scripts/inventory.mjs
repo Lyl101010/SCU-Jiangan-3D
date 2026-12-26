@@ -45,6 +45,7 @@ const custom={
   energy:['新能源院与北侧候选楼','energy','ENERGY','扩建楼对应关系和门前细部'],
   'north-office':['保卫处院内两排低楼','northOffice','NORTH_OFFICE','单栋归属、门位、窗格与高度'],
   'northwest-labs':['西北附属用房与基础医学实验楼一带','northwestLabs','NORTHWEST_LABS','分栋归属、主副翼层数与窗排'],
+  'northwest-rows':['西北支路两排长楼','northwestRows','NORTHWEST_LABS','外墙、门位和屋面构造是估计'],
   'east-services':['启智路南侧树丛中的两处低屋','eastServices','EAST_SERVICES','用途、屋面分段和门窗位置'],
   'low-roofs':['西北与西园低屋','lowRoofs','LOW_ROOFS','屋脊曲线、立面和开窗'],
   'research':['多学科交叉研究创新大楼','research','RESEARCH','西侧附翼归属、主楼檐高'],
@@ -78,9 +79,10 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w604433538'?'[双檐翼](docs/WENXIANG.md)窗间柱和高框据全景估算，院名排字参考效果图，位置及背面待核':
     b.id==='w604433541'?'[环路侧翼](docs/WENXIANG.md#面向东大门的短翼)五对窗、挑檐和屋脊据全景估算，山墙低窗及内院入口待核':
     b.id==='w604433542'?'[单檐翼](docs/WENXIANG.md)照片推断六层。转角横窗和侧墙据全景估算，门位、挑檐高度、下层分格及背面待核':
-    ['w599535946','w599535947'].includes(b.id)?'[西北两排](docs/NORTHWEST_LABS.md)的外墙与门位待核，[估高比较](docs/HEIGHTS.md)保留原层数':
-    ['w599537884','w599652563'].includes(b.id)?'[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)不足以判定层数或存续':
-    ['e-east-services','e-east-annex'].includes(b.id)?'[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[2020 年资料](docs/HEIGHTS.md)未能独立确认':
+    b.id==='w599535946'?'北排现状待核，较暗屋面参考[五期影像](docs/NORTHWEST_LABS.md#西北支路两排长楼)，[层数](docs/HEIGHTS.md)、窗列和门位估算':
+    b.id==='w599535947'?'楼名沿用公开地图，较亮屋面参考[五期影像](docs/NORTHWEST_LABS.md#西北支路两排长楼)，[层数](docs/HEIGHTS.md)、宽窗和门位估算':
+    ['w599537884','w599652563'].includes(b.id)?'[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)和[树冠对照](docs/FOOTPRINT_EVIDENCE.md)不足以判定层数或存续':
+    ['e-east-services','e-east-annex'].includes(b.id)?'[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认':
     b.id==='w599589114'?'楼梯间顶约 10.6 米，[转角色砖](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，室内、用途和车辆待核':
     b.id==='w599589117'?'沿街局部三层，[橱窗和栏板](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，顶层用途待核':
     b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':
@@ -88,7 +90,7 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w604461377'?'各座分界、矮带用途、[内院](docs/MINGYUAN.md#明远楼后院的三排树)、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':
     b.id==='w923118807'?'[内院窗组](docs/RESIDENCE.md#四舍和五舍的内凹窗)和[楼前石面](docs/RESIDENCE.md#东园四五舍入口铺地)依校方照片，窗深、左端轮廓与背面待核':
     b.id==='w923118700'?'[百叶及双板](docs/RESIDENCE.md#四舍和五舍的内凹窗)借鉴对楼，[庭院路口](docs/RESIDENCE.md#东园四五舍入口铺地)由照片推定，侧翼色带、背面与设备位置待核':
-    b.id==='w956998276'?'[入口与错位高窗](docs/RESIDENCE.md#六舍正面局部)依同片区竣工照推断，项目楼号、右侧底窗、背面与设备待核':
+    b.id==='w956998276'?'[入口与错位高窗](docs/RESIDENCE.md#六舍正面局部)及[树列](docs/RESIDENCE.md#六舍树列)依同片区竣工照推断，项目楼号、右侧底窗、背面与设备待核':
     b.id==='w599579627'?'[临路两面](docs/RESIDENCE.md#北侧十列窗)按旧照片校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[错台](docs/RESIDENCE.md#端墙与侧阳台)、底层与内院待核':
     b.id==='w599579630'?'[南端三列窗](docs/RESIDENCE.md#北侧十列窗)按旧照校位，[帘影](docs/RESIDENCE.md#蓝窗与布帘)估计，[侧阳台](docs/RESIDENCE.md#端墙与侧阳台)深度与背面待核':
     b.id==='w599579628'?'[折角低楼](docs/RESIDENCE.md#低楼转角复原)及[蓝门前设施](docs/WEST_LANE.md#西侧草地的小设施)按旧照估计，进深、门宽和背面待核':
@@ -104,7 +106,7 @@ const buildings=scene.buildings.map(b=>{
       ' | '+b.floors+' / '+b.height+' | '+b.evidence+' | ['+status+'](src/model/'+file+'.ts) | '+tail+' |'}
 })
 const groups=group(buildings,'key'),facts=group(buildings,'certainty')
-const generic=groups.facade.length
+const generic=groups.facade?.length??0
 const body=[
   '# 建筑建模状态与证据索引','',
   '按真实场景的[模型分组](src/model/registry.ts)和[地理数据](public/data/layout.json)生成。名称、楼群归属和证据代码见[校方地图核验](docs/CAMPUS_MAP.md)及[名称表](data/official.json)。点击编号可在正式网站定位，点击建模状态可查看代码。最新提交是否已上线，以[进度记录](PROGRESS.md)与实际部署提交为准。','',

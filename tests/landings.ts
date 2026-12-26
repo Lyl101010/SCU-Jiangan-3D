@@ -32,6 +32,7 @@ import {qiming, mingyuan} from '../src/model/teaching'
 import {teachingWing} from '../src/model/wings'
 import {northOffice} from '../src/model/northOffice'
 import {northwestLab} from '../src/model/northwestLabs'
+import {northwestRow} from '../src/model/northwestRows'
 import {eastService} from '../src/model/eastServices'
 import {lowRoof} from '../src/model/lowRoofs'
 import {qizhi, shuiming, shuimingArc} from '../src/model/labs'
@@ -197,6 +198,7 @@ function visibility(rows:Landing[]){
     'west-halls':westHall,
     'north-office':northOffice,
     'northwest-labs':northwestLab,
+    'northwest-rows':northwestRow,
     'east-services':eastService,
     'low-roofs':lowRoof,
     'east-residences':eastResidence,wenxiang,'south-living':southLiving,scupi:southBlock,idmr:southBlock,clinic:serviceBlock,tennis:serviceBlock}

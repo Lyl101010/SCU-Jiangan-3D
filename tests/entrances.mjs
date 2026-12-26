@@ -4,8 +4,11 @@ import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 
 const [name='doors',quality='low',only='',weather='sunny',device='desktop']=process.argv.slice(2)
+const limit=Number(process.env.CAMPUS_VIEW_TIMEOUT_MS??0)
+assert.ok(Number.isSafeInteger(limit)&&limit>=0,'Invalid entrance timeout')
 const phone=device==='mobile'
 const {browser,page,errors}=await open(phone?{width:390,height:844,mobile:true}:{width:1024,height:668})
+if(limit)page.setDefaultTimeout(limit)
 const cases=phone?[
   ['yimingWalk',149,498,'w604461377']
 ]:[
@@ -17,6 +20,8 @@ const cases=phone?[
   ['mechanics',512,458,'w337931367'],
   ['northernInner',285,428,'e-security-n'],
   ['northernLane',226,321,'e-security-s'],
+  ['northwestNorth',512,450,'w599535946'],
+  ['northwestMaterials',512,450,'w599535947'],
   ['innerWorkshop',512,432,'w599652561'],
   ['energyDoor',512,340,'w599534386'],
   ['parcelDoor',512,350,'w950228545'],
@@ -41,15 +46,15 @@ try{
   const selected=only?only.split(',').map(view=>cases.find(c=>c[0]===view)):cases
   assert.ok(selected.every(Boolean),'unknown test camera')
   for(const [view,x,y,expected] of selected){
-    await page.goto(entry+'?shot='+view+'&quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded',timeout:80000})
-    await page.waitForSelector('body[data-ready=campus]',{timeout:80000})
-    await page.waitForSelector('#loader',{state:'hidden',timeout:80000})
+    await page.goto(entry+'?shot='+view+'&quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded',timeout:limit||80000})
+    await page.waitForSelector('body[data-ready=campus]',{timeout:limit||80000})
+    await page.waitForSelector('#loader',{state:'hidden',timeout:limit||80000})
     await page.waitForFunction(()=>{const m=window.__metrics();return !m.fast&&!m.drawing&&!m.flight&&!m.loading&&m.frames>=1})
     const before=await page.evaluate(()=>window.__metrics())
     assert.equal(before.weather,weather)
     if(view==='southBack')assert.ok(before.camera[1]<-1.4,'sunken plaza lost its camera height')
     assert.ok(!before.place)
-    await page.screenshot({path:'artifacts/'+name+'-'+view+'.png',timeout:62000})
+    await page.screenshot({path:'artifacts/'+name+'-'+view+'.png',timeout:limit||62000})
     assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[x,y]),'map')
     if(phone)await page.touchscreen.tap(x,y)
     else await page.mouse.click(x,y)

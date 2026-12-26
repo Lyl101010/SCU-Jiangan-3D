@@ -21,6 +21,9 @@ export const approaches:Record<string,[number,string]>={
   'w599628789':[9.8,'门前'],
   'w599579631':[12,'院门'],
   'w599573411':[15.5,'院门'],
+  // Opposing views are only 3 m apart. Walk to each estimated model door.
+  'w599535946':[11.1,'门前（估计）'],
+  'w599535947':[11.2,'门前（估计）'],
   'east':[21,'中门'],
   'east-entrance':[14,'门房旁'],
   'n8825322620':[20.5,'校内侧']

@@ -115,9 +115,11 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
     ['hall-ramp',hall(12.61,1.33),hall(24.17,1.33)]
   ]
   cases.push(...qiming)
+  const front=(id:string)=>landing(ground,destination(places.find(p=>p.id===id)!))
+  const north=front('w599535946'),south=front('w599535947')
+  cases.push(['rows-south',north,south],['rows-north',south,north])
   for(const id of Object.keys(approaches)){
-    const p=places.find(p=>p.id===id)!
-    const goal=landing(ground,destination(p)),view=show(id)
+    const goal=front(id),view=show(id)
     assert.ok(clearLine(ground,...view.point,view.floor,...goal.point,goal.floor,.42),'doorway '+id)
     for(let i=0;i<16;i++){
       const [x,z]=goal.point
@@ -151,6 +153,10 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       if(name==='tree-rows'){
         assert.ok(route.length>17.72&&route.length<27,'expected a local detour around three trunks')
         assert.ok(route.points.length>2)
+      }
+      if(name==='rows-south'||name==='rows-north'){
+        assert.ok(route.length>25&&route.length<26,'land at the doors, not the adjacent viewpoints')
+        assert.equal(route.points.length,2,'direct path through the tree row')
       }
       if(name==='below'||name==='start-below')assert.ok(route.length<31,'underpass detour')
       if(name==='up')assert.ok(route.length<90,'upper deck detour')

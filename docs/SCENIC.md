@@ -1,6 +1,6 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [33 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [34 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 [明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
 
@@ -10,7 +10,7 @@
 
 [南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street)
 
-[东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)
+[东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)
 
 ## 相机与步行
 
@@ -143,7 +143,7 @@ D432 用同一生产包重取启明和一教银杏 32,870 字节，长桥夜灯�
 
 ## 2026-12-26 西园北望
 
-「西园北望」在「东园一舍」和「西园八舍」之间。用[楼上视角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane)看低层、步道和两座方树池，点步行即可从广场进入六舍、七舍之间。也可[直接步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane&mode=walk)。默认夏季阴天，与[2008 年参考照片的方向](WEST_LANE.md)一致。人物和植物属于模拟。
+发布时「西园北望」在「东园一舍」和「西园八舍」之间。用[楼上视角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane)看低层、步道和两座方树池，点步行即可从广场进入六舍、七舍之间。也可[直接步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane&mode=walk)。默认夏季阴天，与[2008 年参考照片的方向](WEST_LANE.md)一致。人物和植物属于模拟。
 
 [预览图](../public/scenery/westLane.webp)从 7e5c89f 的 960 × 600 夏季阴天生产画面取得，脚本按临时清单拍摄。新增 13,236 字节。33 张合计 447,804 字节，打开选景时才请求。窄屏以同一拍摄点和朝向调整视野。由入口 westWalk 向北试走 72 米。33 张 × 6 种画幅的几何检查及 16 个界面尺寸初查通过。
 
@@ -154,3 +154,7 @@ eba3d5d 独立生产包，浏览器按 Pages 子目录加载。桌面 1152 × 75
 ### 西园正式站实测
 
 D482。[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) eba3d5d，桌面和手机均完成西园卡片、分享、步行与返回。桌面移动 4.67 米，模拟手机前进 5.52 米。手机从竖屏切到横屏，返回北望的垂直视角从 56.783° 变为 37.396°。两台均为云端 Chromium 156 软件绘制。见[带界面的原始截图](SCREENSHOTS.md#2026-年-12-月-26-日正式站--eba3d5d)。
+
+## 2026-12-26 东园街景
+
+「东园一舍」之后是[东园街景](EAST_LANE_TOUR.md)，接着是「西园北望」。在东园街景切换到步行可以从四舍和五舍之间出发。搜索「东园街景」也可选中此景。手机模拟初版和合并包桌面测试见专项记录与进度检查点 D512、D514。从风景的已核对起点进入步行，可在显示设置中复制步行起点链接。自己点地图或选择路线后不沿用原来的起点。

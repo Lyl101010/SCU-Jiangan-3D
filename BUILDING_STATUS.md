@@ -7,8 +7,8 @@
 | 范围 | 记录 | 解释 |
 |---|---:|---|
 | 建筑面 | 146 | 同一楼群可含多个面。同一面也可能包含连体建筑。 |
-| 专项模型 | 140 | 单体或成组编写，结合实景、平面和局部估计。 |
-| 通用模型 | 6 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
+| 专项模型 | 142 | 单体或成组编写，结合实景、平面和局部估计。 |
+| 通用模型 | 4 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
 | 名称交叉核对 | 76 | 可用资料能对应名称，不能据此断言高度已实测。 |
 | 仅核至楼群 | 25 | 分栋对应关系仍有不确定性。 |
 | 位置或名称推断 | 21 | 查阅补绘与命名依据。 |
@@ -116,7 +116,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w923118700](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118700) | 东园5舍 | 交叉核对 G·M·EN·H | 242, -557 | OSM | 17 / 53.26 | 公开层数·估高 | [专项](src/model/residence.ts) | [百叶及双板](docs/RESIDENCE.md#四舍和五舍的内凹窗)借鉴对楼，[庭院路口](docs/RESIDENCE.md#东园四五舍入口铺地)由照片推定，侧翼色带、背面与设备位置待核 |
 | [w923118807](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w923118807) | 东园4舍 | 交叉核对 G·M·EN·E | 201, -518 | OSM | 17 / 53.26 | 校方层数·估高 | [专项](src/model/residence.ts) | [内院窗组](docs/RESIDENCE.md#四舍和五舍的内凹窗)和[楼前石面](docs/RESIDENCE.md#东园四五舍入口铺地)依校方照片，窗深、左端轮廓与背面待核 |
-| [w956998276](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998276) | 东园6舍 | 交叉核对 G·M·EN | 99, -527 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/residence.ts) | [入口与错位高窗](docs/RESIDENCE.md#六舍正面局部)依同片区竣工照推断，项目楼号、右侧底窗、背面与设备待核 |
+| [w956998276](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998276) | 东园6舍 | 交叉核对 G·M·EN | 99, -527 | OSM | 16 / 50.18 | 照片推断·估高 | [专项](src/model/residence.ts) | [入口与错位高窗](docs/RESIDENCE.md#六舍正面局部)及[树列](docs/RESIDENCE.md#六舍树列)依同片区竣工照推断，项目楼号、右侧底窗、背面与设备待核 |
 
 ### [西园宿舍](docs/RESIDENCE.md) · 6 个面
 
@@ -287,6 +287,13 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599534385](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534385) | 实验动物中心 | 仅楼群 G·M | -778, -449 | OSM | 2 / 8.6 | 图示与楼影推断·估高 | [专项](src/model/northwestLabs.ts) | 分栋归属、主副翼层数与窗排 |
 | [w599534387](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599534387) | 未命名建筑 | 未命名 | -745, -463 | OSM | 2 / 8 | 图示与楼影推断·估高 | [专项](src/model/northwestLabs.ts) | 用途与名称、分栋归属、主副翼层数与窗排 |
 
+### [西北支路两排长楼](docs/NORTHWEST_LABS.md) · 2 个面
+
+| 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
+|---|---|---|---|---|---|---|---|---|
+| [w599535946](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599535946) | 未命名建筑 | 未命名 | -621, -419 | OSM | 3 / 12.85 | 层高估算 | [专项](src/model/northwestRows.ts) | 用途与名称、北排现状待核，较暗屋面参考[五期影像](docs/NORTHWEST_LABS.md#西北支路两排长楼)，[层数](docs/HEIGHTS.md)、窗列和门位估算 |
+| [w599535947](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599535947) | 材料实验室 | 推断 | -611, -377 | OSM | 3 / 12.85 | 层高估算 | [专项](src/model/northwestRows.ts) | 楼名沿用公开地图，较亮屋面参考[五期影像](docs/NORTHWEST_LABS.md#西北支路两排长楼)，[层数](docs/HEIGHTS.md)、宽窗和门位估算 |
+
 ### [启智路南侧树丛中的两处低屋](docs/EAST_SERVICES.md) · 2 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
@@ -368,20 +375,18 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599562724](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599562724) | 瑞升网球训练中心 | 交叉核对 G | -708, 35 | OSM | 1 / 16.5 | 照片推断·估高 | [专项](src/model/services.ts) | 顶棚高度与出入口 |
 
-### [普通建筑](docs/HEIGHTS.md) · 6 个面
+### [普通建筑](docs/HEIGHTS.md) · 4 个面
 
 #### 教学科研
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w599535946](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599535946) | 未命名建筑 | 未命名 | -621, -419 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | 用途与名称、[西北两排](docs/NORTHWEST_LABS.md)的外墙与门位待核，[估高比较](docs/HEIGHTS.md)保留原层数 |
-| [w599535947](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599535947) | 材料实验室 | 推断 | -611, -377 | OSM | 3 / 12.85 | 层高估算 | [通用](src/model/facade.ts) | [西北两排](docs/NORTHWEST_LABS.md)的外墙与门位待核，[估高比较](docs/HEIGHTS.md)保留原层数 |
-| [w599537884](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537884) | 未命名建筑 | 未命名 | -502, -450 | OSM | 1 / 4.8 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)不足以判定层数或存续 |
-| [w599652563](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652563) | 未命名建筑 | 未命名 | -315, -522 | OSM | 1 / 5.5 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)不足以判定层数或存续 |
-| [e-east-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-annex) | 未命名建筑 | 未命名 | 377, 254 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[2020 年资料](docs/HEIGHTS.md)未能独立确认 |
+| [w599537884](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537884) | 未命名建筑 | 未命名 | -502, -450 | OSM | 1 / 4.8 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)和[树冠对照](docs/FOOTPRINT_EVIDENCE.md)不足以判定层数或存续 |
+| [w599652563](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652563) | 未命名建筑 | 未命名 | -315, -522 | OSM | 1 / 5.5 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)和[树冠对照](docs/FOOTPRINT_EVIDENCE.md)不足以判定层数或存续 |
+| [e-east-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-annex) | 未命名建筑 | 未命名 | 377, 254 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认 |
 
 #### 生活服务
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[2020 年资料](docs/HEIGHTS.md)未能独立确认 |
+| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认 |

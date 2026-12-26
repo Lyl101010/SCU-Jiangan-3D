@@ -78,6 +78,7 @@ import {checkEastGarden} from './eastGarden'
 import {checkEastTowers} from './eastTowers'
 import {checkEastScreens} from './eastScreens'
 import { checkNorthOffice } from './northOffice'
+import { checkNorthwestRows } from './northwestRows'
 import { checkVisitorShade } from './visitorShade'
 import { checkHome,checkOverview } from './home'
 import {checkFootprints} from './footprint'
@@ -123,6 +124,7 @@ checkArchGarden(ground,trees)
 checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)
+checkNorthwestRows(data,ground)
 checkEastTowers(data,ground,trees)
 checkEastGarden(data,trees)
 checkEastScreens(data)

@@ -53,6 +53,7 @@ import { StreetFurniture } from './streetFurniture'
 import { Streetlights } from './lights'
 import { northOffice } from '../model/northOffice'
 import { northwestLab } from '../model/northwestLabs'
+import { northwestRow } from '../model/northwestRows'
 import { eastService } from '../model/eastServices'
 import { lowRoof } from '../model/lowRoofs'
 import { research } from '../model/research'
@@ -284,6 +285,7 @@ export class Scenery {
     const singles={
       'north-office':[20,northOffice],
       'northwest-labs':[48,northwestLab],
+      'northwest-rows':[24,northwestRow],
       'east-services':[18,eastService],
       'low-roofs':[41,lowRoof],
       'research':[59,research],

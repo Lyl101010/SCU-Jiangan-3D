@@ -29,6 +29,7 @@ import {gardenFixtures,panelBoxes} from '../model/westFixtures'
 import {laneLamps} from '../model/westLamps'
 import {laneBeds} from '../model/westLanePlan'
 import {westOverhangs} from '../model/westTiles'
+import {northwestRowOverhangs} from '../model/northwestRows'
 import {blockVolumes} from '../core/buildingPlan'
 import {sixSupports} from '../model/eastCourtPlan'
 import { residenceDoor } from '../model/residencePlan'
@@ -166,6 +167,7 @@ export class OrbitWalls {
       }else{
         blockVolumes(b,(shape,h)=>add(shape,0,h))
         westOverhangs(b,add)
+        northwestRowOverhangs(b,add)
         if(kind==='wing')wingTopVolumes(b,add)
         if(id==='w604436543'){
           for(const step of entranceSteps(plan[0]))add(step.plan,0,step.height)
