@@ -234,6 +234,10 @@ export const views:Record<string,View>={
   canalWalk:{eye:[257.34,2.91,-113.08],aim:[351.41,1.4,-185.97],fov:55},
   // West 2 looking across the two low wings. See data/west-lane-study.json.
   westLane:{eye:[-818.143935,9.248626,628.451360],aim:[-844.954132,3.626155,581.915340],fov:37.396094,roll:.057924},
+  westSeats:{eye:[-830.7672,1.715,610.6404],aim:[-825.0814,1.44,604.789],fov:54},
+  westBlueDoor:{eye:[-834.1306,1.715,602.381],aim:[-844.7662,1.77,599.8146],fov:51},
+  westWalk:{eye:[-834.1336,1.715,610.6611],aim:[-839.3137,3.28,587.0002],fov:59},
+  westCourtyard:{eye:[-831.3769,4.8,611.9484],aim:[-830.931,0.37,605.1035],fov:46},
   eastLane:{eye:[258.366,6.883,-499.526],aim:[213.216,9.242,-521.009],fov:57.367},
   home:{eye:[-15,66,203],aim:[-204,0,91],fov:55},
   mobile:{eye:[-130,115,290],aim:[-143,2,106],fov:73},

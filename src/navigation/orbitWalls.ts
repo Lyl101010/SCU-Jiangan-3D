@@ -24,6 +24,7 @@ import { recreationBarriers } from '../model/recreation'
 import { lawHeight,lawVolumes } from '../model/lawPlan'
 import { wenxiangBarriers,wenVolumes } from '../model/wenxiang'
 import { diningBarriers } from '../model/youthPlan'
+import {laneBeds} from '../model/westLanePlan'
 import {westOverhangs} from '../model/westTiles'
 import {blockVolumes} from '../core/buildingPlan'
 import { residenceDoor } from '../model/residencePlan'
@@ -115,6 +116,7 @@ export class OrbitWalls {
         rear:Math.min(...z)-gap,front:Math.max(...z)+gap,low:bottom-gap,high:top+gap})
       this.highest=Math.max(this.highest,top+gap)
     }
+    for(const bed of laneBeds)add(bed.shape,0,bed.top)
     for(const b of buildings){
       const {id,kind,height,plan}=b
       const lower=(parts:Polygon[],ceiling:number)=>{

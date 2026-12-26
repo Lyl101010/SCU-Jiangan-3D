@@ -51,3 +51,22 @@ export function squarePavers(ctx:CanvasRenderingContext2D,n:number){
   }
   ctx.putImageData(im,0,0)
 }
+
+// Soft shelter at the feet of the masonry, in addition to the wider
+// tree shadow. Use the same local axes in the fast and full ground passes.
+const axis=[Math.cos(westLaneYaw),-Math.sin(westLaneYaw)]
+const vec=(v:number[])=>'vec2('+v.map(x=>x.toFixed(6)).join(',')+')'
+const [width,depth]=westLane.seat
+export const yardShade=/* glsl */`
+float westEdge(vec2 p){
+  vec2 q=abs(p)-${vec([width/2-.064,depth/2-.064])};
+  return length(max(q,0.))+min(0.,max(q.x,q.y));
+}
+float westSeatShade(vec2 site){
+  vec2 offset=site-${vec(westLane.origin)};
+  vec2 side=${vec(axis)};
+  vec2 p=vec2(dot(offset,side),dot(offset,vec2(side.y,-side.x)));
+  float d=min(${westLane.beds.map(b=>'westEdge(p-'+vec(b)+')').join(',')});
+  return .36+.38*smoothstep(-.01,.156,d)+.26*smoothstep(.035,.61,d);
+}
+`

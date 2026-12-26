@@ -1,4 +1,4 @@
-import type {Point,Vec} from '../core/types'
+import type {Point,Vec,Polygon} from '../core/types'
 import {frame} from './api'
 import plan from '../../data/west-lane.json'
 
@@ -26,3 +26,11 @@ export const laneTrees=[
 })
 const stems=new Map(laneTrees.map(t=>[key(...t.root),t]))
 export const laneTree=(x:number,z:number)=>x< -819&&x> -868&&z>530&&z<617?stems.get(key(x,z)):undefined
+
+export const laneBeds=plan.beds.map(([u,s],i)=>{
+  const [w,d,top]=plan.seat,a=w*.5,b=d*.5
+  const {q,p}=frame(lanePoint(u,s),westLaneYaw)
+  const ring=(r:number)=>[q(-a+r,b-r),q(a-r,b-r),q(a-r,-b+r),q(-a+r,-b+r)]
+  const shape:Polygon=[ring(0)]
+  return {u,s,top,a,b,p,q,ring,shape,root:laneTrees[i].root}
+})

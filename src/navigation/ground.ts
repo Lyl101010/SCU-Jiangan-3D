@@ -36,6 +36,7 @@ import { artsCenterBarriers } from '../model/artsCenter'
 import { mechanicsBarriers } from '../model/mechanics'
 import { energyBarriers, energyHeight } from '../model/energy'
 import { mailBarriers } from '../model/mail'
+import {laneBeds} from '../model/westLanePlan'
 import { westCourtBarriers } from '../model/westCourts'
 import { northHallBarriers } from '../model/northHalls'
 import { recreationBarriers } from '../model/recreation'
@@ -196,6 +197,7 @@ export class Ground {
     for(const shape of mechanicsBarriers(data.buildings))insert(shape,'building')
     for(const shape of energyBarriers(data.buildings))insert(shape,'building')
     for(const shape of mailBarriers(data.buildings))insert(shape,'building')
+    for(const bed of laneBeds)insert(bed.shape,'building')
     for(const shape of westCourtBarriers(data.buildings))insert(shape,'building')
     for(const shape of northHallBarriers(data.buildings))insert(shape,'building')
     for(const shape of recreationBarriers(data.buildings))insert(shape,'building')

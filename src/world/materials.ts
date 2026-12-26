@@ -13,7 +13,7 @@ import {porchLight,porchFinish} from './entryShade'
 import {archCourses,archFloor,archGround,archShade,granite,courseSpan} from './archPaving'
 import { drawBricks,repeatSpan } from './labPaving'
 import { qizhiYaw } from '../model/qizhiPlan'
-import {alignWest,squarePavers} from './westPaving'
+import {alignWest,squarePavers,yardShade} from './westPaving'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
@@ -1294,7 +1294,7 @@ export class Materials {
     }
     const avenue=area==='avenue'
     const track=area==='running-track'
-    const gate=kind==='southPaving',arch=kind==='archPaving'
+    const gate=kind==='southPaving',arch=kind==='archPaving',yard=kind==='westYard'
     const youth=kind==='youthPaving',market=kind==='marketPaving'
     const arena=kind==='arenaPaving',knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
     const grass=kind==='grass',court=kind==='residencePaving',square=kind==='officePaving'
@@ -1314,7 +1314,7 @@ export class Materials {
     if(knowledge)m.userData.physicalArea='knowledge-entry'
     if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
-    m.customProgramCacheKey=()=>avenue?'avenue':track?'running-track':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    m.customProgramCacheKey=()=>avenue?'avenue':track?'running-track':yard?'west-yard':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
@@ -1328,7 +1328,7 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1384,6 +1384,7 @@ export class Materials {
         ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':''}
         ${grass?'outgoingLight+=.33*cityGlow(vCampusPos.xz,night);':''}
         if(max(afternoon,max(dawn,golden))>.5)outgoingLight*=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
+        ${yard?'outgoingLight*=westSeatShade(vCampusPos.xz);':''}
         outgoingLight*=groundContact(vCampusPos);
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)

@@ -1,3 +1,4 @@
+import {yardShade} from './westPaving'
 import {crownOcclusion} from './crownShade'
 import {graniteLight} from './canalLight'
 import {hillPaving,hillSandMotion} from './hillLight'
@@ -440,10 +441,11 @@ export class Motion {
       const entry=(name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
-      const ground=(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(local==='market-entry'?shopFloor:'')+contactLight:
+      const yard=name.startsWith('floor-westYard')
+      const ground=(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(local==='market-entry'?shopFloor:'')+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight)
       const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);rgb+=.74*cityGlow(surfacePos.xz,night);`:''
-      const shade=cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':grass?`
+      const shade=yard?'rgb*=westSeatShade(surfacePos.xz);':cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':grass?`
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({

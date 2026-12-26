@@ -1,8 +1,13 @@
 import {strict as assert} from 'node:assert'
-import {Texture,Vector2} from 'three'
+import {DoubleSide,MeshBasicMaterial,Raycaster,Texture,Vector2,Vector3} from 'three'
 import {inside} from '../src/core/polygon'
 import type {Campus,Point} from '../src/core/types'
-import {laneLocal,lanePoint,laneTree,laneTrees,westLane} from '../src/model/westLanePlan'
+import {laneBeds,laneLocal,lanePoint,laneTree,laneTrees,westLane} from '../src/model/westLanePlan'
+import {Batch,release} from '../src/model/batch'
+import {westGarden} from '../src/model/westGarden'
+import {OrbitWalls} from '../src/navigation/orbitWalls'
+import type {Materials} from '../src/world/materials'
+import {canopyProfile,plantRoots} from '../src/world/planting'
 import {seats} from '../src/model/streetFurniture'
 import type {Ground} from '../src/navigation/ground'
 import {alignWest} from '../src/world/westPaving'
@@ -31,9 +36,12 @@ export function checkWestLane(data:Campus,ground:Ground,trees:number[][]){
   assert.equal(forecourt.plan.length,3)
   const selected=trees.filter(([x,z])=>laneTree(x,z))
   assert.equal(selected.length,laneTrees.length)
+  const base=plantRoots(data)
   for(const row of selected){
     const [x,z]=row,t=laneTree(x,z)!
     assert.deepEqual(row,[...t.root,t.h,t.kind])
+    assert.equal(base(x,z),t.raised?westLane.soil:0)
+    assert.equal(canopyProfile(x,z),t.width)
     assert.ok(paved.every(a=>!inside([x,z],a.plan)),'trees in paving '+[x,z])
     assert.equal(ground.at(x,z),null)
   }
@@ -77,5 +85,60 @@ export function checkWestLane(data:Campus,ground:Ground,trees:number[][]){
       assert.ok((ground.at(...p)??0)>.07)
     }
   }
+  for(const s of [8.88,14.36]){
+    walk([.5,s],[18.69,s])
+    walk([18.69,s],[.5,s])
+  }
+  walk([11.19,5.85],[11.19,18.15])
+  walk([11.19,18.15],[11.19,5.85])
+  checkBeds(data,ground)
   console.log('West 6–7, paving samples',surfaces,'two-way runs',walks)
+}
+
+function checkBeds(data:Campus,ground:Ground){
+  const walls=new OrbitWalls(data)
+  let rays=0,stops=0
+  const material=new MeshBasicMaterial({side:DoubleSide})
+  for(const detail of [false,true]){
+    const batch=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
+    westGarden(batch,detail)
+    const root=batch.build('homes-west')
+    root.updateMatrixWorld(true)
+    const ray=new Raycaster()
+    const height=([x,z]:Point)=>{
+      ray.set(new Vector3(x,1.2,z),new Vector3(0,-1,0))
+      const hit=ray.intersectObject(root,true)[0]
+      assert.ok(hit,'missing seat or soil '+[x,z])
+      rays++
+      return hit.point.y
+    }
+    for(const {a,b,p,q,top,root:stem} of laneBeds){
+      assert.ok(!walls.clear(p(0,top+.27,0)))
+      assert.ok(walls.clear(p(0,top+.58,0)))
+      assert.ok(Math.abs(height(stem)-westLane.soil)<.01)
+      for(const sign of [1,-1]){
+        for(const side of [true,false]){
+          const reach=side?a:b
+          const at=(t:number,d:number)=>side?q(sign*(a-d),t):q(t,sign*(b-d))
+          for(const t of [-.73,-.29,.09,.61,.85]){
+            if(detail){
+              const start=at(t,-.89),end=at(t,.14)
+              assert.notEqual(ground.at(...start),null)
+              const stop=ground.move(start,end[0]-start[0],end[1]-start[1])
+              const [u,v]=laneLocal(stop),[i,j]=laneLocal(at(t,reach))
+              assert.ok(Math.abs(sign*(side?u-i:j-v)-reach-.315)<.008)
+              stops++
+            }
+            for(const d of [.035,.148,.214,.366,.406]){
+              assert.ok(Math.abs(height(at(t,d))-top)<.001,'stone cap at '+[t,d])
+            }
+            assert.ok(height(at(t,.49))>=westLane.soil-.001)
+          }
+        }
+      }
+    }
+    release(root)
+  }
+  material.dispose()
+  console.log('West seats, near/far vertical rays',rays,'walking stops',stops)
 }

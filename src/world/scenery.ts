@@ -36,6 +36,7 @@ import { arena } from '../model/arena'
 import { aquatic } from '../model/aquatic'
 import { qiming, mingyuan } from '../model/teaching'
 import { teachingWing } from '../model/wings'
+import {westGarden} from '../model/westGarden'
 import { residence } from '../model/residence'
 import { southBlock } from '../model/south'
 import { batchId, family, type Family } from '../model/registry'
@@ -246,7 +247,10 @@ export class Scenery {
     for(const side of ['homes-east','homes-west'] as const){
       const homes=members(side)
       special(side,side==='homes-east'?[173,-539]:[-831,598],side==='homes-east'?113:122,
-        (g,d)=>homes.forEach(b=>residence(g,b,d)))
+        (g,d)=>{
+          homes.forEach(b=>residence(g,b,d))
+          if(side==='homes-west')westGarden(g,d)
+        })
     }
     for(const group of ['scupi','idmr'] as const){
       const blocks=members(group)
