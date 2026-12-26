@@ -3,7 +3,7 @@ import { frame, type Model, type Surface } from './api'
 import {sixBase,sixVestibule,sixScreen,sixGlass,sixLamp} from './eastSix'
 import {sixStakes} from './eastStakes'
 import {eastScreens} from './eastScreens'
-import { eastSixGate } from './eastResidences'
+import {eastSixGate,renderEastRoof,roofRoom as roof,sixBays} from './eastTowerPlan'
 import {lowResidence} from './westLow'
 import {westReveals} from './westTiles'
 import {endCap,sideBalconies} from './westEnds'
@@ -73,19 +73,6 @@ function entry(m:Model,f:Face,detail:boolean,u:number,w:number,h:number,frameCol
     box(u,3.254,2.005,2.71,.485,.235,0x814236,'metal')
     m.sign(name,p(u,3.254,2.134),2.17,.39,yaw,0xffefd4,'serif',0,.68)
   }
-}
-
-function roof(f:Face,h:number,detail:boolean,tall=false){
-  const {box,w,face}=f
-  const u=w*(tall?.49:.35),a=tall?9.1:6.32,d=tall?4.68:3.41,z=-5.68,H=tall?3.56:1.65
-  box(u,h+H*.5-.02,z,a,H,d,0xd4d2c8)
-  box(u,h+H,z,a+.4,.18,d+.4,0x9f9f98,'roof')
-  if(!detail)return
-  for(const sign of [1,-1]){
-    face(u+sign*a*.24,h+.58,z+d*.5+.02,a*.33,.75,iron,'metal')
-    for(let i=0;i<5;i++)face(u+sign*a*.24,h+.30+i*.14,z+d*.5+.06,a*.33,.047,zinc,'metal')
-  }
-  for(let i=0;i<3;i++)box(u+a*.5+1.06+i*1.57,h+.363,z,1.19,.75,1.14,0xcacbc6,'metal')
 }
 
 /** Model the two low wings separately from the main blocks. */
@@ -259,35 +246,23 @@ function eastTower(m:Model,b:Building,detail:boolean){
   m.prism(b.plan,0,plinth,dark,'stone')
   m.prism(b.plan,plinth,H-plinth-.12,coral,tile)
   m.prism(b.plan,H-.12,.12,0xb2a7a0,'roof')
+  renderEastRoof(m,b,detail)
   r.forEach((a,i)=>{
     const f=elevation(m,a,r[(i+1)%r.length]),{w,face,box,shelf,returnWall}=f
     const front=i===7,wing=i===4,side=i===6
     if(front){
-      roof(f,H,detail,true)
       sixVestibule(m,f,detail,b.name)
       if(detail)sixStakes(m)
       const {x,width,pier,top,head,glass}=eastSixGate
       foyer(m,f,x,width-2*pier,top-head,glass,newEast)
     }
     if(detail){
-      box(w*.5,H+.13,-.08,w,.33,.18,coral)
       box(w*.5,plinth,.19,w+.06,.158,.67,dark,'metal')
       face(w*.5,plinth-.22,.02,w,.22,0x3f4748,'stone')
     }
     if(front||wing){
-      const pairs=front?7:4,stair=front?2:1
-      const span=front?6.9:(w-1.6)/pairs
-      const roofFrame=(u:number)=>box(u,H+1.3,.093,.54,2.71,.55,coral)
-      for(let j=0;j<pairs;j++){
-        const opening=j===stair
-        const pitch=front&&opening?8.97:span
-        const left=front?3.12+j*span+(j>stair?2.07:0):.8+j*span
-        const x=left+pitch*.365
-        const inGate=front&&(opening||j===3)
-        const low=inGate?eastSixGate.top:front?2.56:plinth*.47
+      for(const {j,opening,span,pitch,left,x,inGate,low,width,half,center} of sixBays(w,front)){
         const mid=(H+low)/2
-        const width=pitch*(opening?.588:.727),half=width*.5
-        const center=opening?left+pitch*.321:x
         // First floor and the lower pair of windows stop at the portal.
         if(front&&!inGate)sixBase(m,f,j,x,width,detail)
         else if(!inGate){
@@ -297,7 +272,6 @@ function eastTower(m:Model,b:Building,detail:boolean){
             face(x,low*.51,.135,width*.81,.045,zinc,'metal')
           }
         }
-        roofFrame(left-.27)
         if(opening){
           // The central slot is much darker than the outer wall but
           // does not form a solid ribbon of glazing across the façade.
@@ -388,8 +362,6 @@ function eastTower(m:Model,b:Building,detail:boolean){
         face(x,H-.19,1.02,width,.62,white,tile)
         if(detail)box(x,H-.031,.50,width,.18,1.14,white)
       }
-      box(w*.5,H+2.556,.093,w+.08,.228,.56,0xa85c4b,'metal')
-      roofFrame(w-.72)
     }else if(w>6.5){
       const count=side?1:Math.max(2,Math.round(w/4.18)),span=w/count
       for(let j=0;j<count;j++){

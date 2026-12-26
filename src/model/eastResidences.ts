@@ -1,14 +1,12 @@
 import type { Building, Point, Polygon, Ring } from '../core/types'
 import { frame, type Model, type Surface } from './api'
+import {courtBays,courtGate,eastSixGate,headroom,renderEastRoof} from './eastTowerPlan'
+export {eastSixGate}
 
 // East 4, 5 and 6 remain in residence.ts. Only the collision outline of
 // the existing East 6 portal is shared with the new group below.
 const first='w573626727',second='w573626705',third='w604433995'
 const sixth='w956998276',seventh='w956998275',eighth='w956998274'
-// Exterior stone rectangle in the frame of the eighth edge.
-// See scripts/geo/fit_east_towers.py. Used by the mesh and both controls.
-export const eastSixGate={x:22.57,width:14.29,d:1.02,top:7.25,plinth:6.71,
-  pier:2.27,head:1.38,glass:.395}
 const halls=[first,second,third,seventh,eighth]
 export function isEastResidence(b:Building){return halls.includes(b.id)}
 const isTower=(id:string)=>id===seventh||id===eighth
@@ -43,7 +41,7 @@ function entrance(b:Building){
   const {w,q}=axis(r[edge],r[(edge+1)%r.length])
   if(id===sixth)return {edge,...eastSixGate,q}
   const x=w*(id===first?.714:id===third?.70:.5)
-  return {edge,x,width:isTower(id)?6.42:id===third?4.15:4.68,d:isTower(id)?.74:.55,q}
+  return {edge,x,width:isTower(id)?courtGate.width:id===third?4.15:4.68,d:isTower(id)?courtGate.d:.55,q}
 }
 
 export function eastResidenceBarriers(blocks:Building[]):Polygon[]{
@@ -59,12 +57,12 @@ export function eastResidenceBarriers(blocks:Building[]):Polygon[]{
 function porch(m:Model,b:Building,detail:boolean){
   const {edge,x,width,d}=entrance(b)
   const f=wall(m,b.plan[0],edge),{box,panel,p,yaw}=f
-  const tall=isTower(b.id),cap=tall?6.37:3.21,piers=tall?.59:.33
+  const tall=isTower(b.id),cap=tall?courtGate.cap:3.21,piers=tall?.59:.33
   const gap=width-2*piers,head=tall?.62:.43,metal=tall?basalt:0x76645a
   panel(x,cap/2,.104,gap,cap,0x405e69,'darkGlass')
   box(x,cap-head/2,d*.5,width,head,d,metal,'stone')
   for(const s of sides)box(x+s*(width-piers)/2,(cap-head)*.5,d*.5,piers,cap-head,d,metal,'stone')
-  const y=tall?3.34:2.72
+  const y=tall?courtGate.y:2.72
   box(x,y,1.06,width+.38,.105,2.18,zinc,'metal')
   // Both entrance treads fit below the pedestrian controller's 20 cm step.
   box(x,.065,.81,width+.14,.143,1.62,0xae9e8e,'stone')
@@ -88,14 +86,6 @@ function porch(m:Model,b:Building,detail:boolean){
     box(x,y+.05,2.155,2.74,.441,.106,metal,'metal')
     m.sign(b.name,p(x,y+.05,2.23),2.19,.34,yaw,0xffedc8)
   }
-}
-
-function headroom(f:Wall,x:number,H:number,detail:boolean){
-  f.box(x,H+.95,-4.67,4.08,1.97,4.97,0xb6aaa0)
-  f.box(x,H+1.97,-4.67,4.41,.156,5.27,0xb3b0a6,'roof')
-  if(!detail)return
-  f.panel(x,H+.92,-2.155,2.47,.81,shade,'metal')
-  for(let j=-2;j<=2;j++)f.panel(x,H+.92+j*.134,-2.11,2.51,.049,zinc,'metal')
 }
 
 // Flush room windows and inset stairwell glazing. All window components
@@ -264,13 +254,11 @@ function lowRise(m:Model,b:Building,detail:boolean){
 // Recessed pairs of windows behind continuous white cheeks. The thin
 // sections extend up the entire shaft, with just the sills split by floor.
 function towerBays(f:Wall,b:Building,detail:boolean,front:boolean,R:number){
-  const {w,panel,box,ledge,reveal}=f,H=b.height,B=R*2
+  const {w,panel,ledge,reveal}=f,H=b.height,B=R*2
   // The campus axonometric shows four pairs facing the courtyard.
   // Keep the stair band on the longer, outward-facing elevation.
-  const n=front?4:7,pitch=(w-1.28)/n,stair=front?-1:4
   const low=B+.19,mid=(low+H)*.5,height=H-low
-  for(let k=0;k<n;k++){
-    const x=.64+(k+.5)*pitch,sw=pitch*.785
+  for(const {k,pitch,stair,x,sw} of courtBays(w,front)){
     const inner=front&&(k===1||k===2)
     const u=inner?x+Math.sign(x-w/2)*pitch*.28:x
     const span=pitch*(inner?.323:.62)
@@ -317,11 +305,6 @@ function towerBays(f:Wall,b:Building,detail:boolean,front:boolean,R:number){
       ledge(x-sw/2,x+sw/2,H-.19,.95,ivory)
       panel(x,H-.189,.946,sw,.47,ivory)
     }
-    if(detail)box(x-pitch*.5,H+1.21,.026,.419,2.55,.419,clay)
-  }
-  if(detail){
-    box(w-.64,H+1.21,.026,.419,2.55,.419,clay)
-    box(w/2,H+2.49,.026,w-.81,.278,.446,0x9f5646,'metal')
   }
 }
 
@@ -334,6 +317,7 @@ function tower(m:Model,b:Building,detail:boolean){
   m.prism(b.plan,0,B,basalt,'stone')
   m.prism(b.plan,B,H-B,clay,'mosaic')
   m.prism(b.plan,H,.104,0x968d84,'roof')
+  renderEastRoof(m,b,detail)
   r.forEach((_,i)=>{
     const f=wall(m,r,i),{w,box,panel}=f
     if(i===outer||i===front)towerBays(f,b,detail,i===front,R)
@@ -357,9 +341,7 @@ function tower(m:Model,b:Building,detail:boolean){
         }
       }
     }
-    if(i===outer)headroom(f,w*(north?.41:.51),H,detail)
     box(w/2,B,.107,w,.144,.354,basalt,'metal')
-    if(detail)box(w/2,H+.148,-.068,w,.329,.233,clay)
   })
   porch(m,b,detail)
 }
