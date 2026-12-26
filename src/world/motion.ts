@@ -19,7 +19,7 @@ import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
-import {gallerySpan,galleryLight,galleryBeam,galleryHedge,facadeLight} from './eastFinish'
+import {gallerySpan,galleryLight,galleryBeam,galleryHedge,facadeLight,shadeStart,shadePoint,shadeLight} from './eastFinish'
 import {movingBed} from './avenueBed'
 import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
@@ -47,6 +47,7 @@ import type { Materials } from './materials'
  * and light pools even when a full shadow pass would be too expensive. */
 const vertex=/* glsl */`
 #include <fog_pars_vertex>
+${shadeStart}
 varying vec3 tint;
 varying vec2 coord;
 varying float facing;
@@ -99,6 +100,7 @@ void main(){
   #endif
   vec3 normalWorld=normalize(mat3(modelMatrix)*n);
   facing=dot(normalWorld,sunDirection);
+  ${shadePoint}
   #if defined(SURFACE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
     paneNormal=normalWorld;
   #endif
@@ -118,6 +120,7 @@ void main(){
 }`
 const fragment=/* glsl */`
 #include <fog_pars_fragment>
+${shadeLight}
 #if defined(ACES_RESPONSE) && !defined(TONE_MAPPING)
   #include <tonemapping_pars_fragment>
 #endif
@@ -174,6 +177,9 @@ uniform sampler2D ground;
 #endif
 void main(){
   float sun=max(gl_FrontFacing?facing:-facing,0.);
+  #ifdef FACADE_SHADOW
+    if(rain<.5)sun=facadeSun(sun);
+  #endif
   vec3 rgb=tint*(vec3(.329,.366,.404)+sun*vec3(.856,.747,.569)*(1.-clouds*.70));
   rgb*=mix(vec3(1.),vec3(.10,.149,.25),night)*(1.-rain*.25);
   if(golden>.5)rgb=tint*(vec3(.248,.263,.303)+sun*vec3(1.539,.894,.33));
@@ -402,6 +408,7 @@ export class Motion {
       const west=name==='westGlass',east=name==='eastGlass',plate=name==='eastPanel'
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
       const casing=local==='foyer-frame'&&name==='stone'
+      const receiver=gallery||casing
       // Keep the stone courses and their glancing highlights in daylight
       // too. Only the spill from the paired ceiling lights is conditional.
       const block=casing?facadeLight+serviceVarying+'uniform sampler2D facingStone;\n'+fragment.replace('// LANDMARK_SPILL',`
@@ -517,7 +524,7 @@ export class Motion {
           foldVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;foldUV=uv;'):link?
           finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent||plate||gallery||bed||casing?
           serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,
-        vertexColors:true,side:original.side,
+        vertexColors:true,side:original.side,lights:receiver,
         fragmentShader:surface<.5?crownOcclusion+ground+laneFloor+shader.replace('// GROUND_CONTACT',district+shade+
           (aisle?'rgb=avenueTiles(rgb,teachingPoint(surfacePos),'+clearSky+');':'')+`
           if(max(afternoon,max(dawn,golden))>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
@@ -525,6 +532,7 @@ export class Motion {
         toneMapped:!running,fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
+          ...(receiver?T.UniformsUtils.clone(T.UniformsLib.lights):{}),
           ...(surface<.5||tiles?this.m.crowns.field:{}),
           ...(cycles?this.m.parking(local):{}),
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
@@ -552,6 +560,7 @@ export class Motion {
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })
+      if(receiver)item.defines.FACADE_SHADOW=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
           local==='entrance'&&!granite)){
         this.lamps.set(item,{off:block,on:item.fragmentShader})

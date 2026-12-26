@@ -74,7 +74,7 @@ const code=await build({
           median:percentile(b,.5),p95:percentile(b,.95),restored:diff(restored).filter(Boolean).length})
       }
       if(six){
-        const samples=sixProbe({root,camera,focus,sky,read,snap,motion,moving,compare,metrics,percentile})
+        const samples=sixProbe({root,camera,focus,sky,read,snap,motion,moving,compare,metrics,percentile,air,renderer})
         release(root)
         renderer.dispose()
         return {photos,metrics,samples}
@@ -257,9 +257,14 @@ try{
     assert.equal(metrics.length,44)
     assert.ok(samples.eastSixLobby[0]>180000&&samples.eastSixSill[2]>21000)
     assert.ok(samples.eastSixRooms[3]>150000)
+    assert.ok(samples.sunnyDepth>4500,'No sunlight shadow on the moving façade')
+    for(const k of ['sunny-dusk','dusk-sunny','sunny-rain'])assert.equal(samples[k],0,k)
     for(const r of metrics){
       assert.equal(r.restored,0)
       if(r.part==='foyerGlass')assert.equal(r.raw95,0)
+      const label=[r.view,r.weather,r.part].join(' ')
+      assert.ok(r.raw95<=4&&r.median<=2,label)
+      assert.ok(r.p95<=(r.part==='foyerGlass'?8:24),label)
     }
   }else checkPair(metrics)
 }finally{await browser.close()}

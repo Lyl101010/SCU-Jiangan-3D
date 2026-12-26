@@ -120,3 +120,43 @@ vec3 roughFace(vec3 p,vec3 tint,float direct){
   return tint*(sky+groundBeam*direct)*.31354+groundBeam*direct*highlight;
 }
 `
+
+// Reuse the last directional depth image while moving. The renderer
+// refreshes it on the next stationary view. Suppress it during first
+// load, in rain, or if the sun has moved since the image was captured.
+export const shadeStart=/* glsl */`
+#ifdef FACADE_SHADOW
+  #include <shadowmap_pars_vertex>
+  varying float validDepth;
+#endif
+`
+export const shadePoint=/* glsl */`
+#ifdef FACADE_SHADOW
+  validDepth=0.;
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    mat4 projection=directionalShadowMatrix[0];
+    vec3 axis=vec3(projection[0].z,projection[1].z,projection[2].z);
+    validDepth=step(.99998,-dot(normalize(axis),sunDirection));
+    vec4 point=world+vec4(normalWorld*directionalLightShadows[0].shadowNormalBias,0.);
+    vDirectionalShadowCoord[0]=projection*point;
+  #endif
+#endif
+`
+export const shadeLight=/* glsl */`
+#ifdef FACADE_SHADOW
+  #include <packing>
+  #include <shadowmap_pars_fragment>
+  varying float validDepth;
+  uniform bool receiveShadow;
+  float facadeSun(float sun){
+    #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+      if(receiveShadow&&validDepth>.5&&sun>0.){
+        DirectionalLightShadow spec=directionalLightShadows[0];
+        return sun*getShadow(directionalShadowMap[0],spec.shadowMapSize,spec.shadowIntensity,
+          spec.shadowBias,spec.shadowRadius,vDirectionalShadowCoord[0]);
+      }
+    #endif
+    return sun;
+  }
+#endif
+`

@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {views} from '../src/core/views'
 
-export function sixProbe({root,camera,focus,sky,read,snap,motion,moving,compare,metrics,percentile}){
+export function sixProbe({root,camera,focus,sky,read,snap,motion,moving,compare,metrics,percentile,air,renderer}){
   const names=['foyerGlass','stone','eastGlass','residenceTile']
   const labels=names.map((name,i)=>new T.ShaderMaterial({
     vertexShader:`
@@ -61,6 +61,33 @@ export function sixProbe({root,camera,focus,sky,read,snap,motion,moving,compare,
         const result=metrics.at(-1)
         result.rgb=[0,1,2].map(k=>percentile(ids.map(j=>first[j+k]),.5))
         result.pixels=area.length
+      }
+    }
+    if(view==='eastSixRooms'){
+      // A weather change can arrive mid-gesture. The previous shadow
+      // camera must not project the old sun onto the newly lit walls.
+      const receivers=parts.filter(p=>p.mesh.receiveShadow&&/^(residenceTile|stone)/.test(p.mesh.name))
+      const shade=(key)=>{
+        const held=read()
+        for(const {mesh} of receivers)mesh.receiveShadow=false
+        const off=read()
+        for(const {mesh} of receivers)mesh.receiveShadow=true
+        let count=0
+        for(const i of [...picks[1],...picks[3]])if(Math.abs(held[i+1]-off[i+1])>5)count++
+        samples[key]=count
+        if(renderer.shadowMap.needsUpdate||!air.sun.shadow.map)throw Error('No settled shadow for '+key)
+      }
+      for(const [from,to] of [['sunny','dusk'],['dusk','sunny'],['sunny','rain']]){
+        sky(from)
+        read()
+        motion.set(root,true)
+        if(from==='sunny')shade('sunnyDepth')
+        // Tick in motion so the sun changes but the old map is retained.
+        air.set(to)
+        air.tick(camera,focus,camera.position.distanceTo(focus),'medium',true)
+        motion.lighting()
+        shade(from+'-'+to)
+        motion.set(root,false)
       }
     }
   }
