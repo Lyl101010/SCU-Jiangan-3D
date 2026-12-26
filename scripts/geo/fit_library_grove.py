@@ -26,12 +26,15 @@ banks=north.lake
 traces['winter']={'size':winter['size']}
 
 
-def grove_marks():
+def grove_marks(north_shift=0.):
     # Ground and eave observations span both the library and Qiming.
     # Work in the same local coordinates as fit_library_north.
     building=qiming.features([5.65,.41,15.88,-1.12,15.075,7.517,17.165,4.653,
                               142.284,155.485,10.806,14.343])
-    marks={key:north.local(*qiming.world(p)) for key,p in building.items()}
+    # The historical planting study uses the original OSM reference.
+    # Only the Qiming points move in the position comparison.
+    shift=np.array([0.,0.,north_shift])
+    marks={key:north.local(*(qiming.world(p)-shift)) for key,p in building.items()}
     marks.update(eastJamb=[26.85,27.65,-63.2],eastCurve=back['upper'][0],
                  eastBay=back['upper'][-1],eastFold=[4.675,26.075,-74.65],
                  waist=back['middle'][0],inner=back['middle'][-1],
@@ -40,8 +43,8 @@ def grove_marks():
     return marks
 
 
-def winter_pose():
-    marks=grove_marks()
+def winter_pose(north_shift=0.):
+    marks=grove_marks(north_shift)
     obs=winter['marks']
     points=np.array([marks[k] for k in obs])
     xy=np.array(list(obs.values()))
