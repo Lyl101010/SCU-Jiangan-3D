@@ -58,7 +58,7 @@ export function serviceWindows(m:Model,ring:Ring,h:number,detail:boolean){
       const y=k?seams[k-1]:.235,low=y+.127,high=seams[k]-(k===3?.036:.13)
       const seed=(i*3+k*7)%13
       const tint=[0x739ea1,0x92babe,0x7eb3b6,0x77a1a1,0x8caeb1,0x678f94][seed%6]
-      panel(a,d,low,high,.103,tint,seed===0?'lit':'glass',[a,low,d,high])
+      panel(a,d,low,high,.103,tint,'courtGlass',[a,low,d,high])
       panel(d,b,low,high,depth,detail?0xffffff:0x979fa1,detail?'courtVent':'metal',[.536,0,.963,1])
       // The mid-rail passes over both louvre and glass. Keep it distinct
       // from the thicker, pale horizontal bands between storeys.

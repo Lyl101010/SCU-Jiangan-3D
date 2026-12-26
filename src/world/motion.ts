@@ -13,6 +13,7 @@ import {visitorLight} from './visitorLight'
 import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import { teachingFrame,teachingGlass,teachingSpill,rearPanels } from './qimingLight'
+import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {avenueStone,clearSky} from './avenueLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
@@ -103,6 +104,9 @@ void main(){
 }`
 const fragment=/* glsl */`
 #include <fog_pars_fragment>
+#if defined(SERVICE_FINISH) && !defined(TONE_MAPPING)
+  #include <tonemapping_pars_fragment>
+#endif
 varying vec3 tint;
 varying vec2 coord;
 varying float facing;
@@ -256,8 +260,12 @@ void main(){
   // LANDMARK_SPILL
   // GROUND_CONTACT
   // A light-weight fit of the same filmic response used while at rest.
-  rgb*=.62;
-  rgb=clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.);
+  #ifdef SERVICE_FINISH
+    rgb=ACESFilmicToneMapping(rgb);
+  #else
+    rgb*=.62;
+    rgb=clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.);
+  #endif
   gl_FragColor=vec4(rgb,1.);
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -321,7 +329,13 @@ export class Motion {
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const rear=local==='knowledge-entry'&&name==='facingPanel'
       const aisle=local==='avenue'||name.startsWith('floor-knowledgePaving')
+      const service=name==='courtGlass',vent=name==='courtVent'
       const shader=running?movingTrack:
+        service?serviceGlass+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
+          rgb=classroomScreen(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
+            clouds,rain,max(max(golden,dawn),twilight),night);`):
+        vent?serviceGrille+'uniform sampler2D grating;\n'+fragment.replace('// LANDMARK_SPILL',
+          'rgb=grilleTone(rgb*texture2D(grating,serviceUV).rgb,surfacePos.y,clouds,night,max(max(dawn,golden),twilight));'):
         rear?teachingFrame+teachingSpill+rearPanels+fragment.replace('// LANDMARK_SPILL',
           'if(dawn>.5)rgb=hallBounce(rgb,surfacePos);rgb=rearCladding(rgb,surfacePos,tint,0.,'+clearSky+');'+
           'if(night>.001)rgb+=night*(.063+tint)*teachingLights(surfacePos);'):
@@ -394,8 +408,10 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
-        vertexShader:shop?shopVertex(vertex):vertex,vertexColors:true,side:original.side,
+        defines:service?{SERVICE_FINISH:1,SURFACE_NORMAL:1}:vent?{SERVICE_FINISH:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        vertexShader:shop?shopVertex(vertex):service||vent?
+          serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,
+        vertexColors:true,side:original.side,
         fragmentShader:surface<.5?crownOcclusion+ground+shader.replace('// GROUND_CONTACT',district+shade+
           (aisle?'rgb=avenueTiles(rgb,teachingPoint(surfacePos),'+clearSky+');':'')+`
           if(max(afternoon,max(dawn,golden))>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
@@ -416,6 +432,8 @@ export class Motion {
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting},libraryView:this.m.libraryView.texture}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
+          ...(service?this.m.hallMaps:{}),
+          ...(vent?{grating:{value:original.map}}:{}),
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(arch?{archMap:{value:this.m.plazaMask}}:{}),

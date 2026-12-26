@@ -1,16 +1,17 @@
+import {seasonUniform} from './foliage'
 import {northEnd} from '../model/auditoriumPlan'
 import {ginkgos,walkProfile,walkSeed} from '../model/qimingWalkPlan'
 import {wingFrame} from '../model/wingFrame'
 
 const [du,dv]=wingFrame.local(northEnd)
+export const hallOffset=`vec3(${du.toFixed(5)},0.,${dv.toFixed(5)})`
 const nearTree=ginkgos.at(-1)!
 const reflectionSite=wingFrame.local(nearTree.root).map(n=>n.toFixed(4)).join(',')
 
 /** Local view from the two panes at the auditorium entrance. Trace the
  * reflected ray to the nearest face of B and the tree by the walk.
  * Interior tables, lamps, galleries and frames have their own geometry. */
-export const hallReflection=walkSeed+walkProfile+/* glsl */`
-uniform float autumn;
+export const hallReflection=seasonUniform+walkSeed+walkProfile+/* glsl */`
 uniform sampler2D hallNoise;
 uniform sampler2D hallTree;
 float hallMask(float v,float halfWidth){
@@ -56,7 +57,7 @@ vec4 hallSchool(vec3 o,vec3 v){
 `
 
 export const hallPane=(wing:boolean)=>/* glsl */`
-  vec3 o=teachingPoint(vCampusPos)+vec3(${du.toFixed(5)},0.,${dv.toFixed(5)});
+  vec3 o=teachingPoint(vCampusPos)+${hallOffset};
   vec3 eye=normalize(vCampusPos-cameraPosition);
   vec3 N=inverseTransformDirection(normal,viewMatrix);
   vec3 ray=teachingAxis(reflect(eye,N));

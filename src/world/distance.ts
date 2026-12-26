@@ -39,7 +39,7 @@ export class DistantBuildings implements Model {
     this.mesh.layers.set(1)
   }
   private paint(key?:Surface){
-    const type=key==='lit'?3:key==='foyerGlass'||key==='atriumGlass'||key==='linkGlass'||key==='darkGlass'||key==='glass'?2:key==='grass'?4:key==='tile'||key==='asphalt'?0:1
+    const type=key==='lit'?3:key==='foyerGlass'||key==='courtGlass'||key==='atriumGlass'||key==='linkGlass'||key==='darkGlass'||key==='glass'?2:key==='grass'?4:key==='tile'||key==='asphalt'?0:1
     const n=this.shapes.positions.length/3
     while(this.kind.length<n)this.kind.push(type)
   }

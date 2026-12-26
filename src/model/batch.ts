@@ -248,7 +248,7 @@ export class Batch implements Model {
       }
       const geo=g.bake()
       if(name==='east'&&key==='brick')gateCourses(geo)
-      if(key==='glass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
+      if(key==='glass'||key==='courtGlass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
       const material=floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key

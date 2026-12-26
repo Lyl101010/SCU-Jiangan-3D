@@ -19,6 +19,7 @@ import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {rowRoots} from './returnGlass'
@@ -566,6 +567,9 @@ export class Materials {
   private meadowMap?:T.DataTexture
   get meadow(){return this.meadowMap??=this.projectMeadow()}
   private archMap?:T.Texture
+  get hallMaps(){
+    return {hallNoise:{value:this.noise},hallTree:{value:this.trees}}
+  }
   get teachingMaps(){
     return {hallView:this.hall.texture,rowRoots:{value:rowRoots},rowImage:{value:this.trees}}
   }
@@ -690,6 +694,28 @@ export class Materials {
       this.items.set(key,pane)
       return pane
     }
+    if(key==='courtGlass'||key==='courtVent'){
+      const previous=this.items.get(key)
+      if(previous)return previous
+      const vent=key==='courtVent'
+      const mat=new T.MeshStandardMaterial({name:key,vertexColors:true,side:T.DoubleSide,
+        map:vent?this.texture(key):null,roughness:vent?.51:.262,metalness:vent?.219:.1})
+      mat.customProgramCacheKey=()=>key
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        if(!vent)Object.assign(s.uniforms,this.hallMaps)
+        s.vertexShader=serviceVarying+s.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nserviceUV=uv;')
+        const finish=vent?
+          'grilleTone(outgoingLight,vCampusPos.y,clouds,night,max(max(dawn,golden),twilight))':
+          `classroomScreen(vCampusPos,inverseTransformDirection(normal,viewMatrix),
+            normalize(vCampusPos-cameraPosition),vColor.rgb,clouds,rain,max(max(golden,dawn),twilight),night)`
+        s.fragmentShader=(vent?serviceGrille:serviceGlass)+s.fragmentShader.replace('#include <opaque_fragment>',
+          'outgoingLight='+finish+';\n#include <opaque_fragment>')
+      }
+      this.items.set(key,mat)
+      return mat
+    }
     const porch=owner==='w604436543'
     if(key==='atriumGlass'||(key==='hall'&&(porch||owner==='w604436540'))){
       const id=(porch?'qiming-b-':'lecture-')+key
@@ -704,10 +730,7 @@ export class Materials {
       mat.customProgramCacheKey=()=>id
       mat.onBeforeCompile=s=>{
         campusShader(s,this.env)
-        if(opening){
-          s.uniforms.hallNoise={value:this.noise}
-          s.uniforms.hallTree={value:this.trees}
-        }
+        if(opening)Object.assign(s.uniforms,this.hallMaps)
         const reflection=opening?hallReflection+(porch?wingReturn:''):''
         const pane=opening?hallPane(porch):porch?wingInside:hallInside
         s.fragmentShader=teachingFrame+reflection+s.fragmentShader
