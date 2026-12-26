@@ -1,8 +1,30 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Point} from '../src/core/types'
+import {views} from '../src/core/views'
+import {entranceAnchors} from '../src/ui/anchors'
 import type {Ground} from '../src/navigation/ground'
 import {avenueBeds,ginkgos,walkLights,walkPoint,walkPosts} from '../src/model/qimingWalkPlan'
+
+function checkPins(root:T.Group){
+  const ray=new T.Raycaster(),id='w604436540'
+  for(const view of ['wingFoyer','wingAccess','wingGallery','wingLinkB']){
+    const origin=new T.Vector3(...views[view].eye)
+    const candidates=entranceAnchors(id,origin)!
+    assert.equal(candidates.length,3)
+    for(const point of candidates){
+      const target=new T.Vector3(...point),delta=target.clone().sub(origin)
+      ray.set(origin,delta.normalize())
+      const hit=ray.intersectObject(root,true)[0]
+      assert.ok(hit,view+' floating pin')
+      assert.ok(hit.point.distanceTo(target)<.01,view+' pin hits '+hit.object.name+' at '+hit.point.distanceTo(target))
+      assert.equal(hit.object.name,'atriumGlass',view+' glass anchor')
+    }
+  }
+  for(const view of ['wingAutumn','wingStepsC','qimingRoof','qimingDoor']){
+    assert.equal(entranceAnchors(id,new T.Vector3(...views[view].eye)),undefined)
+  }
+}
 
 export function checkAvenue(root:T.Group,ground:Ground){
   const ray=new T.Raycaster(undefined,undefined,0,1.3)
@@ -11,6 +33,7 @@ export function checkAvenue(root:T.Group,ground:Ground){
     ray.set(new T.Vector3(x,1.24,z),down)
     return ray.intersectObjects(objects,false)[0]?.point.y??-1
   }
+  checkPins(root)
   assert.equal(walkLights.length,42)
   for(const {root:p,top} of walkPosts){
     assert.equal(ground.at(...p),null)

@@ -3,6 +3,7 @@ import type {Building,Vec} from '../core/types'
 import {lakeLevel} from '../core/elevation'
 import {bridgeFrame} from '../model/axial'
 import {qimingFrame} from '../model/qimingArcade'
+import {hallBay} from '../model/auditoriumPlan'
 
 // Pin the dot to the solid part of each arc. An elevated centroid
 // can project above the eaves onto the next building in low views.
@@ -10,6 +11,18 @@ export function wingAnchor(b:Building):Vec{
   const r=b.plan[0],a=r[r.length-1]
   const front=frame(a,Math.atan2(a[1]-r[0][1],r[0][0]-a[0]))
   return b.id==='w604436543'?front.p(-6.35,b.height+.12,-25.55):front.p(-1.78,b.height+.12,-25.77)
+}
+
+// From the arcade outside B the roof-centre ray cuts through the
+// ginkgos. Prefer the entrance curtain, then its return below the bridge.
+// A narrow field of view can miss the whole corner. In that case don't
+// fall back to a label over the trees or over the elevated walkway.
+const hallPin=[hallBay.p(21.5,7.66,.11),hallBay.returnFace.p(2.62,6.54,.11),
+  hallBay.returnFace.p(4.68,6.54,.11)]
+export function entranceAnchors(id:string,eye:{x:number;y:number;z:number}){
+  if(id!=='w604436540'||eye.y>15)return
+  const [u,v]=qimingFrame.local([eye.x,eye.z])
+  if(u>181&&u<225&&v< -27.4&&v> -68)return hallPin
 }
 
 // Cross-links sit between the two decks. The last anchor sits over the

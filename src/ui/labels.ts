@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {aerialAnchors,wingAnchor} from './anchors'
+import {aerialAnchors,entranceAnchors,wingAnchor} from './anchors'
 import type { Navigator } from '../navigation/controller'
 import type { Place } from '../navigation/places'
 import { lakeLevel,poolLevel,canalWater,poolIds } from '../core/elevation'
@@ -17,7 +17,10 @@ const aliases:Record<string,string>={plaza:'w920925179',canal:'corridor-bridge',
   'shore-library':'r9454822','shore-island':'r9454822','shore-canal':'r9454822','shore-quay':'r9454822'}
 
 
-type Anchor={place:Place;pin:HTMLButtonElement;pos:T.Vector3;last:boolean}
+type Anchor={place:Place;pin:HTMLButtonElement;pos:T.Vector3;last:boolean;x:number;y:number}
+function pinAt(pin:HTMLButtonElement,x:number,y:number){
+  pin.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
+}
 const lens=new T.Vector3()
 const v=new T.Vector3()
 const lakeIds=['r9454822','w291753949','w604526845','w836330308']
@@ -32,6 +35,7 @@ export class Labels {
   private groups=new Map<string,Place[]>()
   private last=-1
   private stamp=''
+  private placed:Anchor[]=[]
   enabled=true
   constructor(private host:HTMLElement,private nav:Navigator,private inspect:(p:Place)=>void){
     this.ray.layers.enable(1)
@@ -66,7 +70,7 @@ export class Labels {
       const level=p.id==='r9454822'||p.id==='w291753949'?lakeLevel:poolIds.includes(p.id)?canalWater:poolLevel
       const pos=new T.Vector3(p.point[0],water?level+.07:p.y+3.2,p.point[1])
       if(p.block?.kind==='wing')pos.fromArray(wingAnchor(p.block))
-      this.objects.push({place:p,pin,pos,last:false})
+      this.objects.push({place:p,pin,pos,last:false,x:0,y:0})
     }
     this.proxy=new T.Mesh(g.bake(),new T.MeshBasicMaterial({side:T.DoubleSide}))
     this.objects.sort((a,b)=>b.place.rank-a.place.rank)
@@ -138,10 +142,22 @@ export class Labels {
     if(id)return this.nav.index.get(id)
     return this.nav.places.find(q=>q.shape&&!q.block&&inside([p.x,p.z],q.shape))
   }
+  // Move visible dots on each frame. Re-use the occlusion and collision
+  // checks only while pins remain inside their reserved screen margins.
+  private follow(cam:T.PerspectiveCamera){
+    for(const o of this.placed){
+      lens.copy(o.pos).project(cam)
+      const x=innerWidth*(1+lens.x)*.5,y=innerHeight*(1-lens.y)*.5
+      if(lens.z<0||lens.z>1||Math.abs(x-o.x)>6||Math.abs(y-o.y)>6)return false
+      pinAt(o.pin,x,y)
+    }
+    return true
+  }
   draw(t:number){
     const nav=this.nav,cam=nav.camera
     const stamp=[this.enabled,innerWidth,innerHeight,nav.selected?.id,nav.mode].join('/')
-    if(this.stamp===stamp&&t-this.last<.056)return
+    if(this.stamp===stamp&&t-this.last<.056&&this.follow(cam))return
+    this.placed.length=0
     this.stamp=stamp;this.last=t
     const show=this.enabled&&nav.mode!=='tour'
     this.host.hidden=!show
@@ -200,11 +216,12 @@ export class Labels {
         if(blocker&&blocker!==p)return
         boxes.push(box)
         seen.push(p.name)
-        pin.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
+        o.x=x;o.y=y;this.placed.push(o)
+        pinAt(pin,x,y)
         pin.classList.toggle('current',focused)
         ok=true
       }
-      const options=aerialAnchors(p.id,cam.aspect,cam.position.y)
+      const options=aerialAnchors(p.id,cam.aspect,cam.position.y)??entranceAnchors(p.id,cam.position)
       if(options){
         for(const candidate of options){
           pos.fromArray(candidate)
