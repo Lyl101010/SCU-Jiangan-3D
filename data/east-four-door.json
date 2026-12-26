@@ -1,0 +1,22 @@
+{
+  "source":"https://bwc.scu.edu.cn/info/1015/1971.htm",
+  "photo":5,
+  "building":"w923118807",
+  "edge":3,
+  "view":"eastFourDoor",
+  "size":[1296,864],
+  "note":"Image coordinates divided by 4, approximate hand readings. Upper slats and balcony centres for horizontal scale, weight in pixels. Last control is the stair axis, omitted in the second fit. Floor and landing readings also assume tread depths and heights in metres.",
+  "centres":[[104,132,8],[237,132,8],[412,101,12],[1085,127,18],[770,328,10]],
+  "uprights":[[61,40,61,229],[290,0,294,312],[620,0,626,335],[916,0,918,335],[1011,0,1019,527],[1253,0,1258,522]],
+  "levels":[[62,26,1162,63],[74,225,347,232],[102,311,389,312],[626,332,916,332],[1018,298,1170,297],[125,526,388,523],[620,201,925,203]],
+  "floor":[[780,588,0.214,0.39],[915,585,0.214,0.39],[1016,604,0.056,0],[1048,613,0.15,1.25],[1059,626,0.056,1.57]],
+  "door":[[625,333],[915,333],[770,385],[770,588]],
+  "plaque":[[941,400],[1008,453],[974,418],[974,444]],
+  "arms":[[643,259],[736,260],[828,261],[920,261],[1003,261]],
+  "windows":[[101,311,148,526],[212,311,257,525],[343,312,386,523],[1016,298,1250,522]],
+  "stair":[[623,200],[915,203],[825,116]],
+  "mullions":[[659,175],[739,116],[815,49]],
+  "trees":[[491,184],[1258,216]],
+  "nearbyNote":"Front stair sill corners and inner right edge of the glass. Tree trunk x and approximate canopy tip y are compared separately. Both depths are assumed.",
+  "steps":[[1035,598],[1060,613]]
+}

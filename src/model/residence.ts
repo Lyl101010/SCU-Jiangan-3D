@@ -5,6 +5,7 @@ import {elevation,foyer,type Face} from './residenceFace'
 import {towerFace} from './eastTowerFace'
 import {sixStakes} from './eastStakes'
 import {eastScreens} from './eastScreens'
+import {eastPairDoor} from './eastPairDoor'
 import {eastSixGate,renderEastRoof,roofRoom as roof} from './eastTowerPlan'
 import {lowResidence} from './westLow'
 import {westReveals} from './westTiles'
@@ -169,8 +170,10 @@ function eastPair(m:Model,b:Building,detail:boolean){
     if(front||flank){
       if(front){
         roof(f,H,detail,true)
-        entry(m,f,detail,w/2,pairDoor.width,ground,brick,b.name,b.id)
-        box(w/2,ground-.073,.558,w,.089,1.218,0x74868a,'metal')
+        if(second){
+          entry(m,f,detail,w/2,pairDoor.width,ground,brick,b.name,b.id)
+          box(w/2,ground-.073,.558,w,.089,1.218,0x74868a,'metal')
+        }else eastPairDoor(m,f,detail)
       }
       eastScreens(m,f,b,detail,flank,cut,step)
       return

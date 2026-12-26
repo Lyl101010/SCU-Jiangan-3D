@@ -191,7 +191,7 @@ export class OrbitWalls {
           for(const t of id===newEast?sixSupports():eightSupports())add([t.outline],0,t.h+.085)
         }
         if(gate?.panel)add(gate.panel,0,gate.facade?3.88:3.14)
-        if(gate?.canopy)add(gate.canopy,2.91,3.09)
+        if(gate?.canopy)add(gate.canopy,gate.canopyFloor,gate.canopyTop)
         if(gate?.eave)add(gate.eave,3.62,3.88)
         if(gate?.facade)add(gate.facade,0,height)
         if(id==='w599571305'){

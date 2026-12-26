@@ -38,7 +38,7 @@ export function checkFurniture(data:Campus,trees:Plant[],ground:Ground){
   }
   // A lamp may be planted inside an impassable bed. Its entire foot
   // must fit on the soil, clear of the stone rim and other obstacles.
-  // For those posts alone, sample the grade without the eight planters.
+  // For those posts alone, sample the grade without the planters.
   const beds=data.areas.filter(a=>a.id==='east-rim').map(a=>[a.plan[1]])
   const under=new Ground({...data,areas:data.areas.filter(a=>a.id!=='east-rim')},[trees],false)
   let planted=0

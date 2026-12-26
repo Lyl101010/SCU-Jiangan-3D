@@ -22,9 +22,9 @@ function checkSaplings(data:Campus,trees:Plant[]){
     assert.equal(crownScale(x,z),t.width)
     assert.equal(canopyProfile(x,z),t.width)
   }
-  assert.equal(seen.size,31)
-  assert.equal(eastTrees.length,31)
-  assert.deepEqual([0,1,2].map(k=>eastTrees.filter(t=>t.band===k).length),[12,12,7])
+  assert.equal(seen.size,32)
+  assert.equal(eastTrees.length,32)
+  assert.deepEqual([0,1,2].map(k=>eastTrees.filter(t=>t.band===k).length),[13,12,7])
   const [limbs,tips]=eastCrown(),ends=new Set<string>()
   assert.equal(limbs.length%8,0)
   assert.equal(tips.length%4,0)
@@ -52,8 +52,8 @@ export function checkEastGarden(data:Campus,trees:Plant[]){
   const index=([x,z]:number[])=>beds.findIndex(b=>inside([x,z],b))
   const stems=trees.filter(t=>index(t)>=0)
   const posts=lamps.map(([x,z])=>[x/100,z/100]).filter(p=>index(p)>=0)
-  assert.equal(beds.length,8)
-  assert.equal(stems.length,10)
+  assert.equal(beds.length,9)
+  assert.equal(stems.length,11)
   for(const [x,z] of stems)assert.equal(eastTree(x,z)?.soil,planting.soil)
   assert.equal(posts.length,3)
   const braces=supports()
@@ -107,13 +107,19 @@ export function checkEastGarden(data:Campus,trees:Plant[]){
       for(const [x,z] of stems)assert.ok(!touches([x,z],[ring],.34),'tree clearance')
       for(const [x,z] of posts)assert.ok(!touches([x,z],[ring],.40),'lamp clearance')
     }},detail)
-    assert.equal(stakes,detail?480:0)
-    assert.equal(wraps,detail?600:0)
+    assert.equal(stakes,detail?528:0)
+    assert.equal(wraps,detail?660:0)
     assert.equal(soil,beds.length)
-    if(detail)assert.ok(sections.every(n=>n>410))
+    if(detail)sections.forEach((n,i)=>{
+      // East 4 has a short bed either side of the entrance. Preserve leaf
+      // density while keeping the full minimum on the other seven.
+      const u=beds[i][0].map(p=>courtWall.local(p)[0])
+      const extent=Math.max(...u)-Math.min(...u)
+      assert.ok(n>=Math.min(411,62.5*extent),'sparse hedge '+i)
+    })
     else {
       // Five sides and two closing quads at either end of each row.
-      assert.equal(sections.reduce((a,b)=>a+b),19*9)
+      assert.equal(sections.reduce((a,b)=>a+b),21*9)
       assert.ok(sections.every(n=>n===18||n===27||n===36))
     }
     assert.ok(lowest<=planting.soil&&lowest>.05)

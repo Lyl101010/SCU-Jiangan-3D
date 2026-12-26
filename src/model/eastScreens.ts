@@ -1,7 +1,8 @@
 import type {Building} from '../core/types'
 import type {Model} from './api'
 import type {Face} from './residence'
-import {oldEast,pairDoor} from './residencePlan'
+import {oldEast,pairDoor,fourDoor,fourStair} from './residencePlan'
+import {fourTiles,stairWall} from './eastPairDoor'
 
 // SCU 12556. A wall is laid out from the near end of the lane towards
 // the back. Only the face coordinate reverses on No. 5, never its normal.
@@ -85,6 +86,8 @@ function aperture(m:Model,f:Face,s:Opening,lo:number,hi:number,seed:number,detai
 export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolean,cut:number,step:number){
   const {w,box,face,p}=f,H=b.height-.18,base=pairDoor.height
   const second=b.id===oldEast[1],u=(x:number)=>second?w-x:x
+  const fourth=!wing&&!second
+  const door=fourth?fourDoor:{x:w/2,width:pairDoor.width}
   const block=wing?0:second?2:1
   const pitch=wing?w*.349:(w-2.46)/5.5
   const joint=cut+(wing?3*step:0)
@@ -108,7 +111,7 @@ export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolea
       group(start)
       if(i===1||i>2)panels.push(start)
     }
-    slots.push({x:u(2*pitch+1.23),width:.94,kind:'stair'})
+    slots.push(fourth?{...fourStair,kind:'stair'}:{x:u(2*pitch+1.23),width:.94,kind:'stair'})
     slots.push({x:u(w-.282*pitch),width:.212*pitch,kind:'window'})
     panels.push(w-.5*pitch)
   }
@@ -122,7 +125,11 @@ export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolea
       const x=Math.max(l,u(second?b:a)),z=Math.min(r,u(second?a:b))
       if(z-x<.0001)continue
       const strip=(y:number,h:number,c:number)=>{
-        if(h-y>.0001)m.quad(p(x,y,0),p(z,y,0),p(z,h,0),p(x,h,0),c,tile,[x,y,z,h])
+        if(h-y<=.0001)return
+        const draw=(l:number,r:number,b:number,t:number)=>
+          m.quad(p(l,b,0),p(r,b,0),p(r,t,0),p(l,t,0),c,tile,[l,b,r,t])
+        if(fourth&&detail&&y<base)fourTiles(x,z,y,h,draw)
+        else draw(x,z,y,h)
       }
       strip(lo,Math.min(hi,t),clay)
       strip(Math.max(lo,t),hi,chalk)
@@ -137,11 +144,20 @@ export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolea
     cursor=r
     let previous=0
     for(let k=0;k<b.floors;k++){
-      if(!k&&!wing&&Math.abs(s.x-w*.5)<pairDoor.width/2+.31+s.width*.5)continue
+      if(!k&&!wing&&(fourth?s.x>11.5&&s.x<25:Math.abs(s.x-w*.5)<pairDoor.width/2+.31+s.width*.5))continue
       const y=k?base+step*(k-1):0
       const vent=s.kind==='vent',stair=s.kind==='stair'
-      const lo=k?y+step*(vent?.112:stair?.314:.425):vent?.53:.875
-      const hi=k?y+step*(stair?.827:.77):vent?3.19:2.958
+      const byDoor=fourth&&s.x>11.5&&s.x<22
+      if(fourth&&stair){
+        const rise=(b.height-.69-fourStair.sill)/(b.floors-1)
+        if(k===1&&detail)cladding(l,r,previous,fourStair.sill)
+        const low=fourStair.sill+(k-1)*rise
+        stairWall(m,f,low,low+rise,k,detail,k===b.floors-1)
+        previous=low+rise
+        continue
+      }
+      const lo=k===1&&byDoor?(vent?3.61:4.48):k?y+step*(vent?.112:stair?.314:.425):vent?.53:.875
+      const hi=k===1&&byDoor?5.42:k?y+step*(stair?.827:.77):vent?3.19:2.958
       const seed=17*j+23*k+7*k*j+(second?62:41)+(wing?87:0)
       if(detail)cladding(l,r,previous,lo)
       if(!k&&!vent){
@@ -160,12 +176,13 @@ export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolea
   cladding(cursor,w,0,H)
   for(const s of ribs){
     const x=u(s)
-    box(x,joint*.5,.041,.124,joint,.09,0xe4a398)
+    const y=fourth&&x>11.5&&x<25?base:0
+    box(x,(joint+y)*.5,.041,.124,joint-y,.09,0xe4a398)
     box(x,(joint+H)*.5,.041,.124,H-joint,.09,chalk)
   }
   for(const t of panels){
     const x=u(t)
-    const under=wing||Math.abs(x-w*.5)>pairDoor.width*.5+.84
+    const under=wing||Math.abs(x-door.x)>door.width*.5+.84
     for(const sign of sides){
       const a=x+sign*.718,low=under?0:base
       box(a,(joint+low)*.5,.065,.157,joint-low,.141,0xe8a79a)
@@ -176,7 +193,7 @@ export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolea
       plates(m,f,x,y,y>joint)
     }
   }
-  if(wing)return
+  if(wing||fourth)return
   for(const x of [u(2*pitch),u(2*pitch+2.46)])
     box(x,H*.5,.092,.236,H,.19,0xe19b8f)
   // Narrow steel ties below the gallery canopy, clear of the main door.

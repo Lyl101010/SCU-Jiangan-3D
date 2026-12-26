@@ -33,6 +33,11 @@ export function westBays(b:Building,i:number,w:number,wing:Wing){
 }
 
 export const pairDoor={width:6.57,height:3.88}
+// East 4, along edge 3 from the corner closest to the lane entrance.
+// The plate, glazed canopy and landing are slightly asymmetric.
+export const fourDoor={x:18.18,width:4.32,glass:.39,clear:2.80,sill:.214,head:2.66,
+  shade:18.24,span:3.60,reach:2.05,low:3.04,high:3.31}
+export const fourStair={x:18.29,width:2.86,sill:3.955,depth:-3.05}
 export function entryLamps(width:number,tower=false){
   const spacing=tower?width*(1-2*eastSixGate.pier/eastSixGate.width)*.29:width*.258
   return [-spacing,spacing]
@@ -53,7 +58,8 @@ export function residenceDoor(b:Building){
   if(w<6.05||wing?.blank===i)return
   const f=frame(a,Math.atan2(a[1]-c[1],c[0]-a[0]))
   const gate=frontGate(b.id,w)
-  const {width,x}=wing?westBays(b,i,w,wing):pair?{...pairDoor,x:w*.5}:gate
+  const four=b.id===oldEast[0]
+  const {width,x}=wing?westBays(b,i,w,wing):four?fourDoor:pair?{...pairDoor,x:w*.5}:gate
   const rect=(span:number,d:number,center=x):Polygon=>[
     [f.q(center-span/2,0),f.q(center+span/2,0),f.q(center+span/2,d),f.q(center-span/2,d)]
   ]
@@ -64,7 +70,9 @@ export function residenceDoor(b:Building){
   }
   const [low,high]=entranceStep
   return {f,x,width,tower,
-    panel:rect(width,.57),canopy:rect(width+.24,2.14),
+    panel:rect(width,.57),canopy:four?rect(fourDoor.span,fourDoor.reach,fourDoor.shade):rect(width+.24,2.14),
+    canopyFloor:four?fourDoor.low:2.91,canopyTop:four?fourDoor.high:3.09,
     first:rect(width+low.extra,low.z+low.d/2),second:rect(width+high.extra,high.z+high.d/2),
-    facade:pair?rect(w,.39):undefined,eave:pair?rect(w,1.16):undefined}
+    facade:pair?rect(w,.39,w/2):undefined,
+    eave:pair&&!four?rect(w,1.16):undefined}
 }

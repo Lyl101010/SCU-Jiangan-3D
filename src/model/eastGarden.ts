@@ -12,7 +12,8 @@ const tones=[
   [0x879655,0x846577],[0x97b158,0x816374],
   [0x846774,0x829f59],[0x926d85,0x879f53],
   [0x7c965e,0x8aaa56],[0x8caf54,0x896577],
-  [0x896776,0x809e5d],[0x86a058,0x74945e]
+  [0x896776,0x809e5d],[0x86a058,0x74945e],
+  [0x617e47,0x70a15b]
 ]
 
 /** Keep the extents, gaps and contact shadow in scripts/geo/east_court.py
@@ -21,7 +22,7 @@ export function eastGarden(m:Pick<Model,'quad'>,detail:boolean){
   if(detail)eastStakes(m)
   for(const [i,heights] of spec.heights.entries()){
     const side=i%2,range=side?spec.five:spec.four
-    const [a,b]=spec.beds[i>>1]
+    const [a,b]=spec.beds[i]
     const line=(u:number,k:number)=>side?offset+u*slope-range[k]:range[k]
     const floor=(u:number,k:number)=>p(u,soil,line(u,k))
     m.quad(floor(a,1),floor(b,1),floor(b,0),floor(a,0),side?0x6a6d42:0x676b3e,'foliage')

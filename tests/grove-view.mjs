@@ -39,10 +39,10 @@ const bundle=await build({
         group==='east'||group==='six'||group==='eight'?eastTree(p[0],p[1])?.site===group:
         group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
         group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
-      if(group==='east'&&selected.length!==12)throw Error('Unexpected East sapling count')
+      if(group==='east'&&selected.length!==13)throw Error('Unexpected East sapling count')
       if(group==='six'&&selected.length!==9)throw Error('Unexpected East Six sapling count')
       if(group==='eight'&&selected.length!==10)throw Error('Unexpected East Eight sapling count')
-      if(group==='transfer'&&selected.length!==53)throw Error('Unexpected walking tree counts')
+      if(group==='transfer'&&selected.length!==54)throw Error('Unexpected walking tree counts')
       if(group==='west'&&selected.length!==2)throw Error('Unexpected number of West courtyard trees')
       if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
@@ -281,8 +281,8 @@ try{
       const b=await page.evaluate(p=>window.drawStand(p),{...test,fast:true})
       assert.equal(a.close,b.close)
       assert(a.png===b.png,'East residence colours jump on '+tier+' at '+id)
-      assert(a.calls<=3&&a.triangles<=24744)
-      assert(tier==='low'?a.close>0&&a.close<12:a.close===12)
+      assert(a.calls<=3&&a.triangles<=13*2062)
+      assert(tier==='low'?a.close>0&&a.close<13:a.close===13)
       console.log('East tier',tier,id,a.close,a.triangles)
     }
   }
@@ -291,14 +291,19 @@ try{
     const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
     if(group==='east'&&['eastApproach','eastScreens','eastSlabs','eastLane','eastBeds','eastNotch'].includes(id)){
-      assert.equal(info.close,12)
-      assert(info.calls<=3&&info.triangles<25000)
+      assert.equal(info.close,13)
+      assert(info.calls<=3&&info.triangles<=13*2062)
       const key=id+'-'+autumn
       if(!fast)still.set(key,bytes)
       else assert(still.get(key).equals(bytes),'East saplings changed during a gesture at '+key)
     }
     if(group==='eight'){
-      assert(info.calls<=3&&info.triangles<=20620&&info.close>0)
+      // Six new saplings and the four verge trees straddle x=0.
+      // Planting.forest uses separate 476 m cells at rest and one
+      // moving buffer. The two close draws and per-tree cost stay fixed.
+      assert.equal(info.close,10)
+      assert(info.calls<=(fast?3:4)&&info.triangles<=10*2062)
+      assert(info.triangles>=10*2060)
       const key=id+'-'+autumn
       if(!fast)still.set(key,bytes)
       else assert(still.get(key).equals(bytes),'Eight crown changed at '+key)

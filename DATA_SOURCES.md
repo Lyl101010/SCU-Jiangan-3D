@@ -860,3 +860,5 @@ D524。补入[校保卫部 2024 年江安演练](https://bwc.scu.edu.cn/info/101
 D525。把[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)原图的六处树冠和根脚按 D518、D520 的判断用在[八舍西南面](docs/EAST_EIGHT_WALK.md)。六舍先前参考同图的树列仅作同类公寓的环境估计。道路衔接、沿街树径和相机深度没有实测数据。
 
 D526。三食堂西北长边参考[保卫部 2019 年演练简报](https://bwc.scu.edu.cn/info/1015/1971.htm)的图 1、3、7、9 及[开业报道](https://www.scu.edu.cn/info/1207/6254.htm)。保存[点位](data/east-dining-study.json)、[标定脚本](scripts/geo/fit_east_dining.py)和[机位及误差](docs/EAST_DINING_FRONT.md)。未将照片及横幅等收入项目。楼层有校方依据，背景楼的对应关系、窗深和颜色为推断。
+
+D527。按[保卫部演练](https://bwc.scu.edu.cn/info/1015/1971.htm)图 5 右侧四舍门牌、图 10 及[校方院路照片](https://www.scu.edu.cn/info/1207/12556.htm)修正[四舍门廊](docs/EAST_PAIR_DOOR.md)。[测点](data/east-four-door.json)和[拟合脚本](scripts/geo/fit_east_four.py)保存估计位置、深度变化及取值条件。五舍仍用独立估算。

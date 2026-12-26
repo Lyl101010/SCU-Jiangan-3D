@@ -56,7 +56,7 @@ export function checkEastScreens(data:Campus){
     if(detail){
       const tile=(root.getObjectByName('residenceTile') as T.Mesh).geometry
       assert.ok(tile.index!.count/3>3500&&tile.index!.count/3<3800)
-      assert.equal(tile.attributes.position.count,3664,id+' reuses the tile vertices')
+      assert.equal(tile.attributes.position.count,i?3664:3780,id+' reuses the tile vertices')
       const {position,normal}=tile.attributes
       const a=new T.Vector3(),l=new T.Vector3(),r=new T.Vector3(),n=new T.Vector3()
       const idx=tile.index!
@@ -91,7 +91,8 @@ export function checkEastScreens(data:Campus){
         const {position:pos,color,uv}=o.geometry.attributes
         for(let j=0;j+3<pos.count;j+=4){
           const [l,d]=f.local([pos.getX(j),pos.getZ(j)])
-          if(l< -eps||l>=w||d<-.5||d>.2)continue
+          const stair=!i&&!flank&&Math.abs(d+3.05)<eps&&Math.abs(l-16.86)<eps
+          if(l< -eps||l>=w||d<-.5&&!stair||d>.2)continue
           const [r,t]=f.local([pos.getX(j+2),pos.getZ(j+2)])
           if(r>w+eps||r-l<eps)continue
           const lo=pos.getY(j),hi=pos.getY(j+2)
@@ -120,18 +121,18 @@ export function checkEastScreens(data:Campus){
               assert.ok(Math.abs(uv.getX(j)-l)<eps&&Math.abs(uv.getY(j)-lo)<eps)
               assert.ok(Math.abs(uv.getX(j+2)-r)<eps&&Math.abs(uv.getY(j+2)-hi)<eps)
             }
-          }else if(['lit','darkGlass','eastGlass','metal'].includes(name)&&r-l>.65&&hi-lo>.9&&
+          }else if(['lit','darkGlass','eastGlass','metal'].includes(name)&&r-l>(!i&&!flank&&lo<1?.36:.65)&&hi-lo>.9&&
             (detail?d<-.1:Math.abs(d-.035)<eps))holes.push(panel)
         }
       }
       const label=[id,detail,edge].join(' ')
       sealed(w,b.height-.18,detail?wall.concat(holes):wall,label)
-      const upper=holes.filter(o=>o.lo>3.88)
+      const upper=holes.filter(o=>o.lo>3.88||!i&&!flank&&o.lo>3.6)
       assert.equal(upper.length,16*(flank?5:22),label+' opening count')
       const vents=holes.filter(o=>o.name==='metal')
       assert.equal(blades,detail?10*vents.length:0)
       assert.equal(lips,blades,label+' folded front edges')
-      assert.equal(trim.length,detail?(flank?34:134):0)
+      assert.equal(trim.length,detail?(flank?34:i?134:136):0)
       slats+=blades
       plates+=trim.length
       openings+=upper.length
@@ -143,7 +144,7 @@ export function checkEastScreens(data:Campus){
       const cut=Math.max(...joint)
       assert.ok(Math.abs(cut-(flank?28.45:19.32))<.02,label+' cut '+cut)
       if(flank&&!i)assert.ok(Math.abs(project(w*.18,cut)[1]-study.flank.approxJointY)<12)
-      const row=(k:number)=>upper.filter(o=>Math.floor((o.lo-3.88)/3.043)===k).sort((a,b)=>a.l-b.l)
+      const row=(k:number)=>upper.filter(o=>Math.max(0,Math.floor((o.lo-3.88)/3.043))===k).sort((a,b)=>a.l-b.l)
       for(const k of [0,7,15]){
         const items=row(k)
         if(i)items.reverse()

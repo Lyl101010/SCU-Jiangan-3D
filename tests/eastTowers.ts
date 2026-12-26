@@ -50,7 +50,7 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
     }
   }
   const planters=data.areas.filter(a=>a.id==='east-rim')
-  assert.equal(planters.length,8)
+  assert.equal(planters.length,9)
   for(const bed of planters){
     const ring=bed.plan[1]
     const x=ring.reduce((s,p)=>s+p[0]/ring.length,0),z=ring.reduce((s,p)=>s+p[1]/ring.length,0)
@@ -63,9 +63,9 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(records.byteLength,3344)
   for(let i=0;i<11;i++){
     const k=4*(i*view.image.width+sillIndex)
-    assert.ok(Math.abs(records[k]-(i===9?lawSpec.porch.frame:i===8?.446:.14))<.001)
+    assert.ok(Math.abs(records[k]-(i===9?lawSpec.porch.frame:i===8?.446:i===6?.214:.14))<.001)
     assert.equal(records[k+2],i===8?2:+(i===10),'the two tower entrances use separate rows')
-    if(i!==9)assert.ok(Math.abs(records[k+1]-(i===8?2.904:3.21))<.001)
+    if(i!==9)assert.ok(Math.abs(records[k+1]-(i===8?2.904:i===6?2.446:3.21))<.001)
   }
   const front=4*9*view.image.width
   const {left,right,glass}=lawSpec.porch
@@ -93,7 +93,13 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
     assert.ok(nearest>27&&nearest<30&&Math.abs(span-width)<.01,id+' wall across the court')
     for(let i=0;i<stemCount;i++){
       const k=base+i*4
-      assert.ok(Math.abs(records[k])>6&&records[k+1]>2,id+' no upright tree in the middle')
+      // The two trees beside East 4 clear its lower tread by >65 cm.
+      // The right-hand tree also appears across the lane in East 5.
+      if(id===oldEast[1]&&Math.abs(records[k])<6){
+        const {f,x}=residenceDoor(data.buildings.find(o=>o.id===id)!)!
+        const [a,b]=f.q(x+records[k],.39+records[k+1])
+        assert.ok(Math.hypot(a-216.5,b+527.6)<.001&&records[k+1]>24)
+      }else assert.ok(Math.abs(records[k])>(id===oldEast[0]?2.34+.65:6)&&records[k+1]>2,id+' clear door reflection')
     }
   }
   const six=data.buildings.find(b=>b.id===newEast)!

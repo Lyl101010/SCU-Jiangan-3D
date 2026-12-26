@@ -23,8 +23,8 @@ export function galleryTiles(c:CanvasRenderingContext2D,n:number){
   }
 }
 
-// Project each lower wall sample to the underside of the 1.167 m
-// awning at y = 3.7625. Where the sunlight passes the end of the row,
+// East 4 has a local canopy, East 5 retains its 1.167 m awning.
+// Where the sunlight passes the end of the row,
 // the slab no longer occludes it. Cap direct light even with a live
 // shadow map. The normal bias can admit light just under the slab.
 export const galleryBeam=/* glsl */`
@@ -35,11 +35,11 @@ float canopyVisibility(vec3 p,vec3 n,vec3 light,float beam){
   float v=dot(r,vec2(.76557,-.64336));
   bool left=v<13.;
   float inset=left?v:29.805-.0454*u-v;
-  if(abs(inset)>.3)return 1.;
-  float rise=max(0.,3.763-p.y);
-  float rim=rise*beam-(1.167-inset)*light.y;
+  if(abs(inset)>.3||(left&&p.y>=3.258))return 1.;
+  float rise=max(0.,(left?3.258:3.763)-p.y);
+  float rim=rise*beam-((left?2.05:1.167)-inset)*light.y;
   float meet=u+rise*dot(light.xz,vec2(-.64336,-.76557))/max(.025,light.y);
-  float inside=left?min(meet,49.51-meet):min(meet+1.94,52.68-meet);
+  float inside=left?1.80-abs(meet-18.24):min(meet+1.94,52.68-meet);
   return 1.-smoothstep(-.2,.2,inside)*(1.-smoothstep(-.15,.15,rim));
 }
 `
@@ -62,15 +62,16 @@ vec3 galleryFinish(vec3 rgb,vec3 p,vec3 base,float cloud,float rain,float night,
   float lane=1.-smoothstep(.32,1.31,min(abs(v),abs(29.827-.045*u-v)));
   float ground=1.-smoothstep(.14,2.45,p.y);
   float lower=1.-smoothstep(4.,49.,p.y);
-  float joint=abs(p.y-3.78);
-  float porch=lane*(1.-smoothstep(.02,1.16,joint));
+  float cover=v<13.?1.-smoothstep(1.63,2.33,abs(u-18.24)):1.;
+  float joint=abs(p.y-(v<13.?3.26:3.78));
+  float porch=cover*lane*(1.-smoothstep(.02,1.16,joint));
   float diffuse=cloud*(1.-.62*rain)*(1.-night);
   vec3 ambient=mix(vec3(.42,.48,.53),vec3(.116,.178,.202),lane*lower);
   rgb*=1.+diffuse*ambient;
   rgb*=1.-.145*ground-.145*porch-.047*lane*lower;
   // The narrow projecting awning darkens the upper part of the ground
   // wall. Keep the edge soft under cloud. The sunny pass uses real shadows.
-  if(lane>.5&&p.y<3.8)rgb*=1.-.126*smoothstep(1.3,3.80,p.y);
+  if(lane>.5&&p.y<(v<13.?3.26:3.8))rgb*=1.-.126*cover*smoothstep(1.3,3.80,p.y);
   if(night>.001)rgb+=night*lamp*vec3(.843,.567,.31)*(.042+.736*base)*
     (1.-smoothstep(2.72,7.86,p.y));
   return rgb;

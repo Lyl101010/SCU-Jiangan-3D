@@ -58,7 +58,7 @@ def plot(lo,hi,side,edge=None):
     return four.region((lo,a),(hi,c),(hi,d),(lo,b))
 
 
-beds=[plot(lo,hi,side) for lo,hi in planting_plan['beds'] for side in (0,1)]
+beds=[plot(lo,hi,i%2) for i,(lo,hi) in enumerate(planting_plan['beds'])]
 garden=sh.union_all(beds)
 # SCU 12556. The edge and first band are both oblique to the wall.
 # Retain the mapped drive under the stone. No barrier is placed on it.
@@ -185,7 +185,7 @@ def garden_shade(a,pixels):
     """The same trimmed rows now supply the contact shadows and geometry."""
     margin=planting_plan['endMargin']
     for i,bed in enumerate(beds):
-        l,r=planting_plan['beds'][i//2]
+        l,r=planting_plan['beds'][i]
         for edge in range(2):
             intervals=[(l+margin,r-margin)]
             for index,which,left,right in planting_plan['gaps']:

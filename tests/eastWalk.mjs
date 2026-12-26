@@ -49,10 +49,9 @@ try{
     const edge=tower?1.02:.57
     await move('w',plane,edge+.42)
     const at=await capture(n+'-step')
-    if(tower){
-      const along=(at.camera[0]-a)*nz-(at.camera[2]-b)*nx
-      assert.ok(Math.abs(along-(n==='6'?23.924:22.218))<.08,'East '+n+' should face the doors '+along)
-    }
+    const along=(at.camera[0]-a)*nz-(at.camera[2]-b)*nx
+    const axis=({4:18.18,5:w/2,6:23.924,8:22.218})[n]
+    assert.ok(Math.abs(along-axis)<.08,'East '+n+' should face the doors '+along)
     const gap=distance(at.camera)-edge
     assert.ok(gap>.302&&gap<.44,n+' clearance '+gap)
     assert.ok(Math.abs(at.camera[1]-(n==='6'?2.086:tower?1.8245:1.854))<.06,n+' stair height '+at.camera[1])
