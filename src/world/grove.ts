@@ -17,7 +17,7 @@ import { hedgeSpill } from './terraceLight'
 import {laneTree,westTreeTest} from '../model/westLanePlan'
 import {westCrown} from './westCrown'
 import {eastCrown} from './eastCrown'
-import {eastTree,eastDistance} from '../model/eastCourtPlan'
+import {eastTree} from '../model/eastCourtPlan'
 import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
 import {archLime,archTree} from '../model/archGardenPlan'
@@ -34,7 +34,7 @@ const foliage=[0x63843a,0x52763c,0x406a45,0x88a44b,0x839c41,0x517745]
 const limit=96
 const nearRadius=(level:Quality)=>level==='low'?19:level==='medium'?35:56
 // Highest tier extends to 125.3 m. Leave an extra step for camera reuse.
-const nearEast=(x:number,z:number)=>x>72&&x<375&&z> -688&&z< -366
+const nearEast=(x:number,z:number)=>x> -2&&x<375&&z> -688&&z< -366
 
 /** Decode a compact branch graph in units of 1/10000 tree heights. The
  * taper and the lateral branches come from the very same tree as the
@@ -260,7 +260,7 @@ void main(){
   #include <fog_fragment>
 }`
 
-type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number;east:boolean}
+type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number;east:number}
 export class Grove {
   readonly root=new T.Group()
   readonly region={value:new T.Vector4(0,0,0,0)}
@@ -347,7 +347,7 @@ export class Grove {
         const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
         const angle=archTree(x,z)?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
         this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
-          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,east:!!eastTree(x,z)})
+          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,east:eastTree(x,z)?.distance??0})
       }
       for(const item of this.items){
         const [x,z]=item.p
@@ -411,7 +411,7 @@ export class Grove {
     for(const tree of trees){
       const [a,b,h]=tree.p
       const sq=(a-x)**2+(tree.height+h*.47-y)**2+(b-z)**2
-      if(sq*(tree.east?eastDistance:1)< -c.w)this.place(tree,parts)
+      if(sq*(tree.east||1)< -c.w)this.place(tree,parts)
     }
     this.walking.visible=parts[0].count>0
     if(this.walking.visible)this.changedParts(parts)
@@ -504,7 +504,7 @@ export class Grove {
     for(const item of this.items){
       const [a,b,h]=item.p
       const sq=(a-x)**2+(item.height+h*.47-y)**2+(b-z)**2
-      const priority=sq*(item.east?eastDistance:1)
+      const priority=sq*(item.east||1)
       if(priority<radius*radius){item.distance=priority;near.push(item)}
     }
     near.sort((a,b)=>a.distance-b.distance)

@@ -22,8 +22,9 @@ function checkSaplings(data:Campus,trees:Plant[]){
     assert.equal(crownScale(x,z),t.width)
     assert.equal(canopyProfile(x,z),t.width)
   }
-  assert.equal(seen.size,12)
-  assert.equal(eastTrees.length,12)
+  assert.equal(seen.size,21)
+  assert.equal(eastTrees.length,21)
+  assert.deepEqual([0,1,2].map(k=>eastTrees.filter(t=>t.band===k).length),[12,6,3])
   const [limbs,tips]=eastCrown(),ends=new Set<string>()
   assert.equal(limbs.length%8,0)
   assert.equal(tips.length%4,0)

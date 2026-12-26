@@ -31,7 +31,7 @@ study=json.loads((Path(__file__).resolve().parents[2]/'data/east-court.json').re
 design=study['layout']
 planting_plan=study['planting']
 four=Wall(*design['origin'],*design['edge'])
-six=Wall(130.08,-513.96,-32.93,-41.34)
+six=Wall(*study['sixWall']['origin'],*study['sixWall']['edge'])
 # The opposite wall is not quite parallel. Keep the original centreline
 # and both 8.8 m carriageway widths. Only change the visible finish here.
 court=four.region((-3.85,-.19),(50.96,-.19),(50.96,27.60),(-3.85,30.08))
@@ -143,7 +143,8 @@ def planting(canopy,benches,lights,campus,paths,shells):
     # Apply adjustments after the last random draw. The six trees at the
     # approach and entrances were generic mature crowns unrelated to the
     # younger street trees in the reference views.
-    resize={(139.1,-520.9):(5.25,2), (147.5,-527.2):(4.5,2), (161.6,-519.3):(6.2,2)}
+    row=study['sixSaplings']
+    resize={(x,z):(h,4) for x,z,h,_ in row[6:]}
     resize.update({(x,z):(h,4) for x,z,h,_ in study['saplings'][:3]})
     for p in canopy:
         key=tuple(p[:2])
@@ -172,13 +173,12 @@ def planting(canopy,benches,lights,campus,paths,shells):
     for x,z,h,_ in study['saplings'][3:]:
         assert garden.contains(Point(x,z))
         sapling(x,z,h,4)
-    for u,v,h in [(2.1,2.23,5.4),(8.48,2.24,4.7),(12.38,2.21,5.8),
-                  (33.4,3.16,4.6),(40.46,3.11,5.5),(48.54,3.19,4.8)]:
-        x,z=map(lambda n:round(n,1),six(u,v))
-        sapling(x,z,h,2)
+    for x,z,h,_ in row[:6]:
+        assert porch.distance(Point(x,z))>1
+        sapling(x,z,h,4)
     # The broadleaf sheet is 0.78 heights across. Bake its projected
     # spread at the same width as the visible crown.
-    return {(x,z):.78*w for x,z,h,w in study['saplings']}
+    return {(x,z):.78*w for x,z,h,w in study['saplings']+row}
 
 
 def garden_shade(a,pixels):

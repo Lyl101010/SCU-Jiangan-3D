@@ -33,6 +33,22 @@ def readings(cam, dz=0):
              for k, pixel in group['marks'].items()} for group in study['groups']]
 
 
+def planting(cam, dz=0):
+    """Foot and tip share vertical plane at an assumed depth from wall.
+
+    The open ground is unfinished. Take the vertical difference instead
+    of fitting to the current curb, and a local pixel scale across the
+    viewing ray rather than stretching the canopy along the wall.
+    """
+    for x, y, a, b, span, depth in study['trees']['marks']:
+        u, base = at_depth(cam, [x, y], depth+dz)
+        tip_u, head = at_depth(cam, [a, b], depth+dz)
+        xz = edge(tower, study['edge'])[0]((u+tip_u)/2, depth+dz)
+        mid = np.r_[xz[0], (head+base)/2, xz[1]]
+        scale = (mid-cam[:3]) @ orientation(cam)[:, 2] / cam[3]
+        yield np.array([u, head-base, span*scale, tip_u-u])
+
+
 def dimensions(values):
     glass, frame, windows, balcony, right = values
     for side in 'LR':
@@ -57,6 +73,11 @@ def dimensions(values):
 
 if __name__ == '__main__':
     _, cam = solve()
+    trees = np.array([list(planting(cam, offset)) for offset in (-.5, 0, .5)])
+    print("Tree evidence only, wall run, height, width and lean, depths ±0.5 m")
+    for sample in trees.transpose(1, 0, 2):
+        spread = np.max(abs(sample-sample[1]), axis=0)
+        print("  ".join(f'{v:.2f} ±{d:.2f}' for v, d in zip(sample[1], spread)))
     ref = readings(cam)
     print(sum(len(g) for g in ref), 'marks, map-edge distance and height (m)')
     for group, values in zip(study['groups'], ref):

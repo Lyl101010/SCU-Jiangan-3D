@@ -1,4 +1,4 @@
-import {layout,saplings,planting} from '../../data/east-court.json'
+import {layout,saplings,sixSaplings,sixWall as wall,planting} from '../../data/east-court.json'
 import type {Point} from '../core/types'
 import {frame} from './api'
 
@@ -10,17 +10,18 @@ export const courtWall=frame(origin as Point,courtYaw)
 export const apronOrigin=courtWall.q(crossing[0],crossing[1])
 export const apronYaw=courtYaw+Math.atan(rake)
 export const eastApron=frame(apronOrigin,apronYaw)
+export const sixWall=frame(wall.origin as Point,Math.atan2(-wall.edge[1],wall.edge[0]))
 
-// A separate branch form only at these twelve positions. Outside trees
-// retain the lawn level. The other ten rise from the soil between rows.
-export const eastTrees=saplings.map(([x,z,height,width],i)=>({
-  x,z,height,width,soil:i>=2?planting.soil:0
-}))
+// Only the ten trees inside the original paired beds start above ground.
+// The near and distant forms share the same height, width, soil and
+// squared-distance weights. The six tall trees form a second row. Keep
+// the three closer lawn trees from extending into the first street view.
+export const eastDistance=[.20,.29,.50] as const
+export const eastTrees=[...saplings,...sixSaplings].map(([x,z,height,width],i)=>{
+  const six=i>=saplings.length
+  const band=six?(i<saplings.length+6?1:2):0
+  return {x,z,height,width,six,band,distance:eastDistance[band],soil:!six&&i>=2?planting.soil:0}
+})
 const index=new Map(eastTrees.map(t=>[Math.round(t.x*10)*1e5+Math.round(t.z*10),t]))
-export const eastTree=(x:number,z:number)=>x>=198&&x<=249&&z> -562&&z< -493?
+export const eastTree=(x:number,z:number)=>x>=100&&x<=249&&z> -562&&z< -493?
   index.get(Math.round(x*10)*1e5+Math.round(z*10)):undefined
-
-// Keep the small, open crowns in the same row visible down the
-// residential lane. Weight squared distance both in the instance list
-// and on the GPU. Unrelated trees keep their usual range and budget.
-export const eastDistance=.20

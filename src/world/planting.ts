@@ -69,7 +69,8 @@ uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
-  bool east=stem.w==16.;
+  bool east=stem.w>=16.;
+  float weight=!east?1.:stem.w==16.?${eastDistance[0]}:stem.w==17.?${eastDistance[1]}:${eastDistance[2]};
   bool broad=stem.w>=12.&&!east;
   bool tower=stem.w>=8.&&stem.w<12.;
   float k=east?4.:broad?1.:tower?2.:stem.w;
@@ -79,7 +80,7 @@ void main(){
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   bool avenue=k==4.&&ginkgoRow(stem.xy);
   bool bed=k==4.&&westBed(stem.xy);
-  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*(east?${eastDistance}:1.)<((avenue||bed||east)?abs(region.w):region.w)){
+  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*weight<((avenue||bed||east)?abs(region.w):region.w)){
     gl_Position=vec4(-2.,-2.,-2.,1.);
     return;
   }
@@ -382,7 +383,8 @@ export class Planting {
     for(const [x,z,h,k] of plants){
       if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
-      const slot=k===4&&eastTree(x,z)?16:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
+      const bed=k===4?eastTree(x,z):undefined
+      const slot=bed?16+bed.band:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
       stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),canopyProfile(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48
