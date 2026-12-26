@@ -102,6 +102,32 @@ def porch(z):
     return x, [np.linalg.norm(check(x, i), axis=1) for i in range(2)]
 
 
+def supports(z, x):
+    """Locate the first few free-standing posts. Constrain only the
+    lateral layout here, leaving their height from the porch."""
+    campus = json.loads((root/'public/data/layout.json').read_text())
+    wing = next(b['plan'][0] for b in campus['buildings'] if b['id'] == 'w604436543')
+    p, r = [local(a, 0, b)[::2] for a, b in wing[2:4]]
+    axis = (r-p)/np.linalg.norm(r-p)
+    n = axis[::-1]*[-1, 1]
+    k = cam(z, 0)
+    h, top = x[9], x[4]
+
+    def locate(u):
+        d = x[2]+x[3]*(u-x[1])+.023*max(-u, 0.)
+        return d, p+u*axis+d*n
+
+    def proj(u):
+        d = locate(u)[0]
+        return pixels(k, np.array([[u, h, d], [u, top, d]]), size)
+
+    for obs in study['arcadeRow']:
+        marks = full(views[0]['auxCrop'], np.reshape(obs, (2, 2)))
+        u = least_squares(lambda a: (proj(a[0])-marks).ravel(), [-.8]).x[0]
+        error = np.linalg.norm(proj(u)-marks, axis=1)
+        print('Station', locate(u)[1].round(2).tolist(), 'foot, top px', error.round(2).tolist())
+
+
 def report():
     z, errors = fit()
     print('Levels', list(zip(levels, z[-6:].round(3).tolist())))
@@ -128,6 +154,7 @@ def report():
     print('Posts, depth, slope, underside, step bounds, ends, level, tread:', x.round(4).tolist())
     for i, e in enumerate(residuals):
         print('Porch', i, len(e), 'mean/max px', e.mean().round(2), e.max().round(2))
+    supports(z, x)
     a, b = poses(z)
     print('Map eye from A / B / difference:', a.round(2), b.round(2), (a-b).round(2))
 

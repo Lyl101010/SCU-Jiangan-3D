@@ -714,3 +714,5 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 B 门前的两张图
 
 复用[同一全景站点](https://gis.scu.edu.cn/)和[此前读数](data/wing-entry-study.json)。主玻璃和入口标志以原照片分格及[现楼名](docs/WINGS.md)为依据。新增[柱脚与阶沿联合复算](scripts/geo/fit_wing_entry.py)，无新增影像入库。明暗、钢件、室内楼梯细节与门牌版式为项目重建，非校方导视复刻。
+
+2026-12-26 追加 B 座前六柱。使用前述校方门前第一幅相同取景和既有裁剪，补四根柱上下端各一读数。记录在 [arcadeRow](data/wing-entry-study.json)。远距离柱脚受树、低清和透视影响，见[计算与局限](docs/WINGS.md#门前六根柱子)。
