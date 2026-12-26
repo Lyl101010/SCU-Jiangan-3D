@@ -32,7 +32,7 @@ import {westOverhangs} from '../model/westTiles'
 import {northwestRowOverhangs} from '../model/northwestRows'
 import {eastTowerVolumes} from '../model/eastTowerPlan'
 import {blockVolumes} from '../core/buildingPlan'
-import {sixSupports} from '../model/eastCourtPlan'
+import {sixSupports,eightSupports} from '../model/eastCourtPlan'
 import { residenceDoor,newEast } from '../model/residencePlan'
 import { eastSixGate } from '../model/eastTowerPlan'
 import { eastEntry } from '../model/eastEntry'
@@ -188,7 +188,7 @@ export class OrbitWalls {
         const gate=residenceDoor(b)
         if(gate?.surround){
           add(gate.surround,0,eastSixGate.top+.068)
-          if(id===newEast)for(const t of sixSupports())add([t.outline],0,t.h+.085)
+          for(const t of id===newEast?sixSupports():eightSupports())add([t.outline],0,t.h+.085)
         }
         if(gate?.panel)add(gate.panel,0,gate.facade?3.88:3.14)
         if(gate?.canopy)add(gate.canopy,2.91,3.09)

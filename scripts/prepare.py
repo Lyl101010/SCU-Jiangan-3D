@@ -564,6 +564,8 @@ for a in original_areas:
 # Local material partitions only. Keep the original path/road masks for
 # the seeded planting generator and preserve the archived centre lines.
 resurface(areas,emit,clear,campus)
+from geo.east_eight import paving as eight_approach
+eight_approach(areas,ways,emit,campus,water,shells)
 from geo.lab_courts import resurface as labs_resurface, qizhi_apron
 labs_resurface(areas,emit,clear,campus)
 south_stone(areas,emit,water,shells)

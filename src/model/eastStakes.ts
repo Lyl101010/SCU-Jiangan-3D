@@ -1,6 +1,6 @@
 import type {Vec} from '../core/types'
 import type {Model} from './api'
-import {courtWall,eastTrees,sixWall,sixSupports} from './eastCourtPlan'
+import {courtWall,eastTrees,sixWall,sixSupports,eightWall,eightSupports} from './eastCourtPlan'
 
 /** Three short poles anchored to the soil below the first fork.
  * Offsets are along / across the wall. Leave the two street trees alone.
@@ -24,6 +24,9 @@ export function eastStakes(m:Pick<Model,'quad'>){
 }
 export function sixStakes(m:Pick<Model,'quad'>){
   draw(m,sixWall,sixSupports())
+}
+export function eightStakes(m:Pick<Model,'quad'>){
+  draw(m,eightWall,eightSupports())
 }
 function draw(m:Pick<Model,'quad'>,{p}:typeof courtWall,group:ReturnType<typeof supports>){
   for(const [i,{u,v,h,r,soil,feet}] of group.entries()){

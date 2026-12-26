@@ -49,7 +49,8 @@ import { eastSiteBarriers } from '../model/eastSites'
 import { hydraulicsBarriers } from '../model/hydraulics'
 import { westHallBarriers } from '../model/westHalls'
 import {footprint} from '../core/buildingPlan'
-import {sixSupports} from '../model/eastCourtPlan'
+import {eightId} from '../model/eastTowerPlan'
+import {sixSupports,eightSupports} from '../model/eastCourtPlan'
 import { residenceDoor,newEast } from '../model/residencePlan'
 import {sixTreads} from '../model/sixSteps'
 import { eastResidenceBarriers } from '../model/eastResidences'
@@ -180,6 +181,7 @@ export class Ground {
           for(const t of sixSupports())insert([t.outline],'building')
           for(const {plan,top} of sixTreads(door.f))insert(plan,'plaza',()=>top)
         }else{
+          if(b.id===eightId)for(const t of eightSupports())insert([t.outline],'building')
           insert(door.first,door.tower?'towerLow':'stepLow')
           insert(door.second,door.tower?'towerHigh':'stepHigh')
         }
@@ -231,7 +233,7 @@ export class Ground {
     for(const a of data.areas){
       if(a.id==='west-turf'){insert(a.plan,'plaza',lawnGrade);continue}
       if(a.id==='east-rim'){insert([a.plan[0]],'building');continue}
-      if(['east-setts','east-band','east-border','east-lane'].includes(a.id)){
+      if(['east-setts','east-band','east-border','east-lane','eight-front','eight-edge','eight-strip'].includes(a.id)){
         insert(a.plan,'plaza',()=>.056)
         continue
       }

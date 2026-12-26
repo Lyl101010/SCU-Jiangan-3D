@@ -511,6 +511,8 @@ from geo.qiming_ginkgo import avenue, lamps as ginkgo_lamps
 spread.update(avenue(canopy,lights+benches,paths,campus,water,shells))
 from geo.west_lane import planting as west_lane_planting, spec as west_lane, point as lane_point
 spread.update(west_lane_planting(canopy,hedges,benches,lights,areas,buildings))
+from geo.east_eight import planting as eight_trees
+spread.update(eight_trees(canopy,lights+benches,campus,shells,water,areas))
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

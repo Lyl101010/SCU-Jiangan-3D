@@ -1,5 +1,6 @@
 import {type Triangles,seeded,signedArea} from '../core/geometry'
-import type {Area} from '../core/types'
+import {pavingLevel} from '../core/elevation'
+import type {Area,Point} from '../core/types'
 import {courtPlan,eastApron,courtWall} from '../model/eastCourtPlan'
 
 const {course,band}=courtPlan
@@ -69,4 +70,32 @@ export function eastGranite(c:CanvasRenderingContext2D,n:number){
     im.data[i+2]+=v
   }
   c.putImageData(im,0,0)
+}
+
+/** The walk, the slim border and the front all use the same surface
+ * height. Emit vertical returns only where this paving ends. The existing
+ * path is 18 mm higher and the wall-side kerb 23 mm higher. */
+export function eightLips(out:Triangles,areas:Area[]){
+  type Edge={a:Point;b:Point;level:number}
+  const edges=new Map<string,Edge>()
+  const key=(a:Point,b:Point)=>a[0]<b[0]||a[0]===b[0]&&a[1]<b[1]?a+'/'+b:b+'/'+a
+  const visit=(row:Area,old:boolean)=>{
+    for(const ring of row.plan){
+      for(let j=0;j<ring.length;j++){
+        const a=ring[j],b=ring[(j+1)%ring.length]
+        if(old&&(a[0]<-5||a[0]>32||a[1]<-562||a[1]>-517))continue
+        const k=key(a,b),edge=edges.get(k)
+        if(old){
+          if(edge)edge.level=row.layer==='curb'?pavingLevel.curb:.074
+        }else if(edge)edges.delete(k)
+        else edges.set(k,{a,b,level:0})
+      }
+    }
+  }
+  for(const a of areas)if(a.id.startsWith('eight-'))visit(a,false)
+  for(const a of areas)if(a.layer==='curb'||a.layer==='path')visit(a,true)
+  for(const {a:[x,z],b:[u,v],level} of edges.values()){
+    const top=pavingLevel.plaza
+    out.quad([x,level,z],[u,level,v],[u,top,v],[x,top,z],0x91877d,.81)
+  }
 }

@@ -33,8 +33,9 @@ const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0)
 const foliage=[0x63843a,0x52763c,0x406a45,0x88a44b,0x839c41,0x517745]
 const limit=96
 const nearRadius=(level:Quality)=>level==='low'?19:level==='medium'?35:56
-// Highest tier extends to 125.3 m. Leave an extra step for camera reuse.
-const nearEast=(x:number,z:number)=>x> -2&&x<375&&z> -688&&z< -366
+// The westernmost stem on the East Eight approach is at -16 m. Keep
+// it inside the loading window for the full 104 m high-tier radius.
+const nearEast=(x:number,z:number)=>x> -126&&x<375&&z> -688&&z< -366
 
 /** Decode a compact branch graph in units of 1/10000 tree heights. The
  * taper and the lateral branches come from the very same tree as the

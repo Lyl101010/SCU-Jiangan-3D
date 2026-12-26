@@ -4,6 +4,7 @@ import {courtBays,courtGate,eastSixGate,frontScale,headroom,renderEastRoof} from
 import {residenceDoor} from './residencePlan'
 import {towerFace} from './eastTowerFace'
 import {elevation,foyer} from './residenceFace'
+import {eightStakes} from './eastStakes'
 import {sixVestibule} from './eastSix'
 
 // East 4, 5 and 6 remain in residence.ts. The two similar west-facing
@@ -333,6 +334,7 @@ function tower(m:Model,b:Building,detail:boolean){
       g.box(g.w*.5,plinth,.19,g.w+.06,.158,.67,0x84949c,'metal')
       if(detail)g.face(g.w*.5,plinth-.22,.02,g.w,.22,0x3f4748,'stone')
       sixVestibule(m,g,detail,b.name)
+      if(detail)eightStakes(m)
       foyer(m,g,x,width-2*pier,top-head,glass,b.id)
       towerFace(m,b,g,i,detail,true)
       return

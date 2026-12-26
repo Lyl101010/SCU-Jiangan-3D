@@ -77,7 +77,7 @@ import { directory } from '../src/navigation/directory'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import {checkEastGarden} from './eastGarden'
 import {checkEastTowers} from './eastTowers'
-import {checkEight} from './eastEight'
+import {checkEight,checkEightApproach} from './eastEight'
 import {checkRoofClearance} from './roofClearance'
 import {checkEastScreens} from './eastScreens'
 import { checkNorthOffice } from './northOffice'
@@ -133,6 +133,7 @@ checkNorthwestRows(data,ground)
 checkEastTowers(data,ground,trees)
 checkRoofClearance(data)
 checkEight(data,trees)
+checkEightApproach(data,ground)
 checkEastGarden(data,trees)
 checkEastScreens(data)
 checkWestWindows(data)

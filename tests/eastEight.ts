@@ -1,6 +1,12 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
-import type {Campus} from '../src/core/types'
+import type {Campus,Point} from '../src/core/types'
+import {eightSupports,eightWall,eastTrees} from '../src/model/eastCourtPlan'
+import {Triangles} from '../src/core/geometry'
+import {eightLips} from '../src/world/eastSlabs'
+import {inside} from '../src/core/polygon'
+import type {Ground} from '../src/navigation/ground'
+import {OrbitWalls} from '../src/navigation/orbitWalls'
 import {views} from '../src/core/views'
 import {Batch,release} from '../src/model/batch'
 import {eightNeighbours} from '../src/model/eastNeighbours'
@@ -129,4 +135,79 @@ export function checkEight(data:Campus,trees:Plant[]){
     release(root)
     mat.dispose()
   }
+}
+
+/** Follow the added path from the public cross-walk to the actual
+ * closed glazing. Keep both flanks clear of roots and tripod feet. */
+export function checkEightApproach(data:Campus,ground:Ground){
+  const lip=new Triangles()
+  eightLips(lip,data.areas)
+  const joints=[0,0]
+  for(let i=0;i<lip.positions.length;i+=12){
+    const [x,y,z,u,_,v]=lip.positions.slice(i,i+6)
+    if(y!==0)joints[+(y>.075)]+=Math.hypot(u-x,v-z)
+    assert.equal(lip.positions[i+7],.056)
+  }
+  assert.ok(Math.abs(joints[0]-3.799)<.002&&Math.abs(joints[1]-19.598)<.002,'unclosed edge '+joints)
+  const lane=data.ways.find(w=>w.id==='e-east-eight-approach')!
+  const panels=data.areas.filter(a=>a.id.startsWith('eight-'))
+  assert.equal(lane.width,3.8)
+  const main=data.ways.find(w=>w.id==='e-east-dorm-cross')!
+  const [a,b]=main.path
+  const [x,z]=lane.path.at(-1)!
+  const gap=Math.hypot(x-a[0],z-a[1])+Math.hypot(x-b[0],z-b[1])-Math.hypot(a[0]-b[0],a[1]-b[1])
+  assert.ok(gap<.001&&ground.at(x,z)===.075)
+  assert.equal(panels.length,4)
+  const oldCourt=ground.at(66.64,-550.24)
+  assert.ok(oldCourt!==null,'keep the original approach through the court')
+  const paved=(p:Point)=>panels.some(row=>inside(p,row.plan))
+  let samples=0
+  for(const sign of [-1,0,1]){
+    let foot:Point|undefined
+    for(let i=lane.path.length-1;i>0;i--){
+      const [sx,sz]=lane.path[i],[ex,ez]=lane.path[i-1]
+      const dx=ex-sx,dz=ez-sz,span=Math.hypot(dx,dz)
+      const steps=Math.ceil(span/.075)
+      for(let j=0;j<=steps;j++){
+        const p:Point=[sx+dx*j/steps-dz/span*sign*1.52,sz+dz*j/steps+dx/span*sign*1.52]
+        const y=ground.at(...p)
+        assert.ok(y!==null,'obstruction on new path '+p)
+        assert.ok(y===.056||y===.075||y===.11||y===.1845,'height mismatch '+[p,y])
+        if(Math.hypot(x-p[0],z-p[1])>2.6)assert.ok(paved(p),'grass under walk '+p)
+        if(foot){
+          const q=ground.move(foot,p[0]-foot[0],p[1]-foot[1])
+          assert.ok(Math.hypot(q[0]-p[0],q[1]-p[1])<.002,'side step on walk '+p)
+        }
+        foot=p
+        samples++
+      }
+    }
+    assert.equal(ground.at(...foot!),.1845)
+  }
+  const camera=new T.PerspectiveCamera(views.eastEightOuter.fov,586/734,.1,300)
+  camera.position.fromArray(views.eastEightOuter.eye)
+  camera.lookAt(...views.eastEightOuter.aim)
+  camera.updateMatrixWorld()
+  const braces=eightSupports(),walls=new OrbitWalls(data)
+  const points=eastTrees.filter(t=>t.site==='eight'&&t.band===1)
+  assert.equal(braces.length,6)
+  const offsets:number[]=[]
+  for(const [i,t] of points.entries()){
+    const [a,b,c,d]=study.trees.marks[i]
+    const error=(u:number,v:number,h:number)=>{
+      const p=new T.Vector3(t.x,h,t.z).project(camera)
+      return Math.hypot(293*(1+p.x)-u,367*(1-p.y)-v)
+    }
+    offsets.push(error(a,b,0),error(c,d,t.height))
+    const {u,v,outline}=braces[i]
+    assert.ok(Math.hypot(...eightWall.q(u,v).map((k,j)=>k-[t.x,t.z][j]))<.001)
+    for(const p of outline){
+      assert.ok(!paved(p))
+      assert.equal(ground.at(...p),null)
+      assert.ok(!walls.clear([p[0],1.6,p[1]]))
+    }
+  }
+  const largest=Math.max(...offsets)
+  assert.ok(largest<12)
+  console.log('East 8 walk',samples,'positions, 18 brace feet, max sapling offset',largest.toFixed(2),'px')
 }

@@ -88,6 +88,7 @@ export const views:Record<string,View>={
   // address. Compare the two western towers against the same camera.
   eastEightOuter:{eye:[-29.27095,2.60474,-550.77348],aim:[20.49321,25.70482,-546.91155],fov:61.58459},
   eastEightGate:{eye:[8.84803,1.715,-536.10834],aim:[16.25773,3.31,-542.05362],fov:65},
+  eastEightWalk:{eye:[-1,1.715,-521.2],aim:[16.373,4.367,-542.149],fov:62},
   eastSevenOuter:{eye:[-23.76129,2.57081,-479.56839],aim:[25.92882,25.67089,-474.84832],fov:61.58459},
   eastEight:{eye:[104,76,-570],aim:[31,22,-550],fov:59},
   eastCourts:{eye:[130,84,-438],aim:[51,19,-522],fov:59},

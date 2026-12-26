@@ -9,14 +9,14 @@ import {open,entry} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','transfer','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','all'].includes(group))
 const broken=process.argv.includes('--bad-map')
 if(broken)assert.equal(group,'avenue')
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
     import {Planting,plantRoots} from './src/world/planting'
-    import {eastTree,courtWall,sixWall} from './src/model/eastCourtPlan'
+    import {eastTree,courtWall,sixWall,eightWall} from './src/model/eastCourtPlan'
     import {lanePoint,laneTree} from './src/model/westLanePlan'
     import {avenueTree,walkPoint} from './src/model/qimingWalkPlan'
     import {outdoorBulbs,TreeLights} from './src/world/treeLight'
@@ -36,12 +36,13 @@ const bundle=await build({
       // Qiming facade. Ignore unrelated trees behind its walls.
       const banks=([x,z])=>x>=-303&&x< -140&&z>=31&&z<=202
       const selected=plants.filter(p=>group==='transfer'?laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1])||!!eastTree(p[0],p[1]):
-        group==='east'||group==='six'?eastTree(p[0],p[1])?.six===(group==='six'):
+        group==='east'||group==='six'||group==='eight'?eastTree(p[0],p[1])?.site===group:
         group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
         group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
       if(group==='east'&&selected.length!==12)throw Error('Unexpected East sapling count')
       if(group==='six'&&selected.length!==9)throw Error('Unexpected East Six sapling count')
-      if(group==='transfer'&&selected.length!==43)throw Error('Unexpected walking tree counts')
+      if(group==='eight'&&selected.length!==10)throw Error('Unexpected East Eight sapling count')
+      if(group==='transfer'&&selected.length!==53)throw Error('Unexpected walking tree counts')
       if(group==='west'&&selected.length!==2)throw Error('Unexpected number of West courtyard trees')
       if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
@@ -55,7 +56,7 @@ const bundle=await build({
       const scene=new T.Scene()
       scene.fog=air.fog
       const base=plantRoots(layout)
-      const bulbs=group==='avenue'||group==='west'||group==='east'||group==='six'?new TreeLights(outdoorBulbs(layout),layout):undefined
+      const bulbs=group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight'?new TreeLights(outdoorBulbs(layout),layout):undefined
       const close=new Grove(mat,selected,base,undefined,bulbs)
       const trees=new Planting(mat,atlas,top,close.region,bulbs,base)
       scene.add(trees.forest(selected),close.root,close.walking)
@@ -169,13 +170,13 @@ const bundle=await build({
         }
         return {visits,peak}
       }
-      window.walkBeds=(east=false,deferred=true,six=false)=>{
+      window.walkBeds=(east=false,deferred=true,six=false,eight=false)=>{
         let probes=0
         const row=east?close.eastFront:close.courtyardFront
         if(deferred&&row.length)throw Error('Residence tree meshes loaded before arrival')
         for(const tier of ['low','medium','high'])for(const fast of [true,false]){
           for(let i=-28;i<=72;i++){
-            const [x,z]=six?sixWall.q(i,5):east?courtWall.q(i,13):lanePoint(10.5,i)
+            const [x,z]=eight?eightWall.q(i,10):six?sixWall.q(i,5):east?courtWall.q(i,13):lanePoint(10.5,i)
             camera.position.set(x,1.715,z)
             close.tick(camera,tier,fast,()=>{})
             const c=close.region.value
@@ -223,7 +224,7 @@ const bundle=await build({
         const stats=renderer.info.render
         const png=renderer.domElement.toDataURL().split(',')[1],calls=stats.calls,triangles=stats.triangles
         let screen
-        if((group==='avenue'||group==='west'||group==='east'||group==='six')&&fast){
+        if((group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
           motion.draw(renderer,scene,camera)
           screen=renderer.domElement.toDataURL().split(',')[1]
         }
@@ -253,12 +254,13 @@ try{
     assert(route.peak>=6&&route.peak<=8)
   }
   if(group==='transfer'){
-    const results=await page.evaluate(()=>[window.walkBeds(true),window.walkBeds(true,false,true),window.walkBeds(),
+    const results=await page.evaluate(()=>[window.walkBeds(true),window.walkBeds(true,false,true),window.walkBeds(true,false,false,true),window.walkBeds(),
       window.crossAvenue().visits,window.walkBeds(false,false),window.walkBeds(true,false)])
-    assert.deepEqual(results,[606,606,606,1308,606,606])
-    console.log('East, Six, West, avenue, West, East',results)
+    assert.deepEqual(results,[606,606,606,606,1308,606,606])
+    console.log('East, Six, Eight, West, avenue, West, East',results)
   }
   if(group==='west'||group==='east')assert.equal(await page.evaluate(side=>window.walkBeds(side),group==='east'),606)
+  if(group==='eight')assert.equal(await page.evaluate(()=>window.walkBeds(true,true,false,true)),606)
   if(group==='six'){
     assert.equal(await page.evaluate(()=>window.walkBeds(true,true,true)),606)
     for(const tier of ['low','medium','high'])for(const id of ['eastSix','eastSixFront']){
@@ -294,6 +296,12 @@ try{
       const key=id+'-'+autumn
       if(!fast)still.set(key,bytes)
       else assert(still.get(key).equals(bytes),'East saplings changed during a gesture at '+key)
+    }
+    if(group==='eight'){
+      assert(info.calls<=3&&info.triangles<=20620&&info.close>0)
+      const key=id+'-'+autumn
+      if(!fast)still.set(key,bytes)
+      else assert(still.get(key).equals(bytes),'Eight crown changed at '+key)
     }
     if(group==='six'){
       const key=id+'-'+autumn

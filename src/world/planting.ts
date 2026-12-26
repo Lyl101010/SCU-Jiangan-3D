@@ -30,7 +30,7 @@ export function hill(x:number,z:number) {
 // The thin inner avenue in SCU photo 1701 leaves all three arches visible.
 // Only narrow the row in its local planting pits. Keep the trunk height.
 export function canopyProfile(x:number,z:number){
-  if(x<0)return laneTree(x,z)?.sheet??avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
+  if(x<0)return eastTree(x,z)?.width??laneTree(x,z)?.sheet??avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
   return eastTree(x,z)?.width??archTree(x,z)?.width??officeProfile(x,z)??1
 }

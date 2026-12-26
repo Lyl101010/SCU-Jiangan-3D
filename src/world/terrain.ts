@@ -1,4 +1,5 @@
-import {eastSlabs} from './eastSlabs'
+import {eightWall} from '../model/eastCourtPlan'
+import {eastSlabs,eightLips} from './eastSlabs'
 import {westBike} from '../model/westBike'
 import {westTurf} from '../model/westTurf'
 import {turfBase} from '../core/groundCover'
@@ -75,16 +76,18 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const style=roadStyle[a.layer]
     if(!style||a.id==='canal-shoulder'||canal.aprons.has(a)||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
-    if(a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-border'||a.id==='east-rim'){
+    const front=a.id==='eight-front'||a.id==='eight-edge'||a.id==='eight-strip'
+    if(front||a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-border'||a.id==='east-rim'){
       // East 6 is west of the detached court between 4 and 5.
       if(a.plan[0][0][0]>=156){eastSlabs(apronEast,a);continue}
       const start=east.uvs.length
-      east.face(a.plan,.056,0xdce0e5)
-      const {local}=towerFront
+      const tone=a.id==='eight-edge'?0xb0aba2:a.id==='eight-strip'?0xc0b7ad:0xdce0e5
+      east.face(a.plan,.056,tone)
+      const {local}=front?eightWall:towerFront
       for(let i=start;i<east.uvs.length;i+=2){
         const [s,t]=local([east.uvs[i],east.uvs[i+1]])
-        east.uvs[i]=s*.62
-        east.uvs[i+1]=t*.62
+        east.uvs[i]=s*(front?.48:.62)
+        east.uvs[i+1]=t*(front?.48:.62)
       }
       continue
     }
@@ -221,7 +224,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
   }
   addMesh(group,entry,m.floor('archPaving',-2),'东大门 · 门前铺地',true)
-  addMesh(group,east,m.floor('residencePaving',-5),'东园 · 六舍门前',true)
+  eightLips(east,areas)
+  addMesh(group,east,m.floor('residencePaving',-5),'东园 · 六舍和八舍门前',true)
   addMesh(group,apronEast,m.floor('eastPaving',-5),'东园 · 楼间石板与花池边',true)
   addMesh(group,qizhi,m.floor('labPaving',-2),'启智楼 · 侧院人字砖',true)
   addMesh(group,south,m.floor('southPaving',-2),'南大门 · 广场和横向车道',true)

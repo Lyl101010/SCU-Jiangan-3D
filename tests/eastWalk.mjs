@@ -4,7 +4,7 @@ import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
 import {open,entry} from './browser.mjs'
 
-const [tag='eastWalk',which='4,5,6',weather='sunny',quality='medium']=process.argv.slice(2)
+const [tag='eastWalk',which='4,5,6,8',weather='sunny',quality='medium']=process.argv.slice(2)
 const {buildings}=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 const {page,browser,errors}=await open({width:1024,height:668})
 page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||85000)
@@ -33,8 +33,8 @@ async function move(key,plane,threshold){
 }
 try{
   for(const n of which.split(',')){
-    const id=({4:'w923118807',5:'w923118700',6:'w956998276'})[n]
-    const tower=n==='6',i=tower?7:3
+    const id=({4:'w923118807',5:'w923118700',6:'w956998276',8:'w956998274'})[n]
+    const tower=n==='6'||n==='8',i=n==='8'?0:tower?7:3
     const r=buildings.find(b=>b.id===id).plan[0]
     const [[a,b],[u,v]]=r.slice(i,i+2)
     const w=Math.hypot(u-a,v-b),nx=(b-v)/w,nz=(u-a)/w
@@ -51,11 +51,11 @@ try{
     const at=await capture(n+'-step')
     if(tower){
       const along=(at.camera[0]-a)*nz-(at.camera[2]-b)*nx
-      assert.ok(Math.abs(along-23.924)<.08,'East 6 should face the first double door: '+along)
+      assert.ok(Math.abs(along-(n==='6'?23.924:22.218))<.08,'East '+n+' should face the doors '+along)
     }
     const gap=distance(at.camera)-edge
     assert.ok(gap>.302&&gap<.44,n+' clearance '+gap)
-    assert.ok(Math.abs(at.camera[1]-(tower?2.086:1.854))<.06,n+' stair height '+at.camera[1])
+    assert.ok(Math.abs(at.camera[1]-(n==='6'?2.086:tower?1.8245:1.854))<.06,n+' stair height '+at.camera[1])
     await move('s',plane,3.35)
     const back=await capture(n+'-return')
     assert.ok(distance(back.camera)>3.2&&back.camera[1]<1.78)
