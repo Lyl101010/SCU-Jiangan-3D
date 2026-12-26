@@ -27,7 +27,7 @@ function plates(m:Model,f:Face,x:number,y:number,pale:boolean){
 
 /** The reveal, pane and guard occupy different depths. Skip the slats,
  * guard and jambs on the distant mesh, but keep the same aperture edges. */
-function aperture(m:Model,f:Face,s:Opening,lo:number,hi:number,seed:number,detail:boolean,base:boolean,pale:boolean){
+function aperture(m:Model,f:Face,s:Opening,lo:number,hi:number,seed:number,detail:boolean,base:boolean,pale:boolean,block:number){
   const {x,width,kind}=s,{face,p,shelf,returnWall}=f
   const l=x-width/2,r=x+width/2,h=hi-lo,cy=(lo+hi)*.5
   const vent=kind==='vent', balcony=kind==='window'&&!base
@@ -40,13 +40,21 @@ function aperture(m:Model,f:Face,s:Opening,lo:number,hi:number,seed:number,detai
     for(let j=0;j<10;j++){
       const bottom=lo+(j+.29)*h/10,top=bottom+.073
       m.quad(p(l,bottom,.012),p(r,bottom,.012),p(r,top,-.048),p(l,top,-.048),
-        pale?0xd2c6be:0xcf877b,'metal')
+        pale?0xb3aaa4:0x995954,'metal')
+      // Fold the exposed edge down. Looking up parallel to the blade
+      // used to reduce the entire screen to disconnected points.
+      face(x,bottom-.025,.012,width,.05,pale?0xd7ccc4:0xc17b71,'metal')
     }
   }else{
     const lit=(seed%13)<3
     const tint=warm[seed%warm.length]
-    face(x,cy,detail?d:.035,width,h,lit?0x626365:tint,lit?'lit':'darkGlass')
-    if(!detail)return
+    if(!detail){
+      face(x,cy,.035,width,h,lit?0x626365:tint,lit?'lit':'darkGlass')
+      return
+    }
+    const room=2*((seed*7+Math.floor(seed/11))%29)
+    const flags=2*(block+(lit?4:0)+(base?0:balcony?8:16))
+    m.quad(p(l,lo,d),p(r,lo,d),p(r,hi,d),p(l,hi,d),tint,'eastGlass',[room,flags,room+1,flags+1])
     if(balcony){
       face(x+(seed%2?1:-1)*width*.155,cy,d+.018,.048,h,0x403f45,'metal')
       // A single continuous top rail sits above a low tile upstand.
@@ -77,6 +85,7 @@ function aperture(m:Model,f:Face,s:Opening,lo:number,hi:number,seed:number,detai
 export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolean,cut:number,step:number){
   const {w,box,face,p}=f,H=b.height-.18,base=pairDoor.height
   const second=b.id===oldEast[1],u=(x:number)=>second?w-x:x
+  const block=wing?0:second?2:1
   const pitch=wing?w*.349:(w-2.46)/5.5
   const joint=cut+(wing?3*step:0)
   const tile=detail?'residenceTile':'mosaic'
@@ -141,8 +150,8 @@ export function eastScreens(m:Model,f:Face,b:Building,detail:boolean,wing:boolea
           cladding(l,l+dx,lo,hi)
           cladding(r-dx,r,lo,hi)
         }
-        aperture(m,f,{...s,width:s.width-2*dx},lo,hi,seed,detail,true,false)
-      }else aperture(m,f,s,lo,hi,seed,detail,!k,lo>=joint)
+        aperture(m,f,{...s,width:s.width-2*dx},lo,hi,seed,detail,true,false,block)
+      }else aperture(m,f,s,lo,hi,seed,detail,!k,lo>=joint,block)
       previous=hi
     }
     if(detail)cladding(l,r,previous,H)

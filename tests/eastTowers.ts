@@ -96,7 +96,7 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
         const u=.195*(front.w-2.46)/5.5+.24
         for(let k=1;k<17;k++){
           const step=(b.height-.69-3.88)/16,base=3.88+(k-1)*step
-          const pane=hit(front,index?front.w-u:u,base+step*.60)
+          const pane=hit(front,index?front.w-u:u,base+step*.60,detail?/^eastGlass$/:/^(lit|darkGlass)$/)
           assert.ok(Math.abs(pane-(detail?-.482:.035))<.001,id+' balcony glazing depth')
           hit(end,index?end.w-3.31:3.31,base+step*.66)
         }

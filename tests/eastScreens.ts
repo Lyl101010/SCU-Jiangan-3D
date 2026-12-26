@@ -52,7 +52,7 @@ export function checkEastScreens(data:Campus){
     let triangles=0
     for(const o of root.children)if(o instanceof T.Mesh)
       triangles+=o.geometry.index!.count/3*(o instanceof T.InstancedMesh?o.count:1)
-    assert.ok(triangles<(detail?18500:1800),id+' triangle budget')
+    assert.ok(triangles<(detail?21700:1800),id+' triangle budget')
     for(const edge of [study.frontEdge,i?6:study.flank.edge]){
       const flank=edge!==study.frontEdge
       const a=b.plan[0][edge],q=b.plan[0][edge+1],w=Math.hypot(a[0]-q[0],a[1]-q[1])
@@ -66,11 +66,11 @@ export function checkEastScreens(data:Campus){
         rays++
       }
       const wall:Surface[]=[],holes:Surface[]=[],trim:Surface[]=[]
-      let blades=0
+      let blades=0,lips=0
       for(const o of root.children){
         if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh)continue
         const name=o.name
-        if(!['residenceTile','mosaic','metal','lit','darkGlass','eastPanel'].includes(name))continue
+        if(!['residenceTile','mosaic','metal','lit','darkGlass','eastGlass','eastPanel'].includes(name))continue
         const {position:pos,color,uv}=o.geometry.attributes
         for(let j=0;j+3<pos.count;j+=4){
           const [l,d]=f.local([pos.getX(j),pos.getZ(j)])
@@ -78,12 +78,20 @@ export function checkEastScreens(data:Campus){
           const [r,t]=f.local([pos.getX(j+2),pos.getZ(j+2)])
           if(r>w+eps||r-l<eps)continue
           const lo=pos.getY(j),hi=pos.getY(j+2)
+          if(name==='metal'&&Math.abs(d-.012)<eps&&Math.abs(t-.012)<eps&&Math.abs(hi-lo-.05)<eps)lips++
           if(name==='metal'&&Math.abs(d-.012)<eps&&Math.abs(t+.048)<eps&&hi-lo<.08){
             blades++
             continue
           }
           if(Math.abs(t-d)>eps)continue
           const panel={l,r,lo,hi,d,name,red:color.getX(j)>1.5*color.getY(j)}
+          if(name==='eastGlass'){
+            const room=uv.getX(j)*.5,flags=uv.getY(j)*.5
+            assert.ok(Number.isInteger(room)&&room>=0&&room<29)
+            assert.equal(flags%4,flank?0:i+1)
+            assert.equal(uv.getX(j+2)-uv.getX(j),1)
+            assert.equal(uv.getY(j+2)-uv.getY(j),1)
+          }
           if(name==='eastPanel'){
             assert.equal(uv.getX(j+2)-uv.getX(j),1)
             assert.equal(uv.getY(j+2)-uv.getY(j),1)
@@ -95,7 +103,7 @@ export function checkEastScreens(data:Campus){
               assert.ok(Math.abs(uv.getX(j)-l)<eps&&Math.abs(uv.getY(j)-lo)<eps)
               assert.ok(Math.abs(uv.getX(j+2)-r)<eps&&Math.abs(uv.getY(j+2)-hi)<eps)
             }
-          }else if(['lit','darkGlass','metal'].includes(name)&&r-l>.65&&hi-lo>.9&&
+          }else if(['lit','darkGlass','eastGlass','metal'].includes(name)&&r-l>.65&&hi-lo>.9&&
             (detail?d<-.1:Math.abs(d-.035)<eps))holes.push(panel)
         }
       }
@@ -105,6 +113,7 @@ export function checkEastScreens(data:Campus){
       assert.equal(upper.length,16*(flank?5:22),label+' opening count')
       const vents=holes.filter(o=>o.name==='metal')
       assert.equal(blades,detail?10*vents.length:0)
+      assert.equal(lips,blades,label+' folded front edges')
       assert.equal(trim.length,detail?(flank?34:134):0)
       slats+=blades
       plates+=trim.length
@@ -128,6 +137,7 @@ export function checkEastScreens(data:Campus){
           hit(x,lo+.214,-.028,'metal')
           const o=items[1],y=o.lo+.29*(o.hi-o.lo)/10
           hit((o.l+o.r)/2,y+.0365,-.018,'metal')
+          hit((o.l+o.r)/2,y-.025,.012,'metal')
         }
       }
       for(const t of trim.slice(0,2))hit((t.l+t.r)/2,(t.hi+t.lo)/2,t.d,t.name)

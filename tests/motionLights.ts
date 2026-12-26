@@ -29,6 +29,7 @@ export function checkMotionLights(){
   // These also have a daylight treatment. Sharing the generic program
   // would drop the paving, metal glint, pier shadows or library courses.
   const always:[string,Surface,string][]=[
+    ['homes-east','eastGlass','rgb=galleryPane('],
     ['homes-east','eastPanel','texture2D(grating,serviceUV)'],
     ['long','paving','deckShade'],['long','metal','silverRail'],
     ['long','stone','pierLight'],['w599647565','stone','entryStone'],
