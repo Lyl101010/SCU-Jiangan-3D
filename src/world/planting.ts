@@ -5,7 +5,7 @@ import { officeProfile } from '../model/officeCourt'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
 import { Batch } from '../model/batch'
-import {laneTree,westLane,westTreeTest} from '../model/westLanePlan'
+import {laneTree,lawnGrade,westLane,westTreeTest} from '../model/westLanePlan'
 import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
@@ -43,7 +43,8 @@ export function specimenSeed(x:number,z:number){
   return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
 }
 export function plantBase(x:number,z:number){
-  return laneTree(x,z)?.raised?westLane.soil:shoreHeight(x,z)??hill(x,z)
+  const t=laneTree(x,z)
+  return t?(t.raised?westLane.soil:lawnGrade(t.root)):shoreHeight(x,z)??hill(x,z)
 }
 /** Both near meshes and distant quads start on the rendered slope. */
 export function plantRoots(data:Campus){

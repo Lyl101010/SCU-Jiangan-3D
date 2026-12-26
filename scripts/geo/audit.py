@@ -480,9 +480,10 @@ if __name__ == '__main__':
             'navigation/ground', 'core/geometry', 'world/terrain', 'world/planting',
             'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
             'model/qimingArcade', 'model/auditoriumPlan', 'model/eastEntry', 'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings', 'model/wingFrame', 'model/wingService', 'model/wingLanding',
+            'model/westTurf', 'model/westLanePlan', 'model/westDrainage', 'model/westMargins',
             'model/shuimingPlan', 'model/qizhiPlan', 'model/hydraulics', 'model/westHalls', 'model/westCourts')]
         files += [DATA / 'earth.json', ROOT / 'data' / 'street-furniture.json',
-                  ROOT / 'data' / 'shuiming-garden.json', ROOT / 'data' / 'qizhi-garden.json',
+                  ROOT / 'data' / 'west-lane.json', ROOT / 'data' / 'shuiming-garden.json', ROOT / 'data' / 'qizhi-garden.json',
                   ROOT / 'scripts' / 'west_gardens.py', ROOT / 'scripts' / 'geo' / 'streets.py',
                   ROOT / 'data' / 'east-entrance.json', ROOT / 'data' / 'geo' / 'campus.geojson']
     digests = [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]

@@ -38,7 +38,7 @@ import { energyBarriers, energyHeight } from '../model/energy'
 import { mailBarriers } from '../model/mail'
 import {westGrates,westCovers} from '../model/westDrainage'
 import {laneMargins} from '../model/westMargins'
-import {laneBeds} from '../model/westLanePlan'
+import {laneBeds,lawnGrade} from '../model/westLanePlan'
 import { westCourtBarriers } from '../model/westCourts'
 import { northHallBarriers } from '../model/northHalls'
 import { recreationBarriers } from '../model/recreation'
@@ -217,6 +217,7 @@ export class Ground {
     for(const row of jingxingBarriers)insert(row,'building')
     for(const hedge of hedgeBarriers())insert(hedge,'building')
     for(const a of data.areas){
+      if(a.id==='west-turf'){insert(a.plan,'plaza',lawnGrade);continue}
       if(a.id==='qiming-rim'){insert([a.plan[0]],'building');continue}
       if(a.id==='long'||a.id==='e-south-bridge'||!(a.layer in surfaceHeight))continue
       insert(a.plan,a.channel?'river':southStone(a.id)?'plaza':a.layer as Kind)

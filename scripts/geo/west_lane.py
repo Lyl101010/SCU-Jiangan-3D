@@ -177,3 +177,32 @@ def planting(canopy, hedges, seats, lights, areas, buildings):
     assert not edits
     print('West lane stems, replaced sites, seats', len(widths), len(change), seat)
     return widths
+
+
+def lawns(areas, emit, campus, water, buildings):
+    # Only fill between the short end walls, stone kerbs and the mapped
+    # transverse walks. In particular, exclude both tree wells in the yard.
+    left, right, end = spec['turf'][:3]
+    zone = strip(left, -3.05, 9.6, end).union(strip(3.05, right, 13.56, end))
+    assert campus.covers(zone) and water.disjoint(zone)
+    exclude = []
+    for item in buildings+areas:
+        if item.get('layer') == 'campus':
+            continue
+        p = Polygon(item['plan'][0], item['plan'][1:])
+        if p.intersects(zone):
+            exclude.append(sh.set_precision(p, .01))
+            if 'lowWing' in item:
+                exclude.append(sh.set_precision(Polygon(item['lowWing']['ring']), .01))
+    used = sh.union_all(exclude)
+    beds = [p for p in sh.get_parts(zone.difference(used)) if p.area > 5]
+    lawn = sh.union_all(beds)
+    assert len(beds) == 5 and 918 < lawn.area < 938
+    assert used.intersection(lawn).area < .002
+    for u, s, *rest in spec['trees']+spec['lawnCovers']:
+        clearance = .36 if len(rest) == 1 else .25
+        assert lawn.contains(sh.Point(point(u, s)).buffer(clearance)), (u, s)
+    for bed in beds:
+        assert not bed.interiors
+        emit('west-turf', 'grass', bed)
+    print('West 6 and 7 lawns', len(beds), round(lawn.area, 2))

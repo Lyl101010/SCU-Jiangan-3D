@@ -1,10 +1,12 @@
 import {strict as assert} from 'node:assert'
-import {DoubleSide,MeshBasicMaterial,PerspectiveCamera,Raycaster,Texture,Vector2,Vector3} from 'three'
+import {DoubleSide,Mesh,MeshBasicMaterial,PerspectiveCamera,Raycaster,Texture,Vector2,Vector3} from 'three'
 import study from '../data/west-lane-study.json'
 import {views} from '../src/core/views'
+import {Triangles,signedArea} from '../src/core/geometry'
+import {westTurf} from '../src/model/westTurf'
 import {inside} from '../src/core/polygon'
 import type {Campus,Point} from '../src/core/types'
-import {laneBeds,laneLocal,lanePoint,laneTree,laneTrees,westLane} from '../src/model/westLanePlan'
+import {laneBeds,laneLocal,lanePoint,laneTree,laneTrees,lawnGrade,westLane} from '../src/model/westLanePlan'
 import {Batch,release} from '../src/model/batch'
 import {westCovers,westGrates} from '../src/model/westDrainage'
 import {laneMargins} from '../src/model/westMargins'
@@ -44,7 +46,7 @@ export function checkWestLane(data:Campus,ground:Ground,trees:number[][]){
   for(const row of selected){
     const [x,z]=row,t=laneTree(x,z)!
     assert.deepEqual(row,[...t.root,t.h,t.kind])
-    assert.equal(base(x,z),t.raised?westLane.soil:0)
+    assert.equal(base(x,z),t.raised?westLane.soil:lawnGrade(t.root))
     assert.equal(canopyProfile(x,z),t.sheet)
     assert.equal(crownScale(x,z),t.width)
     assert.ok(paved.every(a=>!inside([x,z],a.plan)),'trees in paving '+[x,z])
@@ -96,9 +98,68 @@ export function checkWestLane(data:Campus,ground:Ground,trees:number[][]){
   }
   walk([11.19,5.85],[11.19,18.15])
   walk([11.19,18.15],[11.19,5.85])
+  checkTurf(data,ground)
   checkBeds(data,ground)
   checkSite(ground)
   console.log('West 6–7, paving samples',surfaces,'two-way runs',walks)
+}
+
+function checkTurf(data:Campus,ground:Ground){
+  const patches=data.areas.filter(a=>a.id==='west-turf')
+  assert.equal(patches.length,5)
+  const model=new Triangles()
+  let total=0
+  for(const {plan,layer} of patches){
+    assert.equal(layer,'grass')
+    assert.equal(plan.length,1)
+    total+=Math.abs(signedArea(plan[0]))
+    westTurf(model,plan)
+  }
+  let seen=0
+  const at=(k:number):Point=>{
+    const j=model.indices[k]*3
+    return [model.positions[j],model.positions[j+2]]
+  }
+  for(let k=0;k<model.indices.length;k+=3){
+    const a=-signedArea([at(k),at(k+1),at(k+2)])
+    assert.ok(a>=-1e-8)
+    seen+=a
+  }
+  assert.ok(Math.abs(seen-total)<1e-6&&Math.abs(total-925.62)<.02)
+  const mesh=new Mesh(model.bake(),new MeshBasicMaterial())
+  const ray=new Raycaster(),down=new Vector3(0,-1,0)
+  let error=0,sloped=0,count=0,passable=0
+  const height=([x,z]:Point)=>{
+    ray.set(new Vector3(x,.42,z),down)
+    const hits=ray.intersectObject(mesh)
+    assert.ok(hits.length,'gap in turf '+[x,z])
+    return hits[0].point.y
+  }
+  const [,,,,high]=westLane.turf
+  for(const cover of westCovers.filter(c=>c.lawn)){
+    const rim=cover.height-height(cover.center)
+    assert.ok(rim>.02&&rim<.026)
+  }
+  for(const tree of laneTrees)if(!tree.raised)assert.ok(Math.abs(height(tree.root)-high)<.0001)
+  for(let s=9.37;s<81.65;s+=.29)for(let u=-16.05;u<19.71;u+=.37){
+    const q=lanePoint(u,s)
+    if(!patches.some(a=>inside(q,a.plan)))continue
+    const y=height(q)
+    error=Math.max(error,Math.abs(y-lawnGrade(q)))
+    if(y<high-.002)sloped++
+    count++
+    const step=ground.at(...q)
+    if(step!==null){
+      // A kerb or inspection cover takes priority over the lawn under it.
+      if([...westCovers,...laneMargins].some(a=>inside(q,a.shape)))continue
+      assert.ok(Math.abs(y-step)<.001,'turf step '+[u,s,step,y])
+      passable++
+    }
+  }
+  assert.ok(error<.0003&&sloped>500&&passable>6300)
+  console.log('West lawns, projected m², rays, sloped, walkable, peak',seen.toFixed(2),count,sloped,passable,error.toFixed(6))
+  mesh.material.dispose()
+  mesh.geometry.dispose()
 }
 
 function checkBeds(data:Campus,ground:Ground){

@@ -14,6 +14,16 @@ export const laneLocal=(q:Point):Point=>{
   return [u,-v]
 }
 
+// Distance to the three artificial boundaries of the courtyard survey.
+// At each open edge, the lawn falls gently back into the campus field.
+const [left,right,end,run,high,low]=plan.turf
+export function lawnPlanes(pos:Point){
+  const [u,s]=laneLocal(pos)
+  return [1,(u-left)/run,(right-u)/run,(end-s)/run]
+}
+export const lawnMix=(p:Point)=>Math.max(0,Math.min(...lawnPlanes(p)))
+export const lawnGrade=(p:Point)=>low+(high-low)*lawnMix(p)
+
 // The generated planting table uses decimetres. Match it by position so
 // an insertion elsewhere cannot reassign a crown to another tree.
 const key=(x:number,z:number)=>Math.round(x*10)*32768+Math.round(z*10)

@@ -1,3 +1,4 @@
+import {westTurf} from '../model/westTurf'
 import {turfBase} from '../core/groundCover'
 import { lakeLevel,pavingLevel,poolIds } from '../core/elevation'
 import * as T from 'three'
@@ -172,6 +173,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const g=mats.get(a.layer)!
     if(apron&&a===apron.curb){
       g.face([apron.front],y,c)
+      continue
+    }
+    if(a.id==='west-turf'){
+      westTurf(g,a.plan)
       continue
     }
     if(a.id==='qiming-lawn'){
