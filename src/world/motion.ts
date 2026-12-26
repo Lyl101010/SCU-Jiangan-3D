@@ -364,7 +364,7 @@ export class Motion {
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const rear=local==='knowledge-entry'&&name==='facingPanel'
       const aisle=local==='avenue'||name.startsWith('floor-knowledgePaving')
-      const west=name==='westGlass'
+      const west=name==='westGlass',plate=name==='eastPanel'
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
       const shader=running?movingTrack:
         west?westGlass+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
@@ -377,6 +377,8 @@ export class Motion {
         service?serviceGlass+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           rgb=classroomScreen(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
             clouds,rain,max(max(golden,dawn),twilight),night);`):
+        plate?serviceVarying+'uniform sampler2D grating;\n'+fragment.replace('// LANDMARK_SPILL',
+          'rgb*=texture2D(grating,serviceUV).rgb;'):
         vent?serviceGrille+'uniform sampler2D grating;\n'+fragment.replace('// LANDMARK_SPILL',
           'rgb=grilleTone(rgb*texture2D(grating,serviceUV).rgb,surfacePos.y,clouds,night,max(max(dawn,golden),twilight));'):
         rear?teachingFrame+teachingSpill+rearPanels+fragment.replace('// LANDMARK_SPILL',
@@ -458,7 +460,7 @@ export class Motion {
         vertexShader:shop?shopVertex(vertex):west?
           westVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;westUV=uv;'):fold?
           foldVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;foldUV=uv;'):link?
-          finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent?
+          finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent||plate?
           serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,
         vertexColors:true,side:original.side,
         fragmentShader:surface<.5?crownOcclusion+ground+laneFloor+shader.replace('// GROUND_CONTACT',district+shade+
@@ -484,7 +486,7 @@ export class Motion {
           ...(fold?this.m.avenueMaps:{}),
           ...(link?{linkNoise:{value:this.m.noise}}:{}),
           ...(service?this.m.hallMaps:{}),
-          ...(vent?{grating:{value:original.map}}:{}),
+          ...(vent||plate?{grating:{value:original.map}}:{}),
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(arch?{archMap:{value:this.m.plazaMask}}:{}),
