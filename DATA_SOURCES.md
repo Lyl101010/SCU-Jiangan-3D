@@ -864,3 +864,5 @@ D526。三食堂西北长边参考[保卫部 2019 年演练简报](https://bwc.s
 D527。按[保卫部演练](https://bwc.scu.edu.cn/info/1015/1971.htm)图 5 右侧四舍门牌、图 10 及[校方院路照片](https://www.scu.edu.cn/info/1207/12556.htm)修正[四舍门廊](docs/EAST_PAIR_DOOR.md)。[测点](data/east-four-door.json)和[拟合脚本](scripts/geo/fit_east_four.py)保存估计位置、深度变化及取值条件。五舍仍用独立估算。
 
 D528。比对[四舍演练](https://bwc.scu.edu.cn/info/1015/1971.htm)的图 1、6、7 与[学校后勤公告](https://hqbzb.scu.edu.cn/info/1023/8999.htm)，三舍临街底层有历史蓝牌，未将旧照文字套用于当前商户或独立服务点。保存[两张照片的读点](data/east-third-wing.json)、[相机拟合](scripts/geo/fit_east_third.py)和[立面接续、道路误差与遮挡](docs/EAST_THIRD_WING.md)。
+
+D530。沿用[保卫部 2837](https://bwc.scu.edu.cn/info/1015/2837.htm)图 3、4，估计[门前铺地](docs/EAST_SIX_DOOR.md)长缝间距 30.5 厘米、向外偏约 9.7 度。长边、错缝和颜色是近似。图 1、2 用[路角试算](scripts/geo/check_east_six_corner.py)保留不同焦距和边界误差，暂不加入当时白线、红灰铺装和树位。

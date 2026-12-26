@@ -25,7 +25,7 @@ import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
-import {eastGranite,eastSpan} from './eastSlabs'
+import {eastGranite,eastSpan,residenceGrid} from './eastSlabs'
 import {galleryTiles,sixPanels,gallerySpan,galleryLight,galleryBeam,galleryHedge} from './eastFinish'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
@@ -111,7 +111,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:residenceGrid.span,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -402,8 +402,9 @@ function surfaceMap(fabric:Pattern):T.Texture {
     const tex=repeatTexture(512,1/sizes.residencePaving,(ctx,n)=>{
       ctx.fillStyle='#7b776e'
       ctx.fillRect(0,0,n,n)
-      const w=n/20,h=n/10
-      for(let i=0;i<20;i++)for(let j=0;j<=10;j++){
+      const {columns,rows}=residenceGrid
+      const w=n/columns,h=n/rows
+      for(let i=0;i<columns;i++)for(let j=0;j<=rows;j++){
         const x=i*w,y=(j-(i%2)*.5)*h
         const value=Math.floor(182+rng()*37)
         ctx.fillStyle='rgb('+value+','+(value-5)+','+(value-11)+')'
@@ -421,7 +422,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
       }
       ctx.putImageData(im,0,0)
     })
-    tex.rotation=76*Math.PI/180
+    tex.rotation=residenceGrid.rotation
     return tex
   }
   if(fabric==='officePaving'||fabric==='southPaving'){

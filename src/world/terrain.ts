@@ -1,5 +1,5 @@
 import {eightWall} from '../model/eastCourtPlan'
-import {eastSlabs,eightLips} from './eastSlabs'
+import {eastSlabs,eightLips,sixSlabs} from './eastSlabs'
 import {westBike} from '../model/westBike'
 import {westTurf} from '../model/westTurf'
 import {turfBase} from '../core/groundCover'
@@ -68,7 +68,6 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   const apronEast=new Triangles()
   const square=new Triangles(),east=new Triangles(),qizhi=new Triangles(),south=new Triangles()
   const entry=new Triangles()
-  const towerFront=frame([130.08,-513.96],Math.atan2(41.34,-32.93))
   const mats=new Map<string,Triangles>()
   const apron=walkApron(data.areas)
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
@@ -80,14 +79,14 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     if(front||a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-border'||a.id==='east-rim'){
       // East 6 is west of the detached court between 4 and 5.
       if(a.plan[0][0][0]>=156){eastSlabs(apronEast,a);continue}
+      if(!front){sixSlabs(east,a);continue}
       const start=east.uvs.length
       const tone=a.id==='eight-edge'?0xb0aba2:a.id==='eight-strip'?0xc0b7ad:0xdce0e5
       east.face(a.plan,.056,tone)
-      const {local}=front?eightWall:towerFront
       for(let i=start;i<east.uvs.length;i+=2){
-        const [s,t]=local([east.uvs[i],east.uvs[i+1]])
-        east.uvs[i]=s*(front?.48:.62)
-        east.uvs[i+1]=t*(front?.48:.62)
+        const [s,t]=eightWall.local([east.uvs[i],east.uvs[i+1]])
+        east.uvs[i]=s*.48
+        east.uvs[i+1]=t*.48
       }
       continue
     }

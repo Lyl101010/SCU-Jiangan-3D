@@ -1,10 +1,29 @@
 import {type Triangles,seeded,signedArea} from '../core/geometry'
 import {pavingLevel} from '../core/elevation'
 import type {Area,Point} from '../core/types'
-import {courtPlan,eastApron,courtWall} from '../model/eastCourtPlan'
+import {courtPlan,eastApron,courtWall,sixWall} from '../model/eastCourtPlan'
 
 const {course,band}=courtPlan
 export const eastSpan=course*12
+
+export const residenceGrid={span:2.56,columns:20,rows:10,rotation:76*Math.PI/180}
+
+// East 6, March 2024 drill, image 4. A long joint crosses the lowest
+// riser at u = 23.625 and shifts 0.17 m to the left per metre outwards.
+// Undo the shared tile map rotation here, retaining its 1:2 stagger.
+const turn=residenceGrid.rotation-Math.atan(.17)
+const scale=residenceGrid.span/residenceGrid.columns/.305
+const c=Math.cos(turn)*scale,s=Math.sin(turn)*scale
+export function sixSlabs(out:Triangles,a:Area){
+  const start=out.uvs.length
+  out.face(a.plan,.056,0xe6ecff)
+  for(let i=start;i<out.uvs.length;i+=2){
+    const [u,v]=sixWall.local([out.uvs[i],out.uvs[i+1]])
+    const x=u-23.625,y=v-2.23
+    out.uvs[i]=c*x-s*y
+    out.uvs[i+1]=s*x+c*y
+  }
+}
 
 /** The first four rows of small grey stones follow the asphalt edge.
  * The rest of the court has longer blocks, with one light transverse

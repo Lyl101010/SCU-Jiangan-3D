@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
 import {views} from '../src/core/views'
 import {checkSixEntry} from './sixEntry'
+import {checkSixPaving} from './sixPaving'
 import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
 import {inside} from '../src/core/polygon'
@@ -22,6 +23,7 @@ import type {Materials} from '../src/world/materials'
 /** Check the first visible material, including the eaves, rails and
  * vertical fins. An opening behind a solid wall would fail these rays. */
 export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
+checkSixPaving(data,ground)
   for(const [id,k,x,z,u,v] of sixNeighbours){
     const b=data.buildings.find(b=>b.id===oldEast[id])!
     assert.equal(b.height,53.26)
