@@ -53,7 +53,7 @@ attribute vec3 pigment;
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
-varying vec2 raised;
+varying vec4 raised;
 varying vec4 treeTint;
 uniform float clock, night, rain, clouds, twilight, dawn, golden;
 uniform vec3 sun;
@@ -86,8 +86,12 @@ void main(){
   // half of the texture atlas, where a global UV would paint the crown.
   float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy))?
     max(.0001,uv.y*h/whiteLine):0.;
-  if(k==4.&&ginkgoRow(stem.xy))lime=-max(.0001,uv.y*h/whiteLine);
-  raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
+  raised.zw=vec2(0.);
+  if(k==4.&&ginkgoRow(stem.xy)){
+    lime=-max(.0001,uv.y*h/whiteLine);
+    raised.zw=ginkgoShape(ginkgoSeed(stem.xy));
+  }
+  raised.xy=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
   treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.));
   float y=position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
@@ -119,10 +123,13 @@ const plantFs=walkProfile+`
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
-varying vec2 raised;
+varying vec4 raised;
 varying vec4 treeTint;
 uniform sampler2D leafMap, crownMap, lakeMap;
 uniform float lakeReady,autumn;
+#if defined(MOVING) && !defined(TONE_MAPPING)
+  #include <tonemapping_pars_fragment>
+#endif
 #ifdef MOVING
 uniform float night,clouds,dawn,golden;
 #endif
@@ -158,7 +165,7 @@ void main(){
    local=vec2((raised.y+uv.x)/3.,uv.y*${broadHeight});
  }
  if(raised.x==0.&&raised.y<0.&&!roof){
-   local=ginkgoView(imageUv*vec2(4.,2.))*vec2(.25,.5);
+   local=ginkgoView(imageUv*vec2(4.,2.),raised.zw)*vec2(.25,.5);
  }
  vec4 c=roof ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) : texture2D(leafMap,local);
  if(trunk){
@@ -188,7 +195,8 @@ void main(){
  if(raised.x==0.&&raised.y!=0.&&!roof){
    float foot=abs(raised.y);
    float lime=1.-smoothstep(.96,1.01,foot);
-   c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
+   if(raised.y<0.&&foot<1.3)c.rgb=ginkgoBark(c.rgb,imageUv.x*4.,foot);
+   else c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
  }
  if(joining){
    // Both views come from the same 3-D tree. Integrate leaf coverage in
@@ -207,8 +215,16 @@ void main(){
    if(up>0.&&side==0.)trunk=false;
  }
  if(treeTint.a>0.&&!trunk){
-   float leaf=smoothstep(.0,.017,c.g-c.r);
-   c.rgb=mix(c.rgb,treeTint.rgb*c.g,treeTint.a*leaf);
+   float leaf=raised.z>0.?smoothstep(-.001,.005,c.g-c.r):smoothstep(.0,.017,c.g-c.r);
+   vec3 colour=treeTint.rgb*c.g;
+   if(raised.z>0.){
+     // Transmitted yellow-green in shadow, deeper gold on exposed edges.
+     float dim=1.-smoothstep(.035,.207,c.g);
+     colour*=mix(vec3(.88,.88,.91),vec3(1.34,1.68,1.),dim);
+     colour.b+=.009*dim;
+     leaf*=smoothstep(1.06,1.23,-raised.y);
+   }
+   c.rgb=mix(c.rgb,colour,treeTint.a*leaf);
  }
  gl_FragColor=vec4(c.rgb*shade,1.);
  #ifdef MOVING
@@ -220,7 +236,10 @@ void main(){
      float gain=mix(1.34,.84,smoothstep(.008,.123,a.g));
      a*=mix(1.,gain,leaf*(1.-top));
    }
-   gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
+   if(raised.z>0.){
+     // The fast frame is usually drawn to a linear render target.
+     gl_FragColor.rgb=ACESFilmicToneMapping(c.rgb*shade);
+   }else gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
  #else
    #include <tonemapping_fragment>
  #endif

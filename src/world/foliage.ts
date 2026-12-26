@@ -23,6 +23,7 @@ vec4 treePalette(vec2 positionXZ,float species){
     col*=mix(vec3(.86,.96,1.13),vec3(1.12,1.04,.83),light);
     return vec4(col*amber,mix(.63,.99,smoothstep(.04,.27,u)));
   }
+  if(species==4.&&ginkgoRow(positionXZ))return vec4(ginkgoGold(vec2(u,v)),1.);
   if(species==4.)return vec4(1.64+u*.32,1.04,.19,.78+.21*v);
   if(species==3.)return vec4(1.08,.89,.30,.38+u*.42);
   if(species==0.)return vec4(mix(vec3(2.02,.61,.21),vec3(1.53,1.03,.18),u),smoothstep(.24,.73,v));

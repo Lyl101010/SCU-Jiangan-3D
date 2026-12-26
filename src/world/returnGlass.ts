@@ -1,13 +1,13 @@
-import {ginkgos,walkProfile} from '../model/qimingWalkPlan'
+import {ginkgos,walkProfile,walkSeed} from '../model/qimingWalkPlan'
 import {centre} from '../../data/qiming-avenue.json'
-import {hallFrame} from '../model/auditoriumPlan'
+import {hallFrame,hallYaw,northEnd} from '../model/auditoriumPlan'
 
 // X, Z, height and width of the same trees used for collisions and LOD.
 // Resolve only the two adjacent tree cards in the reflected view.
 export const rowRoots=new Float32Array(ginkgos.flatMap(({root,height,width})=>
   [...hallFrame.local(root),height,.78*width*height]))
 
-export const rearGlass=walkProfile+/* glsl */`
+export const rearGlass=walkSeed+walkProfile+/* glsl */`
 uniform vec4 rowRoots[${ginkgos.length}];
 uniform sampler2D rowImage;
 uniform float autumn;
@@ -17,12 +17,13 @@ vec4 aisleTree(vec3 eye,vec3 ray,vec4 stem){
   float range=dot(v,r);
   float h=eye.y+range*ray.y/max(.001,length(ray.xz));
   vec2 uv=vec2(.5+dot(v,vec2(-r.y,r.x))/stem.w,h/stem.z);
-  vec4 rgba=texture2D(rowImage,clamp(ginkgoView(uv),.006,.994)*vec2(.25,.5));
-  float leaf=smoothstep(.0,.017,rgba.g-rgba.r);
-  float warmth=fract(dot(stem.xy,vec2(.48,.18)));
-  vec3 gold=vec3(1.6+.33*warmth,1.055,.092);
-  rgba.rgb=mix(rgba.rgb,rgba.g*gold,leaf*autumn*.92);
-  rgba.rgb=mix(vec3(.42,.43,.41),rgba.rgb,smoothstep(1.18,1.28,h));
+  vec2 axis=vec2(${Math.cos(hallYaw).toFixed(8)},${(-Math.sin(hallYaw)).toFixed(8)});
+  vec2 root=vec2(${northEnd.join(',')})+stem.x*axis+stem.y*vec2(-axis.y,axis.x);
+  vec2 seed=ginkgoSeed(root);
+  vec4 rgba=texture2D(rowImage,clamp(ginkgoView(uv,ginkgoShape(seed)),.006,.994)*vec2(.25,.5));
+  float leaf=smoothstep(-.001,.005,rgba.g-rgba.r);
+  rgba.rgb=mix(rgba.rgb,rgba.g*ginkgoGold(seed),leaf*autumn);
+  if(h<1.3)rgba.rgb=ginkgoBark(rgba.rgb,uv.x,h/1.28);
   rgba.a*=step(0.,range)*step(0.,min(uv.x,uv.y))*step(max(uv.x,uv.y),1.);
   return rgba;
 }

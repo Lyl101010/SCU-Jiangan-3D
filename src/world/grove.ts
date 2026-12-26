@@ -134,8 +134,10 @@ void main(){
   bool ginkgo=ginkgoRow(origin.xz);
   if(ginkgo){
     float y=position.y;
-    relative.y=length(instanceMatrix[1].xyz)*(y<=.32?y*.55:.176+(y-.32)*(.824/.68));
-    relative.xz*=1.+.82*(1.-smoothstep(.206,.32,y));
+    vec2 shape=ginkgoShape(ginkgoSeed(origin.xz));
+    float height=y<=.32?y*(shape.x/.32):shape.x+(y-.32)*((1.-shape.x)/.68);
+    relative.y=length(instanceMatrix[1].xyz)*height;
+    relative.xz*=mix(abs(shape.y),1.,smoothstep(.206,.32,y));
   }
   vec3 local=origin+relative;
   vec3 toSun=sun;
@@ -157,6 +159,10 @@ void main(){
       // Skylight also reaches the open lower tiers.
       fill=mix(vec3(.62,.72,.82),vec3(1.61,1.34,1.11),direct);
       vLight=leaf*mix(fill,vec3(.807),clouds)*(.61+cap*cap*.84);
+    }else if(ginkgo&&autumn>.5){
+      fill=mix(vec3(.71,.97,.52),vec3(1.21,1.13,.92),direct);
+      leaf.b+=.017*(1.-direct);
+      vLight=leaf*mix(fill,vec3(.76),clouds)*(.44+cap*cap*.71);
     }else vLight=leaf*mix(fill,vec3(.744),clouds)*(.36+cap*cap*.92);
   #else
     vec3 norm=normalize(mat3(instanceMatrix)*normal);

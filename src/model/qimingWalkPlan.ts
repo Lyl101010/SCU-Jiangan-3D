@@ -32,16 +32,38 @@ const hydrant=hallFrame.q(spec.hydrant[0],spec.hydrant[1])
 export const walkTap={root:hydrant,plan:foot(hydrant,.207),top:.974}
 export const walkPosts=[...walkLights,walkTap]
 
-// Restrict the lower branching habit to the matching row. The side view
-// on the card, the mesh and the reflected view have the same pivot.
-export const walkProfile=/* glsl */`
-vec2 ginkgoView(vec2 st){
-  float y=st.y<=.176?st.y/.55:.32+(st.y-.176)*(.68/.824);
-  float wide=1.+.82*(1.-smoothstep(.206,.32,y));
-  return vec2(.5+(st.x-.5)/wide,y);
+// A seed from each registered root controls fork height, lean and hue.
+// Use the same profile in close meshes, distant views and both facades.
+export const walkSeed=/* glsl */`
+vec2 ginkgoSeed(vec2 p){
+  vec2 k=floor(p*10.+.5);
+  return vec2(mod(dot(k,vec2(-19.,23.)),103.)/103.,mod(dot(k,vec2(29.,31.)),137.)/137.);
+}
+vec2 ginkgoShape(vec2 seed){
+  return vec2(.148+.068*seed.y,(1.78+.478*seed.x)*(seed.y<.45?-1.:1.));
+}
+vec3 ginkgoGold(vec2 seed){
+  float amber=smoothstep(.24,.96,seed.y);
+  return vec3(1.03+.63*amber,1.078-.192*amber,.009+.016*seed.x)*(.82+.182*seed.x);
 }
 `
-export const walkRow=/* glsl */`
+export const walkProfile=/* glsl */`
+vec2 ginkgoView(vec2 st,vec2 shape){
+  float y=st.y<=shape.x?st.y*(.32/shape.x):.32+(st.y-shape.x)*(.68/(1.-shape.x));
+  float wide=mix(abs(shape.y),1.,smoothstep(.206,.32,y));
+  return vec2(.5+(st.x-.5)*sign(shape.y)/wide,y);
+}
+vec3 ginkgoBark(vec3 bark,float x,float foot){
+  // Dappled whitewash with darker rain stains at the base and flanks.
+  float flank=clamp(.5+14.*(x-.5),0.,1.);
+  vec2 tile=floor(vec2(x*610.,foot*19.));
+  float grain=fract(dot(tile,vec2(.43471,.23753))*(1.+fract(dot(tile,vec2(.643,.117)))));
+  float white=1.-smoothstep(.944,.985,foot+.071*(grain-.5));
+  vec3 wood=mix(bark,vec3(.463,.394,.313),white);
+  return wood*(.45+.52*flank+.44*grain)*(.48+.52*smoothstep(0.,.64,foot));
+}
+`
+export const walkRow=walkSeed+/* glsl */`
 bool ginkgoRow(vec2 p){
   vec2 v=p-vec2(${northEnd.join(',')});
   vec2 u=vec2(${Math.cos(hallYaw).toFixed(8)},${(-Math.sin(hallYaw)).toFixed(8)});

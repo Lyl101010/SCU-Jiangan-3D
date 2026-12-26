@@ -1,4 +1,4 @@
-/** Fixed-clock colour comparison of the trees by the library.
+/** Fixed-clock colour comparison of the lakeside trees and Qiming avenue.
  * Uses the production tree meshes, impostors, lens, atmospheric fog
  * and tone mapping, without buildings, ground or other occluders. */
 import {strict as assert} from 'node:assert'
@@ -9,12 +9,14 @@ import {open,entry} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','banks','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','all'].includes(group))
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
     import {Planting,plantRoots} from './src/world/planting'
+    import {avenueTree} from './src/model/qimingWalkPlan'
     import {Grove} from './src/world/grove'
+    import {MotionTarget} from './src/world/motion'
     import {lakeWidth,broadWidth} from './src/world/libraryGrove'
     import {conditions,noiseTexture} from './src/world/materials'
     import {Atmosphere} from './src/world/atmosphere'
@@ -28,10 +30,13 @@ const bundle=await build({
       // Isolate the peninsula and the island on the near side of the
       // Qiming facade. Ignore unrelated trees behind its walls.
       const banks=([x,z])=>x>=-303&&x< -140&&z>=31&&z<=202
-      const selected=plants.filter(p=>group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
+      const selected=plants.filter(p=>group==='avenue'?!!avenueTree(p[0],p[1]):
+        group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
+      if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
-      renderer.setSize(1000,667)
+      const width=group==='avenue'?1024:1000,height=group==='avenue'?731:667
+      renderer.setSize(width,height)
       renderer.toneMapping=T.ACESFilmicToneMapping
       const env=conditions()
       const mat={env,noise:noiseTexture(),setLakeAtlas(){}}
@@ -42,7 +47,7 @@ const bundle=await build({
       const close=new Grove(mat,selected,base)
       const trees=new Planting(mat,atlas,top,close.region,undefined,base)
       scene.add(trees.forest(selected),close.root)
-      const camera=new T.PerspectiveCamera(50,1000/667,.1,5000)
+      const camera=new T.PerspectiveCamera(50,width/height,.1,5000)
       camera.layers.enable(1)
       const frustum=new T.Frustum()
       function setLens(id){
@@ -82,6 +87,7 @@ const bundle=await build({
         }
         return {n,green:green/Math.max(n,1),light:light/Math.max(n,1)}
       }
+      const motion=new MotionTarget()
       window.drawStand=({id,autumn,fast,weather})=>{
         const focus=setLens(id)
         env.autumn.value=+autumn
@@ -89,12 +95,18 @@ const bundle=await build({
         env.clock.value=.36
         air.tick(camera,focus,camera.position.distanceTo(focus),'medium',fast)
         close.tick(camera,'medium',fast,()=>{})
-        trees.cull(camera,frustum,667,fast)
+        trees.cull(camera,frustum,height,fast)
         renderer.render(scene,camera)
         const stats=renderer.info.render
-        return {png:renderer.domElement.toDataURL().split(',')[1],
+        const png=renderer.domElement.toDataURL().split(',')[1],calls=stats.calls,triangles=stats.triangles
+        let screen
+        if(group==='avenue'&&fast){
+          motion.draw(renderer,scene,camera)
+          screen=renderer.domElement.toDataURL().split(',')[1]
+        }
+        return {png,screen,
           meter:group==='grove'&&weather==='sunny'&&!autumn&&['libraryBroad','libraryGrove'].includes(id)?measure():null,
-          count:selected.length,close:close.count,calls:stats.calls,triangles:stats.triangles}
+          count:selected.length,close:close.count,calls,triangles}
       }
     }
   `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
@@ -107,10 +119,14 @@ try{
   await page.evaluate(g=>window.createStand(g),group)
   const still=new Map()
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
-    const {png,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
+    const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
     const name=[tag,id,fast?'fast':'full',autumn?'autumn':'summer'].join('-')
     await writeFile('artifacts/'+name+'.png',bytes)
+    if(screen){
+      const output=name.replace('-fast-','-screen-')
+      await writeFile('artifacts/'+output+'.png',Buffer.from(screen,'base64'))
+    }
     assert(info.calls>0&&info.triangles>0)
     if(info.meter){
       const {n,green,light}=info.meter
