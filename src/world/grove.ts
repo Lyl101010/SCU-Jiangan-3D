@@ -18,7 +18,7 @@ import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
 import {archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
-import {walkRow} from '../model/qimingWalkPlan'
+import {avenueTree,walkRow} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
 import { foliageColour } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
@@ -193,6 +193,9 @@ void main(){
   #include <fog_vertex>
 }`
 const fs=`
+#ifndef TONE_MAPPING
+  #include <tonemapping_pars_fragment>
+#endif
 #include <fog_pars_fragment>
 uniform sampler2D atlas;
 varying vec2 vImage;
@@ -217,7 +220,12 @@ void main(){
     base*=.68+.32*smoothstep(0.,.63,coord.y);
   #endif
   gl_FragColor=vec4(base,1.);
-  #include <tonemapping_fragment>
+  #ifdef TONE_MAPPING
+    #include <tonemapping_fragment>
+  #else
+    // Detail layer 1 is absent from mirrors. The motion target is linear.
+    gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
+  #endif
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`
@@ -226,6 +234,11 @@ type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number}
 export class Grove {
   readonly root=new T.Group()
   readonly region={value:new T.Vector4(0,0,0,0)}
+  readonly walking=new T.Group()
+  private readonly transform=new T.Matrix4()
+  private readonly scale=new T.Vector3()
+  private readonly row:Specimen[]=[]
+  private readonly front:T.InstancedMesh[]=[]
   private readonly items:Specimen[]=[]
   private meshes:T.InstancedMesh[][]=[]
   private state:'waiting'|'loading'|'ready'|'failed'='waiting'
@@ -241,8 +254,10 @@ export class Grove {
   private youth?:ReturnType<typeof youthLeaves>
   get plazaLeaves(){return !!this.youth}
   get pending(){return this.state==='loading'}
-  get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):0}
+  get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):this.walking.visible?this.front[0].count:0}
   constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus,private lamps?:TreeLights){
+    this.walking.name='银杏步道近树'
+    this.walking.visible=false
     this.root.name='近处枝叶'
     this.root.visible=false
   }
@@ -294,11 +309,63 @@ export class Grove {
         this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
           shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0})
       }
+      for(const item of this.items)if(avenueTree(item.p[0],item.p[1]))this.row.push(item)
+      // The two representations are mutually exclusive. Reuse geometry,
+      // bulb attributes and materials and repack on each mode change.
+      if(this.row.length)for(const part of this.meshes[4]){
+        const m=new T.InstancedMesh(part.geometry,part.material,this.row.length)
+        m.count=0;m.layers.set(1)
+        m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        this.front.push(m)
+        this.walking.add(m)
+      }
       this.state='ready'
       changed()
     }catch{
       this.state='failed'
       window.dispatchEvent(new Event('tileerror'))
+    }
+  }
+  // The last ginkgo can cover a third of the foyer view. Keep just
+  // the closest trunks and leaves on software gestures after loading.
+  // Negative w clips only the avenue, while positive w clips all species.
+  private alongWalk(cam:T.PerspectiveCamera,level:Quality){
+    const {x,y,z}=cam.position,c=this.region.value
+    this.walking.visible=false
+    if(!this.walking.parent||!this.front.length||x< -218||x> -18||z<188||z>356||y>27){c.w=0;return}
+    const radius=level==='low'?17:23
+    if(c.w===-radius*radius&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6){
+      this.walking.visible=this.front[0].count>0
+      return
+    }
+    c.set(x,y,z,-radius*radius)
+    for(const m of this.front)m.count=0
+    for(const tree of this.row){
+      const [a,b,h]=tree.p
+      const sq=(a-x)**2+(tree.height+h*.47-y)**2+(b-z)**2
+      if(sq< -c.w)this.place(tree,this.front)
+    }
+    this.walking.visible=this.front[0].count>0
+    if(this.walking.visible)this.changedParts(this.front)
+  }
+  private place(tree:Specimen,parts:T.InstancedMesh[]){
+    const [a,b,h]=tree.p,w=h*crownScale(a,b)
+    this.transform.makeRotationY(tree.angle).scale(this.scale.set(w,h,w)).setPosition(a,tree.height,b)
+    const bulbs=this.lamps?.at(a,b)
+    for(const m of parts){
+      if(bulbs)m.geometry.attributes.nightBulbs.setXY(m.count,...bulbs)
+      m.setMatrixAt(m.count,this.transform)
+      m.setColorAt(m.count++,tree.shade)
+    }
+  }
+  private changedParts(parts:T.InstancedMesh[]){
+    for(const m of parts){
+      m.visible=!!m.count
+      if(!m.count)continue
+      m.geometry.attributes.nightBulbs.needsUpdate=true
+      m.instanceMatrix.needsUpdate=true
+      m.instanceColor!.needsUpdate=true
+      m.computeBoundingSphere()
     }
   }
   private releaseHedge(slot:'hedge'|'youth'|'topiary'|'entrance'){
@@ -314,15 +381,19 @@ export class Grove {
   tick(cam:T.PerspectiveCamera,level:Quality,fast:boolean,changed:()=>void){
     const {x,y,z}=cam.position,c=this.region.value
     const radius=level==='low'?19:level==='medium'?35:56
-    if(fast||y>radius+14){
-      if(!fast){
-        this.releaseHedge('hedge')
-        this.releaseHedge('topiary')
-        this.releaseHedge('youth')
-        this.releaseHedge('entrance')
-        this.banks?.update(cam.position,false)
-        this.beds?.update(cam.position,false)
-      }
+    if(fast){
+      this.root.visible=false
+      this.alongWalk(cam,level)
+      return
+    }
+    this.walking.visible=false
+    if(y>radius+14){
+      this.releaseHedge('hedge')
+      this.releaseHedge('topiary')
+      this.releaseHedge('youth')
+      this.releaseHedge('entrance')
+      this.banks?.update(cam.position,false)
+      this.beds?.update(cam.position,false)
       this.root.visible=false;c.w=0
       return
     }
@@ -369,28 +440,13 @@ export class Grove {
     const max=level==='low'?24:level==='medium'?55:limit
     const clip=near.length>max?(near[max].distance+near[max-1].distance)*.5:radius*radius
     c.set(x,y,z,clip)
-    const transform=new T.Matrix4(),scale=new T.Vector3()
     for(const parts of this.meshes)for(const m of parts)m.count=0
     for(const tree of near){
       if(tree.distance>=clip)break
-      const [a,b,h,k]=tree.p
-      const w=h*crownScale(a,b)
-      transform.makeRotationY(tree.angle).scale(scale.set(w,h,w)).setPosition(a,tree.height,b)
+      const [a,b,,k]=tree.p
       const group=archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
-      const bulbs=this.lamps?.at(a,b)
-      for(const m of this.meshes[group]){
-        if(bulbs)m.geometry.attributes.nightBulbs.setXY(m.count,...bulbs)
-        m.setMatrixAt(m.count,transform)
-        m.setColorAt(m.count++,tree.shade)
-      }
+      this.place(tree,this.meshes[group])
     }
-    for(const parts of this.meshes)for(const m of parts){
-      m.visible=!!m.count
-      if(!m.count)continue
-      m.geometry.attributes.nightBulbs.needsUpdate=true
-      m.instanceMatrix.needsUpdate=true
-      m.instanceColor!.needsUpdate=true
-      m.computeBoundingSphere()
-    }
+    for(const parts of this.meshes)this.changedParts(parts)
   }
 }

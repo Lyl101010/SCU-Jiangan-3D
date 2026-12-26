@@ -67,7 +67,8 @@ void main(){
   vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
-  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<region.w){
+  bool avenue=k==4.&&ginkgoRow(stem.xy);
+  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)<(avenue?abs(region.w):region.w)){
     gl_Position=vec4(-2.,-2.,-2.,1.);
     return;
   }
@@ -87,7 +88,7 @@ void main(){
   float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy))?
     max(.0001,uv.y*h/whiteLine):0.;
   raised.zw=vec2(0.);
-  if(k==4.&&ginkgoRow(stem.xy)){
+  if(avenue){
     lime=-max(.0001,uv.y*h/whiteLine);
     raised.zw=ginkgoShape(ginkgoSeed(stem.xy));
   }

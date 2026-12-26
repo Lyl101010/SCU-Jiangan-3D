@@ -206,7 +206,7 @@ export class Scenery {
     const rootHeight=plantRoots(this.data)
     m.crowns.configure({trees:plants,image:canopy,base:rootHeight,scale:canopyProfile})
     this.grove=new Grove(m,plants,rootHeight,this.data,lighting)
-    stage.add(this.grove.root)
+    stage.add(this.grove.root,this.grove.walking)
     // Bake the terrain height index before resolving the lamp on the slope.
     shoreSlopes(this.data)
     const bulb=hedgeLamp(shoreHeight)

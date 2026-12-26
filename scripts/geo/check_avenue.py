@@ -51,7 +51,7 @@ def compare(tag, view, season):
     means = [image[mask, :3].mean(0) for image in (still, screen)]
     delta = np.abs(means[0] - means[1]).max()
     print(view, season, "overlap", round(float(iou), 4), "max channel shift", round(float(delta), 2))
-    assert iou > .8 and delta < 25
+    assert iou > .97 and delta < 5
     if view == "wingAutumn":
         if season == "autumn":
             x, y = patches(still, "rest"), patches(screen, "moving")

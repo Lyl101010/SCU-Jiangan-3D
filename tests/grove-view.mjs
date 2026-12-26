@@ -14,7 +14,7 @@ const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
     import {Planting,plantRoots} from './src/world/planting'
-    import {avenueTree} from './src/model/qimingWalkPlan'
+    import {avenueTree,walkPoint} from './src/model/qimingWalkPlan'
     import {Grove} from './src/world/grove'
     import {MotionTarget} from './src/world/motion'
     import {lakeWidth,broadWidth} from './src/world/libraryGrove'
@@ -46,7 +46,7 @@ const bundle=await build({
       const base=plantRoots(layout)
       const close=new Grove(mat,selected,base)
       const trees=new Planting(mat,atlas,top,close.region,undefined,base)
-      scene.add(trees.forest(selected),close.root)
+      scene.add(trees.forest(selected),close.root,close.walking)
       const camera=new T.PerspectiveCamera(50,width/height,.1,5000)
       camera.layers.enable(1)
       const frustum=new T.Frustum()
@@ -87,6 +87,43 @@ const bundle=await build({
         }
         return {n,green:green/Math.max(n,1),light:light/Math.max(n,1)}
       }
+      window.crossAvenue=()=>{
+        let visits=0,peak=0
+        for(const level of ['low','medium','high']){
+          for(const offset of [-6.,4.5])for(let i=-6;i<=211;i++){
+            const [x,z]=walkPoint(i,offset)
+            camera.position.set(x,1.7,z)
+            close.tick(camera,level,true,()=>{})
+            const c=close.region.value
+            const expected=selected.filter(([a,b,h])=>
+              (a-c.x)**2+(base(a,b)+h*.47-c.y)**2+(b-c.z)**2< -c.w)
+            if(close.root.visible||expected.length!==close.count)throw Error('Incorrect number of close ginkgos')
+            const wanted=new Set(expected.map(([a,b])=>Math.round(a*10)*1e5+Math.round(b*10)))
+            for(const m of close.walking.children){
+              if(!close.walking.visible)continue
+              if(wanted.size!==m.count)throw Error('Wrong trunk count')
+              const matrix=new T.Matrix4(),found=new Set()
+              for(let j=0;j<m.count;j++){
+                m.getMatrixAt(j,matrix)
+                const a=matrix.elements
+                const k=Math.round(a[12]*10)*1e5+Math.round(a[14]*10)
+                if(found.has(k)||!wanted.has(k))throw Error('Repeated or misplaced ginkgo')
+                found.add(k)
+              }
+            }
+            peak=Math.max(peak,close.count)
+            visits++
+          }
+          camera.position.set(120,1.71,164)
+          close.tick(camera,level,true,()=>{})
+          if(close.walking.visible||close.count||close.region.value.w!==0)throw Error('Avenue retained off site')
+          setLens('wingFoyer')
+          close.tick(camera,level,false,()=>{})
+          if(close.walking.visible||!close.root.visible||!close.count||close.region.value.w<=0)
+            throw Error('Detailed meshes missing after walking')
+        }
+        return {visits,peak}
+      }
       const motion=new MotionTarget()
       window.drawStand=({id,autumn,fast,weather})=>{
         const focus=setLens(id)
@@ -117,6 +154,11 @@ try{
   await page.goto(entry+'stand.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
   await page.evaluate(g=>window.createStand(g),group)
+  if(group==='avenue'){
+    const route=await page.evaluate(()=>window.crossAvenue())
+    console.log('Walk past the avenue',route)
+    assert(route.peak>=6&&route.peak<=8)
+  }
   const still=new Map()
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
     const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
@@ -124,6 +166,10 @@ try{
     const name=[tag,id,fast?'fast':'full',autumn?'autumn':'summer'].join('-')
     await writeFile('artifacts/'+name+'.png',bytes)
     if(screen){
+      if(['wingAutumn','wingFoyer'].includes(id)){
+        assert.equal(info.close,1)
+        assert(info.triangles<2400&&info.calls<=3)
+      }
       const output=name.replace('-fast-','-screen-')
       await writeFile('artifacts/'+output+'.png',Buffer.from(screen,'base64'))
     }
