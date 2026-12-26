@@ -55,7 +55,7 @@ function stairHall(f:Face,detail:boolean){
   panel(0,w,sill,head,d,0x696755,'hall')
   for(const x of [.084,w-.084])
     box(x-.029,x+.029,sill,head,d-.04,.026,0x717977,'hall')
-  box(0,w,.022,sill,d-.07,.217,0xbcb298,'hall')
+  box(0,w,.022,sill,d-.07,.075,0xbcb298,'hall')
   box(0,w,head-.248,head,d,.053,grey,'hall')
   for(let i=0;i<5;i++){
     const y=sill+i*4.106
@@ -127,8 +127,8 @@ export function entryCurtain(f:Face,h:number,detail:boolean){
   const pitch=w/12,a=4*pitch,b=8*pitch
   stairHall(f,detail)
   box(0,w,head-.046,h+.04,-.24,.126,0x455458,'metal')
-  box(0,w,.025,sill,-.086,.155,0xc8bfb1,'mosaic')
-  box(0,w,sill-.047,sill,.145,.207,stainless,'metal')
+  box(0,w,.025,sill,.075,.146,0xc8bfb1,'mosaic')
+  box(0,w,sill-.047,sill,.146,.206,stainless,'metal')
   for(let j=0;j<12;j++){
     const x=j*pitch
     const opening=j>=4&&j<8
@@ -188,13 +188,13 @@ export function entranceSteps(ring:Ring){
     {plan:base,height:entryLevel},
     tread(5.1,13.704,0,.362,.15,true),
     {plan:side,height:.15},
-    tread(w/3-.32,w*2/3+.32,.132,.496,sill),
+    tread(w/3-.32,w*2/3+.32,.206,.496,sill),
     tread(w/3-.32,w*2/3+.32,.496,.828,.419)
   ]
 }
 
 export function entryPaving(f:Face,ring:Ring,detail:boolean){
-  const {m,p,box,w}=f
+  const {m,p,panel,w}=f
   const slabs=entranceSteps(ring)
   for(const [i,{plan,height}] of slabs.entries()){
     const y=i>2?entryLevel-.012:.036
@@ -214,6 +214,6 @@ export function entryPaving(f:Face,ring:Ring,detail:boolean){
     m.beam(p(u,.061,lip(u)+.003),p(u,.297,lip(u)+.003),.009,.009,0x776c5c)
   }
   rule(0,end,-.444,entryLevel+.002,0x776c5c)
-  box(w/3-.32,w*2/3+.32,.496,.54,.467,.509,0xd0d4cd)
-  box(w/3-.32,w*2/3+.32,.378,.419,.799,.841,0xd0d4cd)
+  panel(w/3-.32,w*2/3+.32,.496,.54,.497,0xd0d4cd)
+  panel(w/3-.32,w*2/3+.32,.378,.419,.829,0xd0d4cd)
 }

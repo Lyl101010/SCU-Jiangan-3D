@@ -42,10 +42,13 @@ export const wingInside=/* glsl */`
   float edge=clamp(50.119+o.z+.0173*(o.x-178.534),0.,1.);
   float wallDistance=max(-49.33-o.z-.0173*(o.x-178.534),0.);
   float light=1.-smoothstep(1.,8.6,wallDistance);
-  float partition=fract((o.y-.54)/4.106);
-  float slab=1.-.35*smoothstep(.79,.99,partition);
+  float withinFloor=fract((o.y-.54)/4.106);
+  // Roundoff at a slab top can send fract() to either end of the
+  // interval. Join both ends before evaluating the ceiling shadow.
+  float ceiling=smoothstep(.788,.938,withinFloor)*(1.-smoothstep(.95,.997,withinFloor));
+  float slab=1.-.35*ceiling;
   float warm=.39+.61*light;
-  float lamp=smoothstep(.813,.91,diffuseColor.r)*step(.897,partition);
+  float lamp=smoothstep(.813,.91,diffuseColor.r)*ceiling;
   vec3 fill=vec3(.937,.95,1.)*(.143+.082*edge)+night*vec3(.76,.557,.316);
   outgoingLight=(outgoingLight*(.335+light*.344)+diffuseColor.rgb*fill*warm)*slab;
   outgoingLight+=vec3(1.36,1.03,.56)*night*lamp;
