@@ -12,6 +12,7 @@ import {wingFrame} from '../src/model/wingFrame'
 import {serviceRun} from '../src/model/wingService'
 import {checkLakeEntrance} from './wingLanding'
 import {checkTerrace} from './wingPaving'
+import {checkPorch} from './wingEntry'
 import {checkLink} from './wingBridge'
 import {checkRoofEquipment,checkWingRoof} from './wingRoof'
 import {teachingWing} from '../src/model/wings'
@@ -60,17 +61,17 @@ function checkBay(root:T.Group,ring:Ring,ground:Ground,isB:boolean){
         ray.ray.origin.fromArray(p(x,4.2*j+1.84,reach))
         const hit=ray.intersectObjects(root.children,false)[0]
         assert.ok(hit,'gap in glass at '+[i,j,x])
-        assert.match(hit.object.name,/^(lit|glass|darkGlass)/,'wrong court material '+[i,j,x])
+        assert.match(hit.object.name,/^(lit|glass|darkGlass|atriumGlass)/,'wrong court material '+[i,j,x])
       }
     }
   }
   if(!isB)return
   const {q,p,w}=face(ring[2],ring[3])
   ray.ray.direction.set(0,-1,0)
-  for(const [offset,height] of [[5.42,.07],[5.1,.15],[4.75,.214],[2,.214],[.6,.214]]){
+  for(const [offset,height] of [[7.02,.07],[6.625,.15],[6.351,.301],[3,.301],[.7,.419],[.42,.54]]){
     const x=w/2
     assert.equal(ground.at(...q(x,offset)),height,'B entry walking level at '+offset)
-    if(offset>5.312)continue
+    if(offset>6.9)continue
     ray.ray.origin.fromArray(p(x,.8,offset))
     const hit=ray.intersectObjects(root.children,false)[0]
     assert.ok(hit&&Math.abs(hit.point.y-height)<.001,'B entry geometry differs from steps')
@@ -147,6 +148,7 @@ export function checkWings(data:Campus,ground:Ground){
       checkLink(root,k,r,walls,ground)
       checkRoofEquipment(root,r,k,walls)
       if(spec.name==='B'){
+        checkPorch(root,r,ground)
         checkLakeEntrance(root,r,ground)
         checkTerrace(root,ground,walls)
         const vent=root.children.find(m=>m.name==='courtVent') as T.Mesh|undefined

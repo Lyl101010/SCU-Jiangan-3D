@@ -19,6 +19,7 @@ import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {roofGlass} from './wingLight'
 import { teachingFrame,teachingGlass,teachingRoof,teachingSpill } from './qimingLight'
@@ -683,8 +684,9 @@ export class Materials {
       this.items.set(key,pane)
       return pane
     }
-    if(key==='atriumGlass'||(key==='hall'&&owner==='w604436540')){
-      const id='lecture-'+key
+    const porch=owner==='w604436543'
+    if(key==='atriumGlass'||(key==='hall'&&(porch||owner==='w604436540'))){
+      const id=(porch?'qiming-b-':'lecture-')+key
       const known=this.items.get(id)
       if(known)return known
       const opening=key==='atriumGlass'
@@ -700,8 +702,10 @@ export class Materials {
           s.uniforms.hallNoise={value:this.noise}
           s.uniforms.hallTree={value:this.trees}
         }
-        s.fragmentShader=teachingFrame+(opening?hallReflection:'')+s.fragmentShader
-          .replace('#include <opaque_fragment>',(opening?hallPane:hallInside)+'\n#include <opaque_fragment>')
+        const reflection=opening?hallReflection+(porch?wingReturn:''):''
+        const pane=opening?hallPane(porch):porch?wingInside:hallInside
+        s.fragmentShader=teachingFrame+reflection+s.fragmentShader
+          .replace('#include <opaque_fragment>',pane+'\n#include <opaque_fragment>')
       }
       this.items.set(id,mat)
       return mat

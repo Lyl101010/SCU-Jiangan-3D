@@ -710,3 +710,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 三座空中连桥
 
 [校方航拍和 B 座门前教学之旅](https://gis.scu.edu.cn/)的[新读数](data/wing-bridges-study.json)记录三座桥顶靠墙的角点、未遮住的外缘、可见立柱和栏杆。与[2018 年校图](https://www.scu.edu.cn/info/1356/2435.htm)和[银杏照片](https://www.scu.edu.cn/info/1927/35570.htm)交叉核对。沿用 `fit_wing_roofs.py` 和 `fit_wing_entry.py` 中不同视角的相机。只有点位与尺寸估算，未分发图像。
+
+### 2026-12-26 B 门前的两张图
+
+复用[同一全景站点](https://gis.scu.edu.cn/)和[此前读数](data/wing-entry-study.json)。主玻璃和入口标志以原照片分格及[现楼名](docs/WINGS.md)为依据。新增[柱脚与阶沿联合复算](scripts/geo/fit_wing_entry.py)，无新增影像入库。明暗、钢件、室内楼梯细节与门牌版式为项目重建，非校方导视复刻。

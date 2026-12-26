@@ -1,10 +1,11 @@
 import type { Building, Polygon, Ring } from '../core/types'
-import { frame, type Model } from './api'
+import type { Model } from './api'
+import {entryCurtain,insideEntry,entryPaving} from './wingEntry'
 import {lakeEnd} from './wingLanding'
 import {linkPlan,wingBridge,underside,roofY} from './wingBridge'
 import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
-import {length,direction,ribbon,wall,wingFrame as walkway,type Face} from './wingFrame'
+import {ribbon,wall,wingFrame as walkway,type Face} from './wingFrame'
 import {terraceWall,wingRoof,type Wing} from './wingRoof'
 import {backRoom,roofPlant,wingRoofBlocks} from './wingPlant'
 
@@ -35,12 +36,14 @@ function shell(s:Face,ring:Ring,h:number,f:number,k:Wing){
   const shift=2.65, cut=.638*w, room=backRoom[k]
   const outer=w-(w-x1)*shift/(-z1)
   const zRoom=terraceWall(k,room,local(ring[2]))
-  const lower=[q(cut,0),q(cut,-shift),q(outer,-shift),...ring.slice(1)]
-  const upper=[q(room,0),q(room,zRoom),...ring.slice(2)]
+  const court=k==='B'?[ring[2],...insideEntry(ring),...ring.slice(3)]:ring.slice(2)
+  const lower=[q(cut,0),q(cut,-shift),q(outer,-shift),ring[1],...court]
+  const upper=[q(room,0),q(room,zRoom),...court]
   m.prism([lower],.0,4*f-.11,limestone,'plaster')
   m.prism([lower],4*f-.11,.11,top,'roof')
   m.prism([upper],4*f,f-.08,limestone,'plaster')
-  m.prism([upper],5*f-.08,h-.42-(5*f-.08),0x615d59,'roof')
+  const roof=k==='B'?[q(room,0),q(room,zRoom),...ring.slice(2)]:upper
+  m.prism([roof],5*f-.08,h-.42-(5*f-.08),0x615d59,'roof')
   // Beam, return and yellow liner of the opening.
   box(-.24,w+.25,h-1.25,h+.12,-.72,.26,paper,'plaster')
   box(w-1.82,w+.25,0,h-.67,-.91,.26,paper,'plaster')
@@ -250,10 +253,10 @@ function curvedFacade(m:Model,path:Ring,f:number,h:number,outer:boolean,detail:b
 
 /** The projecting courts wrap around two slopes of each wing. Each level
  * has a dark vision panel, a recessed transom and a pale spandrel. */
-function glazedCourt(s:Face,bays:number,f:number,h:number,detail:boolean,entry:boolean) {
-  const {panel,box,w,edge,p,yaw,m}=s
+function glazedCourt(s:Face,bays:number,f:number,h:number,detail:boolean) {
+  const {panel,box,w,edge}=s
   const pitch=w/bays
-  // Mullions run over the storey bands. A silver grille replaces the band over B's entry.
+  // Mullions run over the storey bands.
   panel(0,w,.09,h-.12,.046,0x2f434e,'darkGlass')
   box(-.075,w+.075,.04,.28,-.087,.153,rail)
   box(-.094,w+.094,h-.154,h+.071,-.24,.157,dark,'metal')
@@ -265,18 +268,11 @@ function glazedCourt(s:Face,bays:number,f:number,h:number,detail:boolean,entry:b
     if(detail)panel(u-r*.57,u+r*.57,.28,h-.12,.203,cap?rail:0x687a7d)
   }
   for(let k=0;k<5;k++){
-    const y=f*k,limit=y+f,band=limit-(entry&&!k?.94:.74)
-    if(entry&&!k){
-      panel(0,w,band,limit-.09,.125,0x999f9b)
-      if(detail)for(let i=0;i<10;i++)
-        panel(0,w,band+i*.083,band+i*.083+.039,.141,silver)
-    }else{
-      panel(0,w,band,limit-.058,.097,(k===4?0x95babd:0x749ba4),'glass')
-    }
+    const y=f*k,limit=y+f,band=limit-.74
+    panel(0,w,band,limit-.058,.097,(k===4?0x95babd:0x749ba4),'glass')
     const base=y+(k?.12:.28)
     if(detail){
       for(let j=0;j<bays;j++){
-        if(!k&&entry&&j>=5&&j<9)continue
         const a=j*pitch+.039,b=(j+1)*pitch-.039,r=(j*5+k*3+bays)%13
         const c=[0x40575f,0x3e4954,0x455963,0x344c58,0x536f78,0x2b424e][r%6]
         panel(a,b,base,band,.083,c,r<2?'lit':'darkGlass')
@@ -289,25 +285,6 @@ function glazedCourt(s:Face,bays:number,f:number,h:number,detail:boolean,entry:b
     panel(0,w,limit-.098,limit+.039,.164,0x1e303a)
     panel(0,w,limit+.039,limit+.091,.167,0x617278)
   }
-  if(!entry)return
-  const a=pitch*5,b=pitch*9
-  box(a-.16,b+.16,2.92,3.22,.12,.322,0xb3bdba,'metal')
-  for(let i=0;i<4;i++){
-    const x=a+i*pitch
-    panel(x,x+pitch,.213,2.92,.216,i===1||i===2?0x233e46:0x436269,'glass')
-    panel(x,x+pitch,.213,.41,.252,silver)
-    if(!detail)continue
-    panel(x,x+pitch,2.21,2.294,.254,rail)
-    panel(x,x+pitch,1.16,1.227,.257,0xe1b673)
-    for(const u of [x+.025,x+pitch-.025])panel(u-.023,u+.023,.22,2.92,.259,silver)
-    const u=x+pitch*(i%2?.12:.88)
-    box(u-.024,u+.024,.85,1.73,.283,.338,silver,'metal')
-    for(const y of [.88,1.7])box(u-.027,u+.027,y,y+.051,.238,.317,rail,'metal')
-  }
-  if(detail){
-    box(w/2-1.027,w/2+1.027,3.024,3.422,.26,.357,0x235e90,'metal')
-    m.sign('启明楼 B座',p(w/2,3.228,.373),1.48,.235,yaw,0xf7f6ed)
-  }
 }
 
 /** The original end of the upper terrace continues behind the glazed corner.
@@ -318,20 +295,11 @@ function corners(m:Model,ring:Ring,l:Layout,f:number,h:number,detail:boolean){
   box(-.042,w+.08,.03,4*f,-.15,.14,b?paper:ochre,'plaster')
   if(!b&&detail)for(let j=1;j<34;j++)
     panel(0,w,j*.49,j*.49+.025,.157,0xb69654,'plaster')
-  glazedCourt(wall(m,ring[2],ring[3]),b?14:8,f,h,detail,b)
-  glazedCourt(wall(m,ring[3],ring[4]),b?1:l.letter==='C'?11:12,f,h,detail,false)
-  if(b)for(const step of entranceSteps(ring))
-    m.prism(step.plan,.023,step.height-.023,step.height>.2?0xb6a89d:0xb8b1a8,'paving')
-}
-
-export function entranceSteps(ring:Ring){
-  const a=ring[2],b=ring[3],mid=length(a,b)/2
-  const {q}=frame(a,direction(a,b))
-  const tread=(start:number,end:number,half:number,height:number)=>{
-    const plan:Polygon=[[q(mid-half,start),q(mid+half,start),q(mid+half,end),q(mid-half,end)]]
-    return {plan,height}
-  }
-  return [tread(-.118,4.9,8.86,.214),tread(4.9,5.312,4.62,.15)]
+  const door=wall(m,ring[2],ring[3])
+  if(b)entryCurtain(door,h,detail)
+  else glazedCourt(door,8,f,h,detail)
+  glazedCourt(wall(m,ring[3],ring[4]),b?1:l.letter==='C'?11:12,f,h,detail)
+  if(b)entryPaving(door,ring,detail)
 }
 
 /** Recessed stair and service windows beside the inner garden.
@@ -436,7 +404,7 @@ function canopyGallery(m:Model,l:Layout,detail:boolean) {
     }
   })
   // Infill at the four rest points is kept at the edge of the covered pavement.
-  if(detail)for(const u of [15.2,54.8,120.7,184.6]) {
+  if(detail)for(const u of [15.2,54.8,120.7]) {
     if(u<=left||u>=right)continue
     const v=canopy(u)-3.66
     // Tie both ends into the canopy, with clear headroom at ground level.

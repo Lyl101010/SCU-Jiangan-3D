@@ -47,14 +47,14 @@ vec4 hallSchool(vec3 o,vec3 v){
 }
 `
 
-export const hallPane=/* glsl */`
+export const hallPane=(wing:boolean)=>/* glsl */`
   vec3 o=teachingPoint(vCampusPos)+vec3(${du.toFixed(5)},0.,${dv.toFixed(5)});
   vec3 eye=normalize(vCampusPos-cameraPosition);
   vec3 N=inverseTransformDirection(normal,viewMatrix);
   vec3 ray=teachingAxis(reflect(eye,N));
   vec3 sunLocal=teachingAxis(sun);
   vec2 h=normalize(ray.xz+vec2(.00001));
-  vec4 school=hallSchool(o,ray);
+  vec4 school=${wing?'wingOpposite(teachingPoint(vCampusPos),ray)':'hallSchool(o,ray)'};
   vec4 tree=hallFoliage(o,ray);
   float rim=pow(1.-clamp(dot(-eye,N),0.,1.),3.);
   float skyDetail=texture2D(hallNoise,ray.xz*.125+vec2(.213,.516)+ray.y*.166).g;
@@ -74,8 +74,10 @@ export const hallPane=/* glsl */`
   vec3 reflection=mix(mix(court,vec3(.19,.294,.317),lake),weather,sky);
   reflection=mix(reflection,school.rgb,school.a);
   reflection=mix(reflection,tree.rgb*vec3(.714,.824,.773),tree.a*.95);
+  ${wing?'reflection=wingShade(o,ray,reflection);':''}
   float upper=smoothstep(3.71,6.6,o.y);
   float strength=.382+.251*upper+.36*rim+.076*rain;
+  ${wing?'strength*=mix(.47,1.,smoothstep(.012,.226,diffuseColor.g));':''}
   float grain=texture2D(hallNoise,vCampusPos.xy*.043).r;
   reflection*=vec3(.709,.942,1.)*(.912+.156*grain);
   reflection*=mix(vec3(1.),vec3(.043,.084,.148),night);

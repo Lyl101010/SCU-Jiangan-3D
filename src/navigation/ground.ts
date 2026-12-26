@@ -50,7 +50,8 @@ import { courtBarriers } from '../model/courts'
 import { lakeLanding } from '../model/wingLanding'
 import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
-import { entranceSteps,teachingBarriers } from '../model/wings'
+import { teachingBarriers } from '../model/wings'
+import { entranceSteps } from '../model/wingEntry'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
 import {lawBarriers,lawHeight} from '../model/lawPlan'
 import { publicBarriers } from '../model/landscape'
@@ -143,7 +144,7 @@ export class Ground {
           for(const {shape} of guards)insert(shape,'building')
           for(const {shape,at} of walks)insert(shape,'plaza',at)
         }
-        for(const step of entranceSteps(b.plan[0]))insert(step.plan,step.height>.2?'stepHigh':'stepLow')
+        for(const {plan,height} of entranceSteps(b.plan[0]))insert(plan,'plaza',()=>height)
       }
       const door=residenceDoor(b)
       if(door){

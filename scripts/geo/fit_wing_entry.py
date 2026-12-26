@@ -66,6 +66,42 @@ def poses(z):
     return at([178.36, -27.24], v, glass_fit()[4:7]), at(p, r-p, z[:3])
 
 
+def porch(z):
+    """Fit both posts and a common front edge. The step, two beam
+    undersides and the top of the platform use different Y values."""
+    seed = np.array([4.8, 13.84, 6.4, .02, 5.65, 5.3, 13.65, 16.55, 16.9, .318, .376])
+    sigma = np.array([.55, .21, .23, .031, .33, .54, .26, .78, .72, .032, .058])
+
+    def check(x, i):
+        x1, x2, d, slope, top, left, right, end, tip, h, tread = x
+
+        def at(u, y, pad=0):
+            return [u, y, d+slope*(u-x2)+pad]
+
+        obs = views[i]
+        model = {
+            'posts': [at(u, h) for u in [x1, x2]],
+            'top': [at(u, top) for u in [x1, x2]],
+            'step': [at(u, .15, .207+tread) for u in [left, right]],
+            'end': [at(end, h, .207)],
+            'last': [at(tip, top-.06, .288)]
+        }
+        rows = []
+        for key, points in model.items():
+            if key not in obs:
+                continue
+            n = len(obs[key])
+            projected = pixels(cam(z, i), np.array(points[-n:]), size)
+            rows.append(projected-full(obs['auxCrop'], obs[key]))
+        return np.vstack(rows)
+
+    def cost(x):
+        return np.r_[check(x, 0).ravel()/7, check(x, 1).ravel()/7, (x-seed)/sigma]
+
+    x = least_squares(cost, seed, x_scale=sigma, loss='soft_l1').x
+    return x, [np.linalg.norm(check(x, i), axis=1) for i in range(2)]
+
+
 def report():
     z, errors = fit()
     print('Levels', list(zip(levels, z[-6:].round(3).tolist())))
@@ -88,6 +124,10 @@ def report():
                   result.x.round(2).tolist())
         step = hit(camera, full(view['auxCrop'], view['step']), size, 1, .15)
         print('Tread at .15:', step[:, ::2].round(2).tolist())
+    x, residuals = porch(z)
+    print('Posts, depth, slope, underside, step bounds, ends, level, tread:', x.round(4).tolist())
+    for i, e in enumerate(residuals):
+        print('Porch', i, len(e), 'mean/max px', e.mean().round(2), e.max().round(2))
     a, b = poses(z)
     print('Map eye from A / B / difference:', a.round(2), b.round(2), (a-b).round(2))
 

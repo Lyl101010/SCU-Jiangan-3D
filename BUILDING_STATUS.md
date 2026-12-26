@@ -50,7 +50,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w604436541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436541) | 启明楼D座 | 交叉核对 M·N·EN·O·B·G | -67, 274 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，[连桥](docs/WINGS.md#斜跨庭院的三座桥)按墙线交点重建，玻璃墙脚、高差和入口待核 |
 | [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 313 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，[连桥](docs/WINGS.md#斜跨庭院的三座桥)按墙线交点重建，玻璃墙脚、高差和入口待核 |
-| [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 350 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗、花池、[楼顶小屋](docs/WINGS.md#三翼屋顶设备及退台)和[三角采光顶](docs/WINGS.md#三翼采光顶和弧带)据全景估算，[门前长阶和侧坡](docs/WINGS.md#侧门的短梯和长坡)、地坪坡度、旁侧斜面与[空中连桥](docs/WINGS.md#斜跨庭院的三座桥)高度为估算 |
+| [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 350 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [门廊玻璃与楼梯](docs/WINGS.md#十二格玻璃和门台)、[临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗、花池、[楼顶小屋](docs/WINGS.md#三翼屋顶设备及退台)和[三角采光顶](docs/WINGS.md#三翼采光顶和弧带)据全景估算，[门前长阶和侧坡](docs/WINGS.md#侧门的短梯和长坡)、地坪坡度、旁侧斜面与[空中连桥](docs/WINGS.md#斜跨庭院的三座桥)高度为估算 |
 
 ### [明远楼](docs/MINGYUAN.md) · 1 个面
 

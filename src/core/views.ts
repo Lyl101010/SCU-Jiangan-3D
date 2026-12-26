@@ -94,7 +94,7 @@ export const views:Record<string,View>={
   southLiving:{eye:[922,114,121],aim:[957,12,305],fov:51},
   southBlock:{eye:[1078,1.7,339],aim:[1061,8,317],fov:51},
   streetFace:{eye:[-742.75,1.71,426.3],aim:[-720.1,4.38,426.55],fov:68},
-  wingEntry:{eye:[-193.12,1.854,337.76],aim:[-186.685,2.72,338.545],fov:68},
+  wingEntry:{eye:[-193.12,1.941,337.76],aim:[-186.685,2.72,338.545],fov:68},
   southFood:{eye:[907,11,245],aim:[933,4,288],fov:51},
   southSteps:{eye:[917.4,1.71,261.62],aim:[925.6,-1.44,274.82],fov:66},
   southBack:{eye:[924.96,-1.53,273.7],aim:[917.85,1,261.71],fov:69},

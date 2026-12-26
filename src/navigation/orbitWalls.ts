@@ -1,3 +1,4 @@
+import {entranceSteps} from '../model/wingEntry'
 import { Vector3 } from 'three'
 import type { Campus, Polygon, Vec } from '../core/types'
 import {gradeAt} from '../core/grades'
@@ -145,6 +146,7 @@ export class OrbitWalls {
         add(plan,0,height)
         if(kind==='wing')wingTopVolumes(b,add)
         if(id==='w604436543'){
+          for(const step of entranceSteps(plan[0]))add(step.plan,0,step.height)
           const landing=lakeLanding(plan[0])
           for(const {shape,top} of landing.guards)add(shape,0,top)
           for(const {shape} of landing.walks)add(shape,0,.85)
