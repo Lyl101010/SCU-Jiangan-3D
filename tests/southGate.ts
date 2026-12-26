@@ -244,6 +244,20 @@ export function checkSouthGate(data:Campus,ground:Ground){
   const reached=ground.move(here,look[0]-here[0],look[1]-here[1])
   assert(Math.hypot(reached[0]-look[0],reached[1]-look[1])<.001,'walk straight from search')
   const entries=[-46.70,-39.60,-12.75,-9.02,9.02,12.75,40.60,47.70]
+  const lanes=data.ways.filter(w=>w.id.startsWith('w953475813-pass-'))
+  assert.equal(lanes.length,4)
+  for(const lane of lanes){
+    const [u]=southGate.local(lane.path.at(-1)!)
+    assert.equal(lane.width,1.25)
+    assert.ok(Math.abs(u-entries[Number(lane.id.slice(-1))+1])<.01)
+    if(Math.abs(u)<12)continue
+    const v=u<0?-1.1:-1.69
+    for(const side of [-1,1]){
+      assert.notEqual(ground.at(...q(u+side*.32,v)),null,'open inside reader lane')
+      assert.equal(ground.at(...q(u+side*.60,v)),null,'reader narrows outer lane')
+      assert.notEqual(ground.at(...q(u+side*.60,-4)),null,'open approach before reader')
+    }
+  }
   for(const [u,v] of [...southReaders.east,...southReaders.west])
     assert.equal(ground.at(...q(u,v+.57)),null,'entrance cabinet')
   for(const [u,v] of [[20.54,-2.884],[14.65,-.96],[-13.61,-2.04],[-14.42,-2.04]])

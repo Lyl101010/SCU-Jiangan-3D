@@ -281,7 +281,7 @@ for(const a of data.areas.filter(a=>a.layer==='sport')){
 // This isolated process needs no DOM or WebGL. Skip canvas-based lettering.
 Batch.prototype.sign=()=>{}
 const material=new MeshBasicMaterial()
-const node=terrain(data,[],{floor:()=>material,use:()=>material}).getObjectByName('路面标识')
+const node=terrain(data,[],{floor:()=>material,use:()=>material}).land.getObjectByName('路面标识')
 const markings=[]
 if(node){
   const geom=node.geometry, pos=geom.getAttribute('position'), ix=geom.getIndex()
@@ -320,7 +320,10 @@ def street_checks():
         if key.startswith(MARKET):
             walk.append((key, sh.LineString(way['path']), min(1.2, w*.5-.34)))
         elif key.startswith(SOUTH_GATE+'-pass'):
-            walk.append((key, sh.LineString(way['path']), .60 if w == 2 else .32))
+            # The 0.315 m body radius plus 0.32 m offset tests 1 cm
+            # beyond the nominal edge on both sides of each reader lane.
+            assert w == 1.25, key
+            walk.append((key, sh.LineString(way['path']), .32))
     assert len(walk) == 9
     # Test the existing northern and southern detours. These are sample
     # walks through the simulation, never exported as extra roads.

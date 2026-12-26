@@ -54,13 +54,15 @@ def sections(key, line, width, side):
         assert abs(a[0]-35.05) < .05 and abs(a[1]-447.79) < .05
         # Four approaches across the existing forecourt end just inside
         # the campus. They do not approach or cross the planter on axis.
-        for i, (w, points) in enumerate([
-            (2, [(28.06, 452.15), (23.72, 455.82), (24.93, 460.67)]),
-            (1.25, [(30.23, 451.61), (27.34, 454.91), (28.55, 459.76)]),
-            (1.25, [(40.73, 448.99), (44.84, 450.54), (46.05, 455.39)]),
-            (2, [(42.90, 448.44), (48.46, 449.63), (49.67, 454.48)]),
+        # The outer openings narrow at the card readers. As for the
+        # inner pair, record the usable corridor, not the masonry span.
+        for i, points in enumerate([
+            [(28.06, 452.15), (23.72, 455.82), (24.93, 460.67)],
+            [(30.23, 451.61), (27.34, 454.91), (28.55, 459.76)],
+            [(40.73, 448.99), (44.84, 450.54), (46.05, 455.39)],
+            [(42.90, 448.44), (48.46, 449.63), (49.67, 454.48)],
         ]):
-            yield f'-pass-{i+1}', type(line)([a, *points]), w, True, True
+            yield f'-pass-{i+1}', type(line)([a, *points]), 1.25, True, True
 
         def gate(u, v):
             return (37.42+.9701425*u+.2425356*v, 458.06+.9701425*v-.2425356*u)
