@@ -99,7 +99,7 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   const ray=new T.Raycaster()
   // The near balconies of 4 and 5 now recess the glazing behind v=0.
   ray.far=4.1
-  let openings=0,litPanes=0,frontPanes=0
+  let openings=0,litPanes=0,frontPanes=0,pilasterRays=0
   const panes=[0,0,0],distant=new Map<string,boolean>()
   for(const [index,id] of ['w923118807','w923118700','w956998276'].entries()){
     const b=data.buildings.find(o=>o.id===id)!
@@ -186,6 +186,33 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
         }
         for(const x of [35.31,42.21,49.11])
           assert.ok(Math.abs(hit(front,x,1.52,detail?/^towerScreen$/:/^mosaic$/)-(detail?.236:.186))<.002)
+        // Four pilasters. Cast across their outside face at two depths,
+        // then down through the cap and up through the lower closure.
+        for(const side of [front,basis(4)]){
+          const pitch=side===front?8.97:(side.w-1.6)/4
+          const left=side===front?16.92:.8+pitch
+          const low=side===front?7.25:6.71*.47
+          for(const sign of [-1,1]){
+            const edge=left+pitch*(.321+sign*.294)
+            const outer=edge+sign*.35
+            const exact=(start:number[],end:number[])=>{
+              const eye=new T.Vector3(...start),point=new T.Vector3(...end)
+              ray.set(eye,point.clone().sub(eye).normalize())
+              const first=ray.intersectObject(group,true)[0]
+              assert.equal(first?.object.name,'plaster')
+              assert.ok(first.point.distanceTo(point)<.001,'unsealed gallery pier')
+              pilasterRays++
+            }
+            for(const depth of [.331,.758]){
+              for(const y of [9.99,24,47.81])
+                exact(side.p(outer+sign*.239,y,depth),side.p(outer,y,depth))
+            }
+            const x=edge+sign*.175
+            exact(side.p(x,b.height+.31,.71),side.p(x,b.height,.71))
+            // The underside at the front is flush with the entrance cap.
+            if(side!==front)exact(side.p(x,low-.29,.53),side.p(x,low,.53))
+          }
+        }
         // Metalwork on the paired galleries ends at the grey cornice.
         for(const x of [5.6385,12.5385,28.4085,35.3085,42.2085,49.1085]){
           for(const h of [8.23,23.75,47.53]){
@@ -291,5 +318,6 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   if(process.argv.includes('--write-residence-lights'))writeFileSync(path,JSON.stringify(lights)+'\n')
   assert.deepEqual(lights,JSON.parse(readFileSync(path,'utf8')),'update residence lights and rebake')
   assert.equal(openings,258)
+  assert.equal(pilasterRays,60)
   console.log('East 4–6 façade rays',openings,'and portal clearances, East 6 panes',panes.join('/'),'lit',litPanes)
 }

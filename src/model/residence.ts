@@ -323,8 +323,15 @@ function eastTower(m:Model,b:Building,detail:boolean){
           }
           for(const dir of [-1,1]){
             const px=center+dir*half
-            returnWall(px,low,H,.05,.82,coral)
-            face(px+dir*.173,mid,.82,.35,H-low,coral,tile)
+            const side=px+dir*.175
+            // Close both the inside and the street side of the projecting
+            // rib. Without the outer return the underside of each landing
+            // is visible through the edge at grazing angles.
+            returnWall(px,low,H,dir<0?.82:.077,dir<0?.077:.82,coral)
+            face(side,mid,.82,.35,H-low,coral,tile)
+            returnWall(px+dir*.35,low,H,dir<0?0:.82,dir<0?.82:0,coral)
+            shelf(side,low,.35,.82,0,0xb87563)
+            shelf(side,H,.35,0,.82,coral)
           }
           box(center,H-.22,.43,width,.52,.87,coral)
           continue
