@@ -1,5 +1,6 @@
 import layout from '../../data/street-furniture.json'
 import type {Point,Polygon} from '../core/types'
+import {lanePoint,lawnGrade,westLane} from './westLanePlan'
 import {frame} from './api'
 
 export type Fixture=[number,number,number]
@@ -7,6 +8,12 @@ const decode=([x,z,angle]:number[]):Fixture=>[x/100,z/100,angle/1000]
 export const seats=layout.seats.map(decode),lamps=layout.lamps.map(decode)
 export const roadBulb=([x,z,yaw]:Fixture)=>frame([x,z],yaw).p(.84,6.01,0)
 export const benchHalf=.92,benchFront=.261,benchBack=-.294,lightBase=.188
+
+// Around the West 6 bend the lawn stands higher than the other
+// verge surfaces. Keep 7 cm of the concrete block below the grass.
+const bench=lanePoint(westLane.bench[0],westLane.bench[1])
+export const benchRise=(x:number,z:number)=>
+  Math.hypot(x-bench[0],z-bench[1])<.01?lawnGrade(bench)-.07:0
 
 /** Obstacles are available even if an optional nearby shrub fails to load.
  * The walking capsule adds its own clearance, including at the ends. */

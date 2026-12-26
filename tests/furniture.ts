@@ -4,7 +4,7 @@ import {StreetFurniture} from '../src/world/streetFurniture'
 import {Streetlights} from '../src/world/lights'
 import {conditions,type Materials} from '../src/world/materials'
 import {frame} from '../src/model/api'
-import {seats,lamps,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
+import {seats,lamps,benchRise,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
 import type {Ground} from '../src/navigation/ground'
 
 /** Check the backs, both ends and the ground under each generated seat.
@@ -12,16 +12,19 @@ import type {Ground} from '../src/navigation/ground'
  * used by the visitor, including furniture, landings and wall clearance. */
 export function checkFurniture(soil:Ground,ground:Ground){
   let points=0,maximum=0,attempts=0
-  const test=(x:number,z:number)=>{
+  let raised=0
+  const test=(x:number,z:number,rise=0)=>{
     const floor=soil.at(x,z)
-    assert.ok(floor!==null&&Math.abs(floor)<.105,'obstructed fixture at '+[x,z]+' ground '+floor)
-    maximum=Math.max(maximum,Math.abs(floor))
+    assert.ok(floor!==null&&Math.abs(floor-rise)<.105,'obstructed fixture at '+[x,z]+' ground '+floor)
+    if(rise>0)assert.ok(Math.abs(floor-rise-.07)<1e-6,'uneven raised bench')
+    maximum=Math.max(maximum,Math.abs(floor-rise))
     points++
   }
   for(const [x,z,yaw] of seats){
-    const {q,local}=frame([x,z],yaw)
+    const {q,local}=frame([x,z],yaw),rise=benchRise(x,z)
+    if(rise>0)raised++
     for(const v of [benchBack-.12,0,benchFront+.12])
-      for(let i=0;i<=12;i++)test(...q((i/6-1)*(benchHalf+.12),v))
+      for(let i=0;i<=12;i++)test(...q((i/6-1)*(benchHalf+.12),v),rise)
     for(const t of [-.86,0,.86])assert.equal(ground.at(...q(t,0)),null)
     const start=q(0,1)
     assert.notEqual(ground.at(...start),null,'no space in front of '+[x,z])
@@ -35,6 +38,7 @@ export function checkFurniture(soil:Ground,ground:Ground){
     for(let i=0;i<8;i++)test(x+lightBase*Math.cos(i*Math.PI/4),z+lightBase*Math.sin(i*Math.PI/4))
   }
   checkInstances()
+  assert.equal(raised,1)
   assert.equal(seats.length,482)
   assert.equal(lamps.length,149)
   assert.equal(attempts,seats.length)
@@ -69,6 +73,7 @@ function checkInstances(){
         mesh.getMatrixAt(j,matrix)
         const a=matrix.elements
         if(Math.hypot(a[12]-x,a[14]-z)<.001){
+          assert.ok(Math.abs(a[13]-(mesh===chair?benchRise(x,z):0))<.00001)
           assert.ok(Math.abs(a[8]-Math.sin(yaw))<.00001)
           present=true
         }

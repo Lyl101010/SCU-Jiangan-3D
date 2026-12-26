@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type {Quality} from '../core/types'
-import {type Fixture,seats,lamps,roadBulb,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
+import {type Fixture,seats,lamps,roadBulb,benchRise,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
 import type {Conditions,Materials} from './materials'
 import {JingxingCycles} from './jingxingCycles'
 import type {Streetlights} from './lights'
@@ -132,7 +132,7 @@ function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.count=0
   const entries=table.map(([x,z,yaw])=>{
-    const matrix=new T.Matrix4().makeRotationY(yaw).setPosition(x,0,z)
+    const matrix=new T.Matrix4().makeRotationY(yaw).setPosition(x,lamp?0:benchRise(x,z),z)
     const bounds=mesh.geometry.boundingSphere!.clone().applyMatrix4(matrix)
     const bulb=lamp?roadBulb([x,z,yaw]):undefined
     const mount=new T.Vector4(x,z,lamp?0:Math.cos(yaw),lamp?0:-Math.sin(yaw))
