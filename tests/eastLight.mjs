@@ -254,7 +254,8 @@ try{
   console.log(metrics.map(r=>JSON.stringify(r)).join('\n'))
   if(six){
     console.log(samples)
-    assert.equal(metrics.length,56)
+    assert.equal(metrics.length,60)
+    assert.ok(samples.eastSixRooms[2]>3500,'Missing gallery glazing')
     assert.ok(samples.eastSixLobby[0]>180000&&samples.eastSixSill[2]>21000)
     assert.ok(samples.eastSixRooms[3]>100000&&samples.eastSixRooms[4]>12000)
     assert.ok(samples.sunnyDepth>4500,'No sunlight shadow on the moving façade')

@@ -7,6 +7,8 @@ import {inside} from '../src/core/polygon'
 import {courtPlan,courtWall,eastApron} from '../src/model/eastCourtPlan'
 import {Batch,release} from '../src/model/batch'
 import {residence} from '../src/model/residence'
+import {sixNeighbours} from '../src/model/eastNeighbours'
+import {oldEast} from '../src/model/residencePlan'
 import {lawSpec,lawFront} from '../src/model/lawPlan'
 import {foyerView,stemCount,wallCount,sillIndex} from '../src/world/foyerView'
 import type {Plant} from '../src/world/planting'
@@ -18,6 +20,13 @@ import type {Materials} from '../src/world/materials'
 /** Check the first visible material, including the eaves, rails and
  * vertical fins. An opening behind a solid wall would fail these rays. */
 export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
+  for(const [id,k,x,z,u,v] of sixNeighbours){
+    const b=data.buildings.find(b=>b.id===oldEast[id])!
+    assert.equal(b.height,53.26)
+    const ring=b.plan[0]
+    assert.deepEqual(ring[k],[x,z])
+    assert.deepEqual(ring[(k+1)%ring.length],[u,v])
+  }
   const area=data.areas.filter(a=>['east-setts','east-lane','east-border','east-band','east-return','drive'].includes(a.id))
   const {band,interval,borderDepth}=courtPlan
   for(const v of [-5.11,-2.41,.34,2.82,4.63]){
@@ -90,7 +99,8 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   const ray=new T.Raycaster()
   // The near balconies of 4 and 5 now recess the glazing behind v=0.
   ray.far=4.1
-  let openings=0
+  let openings=0,litPanes=0,frontPanes=0
+  const panes=[0,0,0],distant=new Map<string,boolean>()
   for(const [index,id] of ['w923118807','w923118700','w956998276'].entries()){
     const b=data.buildings.find(o=>o.id===id)!
     const r=b.plan[0]
@@ -114,6 +124,37 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
           if(o instanceof T.InstancedMesh)assert.ok(o.instanceMatrix.array.every(Number.isFinite),id+' transforms')
         }
       })
+      if(index===2){
+        const corner=(p:T.BufferAttribute,i:number)=>[p.getX(i),p.getY(i),p.getZ(i)].map(a=>Math.round(a*1000)).join('/')
+        for(const o of group.children){
+          if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh)continue
+          const {position,uv}=o.geometry.attributes
+          const pane=o.name==='eastGlass'
+          if(detail?!pane:!['darkGlass','glass','lit'].includes(o.name))continue
+          for(let i=0;i<position.count;i+=4){
+            const key=corner(position,i)+' '+corner(position,i+2)
+            if(!detail){
+              distant.set(key,o.name==='lit')
+              continue
+            }
+            const flags=uv.getY(i)/2,kind=Math.floor(flags/8),bay=flags%4
+            assert.ok(Number.isInteger(flags)&&[0,3].includes(bay))
+            assert.equal(uv.getY(i+2)-uv.getY(i),1)
+            assert.equal(uv.getX(i+2)-uv.getX(i),1)
+            assert.ok(uv.getX(i)>=0&&uv.getX(i)<58)
+            const lit=!!(flags&4)
+            assert.equal(distant.get(key),lit,'room changed between distances '+key)
+            if(lit)litPanes++
+            if(bay===3)frontPanes++
+            panes[kind]++
+          }
+        }
+        if(detail){
+          assert.deepEqual(panes,[9,268,56])
+          assert.equal(frontPanes,215)
+          assert.ok(litPanes>58&&litPanes<121)
+        }
+      }
       const hit=(f:typeof front,u:number,y:number,re=/^(darkGlass|lit)$/)=>{
         const eye=new T.Vector3(...f.p(u,y,3.5))
         ray.set(eye,new T.Vector3(...f.p(u,y,0)).sub(eye).normalize())
@@ -182,7 +223,7 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
             assert.ok(first.point.distanceTo(aim)<.008)
           }
         }
-        for(let k=2;k<16;k++)hit(front,4.29,6.71+(k-2+.625)*(b.height-.64-6.71)/14)
+        for(let k=2;k<16;k++)hit(front,4.29,6.71+(k-2+.625)*(b.height-.64-6.71)/14,detail?/^eastGlass$/:/^(darkGlass|lit)$/)
         for(const h of [1.54,4.1])assert.ok(Math.abs(hit(front,23.12,h,/^foyerGlass$/)-.395)<.01)
         if(detail){
           const metal=/^metal(-instances)?$/
@@ -250,5 +291,5 @@ export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
   if(process.argv.includes('--write-residence-lights'))writeFileSync(path,JSON.stringify(lights)+'\n')
   assert.deepEqual(lights,JSON.parse(readFileSync(path,'utf8')),'update residence lights and rebake')
   assert.equal(openings,258)
-  console.log('East 4–6 façade rays',openings,'and portal clearances')
+  console.log('East 4–6 façade rays',openings,'and portal clearances, East 6 panes',panes.join('/'),'lit',litPanes)
 }

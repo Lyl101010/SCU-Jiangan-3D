@@ -1,7 +1,38 @@
-// East 4 and 5. Pass corner UVs plus a small integer per opening. This
+import {sixNeighbours} from '../model/eastNeighbours'
+
+// East 4, 5 and 6. Pass corner UVs plus a small integer per opening. This
 // keeps room lighting stable across every pane as the observer walks.
 export const eastVarying='varying vec2 roomUV;\n'
 export const eastGlass=eastVarying+/* glsl */`
+// The newer tower faces open ground with the earlier pair to its left.
+// Intersect the reflected direction with five short OSM wall segments.
+// No geometry is copied across the view and no extra camera is needed.
+const vec4 nearBlocks[${sixNeighbours.length}]=vec4[](
+  ${sixNeighbours.map(([, ,x,z,a,b])=>'vec4('+[x,z,a-x,b-z].map(n=>n.toFixed(2)).join(',')+')').join(',\n  ')}
+);
+vec3 towerView(vec3 p,vec3 ray,vec3 sky){
+  float dist=1e4;
+  vec2 projected=vec2(-2.,-2.);
+  for(int i=0;i<${sixNeighbours.length};i++){
+    vec4 line=nearBlocks[i];
+    float det=ray.x*line.w-ray.z*line.z;
+    if(det<.00001)continue;
+    vec2 to=line.xy-p.xz;
+    float d=(to.x*line.w-to.y*line.z)/det;
+    float t=(to.x*ray.z-to.y*ray.x)/det;
+    float h=p.y+d*ray.y;
+    if(d<=.0||d>=dist||t<0.||t>1.||h<0.||h>53.26)continue;
+    dist=d;
+    projected=vec2(t*length(line.zw),h);
+  }
+  vec2 st=(projected-vec2(0.,3.88))/vec2(3.69,3.043);
+  vec2 fw=min(.31*fwidth(st)+vec2(.015),vec2(.225));
+  vec2 q=abs(fract(st)-vec2(.5,.57));
+  vec2 pane=1.-smoothstep(vec2(.231,.263)-fw,vec2(.231,.263)+fw,q);
+  vec3 building=mix(vec3(.275,.136,.124),vec3(.291,.323,.368),smoothstep(19.,19.61,projected.y));
+  building=mix(building,vec3(.031,.060,.081),pane.x*pane.y);
+  return mix(sky,building,step(dist,204.));
+}
 // Reflect one facing wall, using the true two segments. At the far end,
 // the wall gives way to trees and sky instead of repeating indefinitely.
 vec3 oppositeWall(vec3 p,vec3 ray,float block,float cloudy,float rain){
@@ -9,6 +40,7 @@ vec3 oppositeWall(vec3 p,vec3 ray,float block,float cloudy,float rain){
   vec3 upper=mix(vec3(.156,.245,.365),vec3(.22,.235,.258),cloudy);
   vec3 field=mix(vec3(.051,.047,.044),vec3(.031,.052,.041),smoothstep(-.27,-.04,ray.y));
   vec3 colour=mix(field,upper,sky);
+  if(block>2.5)return towerView(p,ray,colour)*(1.-.19*rain);
   bool four=block<1.5;
   vec2 a=four?vec2(214.57,-566.90):vec2(227.48,-508.93);
   vec2 b=four?vec2(251.61,-526.68):vec2(195.63,-546.83);
@@ -68,6 +100,18 @@ vec3 galleryPane(vec3 p,vec3 n,vec3 eye,vec3 tint,float clouds,float rain,float 
   float soffit=.67+.33*smoothstep(.0,.42,1.-st.y);
   vec3 ray=reflect(eye,n);
   vec3 outdoors=oppositeWall(p,ray,block,clouds,rain);
+  if(block>2.5){
+    // A ray leaving a recessed window can hit the soffit or a side
+    // return before it reaches the open sky. Soften just the contact.
+    float reveal=mix(.10,.89,balcony);
+    vec2 exitUV=st+slope*vec2(reveal/1.76,reveal/2.54);
+    vec2 insideExit=min(exitUV,1.-exitUV);
+    float visible=smoothstep(-.09,.055,min(insideExit.x,insideExit.y));
+    vec3 returnLight=mix(vec3(.081,.089,.086),vec3(.188,.187,.174),smoothstep(.5,1.,exitUV.y));
+    outdoors=mix(returnLight,outdoors,visible);
+    if(kind<.5)inside+=vec3(.006,.011,.009);
+    if(stair>.5)outdoors*=vec3(.81,.69,.64);
+  }
   float rim=pow(max(0.,1.-facing),3.);
   float shade=smoothstep(.16,.48,min(st.x,1.-st.x)+.16);
   float gain=.079+.32*rim+.044*rain+.06*stair;

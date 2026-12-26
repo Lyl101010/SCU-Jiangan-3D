@@ -1,6 +1,6 @@
 import type { Building, Point } from '../core/types'
 import { frame, type Model, type Surface } from './api'
-import {sixBase,sixVestibule,sixScreen} from './eastSix'
+import {sixBase,sixVestibule,sixScreen,sixGlass,sixLamp} from './eastSix'
 import {eastScreens} from './eastScreens'
 import { eastSixGate } from './eastResidences'
 import {lowResidence} from './westLow'
@@ -254,7 +254,7 @@ function eastPair(m:Model,b:Building,detail:boolean){
 function eastTower(m:Model,b:Building,detail:boolean){
   const r=b.plan[0],H=b.height,plinth=eastSixGate.plinth
   const step=(H-.64-plinth)/(b.floors-2)
-  const coral=0xeda996,tile=detail?'residenceTile':'mosaic'
+  const coral=0xeca38f,tile=detail?'residenceTile':'mosaic'
   m.prism(b.plan,0,plinth,dark,'stone')
   m.prism(b.plan,plinth,H-plinth-.12,coral,tile)
   m.prism(b.plan,H-.12,.12,0xb2a7a0,'roof')
@@ -303,8 +303,15 @@ function eastTower(m:Model,b:Building,detail:boolean){
           const windowX=left+pitch*.839
           for(let k=2;k<b.floors;k++){
             const y=plinth+(k-2)*step
-            face(center-width*.23,y+step*.51,.14,width*.455,step*.57,0x392f36,k%5===1?'lit':'darkGlass')
-            face(windowX,y+step*.51,.14,pitch*.163,step*.518,0x455b69,'glass')
+            const seed=i*503+j*37+2*k
+            const light=sixLamp(seed)
+            if(detail){
+              sixGlass(m,f,center-width*.23,y+step*.51,width*.455,step*.57,.14,0x392f36,seed,2,light,front)
+              sixGlass(m,f,windowX,y+step*.51,pitch*.163,step*.518,.14,0x455b69,seed+1,2,sixLamp(seed+1),front)
+            }else{
+              face(center-width*.23,y+step*.51,.14,width*.455,step*.57,0x392f36,light?'lit':'darkGlass')
+              face(windowX,y+step*.51,.14,pitch*.163,step*.518,0x455b69,sixLamp(seed+1)?'lit':'glass')
+            }
             const band=Math.max(y,low)
             if(y+step*.19>band)face(center,(y+step*.19+band)/2,.81,width,y+step*.19-band,coral,tile)
             if(!detail)continue
@@ -347,8 +354,11 @@ function eastTower(m:Model,b:Building,detail:boolean){
           for(const d of [-1,1]){
             const cx=x+d*span*.223
             const g=panes[(2*j+3*k+d+1)%panes.length]
-            face(cx,y+h*.506,.15,span*.255,h*.834,g,(j+k+d)%4===0?'lit':'darkGlass')
-            if(detail){
+            const seed=i*503+j*37+2*k+(d+1)/2
+            const light=sixLamp(seed)
+            if(!detail)face(cx,y+h*.506,.15,span*.255,h*.834,g,light?'lit':'darkGlass')
+            else{
+              sixGlass(m,f,cx,y+h*.506,span*.255,h*.834,.15,g,seed,1,light,front)
               face(cx,y+h*.55,.174,.069,h*.75,iron,'metal')
               face(cx,y+h*.72,.19,span*.254,.079,iron,'metal')
               if((j+k+d)%6===1)face(cx+d*.445,y+h*.523,.204,.72,h*.386,0x849293,'glass')

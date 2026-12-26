@@ -649,7 +649,9 @@ export class MotionTarget {
           // A bright sunlit rim can otherwise flood a dark opening only
           // one or two pixels wide. Keep the filter within local contrast.
           float weight=.52*smoothstep(.015,.125,abs(delta));
-          float limit=(.017+.27*dot(p,luma))/max(.001,delta);
+          float here=dot(p,luma);
+          float budget=.017+.27*here-.010*(1.-smoothstep(.017,.12,here));
+          float limit=budget/max(.001,delta);
           gl_FragColor=vec4(mix(p,avg,min(weight,limit)),1.);
           #include <colorspace_fragment>
         }

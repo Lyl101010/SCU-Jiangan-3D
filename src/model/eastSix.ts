@@ -13,7 +13,7 @@ const granite=0xb8beb8, porcelain=0xd4d3ca
  * The wall behind each aperture stays continuous at v=0. The casings
  * and projecting stone sills fit inside the walking clearance. */
 export function sixBase(m:Model,f:Face,j:number,x:number,width:number,detail:boolean){
-  const {face,p,returnWall,shelf}=f
+  const {face,returnWall,shelf}=f
   function light(cx:number,w:number,lo:number,hi:number,count:number,seed:number){
     const l=cx-w/2,r=cx+w/2,y=(lo+hi)/2,h=hi-lo
     const z=.076
@@ -21,10 +21,8 @@ export function sixBase(m:Model,f:Face,j:number,x:number,width:number,detail:boo
       face(cx,y,z,w,h,0x445b60,'darkGlass')
       return
     }
-    // Block zero sees sky and planted ground, not the facing walls
-    // of the older courtyard. Keep one continuous room across the mullions.
-    const a=seed*2
-    m.quad(p(l,lo,z),p(r,lo,z),p(r,hi,z),p(l,hi,z),0x35474b,'eastGlass',[a,0,a+1,1])
+    // Keep a continuous room and reflection across the mullions.
+    sixGlass(m,f,cx,y,w,h,z,0x35474b,seed,0,false,true)
     for(const u of [l,r]){
       returnWall(u,lo,hi,z,.144,shadow)
       face(u,y,.149,.064,h+.06,alloy,'metal')
@@ -160,4 +158,24 @@ export function sixScreen(m:Model,f:Face,x:number,width:number,lo:number,hi:numb
   }
   shelf(x,lo,width,z,back,0xbdbfbd)
   shelf(x,hi,width,back,z,0xe8e9e6)
+}
+
+// The upper galleries are recessed by about 0.9 m. Glass remains
+// behind the white screen and steel guards, so the cutout is stable
+// at oblique angles. One UV tag represents one room, in both passes.
+export function sixGlass(m:Model,f:Face,x:number,y:number,width:number,h:number,depth:number,
+  tint:number,seed:number,kind:number,lit:boolean,front:boolean){
+  const l=x-width/2,r=l+width,b=y-h/2,t=y+h/2
+  const {p}=f
+  const room=2*((seed*7+Math.floor(seed/11))%29)
+  const flags=2*((front?3:0)+(lit?4:0)+8*kind)
+  m.quad(p(l,b,depth),p(r,b,depth),p(r,t,depth),p(l,t,depth),tint,'eastGlass',[room,flags,room+1,flags+1])
+}
+
+/** The room pattern is fixed in building space, never random per frame.
+ * A mixed sequence avoids repeating a lit diagonal every four windows. */
+export function sixLamp(seed:number){
+  let t=Math.imul(seed,0x45d9f3b)
+  t=Math.imul(t^(t>>>16),0x45d9f3b)
+  return ((t^(t>>>16))>>>0)%100<27
 }
