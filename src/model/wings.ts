@@ -364,6 +364,7 @@ export function wingTopVolumes(b:Building,add:(shape:Polygon,low:number,high:num
   wingRoofBlocks(b,layout.letter,add)
   galleryVolumes(wingGallery(b),add)
   const porch=wingArrival(b)
+  if(porch.shoe)add(porch.shoe.plan,porch.shoe.low,underside)
   for(const {shape,top} of porch.treads)add(shape,0,top)
   for(const shape of arrivalBlocks(porch))add(shape,0,underside)
   add(porch.link.outline,underside-.02,roofY+.02)

@@ -3,7 +3,7 @@ import {backAt,backFrame as rear,fromA} from './qimingArcade'
 
 // The outer finish follows the mapped edge. Only the substrate behind
 // the deep red reveals retreats. Keep the slot and the golden end intact.
-export const recess=.585,redStart=31.86,redEnd=94.43
+export const recess=.585,redStart=29.82,redEnd=94.43
 export function backProfile(l:number,r:number):Point[]{
   const plan:Point[]=[]
   const at=(x:number,t=0)=>plan.push([x,backAt(x)+t])

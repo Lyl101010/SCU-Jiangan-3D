@@ -25,7 +25,7 @@ export function checkRear(root:T.Group,ground:Ground){
     if(col.getX(i)<col.getY(i)*3.1)continue
     const pt=new T.Vector3().fromBufferAttribute(pos,i)
     const [u,v]=hallFrame.local([pt.x,pt.z])
-    if(u<31.8||u>94.5||Math.abs(v+23.13+(u-9.08)*.01925)>.004)continue
+    if(u<29.82||u>94.5||Math.abs(v+23.13+(u-9.08)*.01925)>.004)continue
     const index=Math.floor((pt.y-.01)/4.2)
     if(Math.abs(pt.y-(index*4.2+(index?1.1:.695)))>.002)continue
     const row=slots.get(index)??[]
@@ -35,7 +35,7 @@ export function checkRear(root:T.Group,ground:Ground){
   // Read all four edges of each pair on the outer face of the mesh.
   // The image could not constrain the back of the glass independently.
   const ordered=[...slots.entries()].sort(([a],[b])=>a-b)
-  assert.deepEqual(ordered.map(([,pts])=>pts.length),[52,52,52,44])
+  assert.deepEqual(ordered.map(([,pts])=>pts.length),[54,54,52,44])
   const ray=new T.Raycaster(undefined,undefined,0,1.64)
   const windows=root.children.filter(o=>/^(glass|lit|darkGlass|facingPanel|plaster)$/.test(o.name))
   let n=0
@@ -44,7 +44,7 @@ export function checkRear(root:T.Group,ground:Ground){
     pts.sort((a,b)=>hallFrame.local([a.x,a.z])[0]-hallFrame.local([b.x,b.z])[0])
     for(let i=0;i<pts.length;i+=2){
       const span=pts[i].distanceTo(pts[i+1])
-      const wide=(i%4===0)===(j%2===1)
+      const wide=((i+(j<2?2:0))%4===0)===(j%2===1)
       assert.equal(span>1.5,wide)
       const origin=pts[i].clone().lerp(pts[i+1],.33).addScaledVector(d,-.83)
       origin.y+=1.37
@@ -55,7 +55,19 @@ export function checkRear(root:T.Group,ground:Ground){
       n++
     }
   }
-  const mids=ordered[1][1]
+  // Independent marks at the extreme right of the photograph. The
+  // cropped end of the ground opening must project past the image.
+  const edgeX=(corner:T.Vector3,y:number)=>{
+    const [a,b]=screen(corner),[x1,y1]=screen(corner.clone().setY(corner.y+2.7))
+    return a+(x1-a)*(y-b)/(y1-b)
+  }
+  const [groundEnd,secondFar,secondNear,crop]=photo.endReturns
+  for(const [j,i,[x,y]] of [[0,1,groundEnd],[1,1,secondFar],[1,0,secondNear]] as const){
+    const error=Math.abs(edgeX(ordered[j][1][i],y)-x)
+    assert.ok(error<1.1,'D end window '+[x,y,error])
+  }
+  assert.ok(edgeX(ordered[0][1][0],crop[1])>crop[0])
+  const mids=ordered[1][1].slice(2)
   const errors=[...walk.wall.red,photo.edge].reverse().map(([x,y],i)=>{
     const corner=mids[i*4]
     const [a,b]=screen(corner)

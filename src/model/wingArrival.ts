@@ -6,18 +6,20 @@ import type {Wing} from './wingRoof'
 
 type Link=ReturnType<typeof linkPlan>
 
-/** Four short steps and the two pairs of shafts visible edge-on in
- * SCU 35570. The far pair and the D return use the same construction
- * by analogy. Depth is normal to A, not distance along the skew deck. */
+/** SCU 35570 shows B and C over short steps and paired shafts. In
+ * front of D the same photograph looks directly onto the red window
+ * returns. Keep the end of that bridge seated at the wall. */
 export function arrival(link:Link,k:Wing){
   const {target,anchor}=link,b=k==='B'
   const q=(x:number,d:number)=>target.q(anchor+x,d)
   const p=(x:number,y:number,d:number)=>target.p(anchor+x,y,d)
   const rect=(x:number,r:number,d:number,z:number):Polygon=>[[q(x,d),q(r,d),q(r,z),q(x,z)]]
   const left=b?-1.944:-2.374,right=1.77
+  // An estimated wall bearing, contained under the bridge soffit.
+  const shoe=k==='D'?{low:7.77,plan:rect(-1.37,1.6,-.008,.467)}:undefined
   const depth=b?1.994:2.72,run=b?.261:.306,lip=.016
   const head=b?.643:.704
-  const treads=Array.from({length:4},(_,i)=>{
+  const treads=shoe?[]:Array.from({length:4},(_,i)=>{
     const far=depth-run*i,near=i===3?-.02:far-run
     const top=.07+(i+1)*(head-.07)/4
     // The walking surface ends at the leading edge of the nosing.
@@ -25,7 +27,7 @@ export function arrival(link:Link,k:Wing){
     const end=far+lip,start=i===3?near:near+lip
     return {shape:rect(left,right,start,end),lower,far:end,near:start,top}
   })
-  const posts=[-1,1].flatMap(sign=>[true,false].map(silver=>{
+  const posts=shoe?[]:[-1,1].flatMap(sign=>[true,false].map(silver=>{
     const d=silver?(b?.399:.493):(b?1.029:1.388)
     const r=silver?(b?.264:.36):(b?.18:.246)
     const x=sign*(silver?(b?1.33:1.25):(b?1.29:1.38))-(b?.442:.421)*d
@@ -33,15 +35,27 @@ export function arrival(link:Link,k:Wing){
       d+Math.sin(Math.PI*i/8)*(r+.027)))]
     return {x,d,r,silver,plan}
   }))
-  const door=rect(-1.776,1.775,-.06,.218)
-  return {q,p,link,k,left,right,head,treads,posts,door}
+  const door=shoe?undefined:rect(-1.776,1.775,-.06,.218)
+  return {q,p,link,k,left,right,head,treads,posts,door,shoe}
 }
 
 type Portal=ReturnType<typeof arrival>
-export function arrivalBlocks({door,posts}:Portal){return [door,...posts.map(s=>s.plan)]}
+export function arrivalBlocks({door,posts}:Portal){return door?[door,...posts.map(s=>s.plan)]:[]}
 
 export function drawArrival(m:Model,g:Portal,detail:boolean){
-  const {p,q,left,right,treads,head,posts}=g
+  const {p,q,left,right,treads,head,posts,shoe}=g
+  if(shoe){
+    const seat=wall(m,q(-1.37,0),q(1.6,0))
+    seat.box(0,seat.w,7.916,8.14,-.008,.433,0xa9a89f,'stone')
+    for(const x of [.48,seat.w-.48])
+      seat.box(x-.292,x+.292,shoe.low,7.916,-.008,.345,0xa29f95,'stone')
+    if(detail){
+      seat.box(.012,seat.w-.012,8.044,8.103,.417,.467,0x65717a,'metal')
+      for(const x of [.22,.54,seat.w-.54,seat.w-.22])
+        seat.box(x-.012,x+.012,7.985,8.028,.43,.45,0x526169,'metal')
+    }
+    return
+  }
   const stone=0xb1ab9e,edge=0xc6c3ba
   const end=wall(m,q(left,0),q(right,0))
   for(const {top,far,near,lower} of treads){

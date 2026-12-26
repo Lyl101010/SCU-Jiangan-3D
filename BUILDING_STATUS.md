@@ -42,14 +42,14 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w604436540](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436540) | 启明楼A座 | 交叉核对 M·N·EN·O·B·G | -136, 253 | OSM、校图和照片校位 | 6 / 26 | 校图与照片校位·估高 | [专项](src/model/teaching.ts) | [校图和照片校位](docs/WINGS.md#a-座应在什么位置)北移约 10 米，隔湖立面、宽窄教室窗、四层密窗带及屋面五组蓝板有照片校核，屋面小间、支架和杆件、门前三级高差、东侧草坪与矮篱、[报告厅侧门和转角窗](docs/WINGS.md#b-门外回看报告厅)、[门前坡道](docs/WINGS.md#侧门的短梯和长坡)、[后墙红色窗洞和百叶箱](docs/WINGS.md#百个红色窗洞)进深与上层延伸、[银杏步道](docs/WINGS.md#更新树带数据)树距和灯位、[连桥](docs/WINGS.md#斜跨庭院的三座桥)及[桥下入口](docs/WINGS.md#桥头短梯与双柱)、悬挑底板与柱距仍有估算 |
+| [w604436540](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436540) | 启明楼A座 | 交叉核对 M·N·EN·O·B·G | -136, 253 | OSM、校图和照片校位 | 6 / 26 | 校图与照片校位·估高 | [专项](src/model/teaching.ts) | [校图和照片校位](docs/WINGS.md#a-座应在什么位置)北移约 10 米，隔湖立面、宽窄教室窗、四层密窗带及屋面五组蓝板有照片校核，屋面小间、支架和杆件、门前三级高差、东侧草坪与矮篱、[报告厅侧门和转角窗](docs/WINGS.md#b-门外回看报告厅)、[门前坡道](docs/WINGS.md#侧门的短梯和长坡)、[后墙红色窗洞和百叶箱](docs/WINGS.md#百个红色窗洞)进深、[靠 D 端首层裁切窗](docs/WINGS.md#右端是否应有外柱)宽度与上层延伸、[银杏步道](docs/WINGS.md#更新树带数据)树距和灯位、[连桥](docs/WINGS.md#斜跨庭院的三座桥)及[桥下入口](docs/WINGS.md#桥头短梯与双柱)、悬挑底板与柱距仍有估算 |
 
 ### [启明其余三翼](docs/WINGS.md) · 3 个面
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w604436541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436541) | 启明楼D座 | 交叉核对 M·N·EN·O·B·G | -67, 274 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，[连桥](docs/WINGS.md#斜跨庭院的三座桥)按墙线交点重建，[桥端短梯和圆柱](docs/WINGS.md#桥头短梯与双柱)由 C 座向 D 座推断，[长廊雨棚](docs/WINGS.md#沿银杏步道的长廊)柱位自 B 向外推断，玻璃墙脚、高差和入口待核 |
-| [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 313 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，[连桥](docs/WINGS.md#斜跨庭院的三座桥)按墙线交点重建，[桥端短梯和圆柱](docs/WINGS.md#桥头短梯与双柱)由 C 座向 D 座推断，[长廊雨棚](docs/WINGS.md#沿银杏步道的长廊)柱位自 B 向外推断，玻璃墙脚、高差和入口待核 |
+| [w604436541](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436541) | 启明楼D座 | 交叉核对 M·N·EN·O·B·G | -67, 274 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，[连桥](docs/WINGS.md#斜跨庭院的三座桥)按墙线交点重建，B、C [短梯和圆柱](docs/WINGS.md#桥头短梯与双柱)据地面照片估算，[D 桥端靠墙承接](docs/WINGS.md#右端是否应有外柱)位置和构造待查，[长廊雨棚](docs/WINGS.md#沿银杏步道的长廊)柱位自 B 向外推断，玻璃墙脚、高差和入口待核 |
+| [w604436542](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436542) | 启明楼C座 | 交叉核对 M·N·EN·O·B·G | -121, 313 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，[连桥](docs/WINGS.md#斜跨庭院的三座桥)按墙线交点重建，B、C [短梯和圆柱](docs/WINGS.md#桥头短梯与双柱)据地面照片估算，[D 桥端靠墙承接](docs/WINGS.md#右端是否应有外柱)位置和构造待查，[长廊雨棚](docs/WINGS.md#沿银杏步道的长廊)柱位自 B 向外推断，玻璃墙脚、高差和入口待核 |
 | [w604436543](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436543) | 启明楼B座 | 交叉核对 M·N·EN·O·B·G | -188, 350 | OSM 与照片补绘 | 5 / 21.5 | 照片与图示补绘·估高 | [专项](src/model/wings.ts) | [门廊玻璃与楼梯](docs/WINGS.md#十二格玻璃和门台)、[门前六柱](docs/WINGS.md#沿银杏步道的长廊)、[临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗、花池、[楼顶小屋](docs/WINGS.md#三翼屋顶设备及退台)和[三角采光顶](docs/WINGS.md#三翼采光顶和弧带)据全景估算，[门前长阶和侧坡](docs/WINGS.md#侧门的短梯和长坡)、地坪坡度、旁侧斜面与[空中连桥](docs/WINGS.md#斜跨庭院的三座桥)高度、[桥脚下的两对圆柱与短梯](docs/WINGS.md#桥头短梯与双柱)为估算 |
 
 ### [明远楼](docs/MINGYUAN.md) · 1 个面

@@ -69,6 +69,14 @@ function redClassrooms(f:Wall,detail:boolean){
     // The near pair swaps widths between the ground floor and the
     // next storey. Keep the ends of the light-coloured strips continuous.
     let last=start
+    // The near rim cuts through the ground opening in photo 35570.
+    // Only its far edge and both sides of the upper opening are visible.
+    if(j<2){
+      const [a,b]=j===0?[30.035,31.965]:[31.134,31.903]
+      front(last,a,y,h,0,pale)
+      opening(f,a,b,y,h,83+j,detail,false)
+      last=b
+    }
     for(const [i,[u,w]] of returns.entries()){
       if(u<start-.01)continue
       const widths=j%2===0?[.916,1.916,w-.66]:[1.99,3.015,w-.867]
@@ -109,12 +117,12 @@ function enclosures({m,front,box}:Wall,detail:boolean){
   }
 }
 
-function curtain({front,box}:Wall,detail:boolean,a:number,b:number,n:number,h:number){
+function curtain({front,box}:Wall,detail:boolean,a:number,b:number,n:number,h:number,sharedStart=false){
   front(a,b,.12,h,.085,dark,'darkGlass')
   const step=(b-a)/n,dy=(h-.12)/16
   for(let i=0;i<=n;i++){
     const u=a+i*step
-    box(u-.039,u+.039,.089,h,.057,.184,0x374349)
+    if(i||!sharedStart)box(u-.039,u+.039,.089,h,.057,.184,0x374349)
     if(!detail||i===n)continue
     for(let j=0;j<4;j++)
       front(u+.045,u+step-.045,.13+4*j*dy,.103+(4*j+3)*dy,.09,
@@ -153,8 +161,11 @@ export function qimingReturn(m:Model,detail:boolean){
   curtain(f,detail,98.38,end,22,16.78)
   f.box(9.05,12.47,.018,25.42,-.071,.069,0xc9c9be,'facingPanel')
   f.box(12.41,27.61,15.56,16.802,-.063,.24,pale,'facingPanel')
+  // The D end sits against glass and a wall pier. Carry the curtain
+  // rhythm to the new reveals without an external door or landing.
+  curtain(f,detail,27.61,redStart,2,12.77,true)
   for(const [lo,hi] of [[27.61,redStart],[redEnd,98.38]]){
-    f.front(lo,hi,.02,12.77,.031,dark,'glass')
+    if(lo===redEnd)f.front(lo,hi,.02,12.77,.031,dark,'glass')
     if(hi>slotR)f.front(lo,hi,12.77,16.8,.031,0x3c505e,'darkGlass')
     else f.front(lo,slotL,12.77,16.8,.031,0xb3aea2)
   }
