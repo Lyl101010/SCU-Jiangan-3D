@@ -12,6 +12,7 @@ import {wingFrame} from '../src/model/wingFrame'
 import {serviceRun} from '../src/model/wingService'
 import {checkLakeEntrance} from './wingLanding'
 import {checkTerrace} from './wingPaving'
+import {checkLink} from './wingBridge'
 import {checkRoofEquipment,checkWingRoof} from './wingRoof'
 import {teachingWing} from '../src/model/wings'
 import type {Ground} from '../src/navigation/ground'
@@ -143,6 +144,7 @@ export function checkWings(data:Campus,ground:Ground){
       checkBay(root,r,ground,spec.name==='B')
       const k=spec.name as 'D'|'C'|'B'
       checkWingRoof(root,k,detail)
+      checkLink(root,k,r,walls,ground)
       checkRoofEquipment(root,r,k,walls)
       if(spec.name==='B'){
         checkLakeEntrance(root,r,ground)
@@ -162,7 +164,7 @@ export function checkWings(data:Campus,ground:Ground){
     console.log('Qiming',spec.name,triangles.join('/'),'triangles, glazed corner and ground')
   }
   checkService(wings.find(b=>b.id==='w604436543')!.plan[0],ground,walls)
-  for(const key of ['wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingLakeDoor','wingRamp','wingPlaza','wingStairs','wingTurn','wingFoyer','wingAccess','wingThreshold','wingMast','wingRoofC','wingRoofB','wingStreet','wingC','wingD']){
+  for(const key of ['wingPorch','wingPortal','wingLinkB','wingLinkC','wingLinkD','wingB','wingEntry','wingGlass','wingGallery','wingLouvres','wingLakeDoor','wingRamp','wingPlaza','wingStairs','wingTurn','wingFoyer','wingAccess','wingThreshold','wingMast','wingRoofC','wingRoofB','wingStreet','wingC','wingD']){
     const [x,y,z]=views[key].eye
     assert.ok(walls.clear([x,y,z]),key+' starts inside building')
     if(y<3)assert.notEqual(ground.at(x,z),null,key+' camera intersects a wall or tree')

@@ -16,7 +16,10 @@ export function checkWingRoof(root:T.Group,k:Wing,detail:boolean){
   const pt=(i:number)=>new T.Vector3().fromBufferAttribute(p,i)
   const cells=k==='B'?6:4
   const facets=detail?4:2
-  const strips=(p.count/4-cells)/facets
+  // Each wing also owns one lower glass plane over its skybridge.
+  const count=p.count-4
+  for(let i=count;i<p.count;i++)assert.ok(Math.abs(p.getY(i)-12.24)<.001)
+  const strips=(count/4-cells)/facets
   assert.ok(Number.isInteger(strips)&&strips>=8)
   const camera=k==='B'?views.wingSkylight:views.wingCourts
   const cam=new T.PerspectiveCamera(camera.fov,1280/848,.1,4600)
@@ -59,7 +62,7 @@ export function checkWingRoof(root:T.Group,k:Wing,detail:boolean){
     const h=ray.intersectObjects(roof,false)
     assert.ok(h.some(x=>Math.abs(x.point.y-21.08)<.005),'glass beyond upper plate '+[k,v.x,v.z])
   }
-  for(let i=0;i<p.count;i+=4){
+  for(let i=0;i<count;i+=4){
     const a=pt(i),b=pt(i+1),c=pt(i+2),d=pt(i+3)
     const cross=(u:T.Vector3,v:T.Vector3)=>u.clone().sub(a).cross(v.clone().sub(a)).y
     assert.ok(cross(b,c)>.001&&cross(c,d)>.001,'folded roof glass')

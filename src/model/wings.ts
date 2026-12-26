@@ -1,7 +1,7 @@
 import type { Building, Polygon, Ring } from '../core/types'
 import { frame, type Model } from './api'
 import {lakeEnd} from './wingLanding'
-import {northEnd} from './auditoriumPlan'
+import {linkPlan,wingBridge,underside,roofY} from './wingBridge'
 import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
 import {length,direction,ribbon,wall,wingFrame as walkway,type Face} from './wingFrame'
@@ -16,8 +16,8 @@ interface Layout {
   link?:number
   arcade:[number,number]
 }
-// Arc limits index the adjusted wing-courts footprints. The gallery uses
-// original survey frame. The A model supplies the bridge towards B.
+// Arc limits index the adjusted wing-courts footprints. Each wing owns
+// its diagonal crossing, referenced to the original survey frame.
 const blocks:Record<string,Layout>={
   w604436543:{letter:'B',insideEnd:10,outerStart:13,outerEnd:32,arcade:[141.5,190.2]},
   w604436542:{letter:'C',insideEnd:10,outerStart:16,outerEnd:29,link:96.9,arcade:[75.5,141.5]},
@@ -378,74 +378,6 @@ function stairLanding(t:Face,h:number,f:number,detail:boolean){
   }
 }
 
-function galleryEntry(m:Model,ring:Ring,l:Layout,f:number,detail:boolean) {
-  const s=wall(m,ring[0],ring[1])
-  const {w,panel,box,p,yaw}=s
-  const mid=l.letter==='B'?w*.72:w*.632
-  const a=mid-2.66,b=mid+2.66
-  panel(a,b,.12,4*f-.27,.125,glass,'glass')
-  box(a-.34,a,.05,4*f,-.08,.22,paper)
-  box(b,b+.34,.05,4*f,-.08,.22,paper)
-  for(let i=1;i<=3;i++){
-    box(a,b,i*f-.32,i*f+.095,.064,.185,rail,'metal')
-    if(detail){
-      for(let j=0;j<4;j++)panel(a,b,i*f-.26+.083*j,i*f-.23+.083*j,.207,silver)
-      panel(a,b,i*f+1.33,i*f+1.39,.188,dark)
-      panel(.22*w,.34*w,i*f+1.35,i*f+2.73,.183,smoke,'darkGlass')
-    }
-  }
-  if(detail){
-    box(a-.19,b+.19,3.26,3.94,.089,.34,0x465b64,'metal')
-    m.sign('启明楼 '+l.letter+'座',p(mid,3.6,.37),3.09,.47,yaw,0xf5ead5)
-    for(let i=0;i<=4;i++){
-      const x=a+i*(b-a)/4
-      box(x-.054,x+.054,.07,4*f-.27,.115,.228,dark,'metal')
-      if(i===4)continue
-      panel(x+.063,x+1.266,.08,2.59,.185,smoke,'darkGlass')
-      panel(x+.063,x+1.266,1.15,1.23,.23,clay)
-      const u=x+(i%2?.16:1.19)
-      box(u-.02,u+.02,.88,1.73,.21,.293,silver,'metal')
-    }
-    panel(a,b,2.56,2.66,.236,silver)
-  }
-}
-
-/** Second-level bridges spanning the central avenue. B is already drawn in
- * teaching.ts. Both new decks meet A and their wing without any ground piers. */
-function highBridge(m:Model,u:number,detail:boolean) {
-  const {p,q}=walkway
-  const start=-22.8+walkway.local(northEnd)[1],end=-36.8-.035*u
-  const low=4.4,h=7.96
-  const site=wall(m,q(u-1.73,0),q(u+1.73,0))
-  const {box,w}=site
-  box(0,w,low,4.84,end,start,stone)
-  box(-.17,w+.17,h-.085,h,end,start,0x93a9a5,'glass')
-  const bay=(start-end)/7
-  for(const x of [u-1.67,u+1.67]){
-    for(const y of [4.86,5.96,h-.12])m.beam(p(x,y,end),p(x,y,start),.109,.145,rail)
-    for(let i=0;i<=7;i++){
-      const z=start-bay*i
-      if(i>0&&i<7&&!detail&&i!==4)continue
-      m.beam(p(x,4.83,z),p(x,h,z),.089,.089,rail)
-      if(detail&&i<7) {
-        m.beam(p(x,4.92,z),p(x,h-.13,z-bay),.04,.04,rail)
-        m.beam(p(x,4.92,z-bay),p(x,h-.13,z),.04,.04,rail)
-      }
-    }
-    if(detail)for(let i=1;i<=4;i++)m.beam(p(x,4.84+.216*i,start),p(x,4.84+.216*i,end),.034,.037,silver)
-  }
-  if(detail){
-    for(let i=1;i<35;i++) {
-      const z=start-.2*bay*i
-      m.beam(p(u-1.73,h-.124,z),p(u+1.73,h-.124,z),.063,i%5?.081:.19,rail)
-    }
-    for(const z of [end+.71,start-1.78]){
-      box(.1,w-.1,4.82,7.54,z-.059,z+.059,smoke,'glass')
-      for(const x of [.09,w/2,w-.09])box(x-.035,x+.035,4.82,7.61,z-.099,z+.099,silver,'metal')
-    }
-  }
-}
-
 const canopy=(u:number)=>-32.54-.026*u
 const canopyDepth=3.87
 /** Keep the same pier locations for both draw distances and walk collision. */
@@ -536,7 +468,10 @@ function treeWells(m:Model,l:Layout,detail:boolean) {
 
 export function wingTopVolumes(b:Building,add:(shape:Polygon,low:number,high:number)=>void){
   const layout=blocks[b.id]
-  if(layout)wingRoofBlocks(b,layout.letter,add)
+  if(!layout)return
+  wingRoofBlocks(b,layout.letter,add)
+  const {outline}=linkPlan(b.plan[0],layout.letter)
+  add(outline,underside-.02,roofY+.02)
 }
 
 /** Separate LOD pairs for B/C/D. Every plan, including its concave garden
@@ -559,10 +494,9 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   }else curvedFacade(m,ring.slice(4,l.insideEnd+1),f,h,false,detail)
   curvedFacade(m,ring.slice(l.outerStart,l.outerEnd+1),f,h,true,detail)
   returns(m,ring,l,f,h,detail)
-  galleryEntry(m,ring,l,f,detail)
   wingRoof(m,ring,l.letter,model.room,model.zRoom,h,detail)
   roofPlant(m,ring,l.letter,h,f,detail)
   canopyGallery(m,l,detail)
   treeWells(m,l,detail)
-  if(l.link!==undefined)highBridge(m,l.link,detail)
+  wingBridge(m,linkPlan(ring,l.letter),detail)
 }

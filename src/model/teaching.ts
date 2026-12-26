@@ -1,12 +1,11 @@
 import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
-import { wingFrame } from './wingFrame'
 import { northEnd,southEnd } from './auditoriumPlan'
 import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
-import { bay,clayBays,clayPitch,classroomPier,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
+import { backAt as back,bay,clayBays,clayPitch,classroomPier,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
@@ -64,8 +63,6 @@ function glazing(s: Site, detail: boolean, x0: number, x1: number, y0: number, y
     if (detail) s.box(x0,x1,y-.39,y-.08,z-.028,z+.018,0x44535b,'metal')
   }
 }
-
-const back = (u: number) => -23.13 - (u-9.08)*.01925
 
 /** Build around the recessed two-storey opening. Its soffit, return walls and floor are real faces. */
 function qimingShell(s: Site, detail: boolean) {
@@ -360,51 +357,6 @@ function auditorium(s: Site, detail: boolean) {
   qimingHall(s,detail)
 }
 
-/** The covered open-sided passage seen between A and B from the southwest. */
-function classroomBridge(s: Site, detail: boolean) {
-  const { box, beam } = s
-  const [,dv]=wingFrame.local(northEnd)
-  const left = 165.6, right = 169.1
-  const near = -26.7, far = -40.75-dv
-  const roof = 7.97
-  const metal = 0x5a6669
-  box(left,right,4.4,4.84,far,near,0xbdbcb3)
-  box(left-.13,right+.13,roof-.1,roof,far,near,0x92aaa5,'glass')
-  for (const x of [left+.07,right-.07]) {
-    box(x-.095,x+.095,roof-.25,roof+.1,far,near,metal,'metal')
-    box(x-.059,x+.059,5.89,6.01,far,near,metal,'metal')
-    for (let i=0; i<=6; i++) {
-      if (!detail && i%3) continue
-      const z = far+(near-far)*i/6
-      box(x-.055,x+.055,4.82,roof,z-.054,z+.054,metal,'metal')
-      if (detail && i<6) {
-        const v = z+(near-far)/6
-        beam([x,4.9,z],[x,roof-.16,v],.032,.032,metal)
-        beam([x,4.9,v],[x,roof-.16,z],.032,.032,metal)
-      }
-    }
-    if (detail) for (let j=1; j<6; j++) {
-      const y = 4.85+.18*j
-      box(x-.022,x+.022,y-.018,y+.018,far,near,0xa1aba9,'metal')
-    }
-  }
-  if (detail) {
-    for (let i=1; i<36; i++) {
-      const z = far+(near-far)*i/36
-      box(left,right,roof-(i%6 ? .13 : .25),roof+.01,z-.04,z+.04,metal,'metal')
-      if (i%6===0) box(left,right,4.43,4.85,z-.046,z+.046,0x888c88,'metal')
-    }
-    for (const z of [near-.49,far+.67]) {
-      box(left+.14,right-.14,4.85,7.58,z-.043,z+.043,darkGlass,'darkGlass')
-      box(left+.14,right-.14,7.5,7.61,z-.083,z+.083,metal,'metal')
-      for (let j=1; j<4; j++) {
-        const x = left+.875*j
-        box(x-.04,x+.04,4.85,7.57,z-.08,z+.08,metal,'metal')
-      }
-    }
-  }
-}
-
 /** Qiming A (w604436540), including the over-water lecture room but excluding B/C/D. */
 export function qiming(m: Model, b: Building, detail: boolean) {
   const o = control(b,northEnd)
@@ -414,7 +366,6 @@ export function qiming(m: Model, b: Building, detail: boolean) {
   qimingFacade(s,detail)
   courtyard(s,detail)
   auditorium(s,detail)
-  classroomBridge(s,detail)
 }
 
 const basalt = 0x707d90
