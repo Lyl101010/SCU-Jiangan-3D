@@ -507,6 +507,8 @@ frontage_trees(canopy,lights+benches,campus,paths,shells,water,areas,
                json.loads((OUT/'context.json').read_bytes()))
 from geo.wing_plaza import grove as wing_grove
 wing_grove(canopy,hedges,lights+benches,wing_terrace,water,shells,paths,campus)
+from geo.qiming_ginkgo import avenue, lamps as ginkgo_lamps
+spread.update(avenue(canopy,lights+benches,paths,campus,water,shells))
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
@@ -626,6 +628,8 @@ for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
 strip=Image.new('L',(W,H),0)
 spots=ImageDraw.Draw(strip)
+for x,z in ginkgo_lamps():
+    shade_tree(spots,x,z,1.47,1.47,156)
 qizhi_shade(a,s,n,spots,pixels,shade_tree)
 garden_shadows(river_garden,s,a,n,spots,shade_tree)
 hill_shadows(a,s,n,spots,pixels,shade_tree)
