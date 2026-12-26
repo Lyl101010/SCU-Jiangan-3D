@@ -18,6 +18,18 @@ export function checkLink(group:T.Group,k:Wing,ring:Ring,walls:OrbitWalls,ground
     .filter(p=>p.y<16&&p.y>10)
   assert.equal(links.length,4)
   const [a,b,c,d]=links
+  const ends=group.getObjectByName('linkGlass') as T.Mesh
+  assert.ok(ends&&!ends.castShadow)
+  const sides=ends.geometry.getAttribute('position')
+  assert.equal(sides.count,8)
+  for(let i=0;i<8;i+=4){
+    const [lo,near,head,hi]=Array.from({length:4},(_,j)=>new T.Vector3().fromBufferAttribute(sides,i+j))
+    assert.ok(Math.abs(lo.y-8.768)<.001&&Math.abs(hi.y-12.137)<.001)
+    assert.ok(Math.abs(head.y-hi.y)<.001&&Math.abs(near.y-lo.y)<.001)
+    assert.ok(Math.abs(lo.distanceTo(near)-(k==='B'?1.462:1.652))<.014)
+    assert.ok(new T.Line3(b,c).closestPointToPoint(head.clone().setY(b.y),true,new T.Vector3())
+      .distanceTo(head.clone().setY(b.y))<.004)
+  }
   const pt=(x:number,t:number)=>a.clone().lerp(d,x).lerp(b.clone().lerp(c,x),t)
   assert.ok(Math.abs(a.distanceTo(d)-3.72)<.02&&Math.abs(c.distanceTo(b)-3.7)<.12)
   assert.ok(Math.abs(pt(.5,0).distanceTo(pt(.5,1))-23.6)<.41)

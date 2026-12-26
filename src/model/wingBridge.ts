@@ -35,7 +35,7 @@ export function linkPlan(ring:Ring,k:Wing){
     return [x,y,z]
   }
   const strip=(w:number,d=0):Polygon=>[[q(-w,d),q(w,d),q(w,span-d),q(-w,span-d)]]
-  return {q,p,strip,span,side,origin,target,anchor,outline:strip(half)}
+  return {k,q,p,strip,span,side,origin,target,anchor,outline:strip(half)}
 }
 
 type Plan=ReturnType<typeof linkPlan>
@@ -84,6 +84,28 @@ function landings(m:Model,link:Plan,detail:boolean){
   }
 }
 
+/** Short enclosed segment, viewed almost square-on down the avenue.
+ * Rails continue behind the blue sheets. Finish the open crosses at
+ * the jamb instead of crossing either sheet or entering the doorway. */
+function sleeve(m:Model,{p,span}:Plan,open:number,detail:boolean){
+  const foot=deckY+.048,top=roofY-.103,offset=1.736
+  const frame=0x3a5666,stamp=0x8aa7ad
+  for(const sign of [-1,1]){
+    const x=sign*offset
+    m.quad(p(x,foot,open),p(x,foot,span),p(x,top,span),p(x,top,open),0x67aaca,'linkGlass',[0,0,1,1])
+    for(const v of [open,span-.07]){
+      m.beam(p(x,deckY,v),p(x,top+.047,v),.131,.131,frame)
+      if(detail)m.beam(p(x+sign*.07,foot,v),p(x+sign*.07,top,v),.017,.023,stamp)
+    }
+    for(const y of [foot,top])m.beam(p(x,y,open),p(x,y,span),.148,.122,frame)
+    if(!detail)continue
+    m.beam(p(x,deckY-.027,open),p(x,deckY-.027,span),.167,.057,stamp)
+    m.beam(p(x-sign*.29,top-.25,open+.22),p(x-sign*.29,top-.25,span-.23),.082,.074,0xf9f4d9,'lit')
+    m.beam(p(x,top-.112,open),p(x,top-.112,span),.143,.036,frame)
+  }
+  m.beam(p(-offset,top,open),p(offset,top,open),.132,.136,frame)
+}
+
 export function wingBridge(m:Model,link:Plan,detail:boolean){
   const {p,strip,span}=link
   landings(m,link,detail)
@@ -95,7 +117,9 @@ export function wingBridge(m:Model,link:Plan,detail:boolean){
     0x9fb4af,'skylight',[0,0,0,22,3,22,3,0])
   const beam=(x:number,y:number,a:number,b:number,w:number,h:number,c:number)=>
     m.beam(p(x,y,a),p(x,y,b),w,h,c,'metal')
-  const sections=11,pitch=span/sections
+  const open=span-(link.k==='B'?1.462:1.652)
+  sleeve(m,link,open,detail)
+  const sections=10,pitch=open/sections
   for(const s of [-1,1]){
     const x=s*post
     beam(s*(half-.07),roofY-.074,0,span,.114,.172,metal)
@@ -109,11 +133,10 @@ export function wingBridge(m:Model,link:Plan,detail:boolean){
     for(let i=0;i<=sections;i++){
       const u=i*pitch
       if(!detail&&i%2&&i!==sections)continue
-      const at=i===0?.17:i===sections?span-.19:u
+      const at=i===0?.17:u
       beamUpright(x,at)
       if(i===sections)continue
-      const next=i===sections-1?span-.19:u+pitch
-      const limit=detail?next:Math.min(span-.19,u+2*pitch)
+      const limit=Math.min(open,u+(detail?1:2)*pitch)
       const bottom=deckY+.07,top=cap-.025
       m.beam(p(x+s*.056,bottom,at),p(x+s*.056,top,limit),.034,.034,metal)
       if(detail){

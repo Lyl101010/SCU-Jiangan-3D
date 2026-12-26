@@ -21,6 +21,7 @@ import { southOrigin,southYaw } from '../model/southGatePlan'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
+import {linkPane} from './linkGlass'
 import {roofGlass} from './wingLight'
 import { teachingFrame,teachingGlass,teachingRoof,teachingSpill,rearPanels } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
@@ -733,6 +734,22 @@ export class Materials {
       return mat
     }
     const wing=owner==='w604436541'||owner==='w604436542'||owner==='w604436543'
+    if(key==='linkGlass'){
+      const previous=this.items.get(key)
+      if(previous)return previous
+      const mat=new T.MeshStandardMaterial({name:key,vertexColors:true,transparent:true,
+        depthWrite:false,side:T.DoubleSide,roughness:.175,metalness:.107})
+      mat.customProgramCacheKey=()=>key
+      mat.forceSinglePass=true
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.uniforms.linkNoise={value:this.noise}
+        s.fragmentShader='uniform sampler2D linkNoise;\n'+s.fragmentShader.replace(
+          '#include <opaque_fragment>',linkPane+'\n#include <opaque_fragment>')
+      }
+      this.items.set(key,mat)
+      return mat
+    }
     if(wing&&key==='skylight'){
       const id='wing-skylight'
       const cached=this.items.get(id)
