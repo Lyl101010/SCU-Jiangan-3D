@@ -12,6 +12,7 @@ import {campusShader,type Materials} from './materials'
 import {walkPoint,walkYaw} from '../model/qimingWalkPlan'
 import {linkPlan,deckY} from '../model/wingBridge'
 import {westWalkway,westLane,westLaneYaw} from '../model/westLanePlan'
+import {courtPlan,courtYaw} from '../model/eastCourtPlan'
 import {visitorLight} from './visitorLight'
 
 const { PI,cos,sin,hypot,min,max,abs,sqrt } = Math
@@ -36,6 +37,9 @@ const footway=(o:Point,yaw:number,l:number,r:number,v:number,radius:number,speed
 const marketRoute=footway(marketOrigin,marketYaw+.003,-34,89,-.025,1.72,1.28)
 const marketBend=2.72
 const gardenPath=footway(westLane.origin as Point,westLaneYaw+PI*.5,17.9,77.4,0,1.3,1.236)
+// SCU 12556 shows the paved forecourt and companions, not everyday
+// traffic. Keep both straights clear of the central East 4–5 sightline.
+const eastCourt=footway(courtPlan.origin as Point,courtYaw,2.4,45.4,14.2,3.32,1.25)
 const rampSlope=(t:number)=>6*t*(1-t)
 type Location={x:number;z:number;c:number;s:number;turn:number;distance:number}
 const location=():Location=>({x:0,z:0,c:1,s:0,turn:0,distance:0})
@@ -714,6 +718,8 @@ function visitors(data:Campus) {
   top(near,0xe9e9df)
   near.offset=.54
   new T.Color(0x968f85).toArray(near.color,3*Dye.Jeans)
+  // Append after the West lane outfits to preserve the older seeded casts.
+  add(eastCourt,[-11.4,27.3,44.8,65.3,-87.1,99.9],false,[1,4,5])
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }
@@ -952,7 +958,7 @@ export class Visitors {
     }
     this.figures=new Figures(textile)
     this.tyres=wheels(textile,2*this.people.filter(a=>a.ride).length)
-    this.root.name='长桥、启明楼、知识广场、青春广场与商业街的同学'
+    this.root.name='长桥、启明楼、知识广场、青春广场、商业街与东西园的同学'
     this.root.add(this.figures.mesh,this.tyres,this.contacts)
     // The camera enables layer 1. Exclude the moving extras from the cached
     // lake reflection and the static campus shadow map.
@@ -1260,7 +1266,8 @@ export class Visitors {
           this.root.add(this.light.receiver)
         }
         const fade=smooth(clamp((reach-sqrt(d2))/(reach*.32)))
-        if(this.light.add(at.x,h,at.z,p.bridge,(early?.83:west?.96:1)*fade,start,figures.count,from,figures.elements,wheel,tyres.count))cast=fade
+        const surface=p.bridge?'bridge':p===gardenPath||p===eastCourt?'court':'plaza'
+        if(this.light.add(at.x,h,at.z,surface,(early?.83:west?.96:1)*fade,start,figures.count,from,figures.elements,wheel,tyres.count))cast=fade
       }
       const shadowLength=1.85-.85*weather.clouds.value-.34*weather.night.value
       if(afternoon){

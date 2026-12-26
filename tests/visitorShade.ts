@@ -101,7 +101,7 @@ export function checkVisitorShade(data:Campus){
       if(!frames++)target!.addEventListener('dispose',()=>disposed++)
     }
   } as unknown as T.WebGLRenderer
-  for(const sky of ['day','dawn','afternoon','golden'])for(const id of ['sun','bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe','qimingDoor','qiming','westLane','westWalk']){
+  for(const sky of ['day','dawn','afternoon','golden'])for(const id of ['sun','bridgeCycle','bridgeWalk','plazaWalk','youthWalk','bridgeLane','bridgeMedian','westCafe','qimingDoor','qiming','westLane','westWalk','eastLane','eastApproach']){
     set(id)
     env.dawn.value=+(sky==='dawn')
     env.afternoon.value=+(sky==='afternoon')
@@ -119,6 +119,7 @@ export function checkVisitorShade(data:Campus){
         assert.ok(place.getX(j)<actors.sunPatches&&place.getY(j)>=0&&place.getY(j)<=1)
         const y=position.getY(j)
         if(id==='westLane'||id==='westWalk')assert.ok(Math.abs(y-.076)<.00001,'raised West shadow '+y)
+        if(id==='eastLane'||id==='eastApproach')assert.ok(Math.abs(y-.058)<.00001,'raised East shadow '+y)
         if(Math.abs(y-.199)>.00001)continue
         const [u,v]=bridgeFrame.local([position.getX(j),position.getZ(j)])
         assert.ok(u>=-379.001&&u<=.001&&Math.abs(v)>=3.199&&Math.abs(v)<=13.801,'bridge shadow crossed railing')

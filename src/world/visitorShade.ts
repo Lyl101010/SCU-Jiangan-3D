@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {westWalkway} from '../model/westLanePlan'
 import {bridgeFrame,bridgeYaw} from '../model/axialPlan'
 import {daylight,sunrise,afternoonSun,westSun} from './twilight'
 
@@ -14,6 +13,7 @@ import {daylight,sunrise,afternoonSun,westSun} from './twilight'
 const grid=4
 export const closeSlots=grid*grid
 const capacity=closeSlots*3
+type Surface='bridge'|'court'|'plaza'
 const c=Math.cos(bridgeYaw),s=Math.sin(bridgeYaw),edge=.46875
 function layout(sun:T.Vector3,span:number,depth:number,angle:number,anchor:number){
   const light=new T.Vector2(sun.x/sun.y,sun.z/sun.y)
@@ -177,7 +177,7 @@ export class VisitorShade {
     if(this.active)this.mask.dispose()
     this.active=false
   }
-  add(x:number,y:number,z:number,bridge:boolean,fade:number,
+  add(x:number,y:number,z:number,surface:Surface,fade:number,
     first:number,end:number,from:number,to:number,w0:number,w1:number){
     if(this.count===capacity)return false
     const k=this.count++,a=this.anchors[k]
@@ -191,11 +191,11 @@ export class VisitorShade {
       this.wheelIds.array.fill(k+1,w0,w1)
       this.rims.count=w1
     }
-    this.pavement(k,bridge,x,y,z,fade)
+    this.pavement(k,surface,x,y,fade)
     return true
   }
 
-  private pavement(k:number,bridge:boolean,x:number,y:number,z:number,fade:number){
+  private pavement(k:number,surface:Surface,x:number,y:number,fade:number){
     const a=this.anchors[k],[u,v]=bridgeFrame.local([a.x,a.z])
     const {coverU:span,coverV:depth}=this.slot
     const p=u-span*.5,q=u+span*.5
@@ -211,9 +211,10 @@ export class VisitorShade {
       if(r<=l||hi<=lo)return
       line(l,yl,lo);line(l,yl,hi);line(r,yr,hi);line(r,yr,lo)
     }
-    if(!bridge){
-      // Allow for the raised strips between paving panels.
-      const h=westWalkway(x,z)?y:Math.max(y,x< -530?.131:.092)
+    if(surface!=='bridge'){
+      // Both dorm courts are flush. Only the plazas need clearance for
+      // raised strips between paving panels.
+      const h=surface==='court'?y:Math.max(y,x< -530?.131:.092)
       quad(p,q,h,h)
       return
     }
