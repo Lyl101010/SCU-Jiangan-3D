@@ -5,6 +5,7 @@ import type { Materials } from '../world/materials'
 import type { Model, Surface } from './api'
 import { gateCourses } from './gateCourses'
 import {westTiles} from './westTiles'
+import {joinEastTiles} from './eastTiles'
 import {beamPose} from './beam'
 
 // Layer 4 is only replayed on top of a resolved stationary background.
@@ -256,6 +257,7 @@ export class Batch implements Model {
       }
       const geo=g.bake()
       if(name==='homes-west'&&key==='residenceTile')westTiles(geo)
+      if(name==='homes-east'&&key==='residenceTile')joinEastTiles(geo)
       if(name==='east'&&key==='brick')gateCourses(geo)
       if(key==='linkFinish'||key==='glass'||key==='courtGlass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
       const bed=floor==='grass'&&name==='w604436540'

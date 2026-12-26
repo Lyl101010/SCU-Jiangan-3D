@@ -86,6 +86,18 @@ const code=await build({
         for(const weather of ['overcast','sunny','rain','night']){
           sky(weather)
           const first=read()
+          // The isolated oblique wall used to show scattered light tile
+          // pixels between the long piers and short apron rectangles.
+          if(view==='eastScreens'&&weather==='overcast'){
+            const value=i=>(first[i]+first[i+1]+first[i+2])/3
+            let gaps=0
+            for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
+              const i=4*(width*y+x),a=value(i)
+              if(a>128&&first[i]-first[i+2]<10&&
+                a-Math.max(value(i-4),value(i+4),value(i-4*width),value(i+4*width))>30)gaps++
+            }
+            if(gaps>1)throw Error('Bright vertical seams '+gaps)
+          }
           const label=view+'-'+weather
           if(weather!=='rain')snap(label)
           motion.set(scene,true)

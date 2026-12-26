@@ -52,7 +52,24 @@ export function checkEastScreens(data:Campus){
     let triangles=0
     for(const o of root.children)if(o instanceof T.Mesh)
       triangles+=o.geometry.index!.count/3*(o instanceof T.InstancedMesh?o.count:1)
-    assert.ok(triangles<(detail?21700:1800),id+' triangle budget')
+    // Splitting the vertical junctions changes only the index buffer.
+    if(detail){
+      const tile=(root.getObjectByName('residenceTile') as T.Mesh).geometry
+      assert.ok(tile.index!.count/3>3500&&tile.index!.count/3<3800)
+      assert.equal(tile.attributes.position.count,3664,id+' reuses the tile vertices')
+      const {position,normal}=tile.attributes
+      const a=new T.Vector3(),l=new T.Vector3(),r=new T.Vector3(),n=new T.Vector3()
+      const idx=tile.index!
+      for(let j=0;j<idx.count;j+=3){
+        const u=idx.getX(j)
+        a.fromBufferAttribute(position,u)
+        n.fromBufferAttribute(normal,u)
+        l.fromBufferAttribute(position,idx.getX(j+1)).sub(a)
+        r.fromBufferAttribute(position,idx.getX(j+2)).sub(a)
+        assert.ok(l.cross(r).dot(n)>1e-7,id+' non-degenerate outward tile triangle')
+      }
+    }
+    assert.ok(triangles<(detail?23500:1800),id+' triangle budget')
     for(const edge of [study.frontEdge,i?6:study.flank.edge]){
       const flank=edge!==study.frontEdge
       const a=b.plan[0][edge],q=b.plan[0][edge+1],w=Math.hypot(a[0]-q[0],a[1]-q[1])
