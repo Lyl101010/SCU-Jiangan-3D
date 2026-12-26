@@ -8,7 +8,7 @@ import {residence} from '../src/model/residence'
 import type {Materials} from '../src/world/materials'
 import study from '../data/west-lane-study.json'
 
-const panes=/^(darkGlass|lit)$/
+const panes=/^(westGlass|darkGlass|lit)$/
 const avg=(a:number[])=>a.reduce((s,v)=>s+v,0)/a.length
 
 /** Extract visible glazing from the actual batches. None of the window
@@ -40,6 +40,19 @@ export function checkWestWindows(data:Campus){
         .distanceTo(new T.Vector3().fromBufferAttribute(position,b))
       const repeats=Math.hypot(uv.getX(a)-uv.getX(b),uv.getY(a)-uv.getY(b))
       assert.ok(Math.abs(metres*1.6-repeats)<.00032,'West ceramic tile pitch')
+    }
+    const local=group.getObjectByName('westGlass') as T.Mesh|undefined
+    assert.equal(!!local,detail)
+    if(local){
+      const attrs=local.geometry.attributes
+      assert.equal(attrs.uv.count,58*4)
+      for(let i=0;i<attrs.uv.count;i+=4){
+        const style=attrs.uv.getX(i)/2,flags=attrs.uv.getY(i)/2
+        assert.ok(Number.isInteger(style)&&style>=0&&style<32)
+        assert.ok(Number.isInteger(flags)&&flags>=0&&flags<4)
+        assert.equal(attrs.uv.getX(i+2)-attrs.uv.getX(i),1)
+        assert.equal(attrs.uv.getY(i+2)-attrs.uv.getY(i),1)
+      }
     }
     const error:number[]=[],sizes:number[]=[]
     let count=0,checks=0,rays=0

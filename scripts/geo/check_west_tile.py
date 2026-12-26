@@ -6,6 +6,7 @@ docs/RESIDENCE.md. No imagery is included or downloaded by this script.
 """
 from pathlib import Path
 import sys
+import json
 
 import numpy as np
 from PIL import Image
@@ -54,20 +55,52 @@ def measure(original):
               (*pitch(luminance, mx), *pitch(luminance.T, my)))
 
 
-def report(path, first):
+def end_windows(image):
+    # The oblique, narrower flank has fewer than four screen pixels per
+    # half pane. Do not count wall or mullion pixels there as fabric.
+    study = json.loads((Path(__file__).resolve().parents[2]/'data/west-lane-study.json').read_text())
+    samples = []
+    for face in study['windows']:
+        if face['edge'] == 6:
+            continue
+        for column in face['centres']:
+            for x, y, w, h in column:
+                def panel(left, right, top=-.11, bottom=.36):
+                    rect = [x+w*left, y+h*top, x+w*right, y+h*bottom]
+                    return np.median(patch(image, rect).reshape(-1, 3), axis=0)@[.21, .72, .07]
+                samples.append([panel(-.4, -.12), panel(.12, .4), panel(-.34, .34, -.44, -.30)])
+    return np.round(samples).astype(int)
+
+
+def glazing(actual, reference):
+    error = abs(actual-reference)
+    expected = reference[:, 1]-reference[:, 0]
+    contrast = abs(expected) >= 32
+    matches = (actual[:, 1]-actual[:, 0])*expected > 0
+    print('Window light MAE on 54 halves and 27 toplights %.1f / %.1f' %
+          (error[:, :2].mean(), error[:, 2].mean()),
+          'bright side', matches[contrast].sum(), 'of', contrast.sum())
+
+
+def report(path, reference):
     image = np.asarray(Image.open(path).convert('RGB'))
     assert image.shape[0]*4 == image.shape[1]*3
-    if first:
+    if reference is None:
         measure(image)
     print(Path(path).name, 'RGB medians, 10th to 90th percentile green span')
     for key, bounds in tones.items():
         pixels = patch(image, bounds).reshape(-1, 3)
         print(key, *np.rint(np.median(pixels, axis=0)).astype(int),
               round(np.ptp(np.percentile(pixels[:, 1], [10, 90]))))
+    windows = end_windows(image)
+    if reference is not None:
+        glazing(windows, reference)
+    return windows
 
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    for i, filename in enumerate(sys.argv[1:]):
-        report(filename, i == 0)
+    original = report(sys.argv[1], None)
+    for filename in sys.argv[2:]:
+        report(filename, original)

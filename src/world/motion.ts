@@ -16,6 +16,7 @@ import { teachingFrame,teachingGlass,teachingSpill,rearPanels } from './qimingLi
 import {foldVarying,louvreFinish} from './louvreFinish'
 import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
+import {westGlass,westVarying} from './westGlass'
 import {movingBed} from './avenueBed'
 import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
@@ -359,8 +360,12 @@ export class Motion {
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const rear=local==='knowledge-entry'&&name==='facingPanel'
       const aisle=local==='avenue'||name.startsWith('floor-knowledgePaving')
+      const west=name==='westGlass'
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
       const shader=running?movingTrack:
+        west?westGlass+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
+          rgb=residenceWindow(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
+            clouds,rain,max(max(golden,dawn),twilight),night);`):
         fold?louvreFinish+'uniform vec3 sunDirection;\nvarying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',
           'rgb=foldedEnamel(surfacePos,normalize(paneNormal),tint,sunDirection,'+clearSky+',clouds,rain,night);'):
         link?bridgeFinish+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',
@@ -442,8 +447,9 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:service||link||fold?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
-        vertexShader:shop?shopVertex(vertex):fold?
+        defines:west||service||link||fold?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        vertexShader:shop?shopVertex(vertex):west?
+          westVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;westUV=uv;'):fold?
           foldVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;foldUV=uv;'):link?
           finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent?
           serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,

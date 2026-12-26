@@ -4,6 +4,9 @@ import type {Building,Vec} from '../core/types'
 type Front={
   x:number[]
   narrow:number[]
+  // Uppermost opening first. 0 clear, 1/2 drawn from left/right, 3 closed.
+  // Add 4 for a translucent panel, 8 for a high curtain, 16 for warm linen.
+  fabric:number[][]
   pitch:number
   first:number
   wide:number
@@ -12,9 +15,12 @@ type Front={
 
 // Local axes follow the original ring. The first visible row is above
 // the ground floor. Projected centres and uncertainties in docs/RESIDENCE.md.
-const front6:Front={x:[2.03,5.65,9.26],narrow:[2],pitch:3.11,first:5.045,wide:1.3,stair:.78}
-const flank6:Front={x:[4.12,7,10.37,13.29],narrow:[0,3],pitch:3.06,first:5.04,wide:1.27,stair:.9}
-const front7:Front={x:[1.64,4.82,8.17],narrow:[0],pitch:2.99,first:5.505,wide:1.22,stair:.76}
+const front6:Front={x:[2.03,5.65,9.26],narrow:[2],pitch:3.11,first:5.045,wide:1.3,stair:.78,
+  fabric:[[11,0,5,2,6,1],[9,6,9,1,1,0],[2,2,2,1,1,2]]}
+const flank6:Front={x:[4.12,7,10.37,13.29],narrow:[0,3],pitch:3.06,first:5.04,wide:1.27,stair:.9,
+  fabric:[[2,0,1,0,2,0],[1,6,2,0,0,3],[1,9,2,1,0,0],[1,9,1,1,0,2]]}
+const front7:Front={x:[1.64,4.82,8.17],narrow:[0],pitch:2.99,first:5.505,wide:1.22,stair:.76,
+  fabric:[[1,2,1,1,0,2],[10,17,1,2,2,0],[18,2,22,17,0,1]]}
 
 const casement=0x6c8695,inner=0x526773,china=0xeeeae4
 const panes=[0x4f677b,0x748b9a,0x496479,0x556c7d,0x698191]
@@ -41,8 +47,13 @@ export function westWindows(m:Model,b:Building,edge:number,detail:boolean,
       const lo=y-height/2,hi=y+height/2
       const tint=panes[(edge*4+2*j+k*3)%panes.length]
       const lit=(k+j*3+edge)%5===0
-      panel(l,r,lo,hi,.12,tint,lit?'lit':'darkGlass')
-      if(!detail)continue
+      if(!detail){
+        panel(l,r,lo,hi,.12,tint,lit?'lit':'darkGlass')
+        continue
+      }
+      const cloth=2*front.fabric[j][b.floors-1-k],flags=(small?4:0)+(lit?2:0)
+      m.quad(p(l,lo,.12),p(r,lo,.12),p(r,hi,.12),p(l,hi,.12),
+        tint,'westGlass',[cloth,flags,cloth+1,flags+1])
       // Blue transom, lower sliding lights and the four inside edges
       // of the reveals. The thin projecting sill has a visible top.
       const bar=hi-height*(small?.28:.255)

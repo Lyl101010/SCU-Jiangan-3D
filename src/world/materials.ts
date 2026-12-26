@@ -22,6 +22,7 @@ import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
 import {foldVarying,louvreFinish} from './louvreFinish'
 import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
+import {westGlass,westVarying} from './westGlass'
 import {wingInside,wingReturn} from './wingGlazing'
 import {hallReflection,hallPane,hallInside} from './hallGlazing'
 import {rowRoots} from './returnGlass'
@@ -703,6 +704,23 @@ export class Materials {
       }
       this.items.set(key,pane)
       return pane
+    }
+    if(key==='westGlass'){
+      const known=this.items.get(key)
+      if(known)return known
+      const mat=new T.MeshStandardMaterial({name:key,vertexColors:true,side:T.FrontSide,roughness:.22})
+      mat.customProgramCacheKey=()=>key
+      mat.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.vertexShader=westVarying+s.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nwestUV=uv;')
+        s.fragmentShader=westGlass+s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=residenceWindow(vCampusPos,inverseTransformDirection(normal,viewMatrix),
+            normalize(vCampusPos-cameraPosition),vColor.rgb,clouds,rain,max(max(golden,dawn),twilight),night);
+          #include <opaque_fragment>`)
+      }
+      this.items.set(key,mat)
+      return mat
     }
     if(key==='courtGlass'||key==='courtVent'){
       const previous=this.items.get(key)
