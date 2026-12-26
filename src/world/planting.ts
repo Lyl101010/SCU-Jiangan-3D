@@ -9,6 +9,7 @@ import {archTree,archLime} from '../model/archGardenPlan'
 import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
 import {canalLime,alleyTree} from '../model/canalGardenPlan'
+import {avenueTree,walkRow,walkProfile} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
 import { foliageColour } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
@@ -27,7 +28,7 @@ export function hill(x:number,z:number) {
 // The thin inner avenue in SCU photo 1701 leaves all three arches visible.
 // Only narrow the row in its local planting pits. Keep the trunk height.
 export function canopyProfile(x:number,z:number){
-  if(x<0)return lakeWidth(x,z)??broadWidth(x,z)??1
+  if(x<0)return avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
   return archTree(x,z)?.width??officeProfile(x,z)??1
 }
@@ -44,7 +45,7 @@ export function plantRoots(data:Campus){
   const cells=riverSite(data).walkable
   return (x:number,z:number)=>gradeAt(cells,x,z)??plantBase(x,z)
 }
-const plantVs=archLime+canalLime+hillLime+canopyLamps+`
+const plantVs=walkRow+archLime+canalLime+hillLime+canopyLamps+`
 ${foliageColour}
 attribute vec4 stem;
 attribute vec2 profile;
@@ -85,6 +86,7 @@ void main(){
   // half of the texture atlas, where a global UV would paint the crown.
   float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy))?
     max(.0001,uv.y*h/whiteLine):0.;
+  if(k==4.&&ginkgoRow(stem.xy))lime=-max(.0001,uv.y*h/whiteLine);
   raised=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
   treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.));
   float y=position.y;
@@ -113,7 +115,7 @@ void main(){
   shade*=canopy;
   #include <fog_vertex>
 }`
-const plantFs=`
+const plantFs=walkProfile+`
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top;
@@ -155,6 +157,9 @@ void main(){
    vec2 uv=clamp(vec2(imageUv.x*4.-1.,imageUv.y*2.-1.),.005,.995);
    local=vec2((raised.y+uv.x)/3.,uv.y*${broadHeight});
  }
+ if(raised.x==0.&&raised.y<0.&&!roof){
+   local=ginkgoView(imageUv*vec2(4.,2.))*vec2(.25,.5);
+ }
  vec4 c=roof ? texture2D(crownMap,imageUv) : special ? texture2D(lakeMap,local) : texture2D(leafMap,local);
  if(trunk){
    float base=raised.x*(imageUv.y*2.-1.);
@@ -180,8 +185,8 @@ void main(){
    float foot=.61+.39*smoothstep(0.,.57,base);
    c.rgb=mix(c.rgb,vec3(.54,.55,.53)*foot,white);
  }
- if(raised.x==0.&&raised.y>0.&&!roof){
-   float foot=raised.y;
+ if(raised.x==0.&&raised.y!=0.&&!roof){
+   float foot=abs(raised.y);
    float lime=1.-smoothstep(.96,1.01,foot);
    c.rgb=mix(c.rgb,vec3(.531,.541,.527)*(.53+.47*smoothstep(.0,.62,foot)),lime);
  }

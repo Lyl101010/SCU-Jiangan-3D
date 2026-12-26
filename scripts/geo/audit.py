@@ -144,6 +144,7 @@ import {courtBarriers,courts} from './src/model/courts'
 import {publicBarriers} from './src/model/landscape'
 import {marketBarriers} from './src/model/market'
 import {hanyaBarriers} from './src/model/hanya'
+import {walkPosts} from './src/model/qimingWalkPlan'
 import {qimingBarriers} from './src/model/qimingArcade'
 import {teachingBarriers} from './src/model/wings'
 import {lakeLanding} from './src/model/wingLanding'
@@ -255,7 +256,7 @@ const southGate=frame([37.42,458.06],Math.atan(.25))
 const southPass=[-12.75,-9.02,9.02,12.75].map(u=>blocked(southGate,-6,-.5,u,true))
 const eastPass=[-6.94,0,6.94].map(u=>blocked(gateFrame,-6,6,u,true))
 const wingB=data.buildings.find(b=>b.id==='w604436543').plan[0]
-const extra={qiming:qimingBarriers(data.buildings.find(b=>b.kind==='qiming')),east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...teachingBarriers(data.buildings),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
+const extra={qiming:qimingBarriers(data.buildings.find(b=>b.kind==='qiming')),east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...walkPosts.map(p=>p.plan),...teachingBarriers(data.buildings),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
 // Turn before the bench at bridge station (22.1,-6.63). Check the
 // shoulders and the full displacement both ways on each leg.
 const headBypass=[-8.5,8.5].flatMap(v=>[-.8,0,.8].map(offset=>{

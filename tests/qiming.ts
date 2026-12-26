@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { lakeLevel } from '../src/core/elevation'
 import {checkHallEntry} from './hallEntry'
+import {checkAvenue} from './qimingWalk'
 import {checkQimingRoof} from './qimingRoof'
 import {summerQiming} from './lakeSummer'
 import study from '../data/qiming.json'
@@ -221,6 +222,7 @@ export function checkQiming(data:Campus,ground:Ground){
     root.updateMatrixWorld(true)
     checkLakeOpenings(root,detail)
     checkQimingRoof(root,detail)
+    checkAvenue(root,ground)
     checkHallEntry(root,ground,detail)
     const ray=new T.Raycaster()
     const lake=data.areas.find(a=>a.id==='r9454822')!.plan

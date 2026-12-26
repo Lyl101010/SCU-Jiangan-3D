@@ -1,3 +1,4 @@
+import {qimingWalk} from './qimingWalk'
 import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
@@ -365,6 +366,7 @@ export function qiming(m: Model, b: Building, detail: boolean) {
   qimingShell(s,detail)
   qimingFacade(s,detail)
   courtyard(s,detail)
+  qimingWalk(m,detail)
   auditorium(s,detail)
 }
 

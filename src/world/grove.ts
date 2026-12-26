@@ -18,6 +18,7 @@ import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
 import {archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
+import {walkRow} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
 import { foliageColour } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
@@ -114,7 +115,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(lakeLimbs(limbs)),sprays(tips,2,true)]
 }
 
-const vs=archLime+canalLime+hillLime+hedgeSpill+canopyLamps+`
+const vs=walkRow+archLime+canalLime+hillLime+hedgeSpill+canopyLamps+`
 ${foliageColour}
 #include <fog_pars_vertex>
 varying vec2 vImage;
@@ -130,6 +131,12 @@ uniform vec3 sun;
 void main(){
   vec3 origin=instanceMatrix[3].xyz;
   vec3 relative=mat3(instanceMatrix)*position;
+  bool ginkgo=ginkgoRow(origin.xz);
+  if(ginkgo){
+    float y=position.y;
+    relative.y=length(instanceMatrix[1].xyz)*(y<=.32?y*.55:.176+(y-.32)*(.824/.68));
+    relative.xz*=1.+.82*(1.-smoothstep(.206,.32,y));
+  }
   vec3 local=origin+relative;
   vec3 toSun=sun;
   #ifdef LEAF
@@ -156,7 +163,7 @@ void main(){
     float direct=max(0.,dot(norm,toSun));
     vLight=vec3(.055,.044,.035)+direct*vec3(.123,.108,.085)*(1.-clouds*.67);
     float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
-    whiteFoot=hillAvenue(origin.xz)||canalAvenue(origin.xz)||archRow(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
+    whiteFoot=ginkgo||hillAvenue(origin.xz)||canalAvenue(origin.xz)||archRow(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
   #endif
   vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
   if(dawn>.5)canopy=vec3(.489,.526,.665)+vec3(.953,.341,.035)*direct;

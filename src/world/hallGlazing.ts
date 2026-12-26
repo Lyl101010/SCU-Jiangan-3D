@@ -1,12 +1,16 @@
 import {northEnd} from '../model/auditoriumPlan'
+import {ginkgos,walkProfile} from '../model/qimingWalkPlan'
 import {wingFrame} from '../model/wingFrame'
 
 const [du,dv]=wingFrame.local(northEnd)
+const nearTree=ginkgos.at(-1)!
+const reflectionSite=wingFrame.local(nearTree.root).map(n=>n.toFixed(4)).join(',')
 
 /** Local view from the two panes at the auditorium entrance. Trace the
  * reflected ray to the nearest face of B and the tree by the walk.
  * Interior tables, lamps, galleries and frames have their own geometry. */
-export const hallReflection=/* glsl */`
+export const hallReflection=walkProfile+/* glsl */`
+uniform float autumn;
 uniform sampler2D hallNoise;
 uniform sampler2D hallTree;
 float hallMask(float v,float halfWidth){
@@ -15,11 +19,14 @@ float hallMask(float v,float halfWidth){
 }
 vec4 hallFoliage(vec3 p,vec3 ray){
   vec2 horizontal=normalize(ray.xz+vec2(.00001));
-  vec2 d=vec2(178.,-32.30)-p.xz;
+  vec2 d=vec2(${reflectionSite})-p.xz;
   float t=dot(d,horizontal);
   float along=dot(d,vec2(horizontal.y,-horizontal.x));
-  vec2 st=vec2(.5+along/8.97,(p.y+ray.y*t/max(.01,length(ray.xz)))/11.5);
-  vec4 tree=texture2D(hallTree,(vec2(2.,1.)+clamp(st,.006,.994))*vec2(.25,.5));
+  vec2 st=vec2(.5+along/${(.78*nearTree.width*nearTree.height).toFixed(4)},(p.y+ray.y*t/max(.01,length(ray.xz)))/${nearTree.height});
+  vec4 tree=texture2D(hallTree,clamp(ginkgoView(st),.006,.994)*vec2(.25,.5));
+  float leaf=smoothstep(.0,.017,tree.g-tree.r);
+  tree.rgb=mix(tree.rgb,tree.g*vec3(1.78,1.04,.19),autumn*.926*leaf);
+  tree.rgb=mix(tree.rgb,vec3(.49),1.-smoothstep(1.22,1.28,st.y*${nearTree.height}));
   tree.a*=step(.02,t)*step(0.,min(st.x,st.y))*step(max(st.x,st.y),1.);
   return tree;
 }

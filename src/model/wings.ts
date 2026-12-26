@@ -1,12 +1,12 @@
 import type { Building, Polygon, Ring } from '../core/types'
 import type { Model } from './api'
-import {arcadeBounds,drawGallery,galleryPlan,galleryBarriers,galleryVolumes} from './wingGallery'
+import {drawGallery,galleryPlan,galleryBarriers,galleryVolumes} from './wingGallery'
 import {entryCurtain,insideEntry,entryPaving} from './wingEntry'
 import {lakeEnd} from './wingLanding'
 import {linkPlan,wingBridge,underside,roofY} from './wingBridge'
 import {courtSteps,terrace} from './wingPaving'
 import {serviceWindows,coolingYard} from './wingService'
-import {ribbon,wall,wingFrame as walkway,type Face} from './wingFrame'
+import {ribbon,wall,type Face} from './wingFrame'
 import {terraceWall,wingRoof,type Wing} from './wingRoof'
 import {backRoom,roofPlant,wingRoofBlocks} from './wingPlant'
 
@@ -352,25 +352,6 @@ export function teachingBarriers(buildings:Building[]):Polygon[] {
   return buildings.filter(b=>blocks[b.id]).flatMap(b=>galleryBarriers(wingGallery(b)))
 }
 
-/** Low, flush wells line the pedestrian avenue. Their stems come from
- * scripts/landscape.py and use the exact ground-level collision index. */
-function treeWells(m:Model,l:Layout,detail:boolean) {
-  const {p}=walkway
-  const yaw=Math.atan2(-79.89,-110.65)
-  const [left,right]=arcadeBounds(l.letter)
-  for(const u of [19,42,51,60,69,78,85,107,116,136,145,154,178]){
-    if(u<left||u>=right)continue
-    const v=-28.4-.022*u
-    m.box(p(u,.058,v),[3.1,.055,2.2],0x698044,yaw,'plaster')
-    if(!detail)continue
-    for(const i of [-1,1]) {
-      m.box(p(u+i*1.494,.087,v),[.109,.064,2.2],0x98978d,yaw,'stone')
-      m.box(p(u,.087,v+i*1.04),[2.88,.065,.113],0xb6b19e,yaw,'stone')
-    }
-    m.cylinder(p(u,.091,v),.43,.022,0x674f3d,'stone',.44,10)
-  }
-}
-
 export function wingTopVolumes(b:Building,add:(shape:Polygon,low:number,high:number)=>void){
   const layout=blocks[b.id]
   if(!layout)return
@@ -403,6 +384,5 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   wingRoof(m,ring,l.letter,model.room,model.zRoom,h,detail)
   roofPlant(m,ring,l.letter,h,f,detail)
   drawGallery(m,wingGallery(b),detail)
-  treeWells(m,l,detail)
   wingBridge(m,linkPlan(ring,l.letter),detail)
 }

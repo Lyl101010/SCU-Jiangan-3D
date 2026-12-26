@@ -15,6 +15,7 @@ import {wingTopVolumes} from '../model/wings'
 import { lakeLanding } from '../model/wingLanding'
 import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
+import {walkPosts} from '../model/qimingWalkPlan'
 import { qimingBarriers } from '../model/qimingArcade'
 import { hanyaVolumes } from '../model/hanya'
 import { hydraulicsBarriers } from '../model/hydraulics'
@@ -131,7 +132,10 @@ export class OrbitWalls {
         add([drum(.28,.28,6)],gymRow.head,gymRow.cap)
       }else if(kind==='aquatic')swimVolumes(height,add)
       else if(kind==='qizhi')qizhiVolumes(b,add)
-      else if(kind==='qiming')lower(qimingBarriers(b),3.87)
+      else if(kind==='qiming'){
+        lower(qimingBarriers(b),3.87)
+        for(const {plan,top} of walkPosts)add(plan,0,top)
+      }
       else if(kind==='art')hanyaVolumes(add)
       else if(kind==='law')lawVolumes(b,add)
       else if(id==='w599652565')add(hydraulicsBarriers([b])[0],0,height)

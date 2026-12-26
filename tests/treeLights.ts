@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Campus,Vec} from '../src/core/types'
 import {inside} from '../src/core/polygon'
+import {ginkgos,avenueTree} from '../src/model/qimingWalkPlan'
 import {qizhiLamps} from '../src/model/qizhiGarden'
 import {outdoorBulbs,TreeLights} from '../src/world/treeLight'
 import {Planting,type Plant} from '../src/world/planting'
@@ -11,6 +12,12 @@ const unpack=(n:number,x:number,z:number):Vec=>
   [x+((n&255)-128)/8,(n>>>16)/16,z+(((n>>8)&255)-128)/8]
 
 export function checkTreeLights(data:Campus,trees:Plant[]){
+  const foundRow=trees.filter(([x,z])=>avenueTree(x,z))
+  assert.equal(foundRow.length,20)
+  for(const {root:[x,z],height,width} of ginkgos){
+    assert.ok(foundRow.some(([a,b,h,k])=>x===a&&z===b&&h===height&&k===4))
+    assert.equal(avenueTree(Math.fround(x),Math.fround(z))?.width,width)
+  }
   const bulbs=outdoorBulbs(data)
   const lighting=new TreeLights(bulbs,data)
   const unique=new Set(bulbs.map(p=>p.join(',')))
