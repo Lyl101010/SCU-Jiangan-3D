@@ -1,79 +1,93 @@
 import type {Point,Polygon,Ring,Vec} from '../core/types'
-import type {Model} from './api'
+import type {Model,Surface} from './api'
+import service from '../../data/wing-service.json'
 import {length,offsetLine,ribbon,wall,type Face} from './wingFrame'
 
 const pale=0xd7d8d5,aluminium=0xa7b4b6,shadow=0x586467
 const fenceGreen=0x3e665a,meshGreen=0x597970
 
-function grate(s:Face,x:number,end:number,base:number,top:number,d:number,unit=false){
+function grate(s:Face,x:number,end:number,base:number,top:number,d:number){
   const {m,p}=s
   m.quad(p(x,base,d),p(end,base,d),p(end,top,d),p(x,top,d),0xffffff,'courtVent',
-    unit?[.011,.013,.489,.987]:[.536,0,.963,1])
+    [.011,.013,.489,.987])
 }
 
-/** Four levels of vertical louvres and covered windows under B's broad
- * pale parapet. Two slots interrupt the wall only near the auditorium. */
-export function serviceWindows(m:Model,ring:Ring,f:number,h:number,detail:boolean){
-  const arc=ring.slice(4,11)
-  const {strip}=ribbon(m,arc)
+// Run continuous stations across the bends in the mapped curtain wall.
+// Splitting a pane at a bend must preserve both jambs and its UV range.
+function serviceFront(m:Model,path:Ring){
+  const offset=offsetLine(path)
+  const stops=[0]
+  for(let i=1;i<path.length;i++)stops.push(stops[i-1]+length(path[i-1],path[i]))
+  const extent=stops[stops.length-1]
+  const panel=(a:number,b:number,y:number,h:number,d:number,colour:number,k:Surface='metal',uv?:[number,number,number,number])=>{
+    for(let i=1;i<path.length;i++){
+      const start=stops[i-1],end=stops[i]
+      const left=Math.max(a,start),right=Math.min(b,end)
+      if(right-left<.00001)continue
+      const p=(u:number,v:number):Vec=>{
+        const [x,,z]=offset(i-1,v,d),[r,,s]=offset(i,v,d)
+        const f=(u-start)/(end-start)
+        return [x+(r-x)*f,v,z+(s-z)*f]
+      }
+      const at=(u:number)=>uv?uv[0]+(uv[2]-uv[0])*(u-a)/(b-a):0
+      m.quad(p(left,y),p(right,y),p(right,h),p(left,h),colour,k,
+        uv?[at(left),uv[1],at(right),uv[3]]:undefined)
+    }
+  }
+  return {panel,extent}
+}
+
+/** SCU entrance panorama, looking right. Nine narrow bays and one
+ * wide panel precede the blank return. The louvres are between the
+ * blue curtains, the white downpipe crosses the second window. */
+export function serviceWindows(m:Model,ring:Ring,h:number,detail:boolean){
+  const {seams,stops,grilles,depth}=service
+  const top=seams[3]
+  const path=ring.slice(4,10)
+  const {panel,extent}=serviceFront(m,path)
+  const {strip}=ribbon(m,ring.slice(4,11))
   strip(.025,.28,.152,.152,shadow,'stone')
-  strip(4*f-.08,h+.061,.16,.16,0xd0d0cb,'plaster')
+  strip(top-.04,h+.061,.16,.16,0xd0d0ce,'plaster')
   strip(h+.061,h+.061,.169,-.14,0x929897)
-  strip(4*f-.209,4*f-.074,.199,.199,shadow)
-  const windows=arc.slice(0,-1)
-  const field=ribbon(m,windows)
-  for(let k=0;k<4;k++){
-    const y=f*k
-    field.strip(y+.066,y+f-.08,.058,.058,0x699499,'glass')
-    field.strip(y-.095,y+.14,.187,.187,0x8d9799)
-    field.strip(y+.14,y+.14,.188,.045,aluminium)
-    if(detail){
-      field.strip(y+.026,y+.105,.196,.196,pale)
-      field.strip(y+f-.986,y+f-.922,.158,.158,shadow)
+  strip(top-.095,top+.04,.199,.199,shadow)
+  const limit=stops[stops.length-1]
+  panel(limit,extent,.04,top,.15,pale,'plaster')
+  for(let i=0;i<stops.length;i++){
+    const a=i===0?0:stops[i-1],b=stops[i],d=b-grilles[i]
+    for(let k=0;k<4;k++){
+      const y=k?seams[k-1]:.235,low=y+.127,high=seams[k]-(k===3?.036:.13)
+      const seed=(i*3+k*7)%13
+      const tint=[0x739ea1,0x92babe,0x7eb3b6,0x77a1a1,0x8caeb1,0x678f94][seed%6]
+      panel(a,d,low,high,.103,tint,seed===0?'lit':'glass',[a,low,d,high])
+      panel(d,b,low,high,depth,detail?0xffffff:0x979fa1,detail?'courtVent':'metal',[.536,0,.963,1])
+      // The mid-rail passes over both louvre and glass. Keep it distinct
+      // from the thicker, pale horizontal bands between storeys.
+      const mid=(low+high)*.5
+      panel(a,b,mid-.042,mid+.029,depth+.025,0x48575b)
+      if(detail)panel(a,b,mid+.029,mid+.046,depth+.026,0xaeb2b4)
+    }
+    for(const u of [d,b]){
+      panel(u-.031,u+.031,.26,top,depth+.021,aluminium)
+      if(detail)panel(u-.038,u-.014,.26,top,depth+.026,0x59646a)
     }
   }
-  for(let i=0;i<windows.length-1;i++){
-    const s=wall(m,windows[i],windows[i+1])
-    const {w,panel,box}=s
-    const n=[2,4,3,4,1][i],pitch=w/n,wide=i===4
-    const gap=wide?.87:pitch*.34
-    box(-.066,.066,.23,4*f-.045,-.022,.224,pale,'metal')
-    for(let j=0;j<n;j++){
-      const x=pitch*j,d=x+pitch-gap,b=x+pitch
-      panel(d,b,.13,4*f-.17,.109,0x858d8d)
-      if(detail){
-        panel(d-.028,d+.034,.18,4*f-.12,.167,aluminium)
-        panel(b-.042,b+.048,.18,4*f-.12,.171,pale)
-      }
-      for(let k=0;k<4;k++){
-        const low=k*f+.146,top=(k+1)*f-.156
-        const seed=(i*13+j*3+k*7)%13
-        const tint=[0x739ea1,0x92babe,0x7eb3b6,0x77a1a1,0x8caeb1,0x678f94][seed%6]
-        panel(x+.03,d-.028,low,top,.087,tint,seed===0?'lit':'glass')
-        if(!detail)continue
-        grate(s,d+.022,b-.039,low,top,.129)
-        // Occasional gaps between drawn curtains. Use narrow strips on the
-        // same glazed batch so the sky reflection continues across the fold.
-        const folds=wide?19:5
-        for(let t=0;t<folds;t++){
-          const a=x+(d-x)*(t+.37)/folds
-          const clear=!wide&&seed===5&&t<2
-          panel(a,a+(d-x)*(clear?.93:.267)/folds,low+.02,top-.012,.104,
-            clear?0x305565:0x668c91,clear?'darkGlass':'glass')
-        }
-      }
-    }
+  for(const y of seams.slice(0,-1)){
+    panel(0,limit,y-.136,y+.134,.218,pale)
+    panel(0,limit,y-.169,y-.132,.211,shadow)
+    if(detail)panel(0,limit,y+.131,y+.158,.217,aluminium)
   }
+  // This line separates the entrance side from the gently curved part.
+  panel(3.37,3.56,.28,top,.232,0xe3e5e2)
+  if(detail)panel(3.55,3.593,.28,top,.234,0x90989b)
   const blank=wall(m,ring[9],ring[10])
   blank.box(-.088,blank.w+.04,.04,h,-.07,.169,pale,'plaster')
-  for(let i=8;i<=9;i++){
-    const {w,panel,box}=wall(m,ring[i],ring[i+1])
-    const x=w*(i===8?.67:.31),y=4*f+1.03
+  for(const x of [22.67,27.02]){
+    const y=17.87
     panel(x-.39,x+.39,y,y+2.36,.186,0x283941,'darkGlass')
     if(detail){
-      for(const t of [x-.43,x+.43])box(t-.045,t+.045,y-.08,y+2.43,.16,.224,aluminium,'metal')
+      for(const t of [x-.43,x+.43])panel(t-.039,t+.039,y-.08,y+2.43,.219,aluminium)
       panel(x-.398,x+.398,y+.67,y+.758,.211,aluminium)
-      box(x-.54,x+.54,y-.112,y,.113,.281,shadow,'stone')
+      panel(x-.54,x+.54,y-.112,y,.229,shadow,'stone')
     }
   }
 }
@@ -147,7 +161,7 @@ export function coolingYard(m:Model,ring:Ring,detail:boolean,rise:Rise){
         panel(a+.08,b-.08,y+.392,top-.193,1.103,0x3b474b)
         continue
       }
-      grate(s,a,b,y+.307,top-.015,1.113,true)
+      grate(s,a,b,y+.307,top-.015,1.113)
       box(a-.019,b+.019,top-.044,top+.024,.234,1.122,0xecece9,'metal')
     }
   }

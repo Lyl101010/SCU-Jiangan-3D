@@ -383,7 +383,7 @@ export function teachingWing(m:Model,b:Building,detail:boolean){
   stair(wall(m,ring[ring.length-3],ring[ring.length-2]),detail,h,f)
   corners(m,ring,l,f,h,detail)
   if(l.letter==='B'){
-    serviceWindows(m,ring,f,h,detail)
+    serviceWindows(m,ring,h,detail)
     const court=terrace(ring)
     courtSteps(m,court,detail)
     coolingYard(m,ring,detail,court.riseAt)

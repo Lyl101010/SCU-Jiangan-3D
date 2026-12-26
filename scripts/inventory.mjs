@@ -73,7 +73,7 @@ const buildings=scene.buildings.map(b=>{
   const basis=record?.refs?.length?' '+record.refs.join('·'):''
   const ref=names[b.certainty]+basis
   const [title,file,doc,unknown]=custom[key]
-  const gap=b.id==='w604436543'?'[门廊玻璃与楼梯](docs/WINGS.md#十二格玻璃和门台)、[门前六柱](docs/WINGS.md#沿银杏步道的长廊)、[临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗、花池、[楼顶小屋](docs/WINGS.md#三翼屋顶设备及退台)和[三角采光顶](docs/WINGS.md#三翼采光顶和弧带)据全景估算，[门前长阶和侧坡](docs/WINGS.md#侧门的短梯和长坡)、地坪坡度、旁侧斜面与[空中连桥](docs/WINGS.md#斜跨庭院的三座桥)高度、[桥脚下的两对圆柱与短梯](docs/WINGS.md#桥头短梯与双柱)为估算':
+  const gap=b.id==='w604436543'?'[弧墙九窄一宽分格](docs/WINGS.md#b-座弧墙的百叶分格)、[门廊玻璃与楼梯](docs/WINGS.md#十二格玻璃和门台)、[门前六柱](docs/WINGS.md#沿银杏步道的长廊)、[临湖端墙](docs/WINGS.md#临湖端墙和门外短梯)窄竖窗、横窗、花池、[楼顶小屋](docs/WINGS.md#三翼屋顶设备及退台)和[三角采光顶](docs/WINGS.md#三翼采光顶和弧带)据全景估算，[门前长阶和侧坡](docs/WINGS.md#侧门的短梯和长坡)、地坪坡度、旁侧斜面与[空中连桥](docs/WINGS.md#斜跨庭院的三座桥)高度、[桥脚下的两对圆柱与短梯](docs/WINGS.md#桥头短梯与双柱)为估算':
     b.id==='w604433535'?'[临水翼](docs/LAW.md)低段约五层、檐高 21.4 米，入口约 22.5 米。高段估高和背面待核':
     b.id==='w604433538'?'[双檐翼](docs/WENXIANG.md)窗间柱和高框据全景估算，院名排字参考效果图，位置及背面待核':
     b.id==='w604433541'?'[环路侧翼](docs/WENXIANG.md#面向东大门的短翼)五对窗、挑檐和屋脊据全景估算，山墙低窗及内院入口待核':
