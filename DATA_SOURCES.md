@@ -706,3 +706,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 长桥取景
 
 [校方 35705](https://www.scu.edu.cn/info/1935/35705.htm)与[1700](https://xcb.scu.edu.cn/info/1029/1700.htm)的既有手工读数复用于[窗外校准](scripts/geo/fit_bridge_views.py)。桥面、灯、桥墩、广场花池和馆楼各点见 `fit_plaza.py`、`bridge-rail.json`、`bridge-piers.json` 和 `bridge-garden.json`。日落亮斑方向沿用原预设。水中镜像位置是计算参照。没有新增或打包影像。
+
+### 2026-12-26 三座空中连桥
+
+[校方航拍和 B 座门前教学之旅](https://gis.scu.edu.cn/)的[新读数](data/wing-bridges-study.json)记录三座桥顶靠墙的角点、未遮住的外缘、可见立柱和栏杆。与[2018 年校图](https://www.scu.edu.cn/info/1356/2435.htm)和[银杏照片](https://www.scu.edu.cn/info/1927/35570.htm)交叉核对。沿用 `fit_wing_roofs.py` 和 `fit_wing_entry.py` 中不同视角的相机。只有点位与尺寸估算，未分发图像。
