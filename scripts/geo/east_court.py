@@ -3,6 +3,8 @@
 The construction photos constrain the portico and some paving edges. Keep
 the archived map data separate. Work in metres along the facing walls.
 """
+import json
+from pathlib import Path
 from math import atan2, cos, hypot, pi, sin
 
 import shapely as sh
@@ -25,7 +27,8 @@ class Wall:
         return self.region((x0,z0),(x1,z0),(x1,z1),(x0,z1))
 
 
-four=Wall(227.48,-508.93,-31.85,-37.90)
+design=json.loads((Path(__file__).resolve().parents[2]/'data/east-court.json').read_text())['layout']
+four=Wall(*design['origin'],*design['edge'])
 six=Wall(130.08,-513.96,-32.93,-41.34)
 # The opposite wall is not quite parallel. Keep the original centreline
 # and both 8.8 m carriageway widths. Only change the visible finish here.
@@ -42,10 +45,26 @@ for lo,hi in [(-2.18,7.75),(10.95,18.98),(30.79,38.88),(42.27,49.27)]:
     beds.append(four.region((lo,back(lo)-6.59),(hi,back(hi)-6.59),
                             (hi,back(hi)-2.34),(lo,back(lo)-2.34)))
 garden=sh.union_all(beds)
-# Continuous grey setts. Narrow stone courses run across the central
-# strip without creating a raised step or covering the tree wells.
-bands=sh.union_all([four.rect(u-.24,u+.24,4.82,22.45-.045*u)
-                    for u in [-3.40,3.46,10.32,17.18,24.04,30.9,37.76,44.62,50.46]])
+# SCU 12556. The edge and first band are both oblique to the wall.
+# Retain the mapped drive under the stone. No barrier is placed on it.
+def crossing(start, end, lo, hi):
+    u,v=design['crossing']
+    slope=design['rake']
+    def point(d,y):
+        return (u+slope*(y-v)+d*hypot(1,slope),y)
+    return four.region(point(start,lo),point(end,lo),point(end,hi),point(start,hi))
+
+
+apron=crossing(0,5.5,*design['outer'])
+court=court.union(apron)
+header=crossing(0,design['borderDepth'],*design['outer'])
+open_lane=four.region((-8,5.03),(51,5.03),(51,20.71),(-8,23.16))
+stripes=[]
+for j in range(9):
+    middle=design['band']+j*design['interval']
+    half=design['course']*.5
+    stripes.append(crossing(middle-half,middle+half,*design['outer']))
+bands=sh.union_all(stripes).intersection(open_lane)
 
 
 def resurface(areas,emit,clear,campus):
@@ -68,7 +87,7 @@ def resurface(areas,emit,clear,campus):
         areas.append(a)
     lanes=sh.union_all(road)
     assert lanes.area>490 and lanes.intersection(cut).area<.001
-    skirt=snap(return_pad).intersection(mask)
+    skirt=snap(return_pad).intersection(mask).difference(snap(apron))
     emit('drive','road',lanes.intersection(skirt))
     emit('east-return','plaza',skirt.difference(lanes))
     edge=snap(garden.buffer(.19,join_style='mitre')).difference(cut)
@@ -76,10 +95,20 @@ def resurface(areas,emit,clear,campus):
     emit('east-rim','curb',edge)
     hard=mask.difference(skirt).difference(cut.union(edge))
     stripe=snap(bands)
+    lip=snap(header)
+    assert stripe.intersection(cut.union(edge)).area < .001
+    assert lip.intersection(cut.union(edge)).area < .001
     for label,layer,area in [('east-setts','plaza',hard.difference(lanes)),
                              ('east-lane','road',hard.intersection(lanes))]:
-        emit(label,layer,area.difference(stripe))
-        emit('east-band',layer,area.intersection(stripe))
+        # Clip to the snapped road once. Then cut the exact same segments
+        # from the base so both sides share every centimetre-grid vertex.
+        border=area.intersection(lip)
+        bars=area.intersection(stripe)
+        plain=area.difference(border.union(bars))
+        assert sh.set_precision(plain,0).intersection(sh.set_precision(border.union(bars),0)).area<.0001
+        emit(label,layer,plain)
+        emit('east-border',layer,border)
+        emit('east-band',layer,bars)
     print('East garden',round(lanes.area,2),'m² original drives,',
           round(cut.area,2),'m² planted beds,',round(hard.area,2),'m² paving')
 

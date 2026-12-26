@@ -3,6 +3,8 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
 import type {Campus} from '../src/core/types'
 import {frame} from '../src/model/api'
+import {inside} from '../src/core/polygon'
+import {courtPlan,courtWall,eastApron} from '../src/model/eastCourtPlan'
 import {Batch,release} from '../src/model/batch'
 import {residence} from '../src/model/residence'
 import {lawSpec,lawFront} from '../src/model/lawPlan'
@@ -16,6 +18,26 @@ import type {Materials} from '../src/world/materials'
 /** Check the first visible material, including the eaves, rails and
  * vertical fins. An opening behind a solid wall would fail these rays. */
 export function checkEastTowers(data:Campus,ground:Ground,trees:Plant[]){
+  const area=data.areas.filter(a=>['east-setts','east-lane','east-border','east-band','east-return','drive'].includes(a.id))
+  const {band,interval,borderDepth}=courtPlan
+  for(const v of [-5.63,-2.41,.34,2.82,4.63]){
+    const paving=(u:number)=>{
+      const p=eastApron.q(u,v)
+      const matches=area.filter(a=>inside(p,a.plan))
+      assert.equal(matches.length,1,'unique east paving at '+[u,v])
+      assert.notEqual(ground.at(...p),null,'clear court at '+[u,v])
+      return matches[0]
+    }
+    assert.match(paving(-.17).id,/^(drive|east-return)$/)
+    for(const u of [.08,.71,borderDepth-.08])assert.equal(paving(u).id,'east-border')
+    assert.match(paving(borderDepth+.07).id,/^east-(lane|setts)$/)
+    for(let j=0;j<8;j++){
+      const u=band+j*interval
+      assert.equal(paving(u).id,'east-band')
+      for(const d of [-.24,.24])assert.match(paving(u+d).id,/^east-(lane|setts)$/)
+    }
+  }
+  assert.deepEqual(courtWall.q(0,0),data.buildings.find(b=>b.id==='w923118807')!.plan[0][3])
   const view=foyerView(data,trees)
   assert.equal(view.image.height,10)
   const records=view.image.data
