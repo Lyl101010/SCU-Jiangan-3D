@@ -2,12 +2,14 @@ import * as T from 'three'
 import type {Quality} from '../core/types'
 import {type Fixture,seats,lamps,roadBulb,benchRise,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
 import type {Conditions,Materials} from './materials'
+import {isEastSeat,isEastPole} from '../model/eastFixtures'
+import {courtBench,courtLamp} from './eastFixtures'
 import {JingxingCycles} from './jingxingCycles'
 import type {Streetlights} from './lights'
 
 // The same small indexed templates are used at all walking speeds. Their
 // coordinate frame is the one used for the collision hulls in Ground.
-function template(lamp:boolean){
+function template(lamp:boolean,east:boolean){
   const xyz:number[]=[],normals:number[]=[],finish:number[]=[],idx:number[]=[]
   function add(g:T.BufferGeometry,hex:number,kind=0){
     const offset=xyz.length/3,c=new T.Color(hex)
@@ -21,7 +23,8 @@ function template(lamp:boolean){
   const box=(w:number,h:number,d:number)=>new T.BoxGeometry(w,h,d)
   const post=(r:number,top:number,lo:number,hi:number,color:number)=>
     add(new T.CylinderGeometry(top,r,hi-lo,12).translate(0,(lo+hi)/2,0),color)
-  if(lamp){
+  if(east)(lamp?courtLamp:courtBench)(add)
+  else if(lamp){
     post(.086,.06,.38,5.92,steel)
     post(lightBase,.151,-.04,.46,0x545d5c)
     post(.154,.116,.46,.504,0x68726f)
@@ -95,8 +98,10 @@ void main(){
   bool wood=surface.a>.5&&surface.a<1.5;
   if(wood){
     // Sawn grain follows the boards, fading when a pixel spans several rings.
-    float lane=localP.y+localP.z*.97;
-    float stripe=lane*285.+1.35*sin(localP.x*7.+lane*68.)+.51*sin(26.*localP.x+lane*143.);
+    bool wrap=surface.a>1.1;
+    float lane=wrap?localP.x:localP.y+localP.z*.97;
+    float lengthwise=wrap?localP.z+localP.y:localP.x;
+    float stripe=lane*285.+1.35*sin(lengthwise*7.+lane*68.)+.51*sin(26.*lengthwise+lane*143.);
     float grain=.141*sin(stripe)+.087*sin(2.3*stripe);
     base*=.974+grain*(1.-smoothstep(.63,3.6,fwidth(stripe)));
   }
@@ -124,9 +129,9 @@ void main(){
   #include <fog_fragment>
 }`
 
-function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean){
-  const mesh=new T.InstancedMesh(template(lamp),material,table.length)
-  mesh.name=lamp?'沿路灯杆':'靠背长椅'
+function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean,east=false){
+  const mesh=new T.InstancedMesh(template(lamp,east),material,table.length)
+  mesh.name=east?(lamp?'东园弧臂灯':'东园嵌木矮凳'):lamp?'沿路灯杆':'靠背长椅'
   mesh.layers.set(1)
   mesh.frustumCulled=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -138,13 +143,13 @@ function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean){
     const mount=new T.Vector4(x,z,lamp?0:Math.cos(yaw),lamp?0:-Math.sin(yaw))
     return {matrix,bounds,bulb,mount,d2:0}
   })
-  function select(eye:T.Vector3,frustum:T.Frustum,range:number,points?:T.Points){
+  function select(eye:T.Vector3,frustum:T.Frustum,range:number,points?:T.Points,offset=0){
     let n=0
     const bulbs=points?.geometry.attributes.position
     for(const {matrix,bounds,bulb} of entries){
       if(bounds.center.distanceToSquared(eye)>range*range||!frustum.intersectsSphere(bounds))continue
       mesh.setMatrixAt(n,matrix)
-      if(bulbs&&bulb)bulbs.setXYZ(n,...bulb)
+      if(bulbs&&bulb)bulbs.setXYZ(n+offset,...bulb)
       n++
     }
     mesh.count=n
@@ -155,8 +160,8 @@ function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean){
       mesh.instanceMatrix.needsUpdate=true
     }
     if(points&&bulbs){
-      points.geometry.setDrawRange(0,n)
-      points.visible=n!==0
+      points.geometry.setDrawRange(0,n+offset)
+      points.visible=n+offset!==0
       if(n)bulbs.needsUpdate=true
     }
   }
@@ -167,6 +172,8 @@ export class StreetFurniture{
   readonly root=new T.Group()
   private readonly chairs
   private readonly poles
+  private readonly eastSeats
+  private readonly eastLamps
   private readonly glow
   private readonly cycles:JingxingCycles
   private readonly fixtures
@@ -176,20 +183,25 @@ export class StreetFurniture{
     const mat=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,fog:true,
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,groundMap:{value:m.groundMap}}})
     this.env=m.env
-    this.chairs=group(seats,mat,false)
-    this.poles=group(lamps,mat,true)
-    this.fixtures=[...this.chairs.entries,...this.poles.entries]
+    this.chairs=group(seats.filter(s=>!isEastSeat(s)),mat,false)
+    this.poles=group(lamps.filter(s=>!isEastPole(s)),mat,true)
+    this.eastSeats=group(seats.filter(isEastSeat),mat,false,true)
+    this.eastLamps=group(lamps.filter(isEastPole),mat,true,true)
+    this.fixtures=[...this.chairs.entries,...this.poles.entries,...this.eastSeats.entries,...this.eastLamps.entries]
     this.glow=lights.cluster(lamps.map(()=>[0,0,0]))
     this.glow.layers.set(1)
     this.glow.frustumCulled=false
-    this.root.add(this.chairs.mesh,this.poles.mesh,this.glow)
+    this.root.add(this.chairs.mesh,this.poles.mesh,this.glow,this.eastSeats.mesh,this.eastLamps.mesh)
     this.cycles=new JingxingCycles(this.root,mat)
   }
   tick(camera:T.PerspectiveCamera,frustum:T.Frustum,q:Quality,fast:boolean){
     const r=fast?48:q==='low'?91:q==='medium'?156:212
     this.cycles.tick(camera,frustum,q,fast)
     this.chairs.select(camera.position,frustum,r)
-    this.poles.select(camera.position,frustum,fast?104:r*1.64,this.glow)
+    this.eastSeats.select(camera.position,frustum,r)
+    const lampRange=fast?104:r*1.64
+    this.poles.select(camera.position,frustum,lampRange,this.glow)
+    this.eastLamps.select(camera.position,frustum,lampRange,this.glow,this.poles.mesh.count)
     const {mounts,mountCount}=this.env
     this.near.length=0
     if(camera.position.y<19)for(const item of this.fixtures){
@@ -204,6 +216,6 @@ export class StreetFurniture{
   // Chairs and poles use the same shader and instancing layout.
   get motionMesh(){return this.poles.mesh}
   get count(){
-    return {seats:this.chairs.mesh.count,lamps:this.poles.mesh.count}
+    return {seats:this.chairs.mesh.count+this.eastSeats.mesh.count,lamps:this.poles.mesh.count+this.eastLamps.mesh.count}
   }
 }

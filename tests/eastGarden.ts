@@ -54,7 +54,7 @@ export function checkEastGarden(data:Campus,trees:Plant[]){
   assert.equal(beds.length,8)
   assert.equal(stems.length,10)
   for(const [x,z] of stems)assert.equal(eastTree(x,z)?.soil,planting.soil)
-  assert.equal(posts.length,2)
+  assert.equal(posts.length,3)
   const braces=supports()
   assert.equal(braces.length,stems.length)
   const low=beds.map(()=>[] as Point[])
@@ -112,8 +112,8 @@ export function checkEastGarden(data:Campus,trees:Plant[]){
     if(detail)assert.ok(sections.every(n=>n>410))
     else {
       // Five sides and two closing quads at either end of each row.
-      assert.equal(sections.reduce((a,b)=>a+b),18*9)
-      assert.ok(sections.every(n=>n===18||n===27))
+      assert.equal(sections.reduce((a,b)=>a+b),19*9)
+      assert.ok(sections.every(n=>n===18||n===27||n===36))
     }
     assert.ok(lowest<=planting.soil&&lowest>.05)
     assert.ok(tallest>=.59&&tallest<.69)

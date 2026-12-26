@@ -628,7 +628,15 @@ for b in buildings:
         else:wall_shade(ring,b['height'])
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
 east_garden_shade(a,pixels)
-for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
+from geo.east_court import four as east_frame,study as east_court
+fixtures=east_court['fixtures']
+east_poles={east_frame(u,v) for u,v,_ in fixtures['lamps']}
+assert len(east_poles)==3
+for x,z,yaw in lights:
+    if (x,z) in east_poles:
+        reach=fixtures['bulb'][0]
+        x,z=x+reach*math.cos(yaw),z-reach*math.sin(yaw)
+    shade_tree(n,x,z,6,6,255)
 strip=Image.new('L',(W,H),0)
 spots=ImageDraw.Draw(strip)
 for x,z in ginkgo_lamps():

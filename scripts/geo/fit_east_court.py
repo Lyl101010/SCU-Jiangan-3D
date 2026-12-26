@@ -11,12 +11,35 @@ import numpy as np
 from fit_east_towers import ROOT, WIDE, local, orientation, solve
 
 
-def ground(camera, marks):
+def ground(camera, marks, height=.056):
     rays = np.column_stack([np.asarray(marks)-WIDE*.5,
                             np.full(len(marks), camera[3])]) @ orientation(camera).T
     assert np.all(rays[:, 1] < 0)
-    points = camera[:3]+rays*((.056-camera[1])/rays[:, 1])[:, None]
+    points = camera[:3]+rays*((height-camera[1])/rays[:, 1])[:, None]
     return np.array([local(p) for p in points[:, [0, 2]]])
+
+
+def furniture_sizes(camera,study):
+    """Use the lower and upper extent of each post, not the far end of the arm.
+    A hedge can hide the last few decimetres. Keep photo and model positions
+    separate where the left post falls on the mapped crossing.
+    """
+    rot=orientation(camera)
+    fixtures=study['fixtures']
+    tops=[]
+    for x,y,tip in fixtures['lampMarks']:
+        ray=rot @ np.array([x-WIDE[0]/2, y-WIDE[1]/2, camera[3]])
+        foot=camera[:3]+ray*((study['planting']['soil']-camera[1])/ray[1])
+        d=(foot-camera[:3]) @ rot
+        ty=(tip-WIDE[1]/2)/camera[3]
+        tops.append((d[2]*ty-d[1])/(rot[1,1]-ty*rot[1,2]))
+    print('post heights and estimated foot positions (m)',np.round(tops,2),
+          np.round(ground(camera,[a[:2] for a in fixtures['lampMarks']],study['planting']['soil']),2).tolist())
+    assert np.all((np.asarray(tops)>5.4)&(np.asarray(tops)<6.1))
+    seats=ground(camera,fixtures['seatMarks'],fixtures['seatTop'])
+    print('paired seat limits (u,v)',np.round(seats,2).tolist())
+    centres=seats.reshape(2,2,2).mean(axis=1)[::-1]
+    assert np.all(np.linalg.norm(centres-np.asarray(fixtures['seats']),axis=1)<.35)
 
 
 def tree_sizes(camera, study):
@@ -46,6 +69,7 @@ if __name__ == '__main__':
     norm = hypot(1, design['rake'])
     assert study['size'] == WIDE.tolist()
     tree_sizes(camera,study)
+    furniture_sizes(camera,study)
     for surface in ['edge', 'band', 'border']:
         points = ground(camera, study[surface])
         x, y = points.T

@@ -151,9 +151,19 @@ def planting(canopy,benches,lights,campus,paths,shells):
     assert not resize,resize
     seats=[p for p in benches if p[:2]==[235.29,-525.66]]
     assert len(seats)==1
-    seats[0][:]=[*four(9.36,22.52),four.yaw-pi]
-    for u,v,yaw in [(-1.48,4.26,four.yaw-pi/2),(34.79,22.28,four.yaw+pi/2)]:
-        lights.append([*four(u,v),yaw])
+    furniture=study['fixtures']
+    assert any(q[:2]==furniture['returnSeat'] for q in benches)
+    for i,(u,v) in enumerate(furniture['seats']):
+        x,z=four(u,v)
+        footprint=four.rect(u-1.04,u+1.04,v-.414,v+.414)
+        assert campus.contains(footprint) and footprint.disjoint(paths) and footprint.disjoint(garden)
+        assert footprint.distance(shells)>2
+        if i==0:seats[0][:]=[x,z,four.yaw-pi]
+        else:benches.append([x,z,four.yaw-pi])
+    for u,v,turn in furniture['lamps']:
+        x,z=four(u,v)
+        assert garden.contains(Point(x,z).buffer(.23))
+        lights.append([x,z,four.yaw+pi/2*turn])
     def sapling(x,z,h,kind):
         pt=Point(x,z)
         assert campus.contains(pt) and pt.distance(paths)>.74 and pt.distance(shells)>2.1,(x,z)
@@ -180,7 +190,8 @@ def garden_shade(a,pixels):
             intervals=[(l+margin,r-margin)]
             for index,which,left,right in planting_plan['gaps']:
                 if i==index and edge==which:
-                    intervals=[(x,y) for x,y in [(l+margin,left),(right,r-margin)] if y-x>.1]
+                    intervals=[(a,b) for x,y in intervals
+                               for a,b in [(x,min(y,left)),(max(x,right),y)] if b-a>.1]
             for x,y in intervals:
                 hedge=plot(x,y,i%2,edge)
                 assert bed.contains(hedge)

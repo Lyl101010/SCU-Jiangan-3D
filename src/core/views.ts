@@ -244,6 +244,9 @@ export const views:Record<string,View>={
   // Estimated ground-level checks along the approach and the crossing.
   eastApproach:{eye:[244.8213,1.44,-510.8327],aim:[215.6804,2.33,-544.7318],fov:58},
   eastBeds:{eye:[234.2479,1.715,-513.3113],aim:[227.6626,1.32,-514.3084],fov:48},
+  eastBench:{eye:[240.316,1.715,-522.7997],aim:[240.6809,.59,-526.8421],fov:48},
+  eastLamp:{eye:[236.1241,1.715,-526.5134],aim:[243.3937,2.86,-526.2874],fov:63},
+  eastPole:{eye:[233.7449,1.715,-519.4589],aim:[231.6935,3.37,-510.5377],fov:48},
   eastNotch:{eye:[238.9077,1.715,-524.3201],aim:[242.0943,1.31,-528.4087],fov:48},
   eastSlabs:{eye:[244.8213,1.715,-510.8327],aim:[241.659,.065,-514.964],fov:45},
   eastScreens:{eye:[230.5408,1.715,-518.0334],aim:[221.9793,5.4,-515.4756],fov:45},

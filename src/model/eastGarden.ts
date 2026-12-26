@@ -27,8 +27,12 @@ export function eastGarden(m:Pick<Model,'quad'>,detail:boolean){
     m.quad(floor(a,1),floor(b,1),floor(b,0),floor(a,0),side?0x6a6d42:0x676b3e,'foliage')
     for(const [k,h] of heights.entries()){
       const left=a+spec.endMargin,right=b-spec.endMargin
-      const gap=spec.gaps.find(([j,t])=>j===i&&t===k)
-      const strips=gap?[[left,gap[2]],[gap[3],right]]:[[left,right]]
+      let strips=[[left,right]]
+      for(const [bed,edge,start,end] of spec.gaps){
+        if(bed!==i||edge!==k)continue
+        strips=strips.flatMap(([a,b])=>[[a,Math.min(b,start)],[Math.max(a,end),b]])
+          .filter(([a,b])=>b-a>.1)
+      }
       const width=spec.widths[side][k]
       const v=(u:number)=>line(u,k)+(k?-1:1)*(spec.sideMargin+.5*width)
       const shift=soil-.182

@@ -2,11 +2,15 @@ import layout from '../../data/street-furniture.json'
 import type {Point,Polygon} from '../core/types'
 import {lanePoint,lawnGrade,westLane} from './westLanePlan'
 import {frame} from './api'
+import {eastHead,eastReach,isEastPole} from './eastFixtures'
 
 export type Fixture=[number,number,number]
 const decode=([x,z,angle]:number[]):Fixture=>[x/100,z/100,angle/1000]
 export const seats=layout.seats.map(decode),lamps=layout.lamps.map(decode)
-export const roadBulb=([x,z,yaw]:Fixture)=>frame([x,z],yaw).p(.84,6.01,0)
+export const roadBulb=(fixture:Fixture)=>{
+  const [x,z,yaw]=fixture,{p}=frame([x,z],yaw)
+  return isEastPole(fixture)?p(eastReach,eastHead,0):p(.84,6.01,0)
+}
 export const benchHalf=.92,benchFront=.261,benchBack=-.294,lightBase=.188
 
 // Around the West 6 bend the lawn stands higher than the other

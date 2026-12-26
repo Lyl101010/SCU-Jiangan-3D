@@ -4,15 +4,15 @@ import {StreetFurniture} from '../src/world/streetFurniture'
 import {Streetlights} from '../src/world/lights'
 import {conditions,type Materials} from '../src/world/materials'
 import {frame} from '../src/model/api'
-import {seats,lamps,benchRise,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
+import {eastHead,eastReach,isEastPole,isEastSeat,eastSeatHeight} from '../src/model/eastFixtures'
+import {seats,lamps,roadBulb,benchRise,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
 import {Ground} from '../src/navigation/ground'
 import {inside} from '../src/core/geometry'
 import type {Campus} from '../src/core/types'
 import type {Plant} from '../src/world/planting'
 
-/** Check the backs, both ends and the ground under each generated seat.
- * The first index omits only these fixtures. The second is the same one
- * used by the visitor, including furniture, landings and wall clearance. */
+/** Check seat backs, both ends and the ground below each row. Compare
+ * the navigable campus with the same ground prior to adding fixtures. */
 export function checkFurniture(data:Campus,trees:Plant[],ground:Ground){
   const soil=new Ground(data,[trees],false)
   let points=0,maximum=0,attempts=0
@@ -57,11 +57,11 @@ export function checkFurniture(data:Campus,trees:Plant[],ground:Ground){
       }else test(a,b)
     }
   }
-  assert.equal(planted,2)
+  assert.equal(planted,3)
   checkInstances()
   assert.equal(raised,1)
-  assert.equal(seats.length,482)
-  assert.equal(lamps.length,149)
+  assert.equal(seats.length,483)
+  assert.equal(lamps.length,150)
   assert.equal(attempts,seats.length)
   console.log('Ground below street furniture',seats.length,'seats',lamps.length,'lamps',points,'probes, max rise',maximum.toFixed(3),attempts,'approaches')
 }
@@ -71,18 +71,50 @@ function checkInstances(){
   const furniture=new StreetFurniture({env,groundMap:new T.Texture()} as Materials,new Streetlights(env))
   const chair=furniture.root.children[0] as T.InstancedMesh
   const pole=furniture.root.children[1] as T.InstancedMesh
-  for(const mesh of [chair,pole]){
+  const block=furniture.root.getObjectByName('东园嵌木矮凳') as T.InstancedMesh
+  const stem=furniture.root.getObjectByName('东园弧臂灯') as T.InstancedMesh
+  const posts=lamps.filter(isEastPole),paired=seats.filter(isEastSeat)
+  assert.equal(posts.length,3)
+  assert.equal(paired.length,3)
+  assert.equal(paired.filter(([x,z])=>benchRise(x,z)!==0).length,0)
+  for(const mesh of [chair,pole,block,stem]){
     mesh.geometry.computeBoundingBox()
     assert.ok(mesh.geometry.boundingBox!.min.y<0)
     assert.ok(mesh.geometry.index!.count<3*600)
   }
-  const {min,max}=chair.geometry.boundingBox!
-  assert.ok(min.x>=-benchHalf-.001&&max.x<=benchHalf+.001)
-  assert.ok(min.z>=benchBack-.001&&max.z<=benchFront+.001)
+  for(const mesh of [chair,block]){
+    const {min,max}=mesh.geometry.boundingBox!
+    assert.ok(min.x>=-benchHalf-.001&&max.x<=benchHalf+.001)
+    assert.ok(min.z>=benchBack-.001&&max.z<=benchFront+.001)
+    if(mesh===block)assert.ok(Math.abs(max.y-eastSeatHeight)<1e-6)
+  }
+  const {finish,position}=stem.geometry.attributes
+  const emitter=new T.Box3(),pt=new T.Vector3()
+  for(let i=0;i<finish.count;i++)if(finish.getW(i)>1.5)emitter.expandByPoint(pt.fromBufferAttribute(position,i))
+  assert.ok(emitter.getCenter(pt).distanceTo(new T.Vector3(eastReach,eastHead,0))<1e-5)
+  const glow=furniture.root.children[2] as T.Points
+  const offsets=glow.geometry.attributes.position
+  const registry=new Map(lamps.map(f=>[Math.round(f[0]*100)*1e6+Math.round(f[1]*100),f]))
+  const matchLights=()=>{
+    assert.equal(furniture.count.seats,chair.count+block.count)
+    assert.equal(glow.geometry.drawRange.count,pole.count+stem.count)
+    const ids=new Set<number>()
+    for(const light of [pole,stem])for(let j=0;j<light.count;j++){
+      light.getMatrixAt(j,matrix)
+      const k=Math.round(matrix.elements[12]*100)*1e6+Math.round(matrix.elements[14]*100)
+      const base=registry.get(k)!
+      assert.ok(base&&!ids.has(k))
+      ids.add(k)
+      assert.equal(light===stem,isEastPole(base))
+      pt.fromBufferAttribute(offsets,(light===stem?pole.count:0)+j)
+      assert.ok(pt.distanceTo(new T.Vector3(...roadBulb(base)))<.00015,'halo offset from lamp')
+    }
+  }
   const camera=new T.PerspectiveCamera(63,1.5,.1,360)
   const frustum=new T.Frustum()
   const matrix=new T.Matrix4()
-  for(const [mesh,table] of [[chair,seats],[pole,lamps]] as const){
+  for(const [mesh,table] of [[chair,seats.filter(s=>!isEastSeat(s))],[pole,lamps.filter(s=>!isEastPole(s))],
+    [block,paired],[stem,posts]] as const){
     for(const [x,z,yaw] of table){
       camera.position.fromArray(frame([x,z],yaw).p(0,1.71,4))
       camera.lookAt(x,1,z)
@@ -94,16 +126,25 @@ function checkInstances(){
         mesh.getMatrixAt(j,matrix)
         const a=matrix.elements
         if(Math.hypot(a[12]-x,a[14]-z)<.001){
-          assert.ok(Math.abs(a[13]-(mesh===chair?benchRise(x,z):0))<.00001)
+          assert.ok(Math.abs(a[13]-(mesh===chair||mesh===block?benchRise(x,z):0))<.00001)
           assert.ok(Math.abs(a[8]-Math.sin(yaw))<.00001)
           present=true
         }
       }
       assert.ok(present,mesh.name+' missing during motion at '+[x,z])
-      const glow=furniture.root.children[2] as T.Points
-      assert.equal(glow.geometry.drawRange.count,pole.count)
+      matchLights()
     }
   }
+  // Ordinary lamps are more than 260 m away. Use the elevated, high
+  // quality tier to make both instance ranges share the same halo array.
+  camera.position.set(158,215,-408)
+  camera.lookAt(158,0,-404)
+  camera.updateMatrixWorld()
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  furniture.tick(camera,frustum,'high',false)
+  assert.ok(pole.count&&stem.count,'missing view combining the two lamp designs')
+  matchLights()
+  console.log('East furniture triangles',block.geometry.index!.count/3,stem.geometry.index!.count/3)
   camera.position.y=650
   furniture.tick(camera,frustum,'high',false)
   assert.deepEqual(furniture.count,{seats:0,lamps:0})
