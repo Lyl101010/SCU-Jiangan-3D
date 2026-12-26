@@ -40,7 +40,7 @@ export default defineConfig(({command})=>({
       manualChunks(id){
         if(id.includes('/node_modules/three/'))return 'three'
         // Dimensions used by both the standalone plan and the detailed 3D models.
-        if(id.endsWith('/src/core/polygon.ts')||/\/data\/(wenxiang|east-entrance)\.json$/.test(id))return 'plan'
+        if(/\/src\/core\/(polygon|buildingPlan)\.ts$/.test(id)||/\/data\/(wenxiang|east-entrance)\.json$/.test(id))return 'plan'
         if(id.endsWith('/src/core/geometry.ts'))return 'geometry'
         // The three wings and the auditorium only depend on the shared
         // site frame. Keep their modelling code in a separate cacheable
