@@ -9,13 +9,14 @@ import {open,entry} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','all'].includes(group))
 const broken=process.argv.includes('--bad-map')
 if(broken)assert.equal(group,'avenue')
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
     import {Planting,plantRoots} from './src/world/planting'
+    import {laneTree} from './src/model/westLanePlan'
     import {avenueTree,walkPoint} from './src/model/qimingWalkPlan'
     import {outdoorBulbs,TreeLights} from './src/world/treeLight'
     import {Grove} from './src/world/grove'
@@ -33,12 +34,13 @@ const bundle=await build({
       // Isolate the peninsula and the island on the near side of the
       // Qiming facade. Ignore unrelated trees behind its walls.
       const banks=([x,z])=>x>=-303&&x< -140&&z>=31&&z<=202
-      const selected=plants.filter(p=>group==='avenue'?!!avenueTree(p[0],p[1]):
+      const selected=plants.filter(p=>group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
         group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
+      if(group==='west'&&selected.length!==2)throw Error('Unexpected number of West courtyard trees')
       if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
-      const width=group==='avenue'?1024:1000,height=group==='avenue'?731:667
+      const width=group==='west'?1080:group==='avenue'?1024:1000,height=group==='west'?810:group==='avenue'?731:667
       renderer.setSize(width,height)
       renderer.toneMapping=T.ACESFilmicToneMapping
       const env=conditions()
@@ -47,7 +49,7 @@ const bundle=await build({
       const scene=new T.Scene()
       scene.fog=air.fog
       const base=plantRoots(layout)
-      const bulbs=group==='avenue'?new TreeLights(outdoorBulbs(layout),layout):undefined
+      const bulbs=group==='avenue'||group==='west'?new TreeLights(outdoorBulbs(layout),layout):undefined
       const close=new Grove(mat,selected,base,undefined,bulbs)
       const trees=new Planting(mat,atlas,top,close.region,bulbs,base)
       scene.add(trees.forest(selected),close.root,close.walking)
@@ -174,7 +176,7 @@ const bundle=await build({
         const stats=renderer.info.render
         const png=renderer.domElement.toDataURL().split(',')[1],calls=stats.calls,triangles=stats.triangles
         let screen
-        if(group==='avenue'&&fast){
+        if((group==='avenue'||group==='west')&&fast){
           motion.draw(renderer,scene,camera)
           screen=renderer.domElement.toDataURL().split(',')[1]
         }
