@@ -30,6 +30,7 @@ def post(row, foot):
 
 if __name__ == '__main__':
     lights = study['lights']
+    print('Thin grass, assumed 10.5 cm grade', local(study['thinGrass'], .105).round(2))
     print('x, north, physical height, top above datum')
     for name, level in [('first', .075), ('second', .10)]:
         print(name, post(lights[name], level))

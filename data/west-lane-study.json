@@ -189,6 +189,7 @@
     "partial":[[956,793],[702,354]],
     "notes":"First and second rows record foot x y, top y, rim y and both rim x values. First rim left is extrapolated past crop. Top observations 3 to 5 lack measured feet. Partial tops near the south and north roads are not sufficient to place obstacles."
   },
+  "thinGrass":[[780,605],[797,612],[813,615],[840,612],[860,616],[847,603],[836,622],[870,623],[855,627]],
   "fittings":{"board":[49,659,561],"redPost":[138,620,601],"bin":[450,518,504]},
   "order": "Image coordinates in px, origin at upper left. Eaves, feet and low rows contain building index, corner index, x and y. Window rows contain centre x and y, width and height from the top visible row down.",
   "baseline": {
