@@ -7,10 +7,11 @@ import {open,entry} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL)
 const [tag='depth',device='desktop',shot='bridgeWalk',list='original,across']=process.argv.slice(2)
 const mobile=device==='mobile'
-const {page,browser,errors}=await open(mobile?{width:390,height:844,mobile}:{width:960,height:640})
-page.setDefaultTimeout(90000)
+const avenue=shot==='wingAutumn'
+const {page,browser,errors}=await open(mobile?{width:390,height:844,mobile}:avenue?{width:1024,height:731}:{width:960,height:640})
+page.setDefaultTimeout(avenue?280000:90000)
 try{
-  await page.goto(entry+'?quality=medium&shot='+shot,{waitUntil:'domcontentloaded'})
+  await page.goto(entry+'?quality=medium&shot='+shot+(avenue?'&season=autumn':''),{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>{
     const m=window.__metrics?.()
     return m&&m.peopleActive&&!m.drawing&&!m.fast&&!m.loading
@@ -75,9 +76,22 @@ try{
       const bg=read('empty')
       ref.release()
       let renewed=0,intermediate=0,repeat=0,visible=0,miss=0,control=0,covered=0,disagree=0,squared=0
+      // Only the C bridge in the fixed 1024 by 731 telephoto view.
+      // Exclude trees, the B bridge and the walkers down at ground level.
+      const crossing={visible:0,hidden:0,miss:0}
       const d=(a,b,i)=>Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))
       for(let i=0;i<whole.length;i+=4){
         const delta=d(cached,whole,i)
+        if(sample==='avenue'){
+          const x=i/4%width,y=height-1-Math.floor(i/(4*width))
+          if(x>339&&x<415&&y>235&&y<341){
+            if(d(whole,bg,i)>16)crossing.visible++
+            if(d(flat,bg,i)>32&&d(whole,bg,i)<6){
+              crossing.hidden++
+              if(d(cached,bg,i)>32)crossing.miss++
+            }
+          }
+        }
         if(d(cached,again,i))repeat++
         if(d(cached,complete,i))renewed++
         if(renewing.some(a=>d(cached,a,i)))intermediate++
@@ -92,7 +106,7 @@ try{
       }
       delete shots.again
       delete shots.renewed
-      return {images:shots,stats:{sample,width,height,visible,repeat,miss,control,covered,disagree,
+      return {images:shots,stats:{sample,crossing,width,height,visible,repeat,miss,control,covered,disagree,
         intermediate,renewed,stages:renewing.length,
         rms:Math.sqrt(squared/(width*height)),error:gl.getError()}}
     },sample)
@@ -105,6 +119,12 @@ try{
     assert.equal(stats.renewed,0)
     assert.ok(stats.stages>=4)
     assert.ok(stats.visible>100)
+    if(sample==='avenue'){
+      assert.ok(avenue&&!mobile)
+      assert.deepEqual([stats.width,stats.height],[1024,731])
+      assert.ok(stats.crossing.visible>90&&stats.crossing.hidden>20,'no clear silhouette behind rails')
+      assert.ok(stats.crossing.miss<=2,'a shoe or sleeve leaked through a bridge guard')
+    }
     if(sample==='across'||sample==='post'){
       assert.ok(stats.covered>400,'control did not place enough people behind rails')
       assert.ok(stats.disagree<stats.covered*.01,'rail failed to cover an actor')
