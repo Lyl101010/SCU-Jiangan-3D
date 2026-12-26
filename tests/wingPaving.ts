@@ -1,19 +1,20 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import type {Point} from '../src/core/types'
+import type {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Ground} from '../src/navigation/ground'
 import {qimingFrame,qimingYaw} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
 
 /** Exercise both flights in the rendered B tile. Use independent landmarks
  * in A's coordinates so a displacement of the whole court also fails. */
-export function checkTerrace(root:T.Group,ground:Ground){
+export function checkTerrace(root:T.Group,ground:Ground,walls:OrbitWalls){
   const {q}=qimingFrame
   const hall=frame(q(170.65,-2.5),qimingYaw+Math.atan2(24.74,7.71))
   const ray=new T.Raycaster()
   ray.ray.direction.set(0,-1,0)
   ray.far=1.16
-  let tested=0,delta=0
+  let tested=0,delta=0,moves=0
   const sample=(pos:Point,allowTrim=false)=>{
     const h=ground.at(...pos)
     assert.ok(h!==null,'barrier on flight '+pos)
@@ -27,19 +28,47 @@ export function checkTerrace(root:T.Group,ground:Ground){
     return h
   }
   const walk=(a:Point,b:Point)=>{
+    moves++
     const [x,z]=ground.move(a,b[0]-a[0],b[1]-a[1])
     assert.ok(Math.hypot(x-b[0],z-b[1])<.005,'stuck on court flight '+[a,b])
   }
   const both=(a:Point,b:Point)=>{walk(a,b);walk(b,a)}
-  for(const x of [3,4.26,6.37,8.09]){
-    const steps=[.59,1.31,1.735,2.226].map(d=>Math.round(100*sample(hall.q(x,d))))
-    assert.deepEqual(steps,[46,46,33,20])
-    assert.equal(ground.at(...hall.q(x,2.793)),.07)
-    both(hall.q(x,.6),hall.q(x,3.31))
+  const h=hall.q
+  for(const x of [10.89,11.93,13.22,14.48]){
+    let last=sample(h(x,1.28))
+    assert.equal(last,1.04)
+    for(let i=0;i<5;i++){
+      const next=sample(h(x,2.34+i*.406))
+      assert.ok(last-next>.113&&last-next<.145,'bad landing step '+[x,i,last,next])
+      last=next
+    }
+    both(h(x,.88),h(x,5.34))
   }
-  for(const x of [2.219,7.22])for(const d of [.44,1.26,2.44])
-    assert.equal(ground.at(...hall.q(x,d)),null,'pass through hall handrail')
-  for(const x of [180,182.57,186.33,190.99,193.59]){
+  for(const d of [.91,1.09,1.34,1.68]){
+    let prev=sample(h(15.322,d))
+    for(let i=1;i<89;i++){
+      const next=sample(h(15.322+i*.097,d),true)
+      assert.ok(prev>next&&prev-next<.0136,'slope discontinuity '+[i,d,prev,next])
+      prev=next
+    }
+    assert.ok(prev<.14)
+    both(h(13.23,d),h(24.5,d))
+  }
+  for(const [x,d] of [[10.32,.86],[10.32,3.48],[14.91,3.31],[16.06,3.01],
+    [15.34,2.14],[17.19,.45],[20.1,2.14],[23.61,.46],[9.18,3.768]]){
+    const pos=h(x,d)
+    assert.equal(ground.at(...pos),null,'walk through hall railing or shrub')
+    assert.ok(!walls.clear([pos[0],.81,pos[1]]),'camera through hall entrance')
+    // Orbit clearance includes a 0.52 m padding. The inner rail runs
+    // immediately beside the facade, which still blocks high viewpoints.
+    assert.equal(walls.clear([pos[0],2.62,pos[1]]),d>.8,'handrail clearance '+[x,d])
+  }
+  // The first path across the old open forecourt now clips a rail.
+  // Keep that contact and a second route one metre further out.
+  const near=(t:number)=>q(180,t-(180-194.36)*.046)
+  assert.equal(ground.at(...near(-25.19)),null,'missing end post')
+  both(near(-24.45),near(-8))
+  for(const x of [181,182.57,186.33,190.99,193.59]){
     const approach=(t:number)=>q(x,t-(x-194.36)*.046)
     let last=.07
     for(let i=0;i<=63;i++){
@@ -53,18 +82,19 @@ export function checkTerrace(root:T.Group,ground:Ground){
     assert.equal(ground.at(...approach(-10.21)),.07)
     both(approach(-29),approach(-8))
   }
-  // Cross the mitres diagonally. The two edges of each slab must line
-  // up, with a single step on each edge and no drop to the base plane.
-  for(let i=0;i<9;i++){
-    const x=174.43+i*.16
-    let last=.46
-    for(let j=0;j<33;j++){
-      const pt=q(x+j*.029,-11.308+j*.069)
-      const h=ground.at(...pt)
-      assert.ok(h!==null&&Math.abs(h-last)<.136,'bad tread at corner '+[i,j,last,h])
-      last=h
-      if(h>.072)sample(pt,true)
+  // The broad treads now carry on to the tower. Check the part by the
+  // wall that used to form the end of a second, perpendicular staircase.
+  for(const d of [.73,1.48,2.74]){
+    let last=.07
+    for(let j=0;j<37;j++){
+      const pt=h(6.56+j*.088,d)
+      const value=ground.at(...pt)
+      assert.ok(value!==null&&Math.abs(value-last)<.136,'step along wall '+[j,last,value])
+      if(value>.072)sample(pt,true)
+      last=value
     }
+    assert.ok(last>.405)
+    both(h(6.6,d),h(9.78,d))
   }
-  console.log('B terrace',tested,'floor probes, max deviation inc. cover plates',delta.toFixed(5),'m, 18 traversals')
+  console.log('B terrace',tested,'floor probes, max deviation inc. cover plates',delta.toFixed(5),'m,',moves,'traversals')
 }

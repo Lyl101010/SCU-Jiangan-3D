@@ -155,7 +155,7 @@ export class OrbitWalls {
             add([strip],0,2.067+Math.max(...strip.map(court.riseAt)))
           }
           for(const {shape,top} of court.guards)add(shape,0,top)
-          for(const {shape} of court.walks)add(shape,0,.46)
+          for(const {shape,at} of court.walks)add(shape,0,Math.max(...shape[0].map(at)))
         }
         const gate=residenceDoor(b)
         if(gate?.tower)add(eastResidenceBarriers([b])[0],0,eastSixGate.top)
