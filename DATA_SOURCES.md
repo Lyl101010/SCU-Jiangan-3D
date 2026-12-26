@@ -702,3 +702,7 @@ Contains modified Copernicus Sentinel data 2026. 沿用[三期来源和授权](d
 ### 2026-12-26 长桥灯杆和广场重算
 
 既有 [35749](https://www.scu.edu.cn/info/1935/35749.htm)、[34851](https://www.scu.edu.cn/info/1876/34851.htm) 和[校园全景](https://gis.scu.edu.cn/)的手工取点。长桥灯位存在两个解释，见[对照结果](docs/EVENING.md#a-座北移后的桥上照片)。桥头末组花池和树池在照片上不完整，依据建筑净距调整，非现场实测。
+
+### 2026-12-26 长桥取景
+
+[校方 35705](https://www.scu.edu.cn/info/1935/35705.htm)与[1700](https://xcb.scu.edu.cn/info/1029/1700.htm)的既有手工读数复用于[窗外校准](scripts/geo/fit_bridge_views.py)。桥面、灯、桥墩、广场花池和馆楼各点见 `fit_plaza.py`、`bridge-rail.json`、`bridge-piers.json` 和 `bridge-garden.json`。日落亮斑方向沿用原预设。水中镜像位置是计算参照。没有新增或打包影像。
