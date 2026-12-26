@@ -69,3 +69,21 @@ vec3 galleryFinish(vec3 rgb,vec3 p,vec3 base,float cloud,float rain,float night,
   return rgb;
 }
 `
+
+// The narrow lane has pink walls to both sides. Lift the diffuse
+// contribution inside clipped shrubs and catch nearby courtyard lights.
+// The same radiance is used by the moving path before the display curve.
+export const galleryHedge=/* glsl */`
+vec3 bedLight(vec3 rgb,vec3 leaf,vec3 p,float rain,float cloud,float night,float lamp){
+  float level=smoothstep(.065,.63,p.y);
+  vec3 bounce=(vec3(.0107,.0118,.0142)+vec3(.058,.071,.083)*leaf)*
+    (.69+.31*level)*(1.+.21*cloud+.23*rain);
+  vec3 rim=mix(vec3(1.),vec3(.813,.872,.92),rain);
+  rgb=rgb*rim+bounce*(1.-.90*night);
+  if(night>.001){
+    rgb+=night*(vec3(.008,.012,.02)*(.39+.58*level)+
+      lamp*vec3(.86,.525,.30)*(.042+1.96*leaf)*(.72+.28*level));
+  }
+  return rgb;
+}
+`

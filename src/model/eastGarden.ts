@@ -9,10 +9,10 @@ const {soil,opposite:[offset,slope]}=spec
 // Both rows have a darker return next to the building. Colour placement
 // and trimmed height are estimates from the three views of the lane.
 const tones=[
-  [0x788740,0x6a4553],[0x8ca937,0x684551],
-  [0x694a54,0x72933e],[0x795066,0x78983c],
-  [0x688444,0x83a640],[0x77a338,0x664752],
-  [0x754959,0x709044],[0x789343,0x638443]
+  [0x879655,0x846577],[0x97b158,0x816374],
+  [0x846774,0x829f59],[0x926d85,0x879f53],
+  [0x7c965e,0x8aaa56],[0x8caf54,0x896577],
+  [0x896776,0x809e5d],[0x86a058,0x74945e]
 ]
 
 /** Keep the extents, gaps and contact shadow in scripts/geo/east_court.py

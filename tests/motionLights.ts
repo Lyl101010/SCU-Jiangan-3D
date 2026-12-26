@@ -20,6 +20,7 @@ export function checkMotionLights(){
     ['east-entrance','metal','entryLight'],['w604461378','stone','labLights'],
     ['west-court-8','metal','gateLights'],['market','metal','marketSpill'],
     ['homes-west','residenceTile','laneBounce'],['homes-west','plaster','laneBounce'],
+    ['homes-east','wood','entranceSpill'],
     ['homes-west','metal','entranceSpill'],['homes-east','stone','entranceSpill'],
     ['w604433535','paving','entranceSpill'],['w599571305','metal','cafeLight'],
     ['w604436540','paving','hallBounce'],['w604461376','stone','officeLights'],
@@ -29,6 +30,7 @@ export function checkMotionLights(){
   // These also have a daylight treatment. Sharing the generic program
   // would drop the paving, metal glint, pier shadows or library courses.
   const always:[string,Surface,string][]=[
+    ['homes-east','foliage','rgb=bedLight('],
     ['homes-east','residenceTile','rgb=galleryFinish('],
     ['homes-east','eastGlass','rgb=galleryPane('],
     ['homes-east','eastPanel','texture2D(grating,serviceUV)'],
@@ -47,6 +49,8 @@ export function checkMotionLights(){
     return {mesh,original,shader}
   }
   const walls=[...cases,...always].map(([owner,key,fn])=>({...item(m.use(key,owner)),owner,key,fn}))
+  assert.notEqual(m.use('foliage','homes-east'),m.use('foliage','jingxing'))
+  assert.equal(m.use('foliage','plaza'),m.use('foliage','jingxing'))
   const basic=item(m.use('metal',''))
   const paving=item(m.floor('southPaving',-2))
   const court=item(m.floor('eastPaving',-5))
@@ -82,6 +86,10 @@ export function checkMotionLights(){
       for(const [i,{owner,key,shader,fn}] of walls.entries()){
         const mat=shader()
         if(owner==='homes-east'&&key==='residenceTile')assert.equal(mat.uniforms.ceramic.value,blank)
+        if(owner==='homes-east'&&key==='foliage'){
+          assert.equal(mat.uniforms.leafMap.value,blank)
+          assert.ok(mat.vertexShader.includes('serviceUV=uv;'))
+        }
         if(key==='eastPanel'){
           assert.equal(mat.uniforms.grating.value,blank)
           assert.ok(mat.vertexShader.includes('serviceUV=uv;'))

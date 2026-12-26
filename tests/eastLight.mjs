@@ -14,6 +14,7 @@ const code=await build({
     import {Motion,MotionTarget} from './src/world/motion'
     import {Atmosphere} from './src/world/atmosphere'
     import {Triangles} from './src/core/geometry'
+    import {eastGarden} from './src/model/eastGarden'
     import {eastSlabs} from './src/world/eastSlabs'
     import {oldEast} from './src/model/residencePlan'
     import {views} from './src/core/views'
@@ -176,6 +177,55 @@ const code=await build({
         const restored=read()
         compare('eastSlabs',weather,'stone',ids,first,fast,buffer,restored)
       }
+      scene.remove(path)
+      const field=new Batch(m)
+      eastGarden(field,true)
+      const garden=field.build('homes-east')
+      scene.add(garden)
+      const hedge=garden.getObjectByName('foliage')
+      const original=hedge.material
+      const label=new T.ShaderMaterial({
+        vertexColors:true,side:T.DoubleSide,toneMapped:false,
+        vertexShader:'varying vec3 shade;void main(){shade=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:'varying vec3 shade;void main(){gl_FragColor=shade.r>shade.g?vec4(1.,0.,1.,1.):vec4(0.,1.,1.,1.);}'
+      })
+      for(const view of ['eastBeds','eastNotch']){
+        const pose=views[view]
+        camera.position.fromArray(pose.eye)
+        camera.fov=pose.fov
+        camera.updateProjectionMatrix()
+        focus.fromArray(pose.aim)
+        camera.lookAt(focus)
+        camera.updateMatrixWorld()
+        sky('overcast')
+        hedge.material=label
+        const labels=read(),picks=[[],[]]
+        for(let i=0;i<labels.length;i+=4){
+          if(labels[i+2]!==255)continue
+          if(labels[i]===255&&labels[i+1]===0)picks[0].push(i)
+          if(labels[i]===0&&labels[i+1]===255)picks[1].push(i)
+        }
+        hedge.material=original
+        for(const weather of ['overcast','sunny','rain','night']){
+          sky(weather)
+          const first=read()
+          if(weather==='overcast'||weather==='night')snap(view+'-'+weather)
+          motion.set(scene,true)
+          if(hedge.material.uniforms.leafMap.value!==original.map||hedge.material.defines.ACES_RESPONSE!==1)
+            throw Error('Lost hedge map or film curve')
+          const fast=read(),buffer=read(moving)
+          if(weather==='overcast'||weather==='night')snap(view+'-'+weather+'-fast')
+          motion.set(scene,false)
+          const restored=read()
+          for(const [i,pick] of picks.entries()){
+            if(!pick.length)continue
+            compare(view,weather,i===0?'purple':'green',pick,first,fast,buffer,restored)
+            metrics.at(-1).rgb=[0,1,2].map(k=>percentile(pick.map(j=>first[j+k]),.5))
+          }
+        }
+      }
+      label.dispose()
+      release(garden)
       path.geometry.dispose()
       for(const m of masks)m.dispose()
       release(root)
@@ -193,10 +243,22 @@ try{
   assert.deepEqual(errors,[])
   for(const [name,content] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(content,'base64'))
   console.log(metrics.map(r=>JSON.stringify(r)).join('\n'))
-  assert.equal(metrics.length,28)
+  assert.equal(metrics.filter(r=>!r.rgb).length,28)
+  assert.equal(metrics.length,44)
   for(const r of metrics){
     assert.ok(r.n>140)
     assert.equal(r.restored,0)
+    if(r.rgb){
+      assert.ok(r.n>21000&&r.median<=7&&r.p95<=30)
+      assert.ok(r.raw95<=(r.weather==='sunny'?25:12))
+      if(r.weather==='overcast'){
+        const [red,green,blue]=r.rgb
+        if(r.part==='purple')assert.ok(red>green&&blue>green&&green>=28&&red<63)
+        else assert.ok(green>red&&red>blue&&green>=54&&green<91)
+      }
+      if(r.weather==='night')assert.ok(r.light[1]>8&&r.light[1]<64)
+      continue
+    }
     if(r.part==='glass'){
       assert.ok(r.raw95<3&&r.median<9&&r.p95<45)
       if(r.weather==='night')assert.ok(r.light[1]<41&&r.light[3]>90)

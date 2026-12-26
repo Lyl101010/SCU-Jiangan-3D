@@ -19,7 +19,7 @@ import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
-import {gallerySpan,galleryLight,galleryBeam} from './eastFinish'
+import {gallerySpan,galleryLight,galleryBeam,galleryHedge} from './eastFinish'
 import {movingBed} from './avenueBed'
 import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
@@ -398,7 +398,7 @@ export class Motion {
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const rear=local==='knowledge-entry'&&name==='facingPanel'
       const aisle=local==='avenue'||name.startsWith('floor-knowledgePaving')
-      const gallery=local==='gallery-wall'
+      const gallery=local==='gallery-wall',bed=local==='gallery-bed'
       const west=name==='westGlass',east=name==='eastGlass',plate=name==='eastPanel'
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
       const shader=running?movingTrack:
@@ -412,6 +412,11 @@ export class Motion {
         service?serviceGlass+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           rgb=classroomScreen(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
             clouds,rain,max(max(golden,dawn),twilight),night);`):
+        bed?galleryHedge+serviceVarying+'uniform sampler2D leafMap; uniform vec3 groundSky,wallSky,groundBeam; varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
+          vec3 leaf=tint*texture2D(leafMap,serviceUV*1.09).rgb;
+          float lamp=night>.001?texture2D(ground,coord).b:0.;
+          vec3 sky=mix(wallSky,groundSky,gl_FrontFacing?paneNormal.y:-paneNormal.y);
+          rgb=bedLight(leaf*(sky+groundBeam*sun)*.31354,leaf,surfacePos,rain,clouds,night,lamp);`):
         gallery?galleryLight+galleryBeam+serviceVarying+'uniform sampler2D ceramic; uniform vec3 wallSky,groundBeam,sunDirection; varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           vec3 tile=tint*texture2D(ceramic,serviceUV/${gallerySpan}).rgb;
           float lamp=night>.001?texture2D(ground,coord).b:0.;
@@ -498,12 +503,12 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:west||east||service||link||fold||plate||gallery?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(court?{PAVING_COORDS:1,EAST_PAVING:1,ACES_RESPONSE:1}:retreat?{PAVING_COORDS:1}:arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
+        defines:west||east||service||link||fold||plate||gallery||bed?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(court?{PAVING_COORDS:1,EAST_PAVING:1,ACES_RESPONSE:1}:retreat?{PAVING_COORDS:1}:arch?{ARCH_PAVING:1}:name.startsWith('floor-marketPaving')?{SHOP_PAVING:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:local==='office-entry'?{OFFICE_PAVING:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):east?
           eastVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;roomUV=uv;'):west?
           westVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;westUV=uv;'):fold?
           foldVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;foldUV=uv;'):link?
-          finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent||plate||gallery?
+          finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent||plate||gallery||bed?
           serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,
         vertexColors:true,side:original.side,
         fragmentShader:surface<.5?crownOcclusion+ground+laneFloor+shader.replace('// GROUND_CONTACT',district+shade+
@@ -529,6 +534,7 @@ export class Motion {
           ...(fold?this.m.avenueMaps:{}),
           ...(link?{linkNoise:{value:this.m.noise}}:{}),
           ...(service?this.m.hallMaps:{}),
+          ...(bed?{leafMap:{value:original.map}}:{}),
           ...(gallery?{ceramic:{value:original.map}}:{}),
           ...(vent||plate?{grating:{value:original.map}}:{}),
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
