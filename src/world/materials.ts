@@ -13,6 +13,7 @@ import {porchLight,porchFinish} from './entryShade'
 import {archCourses,archFloor,archGround,archShade,granite,courseSpan} from './archPaving'
 import { drawBricks,repeatSpan } from './labPaving'
 import { qizhiYaw } from '../model/qizhiPlan'
+import {alignWest,squarePavers} from './westPaving'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
@@ -100,12 +101,13 @@ export function noiseTexture() {
   t.needsUpdate=true
   return t
 }
-type Fabric = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
-function surfaceMap(fabric:Fabric):T.Texture {
+type Fabric = 'westBlock'|'westYard'|Pattern
+type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Fabric,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,residenceTile:2.16,residencePaving:2.56,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -516,6 +518,7 @@ const relief:Partial<Record<Fabric,[string,number,number,number]>>={
   southPaving:['Concrete034',.53,.53,.29],gateAshlar:['Concrete034',.27,.32,.33],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
+  westBlock:['Concrete034',.63,.63,.21],westYard:['Concrete034',.58,.58,.17],
   residenceTile:['Concrete034',.66,.66,.11],residencePaving:['Concrete034',.63,.63,.21],
   mosaic:['Concrete034',.59,.35,.2],roof:['Concrete034',.26,.2,.33]
 }
@@ -654,10 +657,12 @@ export class Materials {
     })
     changed()
   }
-  texture(kind:Fabric|'hedge') {
+  texture(kind:Fabric|'hedge'):T.Texture {
     let map=this.maps.get(kind)
     if(!map){
-      map=kind==='hedge'?repeatTexture(256,1.09,hedgeLeaf):surfaceMap(kind)
+      if(kind==='westBlock')map=alignWest(this.texture('residencePaving').clone(),false)
+      else if(kind==='westYard')map=alignWest(repeatTexture(512,1,squarePavers),true)
+      else map=kind==='hedge'?repeatTexture(256,1.09,hedgeLeaf):surfaceMap(kind)
       map.anisotropy=this.samples;this.maps.set(kind,map)
     }
     return map

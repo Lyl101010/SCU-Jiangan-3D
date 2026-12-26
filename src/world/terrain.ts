@@ -136,6 +136,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       addMesh(group,pavers,m.floor('knowledgePaving',-2),'知识广场 · 斜铺小砖',true)
       continue
     }
+    if(a.id==='west-yard'||a.id==='west-lane'){
+      const paving=new Triangles(),front=a.id==='west-yard'
+      paving.face(a.plan,y,front?0xf8f8fb:0xf7f7fc)
+      addMesh(group,paving,m.floor(front?'westYard':'westBlock',-5),a.id,true)
+      continue
+    }
     if(a.id==='west-entry-8'||a.id==='west-entry-10'){
       const paving=new Triangles()
       paving.face(a.plan,y,0xffffff)

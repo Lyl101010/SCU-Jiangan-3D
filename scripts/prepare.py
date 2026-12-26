@@ -579,6 +579,8 @@ from geo.wing_plaza import pave as wing_pave
 wing_terrace=wing_pave(areas,emit,campus,water,shells)
 from geo.west_return import end_paving
 end_paving(buildings,areas,emit,campus,water)
+from geo.west_lane import pave as pave_west_lane
+pave_west_lane(areas,ways,paint,emit,campus,water,shells)
 from geo.river import river_channel
 channel=river_channel(areas)
 # Retain the mapped river boundary for field holes and plant exclusion.

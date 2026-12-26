@@ -437,7 +437,7 @@ export class Motion {
       const surface=reading&&name==='darkGlass'?2.25:vegetation?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
       const arch=name.startsWith('floor-archPaving')
-      const entry=(name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=(name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-residencePaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface===0&&rows[local]
       const ground=(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(local==='market-entry'?shopFloor:'')+contactLight:
