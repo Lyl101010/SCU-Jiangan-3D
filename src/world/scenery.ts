@@ -67,6 +67,7 @@ import { recreation } from '../model/recreation'
 import { eastSite } from '../model/eastSites'
 import { hydraulics } from '../model/hydraulics'
 import { westHall } from '../model/westHalls'
+import {eastGarden} from '../model/eastGarden'
 import { eastResidence } from '../model/eastResidences'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
@@ -250,7 +251,8 @@ export class Scenery {
       special(side,side==='homes-east'?[173,-539]:[-831,598],side==='homes-east'?113:122,
         (g,d)=>{
           homes.forEach(b=>residence(g,b,d))
-          if(side==='homes-west'){
+          if(side==='homes-east')eastGarden(g,d)
+          else{
             westGarden(g,d)
             if(d&&g instanceof Batch)g.root.add(this.lights.cluster(laneBulbs))
           }

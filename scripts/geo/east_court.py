@@ -27,7 +27,9 @@ class Wall:
         return self.region((x0,z0),(x1,z0),(x1,z1),(x0,z1))
 
 
-design=json.loads((Path(__file__).resolve().parents[2]/'data/east-court.json').read_text())['layout']
+study=json.loads((Path(__file__).resolve().parents[2]/'data/east-court.json').read_text())
+design=study['layout']
+planting_plan=study['planting']
 four=Wall(*design['origin'],*design['edge'])
 six=Wall(130.08,-513.96,-32.93,-41.34)
 # The opposite wall is not quite parallel. Keep the original centreline
@@ -38,12 +40,25 @@ court=four.region((-3.85,-.19),(50.96,-.19),(50.96,27.60),(-3.85,30.08))
 return_pad=four.region((-11.62,10),(-3.85,10),(-3.85,25.63),(-11.62,25.63))
 porch=six.rect(13.94,31.34,-.17,6.63)
 paint_cut=four.rect(-13,51.52,2.5,23)
-beds=[]
-for lo,hi in [(-2.18,7.75),(10.95,18.98),(30.79,38.88),(42.27,49.27)]:
-    beds.append(four.rect(lo,hi,2.29,4.82))
-    def back(u):return 29.827-.045*u
-    beds.append(four.region((lo,back(lo)-6.59),(hi,back(hi)-6.59),
-                            (hi,back(hi)-2.34),(lo,back(lo)-2.34)))
+def levels(u,side):
+    if not side:return planting_plan['four']
+    base,slope=planting_plan['opposite']
+    return [base+slope*u-d for d in planting_plan['five']]
+
+
+def plot(lo,hi,side,edge=None):
+    def limit(u):
+        a,b=levels(u,side)
+        if edge is None:return a,b
+        w=planting_plan['widths'][side][edge]
+        inset=planting_plan['sideMargin']
+        return (b-inset-w,b-inset) if edge else (a+inset,a+inset+w)
+    a,b=limit(lo)
+    c,d=limit(hi)
+    return four.region((lo,a),(hi,c),(hi,d),(lo,b))
+
+
+beds=[plot(lo,hi,side) for lo,hi in planting_plan['beds'] for side in (0,1)]
 garden=sh.union_all(beds)
 # SCU 12556. The edge and first band are both oblique to the wall.
 # Retain the mapped drive under the stone. No barrier is placed on it.
@@ -124,7 +139,7 @@ def resurface(areas,emit,clear,campus):
           round(cut.area,2),'m² planted beds,',round(hard.area,2),'m² paving')
 
 
-def planting(canopy,hedges,benches,lights,campus,paths,shells):
+def planting(canopy,benches,lights,campus,paths,shells):
     # Apply adjustments after the last random draw. The six trees at the
     # approach and entrances were generic mature crowns unrelated to the
     # younger street trees in the reference views.
@@ -153,16 +168,19 @@ def planting(canopy,hedges,benches,lights,campus,paths,shells):
     for u,v,h in [(2.1,2.23,5.4),(8.48,2.24,4.7),(12.38,2.21,5.8),
                   (33.4,3.16,4.6),(40.46,3.11,5.5),(48.54,3.19,4.8)]:
         sapling(six,u,v,h)
-    for i,g in enumerate(beds):
-        # Soft hedge rows stay inside the stone edging. End clearances
-        # reserve the links to all three entrances and the bench.
-        for j in range(88):
-            u=-1.74+j*.583
-            for k in range(2 if i%2 else 1):
-                v=29.827-.045*u-5.98+2.97*k if i%2 else 4.21
-                p=Point(four(u,v))
-                if not g.contains(p) or p.distance(g.boundary)<.44:continue
-                if min(p.distance(Point(a[:2])) for a in lights[-2:])<.61:continue
-                x,z=p.coords[0]
-                h=round(.67+.053*cos(j*.93+i)+.044*sin(j*1.71),2)
-                hedges.append([round(x,2),round(z,2),h,(i+k+j//5)%2])
+
+
+def garden_shade(a,pixels):
+    """The same trimmed rows now supply the contact shadows and geometry."""
+    margin=planting_plan['endMargin']
+    for i,bed in enumerate(beds):
+        l,r=planting_plan['beds'][i//2]
+        for edge in range(2):
+            intervals=[(l+margin,r-margin)]
+            for index,which,left,right in planting_plan['gaps']:
+                if i==index and edge==which:
+                    intervals=[(x,y) for x,y in [(l+margin,left),(right,r-margin)] if y-x>.1]
+            for x,y in intervals:
+                hedge=plot(x,y,i%2,edge)
+                assert bed.contains(hedge)
+                a.polygon(pixels(hedge.exterior.coords),fill=116)

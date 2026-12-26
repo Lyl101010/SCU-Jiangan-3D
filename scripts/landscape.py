@@ -465,8 +465,8 @@ for u,v,h,k in dining['trees']:
     assert min(math.hypot(x-a[0],z-a[1]) for a in canopy+lights+benches)>4.5,(x,z)
     canopy.append([x,z,h,k])
 
-from geo.east_court import planting as east_planting
-east_planting(canopy,hedges,benches,lights,campus,paths,shells)
+from geo.east_court import planting as east_planting, garden_shade as east_garden_shade
+east_planting(canopy,benches,lights,campus,paths,shells)
 from geo.lab_courts import planting as labs_planting, qizhi_trees, qizhi_shade
 labs_planting(canopy,benches,lights,campus,paths,shells)
 qizhi_trees(canopy,benches,lights,campus,paths,shells)
@@ -627,6 +627,7 @@ for b in buildings:
         elif b['id']==wen['short']['id']:wen_shade(ring,wen['short'])
         else:wall_shade(ring,b['height'])
 for x,z,h,_ in hedges:shade_tree(a,x,z,h,h,120)
+east_garden_shade(a,pixels)
 for x,z,_ in lights:shade_tree(n,x,z,6,6,255)
 strip=Image.new('L',(W,H),0)
 spots=ImageDraw.Draw(strip)

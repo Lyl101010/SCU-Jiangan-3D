@@ -74,6 +74,7 @@ import { publicBarriers } from '../src/model/landscape'
 import { hanyaBarriers } from '../src/model/hanya'
 import { directory } from '../src/navigation/directory'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
+import {checkEastGarden} from './eastGarden'
 import {checkEastTowers} from './eastTowers'
 import {checkEastScreens} from './eastScreens'
 import { checkNorthOffice } from './northOffice'
@@ -123,6 +124,7 @@ checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)
 checkEastTowers(data,ground,trees)
+checkEastGarden(data,trees)
 checkEastScreens(data)
 checkWestWindows(data)
 checkWestLow(data,ground)
