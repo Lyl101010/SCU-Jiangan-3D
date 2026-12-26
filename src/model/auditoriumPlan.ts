@@ -6,4 +6,14 @@ import type {Point} from '../core/types'
 export const northEnd:Point=[-62.49,197.81],southEnd:Point=[-173.14,277.70]
 export const hallYaw=Math.atan2(northEnd[1]-southEnd[1],southEnd[0]-northEnd[0])
 export const hallFrame=frame(northEnd,hallYaw)
+// The building outline follows the mapped corners. Dimensions of the
+// curtain and door are inferred locally from hall-entry-study.json.
+const length=Math.hypot(7.71,24.74)
+export const hallBay={
+  length,windowStart:length-14.69,turn:7.41,doorLeft:length-13.67,doorRight:length-11.56,
+  sill:1.04,head:17.06,
+  returnFace:frame(hallFrame.q(178.36,-27.24),hallYaw+Math.PI+Math.atan(.0364)),
+  ...frame(hallFrame.q(170.65,-2.5),hallYaw+Math.atan2(24.74,7.71))
+}
+
 export const panel={a:136.94,b:161.47,top:15.075,deck:7.517,nose:22.06,lip:23.08,inset:.215}

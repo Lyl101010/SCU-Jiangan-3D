@@ -2,6 +2,7 @@ import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
 import { northEnd,southEnd } from './auditoriumPlan'
+import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
 import { bay,clayBays,clayPitch,classroomPier,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
@@ -333,21 +334,17 @@ function auditorium(s: Site, detail: boolean) {
   box(end,169.52,15.49,17.07,-2.48,-1.08,yellow,'facingPanel')
   box(161.76,167.82,0,17.85,-9.47,-1.09,yellow,'facingPanel')
   beam([end,16.84,-1.23],[162.4,17.62,-1.23],.72,.47,yellow,'facingPanel')
-  box(168,170.62,.02,20.32,-8.95,-2.63,wall)
-  box(167.88,170.76,20.32,20.57,-9.1,-2.48,edge,'roof')
+  box(168,170.62,.02,17.81,-8.95,-2.63,wall)
   glazing(s,detail,167.86,170.45,.16,16.05,-2.36,2,1,0x384b52)
-  const side = site(m,s.q(170.65,-2.5),s.yaw+Math.atan2(24.74,7.71))
-  glazing(side,detail,1.96,25.67,.16,16.53,.09,14,4,0x415961)
+  hallEntry(m,detail)
   const rear = site(m,s.q(178.36,-27.24),s.yaw+Math.PI+Math.atan(.0364))
-  glazing(rear,detail,.53,40.9,.24,16.51,.12,24,4,0x5d7e89)
+  glazing(rear,detail,9.52,40.9,.24,16.51,.12,18,4,0x5d7e89)
   if (detail) {
     for (let j=1; j<12; j++) {
       if (j%3===0) continue
       const y = .16+j*16.37/12
-      side.box(1.96,25.67,y-.046,y+.046,.06,.148,graphite,'metal')
-      rear.box(.53,40.9,y-.046,y+.046,.085,.178,graphite,'metal')
+      rear.box(9.52,40.9,y-.046,y+.046,.085,.178,graphite,'metal')
     }
-    // The stairs turn into the B forecourt. Both legs use wingPaving.
     for (let j=0; j<4; j++)
       box(166.22,167.09,1.22+j*4.1,3.16+j*4.1,-1.17,-1.03,blueGlass,'darkGlass')
     for (let j=0; j<4; j++){

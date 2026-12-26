@@ -17,7 +17,7 @@ const extra=Object.fromEntries((await json('data/geo/additions.geojson')).featur
 const group=(items,key)=>Object.groupBy(items,b=>b[key])
 const custom={
   library:['图书馆','library','LIBRARY','正面、侧廊、湖面四段玻璃、午后反光、顶环、低弧下八处柱脚、环内顶盖和南侧草坪错阶有照片校核。门廊仍有偏差，庭院进深、底层、转角、阶高和顶盖高度估算'],
-  qiming:['启明 A 座及报告厅','teaching','TEACHING','隔湖立面、宽窄教室窗、四层密窗带及屋面五组蓝板有照片校核，屋面小间、支架和杆件、门前三级高差、东侧草坪与矮篱、[转角阶](docs/WINGS.md#报告厅至花池的转角阶)、悬挑底板与柱距仍有估算'],
+  qiming:['启明 A 座及报告厅','teaching','TEACHING','隔湖立面、宽窄教室窗、四层密窗带及屋面五组蓝板有照片校核，屋面小间、支架和杆件、门前三级高差、东侧草坪与矮篱、[报告厅侧门和转角窗](docs/WINGS.md#b-门外回看报告厅)、悬挑底板与柱距仍有估算'],
   wings:['启明其余三翼','wings','WINGS','[主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，玻璃墙脚、连廊高差和入口待核'],
   mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、[后院树列](docs/MINGYUAN.md#明远楼后院的三排树)、前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影)'],
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],

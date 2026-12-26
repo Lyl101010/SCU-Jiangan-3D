@@ -1,4 +1,5 @@
 import { frame } from './api'
+import { hallBay } from './auditoriumPlan'
 import type { Site } from './teaching'
 import type { Building, Point, Polygon } from '../core/types'
 
@@ -35,6 +36,11 @@ export function qimingBarriers(b:Building):Polygon[]{
   ]
   const parts:Polygon[]=[[body],[[q(start-.12,cornerDepth-.08),q(start+.03,cornerDepth-.08),
     q(start+.03,.047),q(start-.12,.047)]]]
+  const {q:side,length:l,windowStart:left,turn,returnFace:{q:rear}}=hallBay
+  parts.push([[side(left,-.064),side(left,.252),side(l,.252),rear(0,.252),
+    rear(turn,.252),rear(turn,-.064),rear(.085,-.064)]])
+  for(const x of [7.82,9.21])parts.push([[rear(x-.374,-.08),rear(x+.374,-.08),
+    rear(x+.374,.458),rear(x-.374,.458)]])
   for(const x of posts)parts.push([[q(x-.33,-1.18),q(x+.33,-1.18),q(x+.33,-.51),q(x-.33,-.51)]])
   const back=frame(q(end,-25.58),qimingYaw+Math.PI+Math.atan(.01925))
   for(const center of [9.2,43.4,105.16])for(const x of [center-4.6,center+4.6]){
