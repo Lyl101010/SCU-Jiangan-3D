@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {guardLayer} from '../model/batch'
 
 /** Display-colour buffer. Three r180 uses this switch for targets that feed
  * a display (normally XR) and therefore need exactly the canvas tone curve.
@@ -113,6 +114,9 @@ export class Refinement {
       for(const light of lights)light.layers.enable(3)
       for(const actor of actors.children)actor.layers.enable(3)
       camera.layers.set(3)
+      // A resolved depth pixel can miss the thin edge of a rail. Reuse
+      // its exact box transforms on the multisampled canvas, depth only.
+      if(this.screen.material===this.composite)camera.layers.enable(guardLayer)
       scene.background=null
       renderer.autoClear=false
       renderer.render(scene,camera)

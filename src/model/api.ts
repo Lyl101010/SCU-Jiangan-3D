@@ -15,7 +15,7 @@ export interface Model {
   prism(plan:Polygon, base:number, height:number, color:number, surface?:Surface):void
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
-  beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface):void
+  beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface,part?:'guard'):void
   /** lamp controls extra nighttime illumination for signs beside a fixture. */
   sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number, relief?:boolean):void
 }

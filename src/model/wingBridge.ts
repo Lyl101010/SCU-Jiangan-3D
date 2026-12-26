@@ -115,8 +115,8 @@ export function wingBridge(m:Model,link:Plan,detail:boolean){
   // the other end in the aerial photograph.
   m.quad(p(-half,roofY,0),p(-half,roofY,span),p(half,roofY,span),p(half,roofY,0),
     0x9fb4af,'skylight',[0,0,0,22,3,22,3,0])
-  const beam=(x:number,y:number,a:number,b:number,w:number,h:number,c:number)=>
-    m.beam(p(x,y,a),p(x,y,b),w,h,c,'metal')
+  const beam=(x:number,y:number,a:number,b:number,w:number,h:number,c:number,part?:'guard')=>
+    m.beam(p(x,y,a),p(x,y,b),w,h,c,'metal',part)
   const open=span-(link.k==='B'?1.462:1.652)
   sleeve(m,link,open,detail)
   const sections=10,pitch=open/sections
@@ -124,11 +124,11 @@ export function wingBridge(m:Model,link:Plan,detail:boolean){
     const x=s*post
     beam(s*(half-.07),roofY-.074,0,span,.114,.172,metal)
     beam(x,cap+.092,0,span,.15,.204,shadow)
-    beam(x,hand,.08,span-.10,.054,.067,silver)
+    beam(x,hand,.08,span-.10,.054,.067,silver,'guard')
     beam(s*(deck-.055),underside+.026,.02,span-.02,.13,.088,metal)
     if(detail){
       beam(s*(deck-.02),deckY-.023,.015,span-.015,.098,.062,0xdcdcd4)
-      for(let j=1;j<=6;j++)beam(x,deckY+j*.158,.08,span-.14,.026,.026,silver)
+      for(let j=1;j<=6;j++)beam(x,deckY+j*.158,.08,span-.14,.026,.026,silver,'guard')
     }
     for(let i=0;i<=sections;i++){
       const u=i*pitch
@@ -138,10 +138,10 @@ export function wingBridge(m:Model,link:Plan,detail:boolean){
       if(i===sections)continue
       const limit=Math.min(open,u+(detail?1:2)*pitch)
       const bottom=deckY+.07,top=cap-.025
-      m.beam(p(x+s*.056,bottom,at),p(x+s*.056,top,limit),.034,.034,metal)
+      m.beam(p(x+s*.056,bottom,at),p(x+s*.056,top,limit),.034,.034,metal,'metal','guard')
       if(detail){
-        m.beam(p(x-s*.052,top,at),p(x-s*.052,bottom,limit),.034,.034,metal)
-        m.beam(p(x,deckY,u+pitch/2),p(x,hand,u+pitch/2),.028,.031,silver)
+        m.beam(p(x-s*.052,top,at),p(x-s*.052,bottom,limit),.034,.034,metal,'metal','guard')
+        m.beam(p(x,deckY,u+pitch/2),p(x,hand,u+pitch/2),.028,.031,silver,'metal','guard')
         for(const start of [u,u+pitch*.5]){
           const j=s*(deck+.004)
           m.beam(p(j,underside+.04,start),p(j,deckY-.04,start),.018,.021,0x676d69)
@@ -150,7 +150,7 @@ export function wingBridge(m:Model,link:Plan,detail:boolean){
     }
   }
   function beamUpright(x:number,d:number){
-    m.beam(p(x,deckY,d),p(x,cap+.03,d),.106,.109,0x8c9694)
+    m.beam(p(x,deckY,d),p(x,cap+.03,d),.106,.109,0x8c9694,'metal','guard')
   }
   if(detail)for(let i=1;i<12;i++){
     const x=-half+2*half*i/12

@@ -15,7 +15,7 @@ import { MovingLandmarks } from './movingLandmarks'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
 import { canopyProfile,plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
-import { Batch, release } from '../model/batch'
+import { Batch, guardLayer, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, gateFrame, longBridge } from '../model/axial'
 import {focusBridge} from '../model/bridgeHardware'
@@ -231,7 +231,7 @@ export class Scenery {
     }
     let distant=this.software?new DistantBuildings(this.motion.distant()):undefined
     const special=(id:string,center:Point,radius:number,build:(obj:Model,d:boolean)=>void)=>{
-      const make=(d:boolean)=>{const b=new Batch(m);build(b,d);return b.build(id)}
+      const make=(d:boolean)=>{const b=new Batch(m,this.software&&d);build(b,d);return b.build(id)}
       const coarse=make(false)
       distant?.add(coarse,build)
       const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
@@ -476,7 +476,9 @@ export class Scenery {
       o.current=high?o.build(true):o.coarse
       o.detail=high
       if(high){
-        o.current.traverse(obj=>obj.layers.set(1))
+        o.current.traverse(obj=>{
+          if(!obj.layers.isEnabled(guardLayer))obj.layers.set(1)
+        })
         if(o.id==='long')focusBridge(o.current,this.camera,this.canvas.clientHeight||innerHeight)
         this.scene.add(o.current)
       }

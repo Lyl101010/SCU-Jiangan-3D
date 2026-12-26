@@ -6,6 +6,10 @@ import type { Model, Surface } from './api'
 import { gateCourses } from './gateCourses'
 import {beamPose} from './beam'
 
+// Layer 4 is only replayed on top of a resolved stationary background.
+// Ordinary colour, reflections and shadows retain the original metal batch.
+export const guardLayer=4
+const guardDepth=new T.MeshBasicMaterial({colorWrite:false})
 const sharedBox=new T.BoxGeometry(1,1,1)
 // vertexColors is shared with merged surfaces. An explicit white attribute
 // keeps instanceColor independent of previous WebGL attribute bindings.
@@ -50,7 +54,8 @@ export class Batch implements Model {
   readonly root=new T.Group()
   private tris=new Map<Surface,Triangles>()
   private boxes=new Map<Surface,Item[]>()
-  constructor(private finish:Materials){}
+  private guards?:T.Matrix4[]
+  constructor(private finish:Materials,private readonly retainGuards=false){}
   private bucket(key:Surface) {
     let buf=this.tris.get(key)
     if(!buf){buf=new Triangles();this.tris.set(key,buf)}
@@ -60,7 +65,9 @@ export class Batch implements Model {
     let list=this.boxes.get(surface)
     if(!list){list=[];this.boxes.set(surface,list)}
     scratch.updateMatrix()
-    list.push({mat:scratch.matrix.clone(),color:c})
+    const mat=scratch.matrix.clone()
+    list.push({mat,color:c})
+    return mat
   }
   box(pos:Vec,size:Vec,c:number,yaw=0,surface:Surface='stone') {
     if(Math.min(...size)<.0001)return
@@ -122,8 +129,10 @@ export class Batch implements Model {
       for(let i=1;i<segments-1;i++)g.indices.push(start,start+i+(invert?1:0),start+i+(invert?0:1))
     }
   }
-  beam(a:Vec,b:Vec,width:number,height:number,color:number,surface:Surface='metal'){
-    if(beamPose(scratch,a,b,width,height))this.instance(surface,color)
+  beam(a:Vec,b:Vec,width:number,height:number,color:number,surface:Surface='metal',part?:'guard'){
+    if(!beamPose(scratch,a,b,width,height))return
+    const mat=this.instance(surface,color)
+    if(part==='guard'&&this.retainGuards)(this.guards??=[]).push(mat)
   }
   sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false) {
     const canvas=document.createElement('canvas')
@@ -249,6 +258,15 @@ export class Batch implements Model {
     for(const [key,items] of this.boxes){
       const mesh=this.instances(sharedBox,key,name,items,key+'-instances')
       if(mesh)mesh.userData.fixedBoxes=true
+    }
+    if(this.guards){
+      const depth=new T.InstancedMesh(sharedBox,guardDepth,this.guards.length)
+      this.guards.forEach((mat,i)=>depth.setMatrixAt(i,mat))
+      this.guards=undefined
+      depth.name='连桥栏杆 · 深度'
+      depth.layers.set(guardLayer)
+      depth.renderOrder=-1
+      this.root.add(depth)
     }
     this.tris.clear();this.boxes.clear()
     return this.root
