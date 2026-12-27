@@ -20,7 +20,7 @@
 
 ## 复核
 
-[预览图](../public/scenery/eastLane.webp)由 `eada479` 的实际三维生产包绘制，云端 Chromium 软件渲染，均衡档，960 × 600，缩至 384 × 240。夏季阴天版本为 15,152 字节。图集共有 34 张 WebP，共 462,956 字节。预览图随风景菜单按需加载。校方照片只用于比对，不进入发布包。
+初版预览图由 `eada479` 的实际三维生产包绘制，云端 Chromium 软件渲染，均衡档，960 × 600，缩至 384 × 240。夏季阴天版本为 15,152 字节。图集共有 34 张 WebP，共 462,956 字节。预览图随风景菜单按需加载。校方照片只用于比对，不进入发布包。
 
 ```sh
 npm run build
@@ -40,3 +40,16 @@ node tests/scenic.mjs eastDesktop desktop east
 - [布局测试](../tests/scenic-layout.mjs)核验 320 × 568 至 1536 × 864 的 16 种尺寸。手机交互使用 Chromium 156、SwiftShader、DPR 1 的触屏模拟。初版在 390 × 844 竖屏的垂直视角为 71.75°。点卡片并切换步行，实际操作摇杆向前约 5.04 米，旋转到 844 × 390 后回到 57.367° 的横屏高处。测试松手时间受软件绘制影响，不能用这段距离计算步速。
 - 这次手机测试还通过了风景与步行链接的复制、东园与西园前后切换、按“东园街景”检索、步行链接直达、刷新复位、浏览器返回高处。直达两种链接时都没有加载图库预览。测试地址由本地生产包模拟，没有访问线上网站。
 - 手机交互使用调整检索顺序与落点校验之前的包。调整后另用实际导航逻辑在横竖两种画幅逐个检查 34 处风景的进入、步行和返回。68 组均通过，另核对了落点受阻时不出现步行分享入口，切换原始镜头、地图跳转、自选路线后不沿用此前的步行链接。
+
+## 2026-12-27 · 从街景走到宿舍门前
+
+[现用卡片](../public/scenery/eastLane.webp)用 877df88 生产归档重新取景。四舍门与西侧通道更接近，四、五舍的花池颜色也有调整。960 × 600、均衡档、夏季阴天的同一机位生成 384 × 240、15,330 字节的 WebP。34 张共 463,134 字节。只在菜单中使用。
+
+| 从哪里开始 | 同地点的浏览器画面 | 还不能确认的部分 |
+| --- | --- | --- |
+| [三舍树下步道](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastThirdAisle&weather=overcast) | [42104d5，960 × 640](screenshots/2026-12-27/42104d5-east-three.png) | [路缘](EAST_THIRD_WING.md)和树距有估算，历史店招不代表现状 |
+| [四舍走到五舍](https://lyl101010.github.io/SCU-Jiangan-3D/?from=w923118807&to=w923118700) | [四舍](screenshots/2026-12-26/c022f95-east-four.png) · [五舍](screenshots/2026-12-26/c022f95-east-five.png)，两图拍摄时尚未调整本次花池 | [五舍门位](EAST_PAIR_DOOR.md)采用相近楼型推断 |
+| [七舍步行](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998275&mode=walk&weather=overcast) | [66185cb，1024 × 668](screenshots/2026-12-27/66185cb-east-seven-walk.png) | [院门与铺装](EAST_SEVEN.md)按校图和步行净空估计 |
+| [仰望八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastEightOuter&weather=overcast) | [877df88，586 × 734](screenshots/2026-12-27/877df88-east-eight.png) | [施工编号、檐深和植被](EAST_EIGHT_WALK.md)有推断，照片中的吊机与施工现场未复刻 |
+
+这些图来自云端 Chromium 的隔离生产包，按文件名区分提交。三维校园仅供室外导览。

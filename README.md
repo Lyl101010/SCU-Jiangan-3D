@@ -23,6 +23,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 | 历史文化长廊 | [东段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-walk&mode=walk) · [西段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-west&mode=walk) · [长廊桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=corridor-bridge) · [水道夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalWalk&weather=night) |
 | 不高山 | [题字石和扇叶林](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=hillWalk) · [从白石桥北侧步道上坡](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w681334505&mode=walk) |
 | 西北支路 | [两排屋顶](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=northwestRows) · [沿估算步道到对面楼](https://lyl101010.github.io/SCU-Jiangan-3D/?from=w599535946&to=w599535947) · [楼名和现状说明](docs/NORTHWEST_LABS.md#西北支路两排长楼) |
+| 东园步行 | [三舍树下步道](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastThirdAisle) · [四舍到五舍](https://lyl101010.github.io/SCU-Jiangan-3D/?from=w923118807&to=w923118700) · [走近七舍](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w956998275&mode=walk) · [仰望八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastEightOuter&weather=overcast) |
 | 学生生活区 | [东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane) · [四五舍之间起步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane&mode=walk) · [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) · [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) · [走到临街橱窗](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=marketWindow) · [雨中美食广场](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=marketLane&weather=rain) |
 | 运动场馆 | [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) · [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [游泳馆西梯](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=swimStair) · [柱廊前的花池](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=swimBeds) · [网球场内](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=tennisInside) |
 
@@ -39,7 +40,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 - [江安图书馆](docs/LIBRARY.md)、[长桥与牌坊](docs/AXIAL.md)、[东大门与入口广场](docs/EAST_APPROACH.md)、[明远湖岸](docs/SHORE.md)、[白石桥与江安河](docs/RIVER.md)、[历史文化长廊](docs/CANAL.md)、[不高山](docs/HILL.md)、[知识广场](docs/PLAZA.md)
 - [明远楼](docs/MINGYUAN.md)、[易明楼](docs/COLLEGES.md#用明远楼全景复核易明楼)、[启明楼](docs/TEACHING.md)、[启智楼与水明楼](docs/LABS.md)、[文襄楼](docs/WENXIANG.md)、[艺术教育中心](docs/ARTS_CENTER.md)
-- [东园](docs/EAST_RESIDENCES.md)、[东园街景](docs/EAST_LANE_TOUR.md)、[西园](docs/WEST_COURTS.md)、[六七舍通道](docs/WEST_LANE.md)、[生活区与食堂](docs/SOUTH_LIVING.md)、[商业街](docs/MARKET.md)、[场地](docs/COURTS.md)、[体育馆与游泳馆](docs/ARENA.md)
+- [东园](docs/EAST_RESIDENCES.md)、[东园街景与实拍对照](docs/EAST_LANE_TOUR.md)、[三舍沿街步道](docs/EAST_THIRD_WING.md)、[八舍门前与树列](docs/EAST_EIGHT_WALK.md)、[西园](docs/WEST_COURTS.md)、[六七舍通道](docs/WEST_LANE.md)、[生活区与食堂](docs/SOUTH_LIVING.md)、[商业街](docs/MARKET.md)、[场地](docs/COURTS.md)、[体育馆与游泳馆](docs/ARENA.md)
 
 本项目为非官方室外导览。影像角度、拍摄年份和地图版本不同。楼高、部分轮廓、门窗背面、树位、坡度与灯光有推断，人物、店招和天气为场景表现。步行范围主要在室外和部分架空区域。不能据此判断当前门禁、道路通行状况或施工尺寸。
 
