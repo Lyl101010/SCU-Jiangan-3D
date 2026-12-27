@@ -33,11 +33,20 @@ def contrast(rgb):
     return (rgb[0]-rgb[1]) @ [.2126, .7152, .0722]
 
 
+def variation(path):
+    """Adjacent-pixel luma change within the largest facade at native size."""
+    with Image.open(path) as image:
+        wall = np.asarray(image.crop((0, 198, 78, 213)).convert('RGB'), float)
+    luma = wall @ [.2126, .7152, .0722]
+    return [round(float(np.abs(np.diff(luma, axis=a)).mean()), 2) for a in (1, 0)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('view', choices=VIEWS)
     parser.add_argument('images', type=Path, nargs='+')
     parser.add_argument('--photos', type=Path)
+    parser.add_argument('--baseline', type=Path, help='Require closer contrast and lower RGB wall error')
     args = parser.parse_args()
     _, samples, _ = sites()
     _, size, number, _ = VIEWS[args.view]
@@ -47,10 +56,19 @@ def main():
         original = measure(args.photos / f'{number}-0.jpg', size, columns)
         np.testing.assert_array_equal(original, ref)
     print(f'Reference contrast: {contrast(ref):.1f} (sRGB on 0-255 scale)')
+    if args.baseline:
+        baseline = measure(args.baseline, size, columns)
+    if args.photos and args.view == 'day':
+        print('Reference horizontal / vertical change:', variation(args.photos / f'{number}-0.jpg'))
     for path in args.images:
         rgb = measure(path, size, columns)
         print(path.name, 'sky / wall / lower:', rgb.tolist(),
               f'contrast: {contrast(rgb):.1f}, mean wall error: {np.abs(rgb[1:]-ref[1:]).mean():.1f}')
+        if args.view == 'day':
+            print('Horizontal / vertical change:', variation(path))
+        if args.baseline:
+            assert abs(contrast(rgb)-contrast(ref)) < abs(contrast(baseline)-contrast(ref)), path
+            assert np.abs(rgb[1:]-ref[1:]).mean() < np.abs(baseline[1:]-ref[1:]).mean(), path
 
 
 if __name__ == '__main__':

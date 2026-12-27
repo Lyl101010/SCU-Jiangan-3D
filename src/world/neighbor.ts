@@ -3,7 +3,7 @@ import type { Point, Polygon, Ring } from '../core/types'
 import { Triangles, seeded } from '../core/geometry'
 import { campusShader,type Materials } from './materials'
 import {districtLight,districtSun} from './district'
-import { cityMaterial,fitWindows } from './cityWindows'
+import { cityAir,cityMaterial,fitWindows } from './cityWindows'
 
 export type Adjacent={
   buildings:[number,Ring][]
@@ -34,6 +34,8 @@ export class Skyline {
     const g=this.mesh.geometry
     g.setAttribute('position',geo.attributes.position)
     g.setAttribute('color',geo.attributes.color)
+    g.setAttribute('uv',geo.attributes.uv)
+    g.setAttribute('cityStyle',geo.attributes.cityStyle)
     const n=this.towers.reduce((n,t)=>n+t.end-t.first,0)
     g.setIndex(this.stream=new T.BufferAttribute(this.indices.slice(0,n),1).setUsage(T.DynamicDrawUsage))
     g.setDrawRange(0,0)
@@ -110,6 +112,7 @@ export function neighborhood(data:Adjacent,m:Materials,skyline?:Skyline){
     fitWindows(blocks.uvs,facade,data,index)
     skyline?.record(ring,h,first,blocks.indices.length)
   }
+  if(skyline)skyline.mesh.material.onBeforeCompile=s=>cityAir(s,m,true)
   const city=cityMaterial(m)
   const terrain=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   terrain.onBeforeCompile=s=>{

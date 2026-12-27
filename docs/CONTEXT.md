@@ -248,3 +248,26 @@ node tests/sky-view.mjs west sun@golden 1000 667 0 --city
 python3 scripts/geo/west_contrast.py day artifacts/west-bridgePhoto*.png
 python3 scripts/geo/west_contrast.py golden artifacts/west-sun@golden*.png
 ```
+
+### 晴天和夕照的远楼
+
+只看天际线，直接去掉校外雾会使白天的亮度差升至 68.4，傍晚却升到 128.2。保留近地雾色，在[远楼材质](../src/world/cityWindows.ts)里按建筑高度、视点高度、水平距离及太阳方向改变高处的空气透视。低处和 380 米内仍沿用原有雾。晴天朝着太阳的楼群减弱蓝色，夕照的雾更厚。视点高于 280 米或距楼超过 3 公里恢复原来的雾。未改变任何校园楼体、天空、水面或环境光。
+
+屋顶以下的窗格在远处只有一两个像素宽。合并相邻开间，形成较宽的明暗条带。窗格大小按所占像素衰减，长焦能看清的窗框、栏杆仍用原先的刻画。移动简模复用同一份顶点、颜色、立面坐标和开间属性，沿用原来的批次数。玻璃分组、反射和明暗是对照片的近似，未从照片复制贴图。
+
+| 视图 | 实景亮度差 | 原始模型 | 新版静止 | 新版移动 | 实景上段墙色 RGB | 新版静止上段墙色 RGB |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| 白天 | 107.9 | 5.8 | 102.7 | 105.0 | 77.5, 129, 183 | 83.5, 127, 177 |
+| 夕照 | 57.0 | 25.4 | 67.0 | 66.9 | 155, 169, 159 | 156, 168, 159 |
+
+在 1700 左侧最大的楼面取 78 × 15 像素。原照横纵相邻像素亮度变化的平均绝对值为 14.03、8.49。原模型为 0.51、0.45，修改后的静止图为 13.74、8.96，手势移动使用的材质为 13.43、8.25。夕照的上方天空仍比实拍亮。颜色用于调整样式，属于同一幅图内的复核。
+
+在 640 × 400 的 12 组镜头里分别绘制静止和移动材质。全校高空、雨、阴、夜、黎明、薄暮、午后和秋季共 16 张 PNG 与之前逐字节相同。晴天的首页、东门、南门、图书馆北侧均有远楼变化。最早一版把图书馆北侧的逆光楼墙也染成了深蓝。增加太阳方位后，静止图变化区域的最大通道差由 153 降到 27。测试只画天空和校外楼体，尚未包含校内景物遮挡。
+
+```sh
+node tests/sky-view.mjs air home,gate,southGate,libraryNorth,overview,bridgePhoto@rain,bridgePhoto@overcast,bridgePhoto@night,bridgePhoto@dawn,bridgePhoto@dusk,bridgePhoto@afternoon,bridgePhoto@sunny@autumn 640 400 0 --city
+python3 scripts/geo/west_contrast.py day artifacts/west-bridgePhoto*.png --baseline "$OLD_DAY"
+python3 scripts/geo/west_contrast.py golden artifacts/west-sun@golden*.png --baseline "$OLD_GOLDEN"
+```
+
+使用上一节命令生成上面的 west 系列。OLD_DAY 和 OLD_GOLDEN 分别为 d9e7419 同镜头的静止图。

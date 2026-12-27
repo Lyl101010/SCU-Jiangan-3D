@@ -130,6 +130,8 @@ function skylineCheck(){
   const mesh=skyline.mesh,geometry=mesh.geometry
   assert.equal(geometry.attributes.position,rest.attributes.position)
   assert.equal(geometry.attributes.color,rest.attributes.color)
+  assert.equal(geometry.attributes.uv,rest.attributes.uv)
+  assert.equal(geometry.attributes.cityStyle,rest.attributes.cityStyle)
   assert.ok(!mesh.visible)
   const check=(aspect:number)=>{
     const {eye,aim,fov}=homeView(aspect)
