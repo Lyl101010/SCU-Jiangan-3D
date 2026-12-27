@@ -16,20 +16,20 @@ export function artLeaves(){
     ctx.beginPath();ctx.rect(2,2,252,252);ctx.clip()
     if(index<2){
       // Tapered, bowed blades emerging from separate roots.
-      for(let j=0;j<16;j++){
-        const root=21+214*rng(),size=(.68+.32*rng())
+      for(let j=0;j<26;j++){
+        const root=9+235*rng(),size=.73+.28*rng()
         for(let i=0;i<(index?13:8);i++){
           const x=root+19*(rng()-.5)
-          const bend=(rng()-.52)*137
-          const height=(216-1.02*Math.abs(bend))*size*(.32+.85*rng())
-          const w=(1.5+rng()*3.2)*(index?.73:1.)
+          const bend=(rng()-.42)*(index?129:109)
+          const height=(236-.78*Math.abs(bend))*size*(.34+.81*rng())
+          const w=(1.08+1.83*rng())*(index?.89:1.)
           const u=x+bend,v=Math.max(5,251-height)+7*rng()
-          const pull=.19*bend+9*(rng()-.5),k=v-.54*bend
+          const pull=.13*bend+12*(rng()-.5),k=v-.48*Math.abs(bend)
           const colour=ctx.createLinearGradient(x,252,x,v)
-          const tint=158+rng()*115
-          colour.addColorStop(0,grey(tint*.43))
+          const tint=125+rng()*150
+          colour.addColorStop(0,grey(tint*.53))
           colour.addColorStop(.55,grey(tint*.92))
-          colour.addColorStop(1,grey(tint*1.1))
+          colour.addColorStop(1,grey(tint*1.15))
           ctx.fillStyle=colour
           ctx.beginPath();ctx.moveTo(x-w*.5,255)
           ctx.bezierCurveTo(x+pull-w,182,x+pull-w,k+8,u,v)

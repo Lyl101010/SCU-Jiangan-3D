@@ -954,3 +954,5 @@ D633。继续用[艺术学院 1920 × 600 草坡横幅](https://art.scu.edu.cn/i
 D634。云端已有 [Noto Sans CJK](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的 NotoSansCJK-Bold.ttc，读取序号 2 的简体中文 Bold 2.004，名称表确认 © 2014-2021 Adobe (http://www.adobe.com/)，SIL OFL 1.1。仅保留 24 种字符的轮廓数据，转换过程在 [art_letters.py](scripts/geo/art_letters.py)，署名与许可在 [font.txt](public/licenses/font.txt)。不重新分发字体包。
 
 D635。沿用 D633 横幅和 D634 字形。用同一画面 9 个区域、15 个字域检查色调、草叶和排布。左上方可见塔南侧横板，估计高程约 29.8 至 31.8 米。上方屏风、塔上蓝色装饰、树形与坡面植物仅模拟外观。代码保留[统计量与复核方法](scripts/geo/check_art_lawn.py)，不分发照片和像素掩膜。
+
+D636。继续使用 D633 草坡横幅和[艺术学院相册](http://art.scu.edu.cn/en/College_introduction/Today_s_Campus.htm)第 5 幅。横幅可见左前两圆弧形字被草遮挡，一排小字前较短。美术馆近侧玻璃前是矮篱和幼树，照片拍摄方向与当前 artGallery 尚不完全一致。两侧树根未从影像直接量取。

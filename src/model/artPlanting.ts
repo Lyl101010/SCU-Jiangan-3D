@@ -1,7 +1,7 @@
 import type {Model} from './api'
 import type {Point,Vec} from '../core/types'
 import {seeded} from '../core/geometry'
-import {crestBed,east,green,level,lowBed,rail,toe,top,west} from './artLawnPlan'
+import {college,crestBed,east,green,level,lowBed,rail,toe,top,west} from './artLawnPlan'
 
 export function artPlanting(m:Model,detail:boolean){
   const rnd=seeded(320632)
@@ -15,12 +15,12 @@ export function artPlanting(m:Model,detail:boolean){
   const values=Array.from({length:(rows+1)*(cols+1)},(_,n)=>{
     const i=n%(cols+1),j=Math.floor(n/(cols+1))
     const u=top+(toe-top)*j/rows
-    return (.78+.45*rnd())*(i===0||i===cols?.52:1)*(j===0?.52:1)*
-      (1-.37*Math.max(0,1-Math.abs(u-242.12)*.96))
+    return (.91+.41*rnd())*(i===0||i===cols?.63:1)*(j===0?.52:1)*
+      (1-.21*Math.max(0,1-Math.abs(u-242.12)*.96))
   })
   const value=(j:number,i:number)=>values[(cols+1)*j+i]
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    m.quad(at(j+1,i),at(j+1,i+1),at(j,i+1),at(j,i),0xadce56,'grass',undefined,
+    m.quad(at(j+1,i),at(j+1,i+1),at(j,i+1),at(j,i),0xb4d15e,'grass',undefined,
       [value(j+1,i),value(j+1,i+1),value(j,i+1),value(j,i)])
   }
   const hedge=(a:Point,b:Point,high:boolean)=>{
@@ -68,15 +68,29 @@ export function artPlanting(m:Model,detail:boolean){
 
   // Use sparse cut-outs at foot height. Tilt the base of each clump to
   // intersect the slope along its width, including across the fall line.
-  const turf=[0x99cc45,0x739b43,0xb3cb68,0xc4cb67,0x80af46,0x89b943,0xa6d056]
-  const foliage=[0x76ab49,0x9bc362,0x6c983c,0x699650,0x8aa854,0x90bb45]
+  const turf=[0x8cb442,0x669348,0x96bf62,0xb7c561,0x86af47,0x81ae49,0xa4bd59]
+  const foliage=[0x73a14a,0x9cb651,0x6c903e,0x749547,0x8ea452,0x8aab4d]
   for(let i=0;i<1950;i++){
     const x=west+.48+(rail-west-.62)*rnd(),z=top+.31+(toe-top-.52)*rnd()
     const tall=z<239.86&&z>220.14
     const theta=(rnd()-.5)*2.8
-    const h=(tall?.135:.089)+rnd()*(tall?.197:.123)
-    const w=(.45+rnd()*.51)*(tall?1:.88)
-    spray(x,level(z)-.022,z,theta,w,h,turf[Math.floor(turf.length*rnd())],i%2,true)
+    // Keep the edges of the panels and the two lower rows trimmed.
+    const clipped=z>238.22&&z<239.62 || x> -529.41&&z>234.48&&z<235.91 ||
+      x> -527.86&&x< -526.21&&z>225.2&&z<226.43
+    const h=clipped?.078+rnd()*.091:(tall?.139:.111)+rnd()*(tall?.157:.126)
+    const w=(.63+rnd()*.52)*(tall?1:.94)
+    spray(x,level(z)-.013,z,theta,w,h,turf[Math.floor(turf.length*rnd())],i%2,true)
+  }
+  // On the west the high grass reaches into the two round letters.
+  for(const [ch,a,b,z] of college){
+    if(ch!=='O'&&ch!=='C')continue
+    const n=Math.ceil((b-a)*14)
+    for(let j=0;j<n;j++){
+      const x=a+(b-a)*(j+rnd())/n,u=z+.046+rnd()*.47
+      const h=(ch==='C'?.216:.265)+rnd()*.228
+      spray(x,level(u)-.012,u,(rnd()-.5)*2,.44+rnd()*.41,h,
+        turf[Math.floor(rnd()*turf.length)],j%2,true)
+    }
   }
   // The hedge in the picture is carried by several slim horizontal
   // wires. Keep the lower half porous so daylight shows through.
@@ -104,9 +118,9 @@ export function artPlanting(m:Model,detail:boolean){
     const n=Math.round((u-x)*16)
     for(let j=0;j<n;j++){
       const s=(j+rnd())/n,a=x+s*(u-x),b=z+s*(v-z)
-      const h=.26+rnd()*.32
+      const h=.19+rnd()*.24
       spray(a,level(b)+.58-h+.13*(rnd()-.5),b+.1+rnd()*.29,(rnd()-.5)*2.71,
-        .36+rnd()*.37,h,foliage[Math.floor(rnd()*foliage.length)],2+(j%2))
+        .21+rnd()*.22,h,foliage[Math.floor(rnd()*foliage.length)],2+(j%2))
     }
   }
 }
