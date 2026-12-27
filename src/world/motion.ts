@@ -29,6 +29,7 @@ import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingCoverage,yimingLight } from './yimingLight'
 import { turfColour } from './foliage'
 import { contactLight } from './contact'
+import {rootLight} from './rootShade'
 import { cycleShade,rows } from './cycleShade'
 import { terraceLight } from './terraceLight'
 import { foyerSpill } from './foyerLight'
@@ -535,15 +536,16 @@ export class Motion {
           finishVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;linkUV=uv;'):service||vent||plate||gallery||bed||casing?
           serviceVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;serviceUV=uv;'):vertex,
         vertexColors:true,side:original.side,lights:receiver,
-        fragmentShader:surface<.5?crownOcclusion+ground+laneFloor+shader.replace('// GROUND_CONTACT',district+shade+
+        fragmentShader:surface<.5?crownOcclusion+rootLight+ground+laneFloor+shader.replace('// GROUND_CONTACT',district+shade+
           (aisle?'rgb=avenueTiles(rgb,teachingPoint(surfacePos),'+clearSky+');':'')+`
           if(max(afternoon,max(dawn,golden))>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
-          rgb*=groundContact(surfacePos);`):tiles?crownOcclusion+shader:shader,
+          rgb*=groundContact(surfacePos)*plantFoot(surfacePos,${vegetation?'true':'false'},${clearSky});`):tiles?crownOcclusion+shader:shader,
         toneMapped:!running,fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...this.m.env,ground:{value:this.m.groundMap},
           ...(receiver?T.UniformsUtils.clone(T.UniformsLib.lights):{}),
           ...(surface<.5||tiles?this.m.crowns.field:{}),
+          ...(surface<.5?this.m.roots.field:{}),
           ...(cycles?this.m.parking(local):{}),
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
           ...(running?{trackNoise:{value:this.m.noise},trackMap:{value:original.map}}:{}),

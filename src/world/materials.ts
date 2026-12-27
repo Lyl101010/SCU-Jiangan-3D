@@ -46,6 +46,7 @@ import { portalFrame,portalSurface } from './gateMasonry'
 import { turfColour } from './foliage'
 import { hedgeLeaf } from './hedgeLeaf'
 import { contactLight,contactLimit } from './contact'
+import {RootShade,rootLight} from './rootShade'
 import { cycleMap,cycleShade } from './cycleShade'
 import { meadowLight } from './meadowLight'
 import { terraceLight } from './terraceLight'
@@ -585,6 +586,7 @@ export class Materials {
   readonly wet=new WetPaving(this.noise)
   readonly district=new District()
   readonly crowns=new CrownShade()
+  readonly roots=new RootShade()
   private maps=new Map<string,T.Texture>()
   private items=new Map<string,T.Material>()
   private parked=new Map<string,ReturnType<typeof cycleMap>>()
@@ -1399,7 +1401,7 @@ export class Materials {
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      Object.assign(s.uniforms,this.crowns.field)
+      Object.assign(s.uniforms,this.crowns.field,this.roots.field)
       if(avenue||knowledge)Object.assign(s.uniforms,this.teachingMaps)
       if(arch)s.uniforms.archMap={value:this.plazaMask}
       if(grass){
@@ -1407,7 +1409,7 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1465,7 +1467,7 @@ export class Materials {
         ${grass?'outgoingLight+=.33*cityGlow(vCampusPos.xz,night);':''}
         if(max(afternoon,max(dawn,golden))>.5)outgoingLight*=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
         ${yard?'outgoingLight*=westSeatShade(vCampusPos.xz);':''}
-        outgoingLight*=groundContact(vCampusPos);
+        outgoingLight*=groundContact(vCampusPos)*plantFoot(vCampusPos,${grass?'true':'false'},${clearSky});
         #include <opaque_fragment>`)
       if(!grass)this.wet.attach(s)
     }

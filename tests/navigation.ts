@@ -41,6 +41,7 @@ import {checkMingyuan,checkYiming,checkOfficeCourt} from './mingyuan'
 import {checkLibrary,checkLibraryGarden,checkApron} from './library'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
+import {checkRootShade} from './rootShade'
 import {checkMotionLights} from './motionLights'
 import {checkMotionResolution} from './motionResolution'
 import {checkCoverage} from './sampleCoverage'
@@ -122,6 +123,7 @@ checkCoverage()
 checkFountain(data)
 checkWestEntries(data)
 const trees=JSON.parse(readFileSync('public/data/canopy.json','utf8'))
+checkRootShade(data,trees)
 await checkDistrict()
 await checkHallView(data,trees)
 await checkLibraryView(data,trees)

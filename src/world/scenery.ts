@@ -15,7 +15,7 @@ import { StaticBuildings } from './staticBuildings'
 import { MovingLandmarks } from './movingLandmarks'
 import { terrain } from './terrain'
 import { neighborhood, Skyline, type Adjacent } from './neighbor'
-import { canopyProfile,plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
+import { canopyProfile,crownScale,plantRoots,Planting, plantCell, type Plant, type Props } from './planting'
 import { Batch, guardLayer, release } from '../model/batch'
 import { campusBlocks, facadeDetail } from '../model/facade'
 import { eastGate, eastGateCenter, gateFrame, longBridge } from '../model/axial'
@@ -105,6 +105,7 @@ interface Landmark {
   detail:boolean
 }
 interface Tile {
+  shrubs?:Plant[]
   x:number;z:number;root?:T.Group;pending?:AbortController;failed?:boolean
 }
 
@@ -214,6 +215,7 @@ export class Scenery {
     const lighting=new TreeLights(outdoorBulbs(this.data),this.data)
     const rootHeight=plantRoots(this.data)
     m.crowns.configure({trees:plants,image:canopy,base:rootHeight,scale:canopyProfile})
+    m.roots.configure({trees:this.trees,tiles:this.tiles,base:rootHeight,scale:crownScale})
     this.grove=new Grove(m,plants,rootHeight,this.data,lighting)
     stage.add(this.grove.root,this.grove.walking)
     // Bake the terrain height index before resolving the lamp on the slope.
@@ -521,6 +523,8 @@ export class Scenery {
           root.traverse(o=>o.layers.set(1))
           root.visible=!this.fast
           tile.root=root
+          tile.shrubs=p.plants
+          this.mat.roots.invalidate()
           this.scene.add(root)
           this.changed()
         }).catch(error=>{
@@ -531,7 +535,11 @@ export class Scenery {
         // A transient connection failure should not poison the tile on the next visit.
         tile.failed=false
         tile.pending?.abort()
-        if(tile.root){release(tile.root);tile.root=undefined;this.changed()}
+        if(tile.root){
+          release(tile.root);tile.root=undefined;tile.shrubs=undefined
+          this.mat.roots.invalidate()
+          this.changed()
+        }
       }
     }
   }
@@ -726,6 +734,7 @@ export class Scenery {
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
     this.shorePlants.update(camera,this.cameraFrustum,this.grove.root.visible,this.fast)
+    this.mat.roots.update(camera.position,!this.fast)
     this.furniture.tick(camera,this.cameraFrustum,this.quality,this.fast)
     this.lights.tick(h,this.fast)
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
