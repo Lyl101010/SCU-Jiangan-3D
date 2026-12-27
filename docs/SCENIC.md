@@ -1,22 +1,25 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [34 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [36 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
-[明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [亲水石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto)
-
-[江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath)
-
-[雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass)
-
-[南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street)
-
-[东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)
+| 在哪里 | 选择一处风景 |
+| --- | --- |
+| 图书馆与广场 | [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library) · [知识广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing) · [杉林仰望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNeedles) · [图书馆倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryMirror) |
+| 明远湖与水道 | [明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [湖边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [景观水道](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=canalWalk) |
+| 长桥两端 | [长桥散步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeWalk) · [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) · [水上报告厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail) |
+| 教学与行政 | [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) · [一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [明远广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=fountain) |
+| 校门与长廊 | [雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) |
+| 实验楼与学院 | [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass) |
+| 东园与西园 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) |
+| 学生生活 | [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) |
+| 体育场馆 | [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) |
+| 河畔与山林 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) |
 
 ## 相机与步行
 
 - 菜单直接调用三维取景和季节、天气开关。已有的 `?shot=` 取景链接保持原界面。新的 `?scene=` 只认机位表内的标识。地点、原取景链接和巡游分别优先于菜单。手动改变天气和季节时，链接记录与默认值不同的选项，包含夏绿与晴天。
 - 点「步行」会沿画面方向落到地面，视高 1.64 米。步行视角较宽，过于陡峭的仰视或俯视会放平一些。明远湖对岸的长焦角度可从岸边直接起步，到水边有碰撞限制。长桥夜景的高空机位用桥面东段起步，图书馆倒影的水面机位也从长桥起步，面朝图书馆。南门远眺从校外看向校内，步行会站在门内的广场上，回头看校门。点「鸟瞰」会回到取景画面。
-- 可以[直接从石阶步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView&mode=walk)。已有的 `?place=...&mode=walk` 仍使用地点入口。只有步行参数时仍从长桥出发。
+- 可以[从广场走向图书馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library&mode=walk)，也可以[直接从石阶步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView&mode=walk)。已有的 `?place=...&mode=walk` 仍使用地点入口。只有步行参数时仍从长桥出发。
 - [选景规则](../src/navigation/scenic.ts)按相机下方的地面和当前朝向判断。普通俯视与自由漫游、地点入口、旧版机位并不自动加入菜单。分享保存取景点和环境，手动离开该点后控制条收起。若系统不允许访问剪贴板，页面会选中链接供手动复制。
 
 ## 缩略图与核验

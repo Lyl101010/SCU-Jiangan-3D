@@ -7,17 +7,21 @@ import {existsSync,readFileSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
 import {views} from '../src/core/views'
 import {placeId,type Place} from '../src/navigation/directory'
-import {sceneSettings} from '../src/navigation/scenic'
+import {sceneSettings,scenes} from '../src/navigation/scenic'
 
 export function checkGuide(places:readonly Place[]){
   const ids=new Set(places.map(p=>p.id))
   const campus='https://lyl101010.github.io/SCU-Jiangan-3D/'
   const keys=new Set(['place','scene','shot','from','to','mode','weather','season','quality','flat','white'])
-  const targets=new Set<string>()
+  const targets=new Set<string>(),catalogue=new Set<string>()
   let checked=0,files=0
-  for(const page of ['README.md','docs/SCREENSHOTS.md','BUILDING_STATUS.md']){
+  for(const page of ['README.md','docs/SCREENSHOTS.md','docs/SCENIC.md','BUILDING_STATUS.md']){
     const source=readFileSync(page,'utf8')
-    for(const [,href] of source.matchAll(/\]\(([^\s)]+)\)/g)){
+    // Only the opening table represents today's complete menu. Ignore
+    // later examples from older releases for the coverage requirement.
+    const indexEnd=page==='docs/SCENIC.md'?source.indexOf('\n## '):-1
+    for(const match of source.matchAll(/\]\(([^\s)]+)\)/g)){
+      const href=match[1]
       const context=page+' → '+href
       if(!href.startsWith('https://lyl101010.github.io/')){
         if(!/^(?:\w+:|#|\/\/)/.test(href)){
@@ -36,6 +40,11 @@ export function checkGuide(places:readonly Place[]){
       })
       const {scene,preset,weather,season}=sceneSettings(q)
       if(q.has('scene'))assert.equal(scene?.id,q.get('scene'),context)
+      if(scene&&match.index < indexEnd){
+        assert(source.slice(0,match.index).endsWith('['+scene.title),'Wrong scenic title '+context)
+        assert(!catalogue.has(scene.id),'Repeated scenic link '+context)
+        catalogue.add(scene.id)
+      }
       if(q.has('shot'))assert.equal(preset,q.get('shot'),context)
       if(preset)assert(Object.hasOwn(views,preset),context)
       if(q.has('weather'))assert.equal(weather,q.get('weather'),context)
@@ -50,5 +59,6 @@ export function checkGuide(places:readonly Place[]){
       checked++
     }
   }
+  assert.deepEqual(catalogue,new Set(scenes.map(s=>s.id)),'Missing entry in docs/SCENIC.md')
   console.log('Guide',checked,'links to',targets.size,'campus URLs and',files,'local references')
 }

@@ -1,16 +1,28 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 27 日 · 从广场走向长桥
+
+[站在图书馆前](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library) · [俯看知识广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing) · [去桥上看夕阳](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk)
+
+| [日光下的花池与铺地](AXIAL.md#岸边石板局部复核) | [夕阳下的岸边石栏](AXIAL.md#细栏投影复核) |
+| --- | --- |
+| [![石砖的大小和排列在花池外缘过渡](screenshots/2026-12-27/d5d0cf7-bridge-beds.png)](screenshots/2026-12-27/d5d0cf7-bridge-beds.png) | [![石柱和三道细影落在长桥入口两侧](screenshots/2026-12-27/ec1a657-study-golden.png)](screenshots/2026-12-27/ec1a657-study-golden.png) |
+
+云端 Chromium 软件 WebGL，夏季均衡档。左为 d5d0cf7 的 1056 × 676 生产构建。右为同一归档加上 ec1a657 的细栏阴影，1000 × 667。这两张只核对画面，实际步行使用[更新后的路网](WALK_ROUTE.md#石栏末端的长椅)。
+
+[竖屏图书馆](screenshots/2026-12-27/61ad9a3-library-phone.png) · [从广场看大门](screenshots/2026-12-27/f621a43-library-walk.png) · [桥上行人和骑行者](screenshots/2026-12-27/cfe9cd6-bridge-walk.png) · [雨中共伞](screenshots/2026-12-27/cfe9cd6-bridge-rain.png)
+
 ## 2026 年 12 月 27 日 · 广场与长桥
 
 以下图片来自 `2cd3dcb` 的独立生产构建。云端 Chromium 156，均衡档，夏季。使用网页的横屏相机，待三维细节就绪后仅隐藏操作栏和地名。点图打开原尺寸，点标题进入三维校园。
 
 [![从图书馆和长桥方向俯瞰知识广场、明远湖与校园](screenshots/2026-12-27/2cd3dcb-home.png)](screenshots/2026-12-27/2cd3dcb-home.png)
 
-| [全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview) | [知识广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=plazaRing) |
+| [全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview) | [知识广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing) |
 | --- | --- |
 | [![全校建筑、运动场和校园水系](screenshots/2026-12-27/2cd3dcb-overview.png)](screenshots/2026-12-27/2cd3dcb-overview.png) | [![从图书馆一侧看广场与环岛道路](screenshots/2026-12-27/2cd3dcb-plaza-ring.png)](screenshots/2026-12-27/2cd3dcb-plaza-ring.png) |
 
-| [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) | [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library) |
+| [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) | [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library) |
 | --- | --- |
 | [![夕阳下两幅长桥、知识广场和右侧的图书馆](screenshots/2026-12-27/2cd3dcb-sun.png)](screenshots/2026-12-27/2cd3dcb-sun.png) | [![站在知识广场上仰望图书馆的弧形窗面和石材门厅](screenshots/2026-12-27/2cd3dcb-library.png)](screenshots/2026-12-27/2cd3dcb-library.png) |
 
