@@ -12,6 +12,11 @@ export const lakeGate=[-290.8,-287] as const
 export const crossingHalfSpan=3,bridgeSill=.18
 export const bridgeSlab={start:-379,inner:3.2,outer:13.8,thickness:.4} as const
 
+// Short runs along the library bank. Post counts from SCU 1700 & 35705,
+// rod elevations inferred from the three shadows on the southern landing.
+export const shoreRuns=[[-34.95,-13.78,5],[13.78,28.17,4]] as const
+export const shoreRails={u:-.14,bars:[.37,.662,1.022],width:.062,depth:.053} as const
+
 // Same stone bases in the 2D plan, the 3D gate and walking collisions.
 export const piers = [[-10.4, -9.02], [-4.86, -2.08], [2.08, 4.86], [9.02, 10.4]]
 export const plinthLip = 0.18

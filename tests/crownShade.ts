@@ -83,8 +83,8 @@ export function checkCrownShade(data:Campus,trees:Plant[]){
           const i=close(x,garden.top,z)
           assert.ok(v.getY(i)<0&&v.getY(i+1)>0)
         }
-        for(const y of [.389,.591,.801,1.014]){
-          for(const z of [-34.95,-13.78,13.78,27.14])close(-.14-.031,y+.0265,z)
+        for(const y of [.37,.662,1.022]){
+          for(const z of [-34.95,-13.78,13.78,28.17])close(-.14-.031,y+.0265,z)
         }
       }
       if(!drawn)target.addEventListener('dispose',()=>released++)

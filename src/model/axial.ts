@@ -5,7 +5,7 @@ import {gardenLamps, gardenBlocked, gardenStructure, lampLevel} from './bridgeBe
 import { lakeLevel } from '../core/elevation'
 import type { Point, Vec } from '../core/types'
 import type { Model, Surface } from './api'
-import { bridgeSlab, lakeGate, bridgeLinks as links,crossingHalfSpan as halfLink,bridgeSill as deckY,eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw, gatePiers, piers, plinthLip, plinthDepth, bookU, bookV, bookWidth, bookDepth } from './axialPlan'
+import { bridgeSlab, shoreRuns,shoreRails, lakeGate, bridgeLinks as links,crossingHalfSpan as halfLink,bridgeSill as deckY,eastGateCenter, gateFrame, bridgeFrame, gateYaw, bridgeYaw, gatePiers, piers, plinthLip, plinthDepth, bookU, bookV, bookWidth, bookDepth } from './axialPlan'
 export { eastGateCenter, gateFrame, bridgeFrame, gatePiers } from './axialPlan'
 
 const lettering = 'KaiTi, STKaiti, "Noto Serif CJK SC", serif'
@@ -50,8 +50,7 @@ export function gateBlocked(x: number, z: number) {
 // plaza. Both parallel decks and all seven connections share one datum.
 const {start,inner,outer,thickness}=bridgeSlab
 // The short northbound footpath meets the bridge on the dry causeway.
-const shoreRuns = [[-34.95, -13.78], [13.78, 27.14]]
-const shoreU = -0.14
+const shoreU = shoreRails.u
 const rampWidth = 14.13, rampLength = 2.4, rampY = 0.096
 export function bridgeLamps(): Vec[] {
   const lights=gardenLamps.map(([x,z])=>bridgeFrame.p(x,lampLevel,z))
@@ -358,11 +357,11 @@ export function eastForecourt(m: Pick<Model,'box'|'prism'|'cylinder'>, detail: b
   const box = builder(m, bridgeFrame, bridgeYaw)
   gardenStructure(m,bridgeFrame,bridgeYaw,detail)
   // The masonry railing follows the short straight stretch of the east bank.
-  for (const [lo, hi] of shoreRuns) {
-    const length = hi - lo, n = Math.round(length / (detail ? 2.97 : 6.03))
+  for (const [lo, hi, n] of shoreRuns) {
+    const length = hi - lo
     box(shoreU, 0.12, (lo+hi)/2, 0.417, 0.193, length, 0xab9a86)
-    for (const y of detail ? [0.389,0.591,0.801,1.014] : [0.523,1.014]) {
-      box(shoreU, y, (lo+hi)/2, 0.062, 0.053, length, 0xafb6b4, 'metal')
+    for (const y of shoreRails.bars) {
+      box(shoreU, y, (lo+hi)/2, shoreRails.width, shoreRails.depth, length, 0xafb6b4, 'metal')
     }
     for (let j = 0; j <= n; j++) {
       const z = lo + 0.173 + (length - 0.346) * j / n

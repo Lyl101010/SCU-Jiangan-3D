@@ -62,6 +62,10 @@ def measure(path, check):
         if check:
             assert hits == base == len(marks)
             assert gaps < .001 and strip.disjoint(layers["water"])
+    if check:
+        # Retain the original strips for direct comparison, then test
+        # the extra metre inferred from the southern post spacing.
+        assert hard.covers(frame(.43, 6.55, 27.1, 28.17))
     # A navigation line is retained in the map but not painted as
     # a contrasting raised stripe through the photographed plaza.
     crossing = frame(.5, 6.5, -34.8, 32.85)

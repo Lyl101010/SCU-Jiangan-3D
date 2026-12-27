@@ -486,7 +486,7 @@ for(const dir of [-1,1])for(const offset of [-.95,0,.95]){
     prev=pt
   }
 }
-for(const [start,end] of [[-34.8,-14],[14,27]]){
+for(const [start,end] of [[-34.8,-14],[14,28.1]]){
   for(let v=start;v<=end;v+=.25){
     sample(l(-.14,v),false,'stone rail still blocks access to water')
     assert.equal(ground.at(...l(.65,v)),.07,'dry landing inside rail '+v)

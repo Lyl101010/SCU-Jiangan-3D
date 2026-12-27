@@ -6,7 +6,7 @@ import {shiftLens} from '../src/core/lens'
 import {views} from '../src/core/views'
 import type {Point,Vec} from '../src/core/types'
 import {plots,gardenLamps,gardenStructure} from '../src/model/bridgeBeds'
-import {bridgeFrame,bridgeLamps} from '../src/model/axial'
+import {bridgeFrame,bridgeLamps,eastForecourt} from '../src/model/axial'
 import {BridgeShrubs} from '../src/world/bridgeLeaves'
 import {bedShoots} from '../src/model/bedShoots'
 import {Batch,release} from '../src/model/batch'
@@ -20,7 +20,47 @@ const line=(i:number,t:number,offset=0):Point=>{
   return q(profile.u+t+offset/Math.SQRT2,profile.stations[i]+sign*(t-offset/Math.SQRT2))
 }
 
+/** Check the actual bars and the post locations in both meshes, so
+ * dropping to the moving view cannot remove alternating bays. */
+function checkRails(ground:Ground){
+  for(const detail of [false,true]){
+    const posts:number[]=[],bars:number[][]=[]
+    eastForecourt({
+      prism(){},cylinder(){},
+      box([x,y,z],[w,h,d],_,yaw=0,surface){
+        const [u,v]=bridgeFrame.local([x,z])
+        if(Math.abs(u+.14)>1e-6)return
+        if(surface==='metal'){
+          assert.ok(Math.abs(yaw-Math.atan(.25))<1e-6)
+          assert.equal(w,.062)
+          assert.equal(h,.053)
+          bars.push([v-d/2,v+d/2,y])
+        }else if(y===.627){
+          assert.equal(w,.328)
+          assert.equal(d,.338)
+          posts.push(v)
+        }
+      }
+    },detail)
+    assert.equal(posts.length,11)
+    assert.equal(bars.length,6)
+    for(const [start,end,n] of [[-34.95,-13.78,5],[13.78,28.17,4]]){
+      for(let i=0;i<=n;i++){
+        const v=start+.173+(end-start-.346)*i/n
+        assert.ok(posts.some(x=>Math.abs(x-v)<1e-5))
+        assert.equal(ground.at(...q(-.14,v)),null)
+      }
+      for(const y of [.37,.662,1.022]){
+        assert.ok(bars.some(([a,b,h])=>Math.abs(a-start)+Math.abs(b-end)+Math.abs(h-y)<1e-5))
+      }
+    }
+  }
+  assert.equal(ground.at(...q(-.14,28.45)),null)
+  assert.notEqual(ground.at(...q(-.14,28.55)),null)
+}
+
 export function checkGarden(ground:Ground){
+  checkRails(ground)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   assert.equal(plots.length,14)
   let samples=0
