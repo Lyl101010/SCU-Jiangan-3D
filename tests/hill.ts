@@ -15,6 +15,8 @@ import {whiteWalks,whiteFrame} from '../src/model/whitePlan'
 import {lamps} from '../src/model/streetFurniture'
 import {plantRoots,type Plant} from '../src/world/planting'
 import type {Ground} from '../src/navigation/ground'
+import {MovingLandmarks} from '../src/world/movingLandmarks'
+import {SampleCoverage} from '../src/world/sampleCoverage'
 
 const {q,local}=hillFrame
 const dist=([x,z]:number[],[u,v]:number[])=>Math.hypot(x-u,z-v)
@@ -154,6 +156,41 @@ function checkStone(ground:Ground){
   }
 }
 
+function checkMovingFronds(root:T.Group,detail:boolean){
+  const leaves=root.children.filter((o):o is T.Mesh=>o instanceof T.Mesh&&/^(扇状叶 |羽状叶)/.test(o.name))
+  assert.equal(leaves.length,detail?4:2)
+  for(const o of leaves){
+    assert.equal(!!o.userData.motionFronds,!detail)
+    assert(!o.userData.fixedSurface,'Wind must be free to move the resting leaves')
+  }
+  if(detail)return
+  const originals=leaves.map(m=>m.geometry.index!.array.slice())
+  const full=originals.reduce((n,a)=>n+a.length/3,0)
+  const lens=views.home,w=529,h=330
+  const camera=new T.PerspectiveCamera(lens.fov,w/h,2.574,4700)
+  camera.position.fromArray(lens.eye)
+  camera.lookAt(...lens.aim)
+  camera.updateMatrixWorld()
+  const matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  const clip=new T.Frustum().setFromProjectionMatrix(matrix)
+  const coverage=new SampleCoverage().prepare(matrix,w,h,camera.projectionMatrix.elements[5])
+  const trim=new MovingLandmarks([root])
+  const returned=()=>leaves.forEach((m,i)=>{
+    assert(m.visible)
+    assert.equal(m.geometry.drawRange.count,Infinity)
+    assert.deepEqual(m.geometry.index!.array,originals[i])
+  })
+  trim.select(clip,coverage)
+  const triangles=leaves.reduce((n,m)=>n+(m.visible?m.geometry.drawRange.count/3:0),0)
+  assert(triangles>0&&triangles<full/2,'Expected sparse frond coverage from home')
+  trim.select(clip)
+  returned()
+  trim.select(clip,coverage)
+  trim.restore()
+  returned()
+  console.log('Home fronds',triangles,'of',full,'restored for shadows and wind')
+}
+
 function checkCrown(data:Campus,ground:Ground){
   const place=catalog(data).find(p=>p.id==='w681334505')!
   const [x,y,z]=views.hillWalk.eye,eye=new T.Vector3(x,y,z)
@@ -202,6 +239,7 @@ function checkCrown(data:Campus,ground:Ground){
     // Four detailed groups at rest, two cut-down meshes in motion.
     assert(triangles<(detail?180000:11000))
     assert.equal(leaves,detail?735:372)
+    checkMovingFronds(group,detail)
     const a=rock.geometry.getAttribute('position'),col=rock.geometry.getAttribute('color')
     const index=rock.geometry.index!,ray=new T.Raycaster()
     for(const mid of [1.02,2.03,3.115]){

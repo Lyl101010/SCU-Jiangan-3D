@@ -69,7 +69,8 @@ interface Item {
 
 /** Trim the fixed world-space batches of the coarse landmarks while the
  * software camera moves. Allocate copies only on first use.
- * Never touch animated objects, signage or the detailed model. */
+ * The coarse palms are rigid in the motion shader only. Do not trim
+ * displaced or animated vertices, signage or the detailed model. */
 export class MovingLandmarks {
   private groups:{root:T.Group;items:Item[]}[]=[]
   constructor(roots:T.Group[]){
@@ -84,7 +85,7 @@ export class MovingLandmarks {
         if(mesh instanceof T.InstancedMesh){
           if(!mesh.userData.fixedBoxes||mesh.count<8||!mesh.instanceColor||
             mesh.count!==mesh.instanceMatrix.count||mesh.count!==mesh.instanceColor.count)continue
-        }else if(!mesh.userData.fixedSurface||!g.index||g.index.count<144||
+        }else if(!(mesh.userData.fixedSurface||mesh.userData.motionFronds)||!g.index||g.index.count<144||
                  g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity)continue
         if(mesh instanceof T.InstancedMesh){
           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -100,6 +101,13 @@ export class MovingLandmarks {
       if(!root.visible)continue
       for(const item of items){
         const m=item.mesh
+        if(m.userData.motionFronds&&!samples){
+          // No single-sample proof during an opening, shadow refresh
+          // or near view. Preserve the original complete leaf indices.
+          item.selection?.restore()
+          m.visible=true
+          continue
+        }
         const whole=m instanceof T.InstancedMesh?m:m.geometry
         if(!whole.boundingSphere)whole.computeBoundingSphere()
         const {center,radius}=whole.boundingSphere!

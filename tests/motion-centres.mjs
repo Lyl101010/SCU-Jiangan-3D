@@ -6,7 +6,7 @@ import {writeFile} from 'node:fs/promises'
 import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
 const [tag='centres',root='diagnostic',list='home,walk,overview,gymPass,gate,qimingGarden,trackTurn,bridgePhoto',device='desktop',rounds='0',quality='medium',weather='sunny']=process.argv.slice(2)
-const mobile=device==='mobile'
+const mobile=device==='mobile',fronds=process.argv.includes('--fronds')
 const {page,browser,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
 try{
   await page.addInitScript(()=>{
@@ -19,7 +19,7 @@ try{
   await page.waitForFunction(()=>window.measuring&&!window.profileScene.outside,null,{timeout:175000})
   const report={}
   for(const name of list.split(',')){
-    const run=await page.evaluate(({name,rounds})=>{
+    const run=await page.evaluate(({name,rounds,fronds})=>{
       const w=window.profileScene,nav=window.profileNav
       const {camera,renderer}=w
       if(!w.software)throw Error('Require software motion target')
@@ -40,7 +40,20 @@ try{
       const buf=w.target.buffer,{width,height}=buf
       if(buf.samples!==0||width!==w.canvas.width||height!==w.canvas.height)throw Error('Unexpected target')
       const prepare=w.coverage.prepare
-      const select=active=>{w.coverage.prepare=active?prepare:()=>undefined}
+      // --fronds compares only the two moving leaf meshes with their
+      // ordinary untrimmed versions. Keep all other clipping active.
+      const original=w.clipping.groups
+      const leaves=fronds?original.flatMap(g=>g.items.filter(i=>i.mesh.userData.motionFronds)):[]
+      const baseline=fronds?original.map(g=>({...g,items:g.items.filter(i=>!i.mesh.userData.motionFronds)})):[]
+      if(fronds&&!leaves.length)throw Error('Missing packed leaves')
+      const select=active=>{
+        if(!fronds){w.coverage.prepare=active?prepare:()=>undefined;return}
+        if(!active)for(const {mesh,selection} of leaves){
+          selection?.restore()
+          mesh.visible=true
+        }
+        w.clipping.groups=active?original:baseline
+      }
       const pixels=(active,offset)=>{
         select(active)
         paint(offset)
@@ -105,7 +118,7 @@ try{
         return {size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,
           landmarkCopies,restored,raw,times}
       }finally{select(true)}
-    },{name,rounds:+rounds})
+    },{name,rounds:+rounds,fronds})
     report[name]=run
     await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
     const median=active=>{
@@ -118,7 +131,8 @@ try{
       assert.equal(r.filtered.changed,0,'motion pixels')
       assert.equal(r.restored.changed,0,'restoration')
       assert.equal(r.triangles[0],r.triangles[2])
-      if(r.far[0]<6000)assert.equal(r.triangles[0],r.triangles[1],'near-view bypass')
+      if(fronds)assert.equal(r.far[0],r.far[1],'changed distant buildings')
+      else if(r.far[0]<6000)assert.equal(r.triangles[0],r.triangles[1],'near-view bypass')
       assert(r.triangles[1]<=r.triangles[0])
     }
   }

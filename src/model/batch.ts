@@ -232,6 +232,7 @@ export class Batch implements Model {
     const mesh=new T.Mesh(geo,this.finish.use(key,name))
     mesh.name=label
     put(mesh,this.root)
+    return mesh
   }
   instances(g:T.BufferGeometry,key:Surface,name:string,items:Item[],label:string){
     if(!items.length)return

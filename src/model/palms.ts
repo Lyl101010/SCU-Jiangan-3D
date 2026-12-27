@@ -129,6 +129,11 @@ export function palms(pass:Pass,sites:Palm[]){
     const shape=detail?i===3?featherLeaf():fanLeaf(i):distantFrond(i===3)
     const label=i===3?'羽状叶':'扇状叶 '+i
     if(detail)m.instances(shape,'foliage','palms',items,label)
-    else m.packed(shape,'foliage','palms',items,label)
+    else{
+      // The packed moving pass uses the original vertex positions. At
+      // rest they move in the breeze, so never mark these fixedSurface.
+      const packed=m.packed(shape,'foliage','palms',items,label)
+      if(packed)packed.userData.motionFronds=true
+    }
   }
 }
