@@ -175,6 +175,9 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
   uniform vec3 groundSky,groundBeam;
 #endif
 uniform sampler2D ground;
+#ifdef PLAZA_COURSES
+  uniform vec3 sunsetPavingTint;
+#endif
 #if defined(EAST_PAVING) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
   uniform sampler2D groundNoise;
   uniform float clock;
@@ -236,6 +239,7 @@ void main(){
       // Paving changes the colour reflected from the lamp as well.
       #ifdef PLAZA_COURSES
         vec3 groundTint=tint*texture2D(entryMap,(entryUV*vec3(pavingUV,1.)).xy).rgb;
+        groundTint*=mix(vec3(1.),sunsetPavingTint,golden);
         groundTint*=(.94+.12*detail)*(1.-rain*.24);
         float rough=mix(.85,.12+.19*detail,rain);
         rgb=groundTint*(groundSky+groundBeam*sun)*.31831;
@@ -630,6 +634,7 @@ export class Motion {
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
+          ...(courses?{sunsetPavingTint:original.userData.sunsetPavingTint}:{}),
           ...(court||arch||road||lawn||courses?{groundNoise:{value:this.m.noise}}:{}),
           ...(road?{lawnCircle:this.m.island}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),

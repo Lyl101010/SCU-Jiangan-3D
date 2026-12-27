@@ -163,12 +163,14 @@ def sample(path, view):
         field = np.median(line[(abs(d) > left) & (abs(d) < right)], axis=0)
         centre = line[abs(d) < core]
         high = np.median(centre[np.argsort(centre@Y)[-n:]], axis=0)
-        records.append([field@Y, high@Y, ((high-field)@Y)/max(field@Y, 1.)])
+        records.append([field@Y, high@Y, ((high-field)@Y)/max(field@Y, 1.), *field, *high])
         samples.append(frame[:, (abs(d) < core) | ((abs(d) > left) & (abs(d) < right))])
     if len(records) < min(8, len(strips)):
         raise ValueError("Too few visible strip pairs")
-    bg, top, ratio = np.median(records, axis=0)
+    bg, top, ratio, *channels = np.median(records, axis=0)
     print(f"{path.name} {len(records)} lines  pavers {bg:.1f}  inlays {top:.1f}  contrast {100*ratio:.1f}%")
+    if view in ("sun", "front", "source"):
+        print("  RGB medians", np.round(channels[:3], 1), "/", np.round(channels[3:], 1))
     return np.concatenate(samples), ratio
 
 
@@ -187,6 +189,17 @@ def compare(prefix, check):
             raise ValueError("Check sunny stone contrast against photographs")
 
 
+def compare_lens(prefix, view, check):
+    sky = "golden" if view == "sun" else "sunny"
+    lo, hi = (.19, .41) if view == "sun" else (.32, .65)
+    (a, r), (b, t) = [sample(Path(f"{prefix}-{sky}-{mode}.png"), view)
+                       for mode in ("still", "moving")]
+    error = np.mean(abs(a-b))
+    print(f"{sky} {view} mean channel change {error:.2f}")
+    if check and not (lo < r < hi and lo < t < hi and error < 4):
+        raise ValueError(f"Check contrast at the {view} viewpoint")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--joints", action="store_true", help="Project both rows of joints in 1702")
@@ -196,11 +209,14 @@ if __name__ == "__main__":
     parser.add_argument("--home", type=Path, help="Bare home at aspect ratio ≥1.5")
     parser.add_argument("--ring", type=Path, help="Bare plazaRing at its normal lens")
     parser.add_argument("--series", type=Path, help="Prefix from tests/plazaRing.mjs")
+    parser.add_argument("--backlight", type=Path, help="Prefix from plazaRing.mjs golden --view=sun")
+    parser.add_argument("--library", type=Path, help="Prefix from plazaRing.mjs sunny --view=library")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    if args.check and not args.series:
-        parser.error("Use --check with --series")
-    if not any((args.source, args.home, args.ring, args.series, args.joints, args.sun, args.front)):
+    comparisons = args.series or args.backlight or args.library
+    if args.check and not comparisons:
+        parser.error("Use --check with --series, --backlight or --library")
+    if not any((args.source, args.home, args.ring, comparisons, args.joints, args.sun, args.front)):
         parser.error("Specify a photo, render or series")
     if args.joints:
         joints()
@@ -211,3 +227,7 @@ if __name__ == "__main__":
             sample(getattr(args, view), view)
     if args.series:
         compare(args.series, args.check)
+    if args.backlight:
+        compare_lens(args.backlight, "sun", args.check)
+    if args.library:
+        compare_lens(args.library, "front", args.check)

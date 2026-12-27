@@ -1,5 +1,31 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 27 日 · 东园与首页
+
+[打开三维校园](https://lyl101010.github.io/SCU-Jiangan-3D/)　[沿东园步道走](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane&mode=walk)　[切到二维校园](https://lyl101010.github.io/SCU-Jiangan-3D/?flat=1)
+
+以下为 GitHub Pages 发布 `76655cc` 后在正式网址截取的画面。云端 Chromium 156 软件绘制，桌面 1136 × 720、流畅档。点图片查看原始尺寸。
+
+[![长桥东端上空，左侧是桥面，右侧是江安图书馆和知识广场](screenshots/2026-12-27/76655cc-pages-home.png)](screenshots/2026-12-27/76655cc-pages-home.png)
+
+在 390 × 844 的触屏仿真中，从东园街景进入步行并前进约 6 米，随后返回鸟瞰。以下两张分别记录入口和刚切入步行时的画面。
+
+| 东园楼间 | 切入步行 |
+|---|---|
+| [![东园楼间的街景入口](screenshots/2026-12-27/76655cc-east-mobile-courtyard.png)](screenshots/2026-12-27/76655cc-east-mobile-courtyard.png) | [![东园步道起点](screenshots/2026-12-27/76655cc-east-mobile-landing.png)](screenshots/2026-12-27/76655cc-east-mobile-landing.png) |
+
+另有[二维搜索](screenshots/2026-12-27/76655cc-flat-search.png)。[横屏](screenshots/2026-12-27/76655cc-opening-desktop.jpg)和[竖屏](screenshots/2026-12-27/76655cc-opening-mobile.jpg)的长桥图是加载阶段记录，三维校园就绪后会移除。
+
+### 同日云端生产构建
+
+这些图片由各自提交的实际三维场景生成。东门画面取自 `2232d1f`，可对照[三拱牌楼、树池与石带](EAST_APPROACH.md)。
+
+| 晴天 | 夕照后 | 雨天 |
+|---|---|---|
+| [![东门晴天](screenshots/2026-12-27/2232d1f-gate-sunny.png)](screenshots/2026-12-27/2232d1f-gate-sunny.png) | [![东门晚霞](screenshots/2026-12-27/2232d1f-gate-dusk.png)](screenshots/2026-12-27/2232d1f-gate-dusk.png) | [![东门雨天](screenshots/2026-12-27/2232d1f-gate-rain.png)](screenshots/2026-12-27/2232d1f-gate-rain.png) |
+
+东园还有[三舍步行](screenshots/2026-12-27/b5b92e0-east-third-walk.png)、[三舍夜间](screenshots/2026-12-27/b5b92e0-east-third-night.png)、[七舍](screenshots/2026-12-27/66185cb-east-seven-walk.png)和[八舍](screenshots/2026-12-27/877df88-east-eight.png)。文件名前七位对应生成时的提交。
+
 ## 2026 年 12 月 26 日正式站 · eba3d5d
 
 [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane)的桌面实拍和[西园步道](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane&mode=walk)手机仿真。夏季阴天，云端 Chromium 156 软件绘制。历史照片与当前楼号、树龄、行人位置的区别见[西园实景对照](WEST_LANE.md)。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。
