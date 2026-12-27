@@ -1,0 +1,130 @@
+"""Measure the annular paving in the SCU aerial and in a plazaRing render.
+
+Pass the original 740 x 462 teaching-block crop with --aerial. It is not
+distributed. With --render pass a landscape image from the fixed plazaRing
+camera, with no interface. No pixels or textures are exported.
+"""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter1d, map_coordinates
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def lawn():
+    """Match the signed polygon centroid used by knowledgePlaza."""
+    layout = json.loads((ROOT / "public/data/layout.json").read_text())
+    grass = next(a for a in layout["areas"] if a["id"] == "grass-circle")
+    p = np.array(grass["plan"][0])
+    q = np.roll(p, -1, axis=0)
+    cross = p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]
+    c = np.sum((p + q) * cross[:, None], axis=0) / (3 * cross.sum())
+    return c, np.linalg.norm(p-c, axis=1).mean()
+
+
+def survey(rgb):
+    # Avoid the cars at the ends. Detect the curved lawn edge in each
+    # column. The central shrub near (222, 2) is only an approximate pole.
+    x = np.arange(130, 310)
+    field = rgb[:75, x]
+    green = ((field[:, :, 1] - field[:, :, 0] > 7) &
+             (field[:, :, 1] - field[:, :, 2] > 25))
+    if not green.any(axis=0).all():
+        raise ValueError("Lawn edge missing")
+    edge = 74 - np.argmax(green[::-1], axis=0)
+    y = gaussian_filter1d(edge.astype(float), 2.4) + .5
+    pole = np.array([222., 2.])
+    spoke = np.array([x, y])-pole[:, None]
+
+    def project(k):
+        return pole[:, None, None] + spoke[:, None, :] * k[None, :, None]
+
+    return project
+
+
+def render(width, height):
+    # Rectify model pixels with the actual lens. Approximate the scale of
+    # the source crop along the visible arc. The pole-to-edge image ratios
+    # of an oblique photograph are not physical radius ratios.
+    center, radius = lawn()
+    eye, aim = np.array([-125., 74., 176.]), np.array([-24., 0., 97.])
+    f = (aim-eye) / np.linalg.norm(aim-eye)
+    r = np.cross(f, [0., 1., 0.])
+    r /= np.linalg.norm(r)
+    up = np.cross(r, f)
+    angle = np.arctan2(eye[2]-center[1], eye[0]-center[0]) + (np.arange(180)-90)/112
+    focal = height / 2 / np.tan(np.deg2rad(24))
+
+    def project(k):
+        # 1.37 and 1.62 on the photo straddle the pale course and
+        # the far side of the roadway. Interpolate for local comparisons.
+        d = np.interp(k, [1., 1.37, 1.62, 1.8], [0., 9.665, 15.5, 20.])
+        x = center[0]+(radius+d[:, None])*np.cos(angle)-eye[0]
+        z = center[1]+(radius+d[:, None])*np.sin(angle)-eye[2]
+        ray = np.stack([x, np.full_like(x, .055-eye[1]), z], axis=-1)
+        u = (ray@r)*focal/(ray@f) + width*.5 - .5
+        v = height*.5 - .5 - (ray@up)*focal/(ray@f)
+        if min(u.min(), v.min(), width-1-u.max(), height-1-v.max()) < 0:
+            raise ValueError("Paving outside render")
+        return np.stack([u, v])
+
+    return project
+
+
+def correlation(a, b):
+    return np.corrcoef(a.ravel(), b.ravel())[0, 1]
+
+
+def assess(path, photo):
+    with Image.open(path) as picture:
+        if photo and picture.size != (740, 462):
+            raise ValueError("Use the teaching-block crop")
+        rgb = np.asarray(picture.convert("RGB"), dtype=float)
+        place = survey(rgb) if photo else render(*picture.size)
+    y = rgb @ [.213, .715, .072]
+
+    def sample(ratios):
+        return map_coordinates(y, place(ratios)[::-1], order=1)
+
+    print(path.name)
+    k = np.arange(.94, 1.761, .01)
+    strips = sample(k)
+    for lo in [0, 60, 120]:
+        curve = np.median(strips[:, lo:lo+60], axis=1)
+        peak = np.argmax(curve[32:52])+32
+        print(f"  {lo:3d} to {lo+60:3d}  light line {k[peak]:.2f}  "
+              f"Y inner {np.median(curve[24:35]):.1f}, peak {curve[peak]:.1f}, "
+              f"outer {np.median(curve[52:64]):.1f}")
+
+    def residual(data):
+        return gaussian_filter1d(data, .7, axis=1)-gaussian_filter1d(data, 8, axis=1)
+
+    # Same radial and tangential comparison in both halves. Blur removes
+    # single-pixel grain. Subtract only slow variation along the arc.
+    halves = []
+    for lo, hi in [(1.14, 1.30), (1.44, 1.59)]:
+        data = sample(np.arange(lo, hi, .01))[:, 22:-17]
+        d = residual(data)
+        radial = correlation(d[:-7], d[7:])
+        tangent = correlation(d[:, :-8], d[:, 8:])
+        rms = np.sqrt((d*d).mean())
+        halves.append(d.mean(axis=0))
+        print(f"  {lo}–{hi}  RMS {rms:.2f}  radial {radial:.3f}  arc {tangent:.3f}")
+    print(f"  Inner vs outer {correlation(*halves):.3f}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--aerial", type=Path)
+    parser.add_argument("--render", type=Path, nargs="*")
+    args = parser.parse_args()
+    if not args.aerial and not args.render:
+        parser.error("Supply --aerial or --render")
+    if args.aerial:
+        assess(args.aerial, True)
+    for name in args.render or []:
+        assess(name, False)
