@@ -466,6 +466,32 @@ for(let i=1;i<=850;i++){
   sample(crossing,true,'cross the entire square')
 }
 const g=gateFrame.q,l=bridgeFrame.q
+// Walk along the mapped quayside line between both ends of the brick
+// landing. Follow its slight bends, including the crossing to the library.
+// Navigation rounds plaza floors to 7 cm, the visible finish is at 5.6 cm.
+const quay=data.ways.find(w=>w.id==='w604437740')!.path.map(p=>bridgeFrame.local(p))
+for(const dir of [-1,1])for(const offset of [-.95,0,.95]){
+  let prev:Point|undefined
+  for(let step=0;step<=450;step++){
+    const v=dir>0?-34.7+step*.15:32.8-step*.15
+    const i=quay.findIndex(([_,z],k)=>k>0&&quay[k-1][1]>=v&&z<=v)
+    assert.ok(i>0,'missing quayside line at '+v)
+    const [a,b]=quay[i-1],[c,d]=quay[i]
+    const pt=l(a+(c-a)*(v-b)/(d-b)+offset,v)
+    assert.equal(ground.at(...pt),.07,'continuous stone landing at '+pt)
+    if(prev){
+      const next=ground.move(prev,pt[0]-prev[0],pt[1]-prev[1])
+      assert.ok(Math.hypot(next[0]-pt[0],next[1]-pt[1])<.001,'quayside walk')
+    }
+    prev=pt
+  }
+}
+for(const [start,end] of [[-34.8,-14],[14,27]]){
+  for(let v=start;v<=end;v+=.25){
+    sample(l(-.14,v),false,'stone rail still blocks access to water')
+    assert.equal(ground.at(...l(.65,v)),.07,'dry landing inside rail '+v)
+  }
+}
 for(const u of [-6.94,0,6.94])for(let z=-4;z<=4;z+=.2)sample(g(u,z),true,'arch')
 for(const u of [-9.7,-3.44,3.44,9.7])sample(g(u,0),false,'pier')
 for(const v of [8.5,-8.5])for(let u=-379;u<=0;u+=.4)sample(l(u,v),true,'deck',.18)

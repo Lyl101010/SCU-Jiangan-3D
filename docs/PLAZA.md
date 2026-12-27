@@ -275,3 +275,7 @@ node tests/scenic-layout.mjs
 node tests/scenic.mjs plazaDesktop desktop plaza
 node tests/scenic.mjs plazaPhone mobile plaza
 ```
+
+### 桥头边界
+
+已对照照片补齐[岸边两侧步道与花池间的铺地](AXIAL.md#2026-12-27--两侧栏杆内的铺地)。前文的“方花池”指总体占地，模型中每组有两片分别收边的三角形。照片和模型都能从中间看到斜穿花池的路面。

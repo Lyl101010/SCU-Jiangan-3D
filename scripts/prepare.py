@@ -397,6 +397,10 @@ plazas += [
 # The old rectangles left a narrow grass slot in the plaza between the
 # corner of Qiming A and the road. Restore the paving before clipping it.
 plazas.append(bridgeRect(52,65,12,53.5))
+# SCU 35705 and 1700 show continuous pavement back to both landward
+# rails. Continue to the outside of the last pair of triangular beds at
+# the Qiming end. Leave the actual shore, building and road cuts below.
+plazas += [bridgeRect(-.38,14.5,17.8,33.12),bridgeRect(-.38,3.05,-35,-17.8)]
 # Preserve the circular lawn even where an estimated forecourt overlaps it.
 square_lawn=geoms['w920925179']
 plaza=unary_union(plazas).difference(water.buffer(.016,quad_segs=1).union(clear)).difference(asphalt).difference(square_lawn)
@@ -465,9 +469,12 @@ for name,region in finishes(library_garden,links,brick).items():
     emit(name,'path',region)
 east_garden=east_surface(paved,plaza,water,asphalt,path,shells)
 emit('library-lane','path',east_garden)
-# w484339154 is a walkable line on Knowledge Square, not a light stripe
-# across the actual stone pattern. Keep the full way in the navigation data.
-emit('path','path',path.difference(entry_footprints).difference(bridgeRect(15.3,85,-6.2,-1.4)))
+# Retain the walking lines w604437740 and w484339154 in the map and
+# route data. On the actual plaza one continuous stone surface covers
+# the quayside path and its turn towards the large circular lawn.
+quay_walk=bridgeRect(.01,15.35,-35,33.12)
+plaza_walk=bridgeRect(15.3,85,-6.2,-1.4)
+emit('path','path',path.difference(entry_footprints).difference(plaza_walk).difference(quay_walk))
 # From the school's oblique 35705 photo, the narrow zigzags run nearly
 # parallel to the bridge. Trace in the deck frame, then clip before display.
 forecourt=plaza.intersection(bridgeRect(0,100,-107,61))
