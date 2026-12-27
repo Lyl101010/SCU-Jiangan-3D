@@ -6,9 +6,14 @@ const sixth='w956998276',seventh='w956998275',eighth='w956998274'
 export const eastSixGate={x:22.57,width:14.29,d:1.02,top:7.25,plinth:6.71,
   pier:2.27,head:1.38,glass:.395}
 export const eightId=eighth
+export const eightCap=.8
 // Transfer the fitted long front in local coordinates. Only horizontal
 // dimensions change. Step heights and offsets from the face stay metric.
 export const referenceFront=Math.hypot(130.08-97.15,555.30-513.96)
+// Southwest edge only. The survey uses the same front units as sixBays.
+// Left jamb of the clipped first opening is estimated from the balcony.
+const eightPiers=[[0,3.67],[8.25,11.46],[16.02,17.61],[23.47,27.07],
+  [30.14,33.07],[37.71,40.59],[45.43,48.45],[52.41,referenceFront]]
 export const frontScale=(w:number)=>w/referenceFront
 export function frontGate(id:string,w:number){
   const k=id===eighth?frontScale(w):1
@@ -113,10 +118,15 @@ function structure(b:Building,detail:boolean,m?:Model,add?:Volume){
     // Posts and beams remain separate at both distances. A low orbit can
     // still pass through the space between uprights and above the coping.
     const aligned=eight&&i===outer,k=aligned?frontScale(w):1
-    if(six||aligned){
-      const post=(t:number)=>box(t*k,H+1.3,.093,.54*k,2.71,.55,tint)
-      for(const {left} of sixBays(w/k,i===outer))post(left-.27)
-      post(w/k-.72)
+    if(aligned){
+      // The roof frame stands on the outer wall and caps the seven
+      // openings. Use both faces for the contact test and the image.
+      for(const [l,r] of eightPiers)box((l+r)*k/2,H+2.26,.16,(r-l)*k,4.70,.48,tint)
+      box(w*.5,H+4.725,.16,w+.04,.29,.48,0xae6659,'metal')
+    }else if(six){
+      const post=(t:number)=>box(t,H+1.3,.093,.54,2.71,.55,tint)
+      for(const {left} of sixBays(w,i===outer))post(left-.27)
+      post(w-.72)
       box(w*.5,H+2.556,.093,w+.08,.228,.56,0xa85c4b,'metal')
     }else{
       const post=(t:number)=>box(t,H+1.21,.026,.419,2.55,.419,tint)
@@ -129,6 +139,8 @@ function structure(b:Building,detail:boolean,m?:Model,add?:Volume){
       for(const {center,half,opening,low} of sixBays(w/k,i===outer)){
         const extent=half+(opening?.35:.002)
         volume((center-extent)*k,(center+extent)*k,0,opening?.865:1.112,low,H+(opening?.04:.12))
+        if(aligned&&!opening)
+          volume((center-half-.02)*k,(center+half+.02)*k,-.025,1.095,H-.57,H+eightCap)
       }
     }else{
       for(const {k,stair,x,sw} of courtBays(w,i===court)){

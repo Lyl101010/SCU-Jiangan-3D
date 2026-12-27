@@ -2,7 +2,7 @@ import type {Building} from '../core/types'
 import type {Model} from './api'
 import type {Face} from './residenceFace'
 import {sixBase,sixScreen,sixGlass,sixLamp} from './eastSix'
-import {eastSixGate,sixBays} from './eastTowerPlan'
+import {eastSixGate,eightCap,eightId,sixBays} from './eastTowerPlan'
 
 const cream=0xf4efe4, zinc=0xb6b9b6, iron=0x36454a
 const white=0xf2f0eb
@@ -14,6 +14,7 @@ const panes=[0x395462,0x4f6974,0x3c5767,0x2f444e,0x456174,0x647980,0x455b69]
 export function towerFace(m:Model,b:Building,f:Face,i:number,detail:boolean,front:boolean){
   const {w,face,box,shelf,returnWall}=f
   const H=b.height,plinth=eastSixGate.plinth
+  const tallCap=b.id===eightId&&front
   const step=(H-.64-plinth)/(b.floors-2)
   const coral=0xeca38f,tile=detail?'residenceTile':'mosaic'
   for(const {j,opening,span,pitch,left,x,inGate,low,width,half,center} of sixBays(w,front)){
@@ -64,7 +65,8 @@ export function towerFace(m:Model,b:Building,f:Face,i:number,detail:boolean,fron
         shelf(side,low,.35,.82,0,0xb87563)
         shelf(side,H,.35,0,.82,coral)
       }
-      box(center,H-.22,.43,width,.52,.87,coral)
+      if(tallCap)box(center,H-.69,.203,width,.45,.42,coral)
+      else box(center,H-.22,.43,width,.52,.87,coral)
       continue
     }
     face(x,mid,.063,width,H-low,0xb6aca1,tile)
@@ -114,7 +116,13 @@ export function towerFace(m:Model,b:Building,f:Face,i:number,detail:boolean,fron
       for(let q=0;q<2;q++)face(x,y+rail+.13+q*.166,1.06,width,.052,zinc,'metal')
       for(let q=0;q<8;q++)face(x+(q-3.5)*width*.116,y+rail+.15,1.069,.04,.291,zinc,'metal')
     }
-    face(x,H-.19,1.02,width,.62,white,tile)
-    if(detail)box(x,H-.031,.50,width,.18,1.14,white)
+    if(tallCap){
+      const h=eightCap+.5
+      box(x,H+eightCap-h/2-.085,.526,width,h-.03,1.08,white,tile)
+      box(x,H+eightCap-.05,.535,width+.04,.10,1.12,0x7e8585,'metal')
+    }else{
+      face(x,H-.19,1.02,width,.62,white,tile)
+      if(detail)box(x,H-.031,.50,width,.18,1.14,white)
+    }
   }
 }

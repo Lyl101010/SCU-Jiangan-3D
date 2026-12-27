@@ -17,6 +17,7 @@ import {entrances} from '../src/model/foyerPlan'
 import type {Materials} from '../src/world/materials'
 import type {Plant} from '../src/world/planting'
 import {foyerView,wallCount,stemCount} from '../src/world/foyerView'
+import roof from '../data/east-eight-roof.json'
 import study from '../data/east-six-study.json'
 
 export function checkEight(data:Campus,trees:Plant[]){
@@ -98,6 +99,34 @@ export function checkEight(data:Campus,trees:Plant[]){
     eastResidence(batch,b,detail)
     const root=batch.build(eightId)
     root.updateMatrixWorld(true)
+    // Rays are cast through the merged mesh, including the projecting caps
+    // and not just the front wall. Check against the whole frame at each LOD.
+    const ray=new T.Raycaster()
+    const sky=(x:number,y:number)=>{
+      ray.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),camera)
+      return !ray.intersectObject(root,true).length
+    }
+    const stats=(ps:number[][],dy:number)=>ps.filter(([x,y])=>sky(x,y+dy)).length
+    for(const [i,[a,b]] of roof.openings.entries()){
+      const middle=(a+b)/2
+      assert.ok(sky(middle,(middle-225)*.826+9.5),'upper aperture '+i)
+      if(i){
+        const pier=(roof.openings[i-1][1]+a)/2
+        assert.ok(!sky(pier,(pier-225)*.826+9.5),'roof pier '+i)
+      }
+    }
+    // Upper edge of the beam and the first row of visible sky below it.
+    assert.equal(stats(roof.edges,-3),roof.edges.length)
+    assert.equal(stats(roof.edges,3),0)
+    assert.equal(stats(roof.lids,-2),0)
+    assert.equal(stats(roof.lids,2),roof.lids.length)
+    // One of the foreshortened right-hand sills differs by about 8 px.
+    const lower=stats(roof.lower,-5)
+    assert.ok(lower>=roof.lower.length-1)
+    assert.equal(stats(roof.lower,-9),roof.lower.length)
+    assert.equal(stats(roof.lower,3),0)
+    console.log('East 8 roof',detail?'near':'far',roof.openings.length,
+      'openings,',roof.edges.length+roof.lids.length,'beam marks,',lower,'of',roof.lower.length,'lower marks within 5 px')
     const pane=(root.getObjectByName('foyerGlass') as T.Mesh).geometry
     assert.equal(pane.index!.count,6)
     const uv=pane.getAttribute('uv')

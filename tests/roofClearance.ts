@@ -25,7 +25,7 @@ function inspect(b:Building,detail:boolean,walls:OrbitWalls){
     const [x,y,z]=centre,[w,h,d]=size
     if(y>H+.4){
       profile.push(centre,size)
-      if(w<1&&h>2){
+      if(d<1&&h>2){
         const row=supports.get(yaw)??[]
         row.push(point(centre))
         supports.set(yaw,row)
@@ -109,13 +109,13 @@ function inspect(b:Building,detail:boolean,walls:OrbitWalls){
     posts.sort((a,b)=>a.dot(u)-b.dot(u))
     for(let i=1;i<posts.length;i++){
       const a=posts[i-1],c=posts[i]
-      const mid=a.clone().lerp(c,.5).setY(H+1.32)
+      const mid=a.clone().lerp(c,.5).setY(H+(a.y>H+2?1.56:1.32))
       const left=mid.clone().addScaledVector(out,-1.08),right=mid.clone().addScaledVector(out,1.4)
       assert.ok(!cast(left,right),'solid wall between roof supports')
       assert.equal(walls.limit(left,right),1)
       assert.equal(walls.limit(right,left),1)
       gaps++
-      const over=mid.clone().setY(H+5),rim=mid.clone().addScaledVector(out,-.126)
+      const over=mid.clone().setY(H+6),rim=mid.clone().addScaledVector(out,-.172)
       stop(over,mid)
       stop(mid,over)
       stop(mid,a.clone().setY(mid.y))
