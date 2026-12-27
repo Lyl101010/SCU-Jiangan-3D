@@ -725,7 +725,8 @@ function visitors(data:Campus) {
   add(eastCourt,[-11.4,27.3,44.8,65.3,-87.1,99.9],false,[1,4,5])
   // SCU 1700 and 35705 show small clusters on both bridge approaches.
   // Append last to preserve every earlier outfit, stride and cycle phase.
-  add(walkers[0],[66,-75,184,272,-315,356,-373,417,-445,458,662,732],false,[0,1,4,6,8,10,11])
+  // Station 422 keeps the passing cyclist in view on narrow screens.
+  add(walkers[0],[66,-75,184,272,-315,356,-373,422,-445,458,662,732],false,[0,1,4,6,8,10,11])
   add(walkers[1],[28,77,-121,187,-246,338,-357,367,-429,465,488,683],false,[0,2,4,5,7,8,10,11])
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
