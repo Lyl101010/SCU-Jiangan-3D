@@ -64,6 +64,7 @@ export function checkMotionLights(){
   const m=new Materials(env,blank,blank,blank,empty,empty,empty,empty,
     {} as Materials['hall'],{} as Materials['libraryView'])
   m.texture=()=>blank
+  Object.defineProperty(m,'plazaMask',{value:blank})
   const motion=new Motion(m,env.sun.value)
   glassInputs(m,motion)
   const root=new T.Group()
@@ -81,6 +82,7 @@ export function checkMotionLights(){
   // These also have a daylight treatment. Sharing the generic program
   // would drop the paving, metal glint, pier shadows or library courses.
   const always:[string,Surface,string][]=[
+    ['east','stone','sun*=gateTransmission('],['east','brick','sun*=gateTransmission('],
     ['homes-east','foliage','rgb=bedLight('],
     ['homes-east','residenceTile','rgb=galleryFinish('],
     ['homes-east','towerScreen','rgb=galleryFinish('],
@@ -171,6 +173,7 @@ export function checkMotionLights(){
           assert.equal(mat.uniforms.gateGrain?.value,key==='stone'?m.noise:undefined,label)
           assert.equal(mat.fragmentShader.includes('dressedStone'),key==='stone',label)
         }
+        if(owner==='east')assert.equal(mat.uniforms.archMap.value,blank)
         if(key==='thirdGlass'){
           assert.equal(mat.uniforms.autumn,env.autumn)
           // Grass and glazing are compiled in one shader while walking.

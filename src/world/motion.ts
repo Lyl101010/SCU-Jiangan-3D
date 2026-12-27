@@ -41,6 +41,7 @@ import * as T from 'three'
 import {movingTrack} from './trackSurface'
 import {porchLight} from './entryShade'
 import {archGround} from './archPaving'
+import {gateTreeLight} from './archCanopy'
 import type { Materials } from './materials'
 
 /** An in-motion path for software rasterizers. It uses the same camera,
@@ -187,6 +188,7 @@ uniform sampler2D ground;
 #endif
 void main(){
   float sun=max(gl_FrontFacing?facing:-facing,0.);
+  // GATE_TREES
   #ifdef FACADE_SHADOW
     if(rain<.5)sun=facadeSun(sun);
   #endif
@@ -459,7 +461,8 @@ export class Motion {
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
         local==='east-shelter'?portalFrame+porchLight+fragment.replace('// LANDMARK_SPILL',
           'if(night>.001)rgb+=night*(.15+tint)*entryLight(portalCoordinates(surfacePos).xz,surfacePos.y);'):
-        local==='east-portal'?portalFrame+fragment.replace('// LANDMARK_SPILL',`
+        local==='east-portal'?portalFrame+gateTreeLight+fragment.replace('// GATE_TREES',
+          'sun*=gateTransmission(portalCoordinates(surfacePos),'+clearSky+',dawn);').replace('// LANDMARK_SPILL',`
           vec3 opening=portalCoordinates(surfacePos);
           if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):
         stone?hillSandMotion+fragment.replace('// LANDMARK_SPILL',
@@ -567,7 +570,7 @@ export class Motion {
           ...(vent||plate?{grating:{value:original.map}}:{}),
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
-          ...(arch?{archMap:{value:this.m.plazaMask}}:{}),
+          ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
           ...(court?{eastNoise:{value:this.m.noise}}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}

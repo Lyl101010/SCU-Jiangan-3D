@@ -50,6 +50,7 @@ import {checkWaterSight} from './waterSight'
 import {checkLakeSnapshot} from './lakeSnapshot'
 import {checkFountain} from './fountain'
 import {checkBridge} from './bridge'
+import {checkArchCrowns} from './archCrowns'
 import {checkArchGarden} from './archGarden'
 import {checkGateStone} from './gateStone'
 import {checkDataRequest} from './dataRequest'
@@ -134,6 +135,7 @@ checkLaw(data,ground)
 checkWenWater(data,ground)
 checkEastApron(data,ground)
 checkArchGarden(ground,trees)
+checkArchCrowns()
 checkOrbitWalls(data)
 checkFootSlide(ground)
 checkNorthOffice(data,ground)

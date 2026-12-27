@@ -43,6 +43,7 @@ import { yimingCoverage,yimingLight } from './yimingLight'
 import { foyerGlass,foyerSpill } from './foyerLight'
 import { gateLight,laneWalls,laneFloor } from './westLight'
 import { portalFrame,portalSurface } from './gateMasonry'
+import {gateTreeLight} from './archCanopy'
 import { turfColour } from './foliage'
 import { hedgeLeaf } from './hedgeLeaf'
 import { contactLight,contactLimit } from './contact'
@@ -1121,7 +1122,12 @@ export class Materials {
       shader.uniforms.portalGrain={value:this.noise}
       shader.uniforms.isGateBrick={value:Number(key==='brick')}
       // Restore model metres from the lining's 3 m plaster map below.
-      shader.fragmentShader=portalFrame+portalSurface+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      shader.uniforms.archMap={value:this.plazaMask}
+      shader.fragmentShader=portalFrame+gateTreeLight+portalSurface+shader.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        float transmitted=gateTransmission(portalCoordinates(vCampusPos),${clearSky},dawn);
+        reflectedLight.directDiffuse*=transmitted;
+        reflectedLight.directSpecular*=transmitted;`).replace('#include <opaque_fragment>',`
         outgoingLight=portalStone(outgoingLight,vCampusPos,diffuseColor.rgb,vMapUv*3.,night,clouds);
         #include <opaque_fragment>`)
     }

@@ -4,6 +4,7 @@ import {archWells,archStones} from '../model/archGardenPlan'
 import {eastGateCenter,gateFrame,gateYaw} from '../model/axialPlan'
 import {entranceShade,porchLight} from './entryShade'
 import {daylight} from './twilight'
+import {paintGateTrees} from './archCanopy'
 
 /** Six stone lengths and ten courses fit the five-metre square. A canvas
  * starts at the top, so the first masonry row is the last canvas row. */
@@ -117,6 +118,7 @@ export function archShade(trees:T.Texture){
   ctx.fillRect(768,0,384,768)
   ctx.fillRect(0,768,1152,348)
   entranceShade(ctx,du,dv)
+  paintGateTrees(ctx,trees)
   const texture=new T.CanvasTexture(c)
   texture.anisotropy=2
   return texture
