@@ -144,6 +144,9 @@ export const views:Record<string,View>={
   // 580 × 315 west elevation. The two following inspection views have
   // no photo registration. See scripts/geo/fit_hanya_tower.py.
   artCollegePhoto:{eye:[-656.7632,22.2254,224.3876],aim:[-551.3366,5.419,159.3662],fov:51.9157,roll:.8345},
+  // Same 11 landmarks, with the camera at the east parapet of West 13.
+  // Use this version for the whole campus, retaining the free fit above.
+  artCollegeRoof:{eye:[-650.2161,21.9946,219.7449],aim:[-544.6777,4.1395,155.186],fov:55.6031,roll:.8911},
   artMarker:{eye:[-521,22.9,126.45],aim:[-558.4,17.8,109.9],fov:55},
   artStairPhoto:artStairPhoto as View,
   artBridges:{eye:[-564,1.82,136.4],aim:[-575,10.1,114.0],fov:64},

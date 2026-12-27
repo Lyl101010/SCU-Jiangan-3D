@@ -68,6 +68,33 @@ def fit(controls):
     return College(result.x)
 
 
+def fit_roof(controls):
+    # The free camera fits the distant walls but is nearly eight metres
+    # back from the parapet. The first image also shows the road at the
+    # photographer's feet. Test a camera just inside the same roof edge.
+    campus = json.loads((ROOT / 'public/data/layout.json').read_text())
+    building = next(b for b in campus['buildings'] if b['id'] == 'w599571304')
+    a, b = np.array(building['plan'][0], float)[4:6]
+
+    def pose(v):
+        x, z = a+(b-a)*v[0]+np.array([-.50, .13])
+        return College(np.r_[x, v[1], z, v[2:]])
+
+    def cost(v):
+        camera = pose(v)
+        error = camera.project(controls[:, :3]-camera.eye)-controls[:, 3:5]
+        return np.r_[(error/controls[:, 5:]).ravel(), v[4]/.021, (v[5]-487)/210.,
+                     (v[1]-building['height']-1.90)/.45]
+
+    result = least_squares(cost, [.2, 22., -.48, -.1, .012, 307],
+                           x_scale='jac', loss='soft_l1',
+                           bounds=([.02, 18., -1.4, -.7, -.15, 132],
+                                   [.98, 32., 0., .2, .15, 1300]))
+    if not result.success:
+        raise ValueError(result.message)
+    return pose(result.x)
+
+
 def observations(camera, name):
     column, row, width = DATA[name]
     return camera.direction(np.array([column, row])), width
@@ -132,6 +159,8 @@ def rendered_crown(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--roof', action='store_true',
+                        help='also check the west camera at the dormitory parapet')
     parser.add_argument('--render', type=Path,
                         help='Prefix for the isolated tests/artView.mjs frames')
     args = parser.parse_args()
@@ -159,13 +188,23 @@ def main():
     d = ray[[0, 2]]
     t = (xz-sun.eye[[0, 2]])@d/(d@d)
     print('35705 vertical estimate (m)', round((sun.eye+ray*t)[1], 2))
-    for name, lens in [('college', west), ('bridgePhoto', day), ('sun', sun)]:
+    frames = [('college', 'artCollegePhoto', west), ('bridgePhoto', 'bridgePhoto', day),
+              ('sun', 'sun', sun)]
+    if args.roof:
+        roof = fit_roof(controls)
+        print('Roof camera', roof.preset())
+        delta = roof.project(controls[:, :3]-roof.eye)-controls[:, 3:5]
+        rms = np.sqrt(np.mean(np.sum(delta**2, axis=1)))
+        print('Roof RMS (px)', round(rms, 2), 'Fit', np.round(estimate(roof, day), 2))
+        if args.check and rms > 5.1:
+            raise ValueError('Roof camera no longer matches the College view')
+        frames.append(('college', 'artCollegeRoof', roof))
+    for name, shot, lens in frames:
         old, new = (silhouette(lens, DATA[key]) for key in ('old', 'model'))
         target = np.array(DATA[name])
         print(name, 'centre/top/width', np.round(old, 2), '->', np.round(new, 2),
               'observed', target, 'difference', np.round(new-target, 2))
         if args.render:
-            shot = 'artCollegePhoto' if name == 'college' else name
             for mode in ('near', 'far', 'moving'):
                 path = args.render.with_name(f'{args.render.name}-{shot}-{mode}.png')
                 observed = rendered_crown(path)

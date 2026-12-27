@@ -114,7 +114,21 @@ export function checkOrbitWalls(data:Campus){
     assert(walls.clear(point.toArray()),'B eave at '+k)
     assert(Math.abs(arcHeight(away,k)-arcHeight(back,1-k))<1e-6,'B eave return at '+k)
   }
-  const covered=['tennis','tennisInside','swimPorch','qizhiPorch','gymPass','wingEntry'].map(name=>name+' north')
+  // The Arts College stair camera stands under the gallery roof. A
+  // north reset is almost parallel to the eave. The entire first quarter
+  // of the segment remains beneath the slab, so a level departure cannot
+  // rise here. A short move towards the courtyard does clear it.
+  const stair=new Vector3(...views.artStairPhoto.eye)
+  const reset=new Vector3(...walls.north(stair,new Vector3(...views.artStairPhoto.aim)))
+  for(let i=0;i<=24;i++){
+    const p=stair.clone().lerp(reset,i/96)
+    assert.ok(walls.clear([p.x,stair.y,p.z]),'under the art gallery')
+    assert.ok(!walls.clear([p.x,7.34,p.z]),'gallery above the stair viewpoint')
+  }
+  assert.ok(walls.clear([stair.x,7.34,stair.z-1.6]),'the courtyard is open')
+  assert.equal(walls.arc(stair,reset),null)
+  assert.equal(walls.arc(reset,stair),null)
+  const covered=['artStairPhoto','tennis','tennisInside','swimPorch','qizhiPorch','gymPass','wingEntry'].map(name=>name+' north')
   assert.deepEqual(cuts.sort(),[...covered,...covered].sort(),'only cut when the canopy blocks an upward flight')
   console.log('Camera transitions:',arcs,'arcs,',cuts.length,'direct cuts')
   const phoneStreet=frameView('street',390/844)!
