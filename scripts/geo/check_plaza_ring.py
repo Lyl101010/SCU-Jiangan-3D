@@ -46,7 +46,7 @@ def survey(rgb):
     return project
 
 
-def render(width, height):
+def render(width, height, *, turf=False):
     # Rectify model pixels with the actual lens. Approximate the scale of
     # the source crop along the visible arc. The pole-to-edge image ratios
     # of an oblique photograph are not physical radius ratios.
@@ -57,19 +57,23 @@ def render(width, height):
     r /= np.linalg.norm(r)
     up = np.cross(r, f)
     angle = np.arctan2(eye[2]-center[1], eye[0]-center[0]) + (np.arange(180)-90)/112
+    if turf:
+        angle = np.arange(240)*np.pi/120.
     focal = height / 2 / np.tan(np.deg2rad(24))
 
     def project(k):
         # 1.37 and 1.62 on the photo straddle the pale course and
         # the far side of the roadway. Interpolate for local comparisons.
         d = np.interp(k, [1., 1.37, 1.62, 1.8], [0., 9.665, 15.5, 20.])
+        if turf:
+            d = k-radius  # physical radii in metres
         x = center[0]+(radius+d[:, None])*np.cos(angle)-eye[0]
         z = center[1]+(radius+d[:, None])*np.sin(angle)-eye[2]
-        ray = np.stack([x, np.full_like(x, .055-eye[1]), z], axis=-1)
+        ray = np.stack([x, np.full_like(x, (.011 if turf else .055)-eye[1]), z], axis=-1)
         u = (ray@r)*focal/(ray@f) + width*.5 - .5
         v = height*.5 - .5 - (ray@up)*focal/(ray@f)
         if min(u.min(), v.min(), width-1-u.max(), height-1-v.max()) < 0:
-            raise ValueError("Paving outside render")
+            raise ValueError("Area outside render")
         return np.stack([u, v])
 
     return project
@@ -117,6 +121,30 @@ def assess(path, photo):
     print(f"  Inner vs outer {correlation(*halves):.3f}")
 
 
+def grass_comparison(series, check):
+    """Avoid the curb and central ornaments. Compare identical ground points."""
+    grid = render(900, 600, turf=True)(np.arange(7., 26., .25))[::-1]
+
+    def read(label):
+        with Image.open(f"{series}-{label}.png") as picture:
+            if picture.size != (900, 600):
+                raise ValueError("Use the plazaRing diagnostic at 900 x 600")
+            rgb = np.asarray(picture.convert("RGB"), float)
+            return np.stack([map_coordinates(channel, grid, order=1)
+                             for channel in rgb.transpose(2, 0, 1)], axis=-1)
+
+    for sky in ("sunny", "overcast", "rain", "night"):
+        a, b = [read(f"{sky}-{mode}") for mode in ("still", "moving")]
+        error = np.mean(np.abs(a-b))
+        light = [.213, .715, .072]
+        first, second = a@light, b@light
+        shape = correlation(first, second)
+        print(f"{sky}  lawn RGB change {error:.2f}  contrast {first.std():.2f} / "
+              f"{second.std():.2f}  correlation {shape:.3f}")
+        if check and not (error < 3 and shape > .85 and first.std() > .6):
+            raise ValueError(f"{sky} grass loses colour or texture when moving")
+
+
 def comparison(series, check):
     """Compare both LODs on the two sides of the stone circle."""
     coords = render(900, 600)
@@ -153,12 +181,15 @@ if __name__ == "__main__":
     parser.add_argument("--aerial", type=Path)
     parser.add_argument("--render", type=Path, nargs="*")
     parser.add_argument("--series", type=Path, help="Output prefix of tests/plazaRing.mjs with --stress")
+    parser.add_argument("--lawn", type=Path, help="Compare all four skies across the grass island")
     parser.add_argument("--check", action="store_true", help="Fail on contrast jumps or line loss in a series")
     args = parser.parse_args()
-    if args.check and not args.series:
-        parser.error("Use --check with --series")
-    if not args.aerial and not args.render and not args.series:
-        parser.error("Supply --aerial, --render or --series")
+    if args.check and not (args.series or args.lawn):
+        parser.error("Use --check with --series or --lawn")
+    if not (args.aerial or args.render or args.series or args.lawn):
+        parser.error("Supply --aerial, --render, --series or --lawn")
+    if args.lawn:
+        grass_comparison(args.lawn, args.check)
     if args.series:
         comparison(args.series, args.check)
     if args.aerial:

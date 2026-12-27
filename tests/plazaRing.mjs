@@ -21,11 +21,12 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
-  window.sample=async()=>{
+  window.sample=async({detail,autumn})=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
     const hall=new HallView(data,await loadData('canopy.json'))
     const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),hall,null,[])
+    env.autumn.value=autumn?1:0
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
     r.setSize(900,600)
     r.toneMapping=T.ACESFilmicToneMapping
@@ -37,7 +38,16 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     for(const o of land.children.slice()){
       if(['road','grass','plaza','curb','path','知识广场 · 斜铺小砖','启明楼 · 银杏树下','路面标识'].includes(o.name))streets.add(o)
     }
-    if(!streets.getObjectByName('road'))throw Error('missing mapped road')
+    if(!streets.getObjectByName('road')||!streets.getObjectByName('grass'))throw Error('missing mapped surface')
+    if(detail){
+      // Build the moving material first, as on a slow network. Both
+      // programs must follow the later change in tile scale.
+      motion.set(streets,true)
+      motion.set(streets,false)
+      await m.detail(()=>{})
+      const map=m.texture('grass')
+      if(map.image.width!==512||Math.abs(map.repeat.x-.27)>.00001)throw Error('grass detail missing')
+    }
     scene.add(streets)
     const view=views.plazaRing,cam=new T.PerspectiveCamera(view.fov,1.5)
     const at=new T.Vector3(...view.aim)
@@ -84,7 +94,9 @@ try{
   await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto(url)
   await page.addScriptTag({content:script.outputFiles[0].text})
-  await page.evaluate(async()=>{window.capture=await window.sample()})
+  await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
+    detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
+  })
   for(const fast of [false,true])for(const sky of weathers){
     const [calls,triangles,raw]=await page.evaluate(([weather,motion])=>window.capture(weather,motion),[sky,fast])
     const name=tag+'-'+sky+'-'+(fast?'moving':'still')

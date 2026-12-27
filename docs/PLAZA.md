@@ -164,3 +164,9 @@ node tests/plazaRing.mjs island sunny,overcast,rain,night --stress
 python scripts/geo/check_plaza_ring.py --series artifacts/island --check
 python scripts/geo/check_plaza_ring.py --render artifacts/island-sunny-still.png
 ```
+
+### 环岛内侧的草色检查
+
+沿实际草坪中心外 7 米至 26 米，每隔 25 厘米取一圈，每圈 240 个方位，共 18,240 个位置，避开中央小品和路缘。透视投影至 900×600 的独立地面，双线性插值取色。使用相同相机、天气和位置切换静止及运动版本。各样点相互重叠，计数只表示抽样密度。RGB 三通道的平均绝对偏差按 0–255 计，另看亮度起伏及纹理位置相关性，以免把草色铺平也能通过。
+
+099696b 的晴、阴、雨、夜平均色差分别为 10.81、6.66、8.37、3.33，亮度相关性为 .294、.200、.497、.135。后续用 `--lawn artifacts/island` 对照这批结果。另可在 `tests/plazaRing.mjs` 上加 `--detail` 或 `--autumn`，分别测试走动材质已经创建后才到达的草皮细纹和秋季变色。
