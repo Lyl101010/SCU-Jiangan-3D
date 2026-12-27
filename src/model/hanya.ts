@@ -5,8 +5,9 @@ import {artSteps} from './artSteps'
 import {artLawn} from './artLawn'
 import {artGallery} from './artGallery'
 import {artPassage} from './artPassage'
+import {artLoggia} from './artLoggia'
 import {artSkylights} from './artSkylights'
-import {apron,balcony,circle,corner,gardenPlan,pierBody,piers,postRows,roofPaths,shaft,soffit} from './artSkylightPlan'
+import {apron,arcadeDeck,arcadePosts,circle,corner,gardenPlan,pierBody,piers,roofPaths,shaft,soffit,stairBody} from './artSkylightPlan'
 import {beams,clearance,eaves,limit,north as riverEnd,posts,roofRail,south,southernWall,upperEdges} from './artPassagePlan'
 import {right as galleryEnd,galleryWall,galleryHead,exhibitEnd,landing} from './artGalleryPlan'
 import {geometry} from '../../data/art-gallery.json'
@@ -45,9 +46,7 @@ export function hanyaBarriers(includeRails=true): Polygon[] {
   shapes.push(...artStepBarriers())
   wall(-584.67,-584.3,wallStart,wallEnd)
   for (const z of [wallStart,wallEnd-.16]) wall(stepsStart+.54,-584.5,z,z+.16)
-  for(const z of postRows){
-    wall(balcony-.371,balcony+.372,z-.36,z+.36)
-  }
+  shapes.push(...arcadePosts,stairBody)
   for(const z of piers.slice(0,-1))shapes.push([circle(shaft,z,1.37,12)])
   shapes.push(pierBody(piers.at(-1)!))
   for (const z of posts){
@@ -216,16 +215,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   riverfront.windows(2,2,3.29,.53,2.42,.932,11,0x829fa9)
   face([-518.75,137.46],[-529.49,101.79]).windows(2,3,3.29,.54,2.37,.864,7,0x87a1aa)
   face([galleryEnd,149.14],[-584.43,149.14]).windows(2,4,3.27,1.23,1.29,.35,2)
-  face([-541.75,102.2],[-541.75,144.6]).windows(2,4,3.25,.42,2.63,.923,5)
-  for(const [i,z] of postRows.entries()){
-    block(balcony-.371,balcony+.372,z-.36,z+.36,.074,soffit+.02,tile)
-    if (detail && i<5) {
-      const pitch=postRows[i+1]-z
-      block(balcony-.31,-541.74,z,z+pitch,3.11,3.46,tile)
-      m.beam([balcony,4.46,z],[balcony,4.46,z+pitch],.064,.064,frameMetal)
-      for (let j=0;j<11;j++) block(balcony-.03,balcony+.03,z+j*pitch/11,z+j*pitch/11+.053,3.46,4.47,frameMetal,'metal')
-    }
-  }
+  artLoggia(m,detail)
   const {outline,holes}=gardenPlan(detail)
   artSkylights(m,outline,holes,detail)
   // Pale round rooflights over the enclosed gallery, distinct from the
@@ -238,7 +228,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
       m.beam([-574.42-dx,green+.365,z-dz],[-574.42+dx,green+.365,z+dz],.056,.046,frameMetal)
     }
   }
-  roofPaths.forEach(([a,c],i)=>path(a,c,1.03,green+.022+.003*i,0xd9ceba))
+  roofPaths.forEach(([a,c],i)=>path(a,c,1.03,green+.022+.003*i,0xe5dcce))
   for (let i=0;i<outline.length;i++) {
     if (i===3 || i===4 || i===5 || i===6 || (!detail && i>2)) continue
     const [x,z]=outline[i], [u,v]=outline[(i+1)%outline.length]
@@ -320,4 +310,7 @@ export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   add(beams,clearance,soffit)
   for(const z of piers)add(pierBody(z),0,soffit)
   add(apron,clearance,soffit)
+  for(const col of arcadePosts)add(col,0,soffit)
+  add(arcadeDeck,2.89,4.45)
+  add(stairBody,0,soffit)
 }

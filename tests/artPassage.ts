@@ -4,7 +4,8 @@ import type {Campus,Point,Vec} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import type {OrbitWalls} from '../src/navigation/orbitWalls'
 import {insideRing,touches} from '../src/core/geometry'
-import {gardenPlan,piers,rimWidth,roofPaths,shaft,soffit} from '../src/model/artSkylightPlan'
+import {rise,tread} from '../src/model/artLoggia'
+import {balcony,flightTop,postRows,stairWest,gardenPlan,piers,rimWidth,roofPaths,shaft,soffit} from '../src/model/artSkylightPlan'
 import {model} from '../data/art-skylights.json'
 import {clearLine} from '../src/navigation/walkGrid'
 import type {Materials} from '../src/world/materials'
@@ -75,6 +76,17 @@ function trace(data:Campus,detail:boolean){
       const distance=hit([shaft-1.88,2,z],[1,0,0],2)
       assert.ok(distance&&Math.abs(distance-1.48)<.012,'column missing '+z)
     }
+    // The river stair goes down towards positive Z. At both detail
+    // levels the camera must see all the risers through the open bay.
+    for(let i=0;i<17;i++){
+      const z=flightTop+tread*(i+.5)
+      const d=hit([stairWest+.63,6.26,z],[0,-1,0],6.24)
+      assert.ok(d&&Math.abs(6.26-d-(3.46-i*rise))<.004,'stair tread '+[i,d])
+    }
+    for(const z of postRows){
+      const d=hit([balcony-2.2,1.88,z],[1,0,0],3.15)
+      assert.ok(d&&Math.abs(d-1.914)<.008,'open pier '+z)
+    }
     return rays
   }finally{
     release(group)
@@ -90,7 +102,7 @@ export function checkArtPassage(data:Campus,g:Ground,walls:OrbitWalls){
       const length=Math.ceil(Math.hypot(c-a,d-b)/.09)
       for(let i=0;i<=length;i++){
         const p:Point=[a+(c-a)*i/length,b+(d-b)*i/length]
-        assert.ok(insideRing([p[0],Math.min(208.999999,p[1])],outline),'paving off the roof '+p)
+        assert.ok(insideRing([p[0],p[1]===209?208.999999:p[1]],outline),'paving off the roof '+p)
         for(const hole of holes)assert.ok(!touches(p,[hole],.515+rimWidth),'paving in opening '+p)
       }
     }
@@ -102,6 +114,16 @@ export function checkArtPassage(data:Campus,g:Ground,walls:OrbitWalls){
   for(const [i,z] of model.z.entries())for(const x of [model.west[i],model.east[i]-1.37]){
     assert.notEqual(g.at(x,z),null,'walk under opening '+[x,z])
     assert.ok(walls.clear([x,7.16,z]),'camera cut '+[x,z])
+  }
+  for(const z of postRows){
+    assert.equal(g.at(balcony,z),null)
+    assert.ok(!walls.clear([balcony,1.79,z]))
+    assert.notEqual(g.at(balcony-1.42,z),null)
+  }
+  for(let i=0;i<17;i++){
+    const z=flightTop+tread*(i+.5)
+    assert.equal(g.at(stairWest+.67,z),null)
+    assert.ok(!walls.clear([stairWest+.67,1.77,z]))
   }
   const rays=trace(data,true)
   assert.equal(trace(data,false),rays)

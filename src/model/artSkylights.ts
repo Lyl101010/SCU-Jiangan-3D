@@ -69,12 +69,12 @@ export function artSkylights(m:Model,outline:Ring,holes:Ring[],detail:boolean){
     for(const dir of [-1,1]){
       const at=x+dir*.4,a=z+dir*.41,b=z-dir*.41
       const side=(e:number,u:number,f:number,v:number,k:number)=>{
-        const light=final?(e===f?1.57:.95):.091
+        const light=final?(e===f?1.78:1.04):i<piers.length-2?.57:.094
         m.quad([e,.093,u],[f,.093,v],[f,cap,v],[e,cap,u],0xf7f4e7,'artTile',
           [0,0,2.187,(cap-.093)*2.7],[k,k,light*.69,light*.69])
       }
-      side(at,a,at,b,final?1.29:.36)
-      side(x-dir*.4,a,at,a,final&&dir>0?.92:.43)
+      side(at,a,at,b,final?1.38:i<piers.length-2?.87:.36)
+      side(x-dir*.4,a,at,a,final&&dir>0?.96:i<piers.length-2?.9:.43)
     }
     if(final)continue
     m.box([x,soffit-.112,z],[1.54,.254,1.61],0x7b715d,0,'plaster')
