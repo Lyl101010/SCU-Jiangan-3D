@@ -383,10 +383,10 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 |---|---|---|---|---|---|---|---|---|
 | [w599537884](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599537884) | 未命名建筑 | 未命名 | -502, -450 | OSM | 1 / 4.8 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)和[树冠对照](docs/FOOTPRINT_EVIDENCE.md)不足以判定层数或存续 |
 | [w599652563](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599652563) | 未命名建筑 | 未命名 | -315, -522 | OSM | 1 / 5.5 | 低矮体量假设·现状待核 | [通用](src/model/facade.ts) | 用途与名称、[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)和[树冠对照](docs/FOOTPRINT_EVIDENCE.md)不足以判定层数或存续 |
-| [e-east-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-annex) | 未命名建筑 | 未命名 | 377, 254 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认 |
+| [e-east-annex](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-annex) | 未命名建筑 | 未命名 | 377, 254 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、[两张校图及十一期影像](docs/EAST_SERVICES.md#附屋与小屋的定位复查)不能把两处小屋的旧称归给此面，[高度](docs/HEIGHTS.md)、用途和存续待核 |
 
 #### 生活服务
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 未命名建筑 | 未命名 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认 |
+| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 未命名建筑 | 未命名 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、[旧网点定位](docs/EAST_SERVICE_LOCATION.md)未能确认折角楼用途，保留空名。门位和[高度](docs/HEIGHTS.md)为估计 |

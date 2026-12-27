@@ -82,7 +82,8 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w599535946'?'北排现状待核，较暗屋面参考[五期影像](docs/NORTHWEST_LABS.md#西北支路两排长楼)，[层数](docs/HEIGHTS.md)、窗列和门位估算':
     b.id==='w599535947'?'楼名沿用公开地图，较亮屋面参考[五期影像](docs/NORTHWEST_LABS.md#西北支路两排长楼)，[层数](docs/HEIGHTS.md)、宽窗和门位估算':
     ['w599537884','w599652563'].includes(b.id)?'[现状待核](docs/LOW_ROOFS.md)，[历史网格](docs/HEIGHTS.md)和[树冠对照](docs/FOOTPRINT_EVIDENCE.md)不足以判定层数或存续':
-    ['e-east-services','e-east-annex'].includes(b.id)?'[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认':
+    b.id==='e-east-annex'?'[两张校图及十一期影像](docs/EAST_SERVICES.md#附屋与小屋的定位复查)不能把两处小屋的旧称归给此面，[高度](docs/HEIGHTS.md)、用途和存续待核':
+    b.id==='e-east-services'?'[旧网点定位](docs/EAST_SERVICE_LOCATION.md)未能确认折角楼用途，保留空名。门位和[高度](docs/HEIGHTS.md)为估计':
     b.id==='w599589114'?'楼梯间顶约 10.6 米，[转角色砖](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，室内、用途和车辆待核':
     b.id==='w599589117'?'沿街局部三层，[橱窗和栏板](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，顶层用途待核':
     b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':

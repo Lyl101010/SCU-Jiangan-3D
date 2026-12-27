@@ -880,3 +880,5 @@ D539。使用 D536 原有[校图、两列树的统计](docs/EAST_SERVICE_LOCATIO
 D540。[保卫部 1971](https://bwc.scu.edu.cn/info/1015/1971.htm)图 5 与[校方 12556](https://www.scu.edu.cn/info/1207/12556.htm)的四舍花池复核见[低篱和树脚](docs/EAST_HEDGES.md)。色样用于区分暗紫段和绿段，保留参考光照与年代局限，后排种植为估计。
 
 D543。复用[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)施工编号 3 号楼旧照片，在现八舍候选西南面增加 24 个[手读檐口像点](data/east-eight-roof.json)。三种深度的[估算差异](docs/EAST_EIGHT_WALK.md)保留。工程编号关系仍属推断，未保存校方图到仓库。
+
+D547。[附屋复查](docs/EAST_SERVICES.md#附屋与小屋的定位复查)重新核对[校方图](https://www.scu.edu.cn/images/jianganxiaoqu.jpg)与[辅助图](https://global.scu.edu.cn/oso/article/index/1092?lang=zh)，原图只作对照。保留[相对读数和 11 期 Sentinel-2 L2A 标识及摘要](data/east-annex-study.json)，复用 EPSG:32648 同一窗口。Contains modified Copernicus Sentinel data 2018–2021, 2023, 2026. [脚本](scripts/geo/check_south_annex.py)检验区域错位影响。仍不能命名 e-east-annex。
