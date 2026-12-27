@@ -1,3 +1,4 @@
+import './routeComparison.mjs'
 import { build } from 'esbuild'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
