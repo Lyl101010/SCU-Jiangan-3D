@@ -3,13 +3,19 @@
  * group of moving frames by readbacks. Durations include the driver queue
  * and should not be read as user-visible frame rates.
  * Add --groups after width and height for independent main-pass costs.
- * In that mode use passes, which contains both timings for each omission. */
+ * In that mode use passes, which contains both timings for each omission.
+ * --owners=hill,hill/fronds,long,ground/grass instead limits the pairs
+ * to these objects and also reads the screen at two fixed camera poses.
+ * 'fronds' is the union of the feather and fan meshes of a palm group. */
 import {open,entry,viewTimeout} from './browser.mjs'
 import {writeFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 if(process.env.CAMPUS_URL)throw Error('Run the developer build offline')
 const [name='cost',locations='home,walk,westTenInside',repeats='5']=process.argv.slice(2)
 const width=Number(process.argv[5]||1280),height=Number(process.argv[6]||800)
+const selected=process.argv.find(s=>s.startsWith('--owners='))?.slice(9).split(',')
+if(selected)assert.ok(selected.length>0&&selected.length<=20&&new Set(selected).size===selected.length&&
+  selected.every(s=>/^[a-z0-9_-]+(?:\/[^/]+)?$/.test(s)&&!['full','all','__proto__','constructor'].includes(s)))
 const {browser,page,errors}=await open({width,height})
 page.setDefaultTimeout(viewTimeout(90000))
 const records={}
@@ -24,7 +30,7 @@ try{
       return m.frames>0&&!m.fast&&!m.loading&&!m.flight&&!m.drawing
     },null,{timeout:viewTimeout(110000)})
     await page.waitForSelector('#loader',{state:'hidden'})
-    const report=await page.evaluate(({count,byGroup})=>{
+    const report=await page.evaluate(({count,byGroup,owners})=>{
       if(!Number.isInteger(count)||count<=0||count>120)throw Error('Invalid repeat count')
       const w=window.profileScene,nav=window.profileNav
       if(!w||!w.software)throw Error('Requires the profiling build and a software driver')
@@ -87,7 +93,7 @@ try{
       // so the underlying CPU work, collisions and auxiliary passes remain.
       // Pairs in reverse order limit the effect of caches and clock changes.
       const passes={}
-      if(byGroup){
+      if(byGroup||owners){
         const parts=new Map([
           [w.visitors.root,'people'],[w.details.trees,'crowns'],
           [w.grove.root,'near'],[w.grove.walking,'near'],
@@ -102,25 +108,65 @@ try{
           if(group)return group
           let top=object
           while(top.parent&&top.parent!==scene)top=top.parent
-          group=parts.get(top)||(breaks.has(top)?'landmarks':
+          group=parts.get(top)||(breaks.has(top)?(owners?breaks.get(top):'landmarks'):
             top.name==='草地、道路与岸线'?'ground':'other')
           kinds.set(object,group)
           return group
         }
         let muted='',recording=true
-        const drawn={}
+        const drawn={},pixels={}
+        const match=(selector,kind,name)=>{
+          if(selector===kind)return true
+          const [key,part]=selector.split('/')
+          return key===kind&&part!==undefined&&
+            (part==='fronds'?/^(扇状叶 |羽状叶)/.test(name):part===name)
+        }
+        const counts=owners?Object.fromEntries(owners.map(key=>[key,0])):undefined
         renderer.renderBufferDirect=function(cam,stage,geometry,material,obj,group){
           if(cam===camera&&stage===scene){
             const kind=groupOf(obj)
-            if(muted==='all'||muted===kind)return
-            if(recording)drawn[kind]=(drawn[kind]||0)+1
+            if(muted==='all'||(owners?match(muted,kind,obj.name):muted===kind))return
+            if(recording){
+              drawn[kind]=(drawn[kind]||0)+1
+              if(owners)for(const key of owners)if(match(key,kind,obj.name))counts[key]++
+            }
           }
           return direct.call(this,cam,stage,geometry,material,obj,group)
         }
         frame()
         sync()
         recording=false
-        const order=['full',...Object.keys(drawn),'all']
+        const order=['full',...(owners||Object.keys(drawn)),'all']
+        if(owners){
+          // Changing .visible before render is unreliable as culling can
+          // overwrite it. Keep the filter active for the actual submission.
+          const read=()=>{
+            frame()
+            const width=gl.drawingBufferWidth,height=gl.drawingBufferHeight
+            const bytes=new Uint8Array(width*height*4)
+            gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,bytes)
+            if(gl.getError()!==gl.NO_ERROR)throw Error('Screen readback failed')
+            return bytes
+          }
+          for(const pose of [1,-1]){
+            const capture=key=>{side=pose;muted=key;return read()}
+            const full=capture('full')
+            for(const key of [...owners,'full','all']){
+              const next=capture(key)
+              if(full.length!==next.length)throw Error('Screen resized during diagnostic')
+              let changed=0,strong=0,peak=0,total=0
+              for(let i=0;i<full.length;i+=4){
+                const delta=Math.max(Math.abs(next[i]-full[i]),Math.abs(next[i+1]-full[i+1]),Math.abs(next[i+2]-full[i+2]))
+                if(delta>0)changed++
+                if(delta>8)strong++
+                peak=Math.max(peak,delta)
+                total+=delta
+              }
+              ;(pixels[key]??=[]).push({changed,strong,peak,total})
+            }
+          }
+          if(pixels.all.some(p=>!p.strong))throw Error('No visible contrast in main pass')
+        }
         if(order.length<4)throw Error('Missing draw groups')
         for(const label of [...order,...order.toReversed()]){
           muted=label
@@ -132,7 +178,7 @@ try{
           throw Error('Main camera draw filter did not run')
         }
         return {snapshot,size:[w.canvas.width,w.canvas.height],eye:camera.position.toArray(),
-          measures,drawByOwner,drawByKind,passes,drawn}
+          measures,drawByOwner,drawByKind,passes,drawn,counts,pixels:owners?pixels:undefined}
       }
       // Cumulative removals. Each delta is only an indication, since
       // removing a group may increase visible fragments in another one.
@@ -149,12 +195,14 @@ try{
       w.water.mesh.visible=false
       bench('noWater')
       return {snapshot,size:[w.canvas.width,w.canvas.height],eye:camera.position.toArray(),measures,drawByOwner,drawByKind}
-    },{count:Number(repeats),byGroup:process.argv.includes('--groups')})
+    },{count:Number(repeats),byGroup:process.argv.includes('--groups'),owners:selected})
     const groups=Object.entries(report.drawByOwner)
     const landmarks=groups.filter(([,r])=>r.landmark)
     console.log(spot,report.size,JSON.stringify(report.measures),'landmarks',landmarks.length,
         landmarks.reduce((s,[,r])=>s+r.draws,0),landmarks.reduce((s,[,r])=>s+r.triangles,0))
     console.log('Largest',groups.sort((a,b)=>b[1].triangles-a[1].triangles).slice(0,7).map(([k,v])=>k+' '+v.triangles).join(', '))
+    if(selected)console.log('Omitted draws',report.counts,'pixels with channel delta > 8',
+      Object.fromEntries(Object.entries(report.pixels).map(([key,rows])=>[key,rows.map(r=>r.strong)])))
     records[spot]=report
     await writeFile('artifacts/'+name+'-'+spot+'-motion.png',Buffer.from(report.snapshot,'base64'))
     delete report.snapshot

@@ -176,3 +176,21 @@ python scripts/geo/check_plaza_ring.py --render artifacts/island-sunny-still.png
 标有独立轮廓的 `grass` 表面在移动时复用静止版纹理、世界坐标、宽窄两级斑块、草色和季节变化。阳光和天空采用与石带相同的表面反射公式，草地的粗糙度更高。沿用原有草皮图片，不增加请求。只给已有的独立批次分配这个材质。大片地形底层、林带、坡岸、独立车棚绿化和树穴继续各自的画法。补齐草地细纹时同步更新贴图矩阵，避免走动中收到图片后仍沿用旧比例。
 
 同机位未补细纹时静止四张 PNG 与 099696b 逐字节相同。晴、阴、雨、夜走动时平均色差降至 0.32、0.13、0.18、0.02，四种亮度相关性均不低于 0.999。晴天草坪的亮度标准差现在为 5.78 和 5.79。路面四种亮度差仍在 0.44 以内，极小近裁剪和平移的浅圈均连续。此处测量的是固定镜头中的独立地面。
+
+#### 补齐草地贴图后复查
+
+独立归档 9fe9324 和 51237a9。新版先建立运动材质，再加载现有草皮细节，直接绘制运动帧。用相同 18,240 个点对比停下后的画面，计量同上。夏秋八张静止 PNG 与原版逐字节一致。亮度相关性均 ≥0.999。
+
+| 季节与版本 | 晴 | 阴 | 雨 | 夜 |
+|---|---:|---:|---:|---:|
+| 夏季原版 | 19.09 | 11.01 | 6.42 | 2.58 |
+| 夏季调整后 | 0.28 | 0.12 | 0.18 | 0.02 |
+| 秋季原版 | 16.86 | 11.30 | 6.93 | 3.48 |
+| 秋季调整后 | 0.25 | 0.11 | 0.16 | 0.02 |
+
+```sh
+node tests/plazaRing.mjs islandDetail sunny,overcast,rain,night --detail
+node tests/plazaRing.mjs islandAutumn sunny,overcast,rain,night --detail --autumn
+python3 scripts/geo/check_plaza_ring.py --lawn artifacts/islandDetail --check
+python3 scripts/geo/check_plaza_ring.py --lawn artifacts/islandAutumn --check
+```
