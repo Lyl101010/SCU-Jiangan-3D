@@ -1,4 +1,4 @@
-/** Compare East 4 and 5 (or East 6 with --six) at fixed positions. */
+/** Compare East 4 and 5, East 6 with --six, or East 3 with --third. */
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {writeFile} from 'node:fs/promises'
@@ -6,7 +6,8 @@ import {open,entry} from './browser.mjs'
 
 assert(!process.env.CAMPUS_URL,'offline material comparison only')
 const tag=process.argv[2]||'east'
-const six=process.argv.includes('--six')
+const six=process.argv.includes('--six'),third=process.argv.includes('--third')
+assert.ok(!six||!third)
 const code=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
@@ -25,12 +26,16 @@ const code=await build({
     import study from './data/east-pair-study.json'
     import newer from './data/east-six-study.json'
     import {sixProbe} from './tests/eastSixLight.js'
-    window.compare=async six=>{
+    import {thirdProbe} from './tests/thirdLight.js'
+    import {thirdView} from './src/world/thirdView'
+    import {thirdId} from './src/core/eastThirdPlan'
+    import {eastResidence} from './src/model/eastResidences'
+    window.compare=async ({six,third})=>{
       const [data,plants,ground,trees]=await Promise.all([loadData('layout.json'),
         loadData('canopy.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
-      const [width,height]=(six?newer:study).size
+      const [width,height]=third?[648,432]:(six?newer:study).size
       const env=conditions()
-      const m=new Materials(env,ground,trees,trees,null,null,()=>foyerView(data,plants))
+      const m=new Materials(env,ground,trees,trees,null,null,()=>foyerView(data,plants),null,null,null,[],()=>thirdView(data,plants))
       const scene=new T.Scene(),renderer=new T.WebGLRenderer({preserveDrawingBuffer:true})
       renderer.setSize(width,height)
       renderer.toneMapping=T.ACESFilmicToneMapping
@@ -38,7 +43,8 @@ const code=await build({
       const air=new Atmosphere(scene,m,renderer)
       air.sky.visible=false
       const batch=new Batch(m)
-      for(const b of data.buildings)if(six?b.id===newer.building:oldEast.includes(b.id))residence(batch,b,true)
+      if(third)eastResidence(batch,data.buildings.find(b=>b.id===thirdId),true)
+      else for(const b of data.buildings)if(six?b.id===newer.building:oldEast.includes(b.id))residence(batch,b,true)
       const root=batch.build('homes-east')
       scene.add(root)
       const shot=views.eastLane,focus=new T.Vector3(...shot.aim)
@@ -73,8 +79,9 @@ const code=await build({
           light:stats(level(first)),pan:stats(level(buffer)),raw95:percentile(a,.95),
           median:percentile(b,.5),p95:percentile(b,.95),restored:diff(restored).filter(Boolean).length})
       }
-      if(six){
-        const samples=sixProbe({root,camera,focus,sky,read,snap,motion,moving,compare,metrics,percentile,air,renderer})
+      if(six||third){
+        const probe=third?thirdProbe:sixProbe
+        const samples=probe({root,camera,focus,sky,read,snap,motion,moving,compare,metrics,percentile,air,renderer,data,m,env})
         release(root)
         renderer.dispose()
         return {photos,metrics,samples}
@@ -248,11 +255,22 @@ try{
   await page.route(entry+'east.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto(entry+'east.html')
   await page.addScriptTag({content:code.outputFiles[0].text})
-  const {photos,metrics,samples}=await page.evaluate(s=>window.compare(s),six)
+  const {photos,metrics,samples}=await page.evaluate(s=>window.compare(s),{six,third})
   assert.deepEqual(errors,[])
   for(const [name,content] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(content,'base64'))
   console.log(metrics.map(r=>JSON.stringify(r)).join('\n'))
-  if(six){
+  if(third){
+    console.log(samples)
+    assert.equal(metrics.length,12)
+    for(const s of Object.values(samples)){
+      assert.equal(s.again,0)
+      assert.ok(s.missing>0&&s.autumn>0)
+    }
+    for(const r of metrics){
+      assert.equal(r.restored,0)
+      assert.ok(r.raw95<=4&&r.median<=2&&r.p95<=24,[r.view,r.weather].join(' '))
+    }
+  }else if(six){
     console.log(samples)
     assert.equal(metrics.length,60)
     assert.ok(samples.eastSixRooms[2]>3500,'Missing gallery glazing')

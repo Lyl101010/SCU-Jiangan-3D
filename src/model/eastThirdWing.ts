@@ -1,4 +1,4 @@
-import {thirdRoof,thirdShade,thirdSouth,type thirdPlan} from '../core/eastThirdPlan'
+import {thirdBays,thirdRoof,thirdShade,thirdSouth,type thirdPlan} from '../core/eastThirdPlan'
 import type {Model,Surface} from './api'
 import {elevation} from './residenceFace'
 
@@ -137,12 +137,18 @@ export function thirdWing(m:Model,w:Wing,detail:boolean){
 
   // No shop names. Only the shadow line below the historical fascia,
   // its support frame, and glazing set behind the piers are represented.
-  const bays=Math.round(width/4.43),pitch=width/bays
+  const bays=thirdBays(width),pitch=width/bays
   for(let j=0;j<bays;j++){
     const a=j*pitch+.28,b=(j+1)*pitch-.28,x=(a+b)/2
-    face(a,b,.19,3.05,.045,0x45535a,'darkGlass')
-    face(a,b,2.43,3.05,.062,0x778586,'glass')
-    if(!detail)continue
+    if(!detail){
+      face(a,b,.19,3.05,.045,0x45535a,'darkGlass')
+      face(a,b,2.43,3.05,.062,0x778586,'glass')
+      continue
+    }
+    // The complete pane uses true street distances for both axes. The
+    // reflected view continues across transoms, posts and the next pane.
+    m.quad(p(b,.19,.045),p(a,.19,.045),p(a,3.05,.045),p(b,3.05,.045),
+      0x698189,'thirdGlass',[b,.19,a,3.05])
     for(const u of [a-.084,b+.084]){
       face(u-.092,u+.092,.10,3.17,.176,0xb8ab99,'stone')
       for(const dx of [-.092,.092])cheek(u+dx,.10,3.17,.176,0x786d60)

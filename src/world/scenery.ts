@@ -4,6 +4,7 @@ import { loadMap, loadData } from '../core/assets'
 import { arenaTrees } from './arenaLight'
 import { lakeTrees } from './libraryLandscape'
 import { foyerView } from './foyerView'
+import { thirdView } from './thirdView'
 import { officeTrees } from './mingyuanLight'
 import { conditions, Materials } from './materials'
 import { outsideRiver } from './riverCut'
@@ -207,7 +208,7 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
-    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),new HallView(this.data,plants),new LibraryView(this.data,plants),quayside)
+    const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),new HallView(this.data,plants),new LibraryView(this.data,plants),quayside,()=>thirdView(this.data,plants))
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     const lighting=new TreeLights(outdoorBulbs(this.data),this.data)

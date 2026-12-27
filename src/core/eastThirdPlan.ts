@@ -2,6 +2,7 @@ import type {Ring} from './types'
 import {frame} from '../model/api'
 
 export const thirdId='w604433995'
+export const thirdBays=(width:number)=>Math.round(width/4.43)
 // Approximate SCU 1971, photos 6–7. Use the same cuts for picking and cameras.
 export const thirdRoof={low:10.17,high:14.24,start:30.47,end:43.16}
 // Photo 7 cuts the second roof off. Its end and parapet are estimated.

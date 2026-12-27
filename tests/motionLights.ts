@@ -83,6 +83,7 @@ export function checkMotionLights(){
     ['homes-east','residenceTile','rgb=galleryFinish('],
     ['homes-east','towerScreen','rgb=galleryFinish('],
     ['homes-east','eastGlass','rgb=galleryPane('],
+    ['homes-east','thirdGlass','rgb=streetWindow('],
     ['homes-east','eastPanel','texture2D(grating,serviceUV)'],
     ['long','paving','deckShade'],['long','metal','silverRail'],
     ['long','stone','pierLight'],['w599647565','stone','entryStone'],

@@ -25,6 +25,7 @@ import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
+import {thirdGlass} from './thirdGlass'
 import {eastGranite,eastSpan,residenceGrid} from './eastSlabs'
 import {galleryTiles,sixPanels,gallerySpan,galleryLight,galleryBeam,galleryHedge} from './eastFinish'
 import {wingInside,wingReturn} from './wingGlazing'
@@ -600,6 +601,10 @@ export class Materials {
     // Keep all glass and in-motion uniforms bound to the same texture.
     if(this.lakeMap)this.projectLake(atlas,this.lakeMap)
   }
+  private street?:T.DataTexture
+  get streetMaps(){
+    return {...this.hallMaps,thirdLayout:{value:this.street??=this.projectThird?.()}}
+  }
   private doorwayMap?:T.DataTexture
   readonly cycadMap={value:null as T.DataTexture|null}
   private meadowMap?:T.DataTexture
@@ -621,7 +626,7 @@ export class Materials {
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[]){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[],private projectThird?:()=>T.DataTexture){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -749,18 +754,19 @@ export class Materials {
       this.items.set(key,pane)
       return pane
     }
-    if(key==='westGlass'||key==='eastGlass'){
-      const east=key==='eastGlass'
+    if(key==='westGlass'||key==='eastGlass'||key==='thirdGlass'){
+      const east=key!=='westGlass',street=key==='thirdGlass'
       const known=this.items.get(key)
       if(known)return known
       const mat=new T.MeshStandardMaterial({name:key,vertexColors:true,side:T.FrontSide,roughness:.22})
       mat.customProgramCacheKey=()=>key
       mat.onBeforeCompile=s=>{
         campusShader(s,this.env)
+        if(street)Object.assign(s.uniforms,this.streetMaps)
         s.vertexShader=(east?eastVarying:westVarying)+s.vertexShader.replace('#include <begin_vertex>',
           '#include <begin_vertex>\n'+(east?'roomUV':'westUV')+'=uv;')
-        s.fragmentShader=(east?eastGlass:westGlass)+s.fragmentShader.replace('#include <opaque_fragment>',`
-          outgoingLight=${east?'galleryPane':'residenceWindow'}(vCampusPos,inverseTransformDirection(normal,viewMatrix),
+        s.fragmentShader=(street?thirdGlass:east?eastGlass:westGlass)+s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=${street?'streetWindow':east?'galleryPane':'residenceWindow'}(vCampusPos,inverseTransformDirection(normal,viewMatrix),
             normalize(vCampusPos-cameraPosition),vColor.rgb,clouds,rain,max(max(golden,dawn),twilight),night);
           #include <opaque_fragment>`)
       }

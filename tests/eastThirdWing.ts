@@ -176,11 +176,19 @@ export function checkThirdWing(data:Campus,ground:Ground){
       [20.75,6.32,.046,'darkGlass'],[13.375,6.65,.266,'metal'],
       [64.15,9.4,.049,'darkGlass'],[55.87,6.8,.049,'darkGlass'],[65.76,5.9,.046,'darkGlass'],
       [61,7.86,.12,'metal'],[73.05,10,0,'residenceTile'],
-      [37,9,0,'residenceTile'],[37,14,.076,'stone'],[10,1.55,.045,'darkGlass']
+      [37,9,0,'residenceTile'],[37,14,.076,'stone'],[10,1.55,.045,detail?'thirdGlass':'darkGlass']
     ] as const){
       const hit=ray(u,h,2)
       assert.ok(Math.abs(2-hit.distance-v)<.003,[detail,u,h,hit.object.name,2-hit.distance].join('/'))
       assert.equal(hit.object.name,material)
+    }
+    if(detail){
+      for(let j=0;j<23;j++)for(const s of [.154,.686]){
+        const u=(j+s)*width/23,y=s<.5?1.57:2.78
+        const wall=ray(u,y,2)
+        assert.equal(wall.object.name,'thirdGlass')
+        assert.ok(wall.uv&&Math.abs(wall.uv.x-u)<.001&&Math.abs(wall.uv.y-y)<.001)
+      }
     }
     const sideEye=new T.Vector3(...p(start-1.5,10.38,-2.6))
     const dir=new T.Vector3(...p(start,10.38,-2.6)).sub(sideEye)

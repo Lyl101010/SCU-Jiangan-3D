@@ -19,6 +19,7 @@ import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
 import {westGlass,westVarying} from './westGlass'
 import {eastGlass,eastVarying} from './eastGlass'
+import {thirdGlass} from './thirdGlass'
 import {gallerySpan,galleryLight,galleryBeam,galleryHedge,facadeLight,shadeStart,shadePoint,shadeLight} from './eastFinish'
 import {movingBed} from './avenueBed'
 import {fixtureLights} from './pathLamp'
@@ -414,7 +415,7 @@ export class Motion {
       const rear=local==='knowledge-entry'&&name==='facingPanel'
       const aisle=local==='avenue'||name.startsWith('floor-knowledgePaving')
       const gallery=local==='gallery-wall',bed=local==='gallery-bed'
-      const west=name==='westGlass',east=name==='eastGlass',plate=name==='eastPanel'
+      const street=name==='thirdGlass',west=name==='westGlass',east=street||name==='eastGlass',plate=name==='eastPanel'
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
       const casing=local==='foyer-frame'&&name==='stone'
       const receiver=gallery||casing
@@ -425,8 +426,8 @@ export class Motion {
         rgb=roughFace(surfacePos,panel,sun);
         // LANDMARK_SPILL`):fragment
       const shader=running?movingTrack:
-        west||east?(east?eastGlass:westGlass)+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
-          rgb=${east?'galleryPane':'residenceWindow'}(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
+        west||east?(street?thirdGlass:east?eastGlass:westGlass)+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
+          rgb=${street?'streetWindow':east?'galleryPane':'residenceWindow'}(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
             clouds,rain,max(max(golden,dawn),twilight),night);`):
         fold?louvreFinish+'uniform vec3 sunDirection;\nvarying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',
           'rgb=foldedEnamel(surfacePos,normalize(paneNormal),tint,sunDirection,'+clearSky+',clouds,rain,night);'):
@@ -557,7 +558,7 @@ export class Motion {
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
           ...(fold?this.m.avenueMaps:{}),
           ...(link?{linkNoise:{value:this.m.noise}}:{}),
-          ...(service?this.m.hallMaps:{}),
+          ...(street?this.m.streetMaps:service?this.m.hallMaps:{}),
           ...(bed?{leafMap:{value:original.map}}:{}),
           ...(casing?{facingStone:{value:original.map}}:{}),
           ...(gallery?{ceramic:{value:original.map}}:{}),
