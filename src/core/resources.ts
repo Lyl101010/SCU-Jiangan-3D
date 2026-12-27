@@ -3,8 +3,8 @@ import {requestData} from './dataRequest'
 /** The page, tiles and geometry on Pages can be cached independently.
  * Reuse a file across deployments only while its contents match. In dev
  * the regular Vite server takes care of invalidation. */
-declare const __CAMPUS_FILES__:Record<string,string>
-const hashes=typeof __CAMPUS_FILES__==='undefined'?{}:__CAMPUS_FILES__
+const table=typeof document==='undefined'?null:document.getElementById('campusFiles')
+const hashes:Record<string,string>=table?JSON.parse(table.textContent!):{}
 export function resource(path:string){
   const url=new URL(path,new URL(import.meta.env.BASE_URL,document.baseURI))
   if(hashes[path])url.searchParams.set('v',hashes[path])

@@ -13,8 +13,7 @@ function stamp(dir:string){
   return files
 }
 
-export default defineConfig(({command})=>({
-  define:{__CAMPUS_FILES__:JSON.stringify(command==='build'?stamp('public'):{})},
+export default defineConfig({
   // The full-viewport canvas, fallback plan and opening screen must be
   // laid out even when a separate stylesheet request would have failed.
   // Let Vite process each style tag (including its public URLs) as usual.
@@ -24,8 +23,13 @@ export default defineConfig(({command})=>({
     transformIndexHtml:{
       order:'pre',
       handler(html){
-        return html.replace(/<link rel="stylesheet" href="\.\/src\/ui\/(site|opening|gallery)\.css"\s*\/>/g,
+        html=html.replace(/<link rel="stylesheet" href="\.\/src\/ui\/(site|opening|gallery)\.css"\s*\/>/g,
           (_,name)=>'<style>'+readFileSync(resolve('src/ui',name+'.css'),'utf8')+'</style>')
+        // Keep deploy-specific data versions out of the application modules.
+        // Escaping '<' keeps filenames from terminating the inert JSON tag.
+        const files=JSON.stringify(stamp('public')).replaceAll('<','\\u003c')
+        return {html,tags:[{tag:'script',attrs:{type:'application/json',id:'campusFiles'},
+          children:files,injectTo:'body'}]}
       }
     }
   }],
@@ -46,10 +50,16 @@ export default defineConfig(({command})=>({
         // site frame. Keep their modelling code in a separate cacheable
         // chunk, with the same startup order and 2D dependency boundary.
         if(/\/src\/model\/(?:wing\w+|hall(?:Access|Entry|Room)|qiming(?:Hall|Roof|Return\w*|Walk\w*))\.ts$/.test(id))return 'qiming'
+        // Keep the residence facades and their registry with the 3D entry.
+        // Edits to a dormitory no longer invalidate every other building.
+        if(/\/src\/model\/(?:residence|residenceFace|east(?:Residences|Screens|Six|TowerFace)|sixEntry|registry)\.ts$/.test(id))return
+        // These water and surface effects depend only on the shared plans,
+        // geometry and Three. In particular they don't use the model registry.
+        if(/\/src\/world\/(?:water|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
         return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
       },
     }},
   },
   server: { host: '0.0.0.0' }
-}))
+})

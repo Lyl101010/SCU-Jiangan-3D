@@ -68,19 +68,26 @@ canvas.addEventListener('webglcontextlost',e=>{
 })
 const startupTimer=window.setTimeout(()=>problem('加载时间较长，可继续等待或重新加载。'),50000)
 async function start(){
+  const delayed=!get('staticPlan').hidden
+  if(delayed){
+    get('recovery').hidden=true
+    get('staticPlan').hidden=true
+  }
   progress(8,'打开校园地图')
+  // All three views need this file. Start it before probing the GPU.
+  const layout=loadData<Campus>('layout.json')
   let flat=params.has('flat')||!window.WebGL2RenderingContext
   if(!flat){
     try{flat=!canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})}
     catch{flat=true}
   }
-  const layout=loadData<Campus>('layout.json')
   const code=flat?import('./core/fallback'):params.has('white')?import('./core/white'):import('./core/start')
   if(!flat&&!params.has('white')){
     // A slow network or an expensive first frame can keep the loader
     // visible. Let the visitor choose the existing lightweight plan.
     // Never change views or start another download on a timer.
-    quickTimer=window.setTimeout(()=>{get('quickPlan').hidden=false},8000)
+    if(delayed)get('quickPlan').hidden=false
+    else quickTimer=window.setTimeout(()=>{get('quickPlan').hidden=false},8000)
     warmBase()
   }
   openingView(loader,!flat&&!params.has('white'))

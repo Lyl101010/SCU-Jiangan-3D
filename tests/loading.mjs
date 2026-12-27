@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 const {page,browser,errors}=await open({width:896,height:584})
-page.setDefaultTimeout(75000)
+page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||75000)
 const files=[],opening=[]
 const scripts=new Set()
 const root=new URL(entry)
@@ -15,7 +15,7 @@ page.on('request',req=>{
     const file=u.pathname.slice(root.pathname.length)
     if(file.endsWith('.js'))scripts.add(file)
     if(file.startsWith('opening/'))opening.push(file)
-    if(/^(data|materials)\//.test(file))files.push([file,u.searchParams.get('v')])
+    if(/^(data|materials|opening)\//.test(file))files.push([file,u.searchParams.get('v')])
   }
 })
 const validate=async name=>{

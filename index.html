@@ -264,17 +264,25 @@
     </div>
   </section>
   <script>
-    // Keep a way out if a cached page points to a missing entry module.
-    document.addEventListener('DOMContentLoaded',function(){
+    // A delayed module also delays DOMContentLoaded. Give visitors a way
+    // to open the static plan while the initial download is still pending.
+    (function(){
       function el(id){return document.getElementById(id)}
-      if(el('loadingTrack').getAttribute('aria-valuenow')!=='0')return
-      el('loader').classList.add('error','plan')
-      el('stage').textContent='漫游程序未能启动。请检查网络或使用新版浏览器。'
-      el('recovery').hidden=false
-      el('flat').hidden=true
-      el('staticPlan').hidden=false
-      el('retry').onclick=function(){location.reload()}
-    })
+      function offer(waiting){
+        if(el('loadingTrack').getAttribute('aria-valuenow')!=='0')return
+        if(!waiting)el('loader').classList.add('error','plan')
+        el('stage').textContent=waiting?'漫游程序仍在下载，可继续等待。':'漫游程序未能启动。请检查网络或使用新版浏览器。'
+        el('recovery').hidden=false
+        el('flat').hidden=true
+        el('staticPlan').hidden=false
+        el('retry').onclick=function(){location.reload()}
+      }
+      var timer=setTimeout(function(){offer(true)},8000)
+      document.addEventListener('DOMContentLoaded',function(){
+        clearTimeout(timer)
+        offer(false)
+      })
+    })()
   </script>
   <script type="module" src="./src/main.ts"></script>
 </body>

@@ -1,5 +1,6 @@
 /** Fail before deployment if production assets will not work under a project path. */
 import {build} from 'esbuild'
+import {createHash} from 'node:crypto'
 import {readFile, readdir, stat} from 'node:fs/promises'
 import {resolve,relative,dirname} from 'node:path'
 import assert from 'node:assert/strict'
@@ -10,6 +11,16 @@ const files=await readdir(dist,{recursive:true})
 const required=new Set(['index.html','gate.svg','title.woff','campus-plan.svg','data/earth.json',
   'data/layout.json','data/canopy.json','data/walk.json','data/context.json','data/trees.webp','data/lake-trees.webp','data/crowns.webp','data/boughs.json','data/sprays.webp','data/ground.webp','data/district.webp','data/cells.json'])
 const html=await read('index.html')
+const table=html.match(/<script type="application\/json" id="campusFiles">([^<]+)<\/script>/)
+assert.ok(table,'Missing public file versions')
+const versions=JSON.parse(table[1])
+const stamped=files.filter(file=>/\.(json|webp)$/.test(file))
+assert.deepEqual(Object.keys(versions).sort(),stamped.map(file=>file.replaceAll('\\','/')).sort())
+for(const file of stamped){
+  const bytes=await readFile(resolve(dist,file))
+  assert.equal(versions[file.replaceAll('\\','/')],createHash('sha256').update(bytes).digest('hex').slice(0,12),file)
+}
+console.log('Verified public file versions:',stamped.length)
 assert.doesNotMatch(html,/<link\b[^>]*\brel=["']stylesheet["']/i,'External startup stylesheet')
 const inline=Array.from(html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi),m=>m[1]).join('\n')
 for(const selector of ['#map','#loader','#gallery']){
@@ -65,12 +76,33 @@ const {metafile:{inputs}}=await build({
   absWorkingDir:dist,entryPoints:[...entries,fallback],bundle:true,format:'esm',
   write:false,outdir:'check',metafile:true
 })
+// Static imports must stay acyclic. The optional route finder imports
+// start, which in turn loads the finder dynamically only on request.
+const visited=new Set(),active=new Set()
+function visit(path){
+  if(visited.has(path))return
+  assert.ok(!active.has(path),'Circular static import '+path)
+  const file=inputs[path]
+  assert.ok(file&&file.bytes>1,'Missing or empty chunk '+path)
+  active.add(path)
+  for(const dep of file.imports){
+    if(dep.kind==='dynamic-import')continue
+    if(/^assets\/surfaces-/.test(path))
+      assert.match(dep.path,/^assets\/(geometry|plan|three)-/,'Scene code in surface effects')
+    if(/^assets\/surfaces-/.test(dep.path))
+      assert.match(path,/^assets\/(start|wayfinder)-/,'Unexpected surface importer')
+    visit(dep.path)
+  }
+  active.delete(path)
+  visited.add(path)
+}
+for(const path of files)if(/^assets\/.*\.js$/.test(path))visit(path)
 const requested=new Set([...entries,fallback])
 let mapBytes=0
 for(const path of requested){
   const file=inputs[path]
   assert.ok(file,'Missing map dependency '+path)
-  assert.doesNotMatch(path,/^assets\/(buildings|qiming|three|geometry|start)-/,'3D code in 2D route '+path)
+  assert.doesNotMatch(path,/^assets\/(buildings|qiming|three|geometry|surfaces|start)-/,'3D code in 2D route '+path)
   mapBytes+=file.bytes
   for(const dep of file.imports)if(dep.kind!=='dynamic-import')requested.add(dep.path)
 }

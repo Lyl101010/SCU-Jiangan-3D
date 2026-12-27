@@ -4,7 +4,7 @@ import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'fault injection is offline only')
 const {page,browser,errors}=await open({width:832,height:538})
-page.setDefaultTimeout(85000)
+page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||85000)
 const layout=/\/data\/layout\.json(?:\?.*)?$/
 const tiles=/\/data\/tiles\/[^/?]+\.json(?:\?.*)?$/
 const go=query=>page.goto(entry+query,{waitUntil:'domcontentloaded'})
