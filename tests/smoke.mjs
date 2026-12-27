@@ -28,14 +28,27 @@ const logged=async label=>{const m=await metrics();console.log(label,m?.mode,m?.
 const moved=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
 try{
   page.setDefaultTimeout(viewTimeout(30000))
+  // The cover is deliberately short-lived. On a busy renderer, the first
+  // Playwright poll after DOMContentLoaded can arrive after its removal.
+  // Observe its real activation without delaying any campus request.
+  if(opening)await page.addInitScript(()=>{
+    const observer=new MutationObserver(()=>{
+      const img=document.querySelector('#loader.scenic:not([hidden]) #openingView img')
+      if(!img)return
+      window.openingSample=[img.naturalWidth,img.naturalHeight,img.currentSrc]
+      observer.disconnect()
+    })
+    observer.observe(document,{subtree:true,attributes:true,attributeFilter:['class']})
+  })
   await page.goto(entry+(two?'?flat=1':phone?'':'?quality=low'),{waitUntil:'domcontentloaded',timeout:viewTimeout(65000)})
   if(opening){
-    await page.waitForSelector('#loader.scenic',{timeout:viewTimeout(28000)})
+    await page.waitForFunction(()=>window.openingSample||document.body?.dataset.ready,null,{timeout:viewTimeout(28000)})
     const file='bridge-'+(phone?'tall':'wide')+'.webp'
     assert.equal(covers.length,1)
     assert.equal(covers[0].href.split('?')[0],new URL('opening/'+file,entry).href)
     assert.match(covers[0].searchParams.get('v')||'',/^[0-9a-f]{12}$/)
-    const loaded=await page.locator('#openingView img').evaluate(el=>[el.naturalWidth,el.naturalHeight,el.currentSrc])
+    const loaded=await page.evaluate(()=>window.openingSample)
+    assert.ok(loaded,'The requested cover did not activate before the campus opened')
     assert.deepEqual(loaded,[...(phone?[768,1440]:[1440,900]),covers[0].href])
     // Use opening-paint.mjs for early images. A normal screenshot may wait for the scene.
     console.log('Opening',file,covers[0].search)

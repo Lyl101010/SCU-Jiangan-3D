@@ -3,7 +3,7 @@
  * Use this only as a visibility check. Recording frames alters timings. */
 import {strict as assert} from 'node:assert'
 import {readFile,writeFile} from 'node:fs/promises'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 
 // Chromium may exclude an image that fills the entire viewport from LCP.
 // Compare a grid of actual compositor samples with the middle of the
@@ -51,7 +51,7 @@ for(const mode of modes.split(',')){
   const client=await page.context().newCDPSession(page)
   const frames=[],writes=[]
   try{
-    page.setDefaultTimeout(90000)
+    page.setDefaultTimeout(viewTimeout(90000))
     if(method==='review'){
       const prior=JSON.parse(await readFile(key+'.json','utf8'))
       await measure(prior.frames,mobile,browser)

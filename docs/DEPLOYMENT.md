@@ -372,3 +372,7 @@ node tests/performance.mjs timing desktop medium 10
 1. [东园候选 76655cc](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/76655cc665c94ea872556ebc0446b853804d7e94)在独立生产包完成桌面和触屏风景、步行、分享、刷新及后退。逐项对比已测归档与 Git 提交，确认原 main 是它的祖先，快进主分支。远端 main、origin/main 和发布任务的提交一致。
 2. [Pages 构建与部署 52048380017](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52048380017)于 03:08:05 UTC 成功。项目路径 [SCU-Jiangan-3D](https://lyl101010.github.io/SCU-Jiangan-3D/) 下新增[东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane)和[四、五舍之间的步行起点](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane&mode=walk)。
 3. 在完整归档运行 `node --use-env-proxy scripts/check-site.mjs --json`，按网页实际的带版本地址访问 Pages。115/115 个文件 HTTP 成功，脚本、图片与数据的 MIME 和文件摘要校验通过。解码后 6,682,707 字节，首页与上文摘要一致。风景卡 `scenery/eastLane.webp?v=912147df74fd` 为 15,330 字节。正式网址的交互和性能实测单独记录。
+
+### 带参数的正式入口
+
+同一份 76655cc 归档对照线上普通首页和 8 个查询串。流畅画质、二维地图、东园街景及其步行、四舍到五舍路线、七舍步行、八舍阴天仰视、三舍步道均返回 HTTP 200，解码后为相同的 62,934 字节首页，SHA-256 与候选一致。此处只验证静态入口和缓存，具体相机、交互、首屏是否正确由浏览器单独检查。
