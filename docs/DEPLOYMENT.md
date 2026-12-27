@@ -398,3 +398,11 @@ node tests/performance.mjs timing desktop medium 10
 - 桌面和竖屏均验证模型接管、搜索“一教”、选择启明楼 A 座、步行移动和转向、夜景、画质、地图、全校视角、巡游、退出和刷新。
 - `node tests/smoke.mjs flat checkF` 以 1136 × 720 打开 `?flat=1`。在平面底图搜索、留下地点信息、关闭、重置、缩放和查看署名。
 - 功能检查时还在执行其它工作，不以其等待时间推算帧率。冷启动采样单独执行。
+
+## 2026-12-27 07:02 UTC · 知识广场、图书馆和长桥
+
+[发布 52072308755](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52072308755) 于 07:02:52 UTC 完成。[b6bde8f](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/b6bde8f72aabc1cc97e042e4dc4630eabca49690) 从 2cd3dcb 快进到 main。构建、测试、结构校验和部署均成功。已公开[知识广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing)、[图书馆正门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library)以及[桥头](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)的石板、栏杆、花坛与人流。
+
+在同一提交的独立归档内运行 `node --use-env-proxy scripts/check-site.mjs --json`。正式站 117 个文件、6,751,749 字节的状态、MIME 与 SHA-256 均通过，95 个请求沿用应用的内容版本参数。首页 63,012 字节，SHA-256 为 `fe508de9264f711bd641a3f42622572244a58eb51e5a7344757d77f54161bb33`。
+
+逐一请求 [36 个风景链接](SCENIC.md)，另查 home、plazaRing、library、overview、eastThirdWalk 五个 shot，eastLane、library、plazaRing 三个步行分享地址，长桥至图书馆路线、巡游、平面图和低档入口。48 项均为 HTTP 200，返回的 HTML 与上述首页逐字节相同。网页内容由前端读取参数后绘制，需要另做浏览器操作检查。
