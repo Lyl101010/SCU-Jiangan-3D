@@ -165,7 +165,7 @@ export const views:Record<string,View>={
   artPassage:artPassage as View,
   artSkyCourt:{eye:[-558.67908,23.52847,113.8636],aim:[-524.54408,4.23765,151.88286],fov:68.16928,roll:-6.43113},
   artLoggia:{eye:[-550.5,1.74,130.71],aim:[-542.97,2.47,137.88],fov:63},
-  artSkyWalk:{eye:[-550.48,1.74,169.42],aim:[-549.24,6.78,176.21],fov:81},
+  artSkyWalk:{eye:[-551.5,1.74,168.4],aim:[-549.24,6.78,176.21],fov:81},
   artInscription:{eye:[-552.27,1.84,189.3],aim:[-541.75,4.8,196.7],fov:42},
   artCrossing:{eye:[-546.35,1.76,183.5],aim:[-514.8,2.35,183.5],fov:62},
   artDoor:{eye:[-567,1.7,185],aim:[-541,5,179],fov:62},

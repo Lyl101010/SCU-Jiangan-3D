@@ -82,7 +82,7 @@ try{
   assert.notEqual(await choice(),'r9454823')
   await click(wing,[49,-35])
   assert.equal(await choice(),'r9454823')
-  assert.ok(!resources.some(f=>/\/(?:three-|buildings-|qiming-|surfaces-|start-|geometry-|scenery\/|materials\/|tiles\/)/.test(f)))
+  assert.ok(!resources.some(f=>/\/(?:three-|buildings-|arts-|qiming-|surfaces-|start-|geometry-|scenery\/|materials\/|tiles\/)/.test(f)))
   assert.deepEqual(errors,[])
   console.log('PASS plan geometry and clicks',entry)
 }finally{await browser.close()}

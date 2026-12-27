@@ -102,7 +102,7 @@ let mapBytes=0
 for(const path of requested){
   const file=inputs[path]
   assert.ok(file,'Missing map dependency '+path)
-  assert.doesNotMatch(path,/^assets\/(buildings|qiming|three|geometry|surfaces|start)-/,'3D code in 2D route '+path)
+  assert.doesNotMatch(path,/^assets\/(buildings|arts|qiming|three|geometry|surfaces|start)-/,'3D code in 2D route '+path)
   mapBytes+=file.bytes
   for(const dep of file.imports)if(dep.kind!=='dynamic-import')requested.add(dep.path)
 }

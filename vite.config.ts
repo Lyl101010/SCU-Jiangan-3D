@@ -53,9 +53,13 @@ export default defineConfig({
         // Keep the residence facades and their registry with the 3D entry.
         // Edits to a dormitory no longer invalidate every other building.
         if(/\/src\/model\/(?:residence|residenceFace|east(?:Residences|Screens|Six|TowerFace)|sixEntry|registry)\.ts$/.test(id))return
+        // The ink studies and raised title share one set of glyphs.
+        // Keep all three in the 3D-only Arts College chunk, independent of
+        // the shader bundle. The plan viewer must not request these paths.
+        if(/\/src\/(?:model\/(?:art[A-Z]\w*|hanya(?:Marker)?)|world\/artPrint)\.ts$/.test(id))return 'arts'
         // These water and surface effects depend only on the shared plans,
         // geometry and Three. In particular they don't use the model registry.
-        if(/\/src\/world\/(?:water|artLeaves|artPrint|artStone|artGlass|hedgeLeaf|landingFinish|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
+        if(/\/src\/world\/(?:water|foliage|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|landingFinish|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
         return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
       },

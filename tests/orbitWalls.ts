@@ -131,9 +131,27 @@ export function checkOrbitWalls(data:Campus){
     assert.ok(walls.clear([p.x,stair.y,p.z]),'under the art gallery')
     assert.ok(!walls.clear([p.x,7.34,p.z]),'gallery above the stair viewpoint')
   }
-  assert.ok(walls.clear([stair.x,7.34,stair.z-1.6]),'the courtyard is open')
+  // The two-view roof fit moved the northern rim to Z 141.87.
+  // Test both sides of its .52 m orbit setback independently.
+  assert.ok(!walls.clear([stair.x,7.34,stair.z-1.6]),'roof above the approach')
+  assert.ok(!walls.clear([stair.x,7.34,141.4]),'north roof margin')
+  assert.ok(walls.clear([stair.x,7.34,141.3]),'the courtyard is open')
   assert.equal(walls.arc(stair,reset),null)
   assert.equal(walls.arc(reset,stair),null)
+  // The fourth round rooflight is wide enough to leave by the sky.
+  // Moving to the edge only clears the lens centre, not the orbit margin.
+  const well=new Vector3(...views.artSkyWalk.eye)
+  const sky=new Vector3(...walls.north(well,new Vector3(...views.artSkyWalk.aim)))
+  assert.ok(walls.clear([well.x,7.34,well.z]))
+  assert.ok(!walls.clear([-550.48,7.34,169.42]))
+  const exit=walls.arc(well,sky),enter=walls.arc(sky,well)
+  assert.ok(exit&&enter)
+  for(let i=0;i<=1600;i++){
+    const k=i/1600,p=well.clone().lerp(sky,k)
+    p.y+=arcHeight(exit,k)
+    assert.ok(walls.clear(p.toArray()),'rooflight exit '+i)
+    assert.ok(Math.abs(arcHeight(exit,k)-arcHeight(enter,1-k))<1e-6)
+  }
   const covered=['artStairPhoto','tennis','tennisInside','swimPorch','qizhiPorch','gymPass','wingEntry'].map(name=>name+' north')
   assert.deepEqual(cuts.sort(),[...covered,...covered].sort(),'only cut when the canopy blocks an upward flight')
   console.log('Camera transitions:',arcs,'arcs,',cuts.length,'direct cuts')
