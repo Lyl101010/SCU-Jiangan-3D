@@ -1,5 +1,6 @@
 import type { Building, Point, Polygon, Ring } from '../core/types'
 import { insideRing } from '../core/geometry'
+import { hanyaMarker, markerBase, markerVolumes } from './hanyaMarker'
 import { frame, type Model, type Surface } from './api'
 
 // Shared by the wall meshes and pedestrian footprint. Coordinates refer to
@@ -44,7 +45,7 @@ export function hanyaBarriers(): Polygon[] {
   const wall=(x0:number,x1:number,z0:number,z1:number) =>
     shapes.push([[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]])
   wall(-601.35,-574.18,114.8,138.03)
-  wall(-577.9,-573.46,110.72,115.34)
+  shapes.push(markerBase())
   wall(-574.18,-568.25,119.36,131.67) // external flight to the enclosed studio
   wall(-584.43,-555.14,149.14,178.03)
   wall(-584.67,-584.3,wallStart,wallEnd)
@@ -218,22 +219,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
     }
   }
 
-  // Three open bridges meet a slender marker tower, identifiable above
-  // the lower studio roof in the college's west-side photograph.
-  block(-577.9,-573.46,110.72,115.34,.12,20.8,tile)
-  for (const x of [-577.9,-574.31]) block(x,x+.85,110.72,115.34,20.8,24.67,tile)
-  block(-577.9,-573.46,110.72,115.34,24.67,25.41,cream)
-  block(-577.9,-573.46,110.72,115.34,25.41,25.56,coping,'metal')
-  block(-575.9,-575.53,111.8,114.22,9.24,24.73,0x737772,'metal')
-  for (const y of [8.06,12,15.95]) {
-    block(-579.55,-577.51,101.85,114.98,y-.34,y,0x667379,'metal')
-    for (const x of [-579.5,-577.56]) {
-      m.beam([x,y+.97,101.87],[x,y+.97,114.83],.083,.069,frameMetal)
-      if (detail) for (let i=0;i<13;i++) {
-        block(x-.028,x+.028,102+i,102.054+i,y,y+.97,frameMetal,'metal')
-      }
-    }
-  }
+  hanyaMarker(m,detail)
   // Broad split stair on the courtyard side of the studio block.
   block(-574.03,-573.58,119.85,131.66,.1,4.25,rough,'stone')
   for (let j=0;j<2;j++) {
@@ -444,9 +430,10 @@ export function hanya(m: Model, b: Building, detail: boolean) {
 
 /** The two-storey gallery has daylight openings and a walk below the garden. */
 export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
-  const [wing,strip,west,corner,stair,wall]=hanyaBarriers()
+  const [wing,strip,west,,stair,wall]=hanyaBarriers()
   add(wing,0,high)
-  for(const shape of [west,corner,stair])add(shape,0,studio)
+  for(const shape of [west,stair])add(shape,0,studio)
+  markerVolumes(add)
   for(const shape of [strip,wall])add(shape,0,soffit)
   const {outline,holes}=gardenPlan(true)
   add([outline,...holes],soffit,green)

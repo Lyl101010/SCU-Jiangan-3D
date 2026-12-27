@@ -21,7 +21,7 @@ const custom={
   wings:['启明其余三翼','wings','WINGS','[主采光顶和弧带](docs/WINGS.md#三翼采光顶和弧带)及[露台立杆](docs/WINGS.md#三翼屋顶设备及退台)依航拍和临街全景估算，[连桥](docs/WINGS.md#斜跨庭院的三座桥)按墙线交点重建，B、C [短梯和圆柱](docs/WINGS.md#桥头短梯与双柱)据地面照片估算，[桥底与外柱](docs/WINGS.md#桥底与外柱)按晴天外观近似，[D 桥端靠墙承接](docs/WINGS.md#右端是否应有外柱)位置和构造待查，[长廊雨棚](docs/WINGS.md#沿银杏步道的长廊)柱位自 B 向外推断，玻璃墙脚、高差和入口待核'],
   mingyuan:['明远楼','teaching','MINGYUAN','踏步数、门厅高差、[后院树列](docs/MINGYUAN.md#明远楼后院的三排树)、前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影)'],
   colleges:['学院楼及综合楼','colleges','COLLEGES','背面和内院开间'],
-  hanya:['艺术学院','hanya','HANYA','坡道、屋面边界'],
+  hanya:['艺术学院','hanya','HANYA','细塔与连廊、外阶、屋面边界'],
   qizhi:['启智楼','labs','LABS','端塔估高与平台进深、院内树行和铺地'],
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
   shuiming:['水明楼','labs','LABS','前场边界与树高、前檐深度、内院与端窗'],

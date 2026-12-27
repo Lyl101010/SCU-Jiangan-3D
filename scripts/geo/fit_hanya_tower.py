@@ -111,9 +111,29 @@ def silhouette(camera, spec):
     return np.array([.5*(low+high), image[:, 1].min(), high-low])
 
 
+def rendered_crown(path):
+    # The isolated view uses a uniform background. Only the tower rises
+    # into the first four occupied rows in these three specific cameras.
+    from PIL import Image
+    with Image.open(path) as image:
+        rgb = np.asarray(image.convert('RGB'), int)
+    foreground = np.abs(rgb-rgb[0, 0]).max(axis=2) > 20
+    rows = np.flatnonzero(foreground.any(axis=1))
+    if not len(rows):
+        raise ValueError(f'Empty rendering {path}')
+    top = rows[0]
+    columns = np.flatnonzero(foreground[top:top+4].sum(axis=0) >= 2)
+    if not len(columns):
+        raise ValueError(f'Missing silhouette {path}')
+    a, b = columns[0], columns[-1]+1
+    return np.array([.5*(a+b), top, b-a])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--render', type=Path,
+                        help='Prefix for the isolated tests/artView.mjs frames')
     args = parser.parse_args()
     controls = np.array(DATA['west'])
     west = fit(controls)
@@ -144,6 +164,13 @@ def main():
         target = np.array(DATA[name])
         print(name, 'centre/top/width', np.round(old, 2), '->', np.round(new, 2),
               'observed', target, 'difference', np.round(new-target, 2))
+        if args.render:
+            shot = 'artCollegePhoto' if name == 'college' else name
+            for mode in ('near', 'far', 'moving'):
+                path = args.render.with_name(f'{args.render.name}-{shot}-{mode}.png')
+                observed = rendered_crown(path)
+                print(' ', mode, observed)
+                np.testing.assert_allclose(observed, new, rtol=0, atol=1.55)
         if args.check:
             if np.linalg.norm(new-target) >= np.linalg.norm(old-target):
                 raise ValueError(f'{name}: no overall improvement')
