@@ -277,3 +277,18 @@ D606。使用 d5d0cf7 的石柱和三道横杆，宽范围的阴影贴图仍会�
 - 单独绘制广场地面，移动与静止各改变 3,464 个像素，北侧 725，南侧 2,739。两组变化范围相差 6 像素，全在两段石栏投影覆盖范围内。近景反查日光的花池边缘，18 个岸边测点的露草数仍为零。
 
 复查时在仓库根目录先跑 `node tests/plazaRing.mjs base golden --view=sun --detail` 和同一命令更换标签并加 `--rail-shadow`。例如标签用 rail，运行 `python scripts/geo/check_landing_rail.py --plain artifacts/base-golden-moving.png --frame artifacts/rail-golden-moving.png --check`。静止用 still。含其它物体的实际场景用 `node tests/views.mjs full sun@golden 1000 667 medium summer --bare`，只传 `--frame artifacts/full-sun@golden.png --check`。
+
+### 东端看长桥的晴天石材
+
+使用校方 [1700](https://xcb.scu.edu.cn/info/1029/1700.htm) 的 1024 × 682 原幅。以 `bridgePhoto` 的相机反投影至 0.18 米，从东端往西取 4–16、18–38、42–70、72–100、105–137、138–165 米。每处取南北两侧距轴线 5.2–12.8 米，以避开栏杆。逐区记录 sRGB 亮度中值、90 分位、蓝减红的中值，12 区等权。桥面上的行人、影子、手机白平衡及照片后期都可能影响读数。这里没有照片的相机标定板，不能据此确定石材反照率。
+
+前两段的照片亮度中值 214–219，蓝减红为 +11 至 +13。旧模型约为 196–198 和 −13。对 12 区计算的三项平均绝对误差分别为 17.54、18.30、28.83 级。对模型另取 0.180 与 0.193 米两个高度投影都明确落在浅边或方格内的像素，近段浅边比内格亮 14.4–15.3 级。校方照片没有精确到每条缝，只对整片取样。照片不能证明某一方格的位置或颜色。校准时保留桥边过道、接缝、斜射反光与阴影形状。
+
+```sh
+node tests/plazaRing.mjs noon sunny --view=bridgePhoto --bridge --detail
+python3 scripts/geo/check_bridge_day.py --frame artifacts/noon-sunny-*.png
+node tests/views.mjs full bridgePhoto 1024 682 medium summer --bare
+python3 scripts/geo/check_bridge_day.py --frame artifacts/full-bridgePhoto.png
+```
+
+可用 `--reference /path/to/1700.jpg` 重测 12 组数值。日间和晚照使用相同的区间，晚照继续用 `check_bridge_glints.py`，相机不同。

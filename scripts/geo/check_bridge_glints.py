@@ -30,6 +30,10 @@ def masks(height=.18):
     # around the bridge. Keep clear of both rail lines (3.2 and 13.8 m).
     lens = PlazaLens('sun', 1000, 667)
     yy, xx = np.mgrid[250:560, 0:451]
+    return deck_windows(lens, yy, xx, height)
+
+
+def deck_windows(lens, yy, xx, height=.18):
     q = lens.point(np.stack([xx+.5, yy+.5], -1), height)
     dx, dz = q[..., 0]+121.7, q[..., 2]-184.3
     distance = (dz-4*dx)/np.sqrt(17.)
@@ -64,9 +68,10 @@ def measure(image, groups, verbose=True):
     return np.array(result)
 
 
-def fields(groups):
+def fields(groups, lens=None):
     """Compare visible insets with surrounding granite bands on each deck."""
-    lens = PlazaLens('sun', 1000, 667)
+    if lens is None:
+        lens = PlazaLens('sun', 1000, 667)
     pitch = 379./118.
     for name, y, x in groups:
         def edge(level):

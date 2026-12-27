@@ -1,7 +1,7 @@
 /** Draw the real terrain and plaza without the foreground buildings.
- * --bridge keeps the two decks in the shifted sun view. Local checks use
+ * --bridge keeps both decks in the sun or bridgePhoto camera. Checks use
  * check_plaza_ring.py, check_plaza_inlays.py, check_bridge_glints.py
- * or measure_landing.py (sun@golden and bridgePhoto@sunny). */
+ * check_bridge_day.py or measure_landing.py. */
 import {strict as assert} from 'node:assert'
 import {build} from 'esbuild'
 import {writeFile} from 'node:fs/promises'
@@ -12,7 +12,7 @@ const [tag='island',arg='sunny,overcast,rain,night']=process.argv.slice(2)
 const weathers=arg.split(',')
 const bridge=process.argv.includes('--bridge')
 const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun':'plazaRing')
-if(bridge)assert.equal(shot,'sun')
+if(bridge)assert.ok(shot==='sun'||shot==='bridgePhoto','check the calibrated bridge cameras')
 assert.ok(['plazaRing','sun','library','bridgePhoto','bridgeBeds'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden','dawn','afternoon','dusk'].includes(w)))
