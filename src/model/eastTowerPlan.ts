@@ -113,12 +113,28 @@ function structure(b:Building,detail:boolean,m?:Model,add?:Volume){
       if(six)roofRoom({w,box,face},H,detail,true)
       else headroom({box,panel:face},w*(eight?.41:.51),H,detail)
     }
-    if((six||eight&&i===outer)&&add)volume(-.03,w+.03,0,.525,eastSixGate.plinth-.079,eastSixGate.plinth+.079)
+    if(six&&add)volume(-.03,w+.03,0,.525,eastSixGate.plinth-.079,eastSixGate.plinth+.079)
     if(i!==outer&&i!==court)return
     // Posts and beams remain separate at both distances. A low orbit can
     // still pass through the space between uprights and above the coping.
     const aligned=eight&&i===outer,k=aligned?frontScale(w):1
     if(aligned){
+      // SCU 17707. The stone skirt hides the ends of the white screens
+      // but stops at the two jambs. Keep it clear of the entrance sign.
+      const gate=frontGate(b.id,w)
+      for(const [l,r] of [[-.04,gate.x-gate.width/2],[gate.x+gate.width/2,w+.04]]){
+        const mid=(l+r)*.5,span=r-l
+        // Both detail levels and the orbit camera share the solid profile.
+        box(mid,6.14,.57,span,.848,1.18,0x77888e,'stone')
+        box(mid,6.585,.574,span,.042,1.188,0x434f53,'metal')
+        box(mid,6.66,.606,span,.108,1.252,0x65757a,'metal')
+        if(detail&&m){
+          const panels=Math.round(span/1.24)
+          for(let j=1;j<panels;j++)
+            face(l+span*j/panels,6.14,1.17,.018,.848,0x4e595e,'metal')
+          face(mid,5.753,1.171,span,.074,0x4c595f,'metal')
+        }
+      }
       // The roof frame stands on the outer wall and caps the seven
       // openings. Use both faces for the contact test and the image.
       for(const [l,r] of eightPiers)box((l+r)*k/2,H+2.26,.16,(r-l)*k,4.70,.48,tint)

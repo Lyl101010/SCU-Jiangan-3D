@@ -16,7 +16,7 @@ const work=scenes.filter(s=>requested.has(s.id))
 assert.equal(work.length,requested.size,'Unknown scene')
 await mkdir('artifacts/scenic',{recursive:true})
 const {browser,page,errors}=await open({width:960,height:600})
-page.setDefaultTimeout(85000)
+page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||85000)
 try{
   let total=0
   for(const {id,season,weather} of work){

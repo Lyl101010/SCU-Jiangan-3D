@@ -64,6 +64,18 @@ export function checkEight(data:Campus,trees:Plant[]){
   camera.position.fromArray(eye)
   camera.lookAt(...aim)
   camera.updateMatrixWorld()
+  // Reproject the long edges at both ends of each wing. Measurements
+  // refer to the line even where the projecting jamb hides its very end.
+  const lineError=(marks:number[][],h:number,v:number)=>{
+    const [l,r]=[0,w/k].map(u=>{
+      const p=to(u,h,v).project(camera)
+      return [(p.x+1)*W/2,(1-p.y)*H/2]
+    })
+    return marks.map(([x,y])=>Math.abs(y-l[1]-(x-l[0])*(r[1]-l[1])/(r[0]-l[0])))
+  }
+  const stoneErrors=[...lineError(roof.cornice.top,6.714,1.232),...lineError(roof.cornice.base,5.716,1.16)]
+  console.log('East 8 cornice',stoneErrors.length,'marks, max error',Math.max(...stoneErrors).toFixed(2),'px')
+  assert.ok(Math.max(...stoneErrors)<2)
   const errors:number[]=[]
   function mark(i:number,key:string,u:number,h:number,z:number){
     const [a,c]=(study.groups[i].marks as Record<string,number[]>)[key]
@@ -149,7 +161,15 @@ export function checkEight(data:Campus,trees:Plant[]){
       assert.ok(Math.abs(4-first.distance-z)<.003,[detail,u,h,z,4-first.distance].join('/'))
       rays++
     }
-    for(const x of [16.2,28.5])hit(x,1.63,1.02,/^stone/)
+    for(const x of [.8,5.64,12.54,14.9,30.16,35.31,42.21,49.11,52.2]){
+      hit(x,5.92,1.16,/^stone/)
+      hit(x,6.58,1.168,/^metal/)
+      hit(x,6.67,1.232,/^metal/)
+    }
+    for(const x of [16.2,28.5]){
+      hit(x,1.63,1.02,/^stone/)
+      hit(x,6.18,1.02,/^stone/)
+    }
     for(const x of [18.18,21.98,26.67])hit(x,1.93,.395,/^foyerGlass$/)
     for(const x of [3.61,10.33,12.99])hit(x,2.16,.076,detail?/^eastGlass$/:/^darkGlass$/)
     for(const x of [5.6385,12.5385,28.4085,35.3085,42.2085,49.1085]){

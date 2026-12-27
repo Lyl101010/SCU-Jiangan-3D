@@ -339,8 +339,6 @@ function tower(m:Model,b:Building,detail:boolean){
       const g=elevation(m,r[i],r[i+1],frontScale(w))
       const {plinth,x,width,pier,top,head,glass}=eastSixGate
       g.face(g.w*.5,(B+plinth)*.5,.016,g.w,plinth-B,0x84949c,'stone')
-      g.box(g.w*.5,plinth,.19,g.w+.06,.158,.67,0x84949c,'metal')
-      if(detail)g.face(g.w*.5,plinth-.22,.02,g.w,.22,0x3f4748,'stone')
       sixVestibule(m,g,detail,b.name)
       if(detail)eightStakes(m)
       foyer(m,g,x,width-2*pier,top-head,glass,b.id)
