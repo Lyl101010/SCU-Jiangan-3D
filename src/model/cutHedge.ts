@@ -12,10 +12,9 @@ const shade=(c:number,f:number)=>{
  * Carry the same texture under the shoulder, up the face and over the top.
  * Use fewer sections where several hedges grow almost against one another. */
 export function cutHedge(m:Pick<Model,'quad'>,u:number,v:number,width:number,length:number,top:number,
-                         colour:number,seed:number,mode:'bed'|'band'|'far'|'row',p=bridgeFrame.p){
+                         colour:number,seed:number,mode:'bed'|'band'|'far',p=bridgeFrame.p){
   const rnd=seeded(seed),bed=mode==='bed',far=mode==='far'
-  const row=mode==='row'
-  const n=bed?32:far?1:row?Math.max(6,Math.ceil(length/.34)):10
+  const n=bed?32:far?1:10
   const half=width*.5
   const face=bed?[[half-.082,.177],[half-.027,.295],[half,.51],[half-.005,top-.136],
     [half-.039,top-.059],[half-.114,top-.012],[half-.291,top]]:
@@ -56,11 +55,11 @@ export function cutHedge(m:Pick<Model,'quad'>,u:number,v:number,width:number,len
       m.quad(a[i],b[i],b[i+1],a[i+1],shade(colour,brightness),'foliage',
         [offset+(k-1)*length/n,uv[i],offset+k*length/n,uv[i+1]])
     }
-    if(bed||row)for(const side of [-1,1]){
+    if(bed)for(const side of [-1,1]){
       // Uncut tips grow from the actual section edges. Individual blades
       // interrupt the straight skyline without a transparent draw pass.
-      for(let j=0;j<(row?2:3);j++){
-        const edge=row?1+Math.floor(rnd()*3):3+Math.floor(rnd()*4),i=side<0?edge:s-edge
+      for(let j=0;j<3;j++){
+        const edge=3+Math.floor(rnd()*4),i=side<0?edge:s-edge
         const t=rnd(),[x,y,z]=a[i].map((val,d)=>val+(b[i][d]-val)*t)
         const angle=rnd()*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle)
         const reach=.018+.018*rnd(),h=.017+.021*rnd()

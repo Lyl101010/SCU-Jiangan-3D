@@ -42,3 +42,5 @@
 - [旧照中的宣传栏](EAST_THIRD_BOARDS.md)能辨出两格，但离墙距离无法从照片可靠推定。此次没有将历史通知、人物或店名搬到街面。
 
 [专项测试](../tests/eastThirdWalk.ts)在 8 条平行线上往返，共 14,682 个步行位置、1,052 个垂直射线，核对步高与实画路面材质和高度。两条步道的观察位是 `eastThirdWalk` 和 `eastThirdAisle`，眼高 1.64 米。更新植被后 `python3 scripts/geo/landings.py --foliage --strict` 复核全校 180 个落点。
+
+新树间路经过原近景机位 `eastThirdFront`。草地上的地面高度原为零，新步道通行高度为 0.075 米，镜头与朝向目标同步抬高 0.075 米以保持相对地面眼高和仰角。照片 6 和 7 的拟合相机没有移动。
