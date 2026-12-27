@@ -10,5 +10,14 @@
   ],
   "cut": {"well":9,"top":0,"before":12.3},
   "control": {"well":14,"root":[836,537],"tip":[827,267]},
-  "tolerancePx": 24
+  "tolerancePx": 24,
+  "skyNotes": "校方 1701 晴天，原图左上角为原点。观测框为横坐标、纵坐标、宽、高。reference 与 baseline 是近似天空所占百分比，baseline 为 5cc94ee 均衡档。框间有重叠，光照、枝梢高低、遮挡与天气均影响结果。",
+  "sky": [
+    {"name":"left-edge",   "box":[0,0,136,220],    "reference":13.50,"baseline":3.01},
+    {"name":"left-high",   "box":[139,5,116,178],  "reference":43.67,"baseline":33.19},
+    {"name":"left-centre", "box":[164,40,62,140],  "reference":12.00,"baseline":8.42},
+    {"name":"arch-side",   "box":[245,181,105,125],"reference":47.70,"baseline":29.30},
+    {"name":"arch-centre", "box":[234,206,72,85],  "reference":10.62,"baseline":1.60},
+    {"name":"right-tip",   "box":[887,121,113,84], "reference":88.07,"baseline":31.22}
+  ]
 }
