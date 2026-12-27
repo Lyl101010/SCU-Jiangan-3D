@@ -18,12 +18,14 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {Materials,conditions} from './src/world/materials'
   import {Atmosphere} from './src/world/atmosphere'
   import {Motion} from './src/world/motion'
+  import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
   window.sample=async()=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
-    const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),null,null,[])
+    const hall=new HallView(data,await loadData('canopy.json'))
+    const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),hall,null,[])
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
     r.setSize(900,600)
     r.toneMapping=T.ACESFilmicToneMapping
@@ -33,7 +35,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     // Keep the original positions, normals, UVs and materials.
     const streets=new T.Group()
     for(const o of land.children.slice()){
-      if(['road','grass','plaza','curb','path'].includes(o.name))streets.add(o)
+      if(['road','grass','plaza','curb','path','知识广场 · 斜铺小砖','启明楼 · 银杏树下','路面标识'].includes(o.name))streets.add(o)
     }
     if(!streets.getObjectByName('road'))throw Error('missing mapped road')
     scene.add(streets)
@@ -45,7 +47,6 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     // near plane at an aerial altitude can erase millimetre offsets.
     if(view.fov!==48)throw Error('Check lens and depth for plazaRing')
     const dist=cam.position.distanceTo(at)
-    cam.near=T.MathUtils.clamp(Math.min(cam.position.y*.039,dist*.037),.13,34)
     cam.far=Math.max(4700,dist+3300)
     cam.updateProjectionMatrix()
     cam.layers.enable(1)
@@ -59,7 +60,12 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
       return obj
     })
     const gl=r.getContext()
-    return (weather,fast)=>{
+    return (weather,fast,scenario)=>{
+      cam.position.fromArray(view.eye)
+      cam.near=scenario==='near'?.13:T.MathUtils.clamp(Math.min(cam.position.y*.039,dist*.037),.13,34)
+      if(scenario==='slide')cam.position.x+=.18
+      cam.updateProjectionMatrix()
+      cam.updateMatrixWorld()
       shapes[0].visible=!fast
       shapes[1].visible=fast
       air.set(weather)
@@ -85,6 +91,12 @@ try{
     console.log(name,calls,triangles)
     assert.ok(calls>1&&triangles>1000)
     await writeFile('artifacts/'+name+'.png',Buffer.from(raw,'base64'))
+    if(sky==='sunny'&&process.argv.includes('--stress')){
+      for(const scenario of ['near','slide']){
+        const [, ,shot]=await page.evaluate(args=>window.capture(...args),[sky,fast,scenario])
+        await writeFile('artifacts/'+name+'-'+scenario+'.png',Buffer.from(shot,'base64'))
+      }
+    }
     assert.deepEqual(errors,[])
   }
 }finally{await browser.close()}

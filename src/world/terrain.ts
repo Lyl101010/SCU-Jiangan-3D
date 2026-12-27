@@ -1,3 +1,4 @@
+import {gradeShoulder,islandProfile,islandShoulder} from '../model/plazaIsland'
 import {eightWall} from '../model/eastCourtPlan'
 import {thirdId} from '../core/eastThirdPlan'
 import {eastSlabs,eightLips,sixSlabs,thirdSlabs} from './eastSlabs'
@@ -48,6 +49,7 @@ function addMesh(group:T.Group,g:Triangles|T.BufferGeometry,m:T.Material,name:st
 }
 export function terrain(data:Campus,earth:Polygon[],m:Materials){
   const group=new T.Group(),features=new T.Group(),bank=new Triangles()
+  const island=islandProfile(data),shoulder=island&&islandShoulder(data,island)
   group.name='草地、道路与岸线'
   for(const g of earth) {
     bank.sides(g,lakeLevel-.42,0,0x8b805e,.54)
@@ -220,6 +222,9 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
         const r=Math.hypot(g.positions[i]+613,g.positions[i+2]+95)
         paint.setHex(tint).lerp(base,1-T.MathUtils.smoothstep(r,38,79)).toArray(g.colors,i)
       }
+    }else if(a.layer==='road'&&island&&shoulder&&a.plan.includes(shoulder[0])){
+      m.island.value.set(island.x,island.z,island.radius)
+      gradeShoulder(g,a.plan,island,shoulder,y,tint)
     }else g.face(a.plan,y,tint)
     if(a.layer==='bridge'){
       g.sides(a.plan,-.42,y,0x9a9a98)

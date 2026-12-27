@@ -1,4 +1,5 @@
 import type { Campus, Point, Ring, Vec } from '../core/types'
+import {islandProfile} from './plazaIsland'
 import { gardenDetail } from './qimingGarden'
 import { frame, type Model, type Surface } from './api'
 
@@ -94,30 +95,13 @@ function entranceRoundel(m:Model, detail:boolean) {
 
 /** Fit the stone surround to the mapped grass island. The gently sloped
  * inner edge hides only the few decimetres between polygon and arc. */
-function lawn(m:Model, data:Campus, ring:Ring, detail:boolean) {
-  let area=0,x=0,z=0
-  for(let i=0;i<ring.length;i++){
-    const [u,v]=ring[i],[e,n]=ring[(i+1)%ring.length],w=u*n-e*v
-    x+=(u+e)*w
-    z+=(v+n)*w
-    area+=w
-  }
-  if(Math.abs(area)<1)return
-  x/=3*area
-  z/=3*area
-  const radius=ring.reduce((acc,[u,v])=>acc+Math.hypot(x-u,z-v),0)/ring.length
+function lawn(m:Model, data:Campus, detail:boolean) {
+  const profile=islandProfile(data)
+  if(!profile)return
+  const {x,z,radius}=profile
   const {at,band}=lathe(m,[x,z])
   const edge=[0x63514b,0x624e4a,0x65514c,0x64504c,0x69534c]
   const sectors=detail?176:80
-  const circle=(r:number):Ring=>Array.from({length:sectors},(_,i)=>{
-    const a=tau*i/sectors
-    return [x+r*Math.cos(a),z+r*Math.sin(a)]
-  })
-  // Follow the actual hole in the road rather than leaving a bright fringe
-  // between the circular verge and the map's twenty-sided kerb.
-  const shoulder=data.areas.filter(a=>a.layer==='road').flatMap(a=>a.plan.slice(1)).find(r=>
-    r.length>=8&&r.every(([u,v])=>Math.abs(Math.hypot(u-x,v-z)-radius-4.5)<1))
-  m.prism([shoulder??circle(radius+3.68),circle(radius+1.43)],.049,.026,0x807671,'tile')
   for(let i=0;i<sectors;i++) {
     const a=tau*i/sectors,b=tau*(i+1)/sectors
     const r=radius
@@ -125,8 +109,6 @@ function lawn(m:Model, data:Campus, ring:Ring, detail:boolean) {
     band(a,b,r-.54,r-.08,.13,.129,edge[i%5],'stone')
     band(a,b,r-.08,r+.01,.129,.081,0x504344)
     band(a,b,r+.01,r+1.43,.081,.076,edge[(i*3)%5],'stone')
-    // The pale line runs inside the road. It sits below the paint at .061.
-    band(a,b,r+9.21,r+10.12,.057,.057,i%4===0?0x8f9999:0x939b9c,'stone')
   }
 
   // Low ground cover under the existing tree in canopy.json. The trunk
@@ -174,8 +156,7 @@ function insets(m:Model) {
  * terrain layers. This batch adds only their architectural details. */
 export function knowledgePlaza(m:Model,data:Campus,detail:boolean) {
   gardenDetail(m,detail)
-  const island=data.areas.find(a=>a.id==='grass-circle')
-  if(island)lawn(m,data,island.plan[0],detail)
+  lawn(m,data,detail)
   const arc=data.areas.find(a=>a.id==='library-apron')
   if(arc)apron(m,arc.plan[0],detail)
   entranceRoundel(m,detail)

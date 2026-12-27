@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {islandRoad} from './islandRoad'
 import {trackSurface} from './trackSurface'
 import {CrownShade,crownOcclusion} from './crownShade'
 import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
@@ -581,6 +582,7 @@ function quaysideLight(lamps:number[][]){
 }
 export class Materials {
   readonly noise=noiseTexture()
+  readonly island={value:new T.Vector3()}
   readonly wet=new WetPaving(this.noise)
   readonly district=new District()
   readonly crowns=new CrownShade()
@@ -1378,6 +1380,7 @@ export class Materials {
     }
     const avenue=area==='avenue'
     const track=area==='running-track'
+    const road=kind==='road'
     const gate=kind==='southPaving',arch=kind==='archPaving',yard=kind==='westYard'
     const youth=kind==='youthPaving',market=kind==='marketPaving'
     const arena=kind==='arenaPaving',knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
@@ -1390,6 +1393,7 @@ export class Materials {
     if(area)m.userData.physicalArea=area
     this.layer(m,kind)
     const cycles=square||youth||arena||knowledge||market||area==='west-park'
+    if(road)m.userData.physicalArea='road'
     if(gate)m.userData.physicalArea='south-stone'
     if(youth)m.userData.physicalArea='cafe-entry'
     if(court)m.userData.physicalArea='courtyard'
@@ -1398,12 +1402,13 @@ export class Materials {
     if(knowledge)m.userData.physicalArea='knowledge-entry'
     if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
-    m.customProgramCacheKey=()=>area==='west-park'?area:avenue?'avenue':track?'running-track':yard?'west-yard':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
+    m.customProgramCacheKey=()=>area==='west-park'?area:avenue?'avenue':track?'running-track':road?'road':yard?'west-yard':arch?'arch-walk':gate?'south-walk':market?'shop-ground':youth?'youth-ground':arena?'arena-ground':swim?'swim-ground':grass?'lawn-ground':knowledge?'knowledge-ground':square?'office-ground':court?'gate-ground':'hard-ground'
     m.onBeforeCompile=s=>{
       campusShader(s,this.env)
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
+      if(road)s.uniforms.lawnCircle=this.island
       Object.assign(s.uniforms,this.crowns.field,this.roots.field)
       if(avenue||knowledge)Object.assign(s.uniforms,this.teachingMaps)
       if(arch)s.uniforms.archMap={value:this.plazaMask}
@@ -1412,7 +1417,7 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1420,6 +1425,7 @@ export class Materials {
         vec3 sh = texture2D(groundMap,clamp(groundUV,.0001,.9999)).rgb;
         sh=mix(sh,vec3(1.,1.,0.),smoothstep(.457,.498,max(abs(groundUV.x-.5),abs(groundUV.y-.5))));
         float detail = texture2D(noiseMap,uvWorld*.000165).r*.66+texture2D(noiseMap,uvWorld*.00078).g*.34;
+        ${road?'diffuseColor.rgb*=ringTone(uvWorld,noiseMap);':''}
         ${track?'diffuseColor.rgb*=trackColour(uvWorld,noiseMap);':''}
         ${market?'diffuseColor.rgb=marketStone(diffuseColor.rgb,uvWorld);':''}
         ${arch?archFloor:''}

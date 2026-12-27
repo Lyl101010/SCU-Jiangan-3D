@@ -18,7 +18,8 @@ import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
-import {signedArea,inside} from '../src/core/geometry'
+import {gradeShoulder,islandProfile,islandShoulder} from '../src/model/plazaIsland'
+import {signedArea,inside,insideRing,Triangles} from '../src/core/geometry'
 import {knowledgePlaza} from '../src/model/plaza'
 import {Batch,release} from '../src/model/batch'
 import {library,librarySteps,libraryLights} from '../src/model/library'
@@ -530,9 +531,58 @@ export function checkLibrary(b:Building){
   material.dispose()
 }
 
+// The concrete shoulder must touch the actual road hole throughout.
+// The coloured centre line now follows the same pixels as the surface.
+function checkIsland(data:Campus){
+  const profile=islandProfile(data)
+  assert.ok(profile)
+  const {x,z,radius}=profile
+  assert.ok(Math.hypot(x+24.05,z-97)<.01&&Math.abs(radius-29.42)<.01)
+  const shoulder=islandShoulder(data,profile)
+  assert.ok(shoulder)
+  assert.equal(shoulder[0].length,20)
+  const drive=data.areas.find(a=>a.layer==='road'&&a.plan.slice(1).includes(shoulder[0]))
+  assert.ok(drive,'shoulder must reuse the road edge')
+  const mesh=new Triangles()
+  gradeShoulder(mesh,drive.plan,profile,shoulder,.045,0x686e75)
+  const p=mesh.positions,t=mesh.indices
+  const target=Math.abs(signedArea(drive.plan[0]))-drive.plan.slice(1)
+    .reduce((n,loop)=>n+Math.abs(signedArea(loop===shoulder[0]?shoulder[1]:loop)),0)
+  let covered=0,slopes=0
+  for(let i=0;i<t.length;i+=3){
+    const a=t[i]*3,b=t[i+1]*3,c=t[i+2]*3
+    const up=(p[b+2]-p[a+2])*(p[c]-p[a])-(p[b]-p[a])*(p[c+2]-p[a+2])
+    covered+=up*.5
+    if(p[a+1]===p[b+1]&&p[a+1]===p[c+1])continue
+    slopes++
+    assert.ok(up>0,'inverted or vertical road face')
+    for(const j of [a,b,c]){
+      assert.ok(p[j+1]===.075||p[j+1]===.045)
+      const k=j*2/3
+      assert.deepEqual([mesh.uvs[k],mesh.uvs[k+1]],[p[j],p[j+2]])
+    }
+  }
+  assert.equal(slopes,2*shoulder[0].length)
+  assert.ok(Math.abs(covered-target)<1e-5,'road surface area changed')
+  assert.ok(!inside([x,z],shoulder))
+  for(const p of shoulder[1])assert.ok(insideRing(p,shoulder[0]))
+  for(const sectors of [80,176]){
+    const minimum=(radius+1.43)*Math.cos(Math.PI/sectors)
+    for(const [a,b] of shoulder[1])assert.ok(Math.hypot(a-x,b-z)<minimum)
+  }
+  for(let i=0;i<720;i++){
+    const theta=Math.PI*(i+.5)/360
+    const point=(d:number):[number,number]=>[x+(radius+d)*Math.cos(theta),z+(radius+d)*Math.sin(theta)]
+    assert.ok(inside(point(1.44),shoulder))
+    for(const d of [9.21,9.665,10.12])assert.ok(inside(point(d),drive.plan),'line outside road at '+i)
+  }
+  console.log('Knowledge Square shoulder',shoulder[0].length,'corners, 720 bearings')
+}
+
 // The apron is cut out of the base mesh. Both LODs must fill exactly the
 // same area and meet all the boundary vertices on the centimetre grid.
 export function checkApron(data:Campus){
+  checkIsland(data)
   const shape=data.areas.find(a=>a.id==='library-apron')!
   const area=Math.abs(signedArea(shape.plan[0]))
   assert.equal(shape.plan.length,1)

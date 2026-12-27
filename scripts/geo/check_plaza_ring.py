@@ -117,13 +117,50 @@ def assess(path, photo):
     print(f"  Inner vs outer {correlation(*halves):.3f}")
 
 
+def comparison(series, check):
+    """Compare both LODs on the two sides of the stone circle."""
+    coords = render(900, 600)
+    sides = coords(np.r_[1.14:1.30:.004, 1.44:1.59:.004])
+    line = coords(np.arange(1.325, 1.43, .005))[:, :, 25:-24]
+
+    def read(label, grid):
+        with Image.open(f"{series}-{label}.png") as picture:
+            if picture.size != (900, 600):
+                raise ValueError("Use the plazaRing diagnostic at 900 x 600")
+            values = np.asarray(picture.convert("RGB"), float) @ [.213, .715, .072]
+            return map_coordinates(values, grid[::-1], order=1)
+
+    for sky in ("sunny", "overcast", "rain", "night"):
+        a, b = [read(f"{sky}-{mode}", sides) for mode in ("still", "moving")]
+        error = np.mean(np.abs(a-b))
+        print(f"{sky}  still {np.median(a):.2f}  moving {np.median(b):.2f}  change {error:.2f}")
+        if check and not error < 3:
+            raise ValueError(f"{sky} road contrast changes when moving")
+
+    for mode in ("still", "moving"):
+        normal = read("sunny-"+mode, line)
+        for case in ("near", "slide"):
+            shot = read(f"sunny-{mode}-{case}", line)
+            difference = np.mean(np.abs(normal-shot))
+            low = np.percentile(shot.max(axis=0), 5)
+            print(f"{mode}  {case}  change {difference:.2f}  5th percentile peak {low:.2f}")
+            if check and (low < 120 or (case == "near" and difference > 1)):
+                raise ValueError(f"Discontinuous {mode} line with {case}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aerial", type=Path)
     parser.add_argument("--render", type=Path, nargs="*")
+    parser.add_argument("--series", type=Path, help="Output prefix of tests/plazaRing.mjs with --stress")
+    parser.add_argument("--check", action="store_true", help="Fail on contrast jumps or line loss in a series")
     args = parser.parse_args()
-    if not args.aerial and not args.render:
-        parser.error("Supply --aerial or --render")
+    if args.check and not args.series:
+        parser.error("Use --check with --series")
+    if not args.aerial and not args.render and not args.series:
+        parser.error("Supply --aerial, --render or --series")
+    if args.series:
+        comparison(args.series, args.check)
     if args.aerial:
         assess(args.aerial, True)
     for name in args.render or []:
