@@ -25,3 +25,11 @@
 ## 其他可复用的工作
 
 检查 [OSM Buildings](https://github.com/OSMBuildings/OSMBuildings)、[OSM2World](https://github.com/tordanik/OSM2World)、[OSM2World 标准材质](https://github.com/tordanik/OSM2World-default-style/tree/3d82b2e97ae924b8e6599ed6664e407e9fe5ed30) 和 [Three.js](https://github.com/mrdoob/three.js)。采用 Shapely 的可靠拓扑处理、Three.js 的 OrbitControls、标准物理材质和其内置的 Earcut 三角化。OSM2World 默认材质库声明为 CC0，含 ambientCG 纹理。建筑的具体几何仍由江安地理数据和照片确定。未引入另一套地图引擎或未获授权的商业底图。
+
+## 2026-12-27 复核
+
+06:01 UTC 从同一云端再次访问。保留以下可重查的线索。
+
+- 建筑与环境学院原报道响应 200，33,581 字节。正文和所列链接中仍未见 Revit、IFC、FBX、OBJ、GLB、压缩包、可下载技术文档或开放授权。公开参展与可再分发需要分别判断。
+- 第三方介绍页响应 200，16,747 字节。按该页 iframe 访问播放器，实际正文只有 24 字节的“未查询到相关项目”。校方可视化地图首页可用。继续采用此前能读到的校方实景画面和摄影作品。第三方网页缩略图不作江安校方实景取样。
+- 通过 GitHub CLI 复查山河学府默认分支 main，仍是上文的 `7331cdc9`。GitHub 未列出 SPDX 许可标识，根目录未找到 LICENSE。沿用独立实现和重新提取的江安数据。
