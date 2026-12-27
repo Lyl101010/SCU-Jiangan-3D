@@ -1,27 +1,30 @@
 /** Cloud diagnostics for a local VITE_PROFILE=1 production bundle only.
  * Collect actual moving pass submissions by owner, then bracket a small
  * group of moving frames by readbacks. Durations include the driver queue
- * and should not be read as user-visible frame rates. */
-import {open,entry} from './browser.mjs'
+ * and should not be read as user-visible frame rates.
+ * Add --groups after width and height for independent main-pass costs.
+ * In that mode use passes, which contains both timings for each omission. */
+import {open,entry,viewTimeout} from './browser.mjs'
 import {writeFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 if(process.env.CAMPUS_URL)throw Error('Run the developer build offline')
 const [name='cost',locations='home,walk,westTenInside',repeats='5']=process.argv.slice(2)
 const width=Number(process.argv[5]||1280),height=Number(process.argv[6]||800)
 const {browser,page,errors}=await open({width,height})
+page.setDefaultTimeout(viewTimeout(90000))
 const records={}
 try{
   for(const spot of locations.split(',')){
     const [view,sky='sunny']=spot.split('@')
     const query=new URLSearchParams({quality:'medium',weather:sky,...(view==='walk'?{mode:'walk'}:{shot:view})})
     await page.goto(entry+'?'+query,{waitUntil:'domcontentloaded'})
-    await page.waitForSelector('body[data-ready=campus]',{timeout:84000})
+    await page.waitForSelector('body[data-ready=campus]',{timeout:viewTimeout(84000)})
     await page.waitForFunction(()=>{
       const m=window.__metrics()
       return m.frames>0&&!m.fast&&!m.loading&&!m.flight&&!m.drawing
-    },null,{timeout:110000})
+    },null,{timeout:viewTimeout(110000)})
     await page.waitForSelector('#loader',{state:'hidden'})
-    const report=await page.evaluate(count=>{
+    const report=await page.evaluate(({count,byGroup})=>{
       if(!Number.isInteger(count)||count<=0||count>120)throw Error('Invalid repeat count')
       const w=window.profileScene,nav=window.profileNav
       if(!w||!w.software)throw Error('Requires the profiling build and a software driver')
@@ -79,6 +82,58 @@ try{
       }
       bench('full')
       const snapshot=w.canvas.toDataURL('image/png').split(',')[1]
+      // Keep the scene intact. cull() and tick() can set .visible back
+      // inside a frame. Suppress only the selected main camera submissions,
+      // so the underlying CPU work, collisions and auxiliary passes remain.
+      // Pairs in reverse order limit the effect of caches and clock changes.
+      const passes={}
+      if(byGroup){
+        const parts=new Map([
+          [w.visitors.root,'people'],[w.details.trees,'crowns'],
+          [w.grove.root,'near'],[w.grove.walking,'near'],
+          [w.details.groundCover,'shrubs'],[w.shorePlants.root,'near'],
+          [w.furniture.root,'street'],[w.water.mesh,'water'],
+          [w.atmosphere.sky,'sky'],[w.distant?.mesh,'distant'],
+          [w.surfaces?.group,'ground'],[w.skyline?.mesh,'skyline']
+        ])
+        const direct=renderer.renderBufferDirect,kinds=new WeakMap()
+        const groupOf=object=>{
+          let group=kinds.get(object)
+          if(group)return group
+          let top=object
+          while(top.parent&&top.parent!==scene)top=top.parent
+          group=parts.get(top)||(breaks.has(top)?'landmarks':
+            top.name==='草地、道路与岸线'?'ground':'other')
+          kinds.set(object,group)
+          return group
+        }
+        let muted='',recording=true
+        const drawn={}
+        renderer.renderBufferDirect=function(cam,stage,geometry,material,obj,group){
+          if(cam===camera&&stage===scene){
+            const kind=groupOf(obj)
+            if(muted==='all'||muted===kind)return
+            if(recording)drawn[kind]=(drawn[kind]||0)+1
+          }
+          return direct.call(this,cam,stage,geometry,material,obj,group)
+        }
+        frame()
+        sync()
+        recording=false
+        const order=['full',...Object.keys(drawn),'all']
+        if(order.length<4)throw Error('Missing draw groups')
+        for(const label of [...order,...order.toReversed()]){
+          muted=label
+          bench(label)
+          ;(passes[label]??=[]).push(measures[label])
+        }
+        renderer.renderBufferDirect=direct
+        if(passes.all.some(row=>row[2]>=Math.min(...passes.full.map(f=>f[2])))){
+          throw Error('Main camera draw filter did not run')
+        }
+        return {snapshot,size:[w.canvas.width,w.canvas.height],eye:camera.position.toArray(),
+          measures,drawByOwner,drawByKind,passes,drawn}
+      }
       // Cumulative removals. Each delta is only an indication, since
       // removing a group may increase visible fragments in another one.
       w.visitors.root.visible=false
@@ -94,7 +149,7 @@ try{
       w.water.mesh.visible=false
       bench('noWater')
       return {snapshot,size:[w.canvas.width,w.canvas.height],eye:camera.position.toArray(),measures,drawByOwner,drawByKind}
-    },Number(repeats))
+    },{count:Number(repeats),byGroup:process.argv.includes('--groups')})
     const groups=Object.entries(report.drawByOwner)
     const landmarks=groups.filter(([,r])=>r.landmark)
     console.log(spot,report.size,JSON.stringify(report.measures),'landmarks',landmarks.length,
