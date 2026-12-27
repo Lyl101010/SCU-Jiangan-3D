@@ -1,0 +1,14 @@
+{
+  "source": "https://xcb.scu.edu.cn/info/1029/1701.htm",
+  "samePicture": "https://www.scu.edu.cn/info/1876/34854.htm",
+  "view": "gate",
+  "viewport": [1024,682],
+  "notes": "照片左侧两棵树。按原树池顺序给出树干进入草丘附近和最高可辨枝梢的像素。相邻树梢重叠，选择的叶簇不代表树冠质心。只估计高矮，不改变平面位置。原照片不分发。",
+  "trees": [
+    {"well":7,"root":[229,536],"tip":[270,184],"before":10.4},
+    {"well":8,"root":[147,555],"tip":[211,30],"before":12.6}
+  ],
+  "cut": {"well":9,"top":0,"before":12.3},
+  "control": {"well":14,"root":[836,537],"tip":[827,267]},
+  "tolerancePx": 24
+}

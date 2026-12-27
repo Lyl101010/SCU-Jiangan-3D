@@ -884,3 +884,5 @@ D543。复用[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)施工编
 D547。[附屋复查](docs/EAST_SERVICES.md#附屋与小屋的定位复查)重新核对[校方图](https://www.scu.edu.cn/images/jianganxiaoqu.jpg)与[辅助图](https://global.scu.edu.cn/oso/article/index/1092?lang=zh)，原图只作对照。保留[相对读数和 11 期 Sentinel-2 L2A 标识及摘要](data/east-annex-study.json)，复用 EPSG:32648 同一窗口。Contains modified Copernicus Sentinel data 2018–2021, 2023, 2026. [脚本](scripts/geo/check_south_annex.py)检验区域错位影响。仍不能命名 e-east-annex。
 
 D554。近处植株接地使用既有 `canopy.json`、相邻 `tiles` 灌木、原根部标高、冠幅和晴天光向。根部半径、裸土形状、遮蔽强度为外观估计，不是现场采集。来自动画实时计算，无新贴图来源，不改变树位及通行边界。详见[植被](docs/VEGETATION.md)。
+
+D558。继续使用[校方 1701](https://xcb.scu.edu.cn/info/1029/1701.htm)和[同图 34854](https://www.scu.edu.cn/info/1876/34854.htm)。[取点](data/arch-crowns-study.json)只保存原图 1024 × 682 中三个树梢、草丘和一个出框约束。两页不重复计证。高度是基于既有相机和[全景树池位置](docs/EAST_APPROACH.md)的反推，不是测高或树种鉴定。
