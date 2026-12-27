@@ -1,5 +1,6 @@
 import type {Point,Polygon,Ring} from '../core/types'
 import {insideRing} from '../core/geometry'
+import {doorL,doorR,front} from './artGalleryPlan'
 import {plan} from '../../data/art-forecourt.json'
 
 export const {datum,curve,lamp,walkLeft,walkRight}=plan
@@ -39,6 +40,17 @@ export const raisedGrass:Ring=[...walkRight.slice(1) as Ring,[-557,185.68],
   ...upperVerge.slice(1).reverse()]
 export const turf=.125,buried=-.015
 
+export const tiles=.118
+export const paving:Ring=[[-591.4,184.97],[-586.85,178.03],[-541.75,178.03],
+  [-541.75,189.14],[-552.8,188.36],[-557,184.41],...walkRight.slice(0,-1).reverse() as Ring]
+export const grasses:Ring[]=[
+  [[-588.85,178.16],[doorL-.22,front],[doorL-.22,180.96],
+    ...walkLeft.slice(1,8).reverse() as Ring,[-590.96,184.61]],
+  [[doorR+.23,front],[-555.76,front],[-555.92,179.75],[-556.34,180.7],
+    ...walkLeft.slice(9).reverse() as Ring,[-566.2,182.01],[doorR+.24,181.08]],
+  raisedGrass
+]
+
 // Quad vertices follow the same diagonal as Triangles.quad. Each
 // outer edge is buried by 15 mm so the two meshes only touch on a line.
 export const verge=upperVerge.slice(1).map((u,i)=>
@@ -57,10 +69,19 @@ const grades=verge.flatMap(([a,b,c,d])=>{
   return [panel(a,b,c,false),panel(a,c,d,true)]
 })
 export function galleryGrade(x:number,z:number){
-  if(x< -586.13||x> -547.75||z<184||z>220.82)return
-  if(insideRing([x,z],raisedGrass))return turf
+  if(x< -591.41||x> -541.74||z<178||z>220.82)return
+  const p:Point=[x,z]
+  if(grasses.some(ring=>insideRing(p,ring)))return turf
+  if(insideRing(p,paving))return tiles
   for(const grade of grades){
     const y=grade(x,z)
     if(y!==undefined)return y
   }
+}
+
+// The path finder usually treats low raised surfaces as paths. Here
+// a planted bank is almost the same height as the adjacent walkway.
+export function gallerySurface(x:number,z:number){
+  const y=galleryGrade(x,z)
+  return y===undefined?undefined:y===tiles&&insideRing([x,z],paving)?'paving':'grass'
 }

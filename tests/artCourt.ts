@@ -4,7 +4,7 @@ import type {Ground} from '../src/navigation/ground'
 import {clearLine} from '../src/navigation/walkGrid'
 import type {Point} from '../src/core/types'
 import {artCourt} from '../src/model/artCourt'
-import {stations,galleryGrade,turf,buried,verge} from '../src/model/artCourtPlan'
+import {stations,galleryGrade,turf,buried,verge,tiles,gallerySurface} from '../src/model/artCourtPlan'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 
@@ -30,6 +30,7 @@ function checkVerge(node:T.Object3D,ground:Ground){
         const level=ground.at(x,z)
         if(level!==null){
           assert.ok(Math.abs(level-h)<.0001,'foot level at '+at+' got '+level)
+          assert.equal(gallerySurface(x,z),'grass')
           walked++
         }
         count++
@@ -91,6 +92,12 @@ function inspect(detail:boolean,boxes:T.Box3[],ground:Ground){
 }
 
 export function checkArtCourt(ground:Ground){
+  // Keep both the first-person eye and the soles on the raised tile.
+  for(const [x,z] of [[-588,185.8],[-582,185.3],[-577,184.29],[-574,183.64],
+    [-567,183.42],[-562,183.12],[-557,183.12],[-554,183.74],[-547.68,185.98]]){
+    assert.equal(gallerySurface(x,z),'paving')
+    assert.equal(ground.at(x,z),tiles,'gallery walk '+[x,z])
+  }
   const path:Point[]=[[-562,184],[-552,184],[-550,186],[-548,186],[-546,184],[-544,184]]
   assert.equal(ground.at(-550,184),null)
   assert.equal(ground.at(-553,186),null)

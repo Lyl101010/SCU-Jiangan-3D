@@ -2,6 +2,7 @@ import {deflateSync} from 'node:zlib'
 import {strict as assert} from 'node:assert'
 import type {Campus,Layer,Point} from '../../src/core/types'
 import {Ground,overpass} from '../../src/navigation/ground'
+import {gallerySurface} from '../../src/model/artCourtPlan'
 import {Footprint} from '../../src/navigation/footprint'
 import {catalog,walkPoint} from '../../src/navigation/places'
 import {cell,clearLine,cols,count,neighbor,node,nodeX,nodeZ,north,offsets,pitch,rows,west,
@@ -44,7 +45,8 @@ export function createGrid(data:Campus,trees:[number,number,number,number][]):Wa
     assert.ok(i>=cols&&i<count-cols&&i%cols>0&&i%cols<cols-1,'grid border must be empty')
     cells++
     height[i]=y
-    const w=y<0?15:weights[i]||(y>.025&&y<1?6:11)
+    const art=gallerySurface(x,z)
+    const w=y<0?15:art==='grass'?11:weights[i]||(art==='paving'?cost.paving!:y>.025&&y<1?6:11)
     grid[i]=w<<4
   }
   console.log('Cells',cells,'of',count,elapsed())

@@ -1,19 +1,8 @@
-import type {Point,Ring,Vec} from '../core/types'
+import type {Point,Vec} from '../core/types'
 import type {Model} from './api'
-import {doorL,doorR,front} from './artGalleryPlan'
-import {border,datum,garden,hedge,lamp,stations,walkLeft,walkRight,raisedGrass,verge,turf,buried} from './artCourtPlan'
+import {border,datum,garden,hedge,lamp,stations,walkLeft,walkRight,verge,turf,buried,paving,grasses,tiles} from './artCourtPlan'
 import {artBeds} from './artBeds'
 import {galleryGarden} from './artGalleryGarden'
-
-const paving:Ring=[[-591.4,184.97],[-586.85,178.03],[-541.75,178.03],
-  [-541.75,189.14],[-552.8,188.36],[-557,184.41],...walkRight.slice(0,-1).reverse() as Ring]
-const grasses:Ring[]=[
-  [[-588.85,178.16],[doorL-.22,front],[doorL-.22,180.96],
-    ...walkLeft.slice(1,8).reverse() as Ring,[-590.96,184.61]],
-  [[doorR+.23,front],[-555.76,front],[-555.92,179.75],[-556.34,180.7],
-    ...walkLeft.slice(9).reverse() as Ring,[-566.2,182.01],[doorR+.24,181.08]],
-  raisedGrass
-]
 
 function displayWall(m:Model,detail:boolean){
   m.prism(border,.069,.31,0xbdb7ad,'stone')
@@ -62,7 +51,7 @@ function lantern(m:Model,detail:boolean){
 }
 
 export function artCourt(m:Model,detail:boolean){
-  m.prism([paving],buried,.118-buried,0xdccbb7,'paving')
+  m.prism([paving],buried,tiles-buried,0xdccbb7,'paving')
   for(const lawn of grasses)m.prism([lawn],buried,turf-buried,0x749547,'grass')
   const pt=([x,z]:Point,y:number):Vec=>[x,y,z]
   for(const [a,b,c,d] of verge){
