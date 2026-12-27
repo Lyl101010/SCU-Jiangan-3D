@@ -97,7 +97,10 @@ try{
   await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
     detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
   })
-  for(const fast of [false,true])for(const sky of weathers){
+  // A stationary draw would update the Three.js texture transform.
+  // Draw the moving material first when checking a late detail map.
+  const modes=process.argv.includes('--detail')?[true,false]:[false,true]
+  for(const fast of modes)for(const sky of weathers){
     const [calls,triangles,raw]=await page.evaluate(([weather,motion])=>window.capture(weather,motion),[sky,fast])
     const name=tag+'-'+sky+'-'+(fast?'moving':'still')
     console.log(name,calls,triangles)

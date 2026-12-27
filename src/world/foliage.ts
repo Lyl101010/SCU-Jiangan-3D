@@ -38,9 +38,23 @@ vec4 treePalette(vec2 positionXZ,float species){
 }`
 
 // Let some green survive on the cooler patches. The fine mottling already
-// exists on lawns, the motion and terrace paths use the average colour.
+// exists on lawns. Terraces and distant terrain use the average colour.
 export const turfColour=seasonUniform+/* glsl */`
 vec3 turf(vec3 colour,float moisture){
   vec3 dry=vec3(colour.r*1.087+colour.g*.645,colour.g*.741,colour.b*1.223+colour.g*.047);
   return mix(colour,dry,autumn*clamp(.926-.75*moisture,.18,.872));
+}`
+
+// Same broad wet and dry patches and fine blade flecks in both passes.
+// Only the separate mapped lawns need this detail during movement.
+export const lawnColour=/* glsl */`
+vec3 lawnPaint(vec3 colour,vec3 point,sampler2D grain,float detail){
+  float broad=texture2D(grain,point.xz*.000059+vec2(.15,.673)).b;
+  colour *= mix(vec3(.42,.61,.55),vec3(1.41,1.32,.97),detail*.71+broad*.29);
+  vec4 fleck=texture2D(grain,point.xz*.003);
+  colour *= .83+fleck.a*.21;
+  float bank=1.-smoothstep(-.55,.026,point.y);
+  float clump=smoothstep(.48,.74,fleck.g*.64+fleck.b*.25+detail*.11);
+  colour *= mix(vec3(1.),mix(vec3(1.1,1.04,.91),vec3(.41,.64,.57),clump),bank);
+  return turf(colour,broad*.52+detail*.48);
 }`

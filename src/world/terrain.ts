@@ -242,7 +242,9 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   addMesh(group,square,m.floor('officePaving',-2),'明远楼石板和启智楼院内石带',true)
   for(const [k,g] of mats) {
     const [, ,name,offset]=roadStyle[k as Layer]!
-    addMesh(group,g,m.floor(name,offset),k,true)
+    // Keep detailed turf in motion on the mapped patches only. The
+    // underlying ground plane and forests cover much larger surfaces.
+    addMesh(group,g,m.floor(name,offset,k==='grass'?'mapped-lawn':''),k,true)
   }
   const entrance=hillPavers()
   addMesh(group,hillLawn(),m.floor('grass',0,'hill-lawn'),'不高山 · 石前草坡',true)

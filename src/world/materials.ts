@@ -46,7 +46,7 @@ import { foyerGlass,foyerSpill } from './foyerLight'
 import { gateLight,laneWalls,laneFloor } from './westLight'
 import { portalFrame,portalSurface } from './gateMasonry'
 import {gateTreeLight} from './archCanopy'
-import { turfColour } from './foliage'
+import { lawnColour, turfColour } from './foliage'
 import { hedgeLeaf } from './hedgeLeaf'
 import { contactLight,contactLimit } from './contact'
 import {RootShade,rootLight} from './rootShade'
@@ -685,7 +685,8 @@ export class Materials {
         }
         brush.putImageData(im,0,0)
         const grassMap=this.texture('grass')
-        grassMap.image=ctx;grassMap.repeat.setScalar(.27);grassMap.needsUpdate=true;map.dispose()
+        grassMap.image=ctx;grassMap.repeat.setScalar(.27);grassMap.updateMatrix()
+        grassMap.needsUpdate=true;map.dispose()
       }else this.normals.set(file,map)
     }))
     this.detailed=true
@@ -1361,7 +1362,7 @@ export class Materials {
     this.items.set(cache,m)
     return m
   }
-  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'|'west-park'='') {
+  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'|'mapped-lawn'|'west-park'='') {
     const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
@@ -1417,7 +1418,7 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvWorld = vCampusPos.xz;
@@ -1430,14 +1431,7 @@ export class Materials {
         ${market?'diffuseColor.rgb=marketStone(diffuseColor.rgb,uvWorld);':''}
         ${arch?archFloor:''}
         ${grass?`
-        float broad=texture2D(noiseMap,uvWorld*.000059+vec2(.15,.673)).b;
-        diffuseColor.rgb *= mix(vec3(.42,.61,.55),vec3(1.41,1.32,.97),detail*.71+broad*.29);
-        vec4 fleck=texture2D(noiseMap,uvWorld*.003);
-        diffuseColor.rgb *= .83+fleck.a*.21;
-        float bank=1.-smoothstep(-.55,.026,vCampusPos.y);
-        float clump=smoothstep(.48,.74,fleck.g*.64+fleck.b*.25+detail*.11);
-        diffuseColor.rgb *= mix(vec3(1.),mix(vec3(1.1,1.04,.91),vec3(.41,.64,.57),clump),bank);
-        diffuseColor.rgb=turf(diffuseColor.rgb,broad*.52+detail*.48);
+        diffuseColor.rgb=lawnPaint(diffuseColor.rgb,vCampusPos,noiseMap,detail);
         diffuseColor.rgb=knollGrass(diffuseColor.rgb,uvWorld,noiseMap);
         diffuseColor.rgb*=districtScale(uvWorld,${districtSun},1.);
         diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds),afternoon);`:`
