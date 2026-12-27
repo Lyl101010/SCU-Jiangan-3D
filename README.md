@@ -61,7 +61,7 @@ npm run build
 node scripts/verify.mjs
 ```
 
-`npm test` 同时[核对导览链接](tests/guide.ts)。首页说明、截图页和逐栋清单里的地点、相机和路线要与当前目录相符，图片和记录文件需仍可找到。
+`npm test` 同时[核对导览链接](tests/guide.ts)。首页说明、截图页、风景目录和逐栋清单里的地点、相机和路线要与当前目录相符。每张风景卡在分类表中须有一个同名入口，图片和记录文件需仍可找到。
 
 [Pages 工作流](.github/workflows/pages.yml)在 main 的站点源文件更新后发布 `dist/`。部署后以 `node scripts/check-site.mjs` 校验公网文件。浏览器验收、版本参数、容量与权限详见[构建部署](docs/DEPLOYMENT.md)。加载和运动数据见[性能实测](docs/PERFORMANCE.md)，云端 SwiftShader 软件渲染和触屏仿真无法代表实际显卡或手机帧率。
 
