@@ -7,7 +7,7 @@ import {build} from 'esbuild'
 import {open,entry,viewTimeout} from './browser.mjs'
 
 assert(!process.env.CAMPUS_URL)
-const [tag='art',shots='artCollegePhoto,artCollegeRoof,artMarker,artBridges,artStairPhoto,bridgePhoto,sun',variants='near,far,moving']=process.argv.slice(2)
+const [tag='art',shots='artCollegePhoto,artCollegeRoof,artMarker,artBridges,artStairPhoto,artSlopePhoto,bridgePhoto,sun',variants='near,far,moving']=process.argv.slice(2)
 const sources=await build({
   stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
@@ -44,7 +44,7 @@ const sources=await build({
     air.sky.visible=false
     return (name,variant)=>{
       const v=views[name],moving=variant==='moving',near=variant==='near'
-      const [w,h]=name==='artStairPhoto'?[522,520]:(name==='artCollegePhoto'||name==='artCollegeRoof')?[580,315]:name==='bridgePhoto'?[1024,682]:
+      const [w,h]=name==='artSlopePhoto'?[1920,600]:name==='artStairPhoto'?[522,520]:(name==='artCollegePhoto'||name==='artCollegeRoof')?[580,315]:name==='bridgePhoto'?[1024,682]:
         name==='sun'?[1000,667]:[864,576]
       r.setSize(w,h)
       const c=new T.PerspectiveCamera(v.fov,w/h)

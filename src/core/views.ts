@@ -1,4 +1,5 @@
 import type { Point, Vec } from './types'
+import {lens as artSlopePhoto} from '../../data/art-slope.json'
 import {lens as artStairPhoto} from '../../data/hanya-stairs.json'
 import {overview} from './overview'
 export type View={eye:Vec,aim:Vec,fov?:number,roll?:number,shift?:Point}
@@ -152,6 +153,8 @@ export const views:Record<string,View>={
   artBridges:{eye:[-564,1.82,136.4],aim:[-575,10.1,114.0],fov:64},
   art:{eye:[-649,56,234],aim:[-547,7,144],fov:51},
   artWest:{eye:[-606.5,1.74,150.6],aim:[-584.2,4.3,145],fov:52},
+  // 1920 × 600 SCU Arts College banner. See scripts/geo/fit_art_slope.py.
+  artSlopePhoto:artSlopePhoto as View,
   artSlope:{eye:[-527.7,1.85,267],aim:[-528,4.9,228],fov:52},
   artGallery:{eye:[-589,2,190],aim:[-562,4.3,178],fov:58},
   artDoor:{eye:[-567,1.7,185],aim:[-541,5,179],fov:62},

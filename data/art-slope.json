@@ -1,0 +1,36 @@
+{
+  "reference": "SCU College of Arts, 1920 x 600 banner MTXX_MH20240607_121941337.jpg. Estimates from a single image and the existing roof and tower, not surveyed. See docs/HANYA.md.",
+  "site": {"west":-536.14, "east":-518.75, "toe":247.23, "green":8.455, "foot":0.44, "setback":0.62},
+  "notes": "Wall caps left, right, foot. Brow rows. Posts as column, base row, top row. Distant tower centre, top and width. West return corners. Lettering bounds left, right, top, bottom. Lift above grass in metres.",
+  "caps": [[462,203],[1443,203],[85,573]],
+  "brow": [265,266],
+  "posts": [[1332,279,253],[1402,301,270],[1509,343,302],[1601,379,334],[1721,420,374],[1890,476,420]],
+  "tower": [126,80,156],
+  "return": [[33,178],[83,176],[145,200],[83,419],[96,501]],
+  "lift": 0.07,
+  "labels": [
+    ["C",365,491,292,446],
+    ["O",435,580,260,397],
+    ["L",607,687,257,363],
+    ["L",697,770,247,349],
+    ["E",773,847,230,346],
+    ["G",824,928,217,331],
+    ["E",925,987,211,315],
+    ["o",1040,1083,287,329],
+    ["f",1087,1117,270,327],
+    ["A",1052,1144,189,285],
+    ["R",1167,1253,196,298],
+    ["T",1273,1356,205,305],
+    ["S",1401,1480,217,327],
+    ["四川大学艺术学院",677,1293,454,527],
+    ["SICHUAN UNIVERSITY",1048,1790,390,445]
+  ],
+  "model": {
+    "head":1.0, "tail":0.76, "end":243.14, "rail":-521.58, "lamp":0.5, "top":215.745, "count":53,
+    "stations":[218.13,221.37,226.34,229.675,232.74,236.05]
+  },
+  "lens": {
+    "eye":[-533.35563,1.58312,258.71756], "aim":[-525.65648,9.42182,204.82621],
+    "fov":12.96531, "roll":-0.97251
+  }
+}
