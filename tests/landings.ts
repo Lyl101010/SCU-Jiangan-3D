@@ -15,6 +15,8 @@ import {frame} from '../src/model/api'
 import {Batch} from '../src/model/batch'
 import {bridgeFrame, eastGate, longBridge} from '../src/model/axial'
 import {eastEntry} from '../src/model/eastEntry'
+import {archTree,archDistance} from '../src/model/archGardenPlan'
+import {eastTree} from '../src/model/eastCourtPlan'
 import {gateGarden} from '../src/model/gateGarden'
 import {hillGarden} from '../src/model/hillGarden'
 import {riverBulbs,riverside} from '../src/model/riverGarden'
@@ -289,7 +291,9 @@ async function treesInView(rows:Landing[],rays:ReturnType<typeof visibility>,ang
         const u=tx-x,v=tz-z,d=u*r.dx+v*r.dz
         if(d<=0||d>=distance||Math.abs(u)>distance+12||Math.abs(v)>distance+12)continue
         const base=plantBase(tx,tz)
-        if(u*u+v*v+(base+h*.47-y)**2<range)continue
+        // Use the same near-tree cutoffs as the moving and still forests.
+        const factor=archTree(tx,tz)?.tall?archDistance:eastTree(tx,tz)?.distance??1
+        if((u*u+v*v+(base+h*.47-y)**2)*factor<range)continue
         const width=h*crownScale(tx,tz)*(k===2?.433:k===3?1.15:k===4?.78:k>=6?1.48:.965)
         const txu=.5+(lateral*d+u*r.dz-v*r.dx)/width,ty=(y-base+d*slope/cap)/h
         if(txu<0||txu>=1||ty<0||ty>=1)continue

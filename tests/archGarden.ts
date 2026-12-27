@@ -5,6 +5,7 @@ import {archWells,archStones,archTree} from '../src/model/archGardenPlan'
 import {gateGarden} from '../src/model/gateGarden'
 import {Batch,release} from '../src/model/batch'
 import {archCourses} from '../src/world/archPaving'
+import {archCrown} from '../src/world/archCrown'
 import {thinCrown} from '../src/world/thinCrown'
 import {crownScale,type Plant} from '../src/world/planting'
 import type {Materials} from '../src/world/materials'
@@ -37,6 +38,24 @@ export function checkArchGarden(ground:Ground,trees:Plant[]){
   }
   assert.ok(offset<.071)
   assert.equal(archWells.filter(t=>t.sparse).length,1)
+  assert.deepEqual(archWells.map((t,i)=>t.tall?i:-1).filter(i=>i>=0),[7,8,9,13,14,15])
+  const [limbs,leaves]=archCrown()
+  const nodes=new Set(['0,-40,0'])
+  for(let i=0;i<limbs.length;i+=8){
+    assert.ok(nodes.has(limbs.slice(i,i+3).join(',')),'disconnected gate branch')
+    assert.ok(limbs[i+4]>limbs[i+1])
+    assert.ok(limbs[i+6]>=limbs[i+7]&&limbs[i+7]>0)
+    nodes.add(limbs.slice(i+3,i+6).join(','))
+  }
+  let low=1e4,top=0
+  for(let i=0;i<leaves.length;i+=4){
+    const h=leaves[i+1],r=leaves[i+3]
+    assert.ok(Math.hypot(leaves[i],leaves[i+2])<5500)
+    assert.ok(r>0)
+    low=Math.min(low,h)
+    top=Math.max(top,h)
+  }
+  assert.ok(low>1800&&low<3100&&top>9400&&top<10100)
   const [wood,sprigs]=thinCrown()
   assert.equal(wood.length%8,0)
   assert.equal(sprigs.length%4,0)

@@ -18,9 +18,10 @@ import {laneTree,westTreeTest} from '../model/westLanePlan'
 import {westCrown} from './westCrown'
 import {eastCrown} from './eastCrown'
 import {eastTree} from '../model/eastCourtPlan'
+import {archCrown} from './archCrown'
 import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
-import {archLime,archTree} from '../model/archGardenPlan'
+import {archDistance,archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
 import {avenueTree,limeTone,walkRow} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
@@ -33,6 +34,9 @@ const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0)
 const foliage=[0x63843a,0x52763c,0x406a45,0x88a44b,0x839c41,0x517745]
 const limit=96
 const nearRadius=(level:Quality)=>level==='low'?19:level==='medium'?35:56
+// Enclose the whole area in which a high-detail tree could replace a
+// distant card. The arch, residences and avenue masks do not intersect.
+const nearArch=(x:number,z:number)=>x>378&&x<686&&z> -476&&z< -163
 // The westernmost stem on the East Eight approach is at -16 m. Keep
 // it inside the loading window for the full 104 m high-tier radius.
 const nearEast=(x:number,z:number)=>x> -126&&x<375&&z> -688&&z< -366
@@ -160,8 +164,11 @@ void main(){
     float cap=clamp(position.y,0.,1.);
     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
     vec4 treeTint=treePalette(origin.xz,treeKind);
+    // Keep the autumn colour of species four on the right-hand row.
+    if(treeKind==10.&&archAcross(origin.xz)>0.)treeTint=treePalette(origin.xz,4.);
     if(treeKind==9.)treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.86);
     vec3 leaf=mix(color,treeTint.rgb*color.g,treeTint.a);
+    if(treeKind==10.)leaf*=vec3(.816,.716,.64);
     if(treeKind==9.)leaf*=1.22;
     if(treeKind==8.)leaf*=mix(.72,1.28,direct)*(.72+cap*.37);
     if(treeKind==7.&&autumn<.5)
@@ -261,7 +268,7 @@ void main(){
   #include <fog_fragment>
 }`
 
-type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number;east:number}
+type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number;weight:number;arch:boolean}
 export class Grove {
   readonly root=new T.Group()
   readonly region={value:new T.Vector4(0,0,0,0)}
@@ -275,6 +282,9 @@ export class Grove {
   private readonly saplings:Specimen[]=[]
   private readonly eastFront:T.InstancedMesh[]=[]
   private makeEast?:()=>void
+  private readonly archRow:Specimen[]=[]
+  private readonly archFront:T.InstancedMesh[]=[]
+  private makeArch?:()=>void
   private activeFront=this.courtyardFront
   private readonly front:T.InstancedMesh[]=[]
   private readonly items:Specimen[]=[]
@@ -294,7 +304,7 @@ export class Grove {
   get pending(){return this.state==='loading'}
   get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):this.walking.visible?this.activeFront[0].count:0}
   constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus,private lamps?:TreeLights){
-    this.walking.name='银杏步道与东西园树池近树'
+    this.walking.name='银杏步道、东西园与仿古校门近树'
     this.walking.visible=false
     this.root.name='近处枝叶'
     this.root.visible=false
@@ -318,11 +328,13 @@ export class Grove {
         }
       })
       const bark=material(false),leaf=material(true)
-      // Slots 6–7 serve the lake. Slots 8, 9 and 10 serve the arch, West and East.
+      // 6–7 are the lake, 8 the sparse gate tree, 9–10 the residences, 11 the tall gate trees.
       const pair=(index:number,[limbs,tips]:TreeShape)=>{
-        const capacity=index===10?this.saplings.length:index===9?2:index===8?1:limit
+        const capacity=index===11?this.archRow.length:index===10?this.saplings.length:index===9?2:index===8?1:limit
+        const species=index===11?1:index>=8?4:index
+        const kind=index>=9?index-1:species
         const [wood,sprigs]=index===6?lakeTreeParts([limbs,tips]):index===7?
-          broadTreeParts([limbs,tips]):[barkGeometry(limbs),index===10?sprays(tips,4,false,9):index===9?sprays(tips,4,false,8):sprays(tips,index===8?4:index)]
+          broadTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,species,false,kind)]
         const meshes=[
           new T.InstancedMesh(wood,bark,capacity),
           new T.InstancedMesh(sprigs,leaf,capacity)
@@ -346,15 +358,18 @@ export class Grove {
         // Turn the hanging side of two river willows off the walkway
         // without moving the roots or shrinking either canopy.
         const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
-        const angle=archTree(x,z)?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
+        const well=archTree(x,z)
+        const angle=well?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
         this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
-          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,east:eastTree(x,z)?.distance??0})
+          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,
+          weight:well?.tall?archDistance:eastTree(x,z)?.distance??0,arch:!!well?.tall})
       }
       for(const item of this.items){
         const [x,z]=item.p
         if(avenueTree(x,z))this.row.push(item)
         if(laneTree(x,z)?.raised)this.courtyard.push(item)
-        if(item.east)this.saplings.push(item)
+        if(item.arch)this.archRow.push(item)
+        else if(item.weight)this.saplings.push(item)
       }
       // The two representations are mutually exclusive. Reuse geometry,
       // bulb attributes and materials and repack on each mode change.
@@ -380,6 +395,11 @@ export class Grove {
         share(10,this.eastFront,this.saplings.length)
         this.makeEast=undefined
       }
+      if(this.archRow.length)this.makeArch=()=>{
+        pair(11,archCrown())
+        share(11,this.archFront,this.archRow.length)
+        this.makeArch=undefined
+      }
       this.state='ready'
       changed()
     }catch{
@@ -387,22 +407,23 @@ export class Grove {
       window.dispatchEvent(new Event('tileerror'))
     }
   }
-  // Keep the closest ginkgos and the two residence rows through gestures.
+  // Keep the nearest avenue, arch and residence branches through gestures.
   // A negative radius clips only these spatially separate groups.
   private alongWalk(cam:T.PerspectiveCamera,level:Quality){
     const {x,y,z}=cam.position,c=this.region.value
     this.walking.visible=false
     const west=x< -781&&x> -866&&z>553&&z<651
     const east=nearEast(x,z)
-    const trees=east?this.saplings:west?this.courtyard:this.row
-    const parts=east?this.eastFront:west?this.courtyardFront:this.front
-    if(!this.walking.parent||!parts.length||y>27||(!east&&!west&&(x< -218||x> -18||z<188||z>356))){c.w=0;return}
+    const arch=nearArch(x,z)
+    const trees=arch?this.archRow:east?this.saplings:west?this.courtyard:this.row
+    const parts=arch?this.archFront:east?this.eastFront:west?this.courtyardFront:this.front
+    if(!this.walking.parent||!parts.length||y>27||(!arch&&!east&&!west&&(x< -218||x> -18||z<188||z>356))){c.w=0;return}
     if(this.activeFront!==parts){
       for(const m of this.activeFront)m.visible=false
       this.activeFront=parts
       c.w=0
     }
-    const radius=east?nearRadius(level):west?(level==='low'?19:32):level==='low'?17:23
+    const radius=arch||east?nearRadius(level):west?(level==='low'?19:32):level==='low'?17:23
     if(c.w===-radius*radius&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6){
       this.walking.visible=parts[0].count>0
       return
@@ -412,10 +433,10 @@ export class Grove {
     for(const tree of trees){
       const [a,b,h]=tree.p
       const sq=(a-x)**2+(tree.height+h*.47-y)**2+(b-z)**2
-      if(sq*(tree.east||1)< -c.w)this.place(tree,parts)
+      if(sq*(tree.weight||1)< -c.w)this.place(tree,parts)
     }
     this.walking.visible=parts[0].count>0
-    if(this.walking.visible)this.changedParts(parts)
+    this.changedParts(parts)
   }
   private place(tree:Specimen,parts:T.InstancedMesh[]){
     const [a,b,h]=tree.p,w=h*crownScale(a,b)
@@ -451,6 +472,7 @@ export class Grove {
     const {x,y,z}=cam.position,c=this.region.value
     if(this.makeCourtyard&&y<74&&x> -902&&x< -748&&z>524&&z<680)this.makeCourtyard()
     if(this.makeEast&&y<74&&nearEast(x,z))this.makeEast()
+    if(this.makeArch&&y<74&&nearArch(x,z))this.makeArch()
     const radius=nearRadius(level)
     if(fast){
       this.root.visible=false
@@ -505,7 +527,7 @@ export class Grove {
     for(const item of this.items){
       const [a,b,h]=item.p
       const sq=(a-x)**2+(item.height+h*.47-y)**2+(b-z)**2
-      const priority=sq*(item.east||1)
+      const priority=sq*(item.weight||1)
       if(priority<radius*radius){item.distance=priority;near.push(item)}
     }
     near.sort((a,b)=>a.distance-b.distance)
@@ -516,7 +538,7 @@ export class Grove {
     for(const tree of near){
       if(tree.distance>=clip)break
       const [a,b,,k]=tree.p
-      const group=tree.east?10:laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
+      const group=tree.arch?11:tree.weight?10:laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
       this.place(tree,this.meshes[group])
     }
     this.meshes.forEach(parts=>this.changedParts(parts))

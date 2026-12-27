@@ -1,15 +1,15 @@
-/** Fixed-clock colour comparison of lakeside, Qiming and residence trees.
+/** Fixed-clock colour comparison of lakeside, gate, Qiming and residence trees.
  * Uses the production tree meshes, impostors, lens, atmospheric fog
  * and tone mapping, without buildings, ground or other occluders. */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','arch','gate','all'].includes(group))
 const broken=process.argv.includes('--bad-map')
 if(broken)assert.equal(group,'avenue')
 const bundle=await build({
@@ -17,6 +17,8 @@ const bundle=await build({
     import * as T from 'three'
     import {Planting,plantRoots} from './src/world/planting'
     import {eastTree,courtWall,sixWall,eightWall} from './src/model/eastCourtPlan'
+    import {archTree,archDistance} from './src/model/archGardenPlan'
+    import {gateFrame} from './src/model/axialPlan'
     import {lanePoint,laneTree} from './src/model/westLanePlan'
     import {avenueTree,walkPoint} from './src/model/qimingWalkPlan'
     import {outdoorBulbs,TreeLights} from './src/world/treeLight'
@@ -35,19 +37,21 @@ const bundle=await build({
       // Isolate the peninsula and the island on the near side of the
       // Qiming facade. Ignore unrelated trees behind its walls.
       const banks=([x,z])=>x>=-303&&x< -140&&z>=31&&z<=202
-      const selected=plants.filter(p=>group==='transfer'?laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1])||!!eastTree(p[0],p[1]):
+      const gate=([x,z])=>!!archTree(x,z)?.tall
+      const selected=plants.filter(p=>group==='gate'||(group==='arch'?gate(p):group==='transfer'?gate(p)||laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1])||!!eastTree(p[0],p[1]):
         group==='east'||group==='six'||group==='eight'?eastTree(p[0],p[1])?.site===group:
         group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
-        group==='banks'?banks(p):group==='all'||special(p)===(group==='grove'))
+        group==='banks'?banks(p):group==='all'||special(p)===(group==='grove')))
       if(group==='east'&&selected.length!==13)throw Error('Unexpected East sapling count')
       if(group==='six'&&selected.length!==9)throw Error('Unexpected East Six sapling count')
       if(group==='eight'&&selected.length!==10)throw Error('Unexpected East Eight sapling count')
-      if(group==='transfer'&&selected.length!==54)throw Error('Unexpected walking tree counts')
+      if(group==='transfer'&&selected.length!==60)throw Error('Unexpected walking tree counts')
+      if(group==='arch'&&selected.length!==6)throw Error('Expected six framing trees')
       if(group==='west'&&selected.length!==2)throw Error('Unexpected number of West courtyard trees')
       if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
-      const width=group==='west'?1080:group==='avenue'?1024:1000,height=group==='west'?810:group==='avenue'?731:667
+      const width=group==='arch'||group==='gate'?1024:group==='west'?1080:group==='avenue'?1024:1000,height=group==='arch'||group==='gate'?682:group==='west'?810:group==='avenue'?731:667
       renderer.setSize(width,height)
       renderer.toneMapping=T.ACESFilmicToneMapping
       const env=conditions()
@@ -56,7 +60,7 @@ const bundle=await build({
       const scene=new T.Scene()
       scene.fog=air.fog
       const base=plantRoots(layout)
-      const bulbs=group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight'?new TreeLights(outdoorBulbs(layout),layout):undefined
+      const bulbs=group==='arch'||group==='gate'||group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight'?new TreeLights(outdoorBulbs(layout),layout):undefined
       const close=new Grove(mat,selected,base,undefined,bulbs)
       const trees=new Planting(mat,atlas,top,close.region,bulbs,base)
       scene.add(trees.forest(selected),close.root,close.walking)
@@ -185,7 +189,7 @@ const bundle=await build({
             if(close.count!==want.length||fast&&close.root.visible||
               !fast&&close.walking.visible)throw Error('Residence tree count '+[east,tier,fast,i,close.count,want.length])
             const parts=fast?row:close.meshes[east?10:9]
-            if(fast&&close.walking.visible&&[close.front,east?close.courtyardFront:close.eastFront].some(g=>g.some(m=>m.visible)))
+            if(fast&&close.walking.visible&&[close.front,close.archFront,east?close.courtyardFront:close.eastFront].some(g=>g.some(m=>m.visible)))
               throw Error('Tree from the last site is still visible')
             if(parts.length!==2)throw Error('Expected separate wood and leaves')
             for(const m of parts){
@@ -207,6 +211,39 @@ const bundle=await build({
         }
         return probes
       }
+      window.crossGate=(deferred=true)=>{
+        if(deferred&&close.archFront.length)throw Error('Early gate tree allocation')
+        let visits=0
+        const row=selected.filter(gate),matrix=new T.Matrix4()
+        for(const level of ['low','medium','high'])for(const fast of [true,false]){
+          for(let i=-78;i<=94;i++){
+            const [x,z]=gateFrame.q(0,i)
+            camera.position.set(x,1.7,z)
+            close.tick(camera,level,fast,()=>{})
+            const c=close.region.value
+            const want=row.filter(([a,b,h])=>
+              ((a-c.x)**2+(base(a,b)+h*.47-c.y)**2+(b-c.z)**2)*archDistance<Math.abs(c.w))
+            if(!c.w||fast!==(c.w<0)||close.count!==want.length)throw Error('Arch count '+[level,fast,i,close.count,want.length])
+            if(fast&&[close.front,close.eastFront,close.courtyardFront].some(g=>g.some(m=>m.visible)))
+              throw Error('Another site visible during the gate walk')
+            const parts=fast?close.archFront:close.meshes[11]
+            if(parts.length!==2)throw Error('Missing gate geometry')
+            for(const part of parts){
+              if(part.count!==want.length||part.visible!==!!want.length)throw Error('Gate mesh visibility '+[level,fast,i,part.count,part.visible,want.length])
+              const seen=new Set()
+              for(let j=0;j<part.count;j++){
+                part.getMatrixAt(j,matrix)
+                const m=matrix.elements
+                const n=want.findIndex(([a,b])=>Math.hypot(a-m[12],b-m[14],base(a,b)-m[13])<.0001)
+                if(n<0||seen.has(n))throw Error('Wrong tree pit in '+level+' at '+i)
+                seen.add(n)
+              }
+            }
+            visits++
+          }
+        }
+        return visits
+      }
       const motion=new MotionTarget()
       window.drawStand=({id,autumn,fast,weather,far,tier='medium'})=>{
         const focus=setLens(id)
@@ -224,7 +261,7 @@ const bundle=await build({
         const stats=renderer.info.render
         const png=renderer.domElement.toDataURL().split(',')[1],calls=stats.calls,triangles=stats.triangles
         let screen
-        if((group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
+        if((group==='arch'||group==='gate'||group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
           motion.draw(renderer,scene,camera)
           screen=renderer.domElement.toDataURL().split(',')[1]
         }
@@ -236,6 +273,7 @@ const bundle=await build({
   `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
 const {browser,page,errors}=await open({width:1000,height:667,root:'public'})
+page.setDefaultTimeout(viewTimeout(70000))
 try{
   await page.route(entry+'stand.html',route=>route.fulfill({body:'<!doctype html><body></body>',contentType:'text/html'}))
   await page.goto(entry+'stand.html')
@@ -254,11 +292,12 @@ try{
     assert(route.peak>=6&&route.peak<=8)
   }
   if(group==='transfer'){
-    const results=await page.evaluate(()=>[window.walkBeds(true),window.walkBeds(true,false,true),window.walkBeds(true,false,false,true),window.walkBeds(),
-      window.crossAvenue().visits,window.walkBeds(false,false),window.walkBeds(true,false)])
-    assert.deepEqual(results,[606,606,606,606,1308,606,606])
-    console.log('East, Six, Eight, West, avenue, West, East',results)
+    const results=await page.evaluate(()=>[window.walkBeds(true),window.walkBeds(true,false,true),window.walkBeds(true,false,false,true),window.crossGate(),window.walkBeds(),
+      window.crossAvenue().visits,window.walkBeds(false,false),window.crossGate(false),window.walkBeds(true,false)])
+    assert.deepEqual(results,[606,606,606,1038,606,1308,606,1038,606])
+    console.log('East, Six, Eight, gate, West, avenue, West, gate, East',results)
   }
+  if(group==='arch')assert.equal(await page.evaluate(()=>window.crossGate()),1038)
   if(group==='west'||group==='east')assert.equal(await page.evaluate(side=>window.walkBeds(side),group==='east'),606)
   if(group==='eight')assert.equal(await page.evaluate(()=>window.walkBeds(true,true,false,true)),606)
   if(group==='six'){
@@ -290,6 +329,14 @@ try{
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
     const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
+    if(group==='arch'&&id==='gate'){
+      assert.equal(info.close,6)
+      assert(info.calls<=4&&info.triangles<32000)
+      const key=id+'-'+autumn
+      if(!fast)still.set(key,bytes)
+      else assert(still.get(key).equals(bytes),'Gate trees changed during movement')
+      if(autumn)assert.ok(!still.get(id+'-false').equals(bytes),'Right row lost its autumn palette')
+    }
     if(group==='east'&&['eastApproach','eastScreens','eastSlabs','eastLane','eastBeds','eastNotch'].includes(id)){
       assert.equal(info.close,13)
       assert(info.calls<=3&&info.triangles<=13*2062)

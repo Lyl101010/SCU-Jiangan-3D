@@ -263,6 +263,8 @@ def main():
     files = [DATA/'layout.json', DATA/'canopy.json', ROOT/'data/street-furniture.json',
              ROOT/'src/model/streetFurniture.ts', ROOT/'src/model/marketStudio.ts',
              ROOT/'src/model/eastEntry.ts', ROOT/'src/model/entryGarden.ts', ROOT/'data/east-entrance.json',
+             ROOT/'src/model/archGardenPlan.ts', ROOT/'data/arch-garden.json', ROOT/'src/world/archCrown.ts',
+             ROOT/'src/world/planting.ts', ROOT/'src/model/eastCourtPlan.ts', ROOT/'src/world/eastCrown.ts',
              ROOT/'src/model/axialPlan.ts', ROOT/'src/model/westGatePlan.ts', ROOT/'src/core/polygon.ts',
              ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts',
              ROOT/'src/core/grades.ts', ROOT/'src/model/riverPlan.ts', ROOT/'src/model/riverSurface.ts',
