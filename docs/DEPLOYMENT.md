@@ -358,3 +358,11 @@ node tests/performance.mjs timing desktop medium 10
 ```
 
 [浏览器公共模块](../tests/browser.mjs)对上述实测中需要加载地图和三维的步骤提供可选等待上限。零或留空沿用单项原有上限，单位为毫秒。负数、非整数和无效字符会立即报错。与先前临时改测试副本相比，现在可以直接运行同一份归档。设置不会进入网页，不影响用户等待提示和重试时机，也不改变性能测试的采样时长。布局检查直接用本地 HTML，不代表线上实测。性能对照应尽量在其它绘制任务结束后进行。
+
+### 东园候选提交 76655cc，独立构建
+
+[76655cc665c94ea872556ebc0446b853804d7e94](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/76655cc665c94ea872556ebc0446b853804d7e94)。云端 Linux，Node.js 24.22.3、npm 11.19.1。隔离的 Git 归档执行 `npm ci --prefer-offline --no-audit --no-fund`、`npm run check:records`、`npm test`、`npm run build` 和 `node scripts/verify.mjs`。全部通过。npm 提示 esbuild 0.28.2 的安装脚本未列入 allowScripts，使用现有平台依赖完成构建，未放宽环境设置。
+
+- 6,891 个导航样点、146 个建筑面、8,780 株树。快速路线 23 组 14,402 步，完整路线另见[步行网](WALK_ROUTE.md)。共享 CPU 时 npm test 耗时 342.02 秒，子进程峰值 RSS 515.4 MiB，不能当作网页运行时内存。
+- 93 个资源版本，34 张按需图片，103 个静态链接和 144 个 DOM 标识。最终 115 个文件，6,682,707 字节，含 12 个 JS。二维入口用到 4 个脚本，81,946 字节。整包大小包含未必加载的分区、可选图片等。
+- 相同提交再用同一锁定版本的现有依赖构建一份浏览器测试包。递归比较两个 dist，全部文件逐字节相同。首页 SHA-256 为 `0a47669a6b0cd7374f95942c61f1430c4c677637c3ef039ddc1d0458e430d594`。
