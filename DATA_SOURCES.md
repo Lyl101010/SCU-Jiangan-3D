@@ -930,3 +930,5 @@ D604。1700 与 35705 同时能看清图书馆一侧临水石柱。35705 可见�
 D615。沿用校方 [1700](https://xcb.scu.edu.cn/info/1029/1700.htm) 和 [35705](https://www.scu.edu.cn/info/1935/35705.htm) 作远景核对，保留 [42 个边缘读数](data/geo/context/west.json)。沿用 OSM、Overture、East Asian Buildings、WSF 的[校外摘录及授权](docs/CONTEXT.md)。[OSM 住宅地块](https://www.openstreetmap.org/way/1019354944) v3 用于核对区域。三片估高约 58 米，未补楼名或楼层。
 
 以[两份高度产品](docs/HEIGHTS.md)在西侧另裁 103.975°–103.986° E、30.551°–30.573° N，比对 13,600 个有效中心和 939 片候选。另从[公开 Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/)取 5 景 820 × 560 米的窗口，检查冬季阴影。Contains modified Copernicus Sentinel data 2019, 2020, 2021, 2023. [影像参数及局限](docs/CONTEXT.md#冬季投影的独立检查)。只保存数值摘要、脚本和数组校验值，不上传照片或卫星原图。
+
+D616。沿用 1700、35705 的原幅和 D615 的相同列号，增加上下三条取样带的 RGB 中位数。两张图使用本地副本检查通过，不保存原照片。具体范围与重复步骤见[天际线色差](docs/CONTEXT.md#屋顶与天空的亮度差)。

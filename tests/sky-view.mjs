@@ -1,5 +1,6 @@
 /** Exercise the production sky shaders on their own. The visible horizon,
  * landscape occlusion and reflections need a separate, full-scene check.
+ * Add --city to inspect only the mapped skyline against the same sky.
  * No network requests outside the local project assets. */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
@@ -7,7 +8,8 @@ import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 
-const [tag='sky',shots='lakeSummer,bridgePhoto,gate,home',w='1000',h='667',times='0']=process.argv.slice(2)
+const city=process.argv.includes('--city')
+const [tag='sky',shots='lakeSummer,bridgePhoto,gate,home',w='1000',h='667',times='0']=process.argv.slice(2).filter(arg=>arg!=='--city')
 assert(!process.env.CAMPUS_URL)
 const suite=shots.split(',').map(name=>{
   const [id,weather='sunny',season='summer']=name.split('@')
@@ -19,10 +21,12 @@ const bundle=await build({
     import {Atmosphere} from './src/world/atmosphere'
     import {conditions,noiseTexture} from './src/world/materials'
     import {views,frameView} from './src/core/views'
+    import {shiftLens} from './src/core/lens'
+    import {neighborhood,Skyline} from './src/world/neighbor'
     import {skies} from './src/core/types'
-    window.createView=async(width,height)=>{
+    window.createView=async(width,height,city)=>{
       const aspect=width/height
-      const renderer=new T.WebGLRenderer({antialias:false})
+      const renderer=new T.WebGLRenderer({antialias:city})
       renderer.setSize(width,height)
       renderer.outputColorSpace=T.SRGBColorSpace
       renderer.toneMapping=T.ACESFilmicToneMapping
@@ -32,7 +36,18 @@ const bundle=await build({
       await world.addClouds()
       if(world.fieldState!=='ready')throw Error('Missing summer cloud map')
       const camera=new T.PerspectiveCamera(50,aspect,.1,5000)
-      // Only the sky is drawn. The local rain segments live on layer one.
+      // Keep the local streaks on layer one. Bring only the city batch and
+      // its reduced motion counterpart into the test, without any ground.
+      let blocks,skyline
+      if(city){
+        const data=await (await fetch('./data/context.json')).json()
+        skyline=new Skyline()
+        const group=neighborhood(data,{env},skyline)
+        blocks=group.children.find(n=>n.geometry.hasAttribute('cityStyle'))
+        blocks.layers.set(0)
+        skyline.mesh.layers.set(0)
+        scene.add(blocks,skyline.mesh)
+      }
       window.skyView=({id,weather,season},t,motion)=>{
         const v=frameView(id,aspect)??views[id]
         if(!skies.includes(weather)||!v||!['summer','autumn'].includes(season))throw Error(id+' '+weather+' '+season)
@@ -41,13 +56,22 @@ const bundle=await build({
         camera.fov=v.fov||48
         camera.lookAt(focus)
         camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
+        shiftLens(camera,v.shift)
         camera.updateProjectionMatrix()
         env.autumn.value=+(season==='autumn')
         world.set(weather)
         env.clock.value=t
         world.tick(camera,focus,camera.position.distanceTo(focus),'medium',motion)
+        if(city){
+          camera.updateMatrixWorld()
+          const frustum=new T.Frustum().setFromProjectionMatrix(
+            new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+          skyline.tick(frustum,motion,{env})
+          blocks.visible=!motion
+        }
         renderer.render(scene,camera)
-        if(renderer.info.render.calls!==1)throw Error('Expected a single sky')
+        const draws=1+Number(city&&(!motion||skyline.mesh.visible))
+        if(renderer.info.render.calls!==draws)throw Error('Unexpected sky or skyline draw count')
         return renderer.domElement.toDataURL().split(',')[1]
       }
     }
@@ -58,7 +82,7 @@ try{
   await page.route(entry+'sky-view.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="zh-CN"></html>'}))
   await page.goto(entry+'sky-view.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
-  await page.evaluate(([a,b])=>window.createView(a,b),[+w,+h])
+  await page.evaluate(([a,b,c])=>window.createView(a,b,c),[+w,+h,city])
   for(const shot of suite)for(const time of times.split(',').map(Number))for(const fast of [false,true]){
     const pixels=await page.evaluate(([s,t,m])=>window.skyView(s,t,m),[shot,time,fast])
     const bytes=Buffer.from(pixels,'base64')

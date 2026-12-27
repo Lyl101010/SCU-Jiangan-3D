@@ -235,3 +235,16 @@ python3 scripts/geo/check_west_shadows.py --cache "$S2_CACHE" --fetch
 照片以 1700-0.jpg、35705-0.jpg 命名。卫星脚本首次用 `--fetch` 读取公开窗口，后续可去掉它，按每景三个数组拼合后的 SHA-256 复核。各影像编号、太阳角、下载地址见[源参数](../scripts/geo/check_footprint_canopy.py)。Contains modified Copernicus Sentinel data 2019, 2020, 2021, 2023. [使用条款](https://dataspace.copernicus.eu/terms-and-conditions)。
 
 重建顺序为 `context.py` 再 `district.py --write`。本次 context 只有三片楼的高度及对应来源标记发生变化。街区投影面积增加约 2,404 平方米，WebP 长 199,088 字节，三通道平均绝对误差 6.38、3.99、4.88。139,246 个校内与缓冲带中心没有投影泄漏，3,018 个楼内点的平均日照通道值 116.91。
+
+### 屋顶与天空的亮度差
+
+在 e00b1ba 上用[天空测试](../tests/sky-view.mjs)加 `--city`。绘制与主场景相同的天空、远楼和移动简模。相机按主程序的视轴偏移和旋转设置。不含地面、校内建筑和植被，用来分清色调和遮挡的作用。完整画面仍需用 tests/views.mjs 单独检查。
+
+[色调检查](../scripts/geo/west_contrast.py)在每幅图的 21 个屋顶列，向上 5–9 像素读天色，向下 5–10、11–16 像素读墙面。各取 RGB 三通道中位数，以 0.2126、0.7152、0.0722 加权的天空与上段墙面的差值表示图上对比，范围按 0–255 编码。实拍白天 107.9、傍晚 57.0。模型仅绘制天空和建筑时，白天静止 5.8，移动 2.7。傍晚两种路径均为 25.4，墙面 RGB 都是雾的 (199, 209, 202)。三片楼到相机约 1,524–1,587 米，傍晚的视轴深度约 992–1,109 米，已超过当时的雾远端。该数值会受曝光和照片处理影响，不是光度计读数。
+
+```sh
+node tests/sky-view.mjs west bridgePhoto 1024 682 0 --city
+node tests/sky-view.mjs west sun@golden 1000 667 0 --city
+python3 scripts/geo/west_contrast.py day artifacts/west-bridgePhoto*.png
+python3 scripts/geo/west_contrast.py golden artifacts/west-sun@golden*.png
+```
