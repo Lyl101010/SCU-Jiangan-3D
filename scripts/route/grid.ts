@@ -53,7 +53,8 @@ export function createGrid(data:Campus,trees:[number,number,number,number][]):Wa
     if(i%(cols*100)===0)console.log('Row',i/cols,edges,'edges',elapsed())
     if(!grid[i])continue
     const separateDeck=Math.abs(nodeX(i)-738.5)<42&&Math.abs(nodeZ(i)-94.5)<42||
-      Math.abs(nodeX(i)+572)<6&&Math.abs(nodeZ(i)-119)<6
+      Math.abs(nodeX(i)+572)<6&&Math.abs(nodeZ(i)-119)<6||
+      Math.abs(nodeX(i)+530)<16&&Math.abs(nodeZ(i)-184)<9
     for(let d=0;d<4;d++){
       const j=i+offsets[d]
       if(!grid[j]||!pass(i,j)||separateDeck&&!pass(j,i))continue
@@ -78,6 +79,9 @@ export function createGrid(data:Campus,trees:[number,number,number,number][]):Wa
   // The upper path on the Arts College stair shares three rows with
   // an open ground-level passage. Do not route through the end piers.
   for(const z of [116,118,120])assert.ok(crossing(cell(-576,z),cell(-568,z)), 'Art gallery crossing '+z)
+  // The roof above the passage belongs to the long lawn steps. Enter
+  // on the paving outside either end, never through the north wing.
+  for(let z=180;z<=188;z+=2)assert.ok(crossing(cell(-544,z),cell(-516,z)), 'Art passage '+z)
   // Find the continuous walkable surface from the Long Bridge. Eliminating
   // isolated scraps avoids snapping a doorway to the far side of a railing.
   const places=catalog(data)

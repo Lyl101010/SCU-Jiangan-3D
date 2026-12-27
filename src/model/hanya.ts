@@ -4,6 +4,8 @@ import {artWing,wingVolumes,studioEast,loggia} from './artWing'
 import {artSteps} from './artSteps'
 import {artLawn} from './artLawn'
 import {artGallery} from './artGallery'
+import {artPassage} from './artPassage'
+import {beams,clearance,eaves,limit,north as riverEnd,posts,roofRail,south,southernWall,upperEdges} from './artPassagePlan'
 import {galleryWall,galleryHead,exhibitEnd,landing} from './artGalleryPlan'
 import {geometry} from '../../data/art-gallery.json'
 import {green,toe,lawnBarriers,lawnHeight,lawnVolumes} from './artLawnPlan'
@@ -19,7 +21,7 @@ const north: Ring = [[-602.23,64.18],[-546.45,64.18],[-546.45,85.72],
   [-589.3,101.93],[-589.3,114.8],[-601.35,114.8],[-601.35,95.63],
   [-607.18,95.63],[-607.18,79.5],[-602.23,79.5]]
 const river: Ring = [[-541.75,101.79],[-529.49,101.79],[-518.75,137.46],
-  [-518.75,171.14],[-541.75,171.14]]
+  [-518.75,riverEnd],[-541.75,riverEnd]]
 const approach: Ring = [[-613.1,138.2],[-613.1,132],[-601.34,125.4],[-601.34,137.8],
   [-584.14,137.8],[-584.14,148.4],[-599.3,148.4]]
 const forecourt: Ring = [[-591.3,180.6],[-585.2,178],[-541.57,177.93],[-541.57,188.6],
@@ -45,9 +47,9 @@ function gardenPlan(detail:boolean){
 }
 
 /** Replace the single filled OSM outline with walls, piers and retaining
- * edges. The roof terrace ends at a handrail before the low passage starts.
- * This keeps the open crossing and roof disjoint on a single height map. */
-export function hanyaBarriers(): Polygon[] {
+ * edges. Walking tests the three railings over the passage separately
+ * to keep the path underneath open without skipping other obstacles. */
+export function hanyaBarriers(includeRails=true): Polygon[] {
   const shapes: Polygon[] = [[north],[river]]
   const wall=(x0:number,x1:number,z0:number,z1:number) =>
     shapes.push([[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]])
@@ -62,12 +64,11 @@ export function hanyaBarriers(): Polygon[] {
     wall(-545.5,-544.67,z-.36,z+.36)
   }
   for (let i=0;i<4;i++) shapes.push([circle(-548.36,145.14+i*7.51,1.37,12)])
-  for (let i=0;i<=6;i++) {
-    const z=180.61+5.4*i
+  for (const z of posts){
     wall(-516.65,-516.48,z,z+.18)
   }
   wall(-518.89,-517.32,214.09,216.53)
-  wall(-541.75,-518.75,178.82,179.08)
+  if(includeRails)shapes.push(...upperEdges)
   shapes.push(...lawnBarriers())
   return shapes
 }
@@ -82,7 +83,7 @@ export function hanyaHeight(x:number,z:number): number | undefined {
     return Math.min(.56,.11+(x-stepsStart)*.42)
   }
   if ((z<=138.03 && x>=-601.35 && x<=-541.75) ||
-      (z<=178.82 && z>=138.03 && x>=-584.43 && x<=-518.75) ||
+      (z<=limit && z>=138.03 && x>=-584.43 && x<=-518.75) ||
       (z>=147 && z<=174.54 && x>=-594.3 && x<=stepsStart) ||
       (z>=173.4 && z<=219.92 && x>=-518.75)) return .11
   if (insideRing([x,z],forecourt) || insideRing([x,z],approach)) return .095
@@ -96,9 +97,9 @@ export function hanyaHeight(x:number,z:number): number | undefined {
  */
 export function hanya(m: Model, b: Building, detail: boolean) {
   const tile=0xe6dfd2, cream=0xf1eadb, rough=0xd2bda5, coping=0xb3aa9b, paving=0xcebfac
-  const roof=0xaaa393, grass=0x82994b, lawn=0x79954c, leaf=0x54793e
+  const roof=0xaaa393, grass=0x82994b, lawn=0x79954c
   const glass=0x718e9c, glassDeep=0x466173, jamb=0x4c626c, frameMetal=0xb6bdba
-  const portal=0x555451, ink=0x443f39
+  const portal=0x555451
   const block = (x0:number,x1:number,z0:number,z1:number,low:number,top:number,
                  color:number,surface:Surface='mosaic') =>
     m.box([(x0+x1)/2,(low+top)/2,(z0+z1)/2],[x1-x0,top-low,z1-z0],color,0,surface)
@@ -156,7 +157,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   path([-585,139.23],[-551.8,139.23],2.38,.132,0xded0bc)
   path([-593.1,147],[-593.1,174.54],2.4,.106,0xd8cab6)
   path([-586,182.12],[-546,181.2],3.8,.112,0xe2d6c4)
-  path([-546.8,181.36],[-539,175.6],4,.114,0xe2d6c4)
+  path([-546.8,181.36],[-539,183.6],4,.114,0xe2d6c4)
 
   // The taller northern wings form a court, with a second small light
   // well between the short studio spur and the three-storey west wing.
@@ -196,8 +197,8 @@ export function hanya(m: Model, b: Building, detail: boolean) {
 
   block(-601.35,studioEast,114.8,138.03,.08,studio,tile)
   block(-601.35,studioEast,114.8,138.03,studio,studio+.11,roof,'roof')
-  const south=face([-601.35,138.03],[studioEast,138.03])
-  south.windows(3,2,4.1,.47,3.12,.877,8,0x809aa5)
+  const studioFront=face([-601.35,138.03],[studioEast,138.03])
+  studioFront.windows(3,2,4.1,.47,3.12,.877,8,0x809aa5)
   face([-601.35,114.8],[-601.35,138.03]).windows(3,3,4.1,.54,3.07,.826,5)
   // The east gallery is lower than the tall west studio. The fourth
   // College photograph shows the edge-on wall and the high open frame.
@@ -205,14 +206,14 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   face([studioEast,138.03],[studioEast,123.06]).windows(1,3,4.1,8.91,2.72,.72,4)
   const lower=face([studioEast,138.03],[loggia,138.03])
   lower.windows(2,1,3.88,.51,2.59,.78,4)
-  const pane=south.w*.877/2
-  if (detail) for (let k=0;k<3;k++) for (const x of [south.w*.123/4,south.w*.5615]) {
+  const pane=studioFront.w*.877/2
+  if (detail) for (let k=0;k<3;k++) for (const x of [studioFront.w*.123/4,studioFront.w*.5615]) {
     const y=.47+k*4.1
-    for (const d of [.2,.91]) m.beam(south.p(x,y+d,.25),south.p(x+pane,y+d,.25),.06,.062,frameMetal)
-    for (let i=0;i<20;i++) south.post(x+i*pane/19,y,y+.92,.25,.041,frameMetal)
+    for (const d of [.2,.91]) m.beam(studioFront.p(x,y+d,.25),studioFront.p(x+pane,y+d,.25),.06,.062,frameMetal)
+    for (let i=0;i<20;i++) studioFront.post(x+i*pane/19,y,y+.92,.25,.041,frameMetal)
     if (k) for (const u of [x+1.13,x+pane-1.13]) {
-      m.box(south.p(u,y-.28,.38),[.97,.55,.54],0xe7e5df,0,'metal')
-      south.rect(u-.3,u+.34,y-.48,y-.1,.68,0x8d9591)
+      m.box(studioFront.p(u,y-.28,.38),[.97,.55,.54],0xe7e5df,0,'metal')
+      studioFront.rect(u-.3,u+.34,y-.48,y-.1,.68,0x8d9591)
     }
   }
 
@@ -224,8 +225,8 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   artGallery(m,detail,soffit)
   block(-584.43,-580.18,138.03,144.02,soffit,deck,tile)
   m.prism([river],.10,soffit-.075,tile,'mosaic')
-  block(-541.75,-518.75,178.82,209,.08,soffit+.03,rough,'stone')
-  const riverfront=face([-518.75,171.14],[-518.75,137.46])
+  artPassage(m,detail)
+  const riverfront=face([-518.75,riverEnd],[-518.75,137.46])
   riverfront.windows(2,2,3.29,.53,2.42,.932,11,0x829fa9)
   face([-518.75,137.46],[-529.49,101.79]).windows(2,3,3.29,.54,2.37,.864,7,0x87a1aa)
   face([-555.14,149.14],[-584.43,149.14]).windows(2,4,3.27,1.23,1.29,.35,2)
@@ -269,20 +270,20 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   ]
   walks.forEach(([a,c],i)=>path(a,c,1.03,green+.022+.003*i,0xd9ceba))
   for (let i=0;i<outline.length;i++) {
-    if (i===3 || i===5 || i===6 || (!detail && i>2)) continue
+    if (i===3 || i===4 || i===5 || i===6 || (!detail && i>2)) continue
     const [x,z]=outline[i], [u,v]=outline[(i+1)%outline.length]
     m.beam([x,green+.11,z],[u,green+.11,v],.2,.34,cream)
   }
   // Simulation limit: leave the roof north of this rail to the birds.
   // At street level this same horizontal area contains the open crossing.
-  m.beam([-541.67,green+1.09,178.94],[-518.89,green+1.09,178.94],.1,.1,jamb)
+  m.beam([-541.67,green+1.09,roofRail],[-518.89,green+1.09,roofRail],.1,.1,jamb)
   for (let i=0;i<=(detail ? 16:4);i++) {
     const x=-541.67+i*22.78/(detail ? 16:4)
-    block(x-.05,x+.05,178.89,178.99,green,green+1.09,jamb,'metal')
+    block(x-.05,x+.05,roofRail-.05,roofRail+.05,green,green+1.09,jamb,'metal')
   }
   if (detail) {
     for (const y of [.39,.76]) {
-      m.beam([-541.67,green+y,178.94],[-518.89,green+y,178.94],.036,.045,frameMetal)
+      m.beam([-541.67,green+y,roofRail],[-518.89,green+y,roofRail],.036,.045,frameMetal)
     }
     for (const hole of holes) for (let i=0;i<hole.length;i++) {
       const [x,z]=hole[i], [u,v]=hole[(i+1)%hole.length]
@@ -316,39 +317,20 @@ export function hanya(m: Model, b: Building, detail: boolean) {
         panels.rect(x+.056,x+.73,y+.14,y+1.28,.15,hues[(i*3+j*7+k)%6])
       }
     }
-    const entry=face([-541.75,178.82],[-541.75,209])
-    m.sign('四川大学艺术学院',entry.p(6.66,6.09,.17),9.18,1.33,-Math.PI/2,ink)
-    m.sign('Arts College of Sichuan University',entry.p(6.66,5.13,.171),
-      9.29,.47,-Math.PI/2,ink,'sans-serif')
-    entry.light(24.4,28.02,.24,1.2,3,glassDeep)
-    for (let i=0;i<15;i++) {
-      const x=i*2.03+.41, length=.38+.42*(1+Math.sin(i*7.58))
-      entry.rect(x,x+.16,green-length,green+.15,.119,leaf,'plaster')
-    }
-    const under=face([-541.68,171.14],[-519,171.14])
-    under.light(2.15,10.38,.14,4.82,6,glassDeep,true)
-    under.light(14.35,20.64,.14,3.32,4,glass)
-    face([-519.35,178.82],[-541.7,178.82]).light(17.49,20.31,.14,2.8,2,glassDeep)
-    for (const z of [172.76,175.95]) {
-      m.beam([-541.75,6.52,z],[-518.75,6.52,z],.36,.57,tile)
-    }
-    for (let i=0;i<8;i++) {
-      const x=-540.99+3.03*i
-      block(x-.19,x+.19,171.14,178.82,6.42,6.79,tile)
-    }
+    const entry=face([-541.75,south],[-541.75,228.28])
+    entry.light(28.4,32.02,.24,1.2,3,glassDeep)
   }
   // The modest timber awning on the water side runs below the garden.
-  block(-518.83,-516.25,180.24,213.84,3.09,3.34,0xac8057,'wood')
+  block(-518.83,-516.25,eaves,213.84,3.09,3.34,0xac8057,'wood')
   block(-518.89,-517.32,214.09,216.53,.07,6.78,rough,'stone')
-  for (let i=0;i<=6;i++) {
-    const z=180.61+5.4*i
+  for (const z of posts){
     block(-516.65,-516.48,z,z+.18,.045,3.14,0x71604c,'wood')
   }
   block(-518.76,-515.45,173.4,219.92,0,.106,paving,'paving')
   if (detail) {
-    face([-518.75,213.63],[-518.75,180.34]).windows(1,4,3,.31,2.73,.94,5,glassDeep)
-    for (let i=0;i<52;i++) {
-      const z=180.41+i*.65
+    face([-518.75,213.63],[-518.75,eaves+.1]).windows(1,4,3,.31,2.73,.94,5,glassDeep)
+    for (let i=0;i<37;i++) {
+      const z=eaves+.17+i*.65
       block(-518.78,-516.15,z,z+.093,3.34,3.44,0x946648,'wood')
     }
   }
@@ -368,6 +350,7 @@ export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   add(galleryHead(),geometry.lintel,soffit)
   const {outline,holes}=gardenPlan(true)
   add([outline,...holes],soffit,green)
-  add([[[-541.75,178.82],[-518.75,178.82],[-518.75,209],[-541.75,209]]],0,soffit)
+  add(southernWall,0,soffit)
+  add(beams,clearance,soffit)
   for(let i=0;i<4;i++)add([circle(-548.36,145.14+i*7.51,.62,8)],0,soffit)
 }

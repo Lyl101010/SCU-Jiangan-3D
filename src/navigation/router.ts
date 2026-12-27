@@ -1,7 +1,7 @@
 import {unzlibSync} from 'fflate'
 import type {Point} from '../core/types'
 import type {Ground} from './ground'
-import {cell,clearLine,cols,count,neighbor,node,nodeX,nodeZ,pitch,rows,type WalkData} from './walkGrid'
+import {cell,clearLine,cols,count,neighbor,node,nodeX,nodeZ,pitch,rows,type Link,type WalkData} from './walkGrid'
 
 export type Landing={point:Point,floor:number}
 export type Itinerary={points:Point[],length:number}
@@ -10,6 +10,7 @@ type Crossing={next:number,metres:number}
 export class Network {
   grid:Uint8Array
   extra=new Map<number,Crossing[]>()
+  readonly links:Link[]
   constructor(data:WalkData){
     if(data.version!==1||data.cols!==cols||data.rows!==rows)throw new Error('路线数据版本不匹配')
     const encoded=atob(data.bytes)
@@ -17,6 +18,7 @@ export class Network {
     for(let i=0;i<encoded.length;i++)bytes[i]=encoded.charCodeAt(i)
     this.grid=unzlibSync(bytes,{out:new Uint8Array(count+1)})
     if(this.grid.length!==count)throw new Error('路线数据不完整')
+    this.links=data.links
     for(const [i,j] of data.links){
       if(!this.grid[i]||!this.grid[j])throw new Error('人行天桥数据不完整')
       const metres=Math.hypot(nodeX(i)-nodeX(j),nodeZ(i)-nodeZ(j))
@@ -62,10 +64,23 @@ class Frontier {
   }
 }
 
+// A transverse link represents a path under the default walking
+// surface. Its centre can be more than a dozen metres from the grid.
+// Do not snap a walker there to just one end of the passage.
+function beside(link:Link,spot:Landing){
+  if(spot.floor>1.2)return false
+  const [i,j]=link
+  const x=nodeX(i),z=nodeZ(i),dx=nodeX(j)-x,dz=nodeZ(j)-z
+  const u=spot.point[0]-x,v=spot.point[1]-z
+  const t=Math.max(0,Math.min(1,(u*dx+v*dz)/(dx*dx+dz*dz)))
+  return (u-dx*t)**2+(v-dz*t)**2<1.5**2
+}
+
 // A few different initial directions keep an entrance between two grid
 // points from snapping to a dead end. A person beneath the pedestrian
 // deck may need to reach further than a normal 2 m cell to join the road.
-function attachments(grid:Uint8Array,ground:Ground,spot:Landing,reverse:boolean){
+function attachments(graph:Network,ground:Ground,spot:Landing,reverse:boolean){
+  const {grid}=graph
   const {point:[x,z],floor}=spot
   const targets=new Map<number,number>()
   const center=cell(x,z)
@@ -82,6 +97,15 @@ function attachments(grid:Uint8Array,ground:Ground,spot:Landing,reverse:boolean)
     }
     if(targets.size)break
     inner=radius
+  }
+  for(const link of graph.links)if(beside(link,spot)){
+    for(const i of link){
+      if(targets.has(i))continue
+      const [u,v]=node(i),h=ground.at(u,v)
+      if(h===null||h>1.2)continue
+      const ok=reverse?clearLine(ground,u,v,h,x,z,floor,.19):clearLine(ground,x,z,floor,u,v,h,.19)
+      if(ok)targets.set(i,Math.hypot(x-u,z-v)*(grid[i]>>4))
+    }
   }
   return targets
 }
@@ -229,9 +253,10 @@ export async function plan(graph:Network,ground:Ground,start:Landing,end:Landing
     if(h===null||Math.abs(h-floor)>.001)return null
   }
   const length=separation(start.point,end.point)
-  if(length<=12&&leg(ground,start,end))return {points:[start.point,end.point],length}
-  const from=attachments(graph.grid,ground,start,false)
-  const to=attachments(graph.grid,ground,end,true)
+  const shared=graph.links.some(link=>beside(link,start)&&beside(link,end))
+  if((length<=12||shared)&&leg(ground,start,end))return {points:[start.point,end.point],length}
+  const from=attachments(graph,ground,start,false)
+  const to=attachments(graph,ground,end,true)
   if(!from.size||!to.size)return null
   const found=await search(graph,from,to,end.point,signal)
   if(!found)return null

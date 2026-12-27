@@ -94,7 +94,19 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
   const stair=landing(ground,[-571.65,118]),under=landing(ground,stair.point,0)
   assert.ok(stair.floor>4&&under.floor<.2)
   assert.ok((await plan(graph,ground,under,stair))!.length>26,'walk to stair foot first')
+  const lawn=landing(ground,[-530,184]),passage=landing(ground,lawn.point,0)
+  assert.ok(lawn.floor>8&&passage.floor<.2)
+  for(const z of [180,182,184,186,188]){
+    assert.ok(graph.extra.get(cell(-544,z))?.some(v=>v.next===cell(-516,z)),'missing lower passage row '+z)
+  }
+  const garden=landing(ground,[-544,184]),river=landing(ground,[-516,184])
+  const forecourt=landing(ground,[-562,184])
   const cases:[string,Landing,Landing][]=[
+    ['passage-to-roof',passage,lawn],['roof-to-passage',lawn,passage],
+    ['gallery-east',garden,river],['gallery-west',river,garden],
+    ['gallery-to-doors',passage,forecourt],['gallery-from-doors',forecourt,passage],
+    ['gallery-centre',garden,passage],['gallery-return',passage,garden],
+    ['gallery-exit',passage,river],['gallery-enter',river,passage],
     ['art-deck-up',under,stair],['art-deck-down',stair,under],
     ['art-arcade',landing(ground,[-576,116]),landing(ground,[-567,119])],
     ['quay-out',lakeSide,squareSide],['quay-in',squareSide,lakeSide],
@@ -161,6 +173,15 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       const route=await plan(graph,ground,a,b)
       times.push(performance.now()-t)
       assert.ok(route,'no path')
+      if(name.startsWith('gallery-')){
+        assert.equal(route.points.length,2,'detour inside an open passage')
+        assert.ok(Math.abs(route.length-separation(a.point,b.point))<.001)
+      }
+      if(name==='passage-to-roof'||name==='roof-to-passage'){
+        assert.ok(route.length>130&&route.length<182,'unexpected route between floors')
+        assert.ok(route.points.some(([,z])=>z>247),'must use south end of the roof')
+        console.log(name,route.length.toFixed(2),'m')
+      }
       if(name.startsWith('quay-')){
         console.log('Bridge landing',name,route.length.toFixed(2),'m',route.points.length,'points')
         assert.ok(route.length<14&&route.points.some(([,z])=>z>214.8),'pass beyond the bench')

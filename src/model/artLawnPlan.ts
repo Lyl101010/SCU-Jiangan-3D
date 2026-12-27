@@ -1,4 +1,5 @@
 import type {Point,Polygon} from '../core/types'
+import {gallery} from '../../data/art-gallery.json'
 import {site,model,lift} from '../../data/art-slope.json'
 
 // Roof and toe are estimates in campus metres. Retain the OSM outer
@@ -17,7 +18,7 @@ export const capY=(z:number)=>level(z)+head+(tail-head)*unit((z-top)/(end-top))-
   (tail-.16)*unit((z-end)/(toe-end))
 
 export function lawnHeight(x:number,z:number){
-  if(x<spur||x>east||z<178.82||z>toe+.78)return
+  if(x<spur||x>east||z<gallery.roofLimit||z>toe+.78)return
   if(z<=top)return green
   if(x<west)return z<=lip?terrace(z):undefined
   if(z>toe)return foot-(foot-.08)*(z-toe)/.78
@@ -87,12 +88,12 @@ function fixtures():Rank[]{
 }
 export function lawnBarriers():Polygon[]{
   return [
-    box(spur,spur+.19,178.82,lip),
+    box(spur,spur+.19,gallery.portal.south,lip),
     box(spur,west,lip-.16,lip),
     box(-539.56,-538.99,lip-.27,lip),
     [[ [west-.09,top],[capX(top)+.125,top],[capX(end)+.125,end],
        [west+.23,toe+.39],[west-.09,toe+.39] ]],
-    box(east-.21,east,178.82,toe+.39),
+    box(east-.21,east,gallery.portal.south,toe+.39),
     ...fixtures().map(([rect])=>rect),
   ]
 }

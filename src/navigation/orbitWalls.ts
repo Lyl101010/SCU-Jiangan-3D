@@ -1,3 +1,4 @@
+import {lenses as gallery} from '../../data/art-gallery.json'
 import {entranceSteps} from '../model/wingEntry'
 import { Vector3 } from 'three'
 import type { Campus, Polygon, Vec } from '../core/types'
@@ -54,6 +55,15 @@ export function orbitMinimum(eye:Vector3,data:Campus){
   // Low trackside tripod. Raise the orbit floor smoothly again when the
   // camera leaves the lanes. Walking still uses the regular eye height.
   if(eye.y<1.45){
+    // Both low viewpoints at the gallery sit on the lawn just outside
+    // the west corner. Blend to the standard floor over two metres.
+    let minimum=1.44
+    for(const {eye:[u,h,v]} of [gallery.galleryPath,gallery.galleryPane]){
+      const distance=Math.hypot(eye.x-u,eye.z-v)
+      const floor=h-.046
+      if(distance<2.1)minimum=Math.min(minimum,floor+(1.44-floor)*distance/2.1)
+    }
+    if(minimum<1.44)return minimum
     const [x,z]=trackAxes.local([eye.x,eye.z])
     const r=Math.hypot(x,Math.max(0,Math.abs(z)-track.straight))-track.inner
     const off=Math.max(0,-r,r-8*track.width)

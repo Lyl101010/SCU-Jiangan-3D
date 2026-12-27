@@ -469,7 +469,11 @@ for(const shape of publicBarriers(data))sample(shape[0][0],false,'public fixture
 for(const shape of hanyaBarriers())sample(shape[0][0],false,'Hanya wall or pier')
 sample([-556.95,136.67],true,'courtyard under art building')
 sample([-567,185],true,'gallery forecourt')
-for(let x=-539;x<-516;x+=.25)sample([x,175.6],true,'art through passage')
+for(let x=-539;x<-519.5;x+=.25){
+  sample([x,175.6],false,'art river wing')
+  sample([x,183.6],true,'roof above through passage',8.455)
+  assert.equal(ground.at(x,183.6,.11),.119,'art through passage')
+}
 for(let z=247;z>=181;z-=.25)sample([-520.2,z],true,'outdoor roof walk')
 sample([-520.2,197],true,'green roof',8.455)
 const law=frame([213.35,-250.68],Math.atan2(-.79032114,.61269282))

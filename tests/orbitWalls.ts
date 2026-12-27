@@ -82,6 +82,12 @@ export function checkOrbitWalls(data:Campus){
     checkArc(last,first,'tour repeat')
     checkArc(first,last,'tour previous at start')
   }
+  for(const v of [views.galleryPane,views.galleryPath]){
+    const eye=new Vector3(...v.eye),y=orbitMinimum(eye,data)
+    assert.ok(y>.59&&y<eye.y)
+    eye.x-=3.6
+    assert.equal(orbitMinimum(eye,data),1.44)
+  }
   const under=new Vector3(...views.lawThresh.eye)
   assert.equal(orbitMinimum(under,data),1.32+1.44)
   const before=new Vector3(...lawFront.p(50.6,2.96,-1.63))

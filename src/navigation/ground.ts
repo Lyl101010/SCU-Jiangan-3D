@@ -70,6 +70,7 @@ import { entranceSteps,entryLevel } from '../model/wingEntry'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
 import {lawBarriers,lawHeight} from '../model/lawPlan'
 import { publicBarriers } from '../model/landscape'
+import {passageFloor} from '../model/artPassagePlan'
 import {artStairFloor} from '../model/artStepPlan'
 import { hanyaBarriers,hanyaHeight } from '../model/hanya'
 import { furnitureObstacles } from '../model/streetFurniture'
@@ -146,7 +147,7 @@ export class Ground {
       if(b.kind==='qizhi'){for(const shape of qizhiBarriers(b))insert(shape,'building');continue}
       if(b.kind==='aquatic'){for(const shape of swimBarriers())insert(shape,'building');continue}
       if(b.kind==='law'){for(const shape of lawBarriers(b))insert(shape,'building');continue}
-      if(b.kind==='art'){for(const shape of hanyaBarriers())insert(shape,'building');continue}
+      if(b.kind==='art'){for(const shape of hanyaBarriers(false))insert(shape,'building');continue}
       // The theatre projects over open water. The colonnade has a recessed
       // ground floor and independent piers, unlike the roof outline on OSM.
       if(b.kind==='qiming'){
@@ -286,6 +287,8 @@ export class Ground {
         base=Math.max(base,e.grade?e.grade(p):surfaceHeight[e.kind])
       }
     }
+    const passage=passageFloor(x,z,fromHeight,radius)
+    if(passage!==undefined)return passage
     const artStep=artStairFloor(x,z,fromHeight)
     if(artStep!==undefined)return artStep
     if(water&&!over)return canalLevel(p,this.canal)??null
