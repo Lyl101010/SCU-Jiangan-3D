@@ -57,7 +57,7 @@ const sources=await build({
     air.sky.visible=false
     return (name,variant)=>{
       const v=views[name],moving=variant==='moving',near=variant==='near'
-      const [w,h]=name==='artPassage'?[1280,856]:name==='galleryPath'?[580,318]:name==='galleryPane'?[700,467]:
+      const [w,h]=name==='artSkyCourt'?[580,809]:name==='artPassage'?[1280,856]:name==='galleryPath'?[580,318]:name==='galleryPane'?[700,467]:
         name==='artSlopePhoto'?[1920,600]:name==='artStairPhoto'?[522,520]:(name==='artCollegePhoto'||name==='artCollegeRoof')?[580,315]:name==='bridgePhoto'?[1024,682]:
         name==='sun'?[1000,667]:[864,576]
       r.setSize(w,h)
@@ -74,7 +74,7 @@ const sources=await build({
       c.updateMatrixWorld()
       models[0].visible=near
       models[1].visible=!near
-      air.set(name==='sun'?'golden':(name==='artStairPhoto'||name==='galleryPath'||name==='artPassage')?'overcast':'sunny')
+      air.set(name==='sun'?'golden':(name==='artStairPhoto'||name==='galleryPath'||name==='artPassage'||name==='artSkyCourt'||name==='artSkyWalk')?'overcast':'sunny')
       air.tick(c,aim,dist,'medium',moving)
       r.setClearColor(0xbcd9ee)
       motion.set(models[1],moving)

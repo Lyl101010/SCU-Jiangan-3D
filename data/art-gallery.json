@@ -110,6 +110,7 @@
   "gallery": {
     "corner": [-584.43, 0, 178.03],
     "width": 29.29,
+    "endInset": 0.61,
     "height": 8.455,
     "base": 0.105,
     "entryX": -541.75,

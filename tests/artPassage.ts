@@ -3,6 +3,9 @@ import * as T from 'three'
 import type {Campus,Point,Vec} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import type {OrbitWalls} from '../src/navigation/orbitWalls'
+import {insideRing,touches} from '../src/core/geometry'
+import {gardenPlan,piers,rimWidth,roofPaths,shaft,soffit} from '../src/model/artSkylightPlan'
+import {model} from '../data/art-skylights.json'
 import {clearLine} from '../src/navigation/walkGrid'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
@@ -55,6 +58,23 @@ function trace(data:Campus,detail:boolean){
       const d=hit([left,1.76,z],[1,0,0],5)
       assert.ok(d&&Math.abs(d-(spur-left))<.21,'missing wall '+z)
     }
+    // Both the arch and the roof lining must be cut through. Also
+    // test the two chords from both sides, and the square end post.
+    for(const [k,z] of model.z.entries()){
+      const left=model.west[k],right=model.east[k]
+      for(const x of [left-.84,left,left+1.21,right-1.52,right-.87]){
+        const t=k===1&&x>shaft?z-.84:z
+        assert.equal(hit([x,1.72,t],[0,1,0],11),undefined,'blocked opening '+[x,t])
+        assert.equal(hit([x,11,t],[0,-1,0],9.28),undefined,'open from above '+[x,t])
+      }
+      const p=hit([right+.65,1.72,z],[0,1,0],11)
+      if(k<2)assert.ok(p&&Math.abs(p-(soffit-1.72))<.035,'missing chord '+z)
+      else assert.equal(p,undefined)
+    }
+    for(const z of piers){
+      const distance=hit([shaft-1.88,2,z],[1,0,0],2)
+      assert.ok(distance&&Math.abs(distance-1.48)<.012,'column missing '+z)
+    }
     return rays
   }finally{
     release(group)
@@ -63,6 +83,26 @@ function trace(data:Campus,detail:boolean){
 }
 
 export function checkArtPassage(data:Campus,g:Ground,walls:OrbitWalls){
+  for(const detail of [true,false]){
+    const {outline,holes}=gardenPlan(detail)
+    assert.equal(holes.length,10)
+    for(const [[a,b],[c,d]] of roofPaths){
+      const length=Math.ceil(Math.hypot(c-a,d-b)/.09)
+      for(let i=0;i<=length;i++){
+        const p:Point=[a+(c-a)*i/length,b+(d-b)*i/length]
+        assert.ok(insideRing([p[0],Math.min(208.999999,p[1])],outline),'paving off the roof '+p)
+        for(const hole of holes)assert.ok(!touches(p,[hole],.515+rimWidth),'paving in opening '+p)
+      }
+    }
+  }
+  for(const z of piers){
+    assert.equal(g.at(shaft,z),null,'column '+z)
+    assert.ok(!walls.clear([shaft,1.72,z]))
+  }
+  for(const [i,z] of model.z.entries())for(const x of [model.west[i],model.east[i]-1.37]){
+    assert.notEqual(g.at(x,z),null,'walk under opening '+[x,z])
+    assert.ok(walls.clear([x,7.16,z]),'camera cut '+[x,z])
+  }
   const rays=trace(data,true)
   assert.equal(trace(data,false),rays)
   let steps=0

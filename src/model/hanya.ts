@@ -5,8 +5,10 @@ import {artSteps} from './artSteps'
 import {artLawn} from './artLawn'
 import {artGallery} from './artGallery'
 import {artPassage} from './artPassage'
+import {artSkylights} from './artSkylights'
+import {apron,balcony,circle,corner,gardenPlan,pierBody,piers,postRows,roofPaths,shaft,soffit} from './artSkylightPlan'
 import {beams,clearance,eaves,limit,north as riverEnd,posts,roofRail,south,southernWall,upperEdges} from './artPassagePlan'
-import {galleryWall,galleryHead,exhibitEnd,landing} from './artGalleryPlan'
+import {right as galleryEnd,galleryWall,galleryHead,exhibitEnd,landing} from './artGalleryPlan'
 import {geometry} from '../../data/art-gallery.json'
 import {green,toe,lawnBarriers,lawnHeight,lawnVolumes} from './artLawnPlan'
 import {artStepBarriers,artStepVolumes} from './artStepPlan'
@@ -28,23 +30,7 @@ const forecourt: Ring = [[-591.3,180.6],[-585.2,178],[-541.57,177.93],[-541.57,1
   [-556.5,186.8],[-583.2,185.1]]
 const deck=green-.115
 const stepsStart=-591.9, wallStart=149.27, wallEnd=exhibitEnd
-const circle = (x:number,z:number,r:number,n:number): Ring =>
-  Array.from({length:n},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),z+r*Math.sin(2*Math.PI*i/n)])
-
-const high=16.5, studio=12.85, soffit=6.79
-function gardenPlan(detail:boolean){
-  // Two rows of circular openings run through both the structural fascia
-  // and the planted surface. A view from below sees actual sky.
-  const outline: Ring=[[-545.7,101.79],[-529.49,101.79],[-518.75,137.46],
-    [-518.75,209],[-541.75,209],[-541.75,178.03],[-584.43,178.03],
-    [-584.43,144.02],[-545.7,144.02]]
-  const holes: Ring[]=[]
-  for (const x of [-551.7,-544.99]) for (let i=0;i<4;i++) {
-    const z=148.48+7.49*i
-    holes.push(circle(x,z,2.59,detail ? 22:8))
-  }
-  return {outline,holes}
-}
+const high=16.5, studio=12.85
 
 /** Replace the single filled OSM outline with walls, piers and retaining
  * edges. Walking tests the three railings over the passage separately
@@ -59,11 +45,11 @@ export function hanyaBarriers(includeRails=true): Polygon[] {
   shapes.push(...artStepBarriers())
   wall(-584.67,-584.3,wallStart,wallEnd)
   for (const z of [wallStart,wallEnd-.16]) wall(stepsStart+.54,-584.5,z,z+.16)
-  for (let i=0;i<=5;i++) {
-    const z=102.15+8.29*i
-    wall(-545.5,-544.67,z-.36,z+.36)
+  for(const z of postRows){
+    wall(balcony-.371,balcony+.372,z-.36,z+.36)
   }
-  for (let i=0;i<4;i++) shapes.push([circle(-548.36,145.14+i*7.51,1.37,12)])
+  for(const z of piers.slice(0,-1))shapes.push([circle(shaft,z,1.37,12)])
+  shapes.push(pierBody(piers.at(-1)!))
   for (const z of posts){
     wall(-516.65,-516.48,z,z+.18)
   }
@@ -96,8 +82,8 @@ export function hanyaHeight(x:number,z:number): number | undefined {
  * See docs/HANYA.md for source views and the inferred parts of the model.
  */
 export function hanya(m: Model, b: Building, detail: boolean) {
-  const tile=0xe6dfd2, cream=0xf1eadb, rough=0xd2bda5, coping=0xb3aa9b, paving=0xcebfac
-  const roof=0xaaa393, grass=0x82994b, lawn=0x79954c
+  const tile=0xe6dfd2, rough=0xd2bda5, cream=0xf1eadb, paving=0xcebfac
+  const roof=0xaaa393, lawn=0x79954c
   const glass=0x718e9c, glassDeep=0x466173, jamb=0x4c626c, frameMetal=0xb6bdba
   const portal=0x555451
   const block = (x0:number,x1:number,z0:number,z1:number,low:number,top:number,
@@ -223,34 +209,25 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   // The low gallery, two-storey riverside strip and the solid wall below
   // the roof garden have distinct footprints. Leave the cross passage open.
   artGallery(m,detail,soffit)
-  block(-584.43,-580.18,138.03,144.02,soffit,deck,tile)
+  block(-584.43,-580.18,138.03,corner,soffit,deck,tile)
   m.prism([river],.10,soffit-.075,tile,'mosaic')
   artPassage(m,detail)
   const riverfront=face([-518.75,riverEnd],[-518.75,137.46])
   riverfront.windows(2,2,3.29,.53,2.42,.932,11,0x829fa9)
   face([-518.75,137.46],[-529.49,101.79]).windows(2,3,3.29,.54,2.37,.864,7,0x87a1aa)
-  face([-555.14,149.14],[-584.43,149.14]).windows(2,4,3.27,1.23,1.29,.35,2)
+  face([galleryEnd,149.14],[-584.43,149.14]).windows(2,4,3.27,1.23,1.29,.35,2)
   face([-541.75,102.2],[-541.75,144.6]).windows(2,4,3.25,.42,2.63,.923,5)
-  for (let i=0;i<=5;i++) {
-    const z=102.15+8.29*i
-    block(-545.5,-544.67,z-.36,z+.36,.074,soffit+.02,tile)
+  for(const [i,z] of postRows.entries()){
+    block(balcony-.371,balcony+.372,z-.36,z+.36,.074,soffit+.02,tile)
     if (detail && i<5) {
-      block(-545.3,-541.74,z,z+8.3,3.11,3.46,tile)
-      m.beam([-545.1,4.46,z],[-545.1,4.46,z+8.3],.064,.064,frameMetal)
-      for (let j=0;j<11;j++) block(-545.13,-545.07,z+j*.754,z+j*.754+.053,3.46,4.47,frameMetal,'metal')
+      const pitch=postRows[i+1]-z
+      block(balcony-.31,-541.74,z,z+pitch,3.11,3.46,tile)
+      m.beam([balcony,4.46,z],[balcony,4.46,z+pitch],.064,.064,frameMetal)
+      for (let j=0;j<11;j++) block(balcony-.03,balcony+.03,z+j*pitch/11,z+j*pitch/11+.053,3.46,4.47,frameMetal,'metal')
     }
   }
   const {outline,holes}=gardenPlan(detail)
-  m.prism([outline,...holes],soffit,deck-soffit,cream,'mosaic')
-  m.prism([outline,...holes],deck,.115,grass,'plaster')
-  for (let i=0;i<4;i++) {
-    const z=145.14+i*7.51
-    block(-548.76,-547.96,z-.41,z+.41,.087,soffit+.04,tile)
-    if (detail) {
-      m.cylinder([-548.36,.219,z],1.37,.215,coping,'stone',1.32,12)
-      m.cylinder([-548.36,.36,z],1.09,.113,rough,'stone',1.05,12)
-    }
-  }
+  artSkylights(m,outline,holes,detail)
   // Pale round rooflights over the enclosed gallery, distinct from the
   // open passage's sky holes. Their glazing is inferred from the west view.
   for (const z of [155.03,167.18]) {
@@ -261,14 +238,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
       m.beam([-574.42-dx,green+.365,z-dz],[-574.42+dx,green+.365,z+dz],.056,.046,frameMetal)
     }
   }
-  const walks: [Point,Point][]=[
-    [[-583.73,145.04],[-556.14,153.43]], [[-583.6,176.92],[-556.14,174.56]],
-    [[-556.14,153.43],[-555.93,174.56]], [[-555.93,174.56],[-533.08,174.86]],
-    [[-540.73,143.94],[-526.47,116.4]], [[-540.73,143.94],[-520.6,139.58]],
-    [[-540.73,143.94],[-533.08,174.86]], [[-533.08,174.86],[-520.6,139.58]],
-    [[-533.08,174.86],[-520.2,209]], [[-533.08,174.86],[-538.8,209]]
-  ]
-  walks.forEach(([a,c],i)=>path(a,c,1.03,green+.022+.003*i,0xd9ceba))
+  roofPaths.forEach(([a,c],i)=>path(a,c,1.03,green+.022+.003*i,0xd9ceba))
   for (let i=0;i<outline.length;i++) {
     if (i===3 || i===4 || i===5 || i===6 || (!detail && i>2)) continue
     const [x,z]=outline[i], [u,v]=outline[(i+1)%outline.length]
@@ -284,10 +254,6 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   if (detail) {
     for (const y of [.39,.76]) {
       m.beam([-541.67,green+y,roofRail],[-518.89,green+y,roofRail],.036,.045,frameMetal)
-    }
-    for (const hole of holes) for (let i=0;i<hole.length;i++) {
-      const [x,z]=hole[i], [u,v]=hole[(i+1)%hole.length]
-      m.beam([x,green+.11,z],[u,green+.11,v],.13,.31,cream)
     }
   }
 
@@ -352,5 +318,6 @@ export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   add([outline,...holes],soffit,green)
   add(southernWall,0,soffit)
   add(beams,clearance,soffit)
-  for(let i=0;i<4;i++)add([circle(-548.36,145.14+i*7.51,.62,8)],0,soffit)
+  for(const z of piers)add(pierBody(z),0,soffit)
+  add(apron,clearance,soffit)
 }

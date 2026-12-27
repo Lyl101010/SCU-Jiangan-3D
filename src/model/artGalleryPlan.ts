@@ -5,7 +5,7 @@ import {gallery,geometry} from '../../data/art-gallery.json'
 // The images constrain the edges of the opening but not its depth.
 const {jamb,first,post,opening,second}=geometry
 export const [west,,front]=gallery.corner
-export const right=west+gallery.width
+export const right=west+gallery.width-gallery.endInset
 export const doorL=west+jamb+first+post,doorR=doorL+opening
 export const exhibitEnd=162.85
 export const recess=2.24,sill=.21

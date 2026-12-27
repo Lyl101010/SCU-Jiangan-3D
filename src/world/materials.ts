@@ -792,7 +792,9 @@ export class Materials {
           vec3 n=inverseTransformDirection(normal,viewMatrix);
           vec3 sunlit=mix(vec3(.691,.727,.701),vec3(3.01,3.29,2.26),step(.5,n.z));
           vec3 hazy=mix(vec3(2.79,2.75,2.67),vec3(.827,.862,.926),step(.5,n.z));
-          outgoingLight*=mix(mix(sunlit,hazy,clouds),vec3(1.),max(max(golden,dawn),max(night,afternoon)));
+          vec3 tileLight=vCampusPos.x < -555.74 && (n.z>.5 || vCampusPos.x < -584.43)
+            ?mix(sunlit,hazy,clouds):vec3(.91,.94,.93);
+          outgoingLight*=mix(tileLight,vec3(1.),max(max(golden,dawn),max(night,afternoon)));
           #include <opaque_fragment>`)
       }
       this.items.set(key,skin)

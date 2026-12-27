@@ -972,3 +972,5 @@ D644。穿楼路线使用 D641、D643 的位置数据及现场照片推断。河
 D645。核对 Google Fonts 的 [Ma Shan Zheng 版本说明](https://github.com/google/fonts/blob/main/ofl/mashanzheng/METADATA.pb)和[授权](https://github.com/google/fonts/blob/main/ofl/mashanzheng/OFL.txt)，从[原项目固定版本](https://github.com/googlefonts/mashanzheng/tree/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab)读取 7 种简体字形，校方入口全景提供排布参考。另用现有 Noto Serif CJK SC 粗体的 20 种英文字母，发布轮廓、版权、OFL 和[复算方法](docs/HANYA.md#西墙立字和通道颜色)。曾用 Liu Jian Mao Cao 比较笔画，未采用。
 
 D646。沿用翰雅楼已有来源，取艺术学院相册第 8 张临河屋面照的五段弧、直边和柱脚，配合学校位置平台入口全景的三弧及学院圆孔照。仓库仅保存手选像素、估计量和计算程序。[证据和局限](docs/HANYA.md)列出四排和五排的拟合差异，开口总数仍有不确定性。
+
+D647。入口方柱和底面颜色取 D643 同一张全景，孔沿和檐柱取 D646 的学院两张照片。五排开口和柱脚、屋面步道的不可见部分、美术馆东端与西端同宽均属照片推断。查看局部渲染不需原始照片。

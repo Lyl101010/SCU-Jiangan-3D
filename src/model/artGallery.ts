@@ -49,7 +49,6 @@ export function artGallery(m:Model,detail:boolean,soffit:number){
   // Continue the building up to the soffit over both bays and the recess.
   box(west,right,back-.05,front,lintel,soffit+.016,matte,'plaster')
   tile(west,right,lintel,height)
-  tile(right,gallery.entryX,soffit,height)
   side(exhibitEnd,front+.024,height)
   side(149.14,exhibitEnd,height)
   for(const [i,[a,b,n]] of lights.entries()){
