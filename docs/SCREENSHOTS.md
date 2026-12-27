@@ -1,5 +1,17 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 27 日 · 翰雅楼的院落与外阶
+
+站在庭院，可以沿着左侧的石墙走上平台，也可以绕到下面穿过回廊。四张原图来自 [4e52614](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/4e52614a411a8328f9759d1d77bcd58f02ee5528) 的云端生产构建，均衡档、夏季、隐藏界面。细塔和外阶高度根据照片估算，[实景依据与复核方法](HANYA.md)中列出了误差。夜里楼梯仍偏暗。
+
+| `artStairPhoto@overcast` · 522 × 520 | `artBridges` · 960 × 640 |
+| --- | --- |
+| [![院内外阶与错缝石墙](screenshots/2026-12-27/4e52614-art-steps.png)](screenshots/2026-12-27/4e52614-art-steps.png) | [![三道连桥、回廊和露天楼梯](screenshots/2026-12-27/4e52614-art-bridges.png)](screenshots/2026-12-27/4e52614-art-bridges.png) |
+
+| `artMarker` · 960 × 640 | `artCollegeRoof@overcast` · 580 × 315 |
+| --- | --- |
+| [![从屋顶望见折返梯](screenshots/2026-12-27/4e52614-art-marker.png)](screenshots/2026-12-27/4e52614-art-marker.png) | [![从西园方向看学院和前面的道路](screenshots/2026-12-27/4e52614-art-west.png)](screenshots/2026-12-27/4e52614-art-west.png) |
+
 ## 2026 年 12 月 27 日 · 从图书馆一侧看长桥
 
 这两张是云端构建的实际画面。白天可分辨内格、浅色石边和横桥，夕照有两道不同方向的反光。建筑和岸边的细节仍有推断，远处翰雅楼细塔的高度待复核。
