@@ -11,8 +11,8 @@
 | 通用模型 | 4 | 保留轮廓与庭院，以用途和尺度生成材质、窗格、屋面和入口。 |
 | 名称交叉核对 | 76 | 可用资料能对应名称，不能据此断言高度已实测。 |
 | 仅核至楼群 | 25 | 分栋对应关系仍有不确定性。 |
-| 位置或名称推断 | 21 | 查阅补绘与命名依据。 |
-| 未命名 | 24 | 数据中保留空名，前端可点击查询编号。 |
+| 位置或名称推断 | 20 | 查阅补绘与命名依据。 |
+| 未命名 | 25 | 数据中保留空名，前端可点击查询编号。 |
 
 X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经 103.999°、北纬 30.560°。层数与高度为场景元数据，复杂楼体的局部屋顶、塔尖和附属构件可能超出。无现场实测。S2 代表 Sentinel-2，SCU 为学校资料，SCUPI 为匹兹堡学院资料，HQ 为后勤资料。OSM 轮廓也可能过时。详见[地理记录](docs/OSM.md)和[资料及许可](DATA_SOURCES.md)。
 
@@ -389,4 +389,4 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 东园学生服务中心 | 推断 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认 |
+| [e-east-services](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services) | 未命名建筑 | 未命名 | 105, -459 | 补绘 Overture+S2+SCU | 2 / 8.8 | 轮廓与高度估算 | [通用](src/model/facade.ts) | 用途与名称、轮廓、[东园小屋](docs/EAST_SERVICES.md)的门位、高度与用途待核，[高度](docs/HEIGHTS.md)及[配套项目](docs/FOOTPRINT_EVIDENCE.md)资料未能独立确认 |

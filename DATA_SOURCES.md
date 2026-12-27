@@ -872,3 +872,5 @@ D531。[校方平台](https://gis.scu.edu.cn/)江安斜视图与[既有植被分
 D532。暂停归档涵盖[截图与版本来源](docs/PAUSE-2026-12-26.md)和[待核资料](docs/checkpoints/2026-12-26/README.md)。截图为项目自产画面。校方原图、全景、外部影像、私有缓存及身份凭据均未随交接发布。[折角面复核](docs/checkpoints/2026-12-26/service/docs/EAST_SERVICE_LOCATION.md)记录旧校图、OSM、学校出版社及 Sentinel-2 来源。校方 GIS 的购物车图标与 OSM n8855606972 位置不一致，尚不能确认正式楼名。启智楼南侧两组手读位置也不能证明 e-east-annex 的楼名。未根据这些阶段性推断更改已存校园数据。
 
 D534。沿用[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)三号楼竣工配图作[顶框对照](docs/EAST_TOWER_ROOFS.md#八舍西南立面的顶框)。保留[手记的梁和开口位置](data/east-eight-roof.json)及[相机反算方法](scripts/geo/fit_east_eight_roof.py)。工程号与八舍的关联、结构进深和最左边框仍属推断。未发布照片。
+
+D536。[折角楼与三舍商业点复核](docs/EAST_SERVICE_LOCATION.md)保留校图楼脚与[位置平台](https://gis.scu.edu.cn/)购物车的相对关系、[OSM 历史点](https://www.openstreetmap.org/node/8855606972)、教材图及校方照片的适用范围。[复算脚本](scripts/geo/check_east_service.py)可离线核对，九景卫星及 2019 树冠统计另需缓存。Contains modified Copernicus Sentinel data 2018–2026. 树冠图及底图署名、日期、许可见[来源](docs/EAST_SERVICE_LOCATION.md#来源和使用范围)。仅发布读数、推算和代码。

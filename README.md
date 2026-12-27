@@ -35,7 +35,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 ## 覆盖与证据
 
-以江安校区边界为范围，保留建筑内院、道路步道、湖岸、水道、绿地与运动场。146 个建筑面中，142 个采用单体或组团专项模型，[4 个](docs/FOOTPRINT_EVIDENCE.md)使用通用生成规则。一个面可能有多栋连接的楼，楼群也可能横跨多个面。名称方面，76 个交叉核对，25 个只核至楼群，21 个仍有推断，24 个保留空名。详见[逐栋清单](BUILDING_STATUS.md)和[地理数据核验](docs/OSM.md)。
+以江安校区边界为范围，保留建筑内院、道路步道、湖岸、水道、绿地与运动场。146 个建筑面中，142 个采用单体或组团专项模型，[4 个](docs/FOOTPRINT_EVIDENCE.md)使用通用生成规则。一个面可能有多栋连接的楼，楼群也可能横跨多个面。名称方面，76 个交叉核对，25 个只核至楼群，20 个仍有推断，25 个保留空名。详见[逐栋清单](BUILDING_STATUS.md)和[地理数据核验](docs/OSM.md)。
 
 - [江安图书馆](docs/LIBRARY.md)、[长桥与牌坊](docs/AXIAL.md)、[东大门与入口广场](docs/EAST_APPROACH.md)、[明远湖岸](docs/SHORE.md)、[白石桥与江安河](docs/RIVER.md)、[历史文化长廊](docs/CANAL.md)、[不高山](docs/HILL.md)、[知识广场](docs/PLAZA.md)
 - [明远楼](docs/MINGYUAN.md)、[易明楼](docs/COLLEGES.md#用明远楼全景复核易明楼)、[启明楼](docs/TEACHING.md)、[启智楼与水明楼](docs/LABS.md)、[文襄楼](docs/WENXIANG.md)、[艺术教育中心](docs/ARTS_CENTER.md)

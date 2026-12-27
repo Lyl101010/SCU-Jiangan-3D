@@ -6,7 +6,7 @@
 
 | 轮廓 | 核对结果 | 仍缺少什么 |
 | --- | --- | --- |
-| `e-east-services` | [OSM 便利店点](https://www.openstreetmap.org/node/8855606972)位于折角面内约 5.1 米。[2021 年编辑记录](https://www.openstreetmap.org/changeset/106742903)只说明添加地点，未附门面实测。校方位置平台的“东苑学子服务中心”更靠近三舍低翼。 | [现有名称](EAST_SERVICES.md)仍为推断。需要能同时辨认店招和一舍、三舍相对位置的照片，或标出该折角的房屋图。 |
+| `e-east-services` | [OSM 便利店点](https://www.openstreetmap.org/node/8855606972)位于折角面内约 5.1 米。[2021 年编辑记录](https://www.openstreetmap.org/changeset/106742903)只说明添加地点，未附门面实测。校方位置平台的“东苑学子服务中心”更靠近三舍低翼。 | [该楼留空名](EAST_SERVICES.md)，只按点位推断生活服务用途。需要能同时辨认店招和一舍、三舍相对位置的照片，或标出该折角的房屋图。 |
 | `e-east-annex` | [旧校图上有字样的两片低屋](EAST_SERVICES.md)更接近 `e-east-grove-w`、`e-east-grove-e`。这个较大面和西侧小屋相隔约 14.6 米。 | [校方施工消息](https://www.scu.edu.cn/info/1207/25536.htm)未给出对应轮廓，不能把旁边小屋的历史名称、窗列和屋面移到这里。 |
 | [w599537884](https://www.openstreetmap.org/way/599537884) | 旧面内只有两个十米像元中心。稍微挪动取样位置，树冠占比就明显变化。 | [近期影像](LOW_ROOFS.md)未能分清树下的墙线和屋顶，现状、层数和用途均待核。 |
 | [w599652563](https://www.openstreetmap.org/way/599652563) | [水电组团](HYDRAULICS.md)北侧窄面宽约 9.2 米。2019 年高树冠信号很少，2026 年夏天的六格变暗。 | 前后间隔七年，不能据此推断近年变暗的原因，不能把附近大楼的名称给这排窄屋。 |

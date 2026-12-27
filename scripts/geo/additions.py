@@ -82,7 +82,9 @@ review = {
     '3591c8bb': ('nw-a', 1, ''),
     'de4d839b': ('nw-b', 1, ''),
     'f65a92ec': ('nw-c', 5, ''),
-    'b49584d2': ('east-services', 2, '东园学生服务中心'),
+    # The enclosed OSM point names a shop. The SCU pin sits by another
+    # frontage, so keep the building itself unnamed (EAST_SERVICES.md).
+    'b49584d2': ('east-services', 2, ''),
     '25faa470': ('nw-research', 10, '多学科交叉研究创新大楼'),
     'eb78c545': ('engineering', 2, '卓越工程师教学训练中心'),
     'f4f7d775': ('nw-hall', 1, ''),

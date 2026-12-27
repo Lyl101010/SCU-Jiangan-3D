@@ -78,6 +78,7 @@ def check_additions():
     assert sup.boundary.covers(added) and added.disjoint(originals) and added.disjoint(water)
     assert sup.base['w1007530147'].covers(buildings['e-pitt-n'].union(buildings['e-pitt-s']))
     assert buildings['e-east-services'].covers(sup.base['n8855606972'])
+    assert tags['n8855606972']['name'] and not tags['e-east-services'].get('name')
     sports = sh.union_all([*group(extra, 'sport').values(), *group(original, 'sport').values()])
     all_obstacles = sh.union_all([added, originals, sports, water])
     for key, road in (original_roads | roads).items():

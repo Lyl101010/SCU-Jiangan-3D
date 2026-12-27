@@ -22,9 +22,9 @@
 
 ## 东园的两个服务点标记
 
-[东园学生服务中心](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services)的名称来自 [2021 年 OSM 便利店点位](https://www.openstreetmap.org/node/8855606972)。它位于一舍北侧约 460 平方米的折角轮廓内，离最近边缘约 5.1 米。折角轮廓距一舍及三舍侧翼分别约 24.2 和 25.1 米。校方位置平台上的“东苑学子服务中心”标记更靠近三舍低翼。[东园宿舍核验](EAST_RESIDENCES.md)也记录了这条低翼与三栋平行宿舍的关系。
+[一舍北侧折角楼](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-east-services)附近有一个 [2021 年 OSM 便利店点位](https://www.openstreetmap.org/node/8855606972)，登记为“东园学生服务中心”。点落在约 460 平方米的折角轮廓内，离最近边缘约 5.1 米。折角轮廓距一舍及三舍侧翼分别约 24.2 和 25.1 米。[校方位置平台上的“东苑学子服务中心”标记](EAST_SERVICE_LOCATION.md)更靠近三舍低翼。在当地楼角的基准拟合下，两处相距约 53 米。[东园宿舍核验](EAST_RESIDENCES.md)也记录了这条低翼与三栋平行宿舍的关系。
 
-[2020 年后勤报道](https://hqbzb.scu.edu.cn/info/1179/12047.htm)有“东苑超市”一名。[2026 年附楼公告](https://hqbzb.scu.edu.cn/info/1023/8999.htm)、[结果公示](https://hqbzb.scu.edu.cn/info/1023/9048.htm)和[后续会议记录](https://hqbzb.scu.edu.cn/info/1179/13221.htm)提到东园生活配套。都未提供足以对应这个折角轮廓的门牌、正面照片或平面图。保留 [原有的推断名称和通用外观](EAST_SITES.md)，不把图上的两个点作为同一处，也不据此增加店名、经营方或商标。
+[2020 年后勤报道](https://hqbzb.scu.edu.cn/info/1179/12047.htm)有“东苑超市”一名。[2026 年附楼公告](https://hqbzb.scu.edu.cn/info/1023/8999.htm)、[结果公示](https://hqbzb.scu.edu.cn/info/1023/9048.htm)和[后续会议记录](https://hqbzb.scu.edu.cn/info/1179/13221.htm)提到东园生活配套。都未提供足以对应这个折角轮廓的门牌、正面照片或平面图。建筑恢复为空名，保留[折角外形、通用外观](EAST_SITES.md)和原链接。生活服务用途由便利店点位推断。校方标记与 OSM 点分别保留在出处里，不将任何一个作为整栋楼名或立面招牌。
 
 ## 区域复查与授权
 
