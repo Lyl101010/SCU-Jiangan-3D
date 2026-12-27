@@ -14,7 +14,7 @@ const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun
 if(bridge)assert.equal(shot,'sun')
 assert.ok(['plazaRing','sun','library'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
-assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden'].includes(w)))
+assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden','dawn','afternoon','dusk'].includes(w)))
 const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
   import {views} from './src/core/views'

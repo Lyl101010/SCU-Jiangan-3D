@@ -54,8 +54,8 @@ float beamShade(vec2 p,vec2 a,vec2 b,vec2 radii,float blur){
 float lampCell(float s){
   return ${f(mast.first)}-${f(mast.pitch)}*clamp(floor((${f(mast.first)}-s)/${f(mast.pitch)}+.5),0.,${f(mast.count-1)});
 }
-// The broad specular lobe is strongest at grazing angles. Project the
-// gaze onto a horizontal slab, keeping the centre on the reflected sun
+// Separate the broad reflection from the glint. Project the gaze
+// onto a horizontal slab, keeping the centre on the reflected sun
 // even while crossing the bridge or turning away from the library.
 vec3 pavedGlint(vec3 point,vec3 light,float sunlit,vec3 tile){
   if(point.y<.17||point.y>.2)return vec3(0.);
@@ -63,8 +63,12 @@ vec3 pavedGlint(vec3 point,vec3 light,float sunlit,vec3 tile){
   float h=clamp(gaze.y,0.,1.);
   float west=clamp(dot(normalize(-gaze.xz+.00001),normalize(light.xz)),0.,1.);
   float height=h-light.y;
-  float facing=pow(west,163.)*exp(-abs(height)*6.9);
-  float peak=pow(west,1714.)*exp(-height*height*88.);
+  // The bright core narrows across the line of sight at grazing
+  // angles. Use the same directional response on both decks.
+  float ratio=clamp(mix(1.,light.y/max(h,.05),.84),.60,2.);
+  float sheen=.335*pow(west,6.)*smoothstep(.068,.26,h);
+  float halo=.55*pow(west,52.)*exp(-height*height*46.)*smoothstep(.123,.224,h);
+  float peak=pow(west,2675.*ratio*ratio)*exp(-height*height*85.)*smoothstep(.087,.20,h);
   // The larger inset fields are more reflective than the narrow stone
   // bands between them. Average their coverage in the distance.
   vec2 q=bridgeUV(point);
@@ -76,7 +80,11 @@ vec3 pavedGlint(vec3 point,vec3 light,float sunlit,vec3 tile){
   float inset=(1.-smoothstep(1.241-w,1.241+w,max(cell.x,cell.y)))*step(3.68,abs(q.y));
   float polish=mix(.149+.851*inset,.682,smoothstep(78.,196.,d));
   float shift=clamp(.545+dot(tile,vec3(.313,.715,.116)),.72,1.22);
-  return vec3(1.,.78,.40)*(.092*facing+14.48*peak*polish)*shift*sunlit*(1.-smoothstep(.35,.94,h));
+  // Let the granite reflect skylight while keeping the joints
+  // readable inside the broad shoulder of the specular highlight.
+  vec3 broad=vec3(1.,1.019,.43)*(sheen+halo)*(.28+1.05*polish);
+  vec3 core=vec3(1.,.78,.40)*(13.3*peak*polish);
+  return (broad+core)*shift*sunlit*(1.-smoothstep(.35,.94,h));
 }
 float deckShade(vec3 point,float sky,float morning,float late,float afternoon){
   // The squares sit 13 mm above the granite. Both the projected height

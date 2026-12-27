@@ -336,7 +336,15 @@ void main(){
     float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden,afternoon);
     if(surfacePos.y<.17&&max(afternoon,max(dawn,golden))>.5)shade=max(shade,treeShadow(surfacePos));
     rgb*=mix(vec3(1.),vec3(.403,.452,.541),shade);
-    if(golden>.5)rgb+=pavedGlint(surfacePos,sunDirection,1.-shade,tint);
+    if(golden>.5){
+      // Balance the motion pass against the stationary bridge at
+      // sunset before adding its directional highlight.
+      float angle=clamp(normalize(cameraPosition-surfacePos).y,0.,1.);
+      float shallow=1.-smoothstep(.13,.34,angle);
+      if(surfacePos.y>=.17&&surfacePos.y<=.2)
+        rgb*=mix(vec3(1.09,1.14,1.17),vec3(1.29,1.30,1.24),shallow);
+      rgb+=pavedGlint(surfacePos,sunDirection,1.-shade,tint);
+    }
   #endif
   if(surface>1.5){
     // Closely match the darker ground and blue sky bands on angled glazing.

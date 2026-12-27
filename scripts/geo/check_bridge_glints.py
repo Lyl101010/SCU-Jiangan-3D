@@ -64,6 +64,63 @@ def measure(image, groups, verbose=True):
     return np.array(result)
 
 
+def fields(groups):
+    """Compare visible insets with surrounding granite bands on each deck."""
+    lens = PlazaLens('sun', 1000, 667)
+    pitch = 379./118.
+    for name, y, x in groups:
+        def edge(level):
+            q = lens.point(np.stack([x+.5, y+.5], -1), level)
+            dx, dz = q[..., 0]+121.7, q[..., 2]-184.3
+            u, v = (4*dx-dz)/np.sqrt(17.), (dx+4*dz)/np.sqrt(17.)
+            a = abs((u+379.) % pitch - .5*pitch)
+            b = abs((abs(v)-8.5+.5*pitch) % pitch - .5*pitch)
+            return np.maximum(a, b)
+        # Skip pixels where the classification depends on slab height.
+        stone, inset = edge(.18), edge(.193)
+        centre = np.maximum(stone, inset) < 1.06
+        band = np.minimum(stone, inset) > 1.38
+        yield name, y, x, centre, band
+
+
+def joints(image, groups):
+    with Image.open(image) as im:
+        frame = np.asarray(im.convert('RGB'))
+    out = []
+    for name, y, x, centre, band in fields(groups):
+        luma = frame[y, x] @ [.213, .715, .072]
+        out.append(np.median(luma[centre])-np.median(luma[band]))
+    return np.array(out)
+
+
+def check_glints(image, result, ref):
+    # Tolerate occlusion and exposure differences between the complete
+    # campus and the unobstructed two-deck fixture. A low global error
+    # can still hide a missing reflection on one of the two decks.
+    error = np.mean(abs(result-ref), axis=0)
+    if not np.all(error <= [22., 30., 3.2]):
+        raise ValueError(f'{image}: large deck errors {error}')
+    south, north = np.split(result[:, 2], 2)
+    for side, bands, peak in [('south', south, 1), ('north', north, 3)]:
+        target = ref[peak+(6 if side == 'north' else 0), 2]
+        if np.argmax(bands) != peak or abs(bands[peak]-target) > 10:
+            raise ValueError(f'{image}: unexpected {side} highlight {bands}')
+
+
+def check_pair(images, results, groups):
+    delta = np.mean(abs(results[0]-results[1]), axis=0)
+    print('still / moving change', np.round(delta, 2))
+    if not np.all(delta <= [6., 9., 2.]):
+        raise ValueError('Large shift on entering or leaving motion')
+    # Only use synthetic tile locations on the registered 3D fixture.
+    # Camera alignment with the reference is not sub-tile accurate.
+    for image in images:
+        contrast = joints(image, groups)
+        print(image.name, 'inset minus bands', np.round(contrast, 1))
+        if not np.mean(abs(contrast)) >= 10:
+            raise ValueError(f'{image}: indistinct tile pattern')
+
+
 def errors(image, result, ref):
     delta = abs(result-ref)
     print(image.name, 'MAE median / p90 / bright percentage points',
@@ -78,7 +135,13 @@ if __name__ == '__main__':
     parser.add_argument('--height', type=float, choices=(.18, .193), default=.18,
                         help='Granite datum or top of an inlaid square')
     parser.add_argument('--summary', action='store_true')
+    parser.add_argument('--check', action='store_true',
+                        help='Check overall exposure and both highlights')
+    parser.add_argument('--fixture-pair', action='store_true',
+                        help='Also check the still and moving plazaRing fixture pair')
     options = parser.parse_args()
+    if options.fixture_pair and len(options.frame) != 2:
+        parser.error('--fixture-pair requires exactly two bridge fixture frames')
     groups = masks(options.height)
     ref = REFERENCE
     if options.reference:
@@ -87,5 +150,10 @@ if __name__ == '__main__':
             np.testing.assert_allclose(ref, REFERENCE, atol=.061)
     elif options.height != .18:
         print('Comparing raised samples to the published granite datum')
-    for image in options.frame:
-        errors(image, measure(image, groups, not options.summary), ref)
+    results = [measure(image, groups, not options.summary) for image in options.frame]
+    for image, result in zip(options.frame, results):
+        errors(image, result, ref)
+        if options.check or options.fixture_pair:
+            check_glints(image, result, ref)
+    if options.fixture_pair:
+        check_pair(options.frame, results, groups)
