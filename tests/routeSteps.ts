@@ -10,7 +10,7 @@ import {hallBay} from '../src/model/auditoriumPlan'
 import {wingArrival} from '../src/model/wings'
 import {officeFrame} from '../src/model/mingyuanPlaza'
 import {Guidance} from '../src/navigation/guidance'
-import {count,neighbor,clearLine} from '../src/navigation/walkGrid'
+import {cell,count,neighbor,clearLine} from '../src/navigation/walkGrid'
 
 function landing(ground:Ground,point:Point,from?:number):Landing{
   const floor=ground.at(...point,from)
@@ -73,6 +73,14 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
   }
   console.log('Walk grid',cells,edges,packed.links.length,'crossings')
   assert.ok(cells>400000&&edges>1500000&&packed.links.length)
+  // The last stone post blocks a two-metre grid link at the east end
+  // of the Long Bridge. Both ends are accessible around a nearby seat.
+  const lakeSide=landing(ground,[-116,212]),squareSide=landing(ground,[-114,212])
+  const lakeCell=cell(...lakeSide.point),squareCell=cell(...squareSide.point)
+  assert.ok(graph.grid[lakeCell]&&graph.grid[squareCell])
+  assert.equal(neighbor(graph.grid,lakeCell,0),-1)
+  assert.equal(neighbor(graph.grid,squareCell,4),-1)
+  assert.equal(clearLine(ground,...lakeSide.point,lakeSide.floor,...squareSide.point,squareSide.floor),false)
   const middle=overpass.q(0,0)
   const upstairs=landing(ground,middle),street=landing(ground,middle,0)
   assert.ok(upstairs.floor>5&&street.floor<1)
@@ -84,6 +92,7 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
   await assert.rejects(plan(graph,ground,show('long'),show('east'),controller.signal),abort)
   const courtyard=(u:number,v:number)=>landing(ground,officeFrame.q(u,v))
   const cases:[string,Landing,Landing][]=[
+    ['quay-out',lakeSide,squareSide],['quay-in',squareSide,lakeSide],
     ['tree-rows',courtyard(29.4,-47),courtyard(29.4,-64.7)],
     ['rear-doors',courtyard(25.9,-33),courtyard(-4.8,-68)],
     ['skyway',courtyard(-10,2.16),courtyard(24,-45)],
@@ -147,6 +156,10 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       const route=await plan(graph,ground,a,b)
       times.push(performance.now()-t)
       assert.ok(route,'no path')
+      if(name.startsWith('quay-')){
+        console.log('Bridge landing',name,route.length.toFixed(2),'m',route.points.length,'points')
+        assert.ok(route.length<14&&route.points.some(([,z])=>z>214.8),'pass beyond the bench')
+      }
       if(qiming.some(([key])=>name===key)){
         console.log('Qiming route',name,route.length.toFixed(2),'m',route.points.length,'points')
         assert.ok(route.length<separation(a.point,b.point)*1.35,'unnecessary detour at '+name)
