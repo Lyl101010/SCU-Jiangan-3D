@@ -3,6 +3,7 @@ import type {Model} from './api'
 import {doorL,doorR,front} from './artGalleryPlan'
 import {border,datum,garden,hedge,lamp,stations,walkLeft,walkRight} from './artCourtPlan'
 import {artBeds} from './artBeds'
+import {galleryGarden} from './artGalleryGarden'
 
 const paving:Ring=[[-591.4,184.97],[-586.85,178.03],[-541.75,178.03],
   [-541.75,189.14],[-552.8,188.36],[-557,184.41],...walkRight.slice(0,-1).reverse() as Ring]
@@ -85,4 +86,5 @@ export function artCourt(m:Model,detail:boolean){
   }
   lantern(m,detail)
   artBeds(m,detail)
+  galleryGarden(m,detail)
 }

@@ -6,6 +6,7 @@ import {artLawn} from './artLawn'
 import {artGallery} from './artGallery'
 import {artPassage} from './artPassage'
 import {artCourt} from './artCourt'
+import {canopyTrunk,galleryObstacles} from './artGalleryGardenPlan'
 import {display,garden,post as forecourtLamp} from './artCourtPlan'
 import {artLoggia} from './artLoggia'
 import {artSkylights} from './artSkylights'
@@ -45,6 +46,7 @@ export function hanyaBarriers(includeRails=true): Polygon[] {
   wall(-601.35,loggia,114.8,138.03)
   shapes.push(markerBase())
   shapes.push(galleryWall(),display,garden)
+  for(const {base} of galleryObstacles)shapes.push(base)
   shapes.push(...artStepBarriers())
   wall(-584.67,-584.3,wallStart,wallEnd)
   for (const z of [wallStart,wallEnd-.16]) wall(stepsStart+.54,-584.5,z,z+.16)
@@ -317,4 +319,6 @@ export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   add(display,0,2.64)
   add(garden,0,1.05)
   add(forecourtLamp,0,3.49)
+  for(const {base,height} of galleryObstacles)add(base,0,height)
+  add(canopyTrunk,1.06,6.78)
 }

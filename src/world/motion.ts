@@ -511,12 +511,16 @@ export class Motion {
           vec3 tileLight=surfacePos.x < -555.74?(abs(surfacePos.x+584.439)<.003?shaded:exposed):vec3(1.41,1.436,1.43);
           rgb*=mix(tileLight,vec3(1.),max(afternoon,max(golden,max(dawn,night))));`:
           name==='paving'?
-          'rgb*=mix(vec3(1.32,1.28,1.22),vec3(1.),night);':
+          `rgb*=mix(vec3(1.32,1.28,1.22),vec3(1.),night);
+          float path=(1.-smoothstep(-561.,-554.3,surfacePos.x))*smoothstep(177.5,178.5,surfacePos.z)*(1.-smoothstep(186.8,187.2,surfacePos.z));
+          rgb*=1.+path*clouds*(1.-rain)*(1.-night)*1.55;`:
           name==='artPrint'?
           'rgb*=mix(vec3(1.81,1.85,1.93),vec3(1.),night);':
           name==='artStone'?
           'rgb*=mix(vec3(1.36,1.30,1.24),vec3(1.),night);':
-          'rgb*=mix(vec3(1.36,1.14,1.77),vec3(1.),night);'):
+          `rgb*=mix(vec3(1.36,1.14,1.77),vec3(1.),night);
+          float bed=(1.-smoothstep(1.1,1.41,surfacePos.y))*step(178.,surfacePos.z)*(1.-step(182.44,surfacePos.z))*(1.-step(-556.,surfacePos.x));
+          rgb+=bed*clouds*(1.-rain)*(1.-night)*vec3(.109,.125,.094);`):
         west||east?(street?thirdGlass:east?eastGlass:westGlass)+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`
           rgb=${street?'streetWindow':east?'galleryPane':'residenceWindow'}(surfacePos,normalize(paneNormal),normalize(surfacePos-cameraPosition),tint,
             clouds,rain,max(max(golden,dawn),twilight),night);`):

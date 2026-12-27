@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {seeded} from '../core/geometry'
 
-/** Four small masks grown once, on the first detailed visit. Darker
+/** Six small masks grown once, on the first detailed visit. Darker
  * interiors and light edges give the grass a visible crown in raking
  * views. No photograph, scroll animation or remote texture. */
 export function artLeaves(){
   const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=512
+  canvas.width=768
+  canvas.height=512
   const ctx=canvas.getContext('2d')!
   const rng=seeded(257346)
   const grey=(n:number)=>'rgb('+Math.round(n*.98)+','+Math.round(n)+','+Math.round(n*.938)+')'
@@ -62,7 +63,49 @@ export function artLeaves(){
     }
     ctx.restore()
   }
+  // The separate pruned branches in front of the gallery need a
+  // sparser mask than the close-packed leaves on the roof garden.
+  // Keep the first four cells at their existing resolution.
+  const sprig=seeded(512846)
+  for(let k=0;k<2;k++){
+    ctx.save()
+    ctx.translate(512,256*k)
+    ctx.beginPath();ctx.rect(3,3,250,251);ctx.clip()
+    function stick(x:number,y:number,u:number,v:number,w:number){
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v)
+      ctx.lineWidth=w;ctx.strokeStyle='#82694a';ctx.stroke()
+    }
+    function leaf(x:number,y:number,length:number,a:number){
+      const w=length*(.28+sprig()*.29)
+      ctx.save()
+      ctx.translate(x,y);ctx.rotate(a)
+      ctx.fillStyle=grey(142+113*sprig())
+      ctx.beginPath();ctx.moveTo(0,0)
+      ctx.bezierCurveTo(w,-length*.36,w*.54,-length*.72,0,-length)
+      ctx.bezierCurveTo(-.26*w,-.79*length,-.95*w,-length*.3,0,0)
+      ctx.fill()
+      ctx.strokeStyle=grey(209*sprig());ctx.lineWidth=.7
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-length*.8);ctx.stroke()
+      ctx.restore()
+    }
+    for(let i=0;i<(k?4:6);i++){
+      const x=126+sprig()*6,y=254,u=39+178*sprig(),v=32+92*sprig()
+      const a=126+(u-126)*.36,b=y+.47*(v-y)
+      stick(x,y,a,b,1.79)
+      stick(a,b,u,v,1.31)
+      for(let j=0;j<6;j++){
+        const t=(j+.43*sprig())/6,s=t*a+(1-t)*u,r=t*b+(1-t)*v
+        const angle=(sprig()*.79+.34)*(j%2?1:-1)
+        const d=14+24*sprig(),p=s+d*Math.sin(angle),q=r-d*Math.cos(angle)
+        stick(s,r,p,q,1.05)
+        leaf(p,q,14+sprig()*17,angle+.26)
+        leaf((s+p)*.5,(r+q)*.5,11+sprig()*16,angle-.95)
+      }
+    }
+    ctx.restore()
+  }
   const map=new T.CanvasTexture(canvas)
+  map.repeat.x=2/3
   map.colorSpace=T.SRGBColorSpace
   return map
 }

@@ -773,6 +773,12 @@ export class Materials {
         s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
           float backlight=clamp(dot(inverseTransformDirection(normal,viewMatrix),sun),-1.,1.);
           outgoingLight+=diffuseColor.rgb*(.65-.20*backlight)*(1.-night)*mix(1.,.48,clouds);
+          // Diffuse sky between the windows and the low hedge.
+          if(vCampusPos.z>177.9&&vCampusPos.z<182.44&&vCampusPos.x < -556.){
+            float bed=1.-smoothstep(1.04,1.54,vCampusPos.y);
+            outgoingLight+=bed*clouds*(1.-rain)*(1.-night)*
+              (vec3(.049,.052,.051)+.49*diffuseColor.rgb);
+          }
           #include <opaque_fragment>`)
       }
       plant.customProgramCacheKey=()=>key
@@ -1110,6 +1116,20 @@ export class Materials {
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     if(silver){m.roughness=.36;m.metalness=.53}
     m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'||classroom?key:'solid')+variant
+    if(artFinish&&key!=='artStone'){
+      m.customProgramCacheKey=()=>cache
+      m.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+          float soft=clouds*(1.-rain)*(1.-night);
+          ${key==='paving'?`
+          float path=(1.-smoothstep(-561.,-554.3,vCampusPos.x))*smoothstep(177.5,178.5,vCampusPos.z)*(1.-smoothstep(186.8,187.2,vCampusPos.z));
+          outgoingLight*=1.+soft*path*1.01;`:`
+          float bed=(1.-smoothstep(1.1,1.41,vCampusPos.y))*step(178.,vCampusPos.z)*(1.-step(182.44,vCampusPos.z))*(1.-step(-556.,vCampusPos.x));
+          outgoingLight+=soft*bed*(vec3(.046,.053,.045)+diffuseColor.rgb*.49);`}
+          #include <opaque_fragment>`)
+      }
+    }
     if(hillPath){
       m.userData.physicalArea=variant
       m.polygonOffset=true
