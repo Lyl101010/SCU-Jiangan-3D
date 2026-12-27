@@ -6,6 +6,7 @@ import {open,entry,viewTimeout} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
 const [tag='first-motion',root='diagnostic',device='desktop',shot='home',quality='medium',seconds='10',prelink='none']=process.argv.slice(2)
 const mobile=device==='mobile',walk=process.argv.includes('--walk')
+const observeFinish=process.argv.includes('--observe-finish')
 const deviceScaleFactor=Number(process.argv.find(arg=>arg.startsWith('--dpr='))?.slice(6)??1)
 assert.ok(Number.isFinite(deviceScaleFactor)&&deviceScaleFactor>0)
 if(walk)assert.ok(shot==='home'&&['none','skip'].includes(prelink))
@@ -104,7 +105,7 @@ try{
     console.log('probe',probe.jobs.length,Math.round(probe.submitted),Math.round(probe.elapsed),probe.jobs.filter(j=>j.programs))
     await writeFile('artifacts/'+tag+'-probe.json',JSON.stringify(probe,null,2))
   }
-  const initial=await page.evaluate(()=>{
+  const initial=await page.evaluate(observeFinish=>{
     const w=window.profileScene
     if(!w?.software)throw Error('Software profile required')
     const r=w.renderer,gl=r.getContext()
@@ -146,6 +147,26 @@ try{
       'getActiveUniform','getUniformLocation','getAttribLocation','getParameter','clientWaitSync',
       'useProgram','texImage2D','texSubImage2D','bufferData','bufferSubData','drawElements','drawElementsInstanced'])
       wrap(gl,name,name,2)
+    // Optional upper bound, distinct from JS submission. Observe a driver
+    // signal on a later callback. This does not measure the browser's scanout.
+    let inputPose
+    const observeDriver=()=>{
+      const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+      if(!fence)throw Error('No movement fence')
+      gl.flush()
+      const check=()=>{
+        const status=gl.clientWaitSync(fence,0,0)
+        if(status===gl.TIMEOUT_EXPIRED){
+          log.pending=performance.now()
+          requestAnimationFrame(check)
+          return
+        }
+        gl.deleteSync(fence)
+        if(status===gl.WAIT_FAILED)throw Error('First movement check failed')
+        log.finished=performance.now()
+      }
+      requestAnimationFrame(check)
+    }
     const original=w.render
     w.render=function(...args){
       if(!log.active)return original.apply(this,args)
@@ -159,6 +180,11 @@ try{
       frame.triangles=r.info.render.triangles
       log.frames.push(frame)
       frame=undefined
+      if(observeFinish&&drawn&&!log.submitted&&w.fast&&
+          window.__metrics().camera.some((value,i)=>Math.abs(value-inputPose[i])>1e-6)){
+        log.submitted=performance.now()
+        observeDriver()
+      }
       return drawn
     }
     addEventListener('keydown',e=>{
@@ -166,6 +192,7 @@ try{
       log.event=performance.now()
       log.active=true
       const initial=window.__metrics()
+      inputPose=initial.camera
       function observe(){
         const m=window.__metrics()
         if(m.frames>initial.frames&&m.camera.some((x,i)=>Math.abs(x-initial.camera[i])>1e-6))
@@ -178,17 +205,23 @@ try{
     return {start,dpr:devicePixelRatio,viewport:[innerWidth,innerHeight],
       programs:r.info.programs.length,metrics:window.__metrics(),turnLog:window.turnLog,
       ready:performance.getEntriesByName('campus-ready')[0]?.startTime}
-  })
+  },observeFinish)
   if(!walk)await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
   const key=walk?'w':'ArrowRight'
   await page.keyboard.down(key)
   try{await page.waitForTimeout(+seconds*1000)}finally{await page.keyboard.up(key)}
+  if(observeFinish)await page.waitForFunction(()=>window.keyProfile.finished>0)
   const timeline=await page.evaluate(()=>window.keyProfile)
   const frames=timeline.frames.filter(t=>t.drawn&&t.fastAfter)
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({initial,timeline,errors,approach},null,2))
   assert(frames.length>0)
   assert.ok(timeline.changed>=timeline.input,'No first camera displacement observed')
   console.log(key,'first displacement',Math.round(timeline.changed-timeline.input),'ms')
+  if(observeFinish){
+    assert.ok(timeline.submitted>=timeline.input&&timeline.finished>=timeline.submitted)
+    console.log('first moving submission, last pending, driver complete ms',
+      [timeline.submitted,timeline.pending,timeline.finished].map(t=>t?Math.round(t-timeline.input):null))
+  }
   console.log('turn',initial.turnLog.length,'batches',initial.turnLog.reduce((n,b)=>n+b.links,0),'links',
     'callback starts',frames.slice(0,5).map(t=>Math.round(t.at-timeline.input)))
   console.log(tag,'initial',Math.round(initial.start),'programs',initial.programs,

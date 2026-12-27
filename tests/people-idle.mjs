@@ -2,11 +2,11 @@
  * an animation over the same background are separate observations. */
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 const [tag='still',device='desktop',shot='bridgeWalk',seconds='12',quality='medium']=process.argv.slice(2)
 const mobile=device==='mobile'
 const {page,browser,errors}=await open(mobile?{width:390,height:844,mobile:true}:{width:1024,height:668})
-page.setDefaultTimeout(90000)
+page.setDefaultTimeout(viewTimeout(90000))
 const ready=()=>page.waitForFunction(()=>{
   const m=window.__metrics?.()
   return m&&m.frames>0&&!m.loading&&!m.drawing&&!m.flight&&!m.fast&&m.scale===1

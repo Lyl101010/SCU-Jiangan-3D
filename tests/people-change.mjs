@@ -1,13 +1,13 @@
 /** Software WebGL. Interrupt a real background renewal from the normal UI,
  * then verify the new view, hidden actors, weather, quality and photo. */
 import {strict as assert} from 'node:assert'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 const [tag='people-change',device='desktop',shot='bridgeWalk']=process.argv.slice(2)
 const mobile=device==='mobile'
 const first=mobile?{width:390,height:844}:{width:968,height:622}
 const second=mobile?{width:844,height:390}:{width:894,height:544}
 const {page,browser,errors}=await open({...first,mobile})
-page.setDefaultTimeout(80000)
+page.setDefaultTimeout(viewTimeout(80000))
 const read=()=>page.evaluate(()=>window.__metrics())
 const click=q=>mobile?page.tap(q):page.click(q)
 const capture=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png'})

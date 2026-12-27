@@ -1,11 +1,11 @@
 /** Hold the optional city response until the user can move. Check the
  * software motion pass and restore the original city when they stop. */
 import {strict as assert} from 'node:assert'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'Delay context only in the isolated release')
 const [tag='skyline']=process.argv.slice(2)
 const {browser,page,errors}=await open({width:390,height:844,mobile:true})
-page.setDefaultTimeout(65000)
+page.setDefaultTimeout(viewTimeout(65000))
 let resume
 const gate=new Promise(done=>{resume=done})
 let requests=0

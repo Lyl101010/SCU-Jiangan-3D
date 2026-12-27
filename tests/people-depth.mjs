@@ -3,13 +3,13 @@
  * depth-free control. No public site hooks. */
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL)
 const [tag='depth',device='desktop',shot='bridgeWalk',list='original,across']=process.argv.slice(2)
 const mobile=device==='mobile'
 const avenue=shot==='wingAutumn'
 const {page,browser,errors}=await open(mobile?{width:390,height:844,mobile}:avenue?{width:1024,height:731}:{width:960,height:640})
-page.setDefaultTimeout(avenue?280000:90000)
+page.setDefaultTimeout(viewTimeout(avenue?280000:90000))
 try{
   await page.goto(entry+'?quality=medium&shot='+shot+(avenue?'&season=autumn':''),{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>{
