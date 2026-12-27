@@ -248,3 +248,11 @@ python3 scripts/geo/check_plaza_inlays.py --backlight artifacts/sunCheck --libra
 ```
 
 命令只需要程序地面和当前相机。整校视图另用 `--sun` 和 `--front` 传入无界面截图，需另看人物与树影的遮挡。
+
+#### 从单独地面回到全校画面
+
+使用 `2cd3dcb` 的完整场景 [夕照](screenshots/2026-12-27/2cd3dcb-sun.png)与[正门](screenshots/2026-12-27/2cd3dcb-library.png)，补回建筑阴影、树木和行人。晴天正门四条石带的砖与石亮度为 130.6、188.0，相对增幅 43.7%，原照约 52.1%。夕照六条为 98.8、129.2，相对增幅 32.4%，原照约 27.5%。两幅均使用实际相机的成图尺寸。
+
+```sh
+python3 scripts/geo/check_plaza_inlays.py --sun docs/screenshots/2026-12-27/2cd3dcb-sun.png --front docs/screenshots/2026-12-27/2cd3dcb-library.png
+```

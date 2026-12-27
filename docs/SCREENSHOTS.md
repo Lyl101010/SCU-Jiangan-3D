@@ -1,5 +1,15 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 27 日 · 广场与长桥
+
+以下图片来自 `2cd3dcb` 的独立生产构建。云端 Chromium 156，均衡档，夏季。使用网页的横屏相机，待三维细节就绪后仅隐藏操作栏和地名。点图打开原尺寸，点标题进入三维校园。
+
+| [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) | [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library) |
+| --- | --- |
+| [![夕阳下两幅长桥、知识广场和右侧的图书馆](screenshots/2026-12-27/2cd3dcb-sun.png)](screenshots/2026-12-27/2cd3dcb-sun.png) | [![站在知识广场上仰望图书馆的弧形窗面和石材门厅](screenshots/2026-12-27/2cd3dcb-library.png)](screenshots/2026-12-27/2cd3dcb-library.png) |
+
+按校方照片的相机复核[铺装与石缝](PLAZA.md)、[玻璃与门厅](LIBRARY.md)和[夕照](EVENING.md)。人物活动、天空和反光为模拟。
+
 ## 2026 年 12 月 27 日 · 东园与首页
 
 [打开三维校园](https://lyl101010.github.io/SCU-Jiangan-3D/)　[沿东园步道走](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane&mode=walk)　[切到二维校园](https://lyl101010.github.io/SCU-Jiangan-3D/?flat=1)
