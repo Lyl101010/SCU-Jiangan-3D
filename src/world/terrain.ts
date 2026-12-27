@@ -38,7 +38,9 @@ function addMesh(group:T.Group,g:Triangles|T.BufferGeometry,m:T.Material,name:st
   if(g instanceof Triangles&&!g.indices.length)return
   const mesh=new T.Mesh(g instanceof Triangles?g.bake():g,m)
   mesh.name=name
-  if(name==='路面标识'||name==='curb')mesh.userData.stationary=true
+  // Several metres of walkway may belong to a kerb polygon. Keep it in
+  // the moving frustum stream or bare grass shows between road and door.
+  if(name==='路面标识')mesh.userData.stationary=true
   mesh.receiveShadow=true
   if(ground)mesh.layers.set(1)
   group.add(mesh)

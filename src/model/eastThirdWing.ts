@@ -140,18 +140,15 @@ export function thirdWing(m:Model,w:Wing,detail:boolean){
   const bays=thirdBays(width),pitch=width/bays
   for(let j=0;j<bays;j++){
     const a=j*pitch+.28,b=(j+1)*pitch-.28,x=(a+b)/2
-    if(!detail){
-      face(a,b,.19,3.05,.045,0x45535a,'darkGlass')
-      face(a,b,2.43,3.05,.062,0x778586,'glass')
-      continue
-    }
+    // The moving camera draws the simpler mesh. Both tiers need the same
+    // pane extents, street coordinates, transoms and vertical glazing bars.
     // The complete pane uses true street distances for both axes. The
     // reflected view continues across transoms, posts and the next pane.
     m.quad(p(b,.19,.045),p(a,.19,.045),p(a,3.05,.045),p(b,3.05,.045),
       0x698189,'thirdGlass',[b,.19,a,3.05])
     for(const u of [a-.084,b+.084]){
       face(u-.092,u+.092,.10,3.17,.176,0xb8ab99,'stone')
-      for(const dx of [-.092,.092])cheek(u+dx,.10,3.17,.176,0x786d60)
+      if(detail)for(const dx of [-.092,.092])cheek(u+dx,.10,3.17,.176,0x786d60)
     }
     for(const u of [x-pitch*.217,x,x+pitch*.217])face(u-.038,u+.038,.19,3.05,.108,metal)
     face(a,b,2.398,2.47,.119,metal)

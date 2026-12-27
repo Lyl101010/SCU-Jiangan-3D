@@ -1,6 +1,8 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
-import {crownScale,plantCell,plantRoots,type Plant} from '../src/world/planting'
+import type {Materials} from '../src/world/materials'
+import {release} from '../src/model/batch'
+import {crownScale,plantCell,plantRoots,Planting,type Plant} from '../src/world/planting'
 import type {Campus} from '../src/core/types'
 import {RootShade} from '../src/world/rootShade'
 
@@ -71,5 +73,46 @@ export function checkRootShade(campus:Campus,canopy:Plant[]){
     tested++
   }
   assert.ok(tested>45)
+  checkMovingBrush(campus)
   console.log('Plant contact at',tested,'campus trees, tile edges, height, unloading and sampling continuity')
+}
+
+// Use the actual switching and disposal paths. The title signs stay on
+// their own layer. The moving geometry must contain just visible shrubs.
+function checkMovingBrush(campus:Campus){
+  const map=new T.Texture(),frame={value:new T.Vector4()}
+  const planting=new Planting({noise:map,env:{}} as Materials,map,map,frame)
+  planting.forest([[0,-20,8.3,1]])
+  const points:Plant[]=[[0,-3,1,1],[.6,-12,.8,0],[0,6,1,0],[0,-150,.7,1]]
+  const tile=planting.nearby({plants:points},campus,'test-shrub-patch')
+  const camera=new T.PerspectiveCamera(70,1,.1,1200)
+  camera.position.y=1.3
+  const clip=(moving=true)=>{
+    camera.updateMatrixWorld()
+    const frustum=new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    planting.cull(camera,frustum,800,moving)
+  }
+  const cover=planting.groundCover
+  clip()
+  assert.equal(cover.children.length,1)
+  const mesh=cover.children[0] as T.Mesh
+  assert.ok(mesh.visible&&cover.visible&&mesh.layers.mask===2)
+  assert.deepEqual([...mesh.geometry.index!.array.slice(0,12)],[0,1,2,0,2,3,4,5,6,4,6,7])
+  assert.equal(mesh.geometry.drawRange.count,12)
+  assert.equal(mesh.geometry.getAttribute('stem').getW(0),7)
+  assert.equal(mesh.geometry.getAttribute('stem').getW(4),6)
+  clip(false)
+  assert.ok(!cover.visible)
+  camera.rotation.y=Math.PI
+  clip()
+  assert.equal(cover.children[0],mesh)
+  assert.equal(mesh.geometry.drawRange.count,6)
+  assert.equal(mesh.geometry.index!.getX(0),8)
+  let disposed=0
+  mesh.geometry.addEventListener('dispose',()=>disposed++)
+  release(tile)
+  clip()
+  assert.equal(cover.children.length,0)
+  assert.equal(disposed,1)
 }

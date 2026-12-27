@@ -296,6 +296,8 @@ void main(){
  #include <colorspace_fragment>
  #include <fog_fragment>
 }`
+type CrownBatch={mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>,stream:T.BufferAttribute,stems:Float32Array}
+type CrownSource=T.Mesh<T.InstancedBufferGeometry>
 export class Planting {
   private material:T.ShaderMaterial
   private readonly stand=new T.Sphere(new T.Vector3(-200,11,12),46)
@@ -415,13 +417,15 @@ export class Planting {
   // than drawing them. Expand each tree once, then stream only six indices.
   // The desktop GPU and the reflected view retain the original instances.
   private trees?:T.Group
-  private moving?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
-  private stream?:T.BufferAttribute
-  private stems?:Float32Array
-  private createMovingCrowns(){
-    const source=this.trees!.children as T.Mesh<T.InstancedBufferGeometry>[]
+  private moving?:CrownBatch
+  private movingMaterial?:T.ShaderMaterial
+  // Keep one compact index stream per resident shrub tile. Origin meshes
+  // live on layer one with the signs, which are hidden during gestures.
+  private shrubs=new Map<CrownSource,CrownBatch|undefined>()
+  readonly groundCover=new T.Group()
+  private movingCrowns(source:CrownSource[]):CrownBatch{
     const count=source.reduce((n,h)=>n+h.geometry.instanceCount,0)
-    const data=this.stems=new Float32Array(count*5)
+    const data=new Float32Array(count*5)
     const vertices=new Float32Array(count*4*16)
     let index=0,v=0
     for(const mesh of source){
@@ -444,27 +448,49 @@ export class Planting {
     const g=new T.BufferGeometry()
     const packed=new T.InterleavedBuffer(vertices,16)
     const Index=count*4>=65535?Uint32Array:Uint16Array
-    this.stream=new T.BufferAttribute(new Index(count*6),1).setUsage(T.DynamicDrawUsage)
-    g.setIndex(this.stream)
+    const stream=new T.BufferAttribute(new Index(count*6),1).setUsage(T.DynamicDrawUsage)
+    g.setIndex(stream)
     for(const [key,width,offset] of [['stem',4,0],['profile',2,4],['pigment',3,6],['position',3,9],['uv',2,12],['nightBulbs',2,14]] as const)
       g.setAttribute(key,new T.InterleavedBufferAttribute(packed,width,offset))
-    const mat=new T.ShaderMaterial({uniforms:this.material.uniforms,vertexShader:plantVs,
+    const mat=this.movingMaterial??=new T.ShaderMaterial({uniforms:this.material.uniforms,vertexShader:plantVs,
       fragmentShader:plantFs,defines:{MOVING:1},fog:true,side:T.DoubleSide})
-    this.moving=new T.Mesh(g,mat)
-    this.moving.frustumCulled=false
-    this.moving.name='移动树冠'
-    this.trees!.add(this.moving)
+    const mesh=new T.Mesh(g,mat)
+    mesh.frustumCulled=false
+    mesh.name='移动树冠'
+    return {mesh,stream,stems:data}
   }
   cull(camera:T.PerspectiveCamera,frustum:T.Frustum,height:number,fast:boolean){
     if(!this.trees||!this.trees.children.length)return
     if(!fast&&!this.moving)return
-    if(!this.moving)this.createMovingCrowns()
-    const moving=this.moving!
-    for(const el of this.trees.children)el.visible=el===moving?fast:!fast
+    if(!this.moving){
+      this.moving=this.movingCrowns(this.trees.children as CrownSource[])
+      this.trees.add(this.moving.mesh)
+    }
+    for(const el of this.trees.children)el.visible=el===this.moving.mesh?fast:!fast
+    this.groundCover.visible=fast
     if(!fast)return
-    const p=this.stems!,stream=this.stream!,out=stream.array
+    this.filter(this.moving,camera,frustum,height,false)
+    for(const [parent,existing] of this.shrubs){
+      const bounds=parent.geometry.boundingSphere!
+      if(camera.position.y>115||!frustum.intersectsSphere(bounds)){
+        if(existing)existing.mesh.visible=false
+        continue
+      }
+      const group=existing??this.movingCrowns([parent])
+      if(!existing){
+        group.mesh.layers.set(1)
+        group.mesh.name='移动灌木'
+        this.shrubs.set(parent,group)
+        this.groundCover.add(group.mesh)
+      }
+      this.filter(group,camera,frustum,height,true)
+    }
+  }
+  private filter(batch:CrownBatch,camera:T.PerspectiveCamera,frustum:T.Frustum,height:number,bush:boolean){
+    const {stems:p,stream,mesh:moving}=batch,out=stream.array
     const c=camera.position,pixels=height*camera.projectionMatrix.elements[5]*.5
-    const eye=Math.max(0,c.y),near=245+eye*.88,far=1260+eye*2.4
+    const eye=Math.max(0,c.y)
+    const near=bush?48:245+eye*.88,far=bush?118:1260+eye*2.4
     let n=0
     next:for(let i=0,k=0;i<p.length;i+=5,k+=4){
       const x=p[i],z=p[i+1],h=p[i+2],y=p[i+3]+.53*h
@@ -486,6 +512,7 @@ export class Planting {
       out[n++]=k;out[n++]=k+1;out[n++]=k+2
       out[n++]=k;out[n++]=k+2;out[n++]=k+3
     }
+    moving.visible=n>0
     moving.geometry.setDrawRange(0,n)
     stream.clearUpdateRanges()
     if(n){stream.addUpdateRange(0,n);stream.needsUpdate=true}
@@ -494,7 +521,19 @@ export class Planting {
     const b=new Batch(this.mat)
     wayfinding(b,data,key)
     const group=b.build('路标与灌木')
-    if(p.plants.length)group.add(this.make(p.plants.map(([x,z,h,k])=>[x,z,h,6+(k%2)])))
+    if(p.plants.length){
+      const bush=this.make(p.plants.map(([x,z,h,k])=>[x,z,h,6+(k%2)]))
+      group.add(bush)
+      this.shrubs.set(bush,undefined)
+      bush.geometry.addEventListener('dispose',()=>{
+        const moving=this.shrubs.get(bush)
+        if(moving){
+          moving.mesh.removeFromParent()
+          moving.mesh.geometry.dispose()
+        }
+        this.shrubs.delete(bush)
+      })
+    }
     return group
   }
 }

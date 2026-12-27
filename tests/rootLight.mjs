@@ -3,7 +3,7 @@
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {open,entry,viewTimeout} from './browser.mjs'
-const [tag='root',shots='eastThirdAisle@overcast,eastThirdWalk@sunny,libraryBroad@rain',root='dist']=process.argv.slice(2)
+const [tag='root',shots='eastThirdWalk@sunny,eastThirdAisle@overcast,eastThirdAisle@sunny,archTrees@rain',root='dist']=process.argv.slice(2)
 assert.ok(!process.env.CAMPUS_URL,'use a local VITE_PROFILE=1 build')
 const {browser,page,errors}=await open({width:800,height:536,root})
 page.setDefaultTimeout(viewTimeout(180000))
@@ -36,10 +36,30 @@ try{
       }
       if(frame.z!==1)throw Error('ground patch inactive')
       for(const fast of [false,true]){
+        const draws={}
         if(fast){
+          const east=w.landmarks.find(b=>b.id==='homes-east')
+          const probe=(mesh,key)=>{
+            const fn=mesh.onBeforeRender
+            mesh.onBeforeRender=function(...args){
+              if(args[2]===camera&&args[1]===scene)draws[key]=(draws[key]||0)+1
+              return fn.apply(this,args)
+            }
+          }
+          probe(east.coarse.getObjectByName('thirdGlass'),'pane')
+          probe(w.scene.getObjectByName('curb'),'walk')
           const t=performance.now()*.001+2
           w.lastActive=t
           if(!w.render(t,nav.focus,true)||!w.fast)throw Error('motion was not activated')
+          photos.display=r.domElement.toDataURL().split(',')[1]
+          if(shot.startsWith('eastThird')){
+            const pane=east.coarse.getObjectByName('thirdGlass')
+            if(!draws.pane||!pane.material.uniforms?.thirdLayout?.value)throw Error('Moving scene has no street reflections')
+            if(!draws.walk)throw Error('Walkway dropped in motion')
+            if(!w.details.groundCover.visible)throw Error('Moving shrubs hidden')
+            draws.bush=w.details.groundCover.children.reduce((n,m)=>n+(m.visible?m.geometry.drawRange.count/6:0),0)
+            if(!draws.bush||frame.w!==1)throw Error('Moving shrubs unloaded')
+          }
           r.setRenderTarget(null)
         }
         const label=fast?'moving':'still'
@@ -54,14 +74,18 @@ try{
           if(Math.abs(off[i+1]-back[i+1])>6)repeat++
           peak=Math.max(peak,d)
         }
-        counts.push({label,changed,darker,positive,peak,repeat})
+        counts.push({label,changed,darker,positive,peak,repeat,draws})
       }
       return {counts,photos}
     },shot)
     for(const [name,png] of Object.entries(photos))await writeFile('artifacts/'+tag+'-'+key+'-'+name+'.png',Buffer.from(png,'base64'))
     console.log(key,JSON.stringify(counts))
     for(const c of counts){
-      assert.ok(c.darker>10&&c.peak>10,'No nearby shade in '+key+' '+c.label)
+      if(shot==='eastThirdWalk'){
+        // At this angle the only visible trunk base is 16.7 m away, in
+        // the 11–18 m fade. Check for a *faint* response to that tree.
+        assert.ok(c.darker>0&&c.peak<36,'No falloff near end of range')
+      }else assert.ok(c.darker>10&&c.peak>10,'No nearby shade in '+key+' '+c.label)
       assert.ok(c.repeat<Math.max(2,c.changed*.01),'control draw changed')
     }
     assert.deepEqual(errors,[])

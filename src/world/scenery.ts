@@ -244,6 +244,8 @@ export class Scenery {
     const special=(id:string,center:Point,radius:number,build:(obj:Model,d:boolean)=>void)=>{
       const make=(d:boolean)=>{const b=new Batch(m,this.software&&d);build(b,d);return b.build(id)}
       const coarse=make(false)
+      // Keep the heavy glazing program out of remote and startup draws.
+      if(id==='homes-east')this.streetWindow(coarse,false)
       distant?.add(coarse,build)
       const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
       this.landmarks.push(item)
@@ -335,7 +337,7 @@ export class Scenery {
     special('shore-island',[-310,174],124,(g,d)=>shoreline(g,this.data,d,'island'))
     special('shore-quay',[-196,274],107,(g,d)=>shoreline(g,this.data,d,'quay'))
     special('shore-canal',[-308,-6],288,(g,d)=>shoreline(g,this.data,d,'canal'))
-    stage.add(this.details.forest(plants))
+    stage.add(this.details.forest(plants),this.details.groundCover)
     this.shorePlants=new BankCanopy(this.data,this.details)
     stage.add(this.shorePlants.root)
     special('jingxing',vergeCenter,42,roadVerge)
@@ -496,6 +498,9 @@ export class Scenery {
       // Layer 0 is shared. The main camera adds 1, the reflection adds 2.
       // Switch only the camera mask while moving on a software rasterizer.
       o.coarse.traverse(obj=>obj.layers.set(high?2:0))
+      // Software gestures reveal layer 2 instead of rebuilding the block.
+      // Carry the near reflection through the camera-layer switch.
+      if(o.id==='homes-east'&&this.software)this.streetWindow(o.coarse,high)
       o.current=high?o.build(true):o.coarse
       o.detail=high
       if(high){
@@ -542,6 +547,10 @@ export class Scenery {
         }
       }
     }
+  }
+  private streetWindow(coarse:T.Group,near:boolean){
+    const pane=coarse.getObjectByName('thirdGlass')
+    if(pane instanceof T.Mesh)pane.material=this.mat.use(near?'thirdGlass':'darkGlass','homes-east')
   }
   private motionDetail(fast:boolean) {
     if(fast===this.fast)return
@@ -734,7 +743,7 @@ export class Scenery {
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
     this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
     this.shorePlants.update(camera,this.cameraFrustum,this.grove.root.visible,this.fast)
-    this.mat.roots.update(camera.position,!this.fast)
+    this.mat.roots.update(camera.position,!this.fast||this.details.groundCover.visible)
     this.furniture.tick(camera,this.cameraFrustum,this.quality,this.fast)
     this.lights.tick(h,this.fast)
     this.fountain.tick(camera,h,this.quality,this.fast,this.cameraFrustum)
