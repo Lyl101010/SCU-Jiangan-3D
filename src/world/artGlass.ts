@@ -1,3 +1,13 @@
+import spec from '../../data/art-garden.json'
+
+// The same estimates are used for the gallery reflection and for
+// shadows and collision in the walk. Keep the farthest row first.
+type Stem='west border behind lantern'|'opposite gallery'|'south of display bed'
+function stem(side:Stem){
+  const row=spec.trees.find(p=>p.side===side)!
+  return 'vec4('+row.to.map(n=>Number.isInteger(n)?n+'.':n).join(',')+')'
+}
+
 // Closed display windows under the art gallery nameplate. Thin folds
 // behind a single exterior pane, with a lintel, a shadowed spandrel and
 // a reflection of the trees facing the gallery. No photo textures.
@@ -33,11 +43,12 @@ vec3 galleryGlass(vec3 p,vec3 eye,float clouds,float night,float dusk,float wet)
   float sky=smoothstep(-.045,.24,lift);
   vec3 garden=mix(vec3(.06,.092,.066),vec3(.194,.279,.418),sky);
   garden=mix(garden,vec3(.095,.108,.115)+vec3(.053,.072,.109)*sky,clouds);
-  vec4 stems[6]=vec4[6](
-    vec4(-547.7,195.7,10.6,5.),vec4(-574.6,204.1,7.6,5.),
+  vec4 stems[7]=vec4[7](
+    ${stem('south of display bed')},vec4(-574.6,204.1,7.6,5.),
+    ${stem('west border behind lantern')},
     vec4(-579.9,195.8,9.5,5.),vec4(-558.5,192.3,7.1,0.),
-    vec4(-568.8,192.,9.5,1.),vec4(-585.,188.1,8.,5.));
-  for(int i=0;i<6;i++){
+    vec4(-568.8,192.,9.5,1.),${stem('opposite gallery')});
+  for(int i=0;i<7;i++){
     vec4 tree=stems[i];
     vec2 delta=tree.xy-p.xz;
     float depth=dot(delta,dir);

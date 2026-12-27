@@ -1,5 +1,5 @@
 {
-  "reference": "SCU College of Arts landscape banner. Approximate crowns only. Locations and species are inferred. See docs/HANYA.md.",
+  "reference": "SCU College of Arts landscape banner, gallery album and GIS entrance. Approximate crowns only. Locations and species are inferred. See docs/HANYA.md.",
   "trees": [
     {
       "side": "north of stairs",
@@ -15,6 +15,9 @@
       "side": "west of lawn",
       "from": null,
       "to": [-541.7,234.3,8.6,1]
-    }
+    },
+    {"side":"west border behind lantern","from":[-547.7,195.7,10.6,5],"to":[-553.25,197.1,10.5,5]},
+    {"side":"south of display bed","from":[-544.2,202.4,11.7,2],"to":[-550.2,204.9,8.7,0]},
+    {"side":"opposite gallery","from":[-585,188.1,8,5],"to":[-578.2,190.35,6.4,1]}
   ]
 }

@@ -5,6 +5,8 @@ import type {Campus} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import {crownScale,plantRoots,type Plant} from '../src/world/planting'
 import {specimenAt,specimenParts} from '../src/world/grove'
+import {views} from '../src/core/views'
+import {west as galleryWest} from '../src/model/artGalleryPlan'
 import {green,east,edge,top,level,stair,toe,lip,terrace} from '../src/model/artLawnPlan'
 import spec from '../data/art-garden.json'
 
@@ -25,6 +27,23 @@ export function checkArtGarden(data:Campus,plants:Plant[],ground:Ground){
   zone(-521.5,east,.25,green+2.21,178.82,top)
   zone(-539.5,-536.24,.04,2.16,231.68,toe)
 
+  // Project the nearby crowns back across both signs. A leaf card
+  // counts as opaque for this test, even in the holes of its alpha mask.
+  const tests:{sight:T.Ray,d:number}[]=[]
+  const sight=(view:string,q:T.Vector3)=>{
+    const start=new T.Vector3(...views[view].eye)
+    const d=start.distanceTo(q)
+    tests.push({sight:new T.Ray(start,q.sub(start).normalize()),d})
+  }
+  for(const view of ['artPassage','artInscription']){
+    for(const y of [4.78,5.04,6.27,6.91])
+      for(let i=0;i<=32;i++)sight(view,new T.Vector3(-541.91,y,191.18+i*11.43/32))
+  }
+  for(const view of ['artGallery','galleryPath','galleryPane']){
+    for(const y of [7.07,7.36])for(let i=0;i<=24;i++)
+      sight(view,new T.Vector3(galleryWest+1.76+i*8.42/24,y,178.12))
+  }
+  const target=new T.Vector3()
   let faces=0
   const tri=new T.Triangle(),bounds=new T.Box3()
   for(const {to,from,side} of spec.trees){
@@ -44,10 +63,17 @@ export function checkArtGarden(data:Campus,plants:Plant[],ground:Ground){
         tri.setFromAttributeAndIndices(pos,ids[j],ids[j+1],ids[j+2])
         bounds.setFromPoints([tri.a,tri.b,tri.c])
         assert.ok(!boxes.some(b=>b.intersectsBox(bounds)&&b.intersectsTriangle(tri)),side+' branch conflict')
+        if(bounds.min.z>176&&bounds.min.z<207&&bounds.max.x< -541){
+          for(const {sight,d} of tests){
+            if(!sight.intersectsBox(bounds))continue
+            const hit=sight.intersectTriangle(tri.a,tri.b,tri.c,false,target)
+            assert.ok(!hit||hit.distanceTo(sight.origin)>d,'letter hidden by '+side+' at '+target.toArray())
+          }
+        }
         faces++
       }
       part.dispose()
     }
   }
-  console.log('Arts College trees:',spec.trees.length,'stems,',faces,'faces,',boxes.length,'clearance boxes')
+  console.log('Arts College trees:',spec.trees.length,'stems,',faces,'faces,',boxes.length,'clearance boxes,',tests.length,'sign rays')
 }

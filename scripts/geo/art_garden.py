@@ -1,4 +1,4 @@
-"""Photo-informed trees for the sloping Arts College lawn.
+"""Photo-informed trees for the Arts College lawn and court.
 
 Only the visible crowns are observed. Each base, species index and
 height is illustrative. The same rows drive walking and ground shading.
@@ -18,7 +18,8 @@ def planting(canopy, fixtures, campus, shells, water, areas):
     for item in spec['trees']:
         old = item['from']
         x, z, height, kind = row = item['to']
-        assert -545 < x < -510 and 200 < z < 239 and 5 < height < 18 and kind in range(6)
+        assert 5 < height < 18 and kind in range(6)
+        assert (-545 < x < -510 and 200 < z < 239) or (-581 < x < -550 and 188 < z < 215)
         p = Point(x, z)
         assert campus.contains(p) and p.distance(shells) > 3.5 and p.distance(water) > 3
         curb = min(p.distance(g) for g in paving)

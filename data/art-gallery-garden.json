@@ -1,0 +1,24 @@
+{
+  "reference": "Approximate in local metres. Same camera estimates as art-gallery.json. Places and heights are illustrative. Wide and close photographs show different states of growth. Picks are [base x, base y, crown y]. For southern trees assume the depth of the row, as the feet are hidden. See docs/HANYA.md.",
+  "ground": 0.126,
+  "portrait": {
+    "position": [-588.47,182.82,1.67],
+    "close": [72,449,244]
+  },
+  "trees": [
+    {"position":[-585.02,182.56,3.2], "wide":[126,301,124], "close":[431,432,245]},
+    {"position":[-581.16,181.73,3.51], "wide":[216,287,166], "close":[591,412,187]},
+    {"position":[-578.39,181.65,3.5], "wide":[257,285,178], "close":[689,408,232]},
+    {"position":[-565.65,179.95,4.12], "wide":[320,273,210]},
+    {"position":[-560.18,179.56,3.88], "wide":[341,270,226]},
+    {"position":[-562.04,186.49,6.8], "wide":[445,273,172]},
+    {"position":[-565.45,187.54,7.7], "wide":[471,276,141]},
+    {"position":[-568.35,188.15,5.88], "wide":[493,277,158]},
+    {"position":[-571,188.84,5.49], "wide":[526,278,153]},
+    {"position":[-573.47,189.4,5.75], "wide":[568,282,105]}
+  ],
+  "beds": [
+    [[-588.99,178.45],[-572.42,178.45],[-572.52,180.62],[-576.15,180.72],[-578.59,181.23],[-581.67,181.42],[-588.9,181.98]],
+    [[-568.45,178.45],[-556.25,178.45],[-556.47,180.45],[-560.44,180.8],[-565.87,181.03],[-568.42,180.67]]
+  ]
+}
