@@ -4,6 +4,12 @@
 
 以下图片来自 `2cd3dcb` 的独立生产构建。云端 Chromium 156，均衡档，夏季。使用网页的横屏相机，待三维细节就绪后仅隐藏操作栏和地名。点图打开原尺寸，点标题进入三维校园。
 
+[![从图书馆和长桥方向俯瞰知识广场、明远湖与校园](screenshots/2026-12-27/2cd3dcb-home.png)](screenshots/2026-12-27/2cd3dcb-home.png)
+
+| [全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview) | [知识广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=plazaRing) |
+| --- | --- |
+| [![全校建筑、运动场和校园水系](screenshots/2026-12-27/2cd3dcb-overview.png)](screenshots/2026-12-27/2cd3dcb-overview.png) | [![从图书馆一侧看广场与环岛道路](screenshots/2026-12-27/2cd3dcb-plaza-ring.png)](screenshots/2026-12-27/2cd3dcb-plaza-ring.png) |
+
 | [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) | [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library) |
 | --- | --- |
 | [![夕阳下两幅长桥、知识广场和右侧的图书馆](screenshots/2026-12-27/2cd3dcb-sun.png)](screenshots/2026-12-27/2cd3dcb-sun.png) | [![站在知识广场上仰望图书馆的弧形窗面和石材门厅](screenshots/2026-12-27/2cd3dcb-library.png)](screenshots/2026-12-27/2cd3dcb-library.png) |
