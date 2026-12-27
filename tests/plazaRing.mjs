@@ -1,0 +1,90 @@
+/** Draw the real terrain and plaza without the foreground buildings.
+ * Local diagnostic only. Use check_plaza_ring.py on the resulting PNGs. */
+import {strict as assert} from 'node:assert'
+import {build} from 'esbuild'
+import {writeFile} from 'node:fs/promises'
+import {open,entry,viewTimeout} from './browser.mjs'
+
+assert.ok(!process.env.CAMPUS_URL,'local ring diagnostic only')
+const [tag='island',arg='sunny,overcast,rain,night']=process.argv.slice(2)
+const weathers=arg.split(',')
+assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden'].includes(w)))
+const script=await build({stdin:{resolveDir:process.cwd(),contents:`
+  import * as T from 'three'
+  import {views} from './src/core/views'
+  import {loadData,loadMap} from './src/core/assets'
+  import {Batch} from './src/model/batch'
+  import {knowledgePlaza} from './src/model/plaza'
+  import {Materials,conditions} from './src/world/materials'
+  import {Atmosphere} from './src/world/atmosphere'
+  import {Motion} from './src/world/motion'
+  import {terrain} from './src/world/terrain'
+  import {meadowShade} from './src/world/meadowLight'
+  window.sample=async()=>{
+    const [data,earth,ground,trees]=await Promise.all([
+      loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
+    const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),null,null,[])
+    const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
+    r.setSize(900,600)
+    r.toneMapping=T.ACESFilmicToneMapping
+    const motion=new Motion(m,env.sun.value),air=new Atmosphere(scene,m,r)
+    air.sky.visible=false
+    const {land}=terrain(data,earth,m)
+    // Keep the original positions, normals, UVs and materials.
+    const streets=new T.Group()
+    for(const o of land.children.slice()){
+      if(['road','grass','plaza','curb','path'].includes(o.name))streets.add(o)
+    }
+    if(!streets.getObjectByName('road'))throw Error('missing mapped road')
+    scene.add(streets)
+    const view=views.plazaRing,cam=new T.PerspectiveCamera(view.fov,1.5)
+    const at=new T.Vector3(...view.aim)
+    cam.position.fromArray(view.eye)
+    cam.lookAt(at)
+    // Use the campus depth range at this 48-degree lens. A walking
+    // near plane at an aerial altitude can erase millimetre offsets.
+    if(view.fov!==48)throw Error('Check lens and depth for plazaRing')
+    const dist=cam.position.distanceTo(at)
+    cam.near=T.MathUtils.clamp(Math.min(cam.position.y*.039,dist*.037),.13,34)
+    cam.far=Math.max(4700,dist+3300)
+    cam.updateProjectionMatrix()
+    cam.layers.enable(1)
+    cam.updateMatrixWorld()
+    const shapes=[false,true].map(fast=>{
+      const b=new Batch(m)
+      knowledgePlaza(b,data,!fast)
+      const obj=b.build('plaza')
+      motion.set(obj,fast)
+      scene.add(obj)
+      return obj
+    })
+    const gl=r.getContext()
+    return (weather,fast)=>{
+      shapes[0].visible=!fast
+      shapes[1].visible=fast
+      air.set(weather)
+      air.tick(cam,at,cam.position.distanceTo(at),'medium',fast)
+      motion.set(streets,fast)
+      r.render(scene,cam)
+      if(gl.getError())throw Error('WebGL error')
+      return [r.info.render.calls,r.info.render.triangles,r.domElement.toDataURL().split(',')[1]]
+    }
+  }
+`},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}})
+const {browser,page,errors}=await open({root:'public'})
+page.setDefaultTimeout(viewTimeout(100000))
+try{
+  const url=entry+'ring-test.html'
+  await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+  await page.goto(url)
+  await page.addScriptTag({content:script.outputFiles[0].text})
+  await page.evaluate(async()=>{window.capture=await window.sample()})
+  for(const fast of [false,true])for(const sky of weathers){
+    const [calls,triangles,raw]=await page.evaluate(([weather,motion])=>window.capture(weather,motion),[sky,fast])
+    const name=tag+'-'+sky+'-'+(fast?'moving':'still')
+    console.log(name,calls,triangles)
+    assert.ok(calls>1&&triangles>1000)
+    await writeFile('artifacts/'+name+'.png',Buffer.from(raw,'base64'))
+    assert.deepEqual(errors,[])
+  }
+}finally{await browser.close()}
