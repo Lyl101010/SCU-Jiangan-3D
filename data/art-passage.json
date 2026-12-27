@@ -1,0 +1,17 @@
+{
+  "reference": "SCU GIS, Jiangan, College of Arts entrance. Approximate reconstruction. Crop 1280 by 856 excluding browser controls. Last control near the ground is occluded. See docs/HANYA.md.",
+  "size": [1280, 856],
+  "corners": [[484,350,2.5,4],[477,400,3,2],[725,414,1.5,1.5],[736,563,4,13]],
+  "roof": [[691,365],[769,371],[936,388],[990,393]],
+  "return": [[730,485],[733,538]],
+  "overhang": [[436,356],[274,149],[162,0]],
+  "pier": [[-548.76,409,320,4.5],[-547.96,421,337,5]],
+  "chinese": [[768,417],[974,426]],
+  "english": [[782,444],[971,452]],
+  "lens": {
+    "eye": [-558.223132,1.714291,182.021351],
+    "aim": [-537.110051,6.618383,185.788007],
+    "roll": 0.156845,
+    "fov": 95.774847
+  }
+}

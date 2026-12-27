@@ -1,5 +1,6 @@
 import type { Point, Vec } from './types'
 import {lenses as gallery} from '../../data/art-gallery.json'
+import {lens as artPassage} from '../../data/art-passage.json'
 import {lens as artSlopePhoto} from '../../data/art-slope.json'
 import {lens as artStairPhoto} from '../../data/hanya-stairs.json'
 import {overview} from './overview'
@@ -160,6 +161,9 @@ export const views:Record<string,View>={
   galleryPath:gallery.galleryPath as View,
   galleryPane:gallery.galleryPane as View,
   artGallery:{eye:[-589,2,190],aim:[-562,4.3,178],fov:58},
+  // 1280 × 856 SCU position service, west mouth of the passage.
+  artPassage:artPassage as View,
+  artCrossing:{eye:[-550.2,1.76,183.5],aim:[-514.8,2.35,183.5],fov:62},
   artDoor:{eye:[-567,1.7,185],aim:[-541,5,179],fov:62},
   design:{eye:[-150.91,50,-76.2],aim:[-112.26,11,-169.74],fov:47},
   designEntry:{eye:[-157.28,2.8,-116.88],aim:[-116.64,8.1,-149.33],fov:42},
