@@ -568,6 +568,8 @@ from geo.east_eight import paving as eight_approach
 eight_approach(areas,ways,emit,campus,water,shells)
 from geo.east_seven import paving as seven_walk
 seven_walk(areas,plan,campus,water,shells)
+from geo.east_third_walk import paving as third_walk
+third_walk(areas,buildings,plan,campus,water,shells)
 from geo.lab_courts import resurface as labs_resurface, qizhi_apron
 labs_resurface(areas,emit,clear,campus)
 south_stone(areas,emit,water,shells)

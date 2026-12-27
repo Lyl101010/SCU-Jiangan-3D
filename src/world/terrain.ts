@@ -1,5 +1,6 @@
 import {eightWall} from '../model/eastCourtPlan'
-import {eastSlabs,eightLips,sixSlabs} from './eastSlabs'
+import {thirdId} from '../core/eastThirdPlan'
+import {eastSlabs,eightLips,sixSlabs,thirdSlabs} from './eastSlabs'
 import {westBike} from '../model/westBike'
 import {westTurf} from '../model/westTurf'
 import {turfBase} from '../core/groundCover'
@@ -75,6 +76,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const style=roadStyle[a.layer]
     if(!style||a.id==='canal-shoulder'||canal.aprons.has(a)||a.id==='long'||a.id==='e-south-bridge'||a.id==='library-apron')continue
     const [y,c]=style
+    if(a.id==='third-lane'||a.id==='third-aisle'||a.id==='third-apron')continue
     const front=a.id==='eight-front'||a.id==='eight-edge'||a.id==='eight-strip'
     if(front||a.id==='east-setts'||a.id==='east-lane'||a.id==='east-band'||a.id==='east-border'||a.id==='east-rim'){
       // East 6 is west of the detached court between 4 and 5.
@@ -223,6 +225,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
   }
   addMesh(group,entry,m.floor('archPaving',-2),'东大门 · 门前铺地',true)
+  const third=data.buildings.find(b=>b.id===thirdId)
+  if(third&&mats.has('road'))thirdSlabs(mats.get('road')!,apronEast,areas,third.plan[0])
   eightLips(east,areas)
   addMesh(group,east,m.floor('residencePaving',-5),'东园 · 六舍和八舍门前',true)
   addMesh(group,apronEast,m.floor('eastPaving',-5),'东园 · 楼间石板与花池边',true)

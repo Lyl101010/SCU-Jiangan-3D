@@ -1,6 +1,7 @@
 import {type Triangles,seeded,signedArea} from '../core/geometry'
 import {pavingLevel} from '../core/elevation'
-import type {Area,Point} from '../core/types'
+import type {Area,Point,Ring} from '../core/types'
+import {thirdPlan} from '../core/eastThirdPlan'
 import {courtPlan,eastApron,courtWall,sixWall} from '../model/eastCourtPlan'
 
 const {course,band}=courtPlan
@@ -117,4 +118,45 @@ export function eightLips(out:Triangles,areas:Area[]){
     const top=pavingLevel.plaza
     out.quad([x,level,z],[u,level,v],[u,top,v],[x,top,z],0x91877d,.81)
   }
+}
+
+/** Keep the dark residential walk off the car network. Its top shares
+ * the path grade with the paler paving on either side of the grass.
+ * Each outer edge receives one return. Emit none at the common joint. */
+export function thirdSlabs(road:Triangles,light:Triangles,areas:Area[],wall:Ring){
+  const row=thirdPlan(wall),[x,z]=wall[0]
+  const c=(wall[7][0]-x)/row.width,s=(wall[7][1]-z)/row.width
+  const edges=new Map<string,{a:Point,b:Point,level:number}>()
+  const key=(a:Point,b:Point)=>a[0]<b[0]||a[0]===b[0]&&a[1]<b[1]?a+'/'+b:b+'/'+a
+  const y=.074
+  for(const part of areas){
+    if(part.id!=='third-apron'&&part.id!=='third-aisle'&&part.id!=='third-lane')continue
+    if(part.id==='third-lane')road.face(part.plan,y,0x787a7b)
+    else{
+      const start=light.uvs.length
+      light.face(part.plan,y,part.id==='third-aisle'?0xe1dcd2:0xe4d9c8)
+      for(let i=start;i<light.uvs.length;i+=2){
+        const a=light.uvs[i]-x,b=light.uvs[i+1]-z
+        light.uvs[i]=(a*c+b*s)*course/.58
+        light.uvs[i+1]=(a*s-b*c)*course/.43
+      }
+    }
+    const ring=part.plan[0],reverse=signedArea(ring)>0
+    for(let i=0;i<ring.length;i++){
+      const j=(i+1)%ring.length
+      const a=ring[reverse?j:i],b=ring[reverse?i:j],k=key(a,b)
+      if(edges.has(k))edges.delete(k)
+      else edges.set(k,{a,b,level:0})
+    }
+  }
+  for(const a of areas)if(a.layer==='curb')for(const r of a.plan){
+    for(let i=0;i<r.length;i++){
+      const [u,v]=r[i]
+      if(u<130||u>214||v< -446||v> -352)continue
+      const e=edges.get(key(r[i],r[(i+1)%r.length]))
+      if(e)e.level=pavingLevel.curb
+    }
+  }
+  for(const {a:[x,z],b:[u,v],level} of edges.values())
+    light.quad([x,level,z],[u,level,v],[u,y,v],[x,y,z],0x948e83,.82)
 }

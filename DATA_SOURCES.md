@@ -874,3 +874,5 @@ D532。暂停归档涵盖[截图与版本来源](docs/PAUSE-2026-12-26.md)和[�
 D534。沿用[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)三号楼竣工配图作[顶框对照](docs/EAST_TOWER_ROOFS.md#八舍西南立面的顶框)。保留[手记的梁和开口位置](data/east-eight-roof.json)及[相机反算方法](scripts/geo/fit_east_eight_roof.py)。工程号与八舍的关联、结构进深和最左边框仍属推断。未发布照片。
 
 D536。[折角楼与三舍商业点复核](docs/EAST_SERVICE_LOCATION.md)保留校图楼脚与[位置平台](https://gis.scu.edu.cn/)购物车的相对关系、[OSM 历史点](https://www.openstreetmap.org/node/8855606972)、教材图及校方照片的适用范围。[复算脚本](scripts/geo/check_east_service.py)可离线核对，九景卫星及 2019 树冠统计另需缓存。Contains modified Copernicus Sentinel data 2018–2026. 树冠图及底图署名、日期、许可见[来源](docs/EAST_SERVICE_LOCATION.md#来源和使用范围)。仅发布读数、推算和代码。
+
+D539。使用 D536 原有[校图、两列树的统计](docs/EAST_SERVICE_LOCATION.md#长翼与车道之间)及 [OSM w573626553](https://www.openstreetmap.org/way/573626553)，按 u = 95 米处插值修正文字记录。[保卫部 1971](https://bwc.scu.edu.cn/info/1015/1971.htm)图 1 与 6 保留[宣传栏条件尺寸](docs/EAST_THIRD_BOARDS.md)与[位置不确定性脚本](scripts/geo/check_east_third_boards.py)。复核街边铺装和树带时未夹带校图、旧照、招牌及人物。

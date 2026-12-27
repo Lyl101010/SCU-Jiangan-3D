@@ -58,8 +58,6 @@ CONTROLS = {
     ],
 }
 
-
-
 # SCU's oblique schematic, 1610 x 1080 viewport. Ground corners rather than
 # roof outlines. OSM POI, independent outline and low wing are all held out.
 GIS_CORNERS = {
@@ -99,12 +97,24 @@ def wall_frame(plans):
     return origin, np.column_stack([along, [along[1], -along[0]]])
 
 
-def check_gis(plans, site, point, three):
+def check_gis(plans, site, point, three, road):
     origin, basis = wall_frame(plans)
     corners = (np.asarray(site.exterior.coords[:-1]) - origin) @ basis
     print('POI wall u/v', ((np.array(point.coords[0]) - origin) @ basis).round(3),
           'site min/max u/v', corners.min(0).round(2), corners.max(0).round(2))
-    print('GIS groups, pixel RMS/max, held-out wing corner error (px), cart u/v, X/Z, distances to wing, site, POI (m)')
+    path = (np.asarray(road['path']) - origin) @ basis
+    # Compare the mapped drive to the south section of the schematic.
+    for start, end in zip(path, path[1:]):
+        if min(start[0], end[0]) <= 95 < max(start[0], end[0]):
+            slope = (end[1] - start[1]) / (end[0] - start[0])
+            centre = start[1] + slope*(95 - start[0])
+            edge = centre - road['width'] * np.hypot(1, slope)/2
+            print('Street at u=95, centre v and near edge v', np.round([centre, edge], 2))
+            break
+    else:
+        raise ValueError('No street segment at the south section')
+    print('GIS groups, pixel RMS/max, held-out wing corner error (px), '
+          'cart u/v, X/Z, distances to wing, site, POI (m)')
     samples = []
     for keys in ('123', '12', '13', '23', '12367'):
         rows = [row for key in keys for row in GIS_CORNERS[key]]
@@ -306,7 +316,8 @@ def main():
     for name, geom in [('one', one), ('three', three)]:
         print('distance to', name, 'from footprint and POI', site.distance(geom), point.distance(geom))
 
-    check_gis(plans, site, point, three)
+    road = next(w for w in layout['ways'] if w['id'] == 'w573626553')
+    check_gis(plans, site, point, three, road)
     check_maps(plans, site, three)
     check_sightlines(layout, plans, site, point)
     if args.maps_only:
@@ -333,7 +344,8 @@ def main():
     masks = [sh.contains_xy(affinity.translate(site, dx, dz), x, z)
              for dx, dz in product([-3, 0, 3], repeat=2)]
     reference = sh.contains_xy(one, x, z)
-    print('Scene, NDVI at site centres, site median, shift min/max, East One median (valid cells), street N/M/S medians (valid cells)')
+    print('Scene, NDVI at site centres, site median, shift min/max, East One median '
+          '(valid cells), street N/M/S medians (valid cells)')
     for tag in SCENES:
         ndvi, ok = read_bands(args.cache, tag, args.fetch)
         if not np.all(ok[site_cells]) or not all(np.any(ok & mask) for mask in [*masks, reference]):
