@@ -88,7 +88,7 @@ function fixtures():Rank[]{
 }
 export function lawnBarriers():Polygon[]{
   return [
-    box(spur,spur+.19,gallery.portal.south,lip),
+    box(spur,spur+.37,gallery.portal.south,lip),
     box(spur,west,lip-.16,lip),
     box(-539.56,-538.99,lip-.27,lip),
     [[ [west-.09,top],[capX(top)+.125,top],[capX(end)+.125,end],

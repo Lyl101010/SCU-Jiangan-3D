@@ -1,3 +1,4 @@
+import {artPrint} from './artPrint'
 import {artLeaves} from './artLeaves'
 import {artStone} from './artStone'
 import {artGlass} from './artGlass'
@@ -741,6 +742,24 @@ export class Materials {
     if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
+    if(key==='artPrint'){
+      const known=this.items.get(key)
+      if(known)return known
+      const map=artPrint()
+      map.anisotropy=this.samples
+      this.maps.set(key,map)
+      const face=new T.MeshStandardMaterial({name:key,map,vertexColors:true,roughness:.73})
+      face.userData.artFinish=true
+      face.customProgramCacheKey=()=>key
+      face.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight+=diffuseColor.rgb*(.29+.26*clouds)*(1.-night);
+          #include <opaque_fragment>`)
+      }
+      this.items.set(key,face)
+      return face
+    }
     if(key==='artLeaf'){
       const known=this.items.get(key)
       if(known)return known
@@ -1074,7 +1093,7 @@ export class Materials {
     const beds=owner==='homes-east'&&key==='foliage'
     const variant=beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east')
-    const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone')
+    const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
     const cache=artFinish?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
     const cached=this.items.get(cache)
     if(cached)return cached

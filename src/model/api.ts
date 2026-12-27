@@ -1,5 +1,5 @@
 import type { Polygon, QuadUV, Vec, Point } from '../core/types'
-export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone'|'artTile'|'artGlass'|'skylight'|'foyerGlass'|'atriumGlass'|'linkGlass'|'linkFinish'|'linkSleeve'|'cafeGlass'|'hall'|'marketPaving'|'youthPaving'|'glass'|'metal'|'metalLouvre'|'lit'|'plaster'|'roof'|'paving'|'opal'|'courtVent'|'courtGlass'|'westGlass'|'eastGlass'|'thirdGlass'|'fanPanel'|'eastPanel'|'towerScreen'|'residenceTile'|'facingPanel'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'artLeaf'|'foliage'|'tile'|'asphalt'
+export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone'|'artTile'|'artGlass'|'skylight'|'foyerGlass'|'atriumGlass'|'linkGlass'|'linkFinish'|'linkSleeve'|'cafeGlass'|'hall'|'marketPaving'|'youthPaving'|'glass'|'metal'|'metalLouvre'|'lit'|'plaster'|'roof'|'paving'|'opal'|'courtVent'|'courtGlass'|'westGlass'|'eastGlass'|'thirdGlass'|'fanPanel'|'eastPanel'|'towerScreen'|'residenceTile'|'facingPanel'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'artPrint'|'artLeaf'|'foliage'|'tile'|'asphalt'
 /**
  * All inputs use absolute metres X east, Y up, Z south.
  * Colors are sRGB hex numbers. yaw is Three.js rotation about Y in radians.

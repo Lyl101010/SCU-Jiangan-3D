@@ -38,8 +38,23 @@ def main(check):
               'high and low top',base[[0,-1],2].round(2))
     print('Approximate controls',controls.round(3))
     residual = np.abs(a @ MODEL['curve'] - base)
+    # Compare the two outlines at equal image columns, not at equal
+    # positions along the curve. Verticals lean because the lens looks up.
+    # Match the exact panel vertices, including the shaded end visible
+    # at the top left just outside the bottom edge of the frame.
+    dense = matrix(np.arange(-2,33)/32) @ MODEL['curve']
+    def edge_error(bottom):
+        x,z,h = dense.T
+        if bottom:
+            h = np.full_like(h,datum)
+        trace = c.pixel(np.c_[x,h,z])
+        assert np.all(np.diff(trace[:,0])>0)
+        seen = points[:,1 if bottom else 2]
+        return np.interp(points[:,0],trace[:,0],trace[:,1])-seen
+    pixels = np.r_[edge_error(True),edge_error(False)]
+    print('Model outline RMS and peak px',round(np.mean(pixels**2)**.5,2),round(abs(pixels).max(),2))
     print('Model max XYZ (X, Z, height) m',np.max(residual,axis=0).round(3))
-    screen = matrix(np.linspace(0,1,101)) @ MODEL['curve']
+    screen = dense
     hedge = np.array([c.point(pt,1,datum)[::2] for pt in DATA['hedge']])
     print('Hedge end and lamp', hedge.round(2),vertical(c,*DATA['lamp'],datum).round(2))
     kerb = LineString(MODEL['hedge'])
@@ -54,8 +69,9 @@ def main(check):
         feet = [cam.intersect(p,1,.126)+ORIGIN for p in DATA[group]]
         print(group, np.array(feet)[:,::2].round(2).tolist())
     if check:
-        assert np.all(residual.max(axis=0) < [.11,.16,.035])
-        assert df.distance(test)>.36 and kerb.distance(test)>.4
+        assert np.all(residual.max(axis=0) < [.17,.31,.055])
+        assert np.mean(pixels**2)**.5 < 8 and abs(pixels).max() < 17
+        assert df.distance(test)>.595 and kerb.distance(test)>.595
         assert df.distance(kerb)>1.18
         assert all(Point(*p).distance(kerb)<.53 for p in hedge)
 

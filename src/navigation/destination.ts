@@ -16,7 +16,7 @@ export const approaches:Record<string,[number,string]>={
   'w1174250744':[15.7,'入口台阶'],
   'w599571305':[26.4,'门厅前'],
   'w604433535':[8.3,'门前平台'],
-  'w604434193':[21.9,'前场'],
+  'w604434193':[4.76,'临河通道入口'],
   'w923118807':[10,'门前'],
   // Camera viewpoints are 6–17 m from the façade. End each trip on
   // the shallow paved area in front of the stairs, clear of the treads.

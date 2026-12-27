@@ -10,6 +10,7 @@ import {artSteps} from '../src/model/artSteps'
 import {artWing} from '../src/model/artWing'
 import {courtStep} from '../src/model/artStepPlan'
 import {checkArtLawn} from './artLawn'
+import {checkArtCourt} from './artCourt'
 import {checkArtPassage} from './artPassage'
 import {checkArtGallery} from './artGallery'
 import {hanyaMarker,markerBase} from '../src/model/hanyaMarker'
@@ -114,6 +115,7 @@ export function checkHanyaTower(data:Campus,ground:Ground){
   checkArtLawn(ground,walls)
   checkArtGallery(ground,walls)
   checkArtPassage(data,ground,walls)
+  checkArtCourt(ground)
   assert.equal(ground.at(x,z),null,'marker base must block walkers')
   assert.notEqual(ground.at(old.x,old.z),null,'invisible former marker')
   assert.ok(walls.clear([old.x,22,old.z]))

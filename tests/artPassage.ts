@@ -27,10 +27,10 @@ function trace(data:Campus,detail:boolean){
   const group=batch.build('gallery')
   group.updateMatrixWorld()
   let rays=0
-  const hit=(a:Vec,d:Vec,range:number)=>{
+  const hit=(a:Vec,d:Vec,range:number,underLeaves=false)=>{
     rays++
     const result=new T.Raycaster(new T.Vector3(...a),new T.Vector3(...d),.004,range)
-      .intersectObject(group,true)[0]
+      .intersectObject(group,true).find(h=>!underLeaves||!/^(artLeaf|foliage|wood)(-|$)/.test(h.object.name))
     return result?.distance
   }
   try{
@@ -51,9 +51,15 @@ function trace(data:Campus,detail:boolean){
         const head=hit([x,2.3,z],[0,1,0],8)
         assert.ok(head&&head>=clearance-2.301&&head<=6.8-2.3,'ceiling '+[x,z,head])
         if(x===spur+.196)assert.ok(Math.abs(head-(clearance-2.3))<.002)
-        const deck=hit([x,green+1.95,z],[0,-1,0],3)
+        // The western probe is inside the new edge planting. Inspect the
+        // roof below it, and separately check the walk clear of leaves.
+        const deck=hit([x,green+1.95,z],[0,-1,0],3,x===spur+.196)
         assert.ok(deck&&Math.abs(deck-1.95)<.11,'roof '+[x,z,deck])
       }
+    }
+    for(let z=179.65;z<208;z+=.4){
+      const u=hit([spur+.932,green+2.35,z],[0,-1,0],2.65)
+      assert.ok(u&&Math.abs(u-2.35)<.12,'overhang on roof approach '+[z,u])
     }
     for(const z of [175.6,south+1,south+5.1]){
       const d=hit([left,1.76,z],[1,0,0],5)

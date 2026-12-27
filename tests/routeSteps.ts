@@ -100,11 +100,13 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
     assert.ok(graph.extra.get(cell(-544,z))?.some(v=>v.next===cell(-516,z)),'missing lower passage row '+z)
   }
   const garden=landing(ground,[-544,184]),river=landing(ground,[-516,184])
-  const forecourt=landing(ground,[-562,184])
+  const forecourt=landing(ground,[-562,184]),galleryDoor=landing(ground,[-570.46,176.54])
+  const courtEntry=landing(ground,[-545.66,180.08])
   const cases:[string,Landing,Landing][]=[
     ['passage-to-roof',passage,lawn],['roof-to-passage',lawn,passage],
     ['gallery-east',garden,river],['gallery-west',river,garden],
-    ['gallery-to-doors',passage,forecourt],['gallery-from-doors',forecourt,passage],
+    ['display-to-doors',passage,forecourt],['display-from-doors',forecourt,passage],
+    ['display-to-gallery',courtEntry,galleryDoor],['display-from-gallery',galleryDoor,courtEntry],
     ['gallery-centre',garden,passage],['gallery-return',passage,garden],
     ['gallery-exit',passage,river],['gallery-enter',river,passage],
     ['art-deck-up',under,stair],['art-deck-down',stair,under],
@@ -176,6 +178,12 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       if(name.startsWith('gallery-')){
         assert.equal(route.points.length,2,'detour inside an open passage')
         assert.ok(Math.abs(route.length-separation(a.point,b.point))<.001)
+      }
+      if(name.startsWith('display-')){
+        assert.ok(!clearLine(ground,...a.point,a.floor,...b.point,b.floor),'straight through the display')
+        assert.ok(route.length<separation(a.point,b.point)*1.42,'walk round the court, not the building')
+        assert.ok(route.points.some(([x,z])=>x>=-551&&x<=-547&&z>185.5&&z<187),
+          'turn between the display and the hedge')
       }
       if(name==='passage-to-roof'||name==='roof-to-passage'){
         assert.ok(route.length>130&&route.length<182,'unexpected route between floors')

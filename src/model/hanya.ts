@@ -5,6 +5,8 @@ import {artSteps} from './artSteps'
 import {artLawn} from './artLawn'
 import {artGallery} from './artGallery'
 import {artPassage} from './artPassage'
+import {artCourt} from './artCourt'
+import {display,garden,post as forecourtLamp} from './artCourtPlan'
 import {artLoggia} from './artLoggia'
 import {artSkylights} from './artSkylights'
 import {apron,arcadeDeck,arcadePosts,circle,corner,gardenPlan,pierBody,piers,roofPaths,shaft,soffit,stairBody} from './artSkylightPlan'
@@ -42,7 +44,7 @@ export function hanyaBarriers(includeRails=true): Polygon[] {
     shapes.push([[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]])
   wall(-601.35,loggia,114.8,138.03)
   shapes.push(markerBase())
-  shapes.push(galleryWall())
+  shapes.push(galleryWall(),display,garden)
   shapes.push(...artStepBarriers())
   wall(-584.67,-584.3,wallStart,wallEnd)
   for (const z of [wallStart,wallEnd-.16]) wall(stepsStart+.54,-584.5,z,z+.16)
@@ -141,8 +143,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   m.prism([forecourt],0,.089,0xd4c7b5,'paving')
   path([-585,139.23],[-551.8,139.23],2.38,.132,0xded0bc)
   path([-593.1,147],[-593.1,174.54],2.4,.106,0xd8cab6)
-  path([-586,182.12],[-546,181.2],3.8,.112,0xe2d6c4)
-  path([-546.8,181.36],[-539,183.6],4,.114,0xe2d6c4)
+  artCourt(m,detail)
 
   // The taller northern wings form a court, with a second small light
   // well between the short studio spur and the three-storey west wing.
@@ -313,4 +314,7 @@ export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   for(const col of arcadePosts)add(col,0,soffit)
   add(arcadeDeck,2.89,4.45)
   add(stairBody,0,soffit)
+  add(display,0,2.64)
+  add(garden,0,1.05)
+  add(forecourtLamp,0,3.49)
 }

@@ -55,7 +55,7 @@ export default defineConfig({
         if(/\/src\/model\/(?:residence|residenceFace|east(?:Residences|Screens|Six|TowerFace)|sixEntry|registry)\.ts$/.test(id))return
         // These water and surface effects depend only on the shared plans,
         // geometry and Three. In particular they don't use the model registry.
-        if(/\/src\/world\/(?:water|artLeaves|artStone|hedgeLeaf|landingFinish|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
+        if(/\/src\/world\/(?:water|artLeaves|artPrint|artStone|artGlass|hedgeLeaf|landingFinish|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
         return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
       },

@@ -510,6 +510,10 @@ export class Motion {
           vec3 shaded=mix(vec3(.697,.758,.81),vec3(3.29,3.15,2.98),clouds);
           vec3 tileLight=surfacePos.x < -555.74?(abs(surfacePos.x+584.439)<.003?shaded:exposed):vec3(1.41,1.436,1.43);
           rgb*=mix(tileLight,vec3(1.),max(afternoon,max(golden,max(dawn,night))));`:
+          name==='paving'?
+          'rgb*=mix(vec3(1.32,1.28,1.22),vec3(1.),night);':
+          name==='artPrint'?
+          'rgb*=mix(vec3(1.81,1.85,1.93),vec3(1.),night);':
           name==='artStone'?
           'rgb*=mix(vec3(1.36,1.30,1.24),vec3(1.),night);':
           'rgb*=mix(vec3(1.36,1.14,1.77),vec3(1.),night);'):

@@ -17,7 +17,7 @@ export const beams=rect(spur,east,north,south)
 // street furniture are still tested for both floors in the ordinary grid.
 export const upperEdges=[
   rect(spur,east,limit,limit+.26),
-  rect(spur,spur+.19,limit,south),
+  rect(spur,spur+.37,limit,south),
   rect(east-.21,east,limit,south)
 ]
 

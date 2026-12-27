@@ -70,7 +70,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w604434193](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604434193) | 翰雅楼 | 交叉核对 M·N·EN·O·G | -557, 137 | OSM | 4 / 16.5 | 照片推断·估高 | [专项](src/model/hanya.ts) | 细塔、连廊与外阶据照片推断，[南坡](docs/HANYA.md#院名草坡)的立字与 53 级台阶为估算，[三株树](docs/HANYA.md#南坡树冠与通行)按照片布置，[美术馆](docs/HANYA.md#画廊玻璃字牌与门廊)双窗和[通道](docs/HANYA.md#楼下通道与屋顶两层步行)依校方影像重建，[十处采光孔](src/model/artSkylightPlan.ts)含两处直边，[临河廊](src/model/artLoggia.ts)楼梯按照片估算。开口数量、梁间距和实际开放范围待核 |
+| [w604434193](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604434193) | 翰雅楼 | 交叉核对 M·N·EN·O·G | -557, 137 | OSM | 4 / 16.5 | 照片推断·估高 | [专项](src/model/hanya.ts) | 细塔、连廊与外阶据照片推断，[南坡](docs/HANYA.md#院名草坡)的立字与 53 级台阶为估算，[三株树](docs/HANYA.md#南坡树冠与通行)按照片布置，[美术馆](docs/HANYA.md#画廊玻璃字牌与门廊)双窗和[通道](docs/HANYA.md#楼下通道与屋顶两层步行)依校方影像重建，[十处采光孔](src/model/artSkylightPlan.ts)含两处直边，[临河廊](src/model/artLoggia.ts)楼梯按照片估算。[展板](src/model/artCourt.ts)为临时场景，图样原创。开口数量和实际开放范围待核 |
 
 ### [启智楼](docs/LABS.md) · 1 个面
 
