@@ -1284,6 +1284,7 @@ export class Materials {
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         ${classroom?'if(dawn>.5)outgoingLight=hallBounce(outgoingLight,vCampusPos);':''}
         ${back?'outgoingLight=rearCladding(outgoingLight,vCampusPos,vColor.rgb,max(afternoon,max(golden,dawn))>.5?treeShadow(vCampusPos):0.,'+clearSky+');':''}
+        ${deckTop?'outgoingLight=deckDay(outgoingLight,vCampusPos,'+clearSky+',false);':''}
         ${pier?'outgoingLight=pierLight(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),clouds,night,dawn,golden);':''}
         ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight,dawn,golden);':''}
         ${granite?'outgoingLight=libraryStone(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),vColor.rgb,rain,twilight);outgoingLight=hallSun(outgoingLight,vCampusPos,autumn,clouds,max(max(dawn,golden),night));':''}

@@ -65,14 +65,34 @@ if __name__ == '__main__':
     parser.add_argument('--reference', type=Path, help='Local 1700, if available')
     parser.add_argument('--frame', nargs='+', type=Path, required=True)
     parser.add_argument('--verbose', action='store_true')
+    parser.add_argument('--check', action='store_true',
+                        help='Check exposure, colour and visible light granite bands')
+    parser.add_argument('--fixture-pair', action='store_true',
+                        help='Compare moving and stationary versions of the same fixture')
     args = parser.parse_args()
+    if args.fixture_pair and len(args.frame) != 2:
+        parser.error('--fixture-pair requires two frames')
     lens, groups = camera()
     if args.reference:
         sample, _ = measure(args.reference, groups, args.verbose)
         np.testing.assert_allclose(sample, REFERENCE, atol=.051, rtol=0)
+    measured = []
     for path in args.frame:
         values, frame = measure(path, groups, args.verbose)
         error = np.mean(abs(values-REFERENCE), axis=0)
         gap = joints(frame, lens, groups)
         print(path.name, 'MAE luma p50/p90 and B-R', np.round(error, 2),
               'near granite minus inset', np.round(gap, 1))
+        measured.append(values)
+        if args.check or args.fixture_pair:
+            # Tolerate shadows and people in the campus view, but require a
+            # clear improvement over the initial 18 / 18 / 29 level errors.
+            if not np.all(error < [10, 13, 16]):
+                raise ValueError(f'{path}: deck too dark, too bright or too warm')
+            if not np.all((gap > 6) & (gap < 22)):
+                raise ValueError(f'{path}: check inset-to-band contrast on both decks')
+    if args.fixture_pair:
+        change = abs(measured[0]-measured[1])
+        print('Maximum across 12 regions while switching', np.round(change.max(0), 2))
+        if not np.all(change < [5, 10, 6]):
+            raise ValueError('Moving and stationary bridge materials disagree')

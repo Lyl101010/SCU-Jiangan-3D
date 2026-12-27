@@ -334,6 +334,7 @@ void main(){
   #endif
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
+    rgb=deckDay(rgb,surfacePos,${clearSky},true);
     float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden,afternoon);
     if(surfacePos.y<.17&&max(afternoon,max(dawn,golden))>.5)shade=max(shade,treeShadow(surfacePos));
     rgb*=mix(vec3(1.),vec3(.403,.452,.541),shade);

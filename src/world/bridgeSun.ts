@@ -54,6 +54,20 @@ float beamShade(vec2 p,vec2 a,vec2 b,vec2 radii,float blur){
 float lampCell(float s){
   return ${f(mast.first)}-${f(mast.pitch)}*clamp(floor((${f(mast.first)}-s)/${f(mast.pitch)}+.5),0.,${f(mast.count-1)});
 }
+// SCU 1700. Under clear daylight the pale stone picks up more blue
+// skylight along the deck than looking straight down. Use the underlying
+// shading, so the pale bands, inset tiles and rail shadows stay distinct.
+vec3 deckDay(vec3 rgb,vec3 p,float clearLight,bool moving){
+  if(clearLight<.001||abs(p.y-.1865)>.007)return rgb;
+  vec2 q=bridgeUV(p);
+  if(q.x< -379.001||q.x>.001)return rgb;
+  float h=clamp(normalize(cameraPosition-p).y,0.,1.);
+  float amount=clearLight*(1.-.33*smoothstep(.32,.84,h));
+  // Motion uses a different film curve and cheaper lighting. Match its
+  // response to the still deck, easing back where aerial haze dominates.
+  if(moving)rgb*=1.+clearLight*mix(.335,.241,smoothstep(75.,208.,distance(cameraPosition,p)));
+  return rgb*(1.+amount*vec3(.134,.396,.87));
+}
 // Separate the broad reflection from the glint. Project the gaze
 // onto a horizontal slab, keeping the centre on the reflected sun
 // even while crossing the bridge or turning away from the library.
