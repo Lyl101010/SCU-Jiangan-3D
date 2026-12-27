@@ -2,7 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus, Point, Quality, Ring, Vec } from '../core/types'
 import { bridgeFrame } from '../model/axialPlan'
-import { VisitorShade, afternoonLayout, goldenLayout, morningLayout, shadowLayout, closeSlots } from './visitorShade'
+import { VisitorShade, afternoonLayout, goldenLayout, morningLayout, shadowLayout, closeSlots, shadeCapacity } from './visitorShade'
 import { qimingFrame,qimingYaw } from '../model/qimingArcade'
 import { plazaHeight } from '../model/plaza'
 import {marketOrigin,marketYaw} from '../model/marketLane'
@@ -670,10 +670,13 @@ function visitors(data:Campus) {
       }
     }
   }
+  const walkers:Course[]=[]
   for(const north of [false,true]) {
     const v=north?-8.61:8.09
     const route=(radius:number,speed:number)=>footway(bridgeX,bridgeAngle,-392,2.13,v,radius,speed,true)
-    add(route(north?1.88:1.77,north?1.28:1.36),north?
+    const lane=route(north?1.88:1.77,north?1.28:1.36)
+    walkers.push(lane)
+    add(lane,north?
       [-14,51,103,-162,194,258,-298,348,376,-409,455,513,-565,625,717,-772]:
       [22,-87,129,196,-241,305,347,-388,426,489,-534,607,654,-706,748,-791])
     add(route(north?3.42:3.11,north?3.57:3.86),north?[53,339,578]:[167,423,694],true)
@@ -720,6 +723,10 @@ function visitors(data:Campus) {
   new T.Color(0x968f85).toArray(near.color,3*Dye.Jeans)
   // Append after the West lane outfits to preserve the older seeded casts.
   add(eastCourt,[-11.4,27.3,44.8,65.3,-87.1,99.9],false,[1,4,5])
+  // SCU 1700 and 35705 show small clusters on both bridge approaches.
+  // Append last to preserve every earlier outfit, stride and cycle phase.
+  add(walkers[0],[66,-75,184,272,-315,356,-373,417,-445,458,662,732],false,[0,1,4,6,8,10,11])
+  add(walkers[1],[28,77,-121,187,-246,338,-357,367,-429,465,488,683],false,[0,2,4,5,7,8,10,11])
   for(const a of people)if(a.course.bridge&&!a.ride)bridgeCadence(a)
   return people
 }
@@ -1234,6 +1241,19 @@ export class Visitors {
     const order=direct&&(west||early)&&n>closeSlots?
       visible.slice(0,n).sort((a,b)=>a.d2-b.d2):visible
     const last=reach*reach
+    // Fade toward the first walker without a shadow cell. Otherwise,
+    // when two distant walkers trade places, a long shadow can vanish
+    // at full strength. Covered walkways only use contact patches.
+    let limit=Infinity
+    if(order!==visible&&n>shadeCapacity){
+      let free=shadeCapacity
+      for(const slot of order){
+        if(slot.d2>last)break
+        if(people[slot.id].course.deck!==undefined)continue
+        if(!free){limit=sqrt(slot.d2);break}
+        free--
+      }
+    }
     for(let i=0;i<n;i++){
       const {at,id,d2,base,pair,shade}=order[i],a=people[id],p=a.course
       this.at=at
@@ -1265,7 +1285,8 @@ export class Visitors {
           this.light=new VisitorShade(figures.mesh,tyres,layout)
           this.root.add(this.light.receiver)
         }
-        const fade=smooth(clamp((reach-sqrt(d2))/(reach*.32)))
+        const distance=sqrt(d2)
+        const fade=smooth(clamp(min((reach-distance)/(reach*.32),(limit-distance)/12)))
         const surface=p.bridge?'bridge':p===gardenPath||p===eastCourt?'court':'plaza'
         if(this.light.add(at.x,h,at.z,surface,(early?.83:west?.96:1)*fade,start,figures.count,from,figures.elements,wheel,tyres.count))cast=fade
       }
