@@ -1,5 +1,17 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 27 日 · 正式网址的图书馆与环岛
+
+[图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library)打开后，点底部「步行」可以走向大门。用右侧箭头换景，或点标题回到风景选择。以下为 [b6bde8f 正式站](DEPLOYMENT.md#正式站两张新增风景的操作检查)在云端 Chromium 软件 WebGL 中的原始截图，保留地名和操作栏。
+
+[![横屏图书馆正面和门前的行人](screenshots/2026-12-27/b6bde8f-library-live.png)](screenshots/2026-12-27/b6bde8f-library-live.png)
+
+| [竖屏选景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library) | [走向广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing&mode=walk) |
+| --- | --- |
+| [![风景菜单中选中图书馆卡片](screenshots/2026-12-27/b6bde8f-menu-live.png)](screenshots/2026-12-27/b6bde8f-menu-live.png) | [![沿白色铺装带走向环岛，摇杆和广场上的骑车人](screenshots/2026-12-27/b6bde8f-plaza-walk-live.png)](screenshots/2026-12-27/b6bde8f-plaza-walk-live.png) |
+
+上图 1152 × 756。下方为 390 × 844 触屏仿真，按下摇杆前进约 7.48 米后截图。步行链接会从初始落点开始。
+
 ## 2026 年 12 月 27 日 · 从广场走向长桥
 
 [站在图书馆前](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library) · [俯看知识广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing) · [去桥上看夕阳](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk)

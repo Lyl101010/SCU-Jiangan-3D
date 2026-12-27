@@ -406,3 +406,20 @@ node tests/performance.mjs timing desktop medium 10
 在同一提交的独立归档内运行 `node --use-env-proxy scripts/check-site.mjs --json`。正式站 117 个文件、6,751,749 字节的状态、MIME 与 SHA-256 均通过，95 个请求沿用应用的内容版本参数。首页 63,012 字节，SHA-256 为 `fe508de9264f711bd641a3f42622572244a58eb51e5a7344757d77f54161bb33`。
 
 逐一请求 [36 个风景链接](SCENIC.md)，另查 home、plazaRing、library、overview、eastThirdWalk 五个 shot，eastLane、library、plazaRing 三个步行分享地址，长桥至图书馆路线、巡游、平面图和低档入口。48 项均为 HTTP 200，返回的 HTML 与上述首页逐字节相同。网页内容由前端读取参数后绘制，需要另做浏览器操作检查。
+
+### 正式站两张新增风景的操作检查
+
+b6bde8f，Chromium 156、SwiftShader、DPR 1。在该次验收目录中设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`，用[浏览器操作](../tests/scenic.mjs)从两个方向验证。使用[真实按键和模拟触屏](../tests/walkInput.mjs)推进。[保留完整界面的截图](SCREENSHOTS.md)。
+
+| 操作 | 1152 × 756 桌面 | 390 × 844 竖屏触摸仿真 |
+| --- | --- | --- |
+| 直接打开，复制链接 | 知识广场环岛 | 图书馆正面 |
+| 打开菜单后切到 | 图书馆正面 | 知识广场环岛 |
+| 步行起点 (X, Y, Z) 米 | (−81.73, 1.71, 153.01) | (−105, 1.71, 160.3564) |
+| 直线位移 | 7.09 米 | 7.48 米 |
+| 退出步行后，按别名搜索 | 图书馆正门 | 环岛 |
+| 页面刷新后恢复 | 知识广场环岛 | 图书馆正面 |
+
+两组 `node tests/scenic.mjs check desktop plaza` 和 `node tests/scenic.mjs check mobile plaza` 均通过。直达链接未提前请求风景卡。打开菜单后两张图可解码，尺寸均为 384 × 240。两组步行链接、落点、朝向、返回相机和再次搜索均通过。行进距离受按住时间影响，此处仅用来确认角色确实前进。
+
+[常用操作](../tests/smoke.mjs)三组也通过。1136 × 720 低档桌面和 390 × 844 均衡竖屏都验证按屏幕方向选开场图、搜索一教、启明楼落地、移动转向、夜景、设置、地图、全校、巡游与刷新。独立的 `?flat=1` 在 1136 × 720 通过搜索、查看、缩放和重置。五个会话均未记录脚本、WebGL 和资源请求错误。同时存在其它图形任务，耗时不用于性能结论。
