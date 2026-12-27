@@ -38,7 +38,8 @@ try{
       for(const fast of [false,true]){
         const draws={}
         if(fast){
-          const east=w.landmarks.find(b=>b.id==='homes-east')
+          const east=w.landmarks.find(b=>b.id==='w604433995')
+          if(!east?.coarse.getObjectByName('thirdGlass'))throw Error('Missing East 3 window geometry')
           const probe=(mesh,key)=>{
             const fn=mesh.onBeforeRender
             mesh.onBeforeRender=function(...args){

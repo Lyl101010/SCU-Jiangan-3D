@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Motion} from '../src/world/motion'
 import {Materials,conditions} from '../src/world/materials'
+import {thirdId} from '../src/core/eastThirdPlan'
 import {seasonUniform} from '../src/world/foliage'
 import {lighting} from '../src/world/skyPresets'
 import {skies} from '../src/core/types'
@@ -84,7 +85,7 @@ export function checkMotionLights(){
     ['homes-east','residenceTile','rgb=galleryFinish('],
     ['homes-east','towerScreen','rgb=galleryFinish('],
     ['homes-east','eastGlass','rgb=galleryPane('],
-    ['homes-east','thirdGlass','rgb=streetWindow('],
+    [thirdId,'thirdGlass','rgb=streetWindow('],
     ['homes-east','eastPanel','texture2D(grating,serviceUV)'],
     ['long','paving','deckShade'],['long','metal','silverRail'],
     ['long','stone','pierLight'],['w599647565','stone','entryStone'],

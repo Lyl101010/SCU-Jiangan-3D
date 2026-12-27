@@ -45,7 +45,7 @@ const code=await build({
       const batch=new Batch(m)
       if(third)eastResidence(batch,data.buildings.find(b=>b.id===thirdId),true)
       else for(const b of data.buildings)if(six?b.id===newer.building:oldEast.includes(b.id))residence(batch,b,true)
-      const root=batch.build('homes-east')
+      const root=batch.build(third?thirdId:'homes-east')
       scene.add(root)
       const shot=views.eastLane,focus=new T.Vector3(...shot.aim)
       const camera=new T.PerspectiveCamera(shot.fov,width/height,.08,300)

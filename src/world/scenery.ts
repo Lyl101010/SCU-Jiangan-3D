@@ -71,6 +71,7 @@ import { hydraulics } from '../model/hydraulics'
 import { westHall } from '../model/westHalls'
 import {eastGarden} from '../model/eastGarden'
 import { eastResidence } from '../model/eastResidences'
+import {thirdId} from '../core/eastThirdPlan'
 import { southLiving } from '../model/southLiving'
 import { wenxiang } from '../model/wenxiang'
 import { serviceBlock } from '../model/services'
@@ -245,7 +246,7 @@ export class Scenery {
       const make=(d:boolean)=>{const b=new Batch(m,this.software&&d);build(b,d);return b.build(id)}
       const coarse=make(false)
       // Keep the heavy glazing program out of remote and startup draws.
-      if(id==='homes-east')this.streetWindow(coarse,false)
+      if(id===thirdId)this.streetWindow(coarse,false)
       distant?.add(coarse,build)
       const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
       this.landmarks.push(item)
@@ -500,7 +501,7 @@ export class Scenery {
       o.coarse.traverse(obj=>obj.layers.set(high?2:0))
       // Software gestures reveal layer 2 instead of rebuilding the block.
       // Carry the near reflection through the camera-layer switch.
-      if(o.id==='homes-east'&&this.software)this.streetWindow(o.coarse,high)
+      if(o.id===thirdId&&this.software)this.streetWindow(o.coarse,high)
       o.current=high?o.build(true):o.coarse
       o.detail=high
       if(high){
@@ -550,7 +551,7 @@ export class Scenery {
   }
   private streetWindow(coarse:T.Group,near:boolean){
     const pane=coarse.getObjectByName('thirdGlass')
-    if(pane instanceof T.Mesh)pane.material=this.mat.use(near?'thirdGlass':'darkGlass','homes-east')
+    if(pane instanceof T.Mesh)pane.material=this.mat.use(near?'thirdGlass':'darkGlass',thirdId)
   }
   private motionDetail(fast:boolean) {
     if(fast===this.fast)return
