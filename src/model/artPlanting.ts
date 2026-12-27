@@ -15,7 +15,8 @@ export function artPlanting(m:Model,detail:boolean){
   const values=Array.from({length:(rows+1)*(cols+1)},(_,n)=>{
     const i=n%(cols+1),j=Math.floor(n/(cols+1))
     const u=top+(toe-top)*j/rows
-    return (detail?.91+.41*rnd():.85+.68*rnd())*(i===0||i===cols?.63:1)*(j===0?.52:1)*
+    const base=detail?1+.66*Math.max(0,Math.min(1,(u-241.8)/1.35)):1
+    return base*(detail?.91+.41*rnd():.85+.68*rnd())*(i===0||i===cols?.63:1)*(j===0?.52:1)*
       (1-.21*Math.max(0,1-Math.abs(u-242.12)*.96))
   })
   const value=(j:number,i:number)=>values[(cols+1)*j+i]
@@ -70,6 +71,11 @@ export function artPlanting(m:Model,detail:boolean){
   // intersect the slope along its width, including across the fall line.
   const turf=[0x8cb442,0x669348,0x96bf62,0xb7c561,0x86af47,0x81ae49,0xa4bd59]
   const foliage=[0x73a14a,0x9cb651,0x6c903e,0x749547,0x8ea452,0x8aab4d]
+  const frontLine=(x:number)=>{
+    const i=x<lowBed[1][0]?0:1
+    const [u,a]=lowBed[i],[v,b]=lowBed[i+1]
+    return a+(b-a)*(x-u)/(v-u)
+  }
   for(let i=0;i<1950;i++){
     const x=west+.48+(rail-west-.62)*rnd(),z=top+.31+(toe-top-.52)*rnd()
     const tall=z<239.86&&z>220.14
@@ -79,7 +85,12 @@ export function artPlanting(m:Model,detail:boolean){
       x> -527.86&&x< -526.21&&z>225.2&&z<226.43
     const h=clipped?.078+rnd()*.091:(tall?.139:.111)+rnd()*(tall?.157:.126)
     const w=(.63+rnd()*.52)*(tall?1:.94)
-    spray(x,level(z)-.013,z,theta,w,h,turf[Math.floor(turf.length*rnd())],i%2,true)
+    const shade=turf[Math.floor(turf.length*rnd())]
+    // Use short turf below the hedge. At this angle one clump would
+    // otherwise shrink into a broad stripe across the approaching lawn.
+    // Draw the flip bit for every site so later plantings stay fixed.
+    if(z>frontLine(x)-.09){rnd();continue}
+    spray(x,level(z)-.013,z,theta,w,h,shade,i%2,true)
   }
   // On the west the high grass reaches into the two round letters.
   for(const [ch,a,b,z] of college){
