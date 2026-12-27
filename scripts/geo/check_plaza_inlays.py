@@ -12,6 +12,8 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates
 
+from plaza_lens import PlazaLens
+
 ROOT = Path(__file__).resolve().parents[2]
 Y = np.array([.213, .715, .072])
 
@@ -39,13 +41,7 @@ SHOTS = {
 
 def joints():
     """Project two short courses from the calibrated 1702 eye onto the inlay plane."""
-    eye = np.array([-81.73, 2.15, 153.01])
-    f = [-125.63, 14.81, 81.34]-eye
-    f /= np.linalg.norm(f)
-    right = np.cross(f, [0., 1., 0.])
-    right /= np.linalg.norm(right)
-    up = np.cross(right, f)
-    focal = 341/np.tan(np.deg2rad(38.55/2))
+    lens = PlazaLens("front", 1024, 682)
     for name, x, start, end in [
         ("near", [491, 524, 556, 589, 623, 656, 690], 596.5, 598.),
         ("far", [367, 392, 418, 447, 469, 495, 519, 545, 567], 574., 572.)
@@ -53,8 +49,8 @@ def joints():
         u = np.array(x, float)
         v = start+(end-start)*(u-345)/(698-345)
         for shift in (0, -2, 2):
-            rays = f+((u-511.5)[:, None]*right+(340.5-v-shift)[:, None]*up)/focal
-            points = eye+rays*(.092-eye[1])/rays[:, 1, None]
+            pixels = np.column_stack((u+.5, v+.5+shift))
+            points = lens.point(pixels, .092)
             gaps = np.linalg.norm(np.diff(points, axis=0), axis=1)
             print(f"{name} with vertical shift {shift:+} px  {len(gaps)} gaps  "
                   f"median {np.median(gaps):.3f} m  mean {gaps.mean():.3f} m")
@@ -85,32 +81,14 @@ def inlays():
 
 
 def project(view, w, h):
-    roll, shift = 0., (0., 0.)
-    if view == "sun":
-        eye, aim = [-77.6171, 22.4406, 197.8685], [-188.6231, 0., 129.5718]
-        fov, roll, shift = 75.2297, np.deg2rad(1.7144), (-.0101938, .0591413)
-    elif view == "front":
-        eye, aim, fov = [-81.73, 2.15, 153.01], [-125.63, 14.81, 81.34], 38.55
-    elif view == "home":
-        if w/h < 1.5:
-            raise ValueError("Use wide home, before adjusting the camera")
-        eye, aim, fov = [-15., 66., 203.], [-204., 0., 91.], 55
-    else:
-        eye, aim, fov = [-125., 74., 176.], [-24., 0., 97.], 48
-    f = np.subtract(aim, eye)
-    f /= np.linalg.norm(f)
-    right = np.cross(f, [0., 1., 0.])
-    right /= np.linalg.norm(right)
-    up = np.cross(right, f)
-    right, up = right*np.cos(roll)+up*np.sin(roll), up*np.cos(roll)-right*np.sin(roll)
-    focal = h*.5/np.tan(np.deg2rad(fov*.5))
+    if view == "home" and w/h < 1.5:
+        raise ValueError("Use wide home, before adjusting the camera")
+    lens = PlazaLens(view, w, h)
 
     def convert(points):
         x, z = points[..., 0], points[..., 1]
-        ray = np.stack([x, np.full_like(x, .092), z], axis=-1)-eye
-        scale = focal/(ray@f)
-        return np.stack([w*(.5+shift[0])+(ray@right)*scale-.5,
-                         h*(.5+shift[1])-(ray@up)*scale-.5], axis=-1)
+        ray = np.stack([x, np.full_like(x, .092), z], axis=-1)-lens.eye
+        return lens.project(ray)-.5
     return convert
 
 
