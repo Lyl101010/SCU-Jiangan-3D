@@ -7,7 +7,7 @@ import {artGallery} from './artGallery'
 import {artPassage} from './artPassage'
 import {artCourt} from './artCourt'
 import {canopyTrunk,galleryObstacles} from './artGalleryGardenPlan'
-import {display,garden,post as forecourtLamp} from './artCourtPlan'
+import {display,garden,galleryGrade,post as forecourtLamp} from './artCourtPlan'
 import {artLoggia} from './artLoggia'
 import {artSkylights} from './artSkylights'
 import {apron,arcadeDeck,arcadePosts,circle,corner,gardenPlan,pierBody,piers,roofPaths,shaft,soffit,stairBody} from './artSkylightPlan'
@@ -66,7 +66,7 @@ export function hanyaBarriers(includeRails=true): Polygon[] {
  * Use the same incline in both detail modes to avoid jumps at LOD changes. */
 export function hanyaHeight(x:number,z:number): number | undefined {
   if (x< -613.1 || x> -515.45 || z<64.18 || z>toe+.78) return
-  const y=landing(x,z)??lawnHeight(x,z)
+  const y=landing(x,z)??lawnHeight(x,z)??galleryGrade(x,z)
   if(y!==undefined)return y
   if (x>=stepsStart && x<=-584.5 && z>=wallStart && z<=wallEnd) {
     return Math.min(.56,.11+(x-stepsStart)*.42)

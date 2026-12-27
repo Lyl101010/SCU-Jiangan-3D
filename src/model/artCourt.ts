@@ -1,7 +1,7 @@
 import type {Point,Ring,Vec} from '../core/types'
 import type {Model} from './api'
 import {doorL,doorR,front} from './artGalleryPlan'
-import {border,datum,garden,hedge,lamp,stations,walkLeft,walkRight} from './artCourtPlan'
+import {border,datum,garden,hedge,lamp,stations,walkLeft,walkRight,raisedGrass,verge,turf,buried} from './artCourtPlan'
 import {artBeds} from './artBeds'
 import {galleryGarden} from './artGalleryGarden'
 
@@ -12,8 +12,7 @@ const grasses:Ring[]=[
     ...walkLeft.slice(1,8).reverse() as Ring,[-590.96,184.61]],
   [[doorR+.23,front],[-555.76,front],[-555.92,179.75],[-556.34,180.7],
     ...walkLeft.slice(9).reverse() as Ring,[-566.2,182.01],[doorR+.24,181.08]],
-  [...walkRight.slice(1) as Ring,[-557,185.68],[-557.5,186.7],[-557,188.5],
-    [-552.2,189.7],[-549.88,194.82],[-562.69,203.21],[-574.31,201.7],[-583.88,188.43]]
+  raisedGrass
 ]
 
 function displayWall(m:Model,detail:boolean){
@@ -63,10 +62,13 @@ function lantern(m:Model,detail:boolean){
 }
 
 export function artCourt(m:Model,detail:boolean){
-  m.prism([paving],.056,.062,0xdccbb7,'paving')
-  m.prism([[[-558,186.7],[-548.93,187.71],[-547.76,220.5],[-564.64,202.13]]],
-    .019,.086,0x88994f,'grass')
-  for(const lawn of grasses)m.prism([lawn],.069,.056,0x749547,'grass')
+  m.prism([paving],buried,.118-buried,0xdccbb7,'paving')
+  for(const lawn of grasses)m.prism([lawn],buried,turf-buried,0x749547,'grass')
+  const pt=([x,z]:Point,y:number):Vec=>[x,y,z]
+  for(const [a,b,c,d] of verge){
+    m.quad(pt(a,buried),pt(b,buried),pt(c,turf),pt(d,turf),0x749547,'grass',
+      undefined,[1.25,1.25,1,1])
+  }
   // Granite strip at the tangent between the long gallery walk
   // and the curve at the bottom of the sign.
   const a=walkLeft.at(-1)!,b=walkRight.at(-1)!

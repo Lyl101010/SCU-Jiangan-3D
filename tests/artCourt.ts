@@ -4,11 +4,43 @@ import type {Ground} from '../src/navigation/ground'
 import {clearLine} from '../src/navigation/walkGrid'
 import type {Point} from '../src/core/types'
 import {artCourt} from '../src/model/artCourt'
-import {stations} from '../src/model/artCourtPlan'
+import {stations,galleryGrade,turf,buried,verge} from '../src/model/artCourtPlan'
 import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 
-function inspect(detail:boolean,boxes:T.Box3[]){
+function checkVerge(node:T.Object3D,ground:Ground){
+  const turfMesh=node.getObjectByName('grass') as T.Mesh
+  const ray=new T.Raycaster()
+  let count=0,walked=0
+  for(const [a,b,c,d] of verge){
+    const triangles=[[a,b,c],[a,c,d]]
+    for(const [side,[u,v,w]] of triangles.entries()){
+      for(const [j,k] of [[.04,.04],[.47,.04],[.04,.47],[.46,.51],[.88,.09],[.075,.91],[1/3,1/3]]){
+        const i=1-j-k
+        const x=u[0]*i+v[0]*j+w[0]*k,z=u[1]*i+v[1]*j+w[1]*k
+        const y=buried+(turf-buried)*(side?j+k:k)
+        const at=[x,z,y].join(',')
+        ray.ray.origin.set(x,1,z)
+        ray.ray.direction.set(0,-1,0)
+        const first=ray.intersectObject(turfMesh,false)[0]
+        assert.ok(first&&first.face&&first.face.normal.y>.97,'lawn winding at '+at)
+        assert.ok(Math.abs(first.point.y-y)<.0001,'lawn geometry at '+at)
+        const h=galleryGrade(x,z)
+        assert.ok(h!==undefined&&Math.abs(h-Math.max(0,y))<.0001,'lawn height at '+at)
+        const level=ground.at(x,z)
+        if(level!==null){
+          assert.ok(Math.abs(level-h)<.0001,'foot level at '+at+' got '+level)
+          walked++
+        }
+        count++
+      }
+    }
+  }
+  assert.ok(walked>.85*count&&count>=140)
+  return count
+}
+
+function inspect(detail:boolean,boxes:T.Box3[],ground:Ground){
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
   artCourt(batch,detail)
@@ -51,7 +83,7 @@ function inspect(detail:boolean,boxes:T.Box3[]){
       }
     })
     assert.ok(faces>63,'missing garden')
-    return casts
+    return casts+checkVerge(node,ground)
   }finally{
     release(node)
     mat.dispose()
@@ -74,7 +106,7 @@ export function checkArtCourt(ground:Ground){
       boxes.push(new T.Box3(new T.Vector3(x-.225,.138,z-.225),new T.Vector3(x+.225,2.21,z+.225)))
     }
   }
-  const rays=inspect(true,boxes)
-  assert.equal(inspect(false,boxes),rays)
-  console.log('Art display:',rays,'rays per mesh and',boxes.length,'walking positions')
+  const rays=inspect(true,boxes,ground)
+  assert.equal(inspect(false,boxes,ground),rays)
+  console.log('Art display and verge:',rays,'rays per mesh and',boxes.length,'walking positions')
 }
