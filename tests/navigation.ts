@@ -101,6 +101,7 @@ import { checkCrownShade } from './crownShade'
 import { checkLight } from './lighting'
 import {checkLabelOcclusion} from './labelOcclusion'
 import { checkScenic } from './scenic'
+import {checkGuide} from './guide'
 import { Ground,eyeLevel } from '../src/navigation/ground'
 import { approachPitch } from '../src/navigation/landings'
 import { inside } from '../src/core/geometry'
@@ -218,6 +219,7 @@ assert(lakeside.length>100)
 console.log(lakeside.length,'reed clusters in the mapped lake')
 for(const tuft of lakeside)assert(inside([tuft.x,tuft.z],lakeArea.plan),'emergent plants outside lake')
 const places=catalog(data)
+checkGuide(places)
 checkLabelOcclusion(places)
 await checkRoutes(ground,places)
 // Only the walkthrough needs overrides for where to stand and where to look.

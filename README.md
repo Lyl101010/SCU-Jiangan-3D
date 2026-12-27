@@ -13,6 +13,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 | 体验 | 打开实景对应的三维视角 |
 | --- | --- |
 | 跟着箭头走 | [长桥起步](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=walk) · [从东门牌坊去青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?from=east&to=w925856181) · [从图书馆到启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?from=w599647565&to=w604436540) |
+| 知识广场 | [俯看广场与环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=plazaRing) · [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library) · [夕照中走上长桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk) |
 | 明远湖与图书馆 | [夏日午后](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [西岸步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer&mode=walk) · [湖畔秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [水边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [长桥晨光](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail&weather=dawn) · [水上报告厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail) · [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) |
 | 东大门 | [从门外看向牌坊](https://lyl101010.github.io/SCU-Jiangan-3D/?place=east-entrance) · [步行入校](https://lyl101010.github.io/SCU-Jiangan-3D/?place=east-entrance&mode=walk) · [石墙和文襄楼](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastRight) · [门房夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastPassage&weather=night) |
 | 校门与教学楼 | [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) · [一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn) |
@@ -57,6 +58,8 @@ npm test
 npm run build
 node scripts/verify.mjs
 ```
+
+`npm test` 同时[核对导览链接](tests/guide.ts)。首页说明、截图页和逐栋清单里的地点、相机和路线要与当前目录相符，图片和记录文件需仍可找到。
 
 [Pages 工作流](.github/workflows/pages.yml)在 main 的站点源文件更新后发布 `dist/`。部署后以 `node scripts/check-site.mjs` 校验公网文件。浏览器验收、版本参数、容量与权限详见[构建部署](docs/DEPLOYMENT.md)。加载和运动数据见[性能实测](docs/PERFORMANCE.md)，云端 SwiftShader 软件渲染和触屏仿真无法代表实际显卡或手机帧率。
 
