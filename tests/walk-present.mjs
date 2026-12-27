@@ -199,6 +199,7 @@ try{
     const values=rows.map(r=>r.ms).sort((a,b)=>a-b)
     console.log(key,first.draws,first.triangles,'ms',values.map(Math.round).join(','))
   }
+  assert.equal(a.extra,0,'second actor pose in flight before the first one completed')
   assert.equal(sample.error,0)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

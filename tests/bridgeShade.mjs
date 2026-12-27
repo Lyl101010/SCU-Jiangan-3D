@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
 import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 
 const [tag='bridgeSun',quality='medium',skies='sunny,dawn,overcast,rain,dusk,night,sunny',side='south']=process.argv.slice(2)
 await mkdir('artifacts',{recursive:true})
@@ -62,7 +62,7 @@ function samples(s,sky){
 }
 const {browser,page,errors}=await open({width,height})
 try{
-  page.setDefaultTimeout(95000)
+  page.setDefaultTimeout(viewTimeout(95000))
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(entry+'?quality='+quality+'&shot='+(garden?'sun':north?'bridgeReturn':'bridgeWalk'),{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')

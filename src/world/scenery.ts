@@ -672,6 +672,10 @@ export class Scenery {
           if(this.resolution!==1||this.resizePending)this.resizeBuffer(1)
         },()=>this.animateVisitors(t)))return false
         this.fullAt=this.actorAt=this.lastIdle=t
+        // The backdrop and the first pose are now submitted together.
+        // Avoid enqueuing a second pose until the driver finishes the first.
+        // A gesture drops the fence as for ordinary live updates.
+        if(this.refinement.reusable)this.waitForDisplay(true)
         this.completeFrame()
         return true
       }
