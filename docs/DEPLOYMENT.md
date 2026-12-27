@@ -382,3 +382,9 @@ node tests/performance.mjs timing desktop medium 10
 独立归档 099696bb645a467e1157f952aebc3290a24487a0 通过重新安装、清单、全测、生产构建与资源验证。115 个文件，6,708,093 字节，HTML SHA-256 为 `4937eb308db4220210a6532ea2082f816960c5efb3f9551f0f0d47e53cb77168`。全测共 122.19 秒，峰值子进程 RSS 510.0 MiB。东园三舍的 3 个取景、4 种天空及玻璃反射切换通过。另拍 1104×736 均衡档的环岛和首页。
 
 在同一生产包分别执行 `node tests/smoke.mjs desktop checkD --opening` 与 `node tests/smoke.mjs mobile checkM --opening`。两者都完成单张匹配的开场图、校园接管、搜索一教、到达启明楼 A 座、步行移动和转向、夜景、画质、全校地图、巡游与刷新。云端 Chromium 156 软件绘制，桌面低档和 390×844 触屏仿真均衡档。此提交为验证基线。后续改进将进入新一批归档，正式站此时仍为 76655cc。
+
+## 2026-12-27 · 知识广场和东园正式上线
+
+将通过独立验收的 [2cd3dcb](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/2cd3dcbeaf5559ee3d4cec1c07e041524ede85d8) 从旧版 76655cc 快进到 main。[Pages 工作流 52063323997](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52063323997) 在 05:34 UTC 成功结束。正式网址执行 `node --use-env-proxy scripts/check-site.mjs --json`。115 个文件全部返回正确类型、字节和 SHA-256，共 6,712,193 字节，相较前版增加 29,486 字节。入口 62,934 字节，SHA-256 为 `b3761d914ad5b927076fd2eb762e08975b69f370e94871113fa8f0b368ed323d`。93 个网址带内容版本。34 张按需的风景小图共 465,762 字节，横屏和竖屏开场分别 90,982 和 67,626 字节，平面地图 81,980 字节。
+
+另外逐项请求 `?shot=home`、`?scene=sun`、`?shot=plazaRing`、`?shot=overview`、`?shot=library`、`?scene=gateDusk`、`?scene=eastLane&mode=walk`、`?shot=eastThirdWalk`、`?scene=eastPortal`、`?from=long&to=w599647565`、`?mode=tour`、`?flat=1`、`?quality=low`，13 项均为 HTTP 200，入口内容与校验值一致。以上检查只证明这些链接可以访问正确的入口。相机和操作另做浏览器实测。
