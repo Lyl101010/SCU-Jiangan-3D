@@ -1,5 +1,6 @@
 /** Draw the real terrain and plaza without the foreground buildings.
- * Local diagnostic only. Use check_plaza_ring.py on the resulting PNGs. */
+ * --bridge keeps the two decks in the shifted sun view. Local checks use
+ * check_plaza_ring.py, check_plaza_inlays.py or check_bridge_glints.py. */
 import {strict as assert} from 'node:assert'
 import {build} from 'esbuild'
 import {writeFile} from 'node:fs/promises'
@@ -8,7 +9,9 @@ import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'local ring diagnostic only')
 const [tag='island',arg='sunny,overcast,rain,night']=process.argv.slice(2)
 const weathers=arg.split(',')
-const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||'plazaRing'
+const bridge=process.argv.includes('--bridge')
+const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun':'plazaRing')
+if(bridge)assert.equal(shot,'sun')
 assert.ok(['plazaRing','sun','library'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden'].includes(w)))
@@ -19,13 +22,14 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {loadData,loadMap} from './src/core/assets'
   import {Batch} from './src/model/batch'
   import {knowledgePlaza} from './src/model/plaza'
+  import {longBridge} from './src/model/axial'
   import {Materials,conditions} from './src/world/materials'
   import {Atmosphere} from './src/world/atmosphere'
   import {Motion} from './src/world/motion'
   import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
-  window.sample=async({detail,autumn,shot})=>{
+  window.sample=async({detail,autumn,shot,bridge})=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
     const hall=new HallView(data,await loadData('canopy.json'))
@@ -73,6 +77,11 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
       const b=new Batch(m)
       knowledgePlaza(b,data,!fast)
       const obj=b.build('plaza')
+      if(bridge){
+        const crossing=new Batch(m)
+        longBridge(crossing,!fast)
+        obj.add(crossing.build('long'))
+      }
       motion.set(obj,fast)
       scene.add(obj)
       return obj
@@ -103,7 +112,7 @@ try{
   await page.goto(url)
   await page.addScriptTag({content:script.outputFiles[0].text})
   await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
-    shot,detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
+    shot,bridge,detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
   })
   // A stationary draw would update the Three.js texture transform.
   // Draw the moving material first when checking a late detail map.
