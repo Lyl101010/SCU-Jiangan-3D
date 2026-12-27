@@ -4,6 +4,7 @@ import type {Materials} from '../src/world/materials'
 import {release} from '../src/model/batch'
 import {crownScale,plantCell,plantRoots,Planting,type Plant} from '../src/world/planting'
 import type {Campus} from '../src/core/types'
+import {archTree} from '../src/model/archGardenPlan'
 import {RootShade} from '../src/world/rootShade'
 
 export function checkRootShade(campus:Campus,canopy:Plant[]){
@@ -63,10 +64,17 @@ export function checkRootShade(campus:Campus,canopy:Plant[]){
   canopy.forEach(add)
   const base=plantRoots(campus)
   map.configure({trees:bins,tiles,base,scale:crownScale})
+  const raised=canopy.filter(([x,z])=>archTree(x,z))
+  assert.equal(raised.length,24)
+  for(const [x,z] of raised){
+    eye.set(x,1.7,z-4)
+    map.update(eye,true)
+    assert.deepEqual(pixel(x,z),[0,0,0,0],'plaza atlas already covers this tree')
+  }
   let tested=0
   for(let i=0;i<canopy.length;i+=143){
     const [x,z]=canopy[i]
-    if(Math.abs(base(x,z))>.145)continue
+    if(archTree(x,z)||Math.abs(base(x,z))>.145)continue
     eye.set(x+1,1.7,z-3)
     map.update(eye,true)
     assert.ok(pixel(x,z)[0]>130,'missing near contact at '+[x,z])

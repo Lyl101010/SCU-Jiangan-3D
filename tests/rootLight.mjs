@@ -3,7 +3,7 @@
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {open,entry,viewTimeout} from './browser.mjs'
-const [tag='root',shots='eastThirdWalk@sunny,eastThirdAisle@overcast,eastThirdAisle@sunny,archTrees@rain',root='dist']=process.argv.slice(2)
+const [tag='root',shots='eastThirdWalk@sunny,eastThirdAisle@overcast,eastThirdAisle@sunny,eastThirdAisle@rain,archTrees@rain,archTrees@sunny',root='dist']=process.argv.slice(2)
 assert.ok(!process.env.CAMPUS_URL,'use a local VITE_PROFILE=1 build')
 const {browser,page,errors}=await open({width:800,height:536,root})
 page.setDefaultTimeout(viewTimeout(180000))
@@ -43,7 +43,7 @@ try{
           const probe=(mesh,key)=>{
             const fn=mesh.onBeforeRender
             mesh.onBeforeRender=function(...args){
-              if(args[2]===camera&&args[1]===scene)draws[key]=(draws[key]||0)+1
+              if(args[2]===camera&&args[1]===scene){draws[key]=1;mesh.onBeforeRender=fn}
               return fn.apply(this,args)
             }
           }
@@ -82,7 +82,12 @@ try{
     for(const [name,png] of Object.entries(photos))await writeFile('artifacts/'+tag+'-'+key+'-'+name+'.png',Buffer.from(png,'base64'))
     console.log(key,JSON.stringify(counts))
     for(const c of counts){
-      if(shot==='eastThirdWalk'){
+      if(shot==='archTrees'){
+        // All trunks within 18 m here sit on turf above the paving.
+        // Their contact belongs to the plaza atlas, never to plantPatch.
+        assert.equal(c.changed,0,'extra contact under a raised mound')
+        assert.ok(c.peak<=1,'unexpected projection at the tree wells')
+      }else if(shot==='eastThirdWalk'){
         // At this angle the only visible trunk base is 16.7 m away, in
         // the 11–18 m fade. Check for a *faint* response to that tree.
         assert.ok(c.darker>0&&c.peak<36,'No falloff near end of range')

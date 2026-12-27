@@ -28,7 +28,6 @@ uniform float isGateBrick;
 vec3 portalStone(vec3 rgb,vec3 pos,vec3 pigment,vec2 lining,float darkness,float cover){
   vec3 q=portalCoordinates(pos);
   float a=abs(q.x),y=q.y,v=abs(q.z);
-  if(a>10.71||v>2.39||y<.04)return rgb;
   // All frequencies use the same metric frame on both sides of a seam.
   vec2 st=vec2(q.x+q.z,y);
   // The front projection collapses near the crown. Unroll that surface
@@ -41,6 +40,9 @@ vec3 portalStone(vec3 rgb,vec3 pos,vec3 pigment,vec2 lining,float darkness,float
   vec3 grain=texture2D(portalGrain,st*.123).rgb;
   vec2 drift=vec2(st.x*.053,st.y*.007)+speck.gb*.0016;
   float streak=texture2D(portalGrain,drift).r;
+  // Automatic mip selection uses neighbouring fragments. All four
+  // samples must run before the per-fragment bounds test.
+  if(a>10.71||v>2.39||y<.04)return rgb;
   float damp=smoothstep(.4,.81,.57*cloud.g+.43*speck.r);
   float roof=smoothstep(8.15,8.47,y);
   float base=1.-smoothstep(1.19,1.6,y);

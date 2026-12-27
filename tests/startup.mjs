@@ -1,7 +1,7 @@
 /** A fresh Chromium per run. These are browser-side milestones. In
  * particular a signalled fence does not measure physical display latency.
  * Keep screenshot runs separate from timing-only comparisons. */
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 const [tag='boot',mode='desktop',quality='medium',trial='timing',root='dist',extra='']=process.argv.slice(2)
@@ -11,7 +11,7 @@ const interaction=interrupt||trial==='input'
 const mobile=mode==='mobile'
 const viewport=mobile?{width:390,height:844,mobile}:{width:1280,height:800}
 const {page,browser,errors}=await open({...viewport,root})
-page.setDefaultTimeout(100000)
+page.setDefaultTimeout(viewTimeout(100000))
 try{
   if(trial==='unknown')await page.addInitScript(()=>{
     // Privacy settings may leave the renderer name unavailable.

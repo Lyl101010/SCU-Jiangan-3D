@@ -67,7 +67,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
           const diff=off[i]-on[i]
           if(diff>4)darker++
           if(diff< -4)brighter++
-          if(on[i]!==repeat[i])restored++
+          if(on[i-1]!==repeat[i-1]||on[i]!==repeat[i]||on[i+1]!==repeat[i+1])restored++
           peak=Math.max(peak,diff)
         }
         rows.push({weather,fast,darker,brighter,peak,restored})
@@ -76,7 +76,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
     }
     return {rows,photos}
   }
-`},bundle:true,write:false})
+`},bundle:true,platform:'browser',write:false,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}})
 const {browser,page,errors}=await open({root:'public'})
 page.setDefaultTimeout(viewTimeout(90000))
 try{
@@ -92,6 +92,6 @@ try{
     assert.equal(r.brighter,0)
     assert.equal(r.restored,0)
     if(['sunny','dawn'].includes(r.weather))assert.ok(r.darker>300&&r.peak>12,JSON.stringify(r))
-    else assert.equal(r.peak,0)
+    else assert.equal(r.peak,0,JSON.stringify(r))
   }
 }finally{await browser.close()}

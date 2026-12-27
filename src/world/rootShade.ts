@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {archTree} from '../model/archGardenPlan'
 import type {Plant} from './planting'
 import {daylight} from './twilight'
 
@@ -52,6 +53,9 @@ export class RootShade{
       if(!group)return
       for(const [a,b,h] of group){
         if(Math.abs(a-x)>half||Math.abs(b-z)>half||Math.abs(base(a,b))>.145)continue
+        // Gate trunks start below a raised turf mound to avoid a gap.
+        // Its rim and trunk shadow are already drawn in the plaza map.
+        if(!bush&&archTree(a,b))continue
         // Positions are in the campus frame. Remapping the camera changes
         // the texel indices by whole numbers and leaves the samples fixed.
         const u=(a-x)*density+size/2-.5,v=(b-z)*density+size/2-.5
