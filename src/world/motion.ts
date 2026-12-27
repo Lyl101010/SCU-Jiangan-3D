@@ -25,6 +25,7 @@ import {gallerySpan,galleryLight,galleryBeam,galleryHedge,facadeLight,shadeStart
 import {movingBed} from './avenueBed'
 import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
+import {landingFinish} from './landingFinish'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingCoverage,yimingLight } from './yimingLight'
@@ -239,7 +240,7 @@ void main(){
       // Paving changes the colour reflected from the lamp as well.
       #ifdef PLAZA_COURSES
         vec3 groundTint=tint*texture2D(entryMap,(entryUV*vec3(pavingUV,1.)).xy).rgb;
-        groundTint*=mix(vec3(1.),sunsetPavingTint,golden);
+        groundTint=landingSlabs(groundTint*mix(vec3(1.),sunsetPavingTint,golden),surfacePos,golden,groundNoise);
         groundTint*=(.94+.12*detail)*(1.-rain*.24);
         float rough=mix(.85,.12+.19*detail,rain);
         rgb=groundTint*(groundSky+groundBeam*sun)*.31831;
@@ -595,7 +596,7 @@ export class Motion {
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface<=0&&rows[local]
       const yard=name.startsWith('floor-westYard')
-      const ground=(road?islandRoad:'')+(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(vegetation?districtLight:local==='market-entry'?shopFloor:'')+contactLight:
+      const ground=(courses?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(vegetation?districtLight:local==='market-entry'?shopFloor:'')+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight)
       const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);rgb+=${lawn?'.33':'.74'}*cityGlow(surfacePos.xz,night);`:''
       const shade=yard?'rgb*=westSeatShade(surfacePos.xz);':cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':grass?`

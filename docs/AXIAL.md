@@ -233,3 +233,22 @@ python3 scripts/geo/check_bridge_landing.py --check
 python3 scripts/geo/measure_landing.py /path/to/35705.jpg /path/to/1700.jpg --reference --pitch --summary
 python3 scripts/geo/measure_landing.py artifacts/sun-golden.png artifacts/bridge-day.png
 ```
+
+### 岸边石板局部复核
+
+8e1a028 在同机位复拍两次，南北各 9 处的草色取样从 6 / 4 变为 0 / 0。接着调整[临桥石板](../src/world/landingFinish.ts)。分格采用 0.59 × 0.54 米和 8 毫米接缝，只在 u=0–14.11、v=−35–33.12 米范围内替代斜铺小砖。用屏幕像素覆盖的宽度计算缝隙占比，避免远处的细线闪烁。接缝、亮暗和色调为估值，底色仍由阳光和环境照明共同作用。
+
+以下是仅显示地面时，每块取样区的 RGB 中位数与照片读数的平均绝对差。以 0–255 灰阶为单位，对各区和通道等权。白天 3 处，夕照 7 处。靠栏杆的两处受投影影响，局部工具不含石柱与人群，完整效果需另行核实。
+
+| 版本 | 白天静止 / 移动 | 夕照静止 / 移动 |
+| --- | --- | --- |
+| 补铺后仍用广场小砖 | 74.74 / 74.77 | 21.01 / 21.00 |
+| 直铺石板 | 2.83 / 2.83 | 14.92 / 14.95 |
+
+计算两次偏移取景的全部差异像素，夕照 52,206 处，白天 49,119 处。移动和静止的改动边界都在上述区域的 2 厘米容差内。检查两个版本时对[脚本](../scripts/geo/measure_landing.py)追加 `--previous` 和两张旧图。另从花池近景检查日光、夕照、雨与夜间共 8 帧，从图书馆正面复核晴天两帧。
+
+```sh
+node tests/plazaRing.mjs sun golden --detail --view=sun
+node tests/plazaRing.mjs day sunny --detail --view=bridgePhoto
+python3 scripts/geo/measure_landing.py artifacts/sun-golden-still.png artifacts/day-sunny-still.png --summary
+```

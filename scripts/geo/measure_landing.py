@@ -76,6 +76,22 @@ def pitch(image, cam):
     print("median intervals in m", np.median(peaks, axis=0).round(3))
 
 
+def coverage(current, previous, spec):
+    name, w, h, _ = spec
+    with Image.open(previous) as a, Image.open(current) as b:
+        assert a.size == b.size == (w, h)
+        diff = np.asarray(a.convert("RGB")) != np.asarray(b.convert("RGB"))
+    rows, cols = np.nonzero(diff.any(axis=2))
+    assert len(cols), "the two frames are identical"
+    pt = PlazaLens(name, w, h).point(np.c_[cols + .5, rows + .5], .056)
+    x, z = pt[:, 0]+121.7, pt[:, 2]-184.3
+    u, v = (4*x-z)/np.sqrt(17), (x+4*z)/np.sqrt(17)
+    print(name, "changed", len(u), "u/v limits",
+          np.round([u.min(), u.max(), v.min(), v.max()], 4))
+    # Allow two centimetres for pixel interpolation and geometry precision.
+    assert np.all((u >= -.02) & (u <= 14.13) & (v >= -35.02) & (v <= 33.14))
+
+
 def measure(path, spec, spacing, reference, summary):
     name, w, h, patches = spec
     with Image.open(path) as source:
@@ -104,7 +120,11 @@ if __name__ == "__main__":
     parser.add_argument("--pitch", action="store_true")
     parser.add_argument("--reference", action="store_true", help="check photo readings")
     parser.add_argument("--summary", action="store_true")
+    parser.add_argument("--previous", type=Path, nargs=2, metavar=("SUN", "DAY"),
+                        help="two earlier ground-only frames, identical camera and settings")
     args = parser.parse_args()
     for file, spec in ((args.evening, ("sun", 1000, 667, EVENING)),
                        (args.day, ("bridgePhoto", 1024, 682, DAY))):
         measure(file, spec, args.pitch, args.reference, args.summary)
+        if args.previous:
+            coverage(file, args.previous[int(spec[0] == "bridgePhoto")], spec)

@@ -60,6 +60,7 @@ import {District,districtLight,districtSun} from './district'
 import type {LibraryView} from './libraryView'
 import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
+import {landingFinish} from './landingFinish'
 import { daylight,deckIllumination,bridgeSteel,bridgeConcrete,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
 import { resource } from '../core/resources'
@@ -1453,10 +1454,10 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(knowledge?'uniform vec3 sunsetPavingTint;\n':'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(knowledge?landingFinish+'uniform vec3 sunsetPavingTint;\n':'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
-        ${knowledge?'diffuseColor.rgb*=mix(vec3(1.),sunsetPavingTint,golden);':''}
+        ${knowledge?'diffuseColor.rgb=landingSlabs(diffuseColor.rgb*mix(vec3(1.),sunsetPavingTint,golden),vCampusPos,golden,noiseMap);':''}
         vec2 uvWorld = vCampusPos.xz;
         vec2 groundUV = uvWorld / vec2(3072.,-2048.) + .5;
         vec3 sh = texture2D(groundMap,clamp(groundUV,.0001,.9999)).rgb;
