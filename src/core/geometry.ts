@@ -89,11 +89,16 @@ export class Triangles {
   /** Extrude a profile drawn in XY towards the north. Rotate about X
    * by -90° after triangulation, before calculating the vertex normals.
    * A zero depth keeps the front (including counters) in distant views. */
-  upright(plan:Polygon,front:number,depth:number,color:number,edge:number){
+  upright(plan:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec){
     const start=this.positions.length
     this.face(plan,-front,color,true)
+    if(depth>0)this.face(plan,depth-front,color)
+    // Optional linear illumination at the painted faces only. The edge
+    // and the inside wall of every hole retain the darker side finish.
+    if(faceLight)for(let i=start;i<this.colors.length;i+=3){
+      for(let j=0;j<3;j++)this.colors[i+j]*=faceLight[j]
+    }
     if(depth>0){
-      this.face(plan,depth-front,color)
       this.sides(plan,-front,depth-front,edge)
     }
     const p=this.positions

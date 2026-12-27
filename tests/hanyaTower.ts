@@ -9,6 +9,7 @@ import {Batch,release} from '../src/model/batch'
 import {artSteps} from '../src/model/artSteps'
 import {artWing} from '../src/model/artWing'
 import {courtStep} from '../src/model/artStepPlan'
+import {checkArtLawn} from './artLawn'
 import {hanyaMarker,markerBase} from '../src/model/hanyaMarker'
 import type {Materials} from '../src/world/materials'
 import type {Ground} from '../src/navigation/ground'
@@ -39,8 +40,13 @@ function inspectMarker(detail:boolean){
     }
     for(const dir of [-1,1]){
       const from=z-dir*(depth*.5+2)
-      for(const u of [x-.9,x,x+.9])for(const y of [30.93,31.73,32.09])
-        assert.equal(hit([u,y,from],[0,0,dir],depth+4),undefined,'crown must transmit sky')
+      for(const u of [x-.9,x,x+.9])for(const y of [29.37,32.09,32.51])
+        assert.equal(hit([u,y,from],[0,0,dir],depth+4),undefined,'crown slots must transmit sky')
+      for(const u of [x-.9,x,x+.9])for(const y of [30.31,31.40]){
+        const distance=hit([u,y,from],[0,0,dir],depth+4)
+        assert.ok(distance!==undefined&&Math.abs(distance-(dir>0?depth+1.71:2.10))<.18,
+          'missing south inset at '+[dir,u,y,distance])
+      }
       for(const u of [west+.6,east-.6])
         assert.ok(hit([u,31.73,from],[0,0,dir],3),'missing return')
     }
@@ -103,6 +109,7 @@ export function checkHanyaTower(data:Campus,ground:Ground){
   assert.equal(b.height,16.5)
   for(const v of markerBase()[0])assert.ok(inside(v,b.plan),'tower outside art faculty')
   const walls=new OrbitWalls(data)
+  checkArtLawn(ground,walls)
   assert.equal(ground.at(x,z),null,'marker base must block walkers')
   assert.notEqual(ground.at(old.x,old.z),null,'invisible former marker')
   assert.ok(walls.clear([old.x,22,old.z]))

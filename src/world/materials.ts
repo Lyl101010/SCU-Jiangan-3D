@@ -1,3 +1,4 @@
+import {artLeaves} from './artLeaves'
 import {artStone} from './artStone'
 import * as T from 'three'
 import {stripPitch,stripTiles,stripWidth} from '../model/plazaStrips'
@@ -739,6 +740,25 @@ export class Materials {
     if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
+    if(key==='artLeaf'){
+      const known=this.items.get(key)
+      if(known)return known
+      const map=artLeaves()
+      map.anisotropy=this.samples
+      this.maps.set(key,map)
+      const plant=new T.MeshLambertMaterial({map,vertexColors:true,alphaTest:.33,
+        side:T.DoubleSide,name:key})
+      plant.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+          float backlight=clamp(dot(inverseTransformDirection(normal,viewMatrix),sun),-1.,1.);
+          outgoingLight+=diffuseColor.rgb*(.65-.20*backlight)*(1.-night)*mix(1.,.48,clouds);
+          #include <opaque_fragment>`)
+      }
+      plant.customProgramCacheKey=()=>key
+      this.items.set(key,plant)
+      return plant
+    }
     if(key==='folio'){
       const known=this.items.get(key)
       if(known)return known
@@ -1008,7 +1028,7 @@ export class Materials {
     const palms=owner==='palms'&&key==='foliage',rind=(owner==='hill'||owner==='canal')&&key==='wood'
     const beds=owner==='homes-east'&&key==='foliage'
     const variant=beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
-    const hedge=key==='foliage'&&(owner==='plaza'||owner==='jingxing'||owner==='homes-east')
+    const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east')
     const cache=hedge&&!beds?'cut-hedges':key+variant
     const cached=this.items.get(cache)
     if(cached)return cached

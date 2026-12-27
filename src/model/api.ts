@@ -1,5 +1,5 @@
 import type { Polygon, QuadUV, Vec, Point } from '../core/types'
-export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone'|'skylight'|'foyerGlass'|'atriumGlass'|'linkGlass'|'linkFinish'|'linkSleeve'|'cafeGlass'|'hall'|'marketPaving'|'youthPaving'|'glass'|'metal'|'metalLouvre'|'lit'|'plaster'|'roof'|'paving'|'opal'|'courtVent'|'courtGlass'|'westGlass'|'eastGlass'|'thirdGlass'|'fanPanel'|'eastPanel'|'towerScreen'|'residenceTile'|'facingPanel'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'foliage'|'tile'|'asphalt'
+export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone'|'skylight'|'foyerGlass'|'atriumGlass'|'linkGlass'|'linkFinish'|'linkSleeve'|'cafeGlass'|'hall'|'marketPaving'|'youthPaving'|'glass'|'metal'|'metalLouvre'|'lit'|'plaster'|'roof'|'paving'|'opal'|'courtVent'|'courtGlass'|'westGlass'|'eastGlass'|'thirdGlass'|'fanPanel'|'eastPanel'|'towerScreen'|'residenceTile'|'facingPanel'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'artLeaf'|'foliage'|'tile'|'asphalt'
 /**
  * All inputs use absolute metres X east, Y up, Z south.
  * Colors are sRGB hex numbers. yaw is Three.js rotation about Y in radians.
@@ -14,7 +14,7 @@ export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone
 export interface Model {
   box(pos:Vec, size:Vec, color:number, yaw?:number, surface?:Surface):void
   /** Profile in XY, visible face at +Z, depth measured towards -Z. */
-  upright?(profile:Polygon,front:number,depth:number,color:number,edge:number):void
+  upright?(profile:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec):void
   prism(plan:Polygon, base:number, height:number, color:number, surface?:Surface):void
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV,shade?:[number,number,number,number]):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void

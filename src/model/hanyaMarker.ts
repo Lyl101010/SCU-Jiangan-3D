@@ -6,7 +6,7 @@ import type { Model, Surface } from './api'
 // four floors. See docs/HANYA.md for the west and east sight lines.
 const {x, z, span, depth, height}=model
 const west=x-span/2, east=x+span/2, north=z-depth/2, south=z+depth/2
-const roof=height-.14, sill=29.16, lintel=33.14
+const roof=height-.14, sill=29.16, lintel=32.72
 const tile=0xe4ded4, rim=0xeeeae0, coping=0xaca99f, stair=0xc6c6bd
 const dark=0x4c5c62, reveal=0x778486, frame=0x839294
 const levels=[8.06,12,15.95]
@@ -43,8 +43,27 @@ export function hanyaMarker(m:Model,detail:boolean){
       block(left-.05,right+.05,edge-.044,edge+.474,sill-.13,sill+.026,coping,'metal')
       for(const a of [left,right-.058])
         block(a,a+.058,edge+.18,edge+.245,sill,lintel,dark,'metal')
-      block(left,right,edge+.18,edge+.245,lintel-.78,lintel-.713,frame,'metal')
+      if(edge===north)block(left,right,edge+.18,edge+.245,31.84,31.91,frame,'metal')
     }
+  }
+  // The south banner resolves a light panel across the centre of the
+  // recess. Leave daylight above and below. Its coloured relief is a
+  // simple metal ribbon, not a traced image or an official logo.
+  const panel=south-.107
+  block(left,right,panel-.18,panel,29.84,31.79,0xeeeade,'plaster')
+  if(detail){
+    block(left,right,panel-.18,panel+.019,29.81,29.87,0xbdb7aa,'metal')
+    const ribbon=(a:number,b:number,c:number,d:number,w:number,color:number)=>{
+      m.beam([x+a,b,panel+.06],[x+c,d,panel+.06],.064,w,color,'metal')
+    }
+    for(let i=0;i<12;i++){
+      const at=(k:number)=>[.97*Math.cos(k*.139)-1.12,1.42*Math.sin(k*.139)+30.04]
+      const [a,b]=at(i),[c,d]=at(i+1)
+      ribbon(a,b,c,d,.084+.092*i/12,0x477e8d)
+    }
+    ribbon(-.51,30.51,.28,30.84,.115,0x538799)
+    ribbon(.28,30.84,.49,30.69,.141,0x558590)
+    ribbon(.49,30.69,1.49,31.14,.108,0x658693)
   }
   // A narrow vertical strip between the tower and the lower wing.
   block(east-2.39,east-1.94,south+.008,south+.052,.18,20.36,dark,'metal')

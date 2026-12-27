@@ -2,6 +2,8 @@ import type { Building, Point, Polygon, Ring } from '../core/types'
 import { insideRing } from '../core/geometry'
 import {artWing,wingVolumes,studioEast,loggia} from './artWing'
 import {artSteps} from './artSteps'
+import {artLawn} from './artLawn'
+import {green,toe,lawnBarriers,lawnHeight,lawnVolumes} from './artLawnPlan'
 import {artStepBarriers,artStepVolumes} from './artStepPlan'
 import { hanyaMarker, markerBase, markerVolumes } from './hanyaMarker'
 import { frame, type Model, type Surface } from './api'
@@ -19,9 +21,8 @@ const approach: Ring = [[-613.1,138.2],[-613.1,132],[-601.34,125.4],[-601.34,137
   [-584.14,137.8],[-584.14,148.4],[-599.3,148.4]]
 const forecourt: Ring = [[-591.3,180.6],[-585.2,178],[-541.57,177.93],[-541.57,188.6],
   [-556.5,186.8],[-583.2,185.1]]
-const deck=8.34, green=deck+.115, toe=247.23
+const deck=green-.115
 const stepsStart=-591.9, wallStart=149.27, wallEnd=174.37
-const level=(z:number)=>green-(green-.44)*(z-209)/(toe-209)
 const circle = (x:number,z:number,r:number,n:number): Ring =>
   Array.from({length:n},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),z+r*Math.sin(2*Math.PI*i/n)])
 
@@ -64,15 +65,7 @@ export function hanyaBarriers(): Polygon[] {
   }
   wall(-518.89,-517.32,214.09,216.53)
   wall(-541.75,-518.75,178.82,179.08)
-  wall(-541.75,-541.56,178.82,228.28)
-  wall(-541.75,-536.14,228.12,228.28)
-  wall(-536.26,-536.01,209,toe+.39)
-  wall(-518.96,-518.75,178.82,toe+.39)
-  wall(-535.88,-522.05,210.05,211)
-  // Short runs of raised lettering leave the stair on the east unobstructed.
-  wall(-535.45,-521.98,223.48,223.64)
-  wall(-530.32,-521.86,235.79,235.95)
-  wall(-532.33,-525.75,242.56,242.72)
+  shapes.push(...lawnBarriers())
   return shapes
 }
 
@@ -80,16 +73,8 @@ export function hanyaBarriers(): Polygon[] {
  * Use the same incline in both detail modes to avoid jumps at LOD changes. */
 export function hanyaHeight(x:number,z:number): number | undefined {
   if (x< -613.1 || x> -515.45 || z<64.18 || z>toe+.78) return
-  if (z>=178.82 && x>=-541.75 && x<=-518.75) {
-    if (z<=209 || (x<=-536.14 && z<=228.28)) return green
-    if (x>=-536.14) {
-      if (z<=toe) {
-        const tread=x>=-521.37 && x<=-519.02 ? .105*Math.min(1,z-209,toe-z):0
-        return level(z)+tread
-      }
-      return .44-.36*(z-toe)/.78
-    }
-  }
+  const y=lawnHeight(x,z)
+  if(y!==undefined)return y
   if (x>=stepsStart && x<=-584.5 && z>=wallStart && z<=wallEnd) {
     return Math.min(.56,.11+(x-stepsStart)*.42)
   }
@@ -282,8 +267,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
     [[-556.14,153.43],[-555.93,174.56]], [[-555.93,174.56],[-533.08,174.86]],
     [[-540.73,143.94],[-526.47,116.4]], [[-540.73,143.94],[-520.6,139.58]],
     [[-540.73,143.94],[-533.08,174.86]], [[-533.08,174.86],[-520.6,139.58]],
-    [[-533.08,174.86],[-520.2,209]], [[-533.08,174.86],[-538.8,209]],
-    [[-538.8,208.92],[-538.8,226]]
+    [[-533.08,174.86],[-520.2,209]], [[-533.08,174.86],[-538.8,209]]
   ]
   walks.forEach(([a,c],i)=>path(a,c,1.03,green+.022+.003*i,0xd9ceba))
   for (let i=0;i<outline.length;i++) {
@@ -370,57 +354,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
     }
   }
 
-  // The narrow spur stands higher than the adjoining planted incline.
-  // Its independent retaining wall follows the western step in the outline.
-  block(-541.75,-536.14,209,228.28,.08,deck,rough,'stone')
-  block(-541.75,-536.14,209,228.28,deck,green,lawn,'plaster')
-  m.beam([-541.75,green+.11,209],[-541.75,green+.11,228.28],.2,.34,cream)
-  m.beam([-541.75,green+.11,228.28],[-536.14,green+.11,228.28],.2,.34,cream)
-  m.beam([-536.14,green+.11,228.28],[-536.14,green+.11,209],.2,.34,cream)
-  const slope=(x0:number,x1:number,a:number,c:number,col:number,dy=0) =>
-    m.quad([x0,level(c)+dy,c],[x1,level(c)+dy,c],
-      [x1,level(a)+dy,a],[x0,level(a)+dy,a],col,'plaster')
-  const gable=face([-536.14,toe],[-518.75,toe])
-  gable.rect(0,gable.w,.08,.44,0,rough,'stone')
-  block(-536.14,-518.75,toe,toe+.39,.08,.32,cream,'paving')
-  block(-536.14,-518.75,toe+.39,toe+.78,.08,.2,cream,'paving')
-  for (const x of [-536.14,-518.96]) block(x,x+.21,toe,toe+.39,.08,.52,cream,'stone')
-  m.quad([-518.75,.08,toe],[-518.75,.08,209],[-518.75,green,209],
-    [-518.75,.44,toe],rough,'stone')
-  m.quad([-536.14,.08,228.28],[-536.14,.08,toe],[-536.14,.44,toe],
-    [-536.14,level(228.28),228.28],rough,'stone')
-  slope(-536.14,-518.75,209,toe,lawn)
-  m.beam([-536.14,green+.18,209],[-536.14,.62,toe],.25,.57,rough,'stone')
-  m.beam([-518.84,green+.13,209],[-518.84,.57,toe],.24,.39,cream)
-  block(-535.88,-524.11,210.05,211,level(211),level(210)+.92,leaf,'plaster')
-  block(-523.96,-522.05,210.2,210.67,level(210),level(210)+1.98,cream)
-  if (detail) {
-    for (let j=0;j<46;j++) {
-      const a=209+(toe-209)*j/46, c=209+(toe-209)*(j+1)/46
-      block(-521.37,-519.02,a,c+.007,level(c)-.12,level(a)+.044,0xc4bcab,'paving')
-      if (j%6===1) block(-521.52,-521.39,c-.11,c+.03,level(c),level(c)+.44,cream)
-    }
-    for (let j=0;j<9;j++) {
-      const z=211+j*4.11, x=-535.9
-      block(x,-521.52,z,z+.157,level(z)-.05,level(z)+.15,0xc3ba9e,'stone')
-      if (j%2) slope(x,-521.41,z+.18,z+2.68,0x849e51,.018)
-    }
-    for (let i=0;i<7;i++) for (let j=0;j<6;j++) {
-      const x=-523.78+.245*i, y=level(210)+.4+.232*j
-      m.quad([x,y,210.69],[x+.07,y,210.69],[x+.07,y+.07,210.69],[x,y+.07,210.69],portal,'metal')
-    }
-    const letters=(text:string,x:number,z:number,w:number,h:number) => {
-      m.sign(text,[x,level(z)+h*.37+.032,z],w,h,0,0xf8f7ef,'sans-serif')
-    }
-    letters('COLLEGE',-531.55,223.56,7.79,1.77)
-    letters('of',-527.08,223.56,.91,.78)
-    letters('ARTS',-524.27,223.56,4.56,1.77)
-    letters('SICHUAN UNIVERSITY',-526.09,235.87,8.46,.97)
-    letters('四川大学艺术学院',-529.04,242.64,6.58,1.02)
-  } else {
-    slope(-521.37,-519.02,209,toe,0xcfc5b2,.049)
-    m.sign('COLLEGE of ARTS',[-528.05,level(223.56)+.64,223.56],14.54,1.66,0,0xf8f7ef,'sans-serif')
-  }
+  artLawn(m,detail)
 }
 
 /** The two-storey gallery has daylight openings and a walk below the garden. */
@@ -429,6 +363,7 @@ export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   add(wing,0,high)
   wingVolumes(add)
   artStepVolumes(add)
+  lawnVolumes(add)
   markerVolumes(add)
   for(const shape of [strip,wall])add(shape,0,soffit)
   const {outline,holes}=gardenPlan(true)
