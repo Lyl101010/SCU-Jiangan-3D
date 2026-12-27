@@ -74,6 +74,15 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
       contrast(pixels,s,false,6.3,14,17),
       contrast(pixels,s,true,13.1,6.7,8.6)
     ])
+    const lower=new Map()
+    function comparison(weather,fast,pixels){
+      const bytes=73*w*4
+      if(!fast){lower.set(weather,pixels.slice(0,bytes));return 0}
+      const still=lower.get(weather)
+      let total=0
+      for(let i=0;i<bytes;i++)if(i%4!==3)total+=Math.abs(pixels[i]-still[i])
+      return +(total/(bytes*.75)).toFixed(2)
+    }
     for(const fast of [false,true]){
       const batch=new Batch(m)
       if(paving)gateGarden(batch,!fast)
@@ -92,7 +101,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
         const snap=label=>photos.push([label,r.domElement.toDataURL().split(',')[1]])
         if(paving){
           const [left,outerL,turnL,right,outerR,turnR]=measure(on)
-          rows.push({weather,fast,left,outerL,turnL,right,outerR,turnR})
+          rows.push({weather,fast,left,outerL,turnL,right,outerR,turnR,change:comparison(weather,fast,on)})
           snap(key)
           continue
         }
@@ -130,9 +139,15 @@ try{
   assert.equal(rows.length,paving?12:10)
   for(const r of rows){
     if(paving){
+      assert.ok(r.change<7,JSON.stringify(r))
       for(const key of ['left','outerL','turnL','right','outerR','turnR']){
-        assert.ok(Number.isFinite(r[key]),JSON.stringify(r))
-        if(r.weather!=='night')assert.ok(r[key]>0,JSON.stringify(r))
+        assert.ok(Number.isFinite(r[key])&&r[key]>0,JSON.stringify(r))
+        // A different division into slabs is allowed at a distance.
+        // The change in local contrast should stay small, even at dusk.
+        if(r.fast){
+          const still=rows.find(s=>s.weather===r.weather&&!s.fast)
+          assert.ok(Math.abs(r[key]-still[key])<7,JSON.stringify({key,still,r}))
+        }
       }
       continue
     }

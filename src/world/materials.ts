@@ -1439,7 +1439,7 @@ export class Materials {
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        ${arch?'roughnessFactor=mix(roughnessFactor,.48+.12*detail,archPolish(vCampusPos));':''}
+        ${arch?'float polish=archPolish(vCampusPos);roughnessFactor=mix(roughnessFactor,.65+.10*detail,polish);':''}
         roughnessFactor=mix(roughnessFactor,.12+.19*detail,rain*${grass?'.35':'1.'});`)
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
         float ao=${youth||arena||swim||knowledge?'.484+.516*sh.r':'.25+.75*sh.r*sh.r'};
@@ -1447,6 +1447,7 @@ export class Materials {
         float leafShade=smoothstep(.12,.53,1.-sh.g)*(1.-smoothstep(.79,.99,1.-sh.g));
         sh.g+=leafShade*(mottling-.43)*.225;
         float directShade=1.-(1.-sh.g)*.91*(1.-night)*(1.-.75*clouds)*(1.-max(max(twilight,afternoon),max(dawn,golden)));
+        ${arch?'outgoingLight+=archHaze(normalize(cameraPosition-vCampusPos),sun,polish,rain,clouds);':''}
         outgoingLight*=ao*mix(${youth?'vec3(.43,.49,.59)':arena?'vec3(.259,.391,.581)':swim?'vec3(.56,.635,.723)':knowledge?'vec3(.552,.634,.751)':square?'vec3(.421,.48,.613)':'vec3(.159,.24,.359)'},vec3(1.),directShade);
         ${avenue||knowledge?'outgoingLight=avenueTiles(outgoingLight,teachingPoint(vCampusPos),'+clearSky+');':''}
         ${arch?'if(night>.001)outgoingLight+=night*entryLight(archLocal(vCampusPos),vCampusPos.y)*(.08+diffuseColor.rgb);':''}

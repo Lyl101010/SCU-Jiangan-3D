@@ -144,6 +144,17 @@ float archPolish(vec3 p){
   float extent=step(${archBands.back.toFixed(3)},q.y)*step(q.y,${archBands.front.toFixed(3)});
   return extent*(1.-smoothstep(-aa,aa,edge));
 }
+// The horizontal stone reflects a little sky even when the solar disc
+// misses it. At a grazing angle the bright part of the horizon shifts
+// with the eye and the same low western light that illuminates the arch.
+uniform vec3 groundSky,groundBeam;
+vec3 archHaze(vec3 eye,vec3 light,float strip,float wet,float cover){
+  float f=1.-clamp(eye.y,0.,1.);
+  float low=1.-smoothstep(.08,.38,light.y);
+  float horizon=smoothstep(.47,.98,dot(vec3(-eye.x,eye.y,-eye.z),light));
+  vec3 sky=groundSky*.009+groundBeam*(.032*low*horizon*(1.-cover));
+  return sky*strip*f*f*f*(1.-wet);
+}
 vec3 plazaShade(vec3 p){
   vec2 q=archLocal(p);
   vec2 pixel=q.y<47.?vec2(384.,192.)+12.*q:vec2(576.,348.)+9.*q;
