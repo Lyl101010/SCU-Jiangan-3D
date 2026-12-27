@@ -7,7 +7,7 @@ import {build} from 'esbuild'
 import {open,entry,viewTimeout} from './browser.mjs'
 
 assert(!process.env.CAMPUS_URL)
-const [tag='art',shots='artCollegePhoto,artMarker,artBridges,bridgePhoto,sun',variants='near,far,moving']=process.argv.slice(2)
+const [tag='art',shots='artCollegePhoto,artMarker,artBridges,artStairPhoto,bridgePhoto,sun',variants='near,far,moving']=process.argv.slice(2)
 const sources=await build({
   stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
@@ -44,7 +44,7 @@ const sources=await build({
     air.sky.visible=false
     return (name,variant)=>{
       const v=views[name],moving=variant==='moving',near=variant==='near'
-      const [w,h]=name==='artCollegePhoto'?[580,315]:name==='bridgePhoto'?[1024,682]:
+      const [w,h]=name==='artStairPhoto'?[522,520]:name==='artCollegePhoto'?[580,315]:name==='bridgePhoto'?[1024,682]:
         name==='sun'?[1000,667]:[864,576]
       r.setSize(w,h)
       const c=new T.PerspectiveCamera(v.fov,w/h)
@@ -60,7 +60,7 @@ const sources=await build({
       c.updateMatrixWorld()
       models[0].visible=near
       models[1].visible=!near
-      air.set(name==='sun'?'golden':'sunny')
+      air.set(name==='sun'?'golden':name==='artStairPhoto'?'overcast':'sunny')
       air.tick(c,aim,dist,'medium',moving)
       r.setClearColor(0xbcd9ee)
       motion.set(models[1],moving)

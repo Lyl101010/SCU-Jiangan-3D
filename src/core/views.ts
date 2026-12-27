@@ -1,4 +1,5 @@
 import type { Point, Vec } from './types'
+import {lens as artStairPhoto} from '../../data/hanya-stairs.json'
 import {overview} from './overview'
 export type View={eye:Vec,aim:Vec,fov?:number,roll?:number,shift?:Point}
 export const views:Record<string,View>={
@@ -144,6 +145,7 @@ export const views:Record<string,View>={
   // no photo registration. See scripts/geo/fit_hanya_tower.py.
   artCollegePhoto:{eye:[-656.7632,22.2254,224.3876],aim:[-551.3366,5.419,159.3662],fov:51.9157,roll:.8345},
   artMarker:{eye:[-521,22.9,126.45],aim:[-558.4,17.8,109.9],fov:55},
+  artStairPhoto:artStairPhoto as View,
   artBridges:{eye:[-564,1.82,136.4],aim:[-575,10.1,114.0],fov:64},
   art:{eye:[-649,56,234],aim:[-547,7,144],fov:51},
   artWest:{eye:[-606.5,1.74,150.6],aim:[-584.2,4.3,145],fov:52},

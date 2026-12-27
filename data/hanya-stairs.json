@@ -1,0 +1,21 @@
+{
+  "reference": "SCU College of Arts, Today’s Campus, image 4 (522 x 520). Relative reconstruction of an outdoor stair in the courtyard. See docs/HANYA.md.",
+  "columns": "Column, row and approximate tolerance in pixels. Ground left and right, each end of the intermediate landing, top, east handrail from low to high, two lower and three upper corners of the stone wall.",
+  "points": [
+    [152,491,2.1], [366,511,2.2],
+    [243,389,3.4], [417,388,3.4], [281,391,3.5], [433,390,3.4],
+    [343,320,2.7], [469,318,3.5],
+    [360,438,3.5], [414,342,3.5], [430,346,3.5], [464,280,3.5],
+    [95,501,2.2], [63,497,2.2], [110,182,2], [82,185,2], [341,283,3.5]
+  ],
+  "scale": "The previous 4.08 m rise fixes the scale. West, foot and base are assumed campus coordinates. Other dimensions estimated from the perspective, not a survey.",
+  "model": {
+    "west": -573.57, "foot": 131.45, "base": 0.175, "rise": 2.04,
+    "width": 3.96, "run": 4.10, "landing": 1.92, "rail": 1.065,
+    "high": 5.31, "lip": 1.83, "thickness": 0.61, "count": 13, "rear": 114.38
+  },
+  "lens": {
+    "eye": [-565.5638,1.7682,144.9239], "aim": [-574.3411,5.5496,125.1082],
+    "fov": 34.72636, "roll": 1.3714
+  }
+}
