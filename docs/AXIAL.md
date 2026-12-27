@@ -213,3 +213,23 @@ node tests/views.mjs phone gatePanel,gateArch,gateRelief 390 844 medium
 ```sh
 python3 scripts/geo/check_bridge_landing.py --check
 ```
+
+### 桥头与广场的石缝差异
+
+[广场东侧的斜铺小砖](PLAZA.md#启明楼方向的砖缝)取自启明楼近景。35705 里靠长桥的几块开阔地面能看到较宽的直缝。用[地面取样脚本](../scripts/geo/measure_landing.py)沿桥轴与垂直方向取样，每米 30 点，先去除大范围明暗，限制阴影突变，再加汉宁窗读频谱。仅在每米 1.12 至 2.94 次、偏轴小于每米 0.25 次的低频带中寻找峰值。这个选择回答大格子的间距，不能据此排除更小的纹理。
+
+| 桥上取样中心 u、v，米 | 沿桥方向周期，米 | 横向周期，米 |
+| --- | ---: | ---: |
+| 11，6 | 0.589 | 0.502 |
+| 10，6.1 | 0.589 | 0.509 |
+| 8.5，7.4 | 0.455 | 0.599 |
+| 6，7.4 | 0.621 | 0.551 |
+| 9，−6.8 | 0.589 | 0.621 |
+| 10，−8.5 | 0.589 | 0.533 |
+
+中位为 0.589 和 0.542 米。部分小区重叠，不能作为六次独立测量。两幅照片拍摄时段、光向、白平衡不同。白天在北幅入口栏杆至花池间三块硬地读到约 (195, 202, 206)，夕照中间五块取样的中位颜色约 (165, 136, 91)。本次不使用参考照片制作贴图。脚本在安装 NumPy、Pillow 与 SciPy 的环境中运行。
+
+```sh
+python3 scripts/geo/measure_landing.py /path/to/35705.jpg /path/to/1700.jpg --reference --pitch --summary
+python3 scripts/geo/measure_landing.py artifacts/sun-golden.png artifacts/bridge-day.png
+```

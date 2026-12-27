@@ -1,6 +1,7 @@
 /** Draw the real terrain and plaza without the foreground buildings.
  * --bridge keeps the two decks in the shifted sun view. Local checks use
- * check_plaza_ring.py, check_plaza_inlays.py or check_bridge_glints.py. */
+ * check_plaza_ring.py, check_plaza_inlays.py, check_bridge_glints.py
+ * or measure_landing.py (sun@golden and bridgePhoto@sunny). */
 import {strict as assert} from 'node:assert'
 import {build} from 'esbuild'
 import {writeFile} from 'node:fs/promises'
@@ -12,7 +13,7 @@ const weathers=arg.split(',')
 const bridge=process.argv.includes('--bridge')
 const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun':'plazaRing')
 if(bridge)assert.equal(shot,'sun')
-assert.ok(['plazaRing','sun','library'].includes(shot),'unknown paving viewpoint')
+assert.ok(['plazaRing','sun','library','bridgePhoto','bridgeBeds'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden','dawn','afternoon','dusk'].includes(w)))
 const script=await build({stdin:{resolveDir:process.cwd(),contents:`
@@ -36,7 +37,8 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),hall,null,[])
     env.autumn.value=autumn?1:0
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
-    const [width,height]=shot==='sun'?[1000,667]:shot==='library'?[1024,682]:[900,600]
+    const [width,height]=shot==='sun'?[1000,667]:shot==='bridgeBeds'?[1056,676]:
+      shot==='library'||shot==='bridgePhoto'?[1024,682]:[900,600]
     r.setSize(width,height)
     r.toneMapping=T.ACESFilmicToneMapping
     const motion=new Motion(m,env.sun.value),air=new Atmosphere(scene,m,r)
