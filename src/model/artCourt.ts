@@ -1,6 +1,7 @@
 import type {Point,Vec} from '../core/types'
 import type {Model} from './api'
-import {border,datum,garden,hedge,lamp,stations,walkLeft,walkRight,verge,turf,buried,paving,grasses,tiles} from './artCourtPlan'
+import {turfBase} from '../core/groundCover'
+import {border,datum,garden,hedge,lamp,stations,walkLeft,walkRight,verge,turf,buried,paving,grasses,tiles,raisedGrass} from './artCourtPlan'
 import {artBeds} from './artBeds'
 import {galleryGarden} from './artGalleryGarden'
 
@@ -52,11 +53,16 @@ function lantern(m:Model,detail:boolean){
 
 export function artCourt(m:Model,detail:boolean){
   m.prism([paving],buried,tiles-buried,0xdccbb7,'paving')
-  for(const lawn of grasses)m.prism([lawn],buried,turf-buried,0x749547,'grass')
+  for(const lawn of grasses){
+    // The verge covers the edge. Hidden vertical faces leave dark specks
+    // where their top row meets the triangles of the bank at a grazing angle.
+    if(lawn===raisedGrass)m.prism([lawn],turf,0,0x74965e,'grass')
+    else m.prism([lawn],buried,turf-buried,0x749547,'grass')
+  }
   const pt=([x,z]:Point,y:number):Vec=>[x,y,z]
   for(const [a,b,c,d] of verge){
-    m.quad(pt(a,buried),pt(b,buried),pt(c,turf),pt(d,turf),0x749547,'grass',
-      undefined,[1.25,1.25,1,1])
+    m.quad(pt(a,buried),pt(b,buried),pt(c,turf),pt(d,turf),turfBase.plain,'grass',
+      undefined,[1,1,.75,.75])
   }
   // Granite strip at the tangent between the long gallery walk
   // and the curve at the bottom of the sign.

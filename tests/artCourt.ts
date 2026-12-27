@@ -11,6 +11,18 @@ import {Batch,release} from '../src/model/batch'
 function checkVerge(node:T.Object3D,ground:Ground){
   const turfMesh=node.getObjectByName('grass') as T.Mesh
   const ray=new T.Raycaster()
+  // Shoot from the outside below the plateau, above the matching
+  // point on the verge. Only the sloping bank can have top-facing hits.
+  for(const [a,b,c,d] of verge.slice(1,-1)){
+    const x=(c[0]+d[0])/2,z=(c[1]+d[1])/2
+    const out=new T.Vector3((a[0]+b[0])/2-x,0,(a[1]+b[1])/2-z).normalize()
+    ray.ray.origin.set(x,turf-.018,z).addScaledVector(out,.6)
+    ray.ray.direction.copy(out).negate()
+    ray.far=.66
+    const hits=ray.intersectObject(turfMesh,false)
+    assert.ok(hits.length&&hits.every(h=>h.face&&h.face.normal.y>.97),'exposed turf rim '+[x,z])
+  }
+  ray.far=Infinity
   let count=0,walked=0
   for(const [a,b,c,d] of verge){
     const triangles=[[a,b,c],[a,c,d]]

@@ -5,6 +5,7 @@ export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone
  * Colors are sRGB hex numbers. yaw is Three.js rotation about Y in radians.
  * A box's width follows (cos(yaw),0,-sin(yaw)), depth follows (sin(yaw),0,cos(yaw)).
  * prism() extrudes a horizontal footprint with holes. Winding is normalized internally.
+ * A zero height emits only the horizontal top face.
  * A quad is drawn double-sided. Its normal follows (b-a) cross (c-a). Prefer outward order.
  * Optional UVs use [left, bottom, right, top] bounds or [uA,vA,...,uD,vD] pairs.
  * Optional shade multiplies the linear colour at each corner in order.

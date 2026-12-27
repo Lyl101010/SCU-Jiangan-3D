@@ -83,6 +83,7 @@ export class Triangles {
   }
   solid(plan:Polygon,base:number,top:number,wall:number,roof=wall) {
     this.face(plan,top,roof)
+    if(base===top)return
     if(base>.25)this.face(plan,base,wall,true)
     this.sides(plan,base,top,wall)
   }
