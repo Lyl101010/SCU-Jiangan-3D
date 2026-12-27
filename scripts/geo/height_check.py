@@ -41,21 +41,24 @@ def check_file(root, name, digest):
     return path
 
 
-def pixel_centers(root):
+def pixel_centers(root, bounds=BOUNDS):
     grid = {}
     duplicates = 0
-    w, s, e, n = BOUNDS
+    w, s, e, n = bounds
     convert = pyproj.Transformer.from_crs(32648, 4326, always_xy=True)
-    bounds = convert.transform_bounds(*BOUNDS, direction='INVERSE')
+    metres = convert.transform_bounds(*bounds, direction='INVERSE')
     for name, md5 in CNBH.items():
         with rio.open(check_file(root, name, md5)) as src:
             if src.crs.to_epsg() != 32648 or src.res != (10, 10):
                 raise ValueError(f'Unexpected grid in {name}')
             # Allow one extra pixel on all sides before the exact lon/lat cut.
-            win = rio.windows.from_bounds(*bounds, transform=src.transform)
+            win = rio.windows.from_bounds(*metres, transform=src.transform)
             padded = rio.windows.Window(math.floor(win.col_off)-1, math.floor(win.row_off)-1,
                                         math.ceil(win.width)+3, math.ceil(win.height)+3)
-            win = padded.intersection(rio.windows.Window(0, 0, src.width, src.height))
+            extent = rio.windows.Window(0, 0, src.width, src.height)
+            if not rio.windows.intersect(padded, extent):
+                continue
+            win = padded.intersection(extent)
             values = src.read(1, window=win, masked=True).filled(0)
             rows, cols = np.where(np.isfinite(values) & (values > 0))
             east, north = rio.transform.xy(src.window_transform(win), rows, cols)
@@ -73,11 +76,11 @@ def pixel_centers(root):
     return np.asarray(list(grid.values())).T
 
 
-def footprints(root):
+def footprints(root, bounds=BOUNDS):
     path = check_file(root, GLO, DIGEST)
     # Only intersecting features leave GDAL. This release is in WGS 84.
     raw = subprocess.check_output([
-        'ogr2ogr', '-f', 'GeoJSON', '-spat', *BBOX.split(','), '/vsistdout/',
+        'ogr2ogr', '-f', 'GeoJSON', '-spat', *map(str, bounds), '/vsistdout/',
         '/vsizip/' + str(path.resolve()),
     ])
     rows = json.loads(raw)['features']

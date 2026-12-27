@@ -364,6 +364,9 @@ def convert(snapshot, layers):
     levels, roofs = {}, {}
     gate = json.loads((DATA/'context'/'gate.json').read_bytes())
     corrections = {gid:(old,new) for gid,old,new in gate['heights']}
+    study = json.loads((DATA/'context'/'west.json').read_bytes())
+    west = {entry['id']: entry['old'] for entry in study['estimates']}
+    assert len(west) == 3 and not west.keys() & corrections.keys()
     quality = Counter()
     grid = snapshot['heightGrid']
     for i in sorted(range(len(shapes)), key=lambda j: (not candidates[j][0], -shapes[j].area)):
@@ -393,6 +396,14 @@ def convert(snapshot, layers):
             assert not g.interiors and 12 <= new < h
             h = new
             basis += '+photo'
+        elif gid in west:
+            # Apparent height of three slabs under the western roofline.
+            # Keep these flat. Only the separate gate study implies a hip.
+            assert h == west[gid] and basis == 'estimate+WSF' and not (height or floors)
+            assert not g.interiors and h < study['height'] <= 66
+            del west[gid]
+            h = study['height']
+            basis += '+west'
         quality[basis] += 1
         for wing in decompose(g):
             ring = as_points(wing.exterior.coords[:-1], 1)
@@ -416,7 +427,7 @@ def convert(snapshot, layers):
                 roofs[len(buildings)] = [2.15,peaks]
             buildings.append([h, ring])
             building_sources.append([index, basis])
-    assert not corrections and len(roofs)==len(gate['heights'])
+    assert not west and not corrections and len(roofs)==len(gate['heights'])
     print('Recorded levels:',len(levels),'sloped rooftops:',len(roofs))
     print('Building sources and heights:', dict(quality))
     print('Exclusions:', dict(rejected))
