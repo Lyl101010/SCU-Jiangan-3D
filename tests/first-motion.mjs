@@ -2,12 +2,15 @@
  * after the static campus has completed. No readbacks in the timed path. */
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
 const [tag='first-motion',root='diagnostic',device='desktop',shot='home',quality='medium',seconds='10',prelink='none']=process.argv.slice(2)
-const mobile=device==='mobile'
-const {browser,page,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
-page.setDefaultTimeout(320000)
+const mobile=device==='mobile',walk=process.argv.includes('--walk')
+const deviceScaleFactor=Number(process.argv.find(arg=>arg.startsWith('--dpr='))?.slice(6)??1)
+assert.ok(Number.isFinite(deviceScaleFactor)&&deviceScaleFactor>0)
+if(walk)assert.ok(shot==='home'&&['none','skip'].includes(prelink))
+const {browser,page,errors}=await open({root,deviceScaleFactor,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
+page.setDefaultTimeout(viewTimeout(320000))
 try{
   // The normal run observes the integrated startup queue. 'skip' removes
   // just the extra turn batches in the same build, before compilation.
@@ -28,12 +31,33 @@ try{
       }
     }})
   },prelink==='skip')
-  await page.goto(entry+'?quality='+quality+'&shot='+shot,{waitUntil:'domcontentloaded'})
+  await page.goto(entry+'?quality='+quality+(walk?'':'&shot='+shot),{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
-  await page.waitForFunction(()=>{
+  const stable=(frame=0)=>page.waitForFunction(n=>{
     const m=window.__metrics()
-    return !m.loading&&!m.fast&&!m.flight&&!m.drawing&&m.scale===1&&m.frames>0
-  })
+    return !m.loading&&!m.fast&&!m.flight&&!m.drawing&&m.scale===1&&m.frames>n
+  },frame)
+  await stable()
+  const approach=[]
+  if(walk){
+    // Match performance.mjs. Include the normal pan and reset before
+    // entering the world on foot, so those programs are already linked.
+    const mark=()=>page.evaluate(()=>({time:performance.now(),m:window.__metrics(),
+      programs:window.profileScene.renderer.info.programs.length}))
+    approach.push(await mark())
+    await page.keyboard.down('ArrowRight')
+    try{await page.waitForTimeout(10000)}finally{await page.keyboard.up('ArrowRight')}
+    await page.click('#reset')
+    await stable()
+    const aerial=await mark()
+    approach.push(aerial)
+    await page.click('#walk')
+    await page.waitForFunction(()=>window.__metrics().mode==='walk')
+    await stable(aerial.m.frames)
+    const arrival=await mark()
+    assert.equal(arrival.m.mode,'walk')
+    approach.push(arrival)
+  }
   // Experimental pre-linking is confined to the diagnostic page. Report
   // the additional work separately. Do not hide it in the loading time.
   if(['probe','lookup'].includes(prelink)){
@@ -119,6 +143,7 @@ try{
     wrap(r,'render','render')
     wrap(r,'renderBufferDirect','mesh',1)
     for(const name of ['createProgram','deleteProgram','linkProgram','compileShader','getProgramParameter',
+      'getActiveUniform','getUniformLocation','getAttribLocation','getParameter','clientWaitSync',
       'useProgram','texImage2D','texSubImage2D','bufferData','bufferSubData','drawElements','drawElementsInstanced'])
       wrap(gl,name,name,2)
     const original=w.render
@@ -136,20 +161,34 @@ try{
       frame=undefined
       return drawn
     }
-    addEventListener('keydown',e=>{log.input=e.timeStamp;log.event=performance.now();log.active=true},{once:true})
+    addEventListener('keydown',e=>{
+      log.input=e.timeStamp
+      log.event=performance.now()
+      log.active=true
+      const initial=window.__metrics()
+      function observe(){
+        const m=window.__metrics()
+        if(m.frames>initial.frames&&m.camera.some((x,i)=>Math.abs(x-initial.camera[i])>1e-6))
+          log.changed=performance.now()
+        else if(log.active)requestAnimationFrame(observe)
+      }
+      requestAnimationFrame(observe)
+    },{once:true})
     addEventListener('keyup',e=>{log.active=false;log.up=e.timeStamp},{once:true})
     return {start,dpr:devicePixelRatio,viewport:[innerWidth,innerHeight],
       programs:r.info.programs.length,metrics:window.__metrics(),turnLog:window.turnLog,
       ready:performance.getEntriesByName('campus-ready')[0]?.startTime}
   })
-  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
-  await page.keyboard.down('ArrowRight')
-  await page.waitForTimeout(+seconds*1000)
-  await page.keyboard.up('ArrowRight')
+  if(!walk)await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
+  const key=walk?'w':'ArrowRight'
+  await page.keyboard.down(key)
+  try{await page.waitForTimeout(+seconds*1000)}finally{await page.keyboard.up(key)}
   const timeline=await page.evaluate(()=>window.keyProfile)
   const frames=timeline.frames.filter(t=>t.drawn&&t.fastAfter)
-  await writeFile('artifacts/'+tag+'.json',JSON.stringify({initial,timeline,errors},null,2))
+  await writeFile('artifacts/'+tag+'.json',JSON.stringify({initial,timeline,errors,approach},null,2))
   assert(frames.length>0)
+  assert.ok(timeline.changed>=timeline.input,'No first camera displacement observed')
+  console.log(key,'first displacement',Math.round(timeline.changed-timeline.input),'ms')
   console.log('turn',initial.turnLog.length,'batches',initial.turnLog.reduce((n,b)=>n+b.links,0),'links',
     'callback starts',frames.slice(0,5).map(t=>Math.round(t.at-timeline.input)))
   console.log(tag,'initial',Math.round(initial.start),'programs',initial.programs,
