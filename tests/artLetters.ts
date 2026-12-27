@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
 import {Triangles,signedArea} from '../src/core/geometry'
 import type {Point} from '../src/core/types'
-import shapes from '../data/art-letters.json'
+import lawn from '../data/art-letters.json'
+import gallery from '../data/gallery-letters.json'
 
 // Check every stroke, including the narrow cavities which disappear if
 // a tessellator closes the counters of O, A, R, 四 or 院.
 export function checkArtLetters(){
-  const alphabet=[...new Set('COLLEGEofARTS四川大学艺术学院SICHUANUNIVERSITY')]
+  checkSign(lawn,'COLLEGEofARTS四川大学艺术学院SICHUANUNIVERSITY',8)
+  checkSign(gallery,'美术馆ARTGALLERY',4)
+}
+
+function checkSign(shapes:Record<string,number[][][][]>,text:string,expected:number){
+  const alphabet=[...new Set(text)]
   assert.deepEqual(Object.keys(shapes).sort(),alphabet.sort())
   const solid=new Triangles(),flat=new Triangles()
   let desired=0,holes=0,sideCount=0
@@ -19,7 +25,7 @@ export function checkArtLetters(){
     solid.upright(profile,239,.12,0xffffff,0xbccdcc)
     flat.upright(profile,239,0,0xffffff,0xbccdcc)
   }
-  assert.equal(holes,8)
+  assert.equal(holes,expected)
   function totals(buffer:Triangles,depth:number){
     const {positions:p,indices:idx}=buffer
     let front=0,back=0,sides=0

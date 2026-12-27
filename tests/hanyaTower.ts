@@ -10,6 +10,7 @@ import {artSteps} from '../src/model/artSteps'
 import {artWing} from '../src/model/artWing'
 import {courtStep} from '../src/model/artStepPlan'
 import {checkArtLawn} from './artLawn'
+import {checkArtGallery} from './artGallery'
 import {hanyaMarker,markerBase} from '../src/model/hanyaMarker'
 import type {Materials} from '../src/world/materials'
 import type {Ground} from '../src/navigation/ground'
@@ -110,6 +111,7 @@ export function checkHanyaTower(data:Campus,ground:Ground){
   for(const v of markerBase()[0])assert.ok(inside(v,b.plan),'tower outside art faculty')
   const walls=new OrbitWalls(data)
   checkArtLawn(ground,walls)
+  checkArtGallery(ground,walls)
   assert.equal(ground.at(x,z),null,'marker base must block walkers')
   assert.notEqual(ground.at(old.x,old.z),null,'invisible former marker')
   assert.ok(walls.clear([old.x,22,old.z]))

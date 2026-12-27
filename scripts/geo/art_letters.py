@@ -1,6 +1,6 @@
-"""Turn 24 selected glyphs into integer profiles for a physical campus sign.
+"""Turn selected glyphs into integer profiles for two physical campus signs.
 
-Optional tool only. Uses the SC Bold face of Noto Sans CJK 2.004
+Optional tool only. Noto Sans CJK SC Bold 2.004 and Noto Serif CJK SC Regular 2.003
 (SIL OFL 1.1, public/licenses/font.txt), fontTools and Shapely.
 No font or image is fetched. The application only reads the profiles.
 """
@@ -75,28 +75,35 @@ def profile(glyphs, name):
 
 
 def main(args):
+    if args.gallery:
+        family, style, version = 'Noto Serif CJK SC', 'Regular', '2.003'
+        letters, output = '美术馆ARTGALLERY', OUTPUT.with_name('gallery-letters.json')
+    else:
+        family, style, version = 'Noto Sans CJK SC', 'Bold', '2.004'
+        letters, output = LETTERS, OUTPUT
     with TTFont(args.font, fontNumber=2) as face:
-        if not (face['name'].getDebugName(1) == 'Noto Sans CJK SC' and
-                face['name'].getDebugName(2) == 'Bold' and
-                face['name'].getDebugName(5).startswith('Version 2.004')):
-            raise ValueError('Use Noto Sans CJK SC Bold 2.004')
+        if not (face['name'].getDebugName(1) == family and
+                face['name'].getDebugName(2) == style and
+                face['name'].getDebugName(5).startswith('Version '+version)):
+            raise ValueError(f'Use {family} {style} {version}')
         glyphs = face.getGlyphSet()
         names = face.getBestCmap()
-        shapes = {ch: profile(glyphs, names[ord(ch)]) for ch in dict.fromkeys(LETTERS)}
+        shapes = {ch: profile(glyphs, names[ord(ch)]) for ch in dict.fromkeys(letters)}
     entries = [json.dumps(k, ensure_ascii=False)+':'+json.dumps(v, separators=(',', ':'))
                for k, v in shapes.items()]
     source = '{\n  '+',\n  '.join(entries)+'\n}\n'
     print(len(entries), 'shapes,', sum(len(r) for v in shapes.values() for p in v for r in p),
           'points,', len(source.encode()), 'bytes')
     if args.check:
-        if OUTPUT.read_text() != source:
+        if output.read_text() != source:
             raise ValueError('Profile file is out of date')
     else:
-        OUTPUT.write_text(source)
+        output.write_text(source)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('font', type=Path)
+    parser.add_argument('--gallery', action='store_true', help='Convert the Noto Serif gallery letters')
     parser.add_argument('--check', action='store_true')
     main(parser.parse_args())

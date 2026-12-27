@@ -505,7 +505,11 @@ export class Motion {
       // The existing UV path uses the same single colour texture.
       const arts=original.userData.artFinish===true
       const shader=running?movingTrack:
-        arts?fragment.replace('// LANDMARK_SPILL',name==='artStone'?
+        arts?fragment.replace('// LANDMARK_SPILL',name==='artTile'?
+          `vec3 exposed=mix(vec3(2.61,2.69,2.74),vec3(1.07,1.095,1.14),clouds);
+          vec3 shaded=mix(vec3(.697,.758,.81),vec3(3.29,3.15,2.98),clouds);
+          rgb*=mix(abs(surfacePos.x+584.439)<.003?shaded:exposed,vec3(1.),max(afternoon,max(golden,max(dawn,night))));`:
+          name==='artStone'?
           'rgb*=mix(vec3(1.36,1.30,1.24),vec3(1.),night);':
           'rgb*=mix(vec3(1.36,1.14,1.77),vec3(1.),night);'):
         west||east?(street?thirdGlass:east?eastGlass:westGlass)+'varying vec3 paneNormal;\n'+fragment.replace('// LANDMARK_SPILL',`

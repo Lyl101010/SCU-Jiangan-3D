@@ -1,5 +1,6 @@
 import {artLeaves} from './artLeaves'
 import {artStone} from './artStone'
+import {artGlass} from './artGlass'
 import * as T from 'three'
 import {stripPitch,stripTiles,stripWidth} from '../model/plazaStrips'
 import {islandRoad} from './islandRoad'
@@ -776,6 +777,48 @@ export class Materials {
       }
       this.items.set(key,face)
       return face
+    }
+    if(key==='artTile'){
+      const known=this.items.get(key)
+      if(known)return known
+      const skin=new T.MeshStandardMaterial({name:key,vertexColors:true,map:this.texture('mosaic'),
+        side:T.FrontSide,roughness:.71})
+      this.layer(skin,'mosaic')
+      skin.userData.artFinish=true
+      skin.customProgramCacheKey=()=>key
+      skin.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 n=inverseTransformDirection(normal,viewMatrix);
+          vec3 sunlit=mix(vec3(.691,.727,.701),vec3(3.01,3.29,2.26),step(.5,n.z));
+          vec3 hazy=mix(vec3(2.79,2.75,2.67),vec3(.827,.862,.926),step(.5,n.z));
+          outgoingLight*=mix(mix(sunlit,hazy,clouds),vec3(1.),max(max(golden,dawn),max(night,afternoon)));
+          #include <opaque_fragment>`)
+      }
+      this.items.set(key,skin)
+      return skin
+    }
+    if(key==='artGlass'){
+      const known=this.items.get(key)
+      if(known)return known
+      const pane=new T.MeshBasicMaterial({name:key,side:T.FrontSide})
+      pane.customProgramCacheKey=()=>key
+      pane.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.uniforms.galleryTrees={value:this.trees}
+        s.fragmentShader='#ifndef TONE_MAPPING\n#include <tonemapping_pars_fragment>\n#endif\n'+artGlass+
+          s.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 eye=normalize(vCampusPos-cameraPosition);
+          outgoingLight=galleryGlass(vCampusPos,eye,clouds,night,max(dawn,max(golden,twilight)),rain);
+          #include <opaque_fragment>`).replace('#include <tonemapping_fragment>',`
+          #ifdef TONE_MAPPING
+            #include <tonemapping_fragment>
+          #else
+            gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
+          #endif`)
+      }
+      this.items.set(key,pane)
+      return pane
     }
     if(key==='foyerGlass'){
       const known=this.items.get(key)

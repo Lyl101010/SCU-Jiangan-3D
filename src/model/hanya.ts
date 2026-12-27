@@ -3,6 +3,9 @@ import { insideRing } from '../core/geometry'
 import {artWing,wingVolumes,studioEast,loggia} from './artWing'
 import {artSteps} from './artSteps'
 import {artLawn} from './artLawn'
+import {artGallery} from './artGallery'
+import {galleryWall,galleryHead,exhibitEnd,landing} from './artGalleryPlan'
+import {geometry} from '../../data/art-gallery.json'
 import {green,toe,lawnBarriers,lawnHeight,lawnVolumes} from './artLawnPlan'
 import {artStepBarriers,artStepVolumes} from './artStepPlan'
 import { hanyaMarker, markerBase, markerVolumes } from './hanyaMarker'
@@ -22,7 +25,7 @@ const approach: Ring = [[-613.1,138.2],[-613.1,132],[-601.34,125.4],[-601.34,137
 const forecourt: Ring = [[-591.3,180.6],[-585.2,178],[-541.57,177.93],[-541.57,188.6],
   [-556.5,186.8],[-583.2,185.1]]
 const deck=green-.115
-const stepsStart=-591.9, wallStart=149.27, wallEnd=174.37
+const stepsStart=-591.9, wallStart=149.27, wallEnd=exhibitEnd
 const circle = (x:number,z:number,r:number,n:number): Ring =>
   Array.from({length:n},(_,i)=>[x+r*Math.cos(2*Math.PI*i/n),z+r*Math.sin(2*Math.PI*i/n)])
 
@@ -50,7 +53,7 @@ export function hanyaBarriers(): Polygon[] {
     shapes.push([[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]])
   wall(-601.35,loggia,114.8,138.03)
   shapes.push(markerBase())
-  wall(-584.43,-555.14,149.14,178.03)
+  shapes.push(galleryWall())
   shapes.push(...artStepBarriers())
   wall(-584.67,-584.3,wallStart,wallEnd)
   for (const z of [wallStart,wallEnd-.16]) wall(stepsStart+.54,-584.5,z,z+.16)
@@ -73,7 +76,7 @@ export function hanyaBarriers(): Polygon[] {
  * Use the same incline in both detail modes to avoid jumps at LOD changes. */
 export function hanyaHeight(x:number,z:number): number | undefined {
   if (x< -613.1 || x> -515.45 || z<64.18 || z>toe+.78) return
-  const y=lawnHeight(x,z)
+  const y=landing(x,z)??lawnHeight(x,z)
   if(y!==undefined)return y
   if (x>=stepsStart && x<=-584.5 && z>=wallStart && z<=wallEnd) {
     return Math.min(.56,.11+(x-stepsStart)*.42)
@@ -218,15 +221,10 @@ export function hanya(m: Model, b: Building, detail: boolean) {
 
   // The low gallery, two-storey riverside strip and the solid wall below
   // the roof garden have distinct footprints. Leave the cross passage open.
-  block(-584.43,-555.14,149.14,178.03,.1,soffit+.015,tile)
+  artGallery(m,detail,soffit)
   block(-584.43,-580.18,138.03,144.02,soffit,deck,tile)
   m.prism([river],.10,soffit-.075,tile,'mosaic')
   block(-541.75,-518.75,178.82,209,.08,soffit+.03,rough,'stone')
-  const frontage=face([-584.43,178.03],[-555.14,178.03])
-  frontage.light(.68,13.04,.52,6.53,10,0x506779,true)
-  frontage.light(16.21,28.55,.52,6.53,10,0x556f7a,true)
-  frontage.light(13.25,16.04,.12,6.66,2,0x334658)
-  block(-571.27,-568.31,178.07,178.9,6.33,6.85,cream)
   const riverfront=face([-518.75,171.14],[-518.75,137.46])
   riverfront.windows(2,2,3.29,.53,2.42,.932,11,0x829fa9)
   face([-518.75,137.46],[-529.49,101.79]).windows(2,3,3.29,.54,2.37,.864,7,0x87a1aa)
@@ -271,7 +269,7 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   ]
   walks.forEach(([a,c],i)=>path(a,c,1.03,green+.022+.003*i,0xd9ceba))
   for (let i=0;i<outline.length;i++) {
-    if (i===3 || (!detail && i>2)) continue
+    if (i===3 || i===5 || i===6 || (!detail && i>2)) continue
     const [x,z]=outline[i], [u,v]=outline[(i+1)%outline.length]
     m.beam([x,green+.11,z],[u,green+.11,v],.2,.34,cream)
   }
@@ -303,20 +301,21 @@ export function hanya(m: Model, b: Building, detail: boolean) {
   if (detail) {
     const panels=face([-584.67,wallStart],[-584.67,wallEnd])
     const hues=[0x77aec5,0xc5cfcf,0xf0dbbd,0x9cbbbd,0x88a1bc,0xc37c68]
-    panels.light(18.54,22.27,.63,6.7,3,glassDeep)
-    panels.post(22.45,.47,7.6,.14,.28,portal)
-    for (let i=0;i<5;i++) {
-      panels.post(1.64+4.18*i,.47,7.6,.14,.28,portal)
-      for (let j=0;j<4;j++) for (let k=0;k<(i===4 ? 1:3);k++) {
-        const x=i===4 ? 22.88:1.99+i*4.18+k*1.25, y=1.04+j*1.46
-        panels.rect(x,x+.89,y,y+1.09,.115,0xf3f1e9)
-        panels.rect(x+.056,x+.83,y+.14,y+.995,.15,hues[(i*3+j*7+k)%6])
+    // The GIS panorama shows three racks and a recessed bay at
+    // their right. Leave the wall to the south of this bay bare.
+    panels.light(9.42,12.38,3.32,6.21,3,glassDeep)
+    panels.rect(9.42,12.38,.59,3.32,.082,0xa7a29d,'plaster')
+    panels.post(12.46,.47,6.68,.14,.21,portal)
+    for (const y of [3.3,4.17]) panels.rect(9.38,12.46,y,y+.062,.28,frameMetal,'metal')
+    for(let i=0;i<=13;i++)panels.post(9.4+i*.232,3.34,4.2,.26,.031,jamb)
+    for (let i=0;i<4;i++) {
+      panels.post(.37+3*i,.47,6.61,.14,.21,portal)
+      for (let j=0;j<3;j++) for (let k=0;k<(i===3 ? 1:3);k++) {
+        const x=i===3 ? 12.67:.55+i*3+k*.924, y=.87+j*1.89
+        panels.rect(x,x+.794,y,y+1.39,.115,0xf3f1e9)
+        panels.rect(x+.056,x+.73,y+.14,y+1.28,.15,hues[(i*3+j*7+k)%6])
       }
     }
-    // Fine square tiling around the art gallery contrasts with the rough
-    // buff stone on the college entrance wall across the path.
-    m.sign('美术馆',[-580.34,7.42,178.103],4.05,1.11,0,ink)
-    m.sign('ART GALLERY',[-574.59,7.34,178.105],6.1,.71,0,ink)
     const entry=face([-541.75,178.82],[-541.75,209])
     m.sign('四川大学艺术学院',entry.p(6.66,6.09,.17),9.18,1.33,-Math.PI/2,ink)
     m.sign('Arts College of Sichuan University',entry.p(6.66,5.13,.171),
@@ -366,6 +365,7 @@ export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   lawnVolumes(add)
   markerVolumes(add)
   for(const shape of [strip,wall])add(shape,0,soffit)
+  add(galleryHead(),geometry.lintel,soffit)
   const {outline,holes}=gardenPlan(true)
   add([outline,...holes],soffit,green)
   add([[[-541.75,178.82],[-518.75,178.82],[-518.75,209],[-541.75,209]]],0,soffit)

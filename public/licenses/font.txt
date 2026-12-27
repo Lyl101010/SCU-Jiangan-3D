@@ -1,6 +1,10 @@
 Noto Serif CJK SC, bold. Chinese title glyph subset in WOFF format.
 © 2017–2024 Adobe (http://www.adobe.com/).
 
+Noto Serif CJK SC, Regular 2.003. Outlines for the Art Gallery facade.
+© 2017-2024 Adobe (http://www.adobe.com/).
+10 glyphs converted to normalised polygonal contours.
+
 Noto Sans CJK SC, Bold 2.004. Outlines for the Arts College lawn sign.
 © 2014-2021 Adobe (http://www.adobe.com/).
 24 glyphs converted to normalised polygonal contours. Source and
