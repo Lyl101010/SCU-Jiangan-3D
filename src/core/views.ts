@@ -208,6 +208,9 @@ export const views:Record<string,View>={
   marketSign:{eye:[-748.8,1.77,429.4],aim:[-746.27,2.48,433.69],fov:50},
   roadSign:{eye:[-449.3,1.68,439.0],aim:[-454.63,2.48,440.4],fov:50},
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
+  // Continue along the same bearing from the open brick apron, clear
+  // of the path lights and triangular beds at the end of the bridge.
+  plazaAxis:{eye:[-105,1.715,160.3564],aim:[-24,2.4,97],fov:60},
   roundel:{eye:[-90.4,2.1,105.9],aim:[-96.8,.4,99.3],fov:50},
   southGateWalk:{eye:[32.33,1.7,437.69],aim:[37.42,2.77,458.06],fov:58},
   // SCU panorama study. The visitor approach uses a narrower angle.
@@ -572,6 +575,8 @@ export const portraits:Record<string,View>={
   // A small step to the right brings the lamp clear of the phone tools.
   bridgeRail:{eye:[-177.386,1.82,205.849],aim:[-221.601,11.72,283.612],fov:76},
   bridgeCycle:{eye:[-131.77,1.75,195.41],aim:[-128.78,1.21,190.99],fov:58},
+  // Keep the full island and the double stone inlays below it in frame.
+  plazaRing:{eye:[-145,129,192],aim:[-48,0,115.8],fov:62},
   plazaWalk:{eye:[-104.89,1.58,130.01],aim:[-108.03,1.18,125.08],fov:59},
   swimming:{eye:[438,1.73,-191.3],aim:[474,12,-191.2],fov:60},
   swimWalk:{eye:[464.5,1.78,-147.5],aim:[484.6,5.51,-159.6],fov:61},

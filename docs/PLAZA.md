@@ -256,3 +256,9 @@ python3 scripts/geo/check_plaza_inlays.py --backlight artifacts/sunCheck --libra
 ```sh
 python3 scripts/geo/check_plaza_inlays.py --sun docs/screenshots/2026-12-27/2cd3dcb-sun.png --front docs/screenshots/2026-12-27/2cd3dcb-library.png
 ```
+
+#### 从俯视切换到广场步行
+
+`plazaRing` 的地面投影 (−125, 176) 位于桥头，直行约 11 米就遇到花池。沿相同方向平移到 (−105, 160.3564)，地面高 0.07 米。用 `plazaAxis` 记录落点，朝向 (−24, 97) 的环岛。图书馆正面使用 1702 的横屏相机所在位置 (−81.73, 153.01)。实际步行采用站立眼高。两处均沿中线走 60 米，并对两侧各 1.5 米内的五条平行线每 50 厘米检查一次可行走性。依据为模型内的铺装与障碍，不能推断现实车况。
+
+环岛竖屏改为更高的斜俯视，保留砖面、两侧石带和完整环岛。宽高比 0.38、0.46、0.94、1.10、1.60、2.16 下，从空中到步行方位变化均小于 0.15°。各机位均检查门额或半径 43 米的环岛外缘。该半径是为取景留量，草地真实轮廓单独计算。

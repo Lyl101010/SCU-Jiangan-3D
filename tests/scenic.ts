@@ -1,13 +1,54 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera,Vector3 } from 'three'
 import { bridgeHeight } from '../src/model/axial'
+import {islandProfile} from '../src/model/plazaIsland'
 import { views,frameView } from '../src/core/views'
 import { scenes,sceneSettings,scenicFrame,scenicSearch,stagedPhoto,station } from '../src/navigation/scenic'
 import {skies,type Campus} from '../src/core/types'
 import {directory,search} from '../src/navigation/directory'
 import type { Ground } from '../src/navigation/ground'
 
+function plazaStarts(ground:Ground,data:Campus){
+  const island=islandProfile(data)!
+  for(const [name,landing] of [['library','library'],['plazaRing','plazaAxis']]){
+    const s=station(ground,landing,views[landing])
+    assert(s,'Missing walk start '+landing)
+    const {point:[x,z],look:[u,w]}=s
+    const length=Math.hypot(u-x,w-z),dx=(u-x)/length,dz=(w-z)/length
+    const floor=ground.at(x,z)
+    assert.equal(floor,.07,name+' start on plaza paving')
+    for(let d=0;d<=60;d+=.5)for(const offset of [-1.5,-.75,0,.75,1.5]){
+      const a=x+dx*d-dz*offset,b=z+dz*d+dx*offset
+      assert.notEqual(ground.at(a,b),null,name+' blocked approach '+[a,b])
+    }
+    const [mx,mz]=ground.move([x,z],60*dx,60*dz,floor)
+    assert(Math.hypot(mx-x-60*dx,mz-z-60*dz)<.05,name+' first 60 metres')
+    for(const ratio of [.38,.46,.94,1.1,1.6,2.16]){
+      const v=frameView(name,ratio)??views[name]
+      const a=v.aim[0]-v.eye[0],b=v.aim[2]-v.eye[2]
+      assert((dx*a+dz*b)/Math.hypot(a,b)>Math.cos(.15*Math.PI/180),'Walk bearing '+name)
+      const camera=new PerspectiveCamera(v.fov,ratio,.1,1000)
+      camera.position.fromArray(v.eye)
+      camera.lookAt(...v.aim)
+      camera.updateMatrixWorld()
+      const expectVisible=(x:number,y:number,z:number)=>{
+        const p=new Vector3(x,y,z).project(camera)
+        assert(Math.abs(p.x)<.93&&Math.abs(p.y)<.74&&Math.abs(p.z)<1,
+          'Plaza crop '+[name,ratio,p.x,p.y])
+      }
+      if(name==='library'){
+        // Lintel at the midpoint of the library entrance wall.
+        expectVisible(-107.5,8.48,88.225)
+      }else for(let i=0;i<72;i++){
+        const t=i*Math.PI/36
+        expectVisible(island.x+43*Math.cos(t),.075,island.z+43*Math.sin(t))
+      }
+    }
+  }
+}
+
 export function checkScenic(ground:Ground,data:Campus){
+  plazaStarts(ground,data)
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
   const from=(q:string)=>sceneSettings(new URLSearchParams(q))
   for(const key of skies)assert.equal(from('weather='+key).weather,key)
@@ -59,7 +100,7 @@ export function checkScenic(ground:Ground,data:Campus){
   assert.equal(summer.weather,'afternoon')
   assert.equal(summer.season,'summer')
   for(const season of ['summer','autumn'] as const)for(const weather of skies){
-    const active=[...scenes.map(s=>s.id),'library','libraryNorth','home',undefined]
+    const active=[...Object.keys(views),undefined]
       .filter(id=>stagedPhoto(id,season,weather))
     const expected=season==='autumn'?[]:weather==='afternoon'?['lakeSummer']:
       weather==='night'?['bridgePhoto']:weather==='sunny'?['library']:[]
