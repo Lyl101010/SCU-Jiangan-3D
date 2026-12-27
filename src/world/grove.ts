@@ -120,6 +120,9 @@ function sprays(clusters:number[],species:number,raised=false,kind=raised?6:spec
   return g
 }
 
+export function specimenParts([limbs,tips]:TreeShape,species:number,kind=species){
+  return [barkGeometry(limbs),sprays(tips,species,false,kind)]
+}
 export function broadTreeParts([limbs,tips]:TreeShape){
   return [barkGeometry(limbs),sprays(tips,1,false,7)]
 }
@@ -269,6 +272,21 @@ void main(){
 }`
 
 type Specimen={p:Plant;height:number;angle:number;shade:T.Color;distance:number;weight:number;arch:boolean}
+// Rotation and shade depend on the root. Use the same local transform
+// when checking branch clearance without a WebGL context.
+export function specimenAt(p:Plant,height:number):Specimen{
+  const [x,z]=p,rand=seeded(specimenSeed(x,z)+1701),s=.81+rand()*.43
+  // Give the two framing trees an opening onto Mingyuan Lake.
+  // Turn the hanging side of two river willows off the walkway
+  // without moving the roots or shrinking either canopy.
+  const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
+  const well=archTree(x,z)
+  const angle=well?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
+  return {p,height,angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
+    shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,
+    weight:well?.tall?archDistance:eastTree(x,z)?.distance??0,arch:!!well?.tall}
+}
+
 export class Grove {
   readonly root=new T.Group()
   readonly region={value:new T.Vector4(0,0,0,0)}
@@ -334,7 +352,7 @@ export class Grove {
         const species=index===11?1:index>=8?4:index
         const kind=index>=9?index-1:species
         const [wood,sprigs]=index===6?lakeTreeParts([limbs,tips]):index===7?
-          broadTreeParts([limbs,tips]):[barkGeometry(limbs),sprays(tips,species,false,kind)]
+          broadTreeParts([limbs,tips]):specimenParts([limbs,tips],species,kind)
         const meshes=[
           new T.InstancedMesh(wood,bark,capacity),
           new T.InstancedMesh(sprigs,leaf,capacity)
@@ -352,18 +370,7 @@ export class Grove {
       }
       forms.forEach((shape,i)=>pair(i,shape))
       pair(8,thinCrown())
-      for(const p of this.plants){
-        const [x,z]=p,rand=seeded(specimenSeed(x,z)+1701),s=.81+rand()*.43
-        // Give the two framing trees an opening onto Mingyuan Lake.
-        // Turn the hanging side of two river willows off the walkway
-        // without moving the roots or shrinking either canopy.
-        const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
-        const well=archTree(x,z)
-        const angle=well?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
-        this.items.push({p,height:this.hill(x,z),angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
-          shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,
-          weight:well?.tall?archDistance:eastTree(x,z)?.distance??0,arch:!!well?.tall})
-      }
+      for(const p of this.plants)this.items.push(specimenAt(p,this.hill(p[0],p[1])))
       for(const item of this.items){
         const [x,z]=item.p
         if(avenueTree(x,z))this.row.push(item)

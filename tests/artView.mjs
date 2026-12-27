@@ -16,6 +16,8 @@ const sources=await build({
   import {loadData,loadMap} from './src/core/assets'
   import {Batch} from './src/model/batch'
   import {hanya} from './src/model/hanya'
+  import {Grove} from './src/world/grove'
+  import {Planting,plantRoots} from './src/world/planting'
   import {Materials,conditions} from './src/world/materials'
   import {Atmosphere} from './src/world/atmosphere'
   import {Motion} from './src/world/motion'
@@ -41,6 +43,17 @@ const sources=await build({
       scene.add(model)
       return model
     })
+    // Optional local crowns for approach and stair studies. The full
+    // campus still needs a production capture, including other buildings.
+    let grove
+    if(${process.argv.includes('--trees')}){
+      const root=plantRoots(data)
+      const local=canopy.filter(([x,z])=>x>=-628&&x< -482&&z>60&&z<283)
+      grove=new Grove(m,local,root)
+      await grove.prepare(()=>{})
+      const plants=new Planting(m,trees,trees,grove.region,undefined,root)
+      scene.add(grove.root,grove.walking,plants.forest(local))
+    }
     air.sky.visible=false
     return (name,variant)=>{
       const v=views[name],moving=variant==='moving',near=variant==='near'
@@ -64,6 +77,10 @@ const sources=await build({
       air.tick(c,aim,dist,'medium',moving)
       r.setClearColor(0xbcd9ee)
       motion.set(models[1],moving)
+      if(grove){
+        c.layers.enable(1)
+        grove.tick(c,${JSON.stringify(process.argv.includes('--high')?'high':'medium')},moving,()=>{})
+      }
       r.render(scene,c)
       if(gl.getError())throw Error('WebGL error')
       return [r.info.render.calls,r.info.render.triangles,r.domElement.toDataURL().split(',')[1]]

@@ -70,11 +70,26 @@ INK = np.array([
 ])
 
 
+# Areas on both sides of the image where foliage frames the stairs.
+# These can also include the lawn, hedge, and other green surfaces.
+GREEN = np.array([44, 82, 41, 25, 52, 22, 87, 88, 84, 42, 61, 94, 97, 92, 60, 85, 86, 87, 83])
+
+
+def borders(pix):
+    r, g, b = np.moveaxis(pix, 2, 0)
+    mask = (g >= r-4) & (g > b+4) & ((g >= r+4) | (g >= b+9))
+    left = [mask[y:y+200, :35].mean() for y in (0, 200, 400)]
+    right = [mask[y:y+100, x:x+150].mean()
+             for x in (1320, 1470, 1620, 1770) for y in (0, 100, 200, 300)]
+    return np.array(left+right)*100
+
+
 def main(args):
     reference = None
     if args.photo:
         src = read(args.photo)
         reference, stats, white = letters(src)
+        np.testing.assert_allclose(borders(src), GREEN, atol=.51, rtol=0)
         np.testing.assert_allclose(zones(src), REFERENCE, atol=.53, rtol=0)
         np.testing.assert_allclose(stats, INK, atol=.11, rtol=0)
         np.testing.assert_allclose(white, [224, 236, 237], atol=1, rtol=0)
@@ -89,6 +104,10 @@ def main(args):
         centres = np.linalg.norm(data[:, 1:]-INK[:, 1:], axis=1)
         print(path.name, 'RGB, spread errors', round(light, 2), round(variation, 2),
               'sign pixel count error', round(area, 3), 'median colour', colour)
+        if args.crowns:
+            green = abs(borders(p)-GREEN)
+            print('  green proportion error in percentage points (west, east)',
+                  round(green[:3].mean(), 2), round(green[3:].mean(), 2))
         if args.details:
             for key, value in zip(AREAS, sample):
                 print('  ', key, 'RGB and spread', value.round(1))
@@ -98,6 +117,8 @@ def main(args):
             print('  bright neutral pixel IoU in text boxes', round(overlap, 4))
     # Cover only the final file, so old baselines can be passed for context.
     if args.check:
+        if args.crowns and (green[:3].mean() > 32 or green[3:].mean() > 27):
+            raise ValueError('Check the trees beside the lawn')
         if light > 14 or variation > 14 or delta[4, :3].mean() > 20:
             raise ValueError('Check light on the steps, stone and grass')
         if area > .24 or centres.max() > 23 or not np.all(np.isfinite(colour)):
@@ -110,6 +131,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('frames', type=Path, nargs='+')
     parser.add_argument('--photo', type=Path)
+    parser.add_argument('--crowns', action='store_true',
+                        help='Check the stationary summer approach with trees')
     parser.add_argument('--details', action='store_true')
     parser.add_argument('--check', action='store_true')
     main(parser.parse_args())

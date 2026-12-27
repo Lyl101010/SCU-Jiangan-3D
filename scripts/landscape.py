@@ -517,6 +517,8 @@ from geo.east_seven import planting as seven_trees
 seven_trees(canopy,lights+benches,campus,shells,water,areas)
 from geo.east_third_walk import planting as third_trees
 third_trees(canopy,hedges,lights+benches,buildings,areas)
+from geo.art_garden import planting as art_trees
+art_trees(canopy,lights+benches,campus,shells,water,areas)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.

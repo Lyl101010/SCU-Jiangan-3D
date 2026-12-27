@@ -1,0 +1,20 @@
+{
+  "reference": "SCU College of Arts landscape banner. Approximate crowns only. Locations and species are inferred. See docs/HANYA.md.",
+  "trees": [
+    {
+      "side": "north of stairs",
+      "from": [-512.8,205.6,8.2,1],
+      "to": [-512.1,206.6,16.5,0]
+    },
+    {
+      "side": "east of stairs",
+      "from": [-513,231.7,7.7,1],
+      "to": [-513.8,226.6,13.2,1]
+    },
+    {
+      "side": "west of lawn",
+      "from": null,
+      "to": [-541.7,234.3,8.6,1]
+    }
+  ]
+}
