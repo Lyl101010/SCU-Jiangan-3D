@@ -274,7 +274,9 @@ export class Batch implements Model {
       if(name==='east'&&key==='brick')gateCourses(geo)
       if(key==='linkFinish'||key==='glass'||key==='courtGlass'||key==='cafeGlass'||key==='darkGlass'||key==='lit')curtainNormals(geo)
       const bed=floor==='grass'&&name==='w604436540'
-      const material=bed?this.finish.floor('grass',0,'avenue-lawn'):floor?this.finish.floor(floor):this.finish.use(key,name)
+      const material=bed?this.finish.floor('grass',0,'avenue-lawn'):
+        floor==='grass'&&name==='w604434193'?this.finish.floor('grass',0,'mapped-lawn'):
+        floor?this.finish.floor(floor):this.finish.use(key,name)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
       mesh.userData.fixedSurface=true

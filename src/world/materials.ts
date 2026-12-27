@@ -1029,7 +1029,8 @@ export class Materials {
     const beds=owner==='homes-east'&&key==='foliage'
     const variant=beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east')
-    const cache=hedge&&!beds?'cut-hedges':key+variant
+    const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone')
+    const cache=artFinish?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
@@ -1041,6 +1042,7 @@ export class Materials {
     })
     if(beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
+    if(artFinish)m.userData.artFinish=true
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     if(silver){m.roughness=.36;m.metalness=.53}
     m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'||classroom?key:'solid')+variant

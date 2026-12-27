@@ -31,8 +31,7 @@ export function artDisplay(m:Model,detail:boolean){
     }
   }
   for(const row of [college,english,chinese])row.forEach(letter)
-  if(!detail)return
-  for(const row of [english,chinese]){
+  if(detail)for(const row of [english,chinese]){
     const [,a,,z]=row[0],[,,b,v]=row[row.length-1]
     m.beam([a,level(z)+.064,z-.06],[b,level(v)+.064,v-.06],.108,.025,0xbec6bf,'metal')
   }
@@ -52,6 +51,6 @@ export function artDisplay(m:Model,detail:boolean){
     const y=level(u),t=level(v)
     m.quad([a,y-.019,u],[b,t-.019,v],[b,t+.137,v],[a,y+.137,u],0x8eaea6,'metal',
       undefined,[.81,.81,1.1,1.1])
-    m.beam([a,y+.14,u],[b,t+.14,v],.093,.046,0xe0e6df,'plaster')
+    if(detail)m.beam([a,y+.14,u],[b,t+.14,v],.093,.046,0xe0e6df,'plaster')
   }
 }

@@ -7,7 +7,7 @@ export function artPlanting(m:Model,detail:boolean){
   const rnd=seeded(320632)
   // Lay out the lawn in strips along the gradient. The approaching ground
   // and the rear edge of each bed receive less skylight than exposed turf.
-  const rows=detail?36:5,cols=detail?15:3
+  const rows=detail?36:15,cols=detail?15:8
   const at=(j:number,i:number):Vec=>{
     const z=top+(toe-top)*j/rows
     return [west+(east-west)*i/cols,level(z),z]
@@ -15,19 +15,19 @@ export function artPlanting(m:Model,detail:boolean){
   const values=Array.from({length:(rows+1)*(cols+1)},(_,n)=>{
     const i=n%(cols+1),j=Math.floor(n/(cols+1))
     const u=top+(toe-top)*j/rows
-    return (.91+.41*rnd())*(i===0||i===cols?.63:1)*(j===0?.52:1)*
+    return (detail?.91+.41*rnd():.85+.68*rnd())*(i===0||i===cols?.63:1)*(j===0?.52:1)*
       (1-.21*Math.max(0,1-Math.abs(u-242.12)*.96))
   })
   const value=(j:number,i:number)=>values[(cols+1)*j+i]
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    m.quad(at(j+1,i),at(j+1,i+1),at(j,i+1),at(j,i),0xb4d15e,'grass',undefined,
+    m.quad(at(j+1,i),at(j+1,i+1),at(j,i+1),at(j,i),detail?0xb4d15e:0xb6d765,'grass',undefined,
       [value(j+1,i),value(j+1,i+1),value(j,i+1),value(j,i)])
   }
   const hedge=(a:Point,b:Point,high:boolean)=>{
-    const n=detail?Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.4):5
+    const n=detail?Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.4):12
     const width=high?.73:.55
     const height=high?1.90:.49
-    const color=high?0x70a146:0x9eba52
+    const color=detail?(high?0x70a146:0x9eba52):(high?0x91ba6a:0xbcc96e)
     const post=(i:number)=>{
       const t=i/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t
       const y=level(z),delta=(rnd()-.5)*.093

@@ -35,7 +35,12 @@ function trace(detail:boolean){
       for(let i=0;i<count;i++){
         const z=top+run*(i+.5),y=level(z)
         const d=cast([x,y+1.68,z],[0,-1,0],2)
-        assert.ok(d!==undefined&&Math.abs(1.68-d-(detail?.096:.058))<.008,'tread '+i)
+        assert.ok(d!==undefined&&Math.abs(1.68-d-.096)<.008,'tread '+i)
+        // A flat ramp can meet every centre sample. Check for a vertical
+        // face too, below the front edge of each tread, in both meshes.
+        const front=z+run*.5
+        const face=cast([x,level(front)+.086,front+.21],[0,0,-1],.4)
+        assert.ok(face!==undefined&&Math.abs(face-.21)<.004,'riser '+i)
       }
     }
     for(const z of [210,216,220,221,222,224,225.8]){

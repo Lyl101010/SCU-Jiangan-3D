@@ -155,20 +155,22 @@ export function artLawn(m:Model,detail:boolean){
   for(const side of [true,false])parapet(m,side,detail)
   artPlanting(m,detail)
   screen(m,detail)
+  // Keep the treads when walking. Fine edge bands and the lamp rims
+  // are near-only, but a flat ramp would erase the entire stair.
+  for(let i=0;i<count;i++){
+    const a=top+i*run,b=a+run,y=green-rise*i+.019
+    // Separate horizontal and vertical faces. No overlapping blocks
+    // between two consecutive steps.
+    m.quad([stair,y,b],[edge,y,b],[edge,y,a],[stair,y,a],
+      tile,'paving',undefined,[1.48,1.4,1.19,1.25])
+    for(const x of [stair,edge])m.quad([x,y-rise-.022,b],[x,y-rise-.022,a],[x,y,a],
+      [x,y,b],0xc0b8a9,'stone')
+    m.quad([stair,y-rise,b],[edge,y-rise,b],[edge,y,b],[stair,y,b],
+      0xedeef0,'paving',undefined,[.99,.92,1.48,1.48])
+    if(detail)m.quad([stair,y-.024,b+.012],[edge,y-.024,b+.012],[edge,y+.002,b+.012],
+      [stair,y+.002,b+.012],0xf9f7ee,'stone',undefined,[1.4,1.4,1.57,1.57])
+  }
   if(detail){
-    for(let i=0;i<count;i++){
-      const a=top+i*run,b=a+run,y=green-rise*i+.019
-      // Separate horizontal and vertical faces. No overlapping blocks
-      // between two consecutive steps.
-      m.quad([stair,y,b],[edge,y,b],[edge,y,a],[stair,y,a],
-        tile,'paving',undefined,[1.48,1.4,1.19,1.25])
-      for(const x of [stair,edge])m.quad([x,y-rise-.022,b],[x,y-rise-.022,a],[x,y,a],
-        [x,y,b],0xc0b8a9,'stone')
-      m.quad([stair,y-rise,b],[edge,y-rise,b],[edge,y,b],[stair,y,b],
-        0xedeef0,'paving',undefined,[.99,.92,1.48,1.48])
-      m.quad([stair,y-.024,b+.012],[edge,y-.024,b+.012],[edge,y+.002,b+.012],
-        [stair,y+.002,b+.012],0xf9f7ee,'stone',undefined,[1.4,1.4,1.57,1.57])
-    }
     for(const z of stations){
       const y=level(z)+lamp
       m.cylinder([rail,y-lamp*.5,z],.033,lamp+.046,warmWhite,'metal',.033,8)
@@ -177,7 +179,10 @@ export function artLawn(m:Model,detail:boolean){
       m.cylinder([rail,y,z],.088,.032,warmWhite,'plaster',.08,8)
     }
   }else{
-    path((stair+edge)*.5,edge-stair,top,toe,green+.058,foot+.058)
+    for(const z of stations){
+      const y=level(z)
+      m.box([rail,y+lamp*.5,z],[.073,lamp,.073],warmWhite,0,'metal')
+    }
   }
   artDisplay(m,detail)
 }
