@@ -870,3 +870,5 @@ D530。沿用[保卫部 2837](https://bwc.scu.edu.cn/info/1015/2837.htm)图 3、
 D531。[校方平台](https://gis.scu.edu.cn/)江安斜视图与[既有植被分析](docs/VEGETATION.md)共同用于[七舍院前估算](docs/EAST_SEVEN.md)。[手工记录](data/east-seven.json)含估计位置和尺寸。五棵树参考图上符号，实际数量、门位、楼层和铺地轮廓仍待核。四五舍石面裁线依据已有铺装与人行范围。
 
 D532。暂停归档涵盖[截图与版本来源](docs/PAUSE-2026-12-26.md)和[待核资料](docs/checkpoints/2026-12-26/README.md)。截图为项目自产画面。校方原图、全景、外部影像、私有缓存及身份凭据均未随交接发布。[折角面复核](docs/checkpoints/2026-12-26/service/docs/EAST_SERVICE_LOCATION.md)记录旧校图、OSM、学校出版社及 Sentinel-2 来源。校方 GIS 的购物车图标与 OSM n8855606972 位置不一致，尚不能确认正式楼名。启智楼南侧两组手读位置也不能证明 e-east-annex 的楼名。未根据这些阶段性推断更改已存校园数据。
+
+D534。沿用[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)三号楼竣工配图作[顶框对照](docs/EAST_TOWER_ROOFS.md#八舍西南立面的顶框)。保留[手记的梁和开口位置](data/east-eight-roof.json)及[相机反算方法](scripts/geo/fit_east_eight_roof.py)。工程号与八舍的关联、结构进深和最左边框仍属推断。未发布照片。
