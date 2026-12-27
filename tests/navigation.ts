@@ -74,7 +74,7 @@ import { reeds } from '../src/model/reeds'
 import { serviceBarriers } from '../src/model/services'
 import { wayfindingBarriers } from '../src/model/wayfinding'
 import { publicBarriers } from '../src/model/landscape'
-import { hanyaBarriers } from '../src/model/hanya'
+import { hanyaBarriers,hanyaVolumes } from '../src/model/hanya'
 import { directory } from '../src/navigation/directory'
 import { catalog, search, walkPoint, stops, visit, placeId } from '../src/navigation/places'
 import {checkEastGarden} from './eastGarden'
@@ -106,7 +106,7 @@ import {checkGuide} from './guide'
 import { Ground,eyeLevel } from '../src/navigation/ground'
 import { approachPitch } from '../src/navigation/landings'
 import { inside } from '../src/core/geometry'
-import type { Campus,Point } from '../src/core/types'
+import type { Campus,Point,Polygon } from '../src/core/types'
 import { frame } from '../src/model/api'
 const data:Campus=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 checkHome(data)
@@ -386,9 +386,24 @@ for(const p of places){
   }
 }
 // Room for the camera and near foreground above a neighboring roof.
+// The Arts College is mapped with a single outer ring, including its
+// open courts. Check all cameras against the individual wall, roof,
+// stair and gallery volumes, including the marker above the main roof.
+const artSolids:[Polygon,number,number][]=[]
+hanyaVolumes((plan,bottom,top)=>artSolids.push([plan,bottom,top]))
 const adjacent=JSON.parse(readFileSync('public/data/context.json','utf8')) as import('../src/world/neighbor').Adjacent
 for(const group of [views,portraits])for(const [name,{eye:[x,y,z]}] of Object.entries(group)){
   for(const block of data.buildings){
+    if(block.id==='w604434193'){
+      for(const [shape,lo,hi] of artSolids)
+        if(y>lo-.15&&y<hi+.15)assert(!inside([x,z],shape),name+' in Arts College structure')
+      if(name==='artStairPhoto'||name==='artBridges'){
+        assert(inside([x,z],block.plan),'camera should be in the open Arts College court')
+        sample([x,z],true,name+' paving',.11)
+        assert(y>=1.66&&y<2)
+      }
+      continue
+    }
     if(block.kind==='tennis')continue // Designed interior gallery views
     if(name==='gymPass'&&block.kind==='arena'){
       sample([x,z],true,'covered arena passage',.094)

@@ -1,5 +1,8 @@
 import type { Building, Point, Polygon, Ring } from '../core/types'
 import { insideRing } from '../core/geometry'
+import {artWing,wingVolumes,studioEast,loggia} from './artWing'
+import {artSteps} from './artSteps'
+import {artStepBarriers,artStepVolumes} from './artStepPlan'
 import { hanyaMarker, markerBase, markerVolumes } from './hanyaMarker'
 import { frame, type Model, type Surface } from './api'
 
@@ -44,10 +47,10 @@ export function hanyaBarriers(): Polygon[] {
   const shapes: Polygon[] = [[north],[river]]
   const wall=(x0:number,x1:number,z0:number,z1:number) =>
     shapes.push([[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]])
-  wall(-601.35,-574.18,114.8,138.03)
+  wall(-601.35,loggia,114.8,138.03)
   shapes.push(markerBase())
-  wall(-574.18,-568.25,119.36,131.67) // external flight to the enclosed studio
   wall(-584.43,-555.14,149.14,178.03)
+  shapes.push(...artStepBarriers())
   wall(-584.67,-584.3,wallStart,wallEnd)
   for (const z of [wallStart,wallEnd-.16]) wall(stepsStart+.54,-584.5,z,z+.16)
   for (let i=0;i<=5;i++) {
@@ -203,37 +206,30 @@ export function hanya(m: Model, b: Building, detail: boolean) {
     }
   }
 
-  block(-601.35,-574.18,114.8,138.03,.08,studio,tile)
-  block(-601.35,-574.18,114.8,138.03,studio,studio+.11,roof,'roof')
-  const south=face([-601.35,138.03],[-574.18,138.03])
+  block(-601.35,studioEast,114.8,138.03,.08,studio,tile)
+  block(-601.35,studioEast,114.8,138.03,studio,studio+.11,roof,'roof')
+  const south=face([-601.35,138.03],[studioEast,138.03])
   south.windows(3,2,4.1,.47,3.12,.877,8,0x809aa5)
   face([-601.35,114.8],[-601.35,138.03]).windows(3,3,4.1,.54,3.07,.826,5)
-  face([-574.18,138.03],[-574.18,115]).windows(3,3,4.1,.72,2.85,.78,5)
-  if (detail) for (let k=0;k<3;k++) for (const x of [1,14.64]) {
+  // The east gallery is lower than the tall west studio. The fourth
+  // College photograph shows the edge-on wall and the high open frame.
+  artWing(m,detail)
+  face([studioEast,138.03],[studioEast,123.06]).windows(1,3,4.1,8.91,2.72,.72,4)
+  const lower=face([studioEast,138.03],[loggia,138.03])
+  lower.windows(2,1,3.88,.51,2.59,.78,4)
+  const pane=south.w*.877/2
+  if (detail) for (let k=0;k<3;k++) for (const x of [south.w*.123/4,south.w*.5615]) {
     const y=.47+k*4.1
-    for (const d of [.2,.91]) m.beam(south.p(x,y+d,.25),south.p(x+11.59,y+d,.25),.06,.062,frameMetal)
-    for (let i=0;i<20;i++) south.post(x+i*.61,y,y+.92,.25,.041,frameMetal)
-    if (k) for (const u of [x+1.13,x+10.5]) {
+    for (const d of [.2,.91]) m.beam(south.p(x,y+d,.25),south.p(x+pane,y+d,.25),.06,.062,frameMetal)
+    for (let i=0;i<20;i++) south.post(x+i*pane/19,y,y+.92,.25,.041,frameMetal)
+    if (k) for (const u of [x+1.13,x+pane-1.13]) {
       m.box(south.p(u,y-.28,.38),[.97,.55,.54],0xe7e5df,0,'metal')
       south.rect(u-.3,u+.34,y-.48,y-.1,.68,0x8d9591)
     }
   }
 
   hanyaMarker(m,detail)
-  // Broad split stair on the courtyard side of the studio block.
-  block(-574.03,-573.58,119.85,131.66,.1,4.25,rough,'stone')
-  for (let j=0;j<2;j++) {
-    const y=.175+2.04*j, z=131.45-j*5.64
-    m.beam([-570.98,y,z],[-570.98,y+2.04,z-4.53],5.3,.36,cream)
-    block(-573.65,-568.31,z-5.66,z-4.46,y+1.77,y+2.04,cream)
-    for (const x of [-573.59,-568.37]) {
-      m.beam([x,y+.51,z],[x,y+2.55,z-4.53],.23,1.12,tile)
-      m.beam([x,y+1.11,z],[x,y+3.15,z-4.53],.083,.084,jamb)
-    }
-    if (detail) for (let i=1;i<=13;i++) {
-      block(-573.58,-568.38,z-4.53*i/13,z-4.53*(i-1)/13,y+2.04*i/13-.10,y+2.04*i/13+.08,cream,'stone')
-    }
-  }
+  artSteps(m,detail)
 
   // The low gallery, two-storey riverside strip and the solid wall below
   // the roof garden have distinct footprints. Leave the cross passage open.
@@ -333,7 +329,6 @@ export function hanya(m: Model, b: Building, detail: boolean) {
         panels.rect(x+.056,x+.83,y+.14,y+.995,.15,hues[(i*3+j*7+k)%6])
       }
     }
-    block(-574.38,-568.29,119.36,120.52,3.98,4.22,tile)
     // Fine square tiling around the art gallery contrasts with the rough
     // buff stone on the college entrance wall across the path.
     m.sign('美术馆',[-580.34,7.42,178.103],4.05,1.11,0,ink)
@@ -430,9 +425,10 @@ export function hanya(m: Model, b: Building, detail: boolean) {
 
 /** The two-storey gallery has daylight openings and a walk below the garden. */
 export function hanyaVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
-  const [wing,strip,west,,stair,wall]=hanyaBarriers()
+  const [wing,strip,,,wall]=hanyaBarriers()
   add(wing,0,high)
-  for(const shape of [west,stair])add(shape,0,studio)
+  wingVolumes(add)
+  artStepVolumes(add)
   markerVolumes(add)
   for(const shape of [strip,wall])add(shape,0,soffit)
   const {outline,holes}=gardenPlan(true)

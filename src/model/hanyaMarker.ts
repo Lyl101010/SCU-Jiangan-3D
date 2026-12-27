@@ -10,8 +10,10 @@ const roof=height-.14, sill=29.16, lintel=33.14
 const tile=0xe4ded4, rim=0xeeeae0, coping=0xaca99f, stair=0xc6c6bd
 const dark=0x4c5c62, reveal=0x778486, frame=0x839294
 const levels=[8.06,12,15.95]
-const turn=[-579.55,-577.51,101.85,114.98] as const
-const cross=[turn[1],west+.06,south-2.36,south-.32] as const
+const cross=[-577.51,west+.06,z-.98,z+1.06] as const
+// The upper deck turns north. The two lower decks reach the upper
+// studio gallery. Both directions remain open above the passage.
+const turn=(y:number)=>[-579.55,cross[0],101.85,y>13?cross[3]:114.98] as const
 const rectangle=(a:number,b:number,c:number,d:number):Polygon=>
   [[[a,c],[b,c],[b,d],[a,d]]]
 export const markerBase=()=>rectangle(west,east,north,south)
@@ -19,10 +21,9 @@ export const markerBase=()=>rectangle(west,east,north,south)
 export function markerVolumes(add:(p:Polygon,bottom:number,top:number)=>void){
   add(markerBase(),0,height)
   for(const y of levels){
-    add(rectangle(...turn),y-.34,y+1)
+    add(rectangle(...turn(y)),y-.34,y+1)
     add(rectangle(...cross),y-.34,y+1)
   }
-  add(rectangle(-579.8,-574.18,114.8,119.84),12.85,19.12)
 }
 
 export function hanyaMarker(m:Model,detail:boolean){
@@ -97,32 +98,38 @@ export function hanyaMarker(m:Model,detail:boolean){
   const rail=(x0:number,z0:number,x1:number,z1:number,y:number)=>{
     m.beam([x0,y+.96,z0],[x1,y+.96,z1],.082,.07,frame)
     const count=detail?Math.ceil(Math.hypot(x1-x0,z1-z0)/.92):1
-    if(detail)m.beam([x0,y+.48,z0],[x1,y+.48,z1],.041,.04,dark)
+    if(detail){
+      m.beam([x0,y+.45,z0],[x1,y+.45,z1],.033,.033,frame)
+      m.beam([x0,y+.12,z0],[x1,y+.12,z1],.037,.037,dark)
+      const n=count*5,dx=(x1-x0)/n,dz=(z1-z0)/n
+      for(let i=1;i<n;i++)if(i%5){
+        const a=x0+(i-.061)*dx,b=z0+(i-.061)*dz
+        const c=x0+(i+.061)*dx,d=z0+(i+.061)*dz
+        m.quad([a,y+.11,b],[c,y+.11,d],[c,y+.96,d],[a,y+.96,b],frame,'metal')
+      }
+    }
     for(let i=0;i<=count;i++){
       const x=x0+(x1-x0)*i/count,z=z0+(z1-z0)*i/count
       block(x-.033,x+.033,z-.033,z+.033,y,y+.97,frame,'metal')
     }
   }
   for(const y of levels){
-    block(...turn,y-.34,y,0x7b898e,'metal')
+    const bend=turn(y)
+    block(...bend,y-.34,y,0x7b898e,'metal')
     block(...cross,y-.34,y,0x6c7b80,'metal')
-    rail(turn[0]+.06,turn[2],turn[0]+.06,turn[3],y)
-    rail(turn[1]-.06,turn[2],turn[1]-.06,cross[2]+.06,y)
-    rail(turn[1]-.06,cross[3]-.06,turn[1]-.06,turn[3],y)
-    for(const q of [cross[2]+.06,cross[3]-.06])rail(turn[1]-.06,q,west,q,y)
+    if(detail)for(const q of [cross[2]+.13,cross[3]-.13]){
+      block(cross[0],west,q-.081,q+.081,y-.6,y-.34,0x48545d,'metal')
+      block(cross[0],west,q-.16,q+.16,y-.64,y-.585,frame,'metal')
+      block(cross[0],west,q-.15,q+.15,y-.26,y-.12,0xa1abb0,'metal')
+    }
+    rail(bend[0]+.06,bend[2],bend[0]+.06,bend[3],y)
+    rail(bend[1]-.06,bend[2],bend[1]-.06,cross[2]+.06,y)
+    if(y<13)rail(bend[1]-.06,cross[3]-.06,bend[1]-.06,bend[3],y)
+    for(const q of [cross[2]+.06,cross[3]-.06])rail(bend[1]-.06,q,west,q,y)
     block(west-.056,west-.002,cross[2]+.27,cross[3]-.27,y,y+2.28,dark,'metal')
     if(detail){
       block(west-.081,west-.054,cross[2]+.36,cross[3]-.36,y+.6,y+2.19,0x455463,'glass')
-      block(west-.095,west-.08,south-1.37,south-1.31,y+.57,y+2.2,frame,'metal')
+      block(west-.095,west-.08,z+.01,z+.07,y+.57,y+2.2,frame,'metal')
     }
   }
-  // Frame visible above the broad stair in the college's fourth image.
-  // The top landing no longer ends against an unrelated low slab.
-  const u=-579.8,v=-574.18
-  block(u,v,114.98,119.84,15.67,15.95,rim)
-  for(const c of [114.84,119.45])for(const w of [u,v-.41])
-    block(w,w+.41,c,c+.39,12.94,18.64,rim)
-  block(u,v,114.84,119.84,18.64,19.12,rim)
-  rail(u+.12,115.14,u+.12,119.56,15.95)
-  rail(v-.13,115.14,v-.13,119.56,15.95)
 }

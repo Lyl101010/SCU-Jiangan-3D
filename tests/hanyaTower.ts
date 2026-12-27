@@ -6,6 +6,9 @@ import type {Campus, Vec} from '../src/core/types'
 import {inside} from '../src/core/polygon'
 import {views} from '../src/core/views'
 import {Batch,release} from '../src/model/batch'
+import {artSteps} from '../src/model/artSteps'
+import {artWing} from '../src/model/artWing'
+import {courtStep} from '../src/model/artStepPlan'
 import {hanyaMarker,markerBase} from '../src/model/hanyaMarker'
 import type {Materials} from '../src/world/materials'
 import type {Ground} from '../src/navigation/ground'
@@ -19,6 +22,8 @@ function inspectMarker(detail:boolean){
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
   const batch=new Batch({use:()=>material} as unknown as Materials)
   hanyaMarker(batch,detail)
+  artWing(batch,detail)
+  artSteps(batch,detail)
   const node=batch.build('hanya')
   node.updateMatrixWorld()
   let rays=0
@@ -40,14 +45,14 @@ function inspectMarker(detail:boolean){
         assert.ok(hit([u,31.73,from],[0,0,dir],3),'missing return')
     }
     for(const y of [8.06,12,15.95]){
-      for(const [u,v] of [[-578.55,108],[-571,112.05]]){
+      for(const [u,v] of [[-578.55,108],[-571,109.92]]){
         const d=hit([u,y+1.6,v],[0,-1,0],2)
         assert.ok(d!==undefined&&Math.abs(d-1.6)<.005,'gallery floor')
         assert.equal(hit([u,y+.12,v],[0,1,0],2.15),undefined,'gallery clearance')
       }
     }
     for(const u of [-578.6,-571]){
-      const d=hit([u,1.82,112],[0,1,0],7)
+      const d=hit([u,1.82,109.92],[0,1,0],7)
       assert.ok(d!==undefined&&Math.abs(d-5.90)<.01,'lower passage overhead')
     }
     for(let i=0;i<8;i++){
@@ -55,6 +60,36 @@ function inspectMarker(detail:boolean){
       // Sight a diagonal through the east slot, away from the rail.
       const d=hit([east+3,y,z-.76],[-1,0,0],5)
       assert.ok(d!==undefined&&d>3.48,'missing stair flight '+i)
+    }
+    // In both detail modes a smooth walking profile follows the stair.
+    // Check every tread centre, the rail, the split stone wall and the
+    // open path underneath the upper landing with the production geometry.
+    const {west:side,foot,width,base,rise,landing,run,count,high,rear,rail}=courtStep
+    const mid=side+width*.5,top=foot-run*2-landing,crest=base+rise*2
+    const down=(u:number,v:number,y:number,limit=.035)=>{
+      const d=hit([u,y+1.46,v],[0,-1,0],1.8)
+      assert.ok(d!==undefined&&Math.abs(d-1.46)<limit,`surface at ${u} ${v}, got ${d}`)
+    }
+    for(let flight=0;flight<2;flight++){
+      const z0=foot-flight*(run+landing),lo=base+flight*rise
+      for(let i=0;i<count;i++){
+        const t=(i+.5)/count
+        down(mid,z0-run*t,lo+rise*t,.106)
+      }
+      down(side+width-.106,z0-run*.5,lo+rise*.5+rail,.058)
+    }
+    down(mid,foot-run-landing*.5,base+rise)
+    down(side-.26,foot+.94,base+high)
+    down(mid,top-2,crest)
+    for(const v of [rear+.95,118,120]){
+      assert.equal(hit([side+width+1,1.78,v],[-1,0,0],width+3.15),undefined,'passage below stair')
+      const d=hit([mid,1.78,v],[0,1,0],3)
+      assert.ok(d!==undefined&&Math.abs(1.78+d-crest+.71)<.01,'landing missing overhead')
+    }
+    assert.ok(hit([side+width+1,1.78,rear+.22],[-1,0,0],2),'missing support')
+    for(const u of [-578.81,-577.24,-575]){
+      assert.equal(hit([u,10.77,123],[0,0,-1],2),undefined,'studio upper aperture')
+      assert.ok(hit([u,12.38,123],[0,0,-1],2),'missing studio beam')
     }
     return rays
   }finally{
@@ -73,13 +108,45 @@ export function checkHanyaTower(data:Campus,ground:Ground){
   assert.ok(walls.clear([old.x,22,old.z]))
   for(const y of [1.82,17,29,height-.07])assert.ok(!walls.clear([x,y,z]))
   assert.ok(walls.clear([x,height+2,z]))
-  for(const [u,v] of [[-578.55,108],[-571,112.05]]){
+  for(const [u,v] of [[-578.55,108],[-571,109.92]]){
     assert.notEqual(ground.at(u,v),null)
     assert.ok(walls.clear([u,1.82,v]))
     for(const y of [8.06,12,15.95])assert.ok(!walls.clear([u,y-.15,v]))
   }
-  for(const name of ['artCollegePhoto','artMarker','artBridges'])assert.ok(walls.clear(views[name].eye))
+  for(const name of ['artCollegePhoto','artCollegeRoof','artMarker','artBridges','artStairPhoto'])assert.ok(walls.clear(views[name].eye))
+  const {foot,width,west:side,rise,base,rear}=courtStep
+  const u=side+width*.5,crest=base+rise*2
+  // Same horizontal coordinates, different levels. Enter the lower
+  // passage transversally and walk both ways without a change of floor.
+  for(const v of [116,118,120]){
+    const left=ground.move([-568,v],-8,0,.11)
+    assert.ok(Math.abs(left[0]+576)<.001&&Math.abs(left[1]-v)<.001)
+    assert.deepEqual(ground.move(left,8,0,.11).map(a=>+a.toFixed(3)),[-568,v])
+    assert.equal(ground.at(u,v,.11),.11)
+    assert.equal(ground.at(u,v,crest),crest)
+    assert.ok(walls.clear([u,1.79,v]))
+    assert.ok(!walls.clear([u,crest-.3,v]))
+    assert.ok(walls.clear([u,crest+1.68,v]))
+    assert.ok(ground.move([u,v],5,0,crest)[0]<side+width-.49)
+    assert.ok(ground.move([u,v],-5,0,crest)[0]>side+.31)
+  }
+  for(const x of [u-1,u,u+1]){
+    let v=foot+1,floor=.11
+    for(const dir of [-1,1]){
+      for(let i=0;i<170;i++){
+        const [a,d]=ground.move([x,v],0,dir*.115,floor)
+        assert.ok(Math.abs(a-x)<.0001,'drift on straight flight')
+        const y=ground.at(a,d,floor)
+        assert.ok(y!==null&&Math.abs(y-floor)<.128,'rise at '+d)
+        assert.ok(dir*(y-floor)<1e-5,'unexpected height reversal')
+        floor=y
+        v=d
+      }
+      if(dir<0)assert.ok(v>rear+.49&&v<rear+.51&&floor===crest,'upper guard')
+      else assert.ok(v>foot+1&&floor===.11,'return to courtyard')
+    }
+  }
   const far=inspectMarker(false)
   assert.equal(inspectMarker(true),far)
-  console.log('Hanya marker, ray checks per detail level',far)
+  console.log('Hanya marker and stair, ray checks per detail level',far)
 }

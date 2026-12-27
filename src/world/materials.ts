@@ -1,3 +1,4 @@
+import {artStone} from './artStone'
 import * as T from 'three'
 import {stripPitch,stripTiles,stripWidth} from '../model/plazaStrips'
 import {islandRoad} from './islandRoad'
@@ -109,12 +110,12 @@ export function noiseTexture() {
   return t
 }
 type Fabric = 'westBlock'|'westYard'|Pattern
-type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'inlayPaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'towerScreen'|'galleryTile'|'eastPaving'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'inlayPaving'|'gateAshlar'|'ashlar'|'artStone'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'towerScreen'|'galleryTile'|'eastPaving'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,inlayPaving:stripTiles*stripPitch,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:residenceGrid.span,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,inlayPaving:stripTiles*stripPitch,gateAshlar:4.68,ashlar:4.16,artStone:3.84,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:residenceGrid.span,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -359,6 +360,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
       }
     })
   }
+  if(fabric==='artStone')return repeatTexture(512,1/sizes.artStone,(ctx,n)=>artStone(ctx,n,rng))
   if(fabric==='ashlar'){
     // Irregular courses of light and dark stone in the retaining wall.
     // Staggered joints and soft staining survive the oblique mip levels.
@@ -573,7 +575,7 @@ const relief:Partial<Record<Fabric,[string,number,number,number]>>={
   archPaving:['Concrete034',.55,.55,.19],labPaving:['Concrete034',.55,.55,.22],
   youthPaving:['PavingStones072',.367,.367,.168],arenaPaving:['Concrete034',.4,.4,.186],swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
   inlayPaving:['Concrete034',.41,.43,.126],
-  southPaving:['Concrete034',.53,.53,.29],gateAshlar:['Concrete034',.27,.32,.33],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
+  southPaving:['Concrete034',.53,.53,.29],gateAshlar:['Concrete034',.27,.32,.33],artStone:['Concrete034',.37,.41,.58],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
   westBlock:['Concrete034',.63,.63,.21],westYard:['Concrete034',.58,.58,.17],

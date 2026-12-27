@@ -70,6 +70,7 @@ import { entranceSteps,entryLevel } from '../model/wingEntry'
 import { diningBarriers,youthHeight } from '../model/youthPlan'
 import {lawBarriers,lawHeight} from '../model/lawPlan'
 import { publicBarriers } from '../model/landscape'
+import {artStairFloor} from '../model/artStepPlan'
 import { hanyaBarriers,hanyaHeight } from '../model/hanya'
 import { furnitureObstacles } from '../model/streetFurniture'
 import { hill } from '../world/planting'
@@ -285,6 +286,8 @@ export class Ground {
         base=Math.max(base,e.grade?e.grade(p):surfaceHeight[e.kind])
       }
     }
+    const artStep=artStairFloor(x,z,fromHeight)
+    if(artStep!==undefined)return artStep
     if(water&&!over)return canalLevel(p,this.canal)??null
     // Only the graded shoulder of the mapped channel is dry. The lower
     // wall, water, taper tips and other inaccessible parts stay closed.

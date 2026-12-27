@@ -52,7 +52,8 @@ export function createGrid(data:Campus,trees:[number,number,number,number][]):Wa
   for(let i=0;i<count;i++){
     if(i%(cols*100)===0)console.log('Row',i/cols,edges,'edges',elapsed())
     if(!grid[i])continue
-    const separateDeck=Math.abs(nodeX(i)-738.5)<42&&Math.abs(nodeZ(i)-94.5)<42
+    const separateDeck=Math.abs(nodeX(i)-738.5)<42&&Math.abs(nodeZ(i)-94.5)<42||
+      Math.abs(nodeX(i)+572)<6&&Math.abs(nodeZ(i)-119)<6
     for(let d=0;d<4;d++){
       const j=i+offsets[d]
       if(!grid[j]||!pass(i,j)||separateDeck&&!pass(j,i))continue
@@ -65,15 +66,18 @@ export function createGrid(data:Campus,trees:[number,number,number,number][]):Wa
   const links:Link[]=[],extra=new Map<number,number[]>()
   const below=(u:number,v:number)=>cell(...overpass.q(u,v))
   const connect=(a:number,b:number)=>extra.set(a,[...extra.get(a)||[],b])
-  for(let u=-26;u<=26;u+=2){
-    const i=below(u,-5.5),j=below(u,5.5)
-    if(grid[i]&&grid[j]&&height[i]<1.2&&height[j]<1.2&&pass(i,j)&&pass(j,i)){
-      links.push([i,j])
-      connect(i,j)
-      connect(j,i)
-    }
+  const crossing=(i:number,j:number)=>{
+    if(!grid[i]||!grid[j]||height[i]>=1.2||height[j]>=1.2||!pass(i,j)||!pass(j,i))return false
+    links.push([i,j])
+    connect(i,j)
+    connect(j,i)
+    return true
   }
+  for(let u=-26;u<=26;u+=2)crossing(below(u,-5.5),below(u,5.5))
   assert.ok(links.length>0)
+  // The upper path on the Arts College stair shares three rows with
+  // an open ground-level passage. Do not route through the end piers.
+  for(const z of [116,118,120])assert.ok(crossing(cell(-576,z),cell(-568,z)), 'Art gallery crossing '+z)
   // Find the continuous walkable surface from the Long Bridge. Eliminating
   // isolated scraps avoids snapping a doorway to the far side of a railing.
   const places=catalog(data)

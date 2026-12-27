@@ -91,7 +91,12 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
   controller.abort(abort)
   await assert.rejects(plan(graph,ground,show('long'),show('east'),controller.signal),abort)
   const courtyard=(u:number,v:number)=>landing(ground,officeFrame.q(u,v))
+  const stair=landing(ground,[-571.65,118]),under=landing(ground,stair.point,0)
+  assert.ok(stair.floor>4&&under.floor<.2)
+  assert.ok((await plan(graph,ground,under,stair))!.length>26,'walk to stair foot first')
   const cases:[string,Landing,Landing][]=[
+    ['art-deck-up',under,stair],['art-deck-down',stair,under],
+    ['art-arcade',landing(ground,[-576,116]),landing(ground,[-567,119])],
     ['quay-out',lakeSide,squareSide],['quay-in',squareSide,lakeSide],
     ['tree-rows',courtyard(29.4,-47),courtyard(29.4,-64.7)],
     ['rear-doors',courtyard(25.9,-33),courtyard(-4.8,-68)],

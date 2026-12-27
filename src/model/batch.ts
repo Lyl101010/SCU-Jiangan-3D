@@ -99,9 +99,18 @@ export class Batch implements Model {
     // shared bridge finish which surface receives light from the sky.
     if(surface==='linkFinish')for(let i=start+1;i<g.uvs.length;i+=2)g.uvs[i]=0
   }
-  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone',uv?:QuadUV){
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone',uv?:QuadUV,
+       shade?:[number,number,number,number]){
     const g=this.bucket(surface)
-    g.quad(a,b,c,d,color,.95,uv)
+    g.quad(a,b,c,d,color,shade?1:.95,uv)
+    if(shade){
+      let k=g.colors.length-12
+      for(const factor of shade){
+        g.colors[k++]*=factor
+        g.colors[k++]*=factor
+        g.colors[k++]*=factor
+      }
+    }
     if(surface==='facingPanel'){
       // Use a common wall axis for all the strips framing recessed
       // windows, including the slanted first and last panels.
