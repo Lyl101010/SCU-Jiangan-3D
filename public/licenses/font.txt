@@ -1,6 +1,13 @@
 Noto Serif CJK SC, bold. Chinese title glyph subset in WOFF format.
 © 2017–2024 Adobe (http://www.adobe.com/).
 
+Ma Shan Zheng, Regular 2.002. Seven Chinese glyphs, Arts College wall.
+Copyright 2018 The Ma Shan Zheng Project Authors (https://github.com/googlefonts/mashanzheng)
+
+Noto Serif CJK SC, Bold 2.003. Twenty Latin glyphs, Arts College wall.
+© 2017-2024 Adobe (http://www.adobe.com/).
+Both sets converted to outlines in scripts/geo/passage_letters.py.
+
 Noto Serif CJK SC, Regular 2.003. Outlines for the Art Gallery facade.
 © 2017-2024 Adobe (http://www.adobe.com/).
 10 glyphs converted to normalised polygonal contours.

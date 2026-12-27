@@ -13,8 +13,8 @@ export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone
  */
 export interface Model {
   box(pos:Vec, size:Vec, color:number, yaw?:number, surface?:Surface):void
-  /** Profile in XY, visible face at +Z, depth measured towards -Z. */
-  upright?(profile:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec):void
+  /** Profile in XY with front at Z. With west=true, use ZY and front at X. */
+  upright?(profile:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec,west?:boolean):void
   prism(plan:Polygon, base:number, height:number, color:number, surface?:Surface):void
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV,shade?:[number,number,number,number]):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void

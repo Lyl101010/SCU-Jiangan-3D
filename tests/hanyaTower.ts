@@ -124,7 +124,7 @@ export function checkHanyaTower(data:Campus,ground:Ground){
     assert.ok(walls.clear([u,1.82,v]))
     for(const y of [8.06,12,15.95])assert.ok(!walls.clear([u,y-.15,v]))
   }
-  for(const name of ['artCollegePhoto','artCollegeRoof','artMarker','artBridges','artStairPhoto','galleryPath','galleryPane','artPassage','artCrossing'])assert.ok(walls.clear(views[name].eye))
+  for(const name of ['artCollegePhoto','artCollegeRoof','artMarker','artBridges','artStairPhoto','galleryPath','galleryPane','artPassage','artCrossing','artInscription'])assert.ok(walls.clear(views[name].eye))
   const {foot,width,west:side,rise,base,rear}=courtStep
   const u=side+width*.5,crest=base+rise*2
   // Same horizontal coordinates, different levels. Enter the lower

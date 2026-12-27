@@ -1,37 +1,41 @@
 import type {Model,Surface} from './api'
-import {east,green,join,spur} from './artLawnPlan'
+import {artTitle} from './artTitle'
+import {east,green,join,knee,lip,spur,terrace} from './artLawnPlan'
 import {north,south,clearance,paving} from './artPassagePlan'
 
 // The western opening is the end of the stone entrance wall. Keep a
 // continuous masonry face over the lintel and below the bilingual sign.
-const cream=0xece3d5,stone=0xf6ebde,soffit=6.79
-const frame=0x646664,metal=0x9a9b8d,ink=0x3c3b38
+const cream=0xece3d5,stone=0xf7e2c9,soffit=6.79
+const frame=0x646664,metal=0x9a9b8d
 export function artPassage(m:Model,detail:boolean){
   const box=(a:number,b:number,u:number,v:number,y:number,h:number,c:number,s:Surface='metal')=>
     m.box([(a+b)*.5,(y+h)*.5,(u+v)*.5],[b-a,h-y,v-u],c,0,s)
   const wall=spur-.036
   const veneer=(a:number,b:number,t:number)=>{
-    const low=t>.2?1.71:1.16
-    m.quad([wall,t,a],[wall,t,b],[wall,green,b],[wall,green,a],stone,'artStone',
-      [a*1.23,t*1.3,b*1.23,green*1.3],[low,low,1.66,1.66])
+    const low=t>.2?1.61:4.33,high=t>.2?1.46:2.19
+    const h=terrace(b),v=terrace(a)
+    m.quad([wall,t,a],[wall,t,b],[wall,h,b],[wall,v,a],t>.2?stone:0xf6d9b3,'artStone',
+      [a*1.23,t*1.3,b*1.23,t*1.3,b*1.23,h*1.3,a*1.23,v*1.3],[low,low,high,high])
   }
   // Return the facing across the end of the white tiled overhang.
   box(spur,east,south,join,.08,soffit+.026,stone,'artStone')
   veneer(north-.03,south,clearance)
-  veneer(south,join,.078)
+  veneer(south,knee,.078)
+  veneer(knee,lip,.078)
+  m.beam([spur,green+.072,north],[spur,green+.072,join],.19,.23,0xf8e6ce,'artStone')
   box(wall+.003,spur+.47,north,south,clearance,soffit+.013,0xc4bfb4,'plaster')
 
   // Light falls off inside the gallery. Keep the outer paving bright,
   // and carry the same grading into both interior elevations.
   const row=[spur-.04,spur+.46,spur+3.24,spur+7.18,spur+12.45,east-6,east-2.42,east-.17,east+.08]
-  const shade=[.93,.66,.42,.32,.29,.39,.57,.86,.98]
+  const shade=[.99,.82,.51,.4,.38,.47,.69,.88,.97]
   for(let j=1;j<row.length;j++){
     const a=row[j-1],b=row[j],u=shade[j-1],v=shade[j]
     m.quad([a,paving,south],[b,paving,south],[b,paving,north],[a,paving,north],
       0xddd3c7,'paving',[a,south,b,north],[u,v,v,u])
     const cap=soffit-.013
     m.quad([a,cap,north],[b,cap,north],[b,cap,south],[a,cap,south],
-      cream,'plaster',[a,north,b,south],[u,v,v,u])
+      cream,'plaster',[a,north,b,south],[u*1.43,v*1.43,v*1.43,u*1.43])
     for(const end of [1,-1]){
       const z=end===1?north+.018:south-.018
       const l=end===1?a:b,r=end===1?b:a
@@ -44,7 +48,7 @@ export function artPassage(m:Model,detail:boolean){
   // them. The first one is stone-faced. Spacing inside is estimated.
   const centres=Array.from({length:8},(_,i)=>spur+.24+i*(east-spur-.49)/7)
   for(let i=1;i<centres.length;i++){
-    const t=centres[i],a=centres[i-1],end=i===7,c=end?0xcfc9ba:i===1||i===6?0x9f998c:0x887e72
+    const t=centres[i],a=centres[i-1],end=i===7,c=end?0xe1d0b4:i===1||i===6?0xbda784:0x96866f
     box(t-.19,t+.19,north,south,clearance,soffit+.01,c,'plaster')
     for(let j=1;j<5;j++){
       const z=north+j*(south-north)/5
@@ -92,9 +96,5 @@ export function artPassage(m:Model,detail:boolean){
     if(detail)for(const y of [5.51,5.64,5.77,5.9])
       box(a,b,south-.108,south-.04,y,y+.035,0x595651)
   }
-  if(detail){
-    m.sign('四川大学艺术学院',[spur-.108,5.89,197],11.72,1.48,-Math.PI/2,ink)
-    m.sign('Arts College of Sichuan University',[spur-.108,4.83,197],
-      10.89,.62,-Math.PI/2,ink,'sans-serif')
-  }
+  artTitle(m,detail)
 }

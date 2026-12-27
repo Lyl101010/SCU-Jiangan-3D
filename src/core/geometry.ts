@@ -86,10 +86,11 @@ export class Triangles {
     if(base>.25)this.face(plan,base,wall,true)
     this.sides(plan,base,top,wall)
   }
-  /** Extrude a profile drawn in XY towards the north. Rotate about X
-   * by -90° after triangulation, before calculating the vertex normals.
+  /** Turn the triangulated stroke upright before computing normals.
+   * XY faces point south. ZY faces point west, with depth to the east.
    * A zero depth keeps the front (including counters) in distant views. */
-  upright(plan:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec){
+  upright(plan:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec,west=false){
+    if(west)front=-front
     const start=this.positions.length
     this.face(plan,-front,color,true)
     if(depth>0)this.face(plan,depth-front,color)
@@ -105,7 +106,11 @@ export class Triangles {
     for(let i=start+1;i<p.length;i+=3){
       const z=-p[i]
       p[i]=p[i+1]
-      p[i+1]=z
+      if(west){
+        // Map (u,y,front) onto (-front,y,u), with a -X front normal.
+        p[i+1]=p[i-1]
+        p[i-1]=-z
+      }else p[i+1]=z
     }
   }
   bake(){

@@ -315,3 +315,17 @@ node tests/artView.mjs passage artPassage,artCrossing,artDoor near --trees
 [通行规则](../src/model/artPassagePlan.ts)保留两层共用障碍。用于屋顶的三段边界独立检查。下层从庭院或河边进入，在通道中沿 Y 0.119 米行走。上层沿草坡进入，Y 8.455 米。没有上一步高度时默认上层。相机用墙体、顶梁和屋顶各自的空间体积判断是否碰撞。每个网格保存一处普通落脚点，用五条附加连线表示楼下通行。沿通道的任意一点开始引路时，先判断到两个出口的路线是否都能走，避免错把远侧出口当作唯一选项。
 
 在 (−530, 184) 由下到上，两点俯视完全重合。必须沿河一侧绕到南坡后再上到屋顶。反向也要走到坡脚。每次执行 `npm test` 都会在近远两套模型中分别从不同高度穿过整座楼，检查墙、地面、梁底和草坪，检查露台两端的护栏，然后按步进回放这两条路径。
+
+### 西墙立字和通道颜色
+
+校方全景中的中文有手写笔势，英文大小写混排。校方没有提供可打包使用的牌匾原字形。[两行字](../src/model/artTitle.ts)按可见字距与上缘排布，中文用马善政体 Ma Shan Zheng 2.002 近似，英文用 Noto Serif CJK SC Bold 2.003 及每个字母的实际字宽。保存[轮廓与度量](../data/passage-letters.json)，合计 7 种中文、20 种英文字母，1,745 点、17,949 字节。重复字形只存一份。向西立起字面，近景有 10.4 和 5.2 厘米的估算厚度。远景及移动保留相同的轮廓和孔洞。
+
+两款字体适用 [SIL OFL 1.1](../public/licenses/font.txt)。马善政体采用[项目本身的固定版本](https://github.com/googlefonts/mashanzheng/tree/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab)，路径 `fonts/ttf/MaShanZheng-Regular.ttf`。输入文件 SHA-256 为 `b844c59bf20bf530e41c20d6ff12b383b23a2e553b9b68cc89f070869213155d`。英文用 Debian [fonts-noto-cjk](https://packages.debian.org/fonts-noto-cjk) 的粗体宋体。保留原作者版权及授权全文。项目没有打包这两个完整字体。调用示例使用本地可读的源文件与画面。
+
+```sh
+python scripts/geo/passage_letters.py "$BRUSH_TTF" /usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc --check
+node tests/artView.mjs west artPassage,artInscription,artSlopePhoto near,moving
+python scripts/geo/check_art_passage.py "$ART_GIS_VIEW" artifacts/west-artPassage-near.png
+```
+
+n967 与 n972 的入口机位使用相同的局部阴天环境。前者含周围本地树，后者单看立面。取样避开了两幅图上树冠与文字重叠区。石墙、门楣、右侧转角、天花和内侧门边五区每通道均值的平均绝对差由 25.22 降至 2.99。包括左边尚待修正的面砖、立柱和檐底，八区分别为 32.26 和 18.37。只表示在特定视角的调色进度，树和标志的可读性要在整校渲染另查。

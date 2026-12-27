@@ -31,7 +31,7 @@ class Recorder(BasePen):
 
     def _curveToOne(self, a, b, c):
         # Subdivide by the straight-line distance of the control polygon
-        # before reducing the ring as a whole. Only CFF cubic curves here.
+        # before reducing the ring. BasePen converts quadratic curves too.
         p = self.chain[-1]
         count = 3+int(sum(hypot(x-u, y-v) for (x, y), (u, v) in
                            zip([p, a, b], [a, b, c]))/23.)

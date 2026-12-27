@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import {artTitle} from '../src/model/artTitle'
+import {spur} from '../src/model/artLawnPlan'
+import type {Model} from '../src/model/api'
 import {Triangles,signedArea} from '../src/core/geometry'
 import type {Point} from '../src/core/types'
 import lawn from '../data/art-letters.json'
+import {shapes as passage} from '../data/passage-letters.json'
 import gallery from '../data/gallery-letters.json'
 
 // Check every stroke, including the narrow cavities which disappear if
@@ -9,6 +13,32 @@ import gallery from '../data/gallery-letters.json'
 export function checkArtLetters(){
   checkSign(lawn,'COLLEGEofARTS四川大学艺术学院SICHUANUNIVERSITY',8)
   checkSign(gallery,'美术馆ARTGALLERY',4)
+  checkSign(passage,'四川大学艺术学院ArtsCollegeofSichuanUniversity',6)
+  for(const detail of [false,true])checkFaces(detail)
+}
+
+function checkFaces(detail:boolean){
+  const mesh=new Triangles()
+  artTitle({upright:mesh.upright.bind(mesh)} as Model,detail)
+  const {positions:p,indices:ids}=mesh
+  let plates=0,back=0
+  for(let i=0;i<ids.length;i+=3){
+    const a=3*ids[i],b=3*ids[i+1],c=3*ids[i+2]
+    const x=p[a],y=p[a+1],z=p[a+2]
+    assert.ok(x<=spur-.033&&x>=spur-.139)
+    assert.ok(z>191.03&&z<202.72&&y>4.45&&y<6.68)
+    if(x!==p[b]||x!==p[c])continue
+    const det=(p[b+1]-y)*(p[c+2]-z)-(p[c+1]-y)*(p[b+2]-z)
+    if(x>spur-.036){
+      assert.ok(detail&&det>0,'back of a letter must face east')
+      back++
+    }else{
+      assert.ok(det<0,'west-facing front must face the path')
+      plates++
+    }
+  }
+  assert.ok(plates>1700)
+  assert.equal(back,detail?plates:0)
 }
 
 function checkSign(shapes:Record<string,number[][][][]>,text:string,expected:number){

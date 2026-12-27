@@ -968,3 +968,5 @@ D642。沿用 D639–641 的校方照片及位置平台全景。由照片估出�
 D643。复核[校方位置服务平台](https://gis.scu.edu.cn/)艺术学院入口，按 1280 × 856 视区读图。只存[相机、角点和线段](data/art-passage.json)。石墙院名位置和尺度由这次全景估算，屋顶绿化、弧形展板、三道门还参考学院相册第 2、6、8 幅。相册旧照片的英文书写和垂藤与入口全景不同，以全景为主。
 
 D644。穿楼路线使用 D641、D643 的位置数据及现场照片推断。河侧木檐、门窗和柱子随南墙同步调整。通道中的三道门、高处格栅和方格梁可在艺术学院相册和位置全景中看到，灯位、梁间距和石墙分缝为模拟。路线数据仅供本模型引路，真实的开放时段、封闭入口和安全条件未知。
+
+D645。核对 Google Fonts 的 [Ma Shan Zheng 版本说明](https://github.com/google/fonts/blob/main/ofl/mashanzheng/METADATA.pb)和[授权](https://github.com/google/fonts/blob/main/ofl/mashanzheng/OFL.txt)，从[原项目固定版本](https://github.com/googlefonts/mashanzheng/tree/6bfdbe288f5935c6e9072cdd6ab1aa102a006aab)读取 7 种简体字形，校方入口全景提供排布参考。另用现有 Noto Serif CJK SC 粗体的 20 种英文字母，发布轮廓、版权、OFL 和[复算方法](docs/HANYA.md#西墙立字和通道颜色)。曾用 Liu Jian Mao Cao 比较笔画，未采用。

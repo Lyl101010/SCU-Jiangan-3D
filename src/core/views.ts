@@ -163,6 +163,7 @@ export const views:Record<string,View>={
   artGallery:{eye:[-589,2,190],aim:[-562,4.3,178],fov:58},
   // 1280 × 856 SCU position service, west mouth of the passage.
   artPassage:artPassage as View,
+  artInscription:{eye:[-554.55,1.84,191.9],aim:[-541.75,4.8,197],fov:42},
   artCrossing:{eye:[-550.2,1.76,183.5],aim:[-514.8,2.35,183.5],fov:62},
   artDoor:{eye:[-567,1.7,185],aim:[-541,5,179],fov:62},
   design:{eye:[-150.91,50,-76.2],aim:[-112.26,11,-169.74],fov:47},
