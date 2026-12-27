@@ -1,11 +1,13 @@
+import {shoreRails,shoreRuns} from '../model/axialPlan'
+
 /** Larger slabs between the masonry rail and the first stone bands.
  * Measured periods on SCU 35705, day colour checked against SCU 1700.
  * Stay in metres along the bridge axes. Keep the small, angled bricks
  * of the square outside this short stretch of the bank. */
 export const landingFinish=/* glsl */`
+vec2 landingAxes(vec2 d){return vec2(d.x-.25*d.y,d.y+.25*d.x)*.9701425;}
 vec3 landingSlabs(vec3 base,vec3 world,float golden,sampler2D grainMap){
-  vec2 d=world.xz-vec2(-121.7,184.3);
-  vec2 p=vec2(d.x-.25*d.y,d.y+.25*d.x)*.9701425;
+  vec2 p=landingAxes(world.xz-vec2(-121.7,184.3));
   vec2 dx=dFdx(p),dy=dFdy(p);
   if(p.x<0.||p.x>14.11||p.y< -35.||p.y>33.12)return base;
   const vec2 pitch=vec2(.59,.54);
@@ -27,4 +29,29 @@ vec3 landingSlabs(vec3 base,vec3 world,float golden,sampler2D grainMap){
   colour*=1.+(.125*cut.x+vec3(.040,.009,-.031)*cut.y)*open;
   colour*=1.+.163*grain.x+.122*grain.y;
   return colour*(1.-.55*max(seam.x,seam.y)*open);
+}
+
+// The low-sun mask has roughly 19 cm by 38 cm texels near the camera.
+// Resolve individual rails on the paved bank using their actual sections.
+// shadeAxes.xy points to the sun. shadeAxes.z is run per metre of rise.
+vec3 landingShade(vec3 broad,vec3 world,vec3 axes){
+  vec2 slope=-landingAxes(axes.xy)*axes.z;
+  if(slope.x<.5)return broad;
+  vec2 p=landingAxes(world.xz-vec2(-121.7,184.3));
+  vec2 pixel=fwidth(p);
+  float east=p.x-(${shoreRails.u});
+  float v=p.y-east*slope.y/slope.x;
+  if(east<0.||east>1.4*slope.x)return broad;
+  float endGap=max(min(v-(${shoreRuns[0][0]}),(${shoreRuns[0][1]})-v),
+                   min(v-${shoreRuns[1][0]},${shoreRuns[1][1]}-v));
+  if(endGap<-.3)return broad;
+  vec3 delta=abs(vec3(east)-slope.x*(vec3(${shoreRails.bars.join(',')})-world.y));
+  float d=min(delta.x,min(delta.y,delta.z));
+  float halfWidth=.5*(${shoreRails.width}+${shoreRails.depth}*slope.x);
+  float aa=length(vec2(pixel.x,.044));
+  float contact=clamp((min(d+.5*aa,halfWidth)-max(d-.5*aa,-halfWidth))/aa,0.,1.);
+  float tip=clamp(.5+endGap/max(.06,pixel.y),0.,1.);
+  // The atlas also includes trees and posts. Bound its transmission
+  // instead of applying a second layer of darkness in the same place.
+  return min(broad,mix(vec3(1.),vec3(.158,.223,.344),contact*tip));
 }`

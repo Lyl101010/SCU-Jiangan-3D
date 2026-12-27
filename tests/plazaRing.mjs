@@ -27,10 +27,11 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {Materials,conditions} from './src/world/materials'
   import {Atmosphere} from './src/world/atmosphere'
   import {Motion} from './src/world/motion'
+  import {lightAxes} from './src/world/crownShade'
   import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
-  window.sample=async({detail,autumn,shot,bridge})=>{
+  window.sample=async({detail,autumn,shot,bridge,rail})=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
     const hall=new HallView(data,await loadData('canopy.json'))
@@ -99,6 +100,9 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
       shapes[1].visible=fast
       air.set(weather)
       air.tick(cam,at,cam.position.distanceTo(at),'medium',fast)
+      // Enable the analytic silhouette without adding trees and posts.
+      // Full production shots exercise its overlap with the atlas.
+      if(rail)m.crowns.field.shadeAxes.value.copy(lightAxes(env.sun.value))
       motion.set(streets,fast)
       r.render(scene,cam)
       if(gl.getError())throw Error('WebGL error')
@@ -114,7 +118,7 @@ try{
   await page.goto(url)
   await page.addScriptTag({content:script.outputFiles[0].text})
   await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
-    shot,bridge,detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
+    shot,bridge,rail:process.argv.includes('--rail-shadow'),detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
   })
   // A stationary draw would update the Three.js texture transform.
   // Draw the moving material first when checking a late detail map.

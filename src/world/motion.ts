@@ -613,7 +613,10 @@ export class Motion {
         vertexColors:true,side:original.side,lights:receiver,
         fragmentShader:surface<.5?crownOcclusion+rootLight+ground+laneFloor+shader.replace('// GROUND_CONTACT',district+shade+
           (aisle?'rgb=avenueTiles(rgb,teachingPoint(surfacePos),'+clearSky+');':'')+`
-          if(max(afternoon,max(dawn,golden))>.5)rgb*=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
+          if(max(afternoon,max(dawn,golden))>.5){
+            vec3 cover=mix(vec3(1.),vec3(.36,.481,.677),treeShadow(surfacePos));
+            rgb*=${courses?'landingShade(cover,surfacePos,shadeAxes)':'cover'};
+          }
           rgb*=groundContact(surfacePos)*plantFoot(surfacePos,${vegetation?'true':'false'},${clearSky});`):tiles?crownOcclusion+shader:shader,
         toneMapped:!running,fog:true,polygonOffset:original.polygonOffset,polygonOffsetUnits:original.polygonOffsetUnits,
         polygonOffsetFactor:original.polygonOffsetFactor,

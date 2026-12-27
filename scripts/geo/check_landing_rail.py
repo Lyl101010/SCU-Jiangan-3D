@@ -83,12 +83,41 @@ def profiles(path, original, check):
               round(float(np.mean(errors)), 3), round(float(np.median(contrasts)), 1))
     if check:
         assert len(errors) == 12 and np.mean(errors) < .28
+        assert 45 < np.median(contrasts) < 105, "indistinct or overly dark rail shadows"
+
+
+def footprint(before, after):
+    """Isolate direct shadows from two unlabelled ground-only views."""
+    def read(path):
+        with Image.open(path) as im:
+            assert im.size == (1000, 667)
+            return np.asarray(im.convert("RGB"), dtype=np.int16)
+
+    difference = read(after) - read(before)
+    assert difference.max() <= 0, "rail shadow brightened existing pixels"
+    y, x = np.where(difference.any(axis=-1))
+    assert len(x) > 0, "no rail shadows"
+    xyz = GOLDEN.point(np.column_stack((x+.5, y+.5)), FLOOR)
+    u, v = BASIS @ (xyz[:, [0, 2]] + [121.7, -184.3]).T
+    start = v - (u - U0)*ACROSS/ALONG
+    # Allow one antialiasing fringe at the end of either row.
+    north = (start >= -35.3) & (start <= -13.43)
+    south = (start >= 13.43) & (start <= 28.52)
+    assert np.all(north | south), "unexpected change away from the two banks"
+    centres = U0 + ALONG*(np.array([.370, .662, 1.022]) - FLOOR)
+    distances = abs(u[:, None] - centres)
+    # 15 cm half-width plus one pixel at the farther end of the row.
+    assert np.max(distances.min(axis=1)) < .44, "unexpected change between bars"
+    by_bar = np.bincount(distances.argmin(axis=1), minlength=3)
+    print("changed", len(x), "per bar", by_bar, "north and south", north.sum(), south.sum())
+    assert np.min(by_bar) > 300 and north.any() and south.any()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--reference", type=Path, help="original SCU 35705 outside repository")
     parser.add_argument("--frame", type=Path, help="bare sun@golden at 1000x667")
+    parser.add_argument("--plain", type=Path, help="matching ground-only frame without --rail-shadow")
     parser.add_argument("--check", action="store_true", help="validate projected shadows")
     args = parser.parse_args()
     spacing("north 1700", CLEAR, DAY, -34.95, 5.2)
@@ -99,5 +128,7 @@ if __name__ == "__main__":
         profiles(args.reference, True, False)
     if args.frame:
         profiles(args.frame, False, args.check)
-    elif args.check:
-        parser.error("--check requires --frame")
+        if args.plain:
+            footprint(args.plain, args.frame)
+    elif args.check or args.plain:
+        parser.error("--check and --plain require --frame")

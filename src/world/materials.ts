@@ -1507,7 +1507,10 @@ export class Materials {
         `}
         ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':''}
         ${grass?'outgoingLight+=.33*cityGlow(vCampusPos.xz,night);':''}
-        if(max(afternoon,max(dawn,golden))>.5)outgoingLight*=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
+        if(max(afternoon,max(dawn,golden))>.5){
+          vec3 cover=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
+          outgoingLight*=${knowledge?'landingShade(cover,vCampusPos,shadeAxes)':'cover'};
+        }
         ${yard?'outgoingLight*=westSeatShade(vCampusPos.xz);':''}
         outgoingLight*=groundContact(vCampusPos)*plantFoot(vCampusPos,${grass?'true':'false'},${clearSky});
         #include <opaque_fragment>`)
