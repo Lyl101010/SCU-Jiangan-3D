@@ -1,14 +1,14 @@
 import { strict as assert } from 'node:assert'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 const [kind='desktop',key=kind]=process.argv.slice(2)
 const phone=kind==='mobile',two=kind==='flat',touch=phone||kind==='landscape'
 const {browser,page,errors}=await open(phone?{width:390,height:844,mobile:true}:touch?{width:844,height:390,mobile:true}:{width:1136,height:720})
-const snap=name=>page.screenshot({path:'artifacts/'+key+'-'+name+'.png',timeout:60000,animations:'disabled'})
+const snap=name=>page.screenshot({path:'artifacts/'+key+'-'+name+'.png',timeout:viewTimeout(60000),animations:'disabled'})
 const metrics=()=>page.evaluate(()=>window.__metrics?.())
-const wait=predicate=>page.waitForFunction(predicate,null,{timeout:60000})
+const wait=predicate=>page.waitForFunction(predicate,null,{timeout:viewTimeout(60000)})
 const button=async id=>{
-  if(touch)await page.tap('#'+id,{timeout:25000})
-  else await page.click('#'+id,{timeout:25000})
+  if(touch)await page.tap('#'+id,{timeout:viewTimeout(25000)})
+  else await page.click('#'+id,{timeout:viewTimeout(25000)})
 }
 const opening=process.argv.includes('--opening')&&!two
 const covers=[]
@@ -27,10 +27,10 @@ const settle=async()=>{
 const logged=async label=>{const m=await metrics();console.log(label,m?.mode,m?.weather,m?.quality,m?.camera?.map(v=>+v.toFixed(2)),m?.frames)}
 const moved=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
 try{
-  page.setDefaultTimeout(30000)
-  await page.goto(entry+(two?'?flat=1':phone?'':'?quality=low'),{waitUntil:'domcontentloaded',timeout:65000})
+  page.setDefaultTimeout(viewTimeout(30000))
+  await page.goto(entry+(two?'?flat=1':phone?'':'?quality=low'),{waitUntil:'domcontentloaded',timeout:viewTimeout(65000)})
   if(opening){
-    await page.waitForSelector('#loader.scenic',{timeout:28000})
+    await page.waitForSelector('#loader.scenic',{timeout:viewTimeout(28000)})
     const file='bridge-'+(phone?'tall':'wide')+'.webp'
     assert.equal(covers.length,1)
     assert.equal(covers[0].href.split('?')[0],new URL('opening/'+file,entry).href)
@@ -40,7 +40,7 @@ try{
     // Use opening-paint.mjs for early images. A normal screenshot may wait for the scene.
     console.log('Opening',file,covers[0].search)
   }
-  await page.waitForSelector('body[data-ready='+(two?'fallback':'campus')+']',{timeout:65000})
+  await page.waitForSelector('body[data-ready='+(two?'fallback':'campus')+']',{timeout:viewTimeout(65000)})
   if(!two)await settle()
   await page.waitForSelector('#loader',{state:'hidden'})
   if(opening){
@@ -111,8 +111,8 @@ try{
     await snap('tour')
     await button('exitTour');await wait(()=>window.__metrics().mode==='aerial')
     await button('reset');await settle()
-    await page.reload({waitUntil:'domcontentloaded',timeout:65000})
-    await page.waitForSelector('body[data-ready=campus]',{timeout:65000})
+    await page.reload({waitUntil:'domcontentloaded',timeout:viewTimeout(65000)})
+    await page.waitForSelector('body[data-ready=campus]',{timeout:viewTimeout(65000)})
     await logged('reload')
   }
   assert.deepEqual(errors,[])

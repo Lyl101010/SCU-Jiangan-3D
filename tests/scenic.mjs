@@ -1,6 +1,6 @@
 /** Real interactions on a built snapshot, or on Pages via CAMPUS_URL. */
 import assert from 'node:assert/strict'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import {walkInput} from './walkInput.mjs'
 import {readFile} from 'node:fs/promises'
 
@@ -10,7 +10,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(survey==='venues'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000)
+page.setDefaultTimeout(viewTimeout(survey==='venues'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})

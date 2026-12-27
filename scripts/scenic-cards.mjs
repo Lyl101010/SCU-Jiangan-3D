@@ -1,7 +1,7 @@
 /** Render the campus itself under a Pages-style path. No campus photographs.
  * npm run build && node scripts/scenic-cards.mjs [shot,shot,...]
  * Inspect artifacts/scenic/ before replacing the corresponding public files. */
-import {open,entry} from '../tests/browser.mjs'
+import {open,entry,viewTimeout} from '../tests/browser.mjs'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
@@ -16,7 +16,7 @@ const work=scenes.filter(s=>requested.has(s.id))
 assert.equal(work.length,requested.size,'Unknown scene')
 await mkdir('artifacts/scenic',{recursive:true})
 const {browser,page,errors}=await open({width:960,height:600})
-page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||85000)
+page.setDefaultTimeout(viewTimeout(85000))
 try{
   let total=0
   for(const {id,season,weather} of work){

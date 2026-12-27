@@ -1,11 +1,11 @@
 /** Check actual requests made by a site build at a project subpath.
  * Pass CAMPUS_URL after deploying the same production artifact to Pages. */
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 const {page,browser,errors}=await open({width:896,height:584})
-page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||75000)
+page.setDefaultTimeout(viewTimeout(75000))
 const files=[],opening=[]
 const scripts=new Set()
 const root=new URL(entry)

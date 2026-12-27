@@ -1,6 +1,6 @@
 /** Use the public menu at a single camera. Multiple presets, one context.
  * Wait for rendered pixels instead of checking the selected text alone. */
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {createHash} from 'node:crypto'
 const [name='weather',shot='gate',device='desktop',quality='medium',list='sunny,dawn,afternoon,golden,dusk,night,rain,overcast,sunny']=process.argv.slice(2)
@@ -12,10 +12,10 @@ const ready=async (frames,weather)=>{
   await page.waitForFunction(([f,w])=>{
     const m=window.__metrics()
     return m.weather===w&&m.presentedWeather===w&&m.frames>f&&!m.fast&&!m.drawing&&!m.loading&&!m.flight&&m.scale===1
-  },[frames,weather],{timeout:75000})
+  },[frames,weather],{timeout:viewTimeout(75000)})
 }
 try{
-  page.setDefaultTimeout(75000)
+  page.setDefaultTimeout(viewTimeout(75000))
   await page.goto(entry+'?quality='+quality+'&shot='+shot,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
   await page.waitForSelector('#loader',{state:'hidden'})

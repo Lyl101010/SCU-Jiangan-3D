@@ -1,15 +1,13 @@
 /** Follow a public route link, copy the URL and walk the last metres using
  * real keyboard input. This uses only the production UI and public metrics. */
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import assert from 'node:assert/strict'
 
 const [tag='walk-link',test='link']=process.argv.slice(2)
 const rows=test==='rows',east=test==='east'
 const pair=east||rows
-const limit=Number(process.env.CAMPUS_VIEW_TIMEOUT_MS??0)
-assert.ok(Number.isSafeInteger(limit)&&limit>=0,'Invalid route timeout')
 const {page,browser,errors}=await open({width:1024,height:672})
-page.setDefaultTimeout(limit||100000)
+page.setDefaultTimeout(viewTimeout(100000))
 const ready=()=>page.waitForFunction(()=>document.getElementById('atlas').open&&
   document.getElementById('routeStart').value&&!document.getElementById('followRoute').disabled)
 const pick=async (id,key)=>{await page.selectOption('#'+id,key);await ready()}
@@ -56,7 +54,7 @@ try{
   await page.waitForSelector('#directions')
   const [x,,z]=(await data()).camera
   await page.keyboard.down('w')
-  try{await page.waitForSelector('#directions',{state:'hidden',timeout:limit||42000})}
+  try{await page.waitForSelector('#directions',{state:'hidden',timeout:viewTimeout(42000)})}
   finally{await page.keyboard.up('w')}
   const m=await data()
   const d=Math.hypot(x-m.camera[0],z-m.camera[2])

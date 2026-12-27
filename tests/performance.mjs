@@ -1,4 +1,4 @@
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import {writeFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 const [name='performance',mode='desktop',quality='medium',seconds='10',density='1']=process.argv.slice(2)
@@ -7,11 +7,12 @@ const deviceScaleFactor=Number(density)
 assert.ok(Number.isFinite(deviceScaleFactor)&&deviceScaleFactor>0)
 const viewport=small?{width:390,height:844,mobile:true,deviceScaleFactor}:{width:1280,height:800,deviceScaleFactor}
 const {browser,page,errors}=await open(viewport)
+page.setDefaultTimeout(viewTimeout(30000))
 const info={url:entry,viewport,quality,browser:browser.version()}
 const waitStable=(frame=-1)=>page.waitForFunction(n=>{
   const m=window.__metrics()
   return m.frames>n&&!m.fast&&!m.flight&&!m.loading&&!m.drawing&&m.scale===1
-},frame,{timeout:95000})
+},frame,{timeout:viewTimeout(95000)})
 const summary=()=>page.evaluate(()=>{
   const {frames,mode,quality,triangles,draws,width,height,active,scale,geometry,textures,camera}=window.__metrics()
   return {frames,mode,quality,triangles,draws,width,height,active,scale,geometry,textures,camera,at:performance.now(),jsHeap:performance.memory?.usedJSHeapSize}
@@ -56,8 +57,8 @@ async function motion(key,ms){
   return result
 }
 try{
-  await page.goto(entry+'?quality='+quality,{waitUntil:'domcontentloaded',timeout:60000})
-  await page.waitForSelector('body[data-ready=campus]',{timeout:95000})
+  await page.goto(entry+'?quality='+quality,{waitUntil:'domcontentloaded',timeout:viewTimeout(60000)})
+  await page.waitForSelector('body[data-ready=campus]',{timeout:viewTimeout(95000)})
   info.first=await summary()
   await waitStable()
   await page.waitForSelector('#loader',{state:'hidden'})

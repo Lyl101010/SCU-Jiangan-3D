@@ -2,12 +2,12 @@
  * camera remains outside the actual projected hardware, then back away. */
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 
 const [tag='eastWalk',which='4,5,6,7,8',weather='sunny',quality='medium']=process.argv.slice(2)
 const {buildings}=JSON.parse(readFileSync('public/data/layout.json','utf8'))
 const {page,browser,errors}=await open({width:1024,height:668})
-page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||85000)
+page.setDefaultTimeout(viewTimeout(85000))
 const stable=()=>page.waitForFunction(()=>{
   const m=window.__metrics()
   return m.mode==='walk'&&!m.loading&&!m.drawing&&!m.fast&&!m.flight&&m.scale===1

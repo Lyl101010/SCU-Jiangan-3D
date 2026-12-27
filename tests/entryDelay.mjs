@@ -1,9 +1,9 @@
 /** Keep only the entry module pending. DOMContentLoaded cannot fire yet. */
 import assert from 'node:assert/strict'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'Use an isolated release for delay tests')
 const {browser,page,errors}=await open({width:320,height:568,mobile:true})
-page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||30000)
+page.setDefaultTimeout(viewTimeout(30000))
 const main=/\/assets\/index-[\w-]+\.js$/
 let resume
 const gate=new Promise(ok=>{resume=ok})

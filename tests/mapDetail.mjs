@@ -1,11 +1,11 @@
 /** Exercise the real standalone plan. All test points are in the local
  * metre system used by public/data/layout.json, with +z pointing south. */
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import assert from 'node:assert/strict'
 
 const [tag='detail']=process.argv.slice(2)
 const {page,browser,errors}=await open({width:1080,height:720})
-page.setDefaultTimeout(Number(process.env.CAMPUS_VIEW_TIMEOUT_MS)||30000)
+page.setDefaultTimeout(viewTimeout(30000))
 const canvas=page.locator('#map')
 const shot=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png'})
 const openPlace=async(id,times=4)=>{

@@ -341,3 +341,20 @@ D486。Chromium 156 软件绘制，1152 × 756，夏季、均衡画质，含实�
 | 西园 | 858 | 1,183,374 |
 
 一教用 `wingAutumn` 的机位但指定夏季，树叶为绿色。图书馆弧窗、桥灯、三拱门及明远楼连廊可见。东西园远处楼体重复、校外环境简化。正式站此时尚未包含工作分支在东园四舍的新墙面。另有西园四张无界面补拍，见上。
+
+### 云端浏览器复查（2026-12-27）
+
+在已构建归档根目录下使用下列命令，默认按子目录载入本地生产文件。核对正式站时先执行 `export CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`，本地验收先 `unset CAMPUS_URL`。这几条命令适合分次执行。
+
+```sh
+export CAMPUS_VIEW_TIMEOUT_MS=380000
+node tests/scenic-layout.mjs
+node tests/scenic.mjs east-mobile mobile east
+node tests/scenic.mjs east-desktop desktop east
+node tests/smoke.mjs desktop check-d --opening
+node tests/smoke.mjs mobile check-m --opening
+node tests/smoke.mjs flat check-map
+node tests/performance.mjs timing desktop medium 10
+```
+
+[浏览器公共模块](../tests/browser.mjs)对上述实测中需要加载地图和三维的步骤提供可选等待上限。零或留空沿用单项原有上限，单位为毫秒。负数、非整数和无效字符会立即报错。与先前临时改测试副本相比，现在可以直接运行同一份归档。设置不会进入网页，不影响用户等待提示和重试时机，也不改变性能测试的采样时长。布局检查直接用本地 HTML，不代表线上实测。性能对照应尽量在其它绘制任务结束后进行。

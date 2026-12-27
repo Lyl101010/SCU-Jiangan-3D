@@ -4,6 +4,11 @@ import { chromium } from '@playwright/test'
 import { existsSync } from 'node:fs'
 import { resolve, extname, sep } from 'node:path'
 import { mkdir } from 'node:fs/promises'
+// Only Playwright's patience changes on the CPU renderer. Neither the
+// application's recovery timers nor performance sampling periods change.
+const limit=Number(process.env.CAMPUS_VIEW_TIMEOUT_MS??0)
+if(!Number.isSafeInteger(limit)||limit<0)throw RangeError('Invalid CAMPUS_VIEW_TIMEOUT_MS')
+export const viewTimeout=fallback=>limit||fallback
 const executablePath=process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
 export const entry=process.env.CAMPUS_URL||'https://campus.test/SCU-Jiangan-3D/'
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.geojson':'application/geo+json','.wasm':'application/wasm'}
