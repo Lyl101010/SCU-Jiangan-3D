@@ -17,10 +17,26 @@ const capture=async name=>{
   await page.screenshot({path:'artifacts/'+tag+'-'+name+'.png'})
   return page.evaluate(()=>window.__metrics())
 }
-async function move(key,plane,threshold){
-  await page.keyboard.down('Shift')
+async function move(key,plane,threshold,oblique=false){
+  let sample
+  if(oblique){
+    // Use a normal walking pace for the angled path. Keep real input
+    // timestamps, including any time the GPU takes to return control.
+    await page.evaluate(()=>{
+      addEventListener('keydown',e=>{window.walkDown=e.timeStamp},{once:true})
+      addEventListener('keyup',e=>{window.walkUp=e.timeStamp},{once:true})
+    })
+  }else await page.keyboard.down('Shift')
   await page.keyboard.down(key)
   try{
+    if(oblique){
+      const frame=await page.waitForFunction(([a,b,nx,nz])=>{
+        const p=window.__metrics().camera
+        return (p[0]-a)*nx+(p[2]-b)*nz<5.5?p:false
+      },plane)
+      sample=await frame.jsonValue()
+      await frame.dispose()
+    }
     await page.waitForFunction(([[a,b,nx,nz],h,advance])=>{
       const [x,,z]=window.__metrics().camera
       const d=(x-a)*nx+(z-b)*nz
@@ -28,8 +44,9 @@ async function move(key,plane,threshold){
     },[plane,threshold,key==='w'])
   }finally{
     await page.keyboard.up(key)
-    await page.keyboard.up('Shift')
+    if(!oblique)await page.keyboard.up('Shift')
   }
+  if(oblique)return {sample,seconds:await page.evaluate(()=>(window.walkUp-window.walkDown)/1000)}
 }
 try{
   for(const n of which.split(',')){
@@ -47,14 +64,24 @@ try{
     assert.equal(start.weather,weather)
     assert.ok(distance(start.camera)>5)
     const edge=tower?1.02:n==='7'?.74:.57
-    await move('w',plane,edge+.42)
+    const approach=await move('w',plane,edge+.42,n==='7')
     const at=await capture(n+'-step')
-    const along=(at.camera[0]-a)*nz-(at.camera[2]-b)*nx
-    // The Seven camera stands to one side of the threshold. Its
-    // approach is oblique, converging on the centre at the wall plane.
-    const offset=((start.camera[0]-a)*nz-(start.camera[2]-b)*nx-w/2)
-    const axis=({4:18.18,5:w/2,6:23.924,7:w/2+offset*distance(at.camera)/distance(start.camera),8:22.218})[n]
-    assert.ok(Math.abs(along-axis)<.08,'East '+n+' should face the doors '+along)
+    const along=([x,,z])=>(x-a)*nz-(z-b)*nx
+    const axis=({4:18.18,5:w/2,6:23.924,7:w/2,8:22.218})[n]
+    if(approach){
+      // Before contact the oblique approach must converge on the centre.
+      // After contact only the component parallel to the door can remain.
+      const {sample,seconds}=approach
+      const offset=along(start.camera)-axis,depth=distance(start.camera)
+      const line=p=>axis+offset*distance(p)/depth
+      assert.ok(distance(sample)>edge+.42&&distance(sample)<5.5,'sample before contact')
+      assert.ok(Math.abs(along(sample)-line(sample))<.08,'Seven approach points at the doors')
+      const limit=1.68*seconds*offset/Math.hypot(offset,depth)
+      const slide=line(at.camera)-along(at.camera)
+      assert.ok(slide>-.08&&along(start.camera)-along(at.camera)<limit+.08,'Seven wall slide within input')
+      assert.ok(Math.abs(along(at.camera)-axis)<.65,'Seven stayed at centre doors')
+      console.log('Seven pre-contact error', (along(sample)-line(sample)).toFixed(3),'m, slide',slide.toFixed(3),'m over',seconds.toFixed(2),'s of W')
+    }else assert.ok(Math.abs(along(at.camera)-axis)<.08,'East '+n+' should face the doors '+along(at.camera))
     const gap=distance(at.camera)-edge
     assert.ok(gap>.302&&gap<.44,n+' clearance '+gap)
     assert.ok(Math.abs(at.camera[1]-(n==='6'?2.086:n==='7'?1.83:tower?1.8245:1.854))<.06,n+' stair height '+at.camera[1])

@@ -43,6 +43,17 @@ def main():
               np.round([top.mean(), top.std(), underside.mean(), underside.std()], 3))
         print('Apertures in reference front units', np.round(bays, 2).tolist())
 
+    # These bands stand in front of the perforated balcony divider.
+    # Depth is uncertain in a single photograph. Report the two sides
+    # separately to show their disagreement for each trial projection.
+    for depth in (.9, 1.18, 1.45):
+        rows = np.array([[back(x, y, depth)[1] for x, y in survey['cornice'][key]]
+                         for key in ('top', 'base')])
+        print('Cornice at', depth, 'm, left and right medians, spread, height',
+              np.round([*np.median(rows[:, :7], axis=1),
+                        *np.median(rows[:, 7:], axis=1),
+                        *rows.std(axis=1), np.median(rows[0]-rows[1])], 3))
+
     # Horizontal caps above the six white balcony stacks and the centre
     # have very different silhouettes. Keep the latter at the roof edge.
     white = [i for i, (x, _) in enumerate(survey['lower']) if x < 305 or x > 350]

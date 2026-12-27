@@ -878,3 +878,5 @@ D536。[折角楼与三舍商业点复核](docs/EAST_SERVICE_LOCATION.md)保留�
 D539。使用 D536 原有[校图、两列树的统计](docs/EAST_SERVICE_LOCATION.md#长翼与车道之间)及 [OSM w573626553](https://www.openstreetmap.org/way/573626553)，按 u = 95 米处插值修正文字记录。[保卫部 1971](https://bwc.scu.edu.cn/info/1015/1971.htm)图 1 与 6 保留[宣传栏条件尺寸](docs/EAST_THIRD_BOARDS.md)与[位置不确定性脚本](scripts/geo/check_east_third_boards.py)。复核街边铺装和树带时未夹带校图、旧照、招牌及人物。
 
 D540。[保卫部 1971](https://bwc.scu.edu.cn/info/1015/1971.htm)图 5 与[校方 12556](https://www.scu.edu.cn/info/1207/12556.htm)的四舍花池复核见[低篱和树脚](docs/EAST_HEDGES.md)。色样用于区分暗紫段和绿段，保留参考光照与年代局限，后排种植为估计。
+
+D543。复用[校方 17707](https://www.scu.edu.cn/info/1207/17707.htm)施工编号 3 号楼旧照片，在现八舍候选西南面增加 24 个[手读檐口像点](data/east-eight-roof.json)。三种深度的[估算差异](docs/EAST_EIGHT_WALK.md)保留。工程编号关系仍属推断，未保存校方图到仓库。

@@ -48,6 +48,14 @@ export function checkEastSeven(data:Campus,ground:Ground,trees:Plant[]){
     assert.ok(Math.abs(local(hit)[1]-1.055)<.002,'closed entrance')
     route(finish,start,160)
   }
+  // Oblique W input after reaching a closed door must keep the tangent
+  // component, stop the normal component and never carry us inside.
+  const slope=(u-tx)/(v-tz),start=q(tx+(1.1-tz)*slope,1.1)
+  for(const run of [.045,.215,.62,1.24,2.1]){
+    const along=tx+(1.1-run-tz)*slope,goal=q(along,1.1-run)
+    const [a,b]=local(ground.move(start,goal[0]-start[0],goal[1]-start[1]))
+    assert.ok(Math.abs(a-along)<.001&&Math.abs(b-1.055)<.001,'door tangent '+run)
+  }
   route(q(10,6),q(57,6),470)
   route(q(53,6),q(53,2.25),38)
   for(const [u,v,h] of spec.trees){
