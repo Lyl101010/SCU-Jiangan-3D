@@ -1,5 +1,15 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 27 日 · 艺术学院夜间通行
+
+从展墙往里走能看到连续的天花灯。转到北面仰头，可以透过屋面开孔看到夜空。南坡灯位来自台阶边的矮灯。明暗和反光为模拟，见[建模依据](HANYA.md#夜间走廊内院和南坡)。
+
+| 入口展廊 | 屋面采光孔 | 草坡旁石阶 |
+| --- | --- | --- |
+| [![从展墙看学院入口](screenshots/2026-12-27/n1007-artPassage-night.png)](screenshots/2026-12-27/n1007-artPassage-night.png) | [![从内院仰看两个采光孔](screenshots/2026-12-27/n1007-artSkyWalk-night.png)](screenshots/2026-12-27/n1007-artSkyWalk-night.png) | [![从南坡下看石阶](screenshots/2026-12-27/n1007-artRamp-night.png)](screenshots/2026-12-27/n1007-artRamp-night.png) |
+
+均为 n1007 独立整校生产包原图，夏季、夜间、均衡档，1050 × 700。此包用 [c56c6ca](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/c56c6ca) 的照明和 [811624b](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/811624b) 前的花坛收坡候选。花坛末段上沿 Z 220.35 米，后收短至 219.77 米。三个相机在 `tests/views.mjs` 中分别为 `artPassage-night`、`artSkyWalk-night` 和 `artRamp-night`。
+
 ## 2026 年 12 月 27 日 · 翰雅楼南坡
 
 在楼梯下方，左边能看见塔顶和立体字，沿右侧 53 级台阶可走上模型里的屋顶。这两张原图来自 [8f9e397](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/8f9e397f3fd264d1b8119178506d27e5fd57566b) 的整校生产构建，均衡档、夏季、晴天，隐藏界面。树位、塔高和梯级按照片估计。广角画面下端的草簇仍呈短条状。[参照和复核口径](HANYA.md#南坡整校对照)中列出了误差。
