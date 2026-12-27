@@ -1,3 +1,4 @@
+import {layStrip} from '../model/plazaStrips'
 import {gradeShoulder,islandProfile,islandShoulder} from '../model/plazaIsland'
 import {eightWall} from '../model/eastCourtPlan'
 import {thirdId} from '../core/eastThirdPlan'
@@ -72,7 +73,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   }
   const apronEast=new Triangles()
   const square=new Triangles(),east=new Triangles(),qizhi=new Triangles(),south=new Triangles()
-  const entry=new Triangles()
+  const entry=new Triangles(),strips=new Triangles()
   const mats=new Map<string,Triangles>()
   const apron=walkApron(data.areas)
   const areas=data.areas.slice().sort((a,b)=>Number(a.layer==='grass')-Number(b.layer==='grass'))
@@ -137,6 +138,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       court.face(a.plan,y,c)
       if(apron&&a===apron.parts[1].area)paveEdge(court,apron.parts[1],c)
       addMesh(group,court,m.floor('paving',-2,'avenue'),'启明楼 · 银杏树下',true)
+      continue
+    }
+    if(a.id==='zigzag'){
+      layStrip(strips,a.plan,y)
       continue
     }
     if(a.id==='knowledge'){
@@ -204,7 +209,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const tints:Record<string,number>={
       'qiming-light':0xc0c0bc,'qiming-dark':0x7a7270,
       w599562720:0xd3c7b6,w599562722:0x4a8a73,w599640324:0x648d83,
-      w599640330:0x64968b,w604464166:0xa75e4c,zigzag:0xadaaa4,'grass-circle':0x88a451,
+      w599640330:0x64968b,w604464166:0xa75e4c,'grass-circle':0x88a451,
       'library-lane':0xa49f94,'library-band':0xae654b,'library-link':0xbdbdc1,'library-trim':0x907970}
     const tint=tints[a.id]??(a.layer==='sport'?0x648d83:c)
     if(a.deck){
@@ -231,6 +236,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       g.face(a.plan,-.42,0x65696a,true)
     }
   }
+  addMesh(group,strips,m.floor('inlayPaving',-7),'知识广场 · 浅色双线',true)
   addMesh(group,entry,m.floor('archPaving',-2),'东大门 · 门前铺地',true)
   const third=data.buildings.find(b=>b.id===thirdId)
   if(third&&mats.has('road'))thirdSlabs(mats.get('road')!,apronEast,areas,third.plan[0])

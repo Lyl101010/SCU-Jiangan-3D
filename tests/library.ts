@@ -18,6 +18,7 @@ import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
 import {views} from '../src/core/views'
 import {frame} from '../src/model/api'
+import {layStrip,stripPitch,stripWidth,stripTiles} from '../src/model/plazaStrips'
 import {gradeShoulder,islandProfile,islandShoulder} from '../src/model/plazaIsland'
 import {signedArea,inside,insideRing,Triangles} from '../src/core/geometry'
 import {knowledgePlaza} from '../src/model/plaza'
@@ -533,6 +534,38 @@ export function checkLibrary(b:Building){
 
 // The concrete shoulder must touch the actual road hole throughout.
 // The coloured centre line now follows the same pixels as the surface.
+function checkStrips(data:Campus){
+  const strips=data.areas.filter(a=>a.id==='zigzag')
+  assert.equal(strips.length,20)
+  const g=new Triangles(),old=new Triangles()
+  let length=0
+  for(const {plan} of strips){
+    const first=g.positions.length/3
+    layStrip(g,plan,.092)
+    old.face(plan,.092,0xffffff)
+    let lo=Infinity,hi=-Infinity,longest=0,along=0
+    for(let i=first;i<g.positions.length/3;i++){
+      const v=g.uvs[i*2+1]
+      lo=Math.min(lo,v);hi=Math.max(hi,v)
+      for(let j=first;j<i;j++){
+        const a=Math.hypot(g.positions[i*3]-g.positions[j*3],g.positions[i*3+2]-g.positions[j*3+2])
+        const u=g.uvs[i*2]-g.uvs[j*2]
+        const b=Math.hypot(u,v-g.uvs[j*2+1])
+        assert(Math.abs(a-b)<1e-6,'Stone tiling stretched')
+        if(a>longest){longest=a;along=Math.abs(u)}
+      }
+    }
+    assert(Math.abs(hi-lo-stripWidth)<.025,'Stone width')
+    assert(Math.abs(along-longest)<.02,'Tile axis not along the stone')
+    assert(lo>-.001&&hi<stripWidth*stripTiles+.025)
+    length+=along
+  }
+  assert.deepEqual(g.positions,old.positions)
+  assert.deepEqual(g.indices,old.indices)
+  assert.equal(stripPitch,.62)
+  console.log('Knowledge Square inlays',strips.length,'bands',length.toFixed(2),'m',g.indices.length/3,'faces')
+}
+
 function checkIsland(data:Campus){
   const profile=islandProfile(data)
   assert.ok(profile)
@@ -582,6 +615,7 @@ function checkIsland(data:Campus){
 // The apron is cut out of the base mesh. Both LODs must fill exactly the
 // same area and meet all the boundary vertices on the centimetre grid.
 export function checkApron(data:Campus){
+  checkStrips(data)
   checkIsland(data)
   const shape=data.areas.find(a=>a.id==='library-apron')!
   const area=Math.abs(signedArea(shape.plan[0]))

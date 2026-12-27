@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stripPitch,stripTiles,stripWidth} from '../model/plazaStrips'
 import {islandRoad} from './islandRoad'
 import {trackSurface} from './trackSurface'
 import {CrownShade,crownOcclusion} from './crownShade'
@@ -107,12 +108,12 @@ export function noiseTexture() {
   return t
 }
 type Fabric = 'westBlock'|'westYard'|Pattern
-type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'towerScreen'|'galleryTile'|'eastPaving'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
+type Pattern = 'archPaving'|'southPaving'|'labPaving'|'youthPaving'|'arenaPaving'|'swimPaving'|'knowledgePaving'|'inlayPaving'|'gateAshlar'|'ashlar'|'facingPanel'|'officePaving'|'courtVent'|'fanPanel'|'eastPanel'|'towerScreen'|'galleryTile'|'eastPaving'|'residenceTile'|'residencePaving'|'courtPaving'|'marketPaving'|'stone'|'paving'|'mosaic'|'brick'|'road'|'grass'|'plaster'|'roof'|'asphalt'|'wood'
 function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:residenceGrid.span,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,inlayPaving:stripTiles*stripPitch,gateAshlar:4.68,ashlar:4.16,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:residenceGrid.span,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -281,6 +282,31 @@ function surfaceMap(fabric:Pattern):T.Texture {
     tex.offset.set((-178.39*s-507.2*c-1.77)/scale%1,(-507.2*s+178.39*c-33.86)/scale%1)
     return tex
   }
+  if(fabric==='inlayPaving'){
+    // One procedural tile covers eight courses in each direction. Let
+    // texture filtering average out the mortar as the camera rises.
+    const tex=repeatTexture(256,1/sizes.inlayPaving,(ctx,n)=>{
+      const w=n/stripTiles
+      ctx.fillStyle='#616567'
+      ctx.fillRect(0,0,n,n)
+      for(let j=0;j<stripTiles;j++)for(let i=0;i<stripTiles;i++){
+        const x=i*w,y=j*w,lum=Math.round(16*(rng()-.5))
+        const r=167+lum,g=178+lum,b=181+lum
+        ctx.fillStyle='rgb('+(r+15)+','+(g+15)+','+(b+16)+')'
+        ctx.fillRect(x+.41,y,w-.95,w)
+        ctx.fillStyle='rgb('+r+','+g+','+b+')'
+        ctx.fillRect(x+.87,y,w-1.47,w)
+      }
+      const p=ctx.getImageData(0,0,n,n)
+      for(let i=0;i<p.data.length;i+=4){
+        const grain=(rng()-.5)*24
+        for(let c=0;c<3;c++)p.data[i+c]+=grain
+      }
+      ctx.putImageData(p,0,0)
+    })
+    tex.repeat.y=1/(stripTiles*stripWidth)
+    return tex
+  }
   if(fabric==='knowledgePaving'){
     // Sixteen by sixteen tiles. Fit to the measured periods and direction
     // in the photograph, leaving the separate twin inlaid stone strips.
@@ -292,7 +318,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
         const x=i*w,y=j*w
         const warmth=Math.floor((rng()-.5)*13)
         const lum=Math.floor((rng()-.5)*25+3*Math.cos(i*.9-j*.466))
-        const r=155+lum+warmth,g=131+lum,b=111+lum-warmth
+        const r=136+lum+warmth,g=114+lum,b=96+lum-warmth
         ctx.fillStyle='rgb('+(r+21)+','+(g+20)+','+(b+16)+')'
         ctx.fillRect(x+.72,y+.72,w-1.26,w-1.26)
         ctx.fillStyle='rgb('+r+','+g+','+b+')'
@@ -545,6 +571,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
 const relief:Partial<Record<Fabric,[string,number,number,number]>>={
   archPaving:['Concrete034',.55,.55,.19],labPaving:['Concrete034',.55,.55,.22],
   youthPaving:['PavingStones072',.367,.367,.168],arenaPaving:['Concrete034',.4,.4,.186],swimPaving:['Concrete034',.37,.37,.145],knowledgePaving:['Concrete034',.47,.42,.214],
+  inlayPaving:['Concrete034',.41,.43,.126],
   southPaving:['Concrete034',.53,.53,.29],gateAshlar:['Concrete034',.27,.32,.33],ashlar:['Concrete034',.336,.31,.51],officePaving:['Concrete034',.56,.56,.19],stone:['Concrete034',.21,.34,.37],plaster:['Plaster002',.57,.57,.34],
   paving:['PavingStones072',.25,.25,.18],brick:['Bricks029',.446,.446,.48],
   road:['Asphalt003',.58,.58,.72],asphalt:['Asphalt003',.55,.55,.68],
@@ -1384,7 +1411,7 @@ export class Materials {
     const road=kind==='road'
     const gate=kind==='southPaving',arch=kind==='archPaving',yard=kind==='westYard'
     const youth=kind==='youthPaving',market=kind==='marketPaving'
-    const arena=kind==='arenaPaving',knowledge=kind==='knowledgePaving',swim=kind==='swimPaving'
+    const arena=kind==='arenaPaving',knowledge=kind==='knowledgePaving'||kind==='inlayPaving',swim=kind==='swimPaving'
     const grass=kind==='grass',court=kind==='residencePaving',square=kind==='officePaving'
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.FrontSide,map:this.texture(kind),roughness:grass?.99:.85,

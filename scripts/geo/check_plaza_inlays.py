@@ -85,7 +85,13 @@ def inlays():
 
 
 def project(view, w, h):
-    if view == "home":
+    roll, shift = 0., (0., 0.)
+    if view == "sun":
+        eye, aim = [-77.6171, 22.4406, 197.8685], [-188.6231, 0., 129.5718]
+        fov, roll, shift = 75.2297, np.deg2rad(1.7144), (-.0101938, .0591413)
+    elif view == "front":
+        eye, aim, fov = [-81.73, 2.15, 153.01], [-125.63, 14.81, 81.34], 38.55
+    elif view == "home":
         if w/h < 1.5:
             raise ValueError("Use wide home, before adjusting the camera")
         eye, aim, fov = [-15., 66., 203.], [-204., 0., 91.], 55
@@ -96,22 +102,42 @@ def project(view, w, h):
     right = np.cross(f, [0., 1., 0.])
     right /= np.linalg.norm(right)
     up = np.cross(right, f)
+    right, up = right*np.cos(roll)+up*np.sin(roll), up*np.cos(roll)-right*np.sin(roll)
     focal = h*.5/np.tan(np.deg2rad(fov*.5))
 
     def convert(points):
         x, z = points[..., 0], points[..., 1]
         ray = np.stack([x, np.full_like(x, .092), z], axis=-1)-eye
         scale = focal/(ray@f)
-        return np.stack([w*.5+(ray@right)*scale-.5, h*.5-(ray@up)*scale-.5], axis=-1)
+        return np.stack([w*(.5+shift[0])+(ray@right)*scale-.5,
+                         h*(.5+shift[1])-(ray@up)*scale-.5], axis=-1)
     return convert
+
+
+def corresponding(view, w, h):
+    """Measure each rendered strip at the same columns as its reference.
+    A few metres between model and camera can put a far end behind the eye.
+    Two points on the front part still determine each projected line."""
+    if (w, h) != ((1000, 667) if view == "sun" else (1024, 682)):
+        raise ValueError("Use the original image aspect and size")
+    select = [2, 3, 4, 5, 6, 7] if view == "sun" else [2, 3, 2, 3]
+    pairs = inlays()[select]
+    transform = project(view, w, h)
+    starts = transform(pairs[:, 0])
+    stops = transform(pairs.mean(axis=1))
+    du, dv = (stops-starts).T
+    x = np.array(SHOTS[w, h])[:, ::2]
+    y = starts[:, 1, None]+(x-starts[:, 0, None])*(dv/du)[:, None]
+    return np.stack([x, y], axis=-1)
 
 
 def sample(path, view):
     with Image.open(path) as image:
         w, h = image.size
         rgb = np.asarray(image.convert("RGB"), float)
-    if view == "source":
-        strips = np.array(SHOTS[w, h], float).reshape(-1, 2, 2)
+    if view in ("source", "front", "sun"):
+        strips = (np.array(SHOTS[w, h], float).reshape(-1, 2, 2)
+                  if view == "source" else corresponding(view, w, h))
         convert = np.asarray
         d = np.arange(-12., 12.01, .1)
         core, left, right, n = 4., 8., 11.5, 14
@@ -147,7 +173,10 @@ def sample(path, view):
 
 
 def compare(prefix, check):
-    for weather in ("sunny", "overcast", "rain", "night"):
+    skies = ["sunny", "overcast", "rain", "night"]
+    if Path(f"{prefix}-golden-still.png").exists():
+        skies.append("golden")
+    for weather in skies:
         (a, contrast), (b, _) = [sample(Path(f"{prefix}-{weather}-{mode}.png"), "ring")
                                   for mode in ("still", "moving")]
         error = np.mean(abs(a-b))
@@ -162,6 +191,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--joints", action="store_true", help="Project both rows of joints in 1702")
     parser.add_argument("--source", type=Path, nargs="+", help="Original photos at their recorded sizes")
+    parser.add_argument("--sun", type=Path, help="Bare 1000 x 667 SCU 35705 viewpoint")
+    parser.add_argument("--front", type=Path, help="Bare 1024 x 682 SCU 1702 viewpoint")
     parser.add_argument("--home", type=Path, help="Bare home at aspect ratio ≥1.5")
     parser.add_argument("--ring", type=Path, help="Bare plazaRing at its normal lens")
     parser.add_argument("--series", type=Path, help="Prefix from tests/plazaRing.mjs")
@@ -169,13 +200,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.check and not args.series:
         parser.error("Use --check with --series")
-    if not any((args.source, args.home, args.ring, args.series, args.joints)):
+    if not any((args.source, args.home, args.ring, args.series, args.joints, args.sun, args.front)):
         parser.error("Specify a photo, render or series")
     if args.joints:
         joints()
     for path in args.source or ():
         sample(path, "source")
-    for view in ("ring", "home"):
+    for view in ("ring", "home", "sun", "front"):
         if getattr(args, view):
             sample(getattr(args, view), view)
     if args.series:

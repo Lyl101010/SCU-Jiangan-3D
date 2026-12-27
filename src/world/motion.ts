@@ -144,10 +144,10 @@ varying vec3 surfacePos;
   varying vec2 pavingUV;
 #endif
 uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
-#if defined(DECK_TILES) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN)
+#if defined(DECK_TILES) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
   uniform vec3 sunDirection;
 #endif
-  #if defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN)
+  #if defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
     // Flat dielectric GGX term. At very low sun the diffuse term alone
     // loses the sky-facing edge of every stone when the camera moves.
     float groundGlare(vec3 eye,vec3 light,float roughness){
@@ -171,11 +171,11 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
 #else
   uniform float surface;
 #endif
-#if defined(AVENUE_LIGHTS) || defined(EAST_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN)
+#if defined(AVENUE_LIGHTS) || defined(EAST_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
   uniform vec3 groundSky,groundBeam;
 #endif
 uniform sampler2D ground;
-#if defined(EAST_PAVING) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN)
+#if defined(EAST_PAVING) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
   uniform sampler2D groundNoise;
   uniform float clock;
 #endif
@@ -222,7 +222,7 @@ void main(){
     #ifdef LANE_FLOOR
       if(night>.001)sh.b=courtyardPool(surfacePos,sh.b,surface<-.5);
     #endif
-    #if defined(EAST_PAVING) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN)
+    #if defined(EAST_PAVING) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
       float detail=texture2D(groundNoise,surfacePos.xz*.000165).r*.66+
         texture2D(groundNoise,surfacePos.xz*.00078).g*.34;
     #endif
@@ -234,8 +234,16 @@ void main(){
     #ifdef AVENUE_LIGHTS
       // Match the hemispheric term, sun and lamp falloff at rest.
       // Paving changes the colour reflected from the lamp as well.
-      vec3 groundTint=tint*texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb*(1.-rain*.24);
-      rgb=groundTint*(groundSky+groundBeam*sun)*.31831;
+      #ifdef PLAZA_COURSES
+        vec3 groundTint=tint*texture2D(entryMap,(entryUV*vec3(pavingUV,1.)).xy).rgb;
+        groundTint*=(.94+.12*detail)*(1.-rain*.24);
+        float rough=mix(.85,.12+.19*detail,rain);
+        rgb=groundTint*(groundSky+groundBeam*sun)*.31831;
+        rgb+=groundBeam*groundGlare(normalize(cameraPosition-surfacePos),sunDirection,rough);
+      #else
+        vec3 groundTint=tint*texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb*(1.-rain*.24);
+        rgb=groundTint*(groundSky+groundBeam*sun)*.31831;
+      #endif
       #ifdef KNOWLEDGE_PAVING
         rgb*=(.484+.516*sh.r)*mix(vec3(1.),vec3(.552,.634,.751),direct*.91);
       #else
@@ -288,11 +296,11 @@ void main(){
       rgb*=1.+.29*direct;
     #endif
     #ifdef AVENUE_LIGHTS
-      if(night>.001){
-        sh.b=avenueNight(teachingPoint(surfacePos),sh.b);
-        rgb+=night*sh.b*(.143+groundTint)*vec3(1.49,.745,.274);
-      }
-    #elif defined(EAST_PAVING) || defined(ARCH_PAVING) || defined(ROAD_PAVING)
+      if(night>.001)sh.b=avenueNight(teachingPoint(surfacePos),sh.b);
+    #endif
+    #if defined(AVENUE_LIGHTS) && !defined(PLAZA_COURSES)
+      if(night>.001)rgb+=night*sh.b*(.143+groundTint)*vec3(1.49,.745,.274);
+    #elif defined(EAST_PAVING) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(PLAZA_COURSES)
       rgb+=night*sh.b*(.143+groundTint)*vec3(1.49,.745,.274);
       if(rain>.001){
         float ripple=texture2D(groundNoise,surfacePos.xz*.08+clock*.017).r;
@@ -466,7 +474,8 @@ export class Motion {
         varying vec3 paneNormal;
       `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const rear=local==='knowledge-entry'&&name==='facingPanel'
-      const aisle=local==='avenue'||name.startsWith('floor-knowledgePaving')
+      const courses=local==='knowledge-entry'&&name.startsWith('floor-')
+      const aisle=local==='avenue'||courses
       const gallery=local==='gallery-wall',bed=local==='gallery-bed'
       const street=name==='thirdGlass',west=name==='westGlass',east=street||name==='eastGlass',plate=name==='eastPanel'
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
@@ -570,7 +579,7 @@ export class Motion {
       const tiles=local==='deck'&&name==='paving'
       const arch=name.startsWith('floor-archPaving'),road=local==='road',lawn=local==='mapped-lawn'
       const court=name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
-      const entry=(court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-knowledgePaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=(court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const cycles=surface<=0&&rows[local]
       const yard=name.startsWith('floor-westYard')
@@ -621,7 +630,7 @@ export class Motion {
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
-          ...(court||arch||road||lawn?{groundNoise:{value:this.m.noise}}:{}),
+          ...(court||arch||road||lawn||courses?{groundNoise:{value:this.m.noise}}:{}),
           ...(road?{lawnCircle:this.m.island}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
@@ -631,6 +640,10 @@ export class Motion {
           local==='entrance'&&!granite)){
         this.lamps.set(item,{off:block,on:item.fragmentShader})
         if(!this.lit)item.fragmentShader=block
+      }
+      if(courses){
+        item.defines.PLAZA_COURSES=1
+        item.defines.PAVING_COORDS=1
       }
       if(aisle){
         item.defines.AVENUE_LIGHTS=1

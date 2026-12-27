@@ -8,10 +8,14 @@ import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'local ring diagnostic only')
 const [tag='island',arg='sunny,overcast,rain,night']=process.argv.slice(2)
 const weathers=arg.split(',')
+const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||'plazaRing'
+assert.ok(['plazaRing','sun','library'].includes(shot),'unknown paving viewpoint')
+if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden'].includes(w)))
 const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
   import {views} from './src/core/views'
+  import {shiftLens} from './src/core/lens'
   import {loadData,loadMap} from './src/core/assets'
   import {Batch} from './src/model/batch'
   import {knowledgePlaza} from './src/model/plaza'
@@ -21,14 +25,15 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
-  window.sample=async({detail,autumn})=>{
+  window.sample=async({detail,autumn,shot})=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
     const hall=new HallView(data,await loadData('canopy.json'))
     const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),hall,null,[])
     env.autumn.value=autumn?1:0
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
-    r.setSize(900,600)
+    const [width,height]=shot==='sun'?[1000,667]:shot==='library'?[1024,682]:[900,600]
+    r.setSize(width,height)
     r.toneMapping=T.ACESFilmicToneMapping
     const motion=new Motion(m,env.sun.value),air=new Atmosphere(scene,m,r)
     air.sky.visible=false
@@ -36,9 +41,10 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     // Keep the original positions, normals, UVs and materials.
     const streets=new T.Group()
     for(const o of land.children.slice()){
-      if(['road','grass','plaza','curb','path','paving','知识广场 · 斜铺小砖','启明楼 · 银杏树下','路面标识'].includes(o.name))streets.add(o)
+      if(['road','grass','plaza','curb','path','paving','知识广场 · 斜铺小砖','知识广场 · 浅色双线','启明楼 · 银杏树下','路面标识'].includes(o.name))streets.add(o)
     }
     if(!streets.getObjectByName('road')||!streets.getObjectByName('grass'))throw Error('missing mapped surface')
+    if(!streets.getObjectByName('知识广场 · 浅色双线'))throw Error('missing inlaid stones')
     if(detail){
       // Build the moving material first, as on a slow network. Both
       // programs must follow the later change in tile scale.
@@ -49,13 +55,15 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
       if(map.image.width!==512||Math.abs(map.repeat.x-.27)>.00001)throw Error('grass detail missing')
     }
     scene.add(streets)
-    const view=views.plazaRing,cam=new T.PerspectiveCamera(view.fov,1.5)
+    const view=views[shot],cam=new T.PerspectiveCamera(view.fov,width/height)
     const at=new T.Vector3(...view.aim)
     cam.position.fromArray(view.eye)
     cam.lookAt(at)
+    cam.rotateZ(T.MathUtils.degToRad(view.roll||0))
+    shiftLens(cam,view.shift)
     // Use the campus depth range at this 48-degree lens. A walking
     // near plane at an aerial altitude can erase millimetre offsets.
-    if(view.fov!==48)throw Error('Check lens and depth for plazaRing')
+    if(shot==='plazaRing'&&view.fov!==48)throw Error('Check lens and depth for plazaRing')
     const dist=cam.position.distanceTo(at)
     cam.far=Math.max(4700,dist+3300)
     cam.updateProjectionMatrix()
@@ -95,7 +103,7 @@ try{
   await page.goto(url)
   await page.addScriptTag({content:script.outputFiles[0].text})
   await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
-    detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
+    shot,detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
   })
   // A stationary draw would update the Three.js texture transform.
   // Draw the moving material first when checking a late detail map.
