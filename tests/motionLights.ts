@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Motion} from '../src/world/motion'
 import {Materials,conditions} from '../src/world/materials'
+import {seasonUniform} from '../src/world/foliage'
 import {lighting} from '../src/world/skyPresets'
 import {skies} from '../src/core/types'
 import type {Surface} from '../src/model/api'
@@ -168,6 +169,12 @@ export function checkMotionLights(){
           assert.ok(!mat.fragmentShader.includes('rgb=southApron('),label)
           assert.equal(mat.uniforms.gateGrain?.value,key==='stone'?m.noise:undefined,label)
           assert.equal(mat.fragmentShader.includes('dressedStone'),key==='stone',label)
+        }
+        if(key==='thirdGlass'){
+          assert.equal(mat.uniforms.autumn,env.autumn)
+          // Grass and glazing are compiled in one shader while walking.
+          assert.ok(mat.fragmentShader.includes(seasonUniform))
+          assert.doesNotMatch(mat.fragmentShader.replaceAll(seasonUniform,''),/uniform\s+float\s+autumn\b/)
         }
         assert.equal(mat.uniforms.night,env.night)
         assert.equal(mat.uniforms.dawn,env.dawn)

@@ -1,5 +1,6 @@
 import {binStart,binStep,facingEdges,perRow,streetBins,streetRows} from './thirdView'
 import {thirdShade} from '../core/eastThirdPlan'
+import {seasonUniform} from './foliage'
 
 // A thin sheet in front of the street wing. Keep the reflected landscape
 // fixed in the frame of the whole street, including across mullions.
@@ -8,7 +9,7 @@ varying vec2 roomUV;
 uniform highp sampler2D thirdLayout;
 uniform sampler2D hallTree;
 uniform sampler2D hallNoise;
-uniform float autumn;
+${seasonUniform}
 float streetCross(vec2 a,vec2 b){return a.x*b.y-a.y*b.x;}
 vec3 streetOutside(vec3 p,vec2 dir,float rise,float clouds,float night,float gold){
   vec2 start=vec2(roomUV.x,.045);
