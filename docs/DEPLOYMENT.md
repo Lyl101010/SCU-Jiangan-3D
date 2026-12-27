@@ -366,3 +366,9 @@ node tests/performance.mjs timing desktop medium 10
 - 6,891 个导航样点、146 个建筑面、8,780 株树。快速路线 23 组 14,402 步，完整路线另见[步行网](WALK_ROUTE.md)。共享 CPU 时 npm test 耗时 342.02 秒，子进程峰值 RSS 515.4 MiB，不能当作网页运行时内存。
 - 93 个资源版本，34 张按需图片，103 个静态链接和 144 个 DOM 标识。最终 115 个文件，6,682,707 字节，含 12 个 JS。二维入口用到 4 个脚本，81,946 字节。整包大小包含未必加载的分区、可选图片等。
 - 相同提交再用同一锁定版本的现有依赖构建一份浏览器测试包。递归比较两个 dist，全部文件逐字节相同。首页 SHA-256 为 `0a47669a6b0cd7374f95942c61f1430c4c677637c3ef039ddc1d0458e430d594`。
+
+### 2026-12-27 · 东园上线
+
+1. [东园候选 76655cc](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/76655cc665c94ea872556ebc0446b853804d7e94)在独立生产包完成桌面和触屏风景、步行、分享、刷新及后退。逐项对比已测归档与 Git 提交，确认原 main 是它的祖先，快进主分支。远端 main、origin/main 和发布任务的提交一致。
+2. [Pages 构建与部署 52048380017](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52048380017)于 03:08:05 UTC 成功。项目路径 [SCU-Jiangan-3D](https://lyl101010.github.io/SCU-Jiangan-3D/) 下新增[东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane)和[四、五舍之间的步行起点](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane&mode=walk)。
+3. 在完整归档运行 `node --use-env-proxy scripts/check-site.mjs --json`，按网页实际的带版本地址访问 Pages。115/115 个文件 HTTP 成功，脚本、图片与数据的 MIME 和文件摘要校验通过。解码后 6,682,707 字节，首页与上文摘要一致。风景卡 `scenery/eastLane.webp?v=912147df74fd` 为 15,330 字节。正式网址的交互和性能实测单独记录。

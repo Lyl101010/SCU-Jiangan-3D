@@ -53,3 +53,5 @@ node tests/scenic.mjs eastDesktop desktop east
 | [仰望八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=eastEightOuter&weather=overcast) | [877df88，586 × 734](screenshots/2026-12-27/877df88-east-eight.png) | [施工编号、檐深和植被](EAST_EIGHT_WALK.md)有推断，照片中的吊机与施工现场未复刻 |
 
 这些图来自云端 Chromium 的隔离生产包，按文件名区分提交。三维校园仅供室外导览。
+
+[发布提交 76655cc](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/76655cc665c94ea872556ebc0446b853804d7e94)的独立生产包上，`node tests/scenic.mjs check desktop east` 和 `node tests/scenic.mjs check mobile east` 均通过。桌面 1152 × 756，触屏模拟 390 × 844 切至 844 × 390。通过点选卡片进入步行，复制起点，分别走动 7.81 米、9.64 米。复核方向和返回机位，前后切换到西园、搜索东园街景、重开步行起点、刷新及浏览器后退。两端的公开步行链接直达均未加载图集。
