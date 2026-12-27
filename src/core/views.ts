@@ -619,7 +619,9 @@ export const portraits:Record<string,View>={
   libraryNorth:{eye:views.libraryNorth.eye,aim:[-173.62,1.176,28.29],fov:21.2},
   libraryCrown:{...views.libraryCrown,fov:39},
   lawnTurn:{eye:[-195.25,2.305,127.5],aim:[-200.087,2.26,103.992],fov:85},
-  library:{eye:[-43.98,12.57,214.65],aim:[-125.63,14.81,81.34],fov:55},
+  // A portrait view down the walking axis, clear of the yellow end
+  // wall of Qiming A. Fit the entire facade at aspect 0.46.
+  library:{eye:[-48.9774,10.8,195.4459],aim:[-120.5367,11.8,78.6201],fov:86.4},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
   lakeSummer:{eye:views.lakeSummer.eye,aim:[-166.057,23.266,38.431],fov:68},
@@ -677,6 +679,14 @@ export function frameView(name:string,ratio:number):View|undefined{
   if(!Object.hasOwn(views,name))return
   if(name==='home')return homeView(ratio)
   if(name==='overview')return overview(ratio)
+  if(name==='library'&&ratio<1.5){
+    // Preserve the horizontal coverage of each lens when the viewport
+    // narrows. Keep the calibrated 1024 x 682 camera unchanged.
+    const phone=ratio<1.1,v=phone?portraits.library:views.library
+    const half=Math.tan(v.fov!*Math.PI/360)*(phone?.46:1.5)/Math.max(.32,ratio)
+    const fov=Math.atan(half)*360/Math.PI
+    return {...v,fov:phone?Math.max(45,fov):fov}
+  }
   if(ratio>=1.1)return views[name]
   const narrow=portraits[name]
   if(!narrow)return

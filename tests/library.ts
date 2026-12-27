@@ -17,6 +17,7 @@ import {eastRows} from '../src/model/libraryEast'
 import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
 import {views} from '../src/core/views'
+import {libraryCrop} from './libraryPortrait'
 import {frame} from '../src/model/api'
 import {layStrip,stripPitch,stripWidth,stripTiles} from '../src/model/plazaStrips'
 import {gradeShoulder,islandProfile,islandShoulder} from '../src/model/plazaIsland'
@@ -54,6 +55,7 @@ function libraryPhotos(scene:T.Group,detail:boolean){
         vertices.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(world))
     }
   }
+  libraryCrop(vertices)
   function point(x:number,y:number,z:number){
     const near=V(front.p(x,y,z))
     let gap=Infinity,best=near

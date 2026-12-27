@@ -9,6 +9,7 @@ import {checkQimingRoof} from './qimingRoof'
 import {summerQiming} from './lakeSummer'
 import study from '../data/qiming.json'
 import {views} from '../src/core/views'
+import {clearOfQiming} from './libraryPortrait'
 import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
@@ -223,6 +224,7 @@ export function checkQiming(data:Campus,ground:Ground){
     assert.equal(piers.length,7)
     const root=model.build(building.id)
     root.updateMatrixWorld(true)
+    clearOfQiming(root)
     checkLakeOpenings(root,detail)
     checkQimingRoof(root,detail)
     checkAvenue(root,ground,detail)

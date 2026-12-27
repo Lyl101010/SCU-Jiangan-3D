@@ -23,7 +23,7 @@ function plazaStarts(ground:Ground,data:Campus){
     }
     const [mx,mz]=ground.move([x,z],60*dx,60*dz,floor)
     assert(Math.hypot(mx-x-60*dx,mz-z-60*dz)<.05,name+' first 60 metres')
-    for(const ratio of [.38,.46,.94,1.1,1.6,2.16]){
+    for(const ratio of [.32,.38,.46,.94,1.099,1.1,1.33,1.6,2.16]){
       const v=frameView(name,ratio)??views[name]
       const a=v.aim[0]-v.eye[0],b=v.aim[2]-v.eye[2]
       assert((dx*a+dz*b)/Math.hypot(a,b)>Math.cos(.15*Math.PI/180),'Walk bearing '+name)
