@@ -1439,6 +1439,7 @@ export class Materials {
       `)
       s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
+        ${arch?'roughnessFactor=mix(roughnessFactor,.48+.12*detail,archPolish(vCampusPos));':''}
         roughnessFactor=mix(roughnessFactor,.12+.19*detail,rain*${grass?'.35':'1.'});`)
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
         float ao=${youth||arena||swim||knowledge?'.484+.516*sh.r':'.25+.75*sh.r*sh.r'};

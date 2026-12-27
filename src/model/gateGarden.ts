@@ -2,7 +2,7 @@ import type { Polygon, Vec } from '../core/types'
 import type { Model } from './api'
 import {stoneBall} from './stoneBall'
 import { gateFrame,gateYaw as yaw } from './axialPlan'
-import { archStones,archWells } from './archGardenPlan'
+import { archBands,archStones,archWells } from './archGardenPlan'
 
 const { p, q } = gateFrame
 const outerU = 22.29, outerV = 8.31, outerWidth = 10.48, outerDepth = 2.22
@@ -30,7 +30,6 @@ export function gateGardenBarriers(): Polygon[] {
 /** Lay the granite in the portal frame. Positive Y normals are required by
  * the terrain shader. Adjacent strips share edges instead of overlapping. */
 function paving(m: Model, detail: boolean) {
-  const front = 38.49, back = -8.24, threshold = 2.49
   const stone = (a: number, b: number, lo: number, hi: number, color: number, y = .084) => {
     m.quad(p(a,y,hi),p(b,y,hi),p(b,y,lo),p(a,y,lo),color,'tile')
   }
@@ -38,12 +37,21 @@ function paving(m: Model, detail: boolean) {
     stone(a,b,lo,hi,color)
     stone(-b,-a,lo,hi,color)
   }
-  const half = 25/3 // ten 5/6 m modules on either side of the centre line
-  sideBand(half+.32, 28.02, back, front, 0x827d76)
+  const {near,outer,bend,width,back,front,threshold}=archBands
+  const half=near-width*.5, inner=outer-width*.5
+  const turn=bend-width*.5
+  const rim=0x89857b, field=0x74716b
+  // The light granite line turns inwards on both sides of the approach.
+  // The three pieces meet at shared edges, leaving an unbroken walkable
+  // surface even where the horizontal section crosses two stone courses.
+  sideBand(half+width,28.02,back,turn+width,field)
+  sideBand(inner+width,28.02,turn+width,front,field)
+  sideBand(half,half+width,back,turn,rim)
+  sideBand(inner,half+width,turn,turn+width,rim)
+  sideBand(inner,inner+width,turn+width,front,rim)
   // The last course meets the slightly oblique edge of Mingyuan Road.
   m.quad(p(-28.02,.084,38.94),p(28.02,.084,39.71),
     p(28.02,.084,front),p(-28.02,.084,front),0x998f7e,'tile')
-  sideBand(half, half+.32, back, front, 0xcfc8b9)
   stone(-half, half, back, -2.56, 0xb7aea0)
   stone(-half, half, -2.56, -2.31, 0xd5ccbb)
   sideBand(1.42, half, -2.31, 2.23, 0xaba093)
@@ -51,21 +59,27 @@ function paving(m: Model, detail: boolean) {
   stone(-1.12, 1.12, -2.31, 2.23, 0xb99f88)
   stone(-half, half, 2.23, threshold, 0xd3cabb)
   if (!detail) {
-    stone(-half, half, threshold, front, 0x81786a)
+    stone(-half,half,threshold,turn,0x6f685f)
+    stone(-inner,inner,turn,front,0x6f685f)
     return
   }
-  // Stagger alternate courses by half a paver. A few variations per course
-  // keep the running bond visible without making a separate mesh per stone.
-  const tones = [0x81786a,0x857d71,0x7e756a,0x857c70,0x7e7468]
-  for (let row = 0; row < 72; ++row) {
-    const v = threshold + row*.5
-    const offset = (row%2)*.5
-    const widths = [offset, 3+row%5, 5, 4+row%3]
-    let a = -half
-    for (let i = 0; i <= widths.length; ++i) {
-      const b = i === widths.length ? half : a + widths[i]*5/6
-      if (b > a) stone(a,b,v,v+.5,tones[(row*13+i*7)%tones.length])
-      a = b
+  // Keep the original world-space bond. Cut courses at the inside edge
+  // of the turning stone instead of restarting the pattern on either side.
+  const tones=[0x6f685f,0x736e65,0x6c665f,0x746c64,0x6a645e]
+  for(let row=0;row<72;row++){
+    const v=threshold+row*.5
+    const edge=(row%2)*.5
+    const runs=[edge,3+row%5,5,4+row%3,12]
+    let a=-25/3-5/6
+    for(const [i,run] of runs.entries()){
+      const b=a+run*5/6
+      const draw=(limit:number,lo:number,hi:number)=>{
+        const start=Math.max(a,-limit),end=Math.min(b,limit)
+        if(end>start+.00001&&hi>lo+.00001)stone(start,end,lo,hi,tones[(row*13+i*7)%tones.length])
+      }
+      draw(half,v,Math.min(v+.5,turn))
+      draw(inner,Math.max(v,turn),v+.5)
+      a=b
     }
   }
   // Paired flush plates are visible in the panorama. The lettering is too

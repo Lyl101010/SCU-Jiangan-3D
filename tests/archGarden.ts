@@ -11,6 +11,54 @@ import {crownScale,type Plant} from '../src/world/planting'
 import type {Materials} from '../src/world/materials'
 import type {Ground} from '../src/navigation/ground'
 
+type Slab={left:number,right:number,back:number,front:number,rim:boolean}
+
+// Inspect the faces emitted by both LODs, independently of the generator.
+// The local frame is rotated in world space. Round solely for edge matching.
+function watchPaving(batch:Batch) {
+  const slabs:Slab[]=[]
+  const quad=batch.quad.bind(batch)
+  batch.quad=(a,b,c,d,color,surface,uv)=>{
+    if(surface==='tile'&&Math.abs(a[1]-.084)<1e-6){
+      const [[left,front],[x1,z1],[right,back],[x3,z3]]=[a,b,c,d].map(([x,,z])=>
+        gateFrame.local([x,z]).map(n=>Math.abs(n)<5e-7?0:Math.round(n*1e6)/1e6))
+      // The last course beyond 38.49 follows the slant of the road.
+      if(front<=38.49){
+        assert.ok([b,c,d].every(p=>p[1]===a[1]),'sloping gate stone')
+        assert.deepEqual([x1,z1,x3,z3],[right,front,left,back])
+        assert.ok(left<right&&back<front,'zero or inverted gate stone')
+        slabs.push({left,right,back,front,rim:color===0x89857b})
+      }
+    }
+    quad(a,b,c,d,color,surface,uv)
+  }
+  return ()=>{
+    const cuts=[...new Set(slabs.flatMap(s=>[s.back,s.front]))].sort((a,b)=>a-b)
+    assert.equal(cuts[0],-8.24)
+    assert.equal(cuts.at(-1),38.49)
+    for(let i=1;i<cuts.length;i++){
+      const z=(cuts[i]+cuts[i-1])/2
+      const row=slabs.filter(s=>s.back<z&&s.front>z).sort((a,b)=>a.left-b.left)
+      let last=-28.02
+      for(const s of row){
+        assert.equal(s.left,last,'paving gap or overlap at '+z)
+        last=s.right
+      }
+      assert.equal(last,28.02,'missing end of paving at '+z)
+    }
+    const onRim=(x:number,z:number)=>slabs.some(s=>s.rim&&x>=s.left&&x<=s.right&&z>=s.back&&z<=s.front)
+    // Observed lines in SCU 35702, kept separate from the fitted centre.
+    for(const [near,outer,bend] of [[-9.05,-6.275,13.15],[9.125,6.325,13.05]]){
+      const sign=Math.sign(near)
+      for(const z of [6,9,12.2])assert.ok(onRim(near,z)&&!onRim(outer,z))
+      for(const z of [14,16,17])assert.ok(onRim(outer,z)&&!onRim(near,z))
+      for(const x of [6.7,7.5,8.6])assert.ok(onRim(sign*x,bend))
+      assert.ok(!onRim(sign*8.49,20)&&!onRim(0,bend))
+    }
+    return slabs.filter(s=>s.rim)
+  }
+}
+
 export function checkArchGarden(ground:Ground,trees:Plant[]){
   const q=gateFrame.q
   const map=new T.Texture()
@@ -68,9 +116,15 @@ export function checkArchGarden(ground:Ground,trees:Plant[]){
     samples++
   }
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
+  let coarse:Slab[]|undefined
   for(const detail of [false,true]){
     const batch=new Batch({use:()=>material,floor:()=>material} as unknown as Materials)
+    const checkPaving=watchPaving(batch)
     gateGarden(batch,detail)
+    const lines=checkPaving()
+    assert.equal(lines.length,6)
+    if(detail)assert.deepEqual(lines,coarse,'gate stripes shift at LOD change')
+    else coarse=lines
     const root=batch.build('east')
     root.updateMatrixWorld()
     const top=(u:number,v:number)=>{

@@ -1,11 +1,13 @@
 /** Reuse the campus materials and tree atlas, toggling only the two
- * sun projections in the previously empty part of the plaza map. */
+ * sun projections in the previously empty part of the plaza map.
+ * With --paving, isolate the actual forecourt, at rest and moving. */
 import {strict as assert} from 'node:assert'
 import {build} from 'esbuild'
 import {writeFile} from 'node:fs/promises'
 import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'local lighting diagnostic only')
 const tag=process.argv[2]||'gate'
+const paving=process.argv.includes('--paving')
 const code=await build({stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
   import {loadMap} from './src/core/assets'
@@ -15,15 +17,18 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {Atmosphere} from './src/world/atmosphere'
   import {Batch} from './src/model/batch'
   import {eastGate} from './src/model/axial'
+  import {gateFrame} from './src/model/axialPlan'
+  import {gateGarden} from './src/model/gateGarden'
   window.measure=async()=>{
+    const paving=${paving}
     const [ground,trees]=await Promise.all([loadMap('ground.webp'),loadMap('trees.webp',true)])
     const env=conditions(),m=new Materials(env,ground,trees,trees)
-    const w=684,h=456,scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
+    const w=paving?1000:684,h=paving?667:456,scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
     r.setSize(w,h)
     r.toneMapping=T.ACESFilmicToneMapping
     const motion=new Motion(m,env.sun.value),air=new Atmosphere(scene,m,r)
     air.sky.visible=false
-    const view=views.gate,camera=new T.PerspectiveCamera(view.fov,w/h,.13,500)
+    const view=paving?views.gateDusk:views.gate,camera=new T.PerspectiveCamera(view.fov,w/h,.13,500)
     const focus=new T.Vector3(...view.aim)
     camera.position.fromArray(view.eye)
     camera.lookAt(focus)
@@ -43,19 +48,54 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
       if(gl.getError())throw Error('Gate draw failed')
       return p
     }
+    // Sample the centre and two flanks of each course in the fixed
+    // backlit view. WebGL pixel rows start at the bottom of the frame.
+    const sample=(pixels,u,v)=>{
+      const pos=new T.Vector3(...gateFrame.p(u,.084,v)).project(camera)
+      const x=Math.floor((pos.x*.5+.5)*w),y=Math.floor((pos.y*.5+.5)*h)
+      if(x<0||x>=w||y<0||y>=h||Math.abs(pos.z)>1)return NaN
+      const i=(x+y*w)*4
+      return pixels[i]*.213+pixels[i+1]*.715+pixels[i+2]*.072
+    }
+    const contrast=(pixels,side,across,offset,start,end)=>{
+      const diffs=[]
+      for(let i=0;i<72;i++){
+        const x=start+(end-start)*(i+.5)/72
+        const at=d=>across?sample(pixels,x*side,offset+d):sample(pixels,(offset+d)*side,x)
+        const span=across?.58:.34
+        const diff=at(0)-.5*(at(-span)+at(span))
+        if(Number.isFinite(diff))diffs.push(diff)
+      }
+      if(diffs.length<18)throw Error('Not enough paving samples '+[side,offset,diffs.length])
+      return +diffs.sort((a,b)=>a-b)[Math.floor(diffs.length/2)].toFixed(1)
+    }
+    const measure=pixels=>[-1,1].flatMap(s=>[
+      contrast(pixels,s,false,9.08,6,12.2),
+      contrast(pixels,s,false,6.3,14,17),
+      contrast(pixels,s,true,13.1,6.7,8.6)
+    ])
     for(const fast of [false,true]){
       const batch=new Batch(m)
-      eastGate(batch,!fast)
+      if(paving)gateGarden(batch,!fast)
+      else eastGate(batch,!fast)
       const gate=batch.build('east')
+      if(paving)for(const obj of gate.children)obj.visible=obj.name==='tile'
       scene.add(gate)
       motion.set(gate,fast)
-      for(const weather of ['sunny','dawn','overcast','night','afternoon']){
+      const skies=paving?['sunny','golden','dusk','overcast','rain','night']:['sunny','dawn','overcast','night','afternoon']
+      for(const weather of skies){
         air.set(weather)
         air.tick(camera,focus,camera.position.distanceTo(focus),'medium',fast)
         if(fast)motion.lighting()
         const on=draw()
         const key=weather+(fast?'-moving':'-still')
         const snap=label=>photos.push([label,r.domElement.toDataURL().split(',')[1]])
+        if(paving){
+          const [left,outerL,turnL,right,outerR,turnR]=measure(on)
+          rows.push({weather,fast,left,outerL,turnL,right,outerR,turnR})
+          snap(key)
+          continue
+        }
         if(weather==='sunny'||weather==='dawn')snap(key)
         fill(false)
         const off=draw()
@@ -87,8 +127,15 @@ try{
   console.table(rows)
   for(const [name,png] of photos)await writeFile('artifacts/'+tag+'-'+name+'.png',Buffer.from(png,'base64'))
   assert.deepEqual(errors,[])
-  assert.equal(rows.length,10)
+  assert.equal(rows.length,paving?12:10)
   for(const r of rows){
+    if(paving){
+      for(const key of ['left','outerL','turnL','right','outerR','turnR']){
+        assert.ok(Number.isFinite(r[key]),JSON.stringify(r))
+        if(r.weather!=='night')assert.ok(r[key]>0,JSON.stringify(r))
+      }
+      continue
+    }
     assert.equal(r.brighter,0)
     assert.equal(r.restored,0)
     if(['sunny','dawn'].includes(r.weather))assert.ok(r.darker>300&&r.peak>12,JSON.stringify(r))

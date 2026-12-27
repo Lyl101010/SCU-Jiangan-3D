@@ -11,6 +11,10 @@ export const archWells=layout.wells.map(([u,v,h,kind,width,r],i)=>{
 // Use the same squared-distance factor in the near and distant layers.
 // At low quality these six trunks stay in view from the gate camera.
 export const archDistance=.25
+
+// SCU 35702. Distances are estimates in the arch frame. Width and
+// continuation beyond the visible area follow the existing stonework.
+export const archBands={near:9.08,outer:6.30,bend:13.10,width:.32,threshold:2.49,back:-8.24,front:38.49}
 const {middle,sides,centralV,lateralV,slope}=layout.stones
 export const archStones:Point[]=[
   ...middle.map((u):Point=>[u,centralV]),...sides.map((u):Point=>[u,lateralV+slope*u]),

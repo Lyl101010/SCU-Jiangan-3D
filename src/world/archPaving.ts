@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {seeded} from '../core/geometry'
-import {archWells,archStones} from '../model/archGardenPlan'
+import {archBands,archWells,archStones} from '../model/archGardenPlan'
 import {eastGateCenter,gateFrame,gateYaw} from '../model/axialPlan'
 import {entranceShade,porchLight} from './entryShade'
 import {daylight} from './twilight'
@@ -131,6 +131,18 @@ vec2 archLocal(vec3 p){
   vec2 rel=p.xz-vec2(${eastGateCenter.join(',')});
   vec2 axis=vec2(${tx},${tz});
   return vec2(dot(rel,axis),dot(rel,vec2(-axis.y,axis.x)));
+}
+// Distance to the centreline of the two strips and their return.
+// Blend the gloss across one pixel, including at the inside corners.
+float archPolish(vec3 p){
+  vec2 q=archLocal(p);
+  float u=abs(q.x),v=q.y-${archBands.bend.toFixed(3)};
+  float outer=${archBands.outer.toFixed(3)},inner=${archBands.near.toFixed(3)};
+  float a=max(abs(u-inner),v),b=max(abs(u-outer),-v);
+  float edge=min(min(a,b),max(abs(v),max(outer-u,u-inner)))-${(archBands.width/2).toFixed(3)};
+  float aa=max(.001,min(.24,abs(fwidth(edge))*.5));
+  float extent=step(${archBands.back.toFixed(3)},q.y)*step(q.y,${archBands.front.toFixed(3)});
+  return extent*(1.-smoothstep(-aa,aa,edge));
 }
 vec3 plazaShade(vec3 p){
   vec2 q=archLocal(p);

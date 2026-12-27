@@ -143,7 +143,7 @@ varying vec3 surfacePos;
   varying vec2 pavingUV;
 #endif
 uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
-#ifdef DECK_TILES
+#if defined(DECK_TILES) || defined(ARCH_PAVING)
   uniform vec3 sunDirection;
 #endif
 #ifndef READING_ROOM
@@ -234,6 +234,11 @@ void main(){
       rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
     #endif
     #ifdef ARCH_PAVING
+      // The resting material uses a smoother granite finish on the
+      // narrow strip. Approximate the low-angle highlight in motion.
+      vec3 reach=reflect(normalize(surfacePos-cameraPosition),vec3(0.,1.,0.));
+      float gloss=smoothstep(.78,1.,dot(reach,sunDirection));
+      rgb*=1.+archPolish(surfacePos)*gloss*(1.-night)*(1.-clouds)*.34;
       if(night>.001)rgb+=night*(.08+tint)*entryLight(archLocal(surfacePos),surfacePos.y);
     #endif
     #ifdef OFFICE_PAVING
