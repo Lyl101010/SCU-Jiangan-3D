@@ -1,0 +1,24 @@
+{
+  "reference": "College of Arts album, image 1 (580 x 315), SCU 1700 (1024 x 682), 35705 (1000 x 667). Approximate observations only. See docs/HANYA.md.",
+  "westColumns": "X, assumed height, Z (metres), column, row, horizontal spread, vertical spread (pixels)",
+  "west": [
+    [-607.18, 16.5, 79.49, 22, 119, 5, 4],
+    [-607.18, 16.5, 95.63, 48, 120, 6, 4],
+    [-601.35, 16.5, 114.8, 93, 125, 7, 5],
+    [-601.35, 12.96, 114.8, 93, 142, 7, 5],
+    [-601.35, 12.96, 138.03, 136, 146, 3, 3],
+    [-601.35, 0.1, 138.03, 136, 195, 3, 3],
+    [-584.43, 12.96, 138.03, 186, 141, 4, 3],
+    [-584.43, 0.1, 138.03, 186, 185, 6, 5],
+    [-584.43, 8.46, 178.03, 284, 162, 2.5, 2.5],
+    [-541.75, 8.46, 178.06, 344, 150, 4, 3],
+    [-541.75, 0.08, 178.06, 344, 175, 4, 4]
+  ],
+  "crownColumns": "Projected horizontal centre, top row and full width in original pixels",
+  "college": [186, 85.5, 25],
+  "bridgePhoto": [490.6, 198.8, 14.6],
+  "sun": [317.4, 280.4, 8.4],
+  "walkways": [[15.95, 130], [12, 141]],
+  "old": {"x": -575.68, "z": 113.03, "span": 4.44, "depth": 4.62, "height": 25.56},
+  "model": {"x": -558.4, "z": 109.9, "span": 7.9, "depth": 6.8, "height": 34.8}
+}

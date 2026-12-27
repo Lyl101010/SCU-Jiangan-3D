@@ -140,6 +140,11 @@ export const views:Record<string,View>={
   wenWing:{eye:[375.25,17.93,-293],aim:[370.75,19,-341.23],fov:46},
   wenCourt:{eye:[378.21,1.72,-300.31],aim:[356.05,8,-332.47],fov:59},
   wenEast:{eye:[465.62,1.72,-390.09],aim:[449.47,6,-402.91],fov:59},
+  // 580 × 315 west elevation. The two following inspection views have
+  // no photo registration. See scripts/geo/fit_hanya_tower.py.
+  artCollegePhoto:{eye:[-656.7632,22.2254,224.3876],aim:[-551.3366,5.419,159.3662],fov:51.9157,roll:.8345},
+  artMarker:{eye:[-521,22.9,126.45],aim:[-558.4,17.8,109.9],fov:55},
+  artBridges:{eye:[-564,1.82,136.4],aim:[-575,10.1,114.0],fov:64},
   art:{eye:[-649,56,234],aim:[-547,7,144],fov:51},
   artWest:{eye:[-606.5,1.74,150.6],aim:[-584.2,4.3,145],fov:52},
   artSlope:{eye:[-527.7,1.85,267],aim:[-528,4.9,228],fov:52},
