@@ -37,7 +37,7 @@ const sources=await build({
     const models=[true,false].map(detail=>{
       const batch=new Batch(m)
       hanya(batch,art,detail)
-      const model=batch.build('hanya')
+      const model=batch.build(art.id)
       scene.add(model)
       return model
     })

@@ -92,6 +92,9 @@ export class Batch implements Model {
     g.quad(L,R,F,K,c)
     g.quad(k,f,r,l,c)
   }
+  upright(profile:Polygon,front:number,depth:number,color:number,edge:number){
+    this.bucket('plaster').upright(profile,front,depth,color,edge)
+  }
   prism(plan:Polygon,base:number,height:number,color:number,surface:Surface='stone'){
     const g=this.bucket(surface),start=g.uvs.length
     g.solid(plan,base,base+height,color)

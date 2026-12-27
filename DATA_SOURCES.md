@@ -950,3 +950,5 @@ D630。西面机位仍用 D625 的 11 个读图点，新增校内 OSM 建筑面 
 D631。沿用 D629 的艺术学院第 4 幅。仅保留十个区域的手工边界、三通道均值和明暗变化数值，见[检验程序](scripts/geo/check_art_court.py)。石块、细部与遮蔽为原创。混凝土凹凸沿用既有 Concrete034。墙上方形物按灯位近似，暂未证明夜间实际亮度。
 
 D633。继续用[艺术学院 1920 × 600 草坡横幅](https://art.scu.edu.cn/images/MTXX_MH20240607_121941337.jpg)。记录东西墙、远塔、六根矮柱、13 个字母与两行校名的[图像坐标](data/art-slope.json)和[坡度推算](docs/HANYA.md)。矮柱用途、坡顶、字脚高度、墙厚及完整级数均为推断。不打包照片。
+
+D634。云端已有 [Noto Sans CJK](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的 NotoSansCJK-Bold.ttc，读取序号 2 的简体中文 Bold 2.004，名称表确认 © 2014-2021 Adobe (http://www.adobe.com/)，SIL OFL 1.1。仅保留 24 种字符的轮廓数据，转换过程在 [art_letters.py](scripts/geo/art_letters.py)，署名与许可在 [font.txt](public/licenses/font.txt)。不重新分发字体包。

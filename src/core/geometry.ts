@@ -86,6 +86,23 @@ export class Triangles {
     if(base>.25)this.face(plan,base,wall,true)
     this.sides(plan,base,top,wall)
   }
+  /** Extrude a profile drawn in XY towards the north. Rotate about X
+   * by -90° after triangulation, before calculating the vertex normals.
+   * A zero depth keeps the front (including counters) in distant views. */
+  upright(plan:Polygon,front:number,depth:number,color:number,edge:number){
+    const start=this.positions.length
+    this.face(plan,-front,color,true)
+    if(depth>0){
+      this.face(plan,depth-front,color)
+      this.sides(plan,-front,depth-front,edge)
+    }
+    const p=this.positions
+    for(let i=start+1;i<p.length;i+=3){
+      const z=-p[i]
+      p[i]=p[i+1]
+      p[i+1]=z
+    }
+  }
   bake(){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.positions,3))

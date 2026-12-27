@@ -43,6 +43,11 @@ export class DistantBuildings implements Model {
     const n=this.shapes.positions.length/3
     while(this.kind.length<n)this.kind.push(type)
   }
+  upright(profile:Polygon,front:number,depth:number,color:number,edge:number){
+    // The same outline survives a change to very distant software motion.
+    this.shapes.upright(profile,front,0,color,edge)
+    this.paint('plaster')
+  }
   prism(plan:Polygon,y:number,h:number,c:number,key?:Surface){
     this.shapes.solid(plan,y,y+h,c)
     this.paint(key)

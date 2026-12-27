@@ -1,6 +1,11 @@
 Noto Serif CJK SC, bold. Chinese title glyph subset in WOFF format.
 © 2017–2024 Adobe (http://www.adobe.com/).
 
+Noto Sans CJK SC, Bold 2.004. Outlines for the Arts College lawn sign.
+© 2014-2021 Adobe (http://www.adobe.com/).
+24 glyphs converted to normalised polygonal contours. Source and
+conversion notes in scripts/geo/art_letters.py and docs/HANYA.md.
+
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

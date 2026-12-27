@@ -87,6 +87,7 @@ import {checkEight,checkEightApproach} from './eastEight'
 import {checkEastPairDoor} from './eastPairDoor'
 import {checkRoofClearance} from './roofClearance'
 import {checkHanyaTower} from './hanyaTower'
+import {checkArtLetters} from './artLetters'
 import {checkEastDining} from './eastDiningFront'
 import {checkEastScreens} from './eastScreens'
 import { checkNorthOffice } from './northOffice'
@@ -146,6 +147,7 @@ checkEastTowers(data,ground,trees)
 checkEastPairDoor(data,ground)
 checkRoofClearance(data)
 checkHanyaTower(data,ground)
+checkArtLetters()
 checkEastDining(data,ground)
 checkEight(data,trees)
 checkEightApproach(data,ground)
