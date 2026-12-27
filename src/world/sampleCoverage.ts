@@ -1,4 +1,4 @@
-import type { Matrix4 } from 'three'
+import type { Matrix4, Sphere } from 'three'
 
 // Pixel centres in these shifted coordinates are integers from 1 to size.
 // Zero means "too close to a centre to decide". The two unbounded gaps
@@ -22,13 +22,24 @@ export class SampleCoverage {
   private width=0
   private height=0
   private error=0
+  private focal=0
 
   prepare(vp:Matrix4,width:number,height:number,projectionY:number){
     this.m=vp.elements
     this.width=width
     this.height=height
+    this.focal=.5*height*projectionY
     this.error=.0015*height*projectionY
     return this
+  }
+
+  /** Cost hint only. At the front of the sphere, would a feature
+   * parallel to the image plane span at least one pixel? This never
+   * rejects geometry. The per-triangle gap test is still required. */
+  spansPixel({center,radius}:Sphere,metres:number){
+    const m=this.m,{x,y,z}=center
+    const near=m[3]*x+m[7]*y+m[11]*z+m[15]-radius
+    return near<=this.focal*metres
   }
 
   private project(i:number,p:Float32Array){

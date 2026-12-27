@@ -186,6 +186,18 @@ function checkMovingFronds(root:T.Group,detail:boolean){
   trim.select(clip)
   returned()
   trim.select(clip,coverage)
+  const close=views.hillPhoto
+  camera.fov=close.fov!
+  camera.position.fromArray(close.eye)
+  camera.lookAt(...close.aim)
+  camera.updateMatrixWorld()
+  camera.updateProjectionMatrix()
+  const near=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  trim.select(new T.Frustum().setFromProjectionMatrix(near),
+    new SampleCoverage().prepare(near,w,h,camera.projectionMatrix.elements[5]))
+  returned()
+  trim.select(clip,coverage)
+  assert(leaves.some(m=>m.geometry.drawRange.count<Infinity))
   trim.restore()
   returned()
   console.log('Home fronds',triangles,'of',full,'restored for shadows and wind')

@@ -101,15 +101,15 @@ export class MovingLandmarks {
       if(!root.visible)continue
       for(const item of items){
         const m=item.mesh
-        if(m.userData.motionFronds&&!samples){
-          // No single-sample proof during an opening, shadow refresh
-          // or near view. Preserve the original complete leaf indices.
+        const whole=m instanceof T.InstancedMesh?m:m.geometry
+        if(!whole.boundingSphere)whole.computeBoundingSphere()
+        // Avoid scanning entire crowns up close. A quarter-metre
+        // leaflet cluster already spans a pixel at this resolution.
+        if(m.userData.motionFronds&&(!samples||samples.spansPixel(whole.boundingSphere!,.25))){
           item.selection?.restore()
           m.visible=true
           continue
         }
-        const whole=m instanceof T.InstancedMesh?m:m.geometry
-        if(!whole.boundingSphere)whole.computeBoundingSphere()
         const {center,radius}=whole.boundingSphere!
         let inside=true,visible=true
         for(const plane of frustum.planes){
