@@ -12,7 +12,7 @@ import type {Materials} from '../src/world/materials'
 import {Batch,release} from '../src/model/batch'
 import {hanya} from '../src/model/hanya'
 import {green,spur,east} from '../src/model/artLawnPlan'
-import {north,south,clearance,paving} from '../src/model/artPassagePlan'
+import {north,south,clearance,paving,ceilingRows,ceilingColumns,ceilingDrop} from '../src/model/artPassagePlan'
 
 const rows=[180,182,184,186,188]
 const left=-544,right=-516
@@ -34,6 +34,18 @@ function trace(data:Campus,detail:boolean){
     return result?.distance
   }
   try{
+    const target=new T.Vector3(0,1,0)
+    const lamp=(x:number,z:number,y:number)=>{
+      const first=new T.Raycaster(new T.Vector3(x,y-.51,z),target,.001,.562)
+        .intersectObject(group,true)[0]
+      assert.ok(first?.object.name==='lit-instances'&&Math.abs(first.distance-.51)<.002,
+        'ceiling light '+[x,z,y,first?.distance,first?.object.name])
+      rays++
+    }
+    assert.equal(ceilingRows.length*ceilingColumns.length,14)
+    for(const z of ceilingRows)for(const x of ceilingColumns)lamp(x,z,ceilingDrop)
+    for(const z of piers.slice(0,-1))for(const x of [shaft-1.136,shaft+1.136])
+      lamp(x,z,soffit-.116)
     group.traverse(o=>{
       if(o instanceof T.Mesh){
         o.geometry.computeBoundingSphere()

@@ -6,6 +6,10 @@ import {east,green,join,spur} from './artLawnPlan'
 export const {north,south,clearance}=gallery.portal
 export const limit=gallery.roofLimit
 export const paving=.119
+export const spandrels=Array.from({length:8},(_,i)=>spur+.24+i*(east-spur-.49)/7)
+export const ceilingRows=[north+3.18,south-3.18]
+export const ceilingDrop=6.697
+export const ceilingColumns=spandrels.slice(1).map((x,i)=>(spandrels[i]+x)*.5)
 export const roofRail=limit+.12
 export const eaves=south+.46
 export const posts=Array.from({length:6},(_,i)=>eaves+.35+(213.41-eaves-.35)*i/5)

@@ -88,7 +88,17 @@ export function artSteps(m:Model,detail:boolean){
     // A continuous backing joins both landings, with actual tread and
     // riser surfaces at close range. No coincident sloping top face.
     if(!detail){
-      m.beam([(west+right)/2,y-.058,z],[(west+right)/2,raised-.058,far],right-west,.135,tread,'stone')
+      // Retain the tread edges when walking. A single ramp turns
+      // the whole flight into a dark triangle between the rails.
+      m.beam([(west+right)/2,y-.126,z],[(west+right)/2,raised-.126,far],right-west,.22,face,'stone')
+      for(let i=0;i<count;i++){
+        const low=y+i*rise/count,h=low+rise/count+.013
+        const a=z-run*i/count,b=z-run*(i+1)/count
+        m.quad([start,low-.017,a],[end,low-.017,a],[end,h,a],[start,h,a],
+          face,'plaster',[0,low,end-start,h],[.36,.56,.76,.56])
+        m.quad([start,h,a],[end,h,a],[end,h,b],[start,h,b],
+          tread,'plaster',[0,0,end-start,a-b],[.89,1.1,.91,.66])
+      }
     }else{
       m.beam([(start+end)/2,y-.126,z],[(start+end)/2,raised-.126,far],end-start,.24,face,'stone')
       for(let i=0;i<count;i++){

@@ -80,12 +80,12 @@ export function artSkylights(m:Model,outline:Ring,holes:Ring[],detail:boolean){
     m.box([x,soffit-.112,z],[1.54,.254,1.61],0x7b715d,0,'plaster')
     m.cylinder([x,.207,z],1.37,.21,0xb6a898,'stone',1.32,detail?24:12)
     m.cylinder([x,.359,z],1.08,.115,0xe2d3c0,'stone',1.05,detail?24:12)
-    if(!detail)continue
     for(const dir of [-1,1]){
       const u=x+dir*1.136
-      m.box([u,soffit-.047,z],[.348,.098,.35],0x625a52,0,'plaster')
+      if(detail)m.box([u,soffit-.047,z],[.348,.098,.35],0x625a52,0,'plaster')
       m.box([u,soffit-.103,z],[.174,.026,.178],0x55524f,0,'lit')
     }
+    if(!detail)continue
     if(i===piers.length-2){
       const mid=(z+piers[i+1])*.5
       m.box([x,soffit-.146,mid],[.427,.301,piers[i+1]-z],0x776f61,0,'plaster')

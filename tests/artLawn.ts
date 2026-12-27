@@ -7,7 +7,7 @@ import type {Materials} from '../src/world/materials'
 import {views} from '../src/core/views'
 import {Batch,release} from '../src/model/batch'
 import {artLawn} from '../src/model/artLawn'
-import {chinese,college,count,english,green,level,lift,lowBed,rail,run,
+import {chinese,college,count,english,green,level,lift,lowBed,rail,run,lamp,
         stations,terrace,top} from '../src/model/artLawnPlan'
 
 function trace(detail:boolean){
@@ -42,6 +42,12 @@ function trace(detail:boolean){
         const face=cast([x,level(front)+.086,front+.21],[0,0,-1],.4)
         assert.ok(face!==undefined&&Math.abs(face-.21)<.004,'riser '+i)
       }
+    }
+    for(const z of stations){
+      const p=new T.Vector3(rail+.37,level(z)+lamp-.03,z)
+      const first=new T.Raycaster(p,new T.Vector3(-1,0,0),.001,.382).intersectObjects(parts,false)[0]
+      assert.ok(first?.object.name.startsWith('lit')&&Math.abs(first.distance-.306)<.006,'bollard '+z)
+      rays++
     }
     for(const z of [210,216,220,221,222,224,225.8]){
       const d=cast([-538.8,terrace(z)+1,z],[0,-1,0],1.1)

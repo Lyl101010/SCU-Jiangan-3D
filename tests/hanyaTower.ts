@@ -83,7 +83,12 @@ function inspectMarker(detail:boolean){
       const z0=foot-flight*(run+landing),lo=base+flight*rise
       for(let i=0;i<count;i++){
         const t=(i+.5)/count
-        down(mid,z0-run*t,lo+rise*t,.106)
+        down(mid,z0-run*t,lo+rise*(i+1)/count+.013,.008)
+        // Both detail levels retain the vertical face. Its mid-point
+        // should be 11 cm from the probe, even at walking speed.
+        const edge=z0-run*i/count
+        const dz=hit([mid,lo+rise*t,edge+.11],[0,0,-1],.2)
+        assert.ok(dz!==undefined&&Math.abs(dz-.11)<.003,'court riser '+i)
       }
       down(side+width-.106,z0-run*.5,lo+rise*.5+rail,.058)
     }

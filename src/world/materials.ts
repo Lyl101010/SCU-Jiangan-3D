@@ -1,5 +1,6 @@
 import {artPrint} from './artPrint'
 import {artLeaves} from './artLeaves'
+import {artLight} from './artLight'
 import {artStone} from './artStone'
 import {artGlass} from './artGlass'
 import * as T from 'three'
@@ -753,8 +754,9 @@ export class Materials {
       face.customProgramCacheKey=()=>key
       face.onBeforeCompile=s=>{
         campusShader(s,this.env)
-        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+        s.fragmentShader=artLight+s.fragmentShader.replace('#include <opaque_fragment>',`
           outgoingLight+=diffuseColor.rgb*(.29+.26*clouds)*(1.-night);
+          if(night>.001)outgoingLight+=night*artSpill(vCampusPos,diffuseColor.rgb);
           #include <opaque_fragment>`)
       }
       this.items.set(key,face)
@@ -1100,7 +1102,8 @@ export class Materials {
     const variant=beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east')
     const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
-    const cache=artFinish?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
+    const artSolid=owner==='w604434193'&&(key==='stone'||key==='plaster')
+    const cache=artFinish||artSolid?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
@@ -1113,20 +1116,22 @@ export class Materials {
     if(beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(artFinish)m.userData.artFinish=true
+    if(artSolid)m.userData.artSolid=true
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
     if(silver){m.roughness=.36;m.metalness=.53}
     m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'||classroom?key:'solid')+variant
-    if(artFinish&&key!=='artStone'){
-      m.customProgramCacheKey=()=>cache
+    if(artFinish||artSolid){
+      m.customProgramCacheKey=()=>key==='paving'||key==='foliage'?cache:'art-base'
       m.onBeforeCompile=s=>{
         campusShader(s,this.env)
-        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+        s.fragmentShader=artLight+s.fragmentShader.replace('#include <opaque_fragment>',`
           float soft=clouds*(1.-rain)*(1.-night);
           ${key==='paving'?`
           float path=(1.-smoothstep(-561.,-554.3,vCampusPos.x))*smoothstep(177.5,178.5,vCampusPos.z)*(1.-smoothstep(186.8,187.2,vCampusPos.z));
-          outgoingLight*=1.+soft*path*1.01;`:`
+          outgoingLight*=1.+soft*path*1.01;`:key==='foliage'?`
           float bed=(1.-smoothstep(1.1,1.41,vCampusPos.y))*step(178.,vCampusPos.z)*(1.-step(182.44,vCampusPos.z))*(1.-step(-556.,vCampusPos.x));
-          outgoingLight+=soft*bed*(vec3(.046,.053,.045)+diffuseColor.rgb*.49);`}
+          outgoingLight+=soft*bed*(vec3(.046,.053,.045)+diffuseColor.rgb*.49);`:''}
+          if(night>.001)outgoingLight+=artSpill(vCampusPos,diffuseColor.rgb)*night;
           #include <opaque_fragment>`)
       }
     }

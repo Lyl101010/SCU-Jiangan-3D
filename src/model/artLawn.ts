@@ -181,7 +181,8 @@ export function artLawn(m:Model,detail:boolean){
   }else{
     for(const z of stations){
       const y=level(z)
-      m.box([rail,y+lamp*.5,z],[.073,lamp,.073],warmWhite,0,'metal')
+      m.box([rail,y+(lamp-.058)*.5,z],[.073,lamp-.058,.073],warmWhite,0,'metal')
+      m.box([rail,y+lamp-.03,z],[.126,.056,.126],0xffe4ae,0,'lit')
     }
   }
   artDisplay(m,detail)

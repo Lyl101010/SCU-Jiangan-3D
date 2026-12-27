@@ -74,7 +74,7 @@ const sources=await build({
       c.updateMatrixWorld()
       models[0].visible=near
       models[1].visible=!near
-      air.set(name==='sun'?'golden':(name==='artStairPhoto'||name==='galleryPath'||name==='artPassage'||name==='artSkyCourt'||name==='artSkyWalk')?'overcast':'sunny')
+      air.set(${process.argv.includes('--night')}?'night':name==='sun'?'golden':(name==='artStairPhoto'||name==='galleryPath'||name==='artPassage'||name==='artSkyCourt'||name==='artSkyWalk')?'overcast':'sunny')
       air.tick(c,aim,dist,'medium',moving)
       r.setClearColor(0xbcd9ee)
       motion.set(models[1],moving)

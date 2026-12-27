@@ -1,7 +1,7 @@
 import type {Model,Surface} from './api'
 import {artTitle} from './artTitle'
 import {east,green,join,knee,lip,spur,terrace} from './artLawnPlan'
-import {north,south,clearance,paving} from './artPassagePlan'
+import {north,south,clearance,paving,spandrels as centres,ceilingRows,ceilingDrop,ceilingColumns} from './artPassagePlan'
 
 // The western opening is the end of the stone entrance wall. Keep a
 // continuous masonry face over the lintel and below the bilingual sign.
@@ -46,7 +46,6 @@ export function artPassage(m:Model,detail:boolean){
   }
   // A series of beams spans the covered path, with short links between
   // them. The first one is stone-faced. Spacing inside is estimated.
-  const centres=Array.from({length:8},(_,i)=>spur+.24+i*(east-spur-.49)/7)
   for(let i=1;i<centres.length;i++){
     const t=centres[i],a=centres[i-1],end=i===7,c=end?0xe1d0b4:i===1||i===6?0xbda784:0x96866f
     box(t-.19,t+.19,north,south,clearance,soffit+.01,c,'plaster')
@@ -54,10 +53,10 @@ export function artPassage(m:Model,detail:boolean){
       const z=north+j*(south-north)/5
       box(a+.16,t-.16,z-.106,z+.106,clearance+.124,soffit+.006,c,'plaster')
     }
-    for(const z of [north+3.18,south-3.18]){
-      const x=(t+a)*.5
+    for(const z of ceilingRows){
+      const x=ceilingColumns[i-1]
       if(detail)box(x-.19,x+.19,z-.18,z+.18,6.709,6.78,frame)
-      box(x-.122,x+.122,z-.116,z+.116,6.697,6.72,0xffffdc,'lit')
+      box(x-.122,x+.122,z-.116,z+.116,ceilingDrop,6.72,0xffffdc,'lit')
     }
   }
   // North glazing is recessed behind the beam-end line, the first

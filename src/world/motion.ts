@@ -1,3 +1,4 @@
+import {artLight} from './artLight'
 import {islandRoad} from './islandRoad'
 import {yardShade} from './westPaving'
 import {crownOcclusion} from './crownShade'
@@ -504,7 +505,7 @@ export class Motion {
       // Keep the Arts hedge and stone coursing during a walk.
       // The existing UV path uses the same single colour texture.
       const arts=original.userData.artFinish===true
-      const shader=running?movingTrack:
+      let shader=running?movingTrack:
         arts?fragment.replace('// LANDMARK_SPILL',name==='artTile'?
           `vec3 exposed=mix(vec3(2.61,2.69,2.74),vec3(1.07,1.095,1.14),clouds);
           vec3 shaded=mix(vec3(.697,.758,.81),vec3(3.29,3.15,2.98),clouds);
@@ -606,6 +607,16 @@ export class Motion {
          pier?'rgb=pierLight(rgb,tint,surfacePos,normalize(paneNormal),clouds,night,dawn,golden);':
          rail?'rgb=silverRail(rgb,tint,surfacePos,normalize(paneNormal),normalize(cameraPosition-surfacePos),sunDirection,clouds,night,twilight,dawn,golden);':'')+
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':fixture?'teachingFixture':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
+      if((arts&&name!=='artTile')||original.userData.artSolid){
+        shader=artLight+shader.replace('// GROUND_CONTACT',
+          `if(night>.001){
+            vec3 base=tint;
+            #ifdef ENTRY_PAVING
+              base*=pavingTint;
+            #endif
+            rgb+=night*vec3(1.22,1.31,1.49)*artSpill(surfacePos,base);
+          }`)
+      }
       // A separate value below 2.5 marks non-emissive spandrels.
       const vegetation=name.startsWith('floor-grass')
       const surface=reading&&name==='darkGlass'?2.25:vegetation?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
