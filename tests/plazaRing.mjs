@@ -36,7 +36,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     // Keep the original positions, normals, UVs and materials.
     const streets=new T.Group()
     for(const o of land.children.slice()){
-      if(['road','grass','plaza','curb','path','知识广场 · 斜铺小砖','启明楼 · 银杏树下','路面标识'].includes(o.name))streets.add(o)
+      if(['road','grass','plaza','curb','path','paving','知识广场 · 斜铺小砖','启明楼 · 银杏树下','路面标识'].includes(o.name))streets.add(o)
     }
     if(!streets.getObjectByName('road')||!streets.getObjectByName('grass'))throw Error('missing mapped surface')
     if(detail){

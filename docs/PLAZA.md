@@ -194,3 +194,24 @@ node tests/plazaRing.mjs islandAutumn sunny,overcast,rain,night --detail --autum
 python3 scripts/geo/check_plaza_ring.py --lawn artifacts/islandDetail --check
 python3 scripts/geo/check_plaza_ring.py --lawn artifacts/islandAutumn --check
 ```
+
+### 2026-12-27 · 浅色双线的实景复核
+
+[测量脚本](../scripts/geo/check_plaza_inlays.py)从实际地图取二十条石带，按桥头坐标配成十对。裁进广场的一个端部多出一个角，改用两条长边来找轴线。渲染图使用相机将轴线及两侧的地面点映回画面。参考图手工选择中心线，沿线取中位数以减少行人、车和零散深色块的影响。用偏亮的石带内部与两边砖面的亮度差除以邻面亮度。不同参考只提示调整范围，未做相机响应或白平衡校准。
+
+| 参考 | 截取段数 | 砖面亮度 | 条带亮度 | 对比度中位数 |
+|---|---:|---:|---:|---:|
+| 校方地图航拍局部 | 10 | 100.7 | 152.4 | 56.4% |
+| 图书馆 1702 | 4 | 73.5 | 110.6 | 52.1% |
+| 逆光 35705 | 6 | 105.2 | 133.8 | 27.5% |
+| 099696b 环岛取景 | 9 | 152.5 | 179.6 | 17.8% |
+| 099696b 首页 | 10 | 150.9 | 177.8 | 17.7% |
+
+1702 照片下部两排横缝清晰度不同。按已校正的相机和石带表面高程反投影。近行六个间隔，中位约 0.624 米。远行八个间隔，中位约 0.611 米。上下移动两像素，中位数分别落到 0.613–0.636 和 0.597–0.626 米。考虑镜头及地面高度的不确定性，使用约 62 厘米的节距估计。保留已核实的双线数、边界、步行高度和 20.7 × 22.6 厘米砖面。
+
+```sh
+python3 scripts/geo/check_plaza_inlays.py --joints
+python3 scripts/geo/check_plaza_inlays.py --home artifacts/check-home@sunny.png --ring artifacts/check-plazaRing@sunny.png
+```
+
+仅持有参考图时另加 `--source` 和原始文件路径，支持校方航拍局部 740×462、1702 原图 1024×682、35705 原图 1000×667。网站没有附带原图。

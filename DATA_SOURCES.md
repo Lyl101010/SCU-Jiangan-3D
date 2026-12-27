@@ -896,3 +896,5 @@ D562。六株树共享的低分叉和上部收窄来自 D561 的同图观察。�
 D564。[《风云川大》](https://www.scu.edu.cn/info/1935/35702.htm)与早先标定拱门相同，在地面另取六段做相对位置判断。[校方 1701](https://xcb.scu.edu.cn/info/1029/1701.htm)和[校内位置服务](https://gis.scu.edu.cn/)仿古校门画面作定性复核。只保存数字和测量程序，见[广场记录](docs/GATE_GARDEN.md)。
 
 D569。[四川大学可视化位置服务平台](https://gis.scu.edu.cn/)的江安校园航拍。复用此前核对启明楼 A 座和知识广场时已取得的 740 × 462 局部画面。以草坪近弧、中央灌木和两侧白色车辆为定位提示，忽略车辆和左右端部。读取色差和变化方向，结果见[广场记录](docs/PLAZA.md)，原始影像未发布。不能根据亮暗判断石材、潮湿程度、接缝位置或拍摄日期。OSM 的 [草坪](https://www.openstreetmap.org/way/920925179)与[环路](https://www.openstreetmap.org/way/484339153)继续决定平面形状。
+
+D578。复核[校方可视化地图](https://gis.scu.edu.cn/)已取的 740×462 片段、[宣传部图书馆 1702](https://xcb.scu.edu.cn/info/1029/1702.htm)与[学校 35705](https://www.scu.edu.cn/info/1935/35705.htm)。记录 [手工坐标、线内外对比和 14 个间距](scripts/geo/check_plaza_inlays.py)。横缝周期约 0.62 米，按地面平面与已估镜头推断，暗缝、颜色及尺寸非实测。照片仅供参考，未纳入仓库和运行资源。
