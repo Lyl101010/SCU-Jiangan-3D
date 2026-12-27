@@ -388,3 +388,13 @@ node tests/performance.mjs timing desktop medium 10
 将通过独立验收的 [2cd3dcb](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/2cd3dcbeaf5559ee3d4cec1c07e041524ede85d8) 从旧版 76655cc 快进到 main。[Pages 工作流 52063323997](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52063323997) 在 05:34 UTC 成功结束。正式网址执行 `node --use-env-proxy scripts/check-site.mjs --json`。115 个文件全部返回正确类型、字节和 SHA-256，共 6,712,193 字节，相较前版增加 29,486 字节。入口 62,934 字节，SHA-256 为 `b3761d914ad5b927076fd2eb762e08975b69f370e94871113fa8f0b368ed323d`。93 个网址带内容版本。34 张按需的风景小图共 465,762 字节，横屏和竖屏开场分别 90,982 和 67,626 字节，平面地图 81,980 字节。
 
 另外逐项请求 `?shot=home`、`?scene=sun`、`?shot=plazaRing`、`?shot=overview`、`?shot=library`、`?scene=gateDusk`、`?scene=eastLane&mode=walk`、`?shot=eastThirdWalk`、`?scene=eastPortal`、`?from=long&to=w599647565`、`?mode=tour`、`?flat=1`、`?quality=low`，13 项均为 HTTP 200，入口内容与校验值一致。以上检查只证明这些链接可以访问正确的入口。相机和操作另做浏览器实测。
+
+### 正式站操作验证
+
+在同一 2cd3dcb 验收包设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`，用 [Playwright 检查](../tests/smoke.mjs)直接访问 GitHub Pages。云端 Chromium 156、SwiftShader，DPR 1。三个独立会话都通过，没有捕获页面异常、脚本或 WebGL 错误，也没有失败的资源响应。[保留完整界面的截图](SCREENSHOTS.md#正式网址打开后的样子)。
+
+- `node tests/smoke.mjs desktop checkD --opening` 以 1136 × 720 低档运行。仅取横屏开场图，回到首页相机 (−15, 66, 203)。
+- `node tests/smoke.mjs mobile checkM --opening` 以 390 × 844 触屏模拟、均衡档运行。仅取竖屏开场图，回到竖屏相机 (−130, 115, 290)。
+- 桌面和竖屏均验证模型接管、搜索“一教”、选择启明楼 A 座、步行移动和转向、夜景、画质、地图、全校视角、巡游、退出和刷新。
+- `node tests/smoke.mjs flat checkF` 以 1136 × 720 打开 `?flat=1`。在平面底图搜索、留下地点信息、关闭、重置、缩放和查看署名。
+- 功能检查时还在执行其它工作，不以其等待时间推算帧率。冷启动采样单独执行。

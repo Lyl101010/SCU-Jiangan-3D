@@ -16,6 +16,16 @@
 
 按校方照片的相机复核[铺装与石缝](PLAZA.md)、[玻璃与门厅](LIBRARY.md)和[夕照](EVENING.md)。人物活动、天空和反光为模拟。
 
+### 正式网址打开后的样子
+
+这些截图由云端 Chromium 156 在 [GitHub Pages](https://lyl101010.github.io/SCU-Jiangan-3D/) 载入 2cd3dcb 后取得。三维入口已由模型接管，保留中文界面。手机为触屏模拟。
+
+| 环境 | 查看网页截图 |
+| --- | --- |
+| 桌面，1136 × 720，低档 | [俯瞰图书馆和长桥](screenshots/2026-12-27/2cd3dcb-pages-home.png) |
+| 手机，390 × 844，均衡档 | [竖屏初始构图和触控按钮](screenshots/2026-12-27/2cd3dcb-pages-phone.png) |
+| 平面模式，1136 × 720 | [搜索“一教”时的候选和校园底图](screenshots/2026-12-27/2cd3dcb-pages-flat-search.png) |
+
 ## 2026 年 12 月 27 日 · 东园与首页
 
 [打开三维校园](https://lyl101010.github.io/SCU-Jiangan-3D/)　[沿东园步道走](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane&mode=walk)　[切到二维校园](https://lyl101010.github.io/SCU-Jiangan-3D/?flat=1)
