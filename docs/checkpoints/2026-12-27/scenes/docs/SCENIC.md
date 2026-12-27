@@ -1,0 +1,209 @@
+# 校园风景与步行起点
+
+在屏幕下方点「风景」，从 [40 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+
+| 在哪里 | 选择一处风景 |
+| --- | --- |
+| 图书馆与广场 | [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library) · [知识广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing) · [杉林仰望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNeedles) · [图书馆倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryMirror) |
+| 明远湖与水道 | [明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [湖边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [景观水道](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=canalWalk) |
+| 长桥两端 | [长桥散步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeWalk) · [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) · [水上报告厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail) |
+| 教学与行政 | [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) · [一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [明远广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=fountain) |
+| 校门与长廊 | [雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) |
+| 实验楼与学院 | [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass) |
+| 艺术学院 | [美术馆小径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artGallery) · [艺术学院展廊](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artPassage) · [艺术学院草坡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artSlope) · [翰雅楼夜阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artStairPhoto) |
+| 东园与西园 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) |
+| 学生生活 | [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) |
+| 体育场馆 | [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) |
+| 河畔与山林 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) |
+
+## 在翰雅楼散步
+
+- [从美术馆门前出发](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artGallery&mode=walk)。沿小径向东走，经过美术馆玻璃幕墙和两行小树。在弧形展板前向右转，沿花坛内侧走到石墙下。展画由项目绘制。
+- [从展廊穿到河边](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artPassage&mode=walk)。沿着灯光排列的方向向前走，约 30 米就能出通道。选「夜间」能看到顶灯照在路面上。
+- [登上草坡旁的石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artSlope&mode=walk)。从草坡右侧的阶梯上到屋面，回头看立体字。坡顶和下面的通道可以分别走。
+- [走上内院北梯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artStairPhoto&mode=walk)。顺着灯光走过两段楼梯，从连桥下看院子。夜间亮度为模拟，台阶与连桥尺寸主要按照片估算。[照片对照和估算范围](HANYA.md)。
+
+在三维搜索中输入「美术馆」「翰雅楼展廊」「艺术学院草坡」「翰雅楼夜景」可直接看对应画面。「翰雅楼」「艺术学院」仍优先定位整座楼。方向与步行范围均指模型中的路径。
+
+## 相机与步行
+
+- 菜单直接调用三维取景和季节、天气开关。已有的 `?shot=` 取景链接保持原界面。新的 `?scene=` 只认机位表内的标识。地点、原取景链接和巡游分别优先于菜单。手动改变天气和季节时，链接记录与默认值不同的选项，包含夏绿与晴天。
+- 点「步行」会沿画面方向落到地面，视高 1.64 米。步行视角较宽，过于陡峭的仰视或俯视会放平一些。明远湖对岸的长焦角度可从岸边直接起步，到水边有碰撞限制。长桥夜景的高空机位用桥面东段起步，图书馆倒影的水面机位也从长桥起步，面朝图书馆。南门远眺从校外看向校内，步行会站在门内的广场上，回头看校门。点「鸟瞰」会回到取景画面。
+- 可以[从广场走向图书馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library&mode=walk)，也可以[直接从石阶步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView&mode=walk)。已有的 `?place=...&mode=walk` 仍使用地点入口。只有步行参数时仍从长桥出发。
+- [选景规则](../src/navigation/scenic.ts)按相机下方的地面和当前朝向判断。普通俯视与自由漫游、地点入口、旧版机位并不自动加入菜单。分享保存取景点和环境，手动离开该点后控制条收起。若系统不允许访问剪贴板，页面会选中链接供手动复制。
+
+## 缩略图与核验
+
+[生成工具](../scripts/scenic-cards.mjs)打开项目生产包，按同一编号、天气和季节在 Chromium 中取景。等待地形、材质、近景和反射完成后隐藏界面，将 960 × 600 的画面缩至 384 × 240，保存为 WebP。每张图只预览一个固定构图。手机竖屏会重构部分视角。人物位置和水波随时间变化，树色、天气和夜灯为模拟。地理数据署名与许可见[数据来源](../DATA_SOURCES.md)。
+
+维护时在已配置 Chromium 和项目依赖的环境中执行下列命令。只需替换检查过的图片。站点初次加载不请求这些图片。打开菜单时创建图片，浏览器按可见范围和缓存加载。
+
+```sh
+npm run build
+node scripts/scenic-cards.mjs
+# 可选，只更新两处
+node scripts/scenic-cards.mjs libraryNorth,libraryStepView
+# 核对 artifacts/scenic 下的结果，再复制选定的图到 public/scenery
+npm test
+npm run build
+node scripts/verify.mjs
+node tests/scenic.mjs desktop-scenic desktop
+node tests/scenic.mjs phone-scenic mobile all
+```
+
+设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/` 可将交互脚本转向正式站。几何测试核对六种宽高比的脚下高度、朝向、前两米及链接参数。浏览器脚本检查图片下载时机、控件命中、菜单滚动、步行和返回、旋转屏幕、复制与重开、切回自由浏览以及低处台阶。
+
+短屏和窄屏的静态检查可执行 `node tests/scenic-layout.mjs`。在 16 种视口上核对卡片间距、图像比例、水平滚动及主要按钮，配合真实应用的交互回归使用。分享链接改变取景时的默认天气和季节后，标题会使用中性的地点名称。
+
+更新秋景树色、天空和树形后，从 `1588d80` 的生产构建重新绘制“明远湖秋色”和“杉林仰望”，共 33,944 字节。16 张预览图共 195,170 字节。构建时核对文件的 WebP 头、声明长度和扩展格式的宽高。浏览器再核对全部图片能实际解码、尺寸正确。初始浏览不请求缩略图。
+
+青春广场入口更新后，从 `c57eb26` 的生产构建重拍[青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk)。可见西园一餐厅、两排树池、红砖步道和商业街一段的转角。缩略图 384 × 240，12,600 字节。16 张合计 197,656 字节。
+
+## 取景拍照
+
+1. 用风景卡、地图或自由漫游找到喜欢的角度。点右上角「显示设置」里的「取景拍照」，也可按 H。地图、标签和导航暂时收起，署名保留，巡游会暂停。可以拖动画面。
+2. 点「拍照」或按空格。画面从移动状态恢复清晰、天气与季节切换完成后，预览会显示本次输出的像素尺寸。云端软件绘制可能需要等待。45 秒仍未完成时可停稳后重试。
+3. 点「保存照片」才下载 PNG。点击「继续取景」可重拍。Esc 先关预览，再退出取景。也可在取景栏点叉号或按 H 退出。原本运行中的巡游会继续。按斜线可退出取景并打开搜索。
+
+图片来自当前画质下的三维画布，保留地图来源和非官方导览标识。尺寸由设备、画质和浏览器可用资源决定。预览完全在浏览器中生成，关闭后释放临时地址，未保存的照片无法从网站找回。网站不上传照片。浏览器可能将下载交给系统预览处理。
+
+- [下载回归](../tests/photo.mjs)核对导出尺寸、像素变化、SHA-256、手动保存、旋转、偏好和临时地址释放。运行示例为 `node tests/photo.mjs desk desktop aerial`、`node tests/photo.mjs phone phone walk` 和 `node tests/photo.mjs tour landscape tour`。
+- [异常回归](../tests/photo-recovery.mjs)仅允许本地隔离生产包。检查快捷键、写入失败重试、取消后的迟到回调、WebGL 中断后的二维入口。测试图集使用 [guide-photos](../scripts/guide-photos.mjs) 按真实 URL 获取整页截图或实际下载的 PNG，并生成同尺寸 WebP 用于说明文档。
+
+## 河岸和实验楼
+
+在 `aef3647` 的生产包中绘制第 17 至 20 张卡。江安河畔的入口能看到河道转弯，沿白石桥红色步道可朝桥北走，水明楼从开敞的入口广场看向门厅，启智楼夜径沿两排树池和路灯穿过连廊。后四张共 48,476 字节，整组 20 张为 246,132 字节。站点初始状态不创建卡片。用 `node tests/scenic.mjs riverPhone mobile banks` 检查手机视口模拟下的选卡、步行、朝向和返回。
+
+用 390 × 844 的手机尺寸单独检查四个竖屏视角。水明楼高窗从原来的画面左侧移到中心，目标在门厅上方 11.2 米附近。江安河畔镜头向河面转约 4.4°，略向下看，保留树荫里的步道和河道转弯。原有横屏机位和眼睛位置不变。四个起点在六种比例下向前直行六米，测试对照预期终点，防止沿栏杆滑动也被当作直行。
+
+## 22 站巡游
+
+[进入巡游](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=tour)从牌坊出发。在东门一段可以先俯瞰景观水道，再从斜桥上看历史文化长廊。由东园回到图书馆的路上，新增文襄楼法学院。明远广场之后看南门。西园出发，经青春广场、翰雅楼、白石桥，在不高山停留，最后回到明远湖上空。原有站点顺序保留。
+
+点上一站或下一站能首尾切换。按空格暂停和继续。暂停时切站会立即换到对应视角，继续保留暂停状态。相机在相邻两站间的双向移动、最后自动返回和首尾循环都做了[建筑避让检查](../tests/orbitWalls.ts)。
+
+## 从东门到商业街的八处新取景
+
+原有 20 张卡保留编号。新版 28 张图共 366,848 字节。除雨中东门、法学院倒影、不高山等地面取景外，南门远眺保留校园外侧的较高机位。商业街夜景朝向两侧的橱窗和连廊。新卡共 118,652 字节。未选入的夜间街口和黄昏南门仍可用 `?shot=marketEnd&weather=night` 和 `?shot=southGateWalk&weather=dusk` 查看。
+
+6 种宽高比下，26 个取景都可起步向前直行 6 米。明远湖秋色面对水面，核验前 2 米，景观水道核验前 4 米。检查标题和天气图标、滚动加载、动作与分享可用 `node tests/scenic-layout.mjs` 和 `node tests/scenic.mjs newCards mobile new`。
+
+## 站在长桥看水上报告厅
+
+[打开第 29 张风景卡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail)。左手是报告厅与四根柱子，右手是近处的桥灯。默认黄昏，可以直接打开[晨光](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail&weather=dawn)，也能切换到晴天看清侧墙的小窗，或切到夜间看灯光。点「步行」会从镜头处沿当前方向起步。继续往前会走到护栏，顺着桥面转向即可沿桥散步。
+
+横屏使用[照片对照机位](AXIAL.md#2026-12-22-utc--近处看灯杆和水上报告厅)，手机竖屏向右移约 1.4 米、稍微放宽取景。用 320 × 844、390 × 844、760 × 960 复核，灯盘不再裁掉。新增水上报告厅、更新长桥散步的 [WebP 预览](../public/scenery)，由校园自己的 960 × 600 画面缩小得到。29 张合计 378,374 字节，进入风景菜单才加载。6 种宽高比共 174 次步行起点与朝向检查。
+
+## 2026-12-22 UTC · 长桥夕照
+
+[长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)在知识广场上空望向长桥。左侧的桥面反光跟着视线移动，右侧能看见图书馆西南转角。原始横屏镜头按[校方广场照片](EVENING.md#长桥花池和图书馆共同确定的镜头)取景，竖屏则顺桥望向对岸。点「步行」会[站到南侧桥面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun&mode=walk)，回到鸟瞰时按当前屏幕方向取景。它的前一张是水上报告厅。
+
+[预览图](../public/scenery/sun.webp)用 `63a3ba6` 生产版的 960 × 600 均衡档生成，缩至 384 × 240，大小 12,918 字节。全部 30 个视角在 6 种比例下都通过了落地点、方向、向前移动的[数值检查](../tests/scenic.ts)，小屏布局检查覆盖 16 种尺寸。
+
+## 2026-12-22 UTC · 雨中明远楼
+
+[雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto)使用[更新后的连廊](MINGYUAN.md#透景开关实测)和[易明楼的遮阳片](COLLEGES.md#易明楼远处的波纹)。从 `5b40261` 独立生产包运行 `node scripts/scenic-cards.mjs mingyuanPhoto`，均衡档，夏季雨天，960 × 600。目视对照时，浅色墙上的玻璃连廊起点向门厅方向内收，窗框数减少。新 [WebP](../public/scenery/mingyuanPhoto.webp) 为 384 × 240，12,590 字节。30 张卡共 391,658 字节，按需取用。
+
+## 2026-12-22 UTC · 商业街两盏灯
+
+[商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street)调整取景，避开正中的双杆灯。可以看到[橱窗、斜铺砖和连廊](MARKET.md#从两盏灯之间看连廊)，以及[经过灯下的两位同伴](VISITORS.md#经过路灯)。[新图](../public/scenery/street.webp)来自 `d521263` 的独立生产包，云端 Chromium 156，SwiftShader，960 × 600 夏季均衡夜景，由 [scenic-cards.mjs](../scripts/scenic-cards.mjs) 输出 384 × 240。原图 12,926 字节，新图 13,280 字节。共 30 张，392,012 字节，按需加载。
+
+## 明远湖夏日
+
+进入[明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer)，向右是启明楼与水上报告厅，左边是江安图书馆。竖屏对准图书馆和杉树林。点「步行」或打开[西岸草地](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer&mode=walk)就能在岸上朝图书馆走。点「鸟瞰」可回到画面。切到晴天、换季后，标题随之显示为「明远湖畔」。分享链接会记住这次换景后的天气和季节。
+
+- [校方 35780 的镜头](LIBRARY_GROVE.md)在水面上方，站立点另用柳树旁的 `lakeBend`。两点相距约 36 米，步行起点距地 1.64 米。以 32 个方向各行进 2 米，前方 6 米检查岸坡、树干、水岸等阻挡。对前方 25 米做了 875 次枝叶遮挡采样，均通过。
+- [缩略图](../public/scenery/lakeSummer.webp)取自 `afd37bc` 生产包。晴天、午后都保留，卡片默认用午后。该图 13,002 字节，384 × 240。风景按钮按需创建缩略图。菜单前两张分别是秋色和夏日，打开后用前后键可以来回切换。
+- [场景测试](../tests/scenic.ts)覆盖 32 张卡片在 6 种画幅的起点与朝向。另可在生产包上运行 `node tests/scenic.mjs lake desktop summer` 及 `node tests/scenic.mjs lakePhone mobile summer`，验证分享、前后切换、键盘或摇杆移动、转屏和回到湖面。
+
+### 六幅湖岸预览
+
+从同一生产包再生成明远湖秋色、湖边石阶、长桥夜灯、启明楼、水上报告厅与长桥夕照。对照旧预览后采用新图。六幅 79,992 字节，全套 31 幅 407,618 字节。画面中的云、水纹、校外天际线与行人来自三维场景，时间和人物位置不会固定。
+
+### 夏日步行实测
+
+云端 Chromium 156，SwiftShader，桌面 1152 × 756 从 `1a84ca5` 的独立归档实按键盘。触屏模拟 390 × 844 从 `9d69822` 的独立归档实按摇杆，再旋转至 844 × 390。后者与 `1a84ca5` 只有上述六幅旧景预览及构建后直接或间接引用它们的版本号不同。以脚本浏览器的 DOM 和 WebGL 输出为准。
+
+- 从卡片链接打开时没有请求菜单缩略图。两次进入步行后都在 (−373, 49)，面向图书馆。桌面按键前进约 3.62 米，触屏前进约 4.06 米，回到湖面后取景符合新画幅。脚本达到两米便抬键或松开摇杆，云驱动响应和读数滞后，距离不当作步速。
+- 两端都切到前一张秋景，再返回夏天。新菜单会标示当前卡片。默认分享只含 `scene=lakeSummer`，改为晴天后增加 `weather=sunny`。桌面读系统剪贴板，手机模拟拒绝权限，验证选中的可复制文本。直接步行链接也经过核对。
+
+### 2026-12-23 · 东区体育场馆
+
+使用 `d3c70a4` 的独立生产构建，在晴天夏季重拍[江安体育馆](../public/scenery/gymPhoto.webp)和[未来游泳馆](../public/scenery/swimming.webp)。云端 Chromium 156，SwiftShader，从 960 × 600 取景缩至 384 × 240。前者保留斜檐、外侧支墩和灯架，后者能看到拆分的遮阳片、柱廊下的入口和成排花池。两张合计 26,934 字节，31 张共 412,428 字节。只改缩略图，维持场景编号、步行起点、菜单按需请求与分享链接。
+
+### 一教银杏
+
+[第八张卡片](../public/scenery/wingAutumn.webp)接在启明楼之后。用 `?scene=wingAutumn` 进入，先看秋季晴天，点步行从相同位置沿楼边走。对照依据见 [步道摄影机](WINGS.md)。宽屏垂直视角 11.72°，竖屏放宽至约 22.65°。只改取景范围，保留桥头与道路方向。六种画幅、32 个起点均有落脚检查，新增机位沿视线再向前检测 65 米。菜单使用自绘三维缩略图，直达链接无需预载图集。
+
+复测用 `node tests/scenic.mjs avenue desktop avenue` 和 `node tests/scenic.mjs avenuePhone mobile avenue`，覆盖冷启动、复制链接、菜单选回启明楼、切下一张、切步行并前进。
+
+工作包 `f8093f7` 的桌面测试使用 Chromium 156，SwiftShader，1152 × 756。直达时未请求菜单图片，复制的链接可还原场景。打开菜单确认第八张为当前风景，选回启明楼再按下一张，恢复原方向和秋色。点步行保留站位并切到 69°，实际键盘向前走 3.75 米。
+
+模拟触屏 390 × 844、DPR 1，直达、复制链接降级、选卡、返回与步行也通过。实际竖屏视角 22.55°，摇杆向前走 4.88 米。用同一生产包运行 `node scripts/scenic-cards.mjs qiming,wingAutumn,bridgePhoto,sun,bridgeRail,bridgeWalk`，软件绘制时放宽测试等待时间。六张图均为 384 × 240，共 76,946 字节。单独复算的一教银杏与已有卡面相同，其余五张替换为能看到新教学楼、桥面、人物与取景的版本。32 张共 433,116 字节。
+
+### 校订后长桥与图集回归
+
+用 `f8093f7` 的独立包运行 `node tests/scenic.mjs review desktop` 和 `node tests/scenic.mjs reviewPhone mobile`。云端 Chromium 156，SwiftShader，桌面 1152 × 756，模拟手机 390 × 844。两项均通过，共用 CPU 时单步等待上限放宽到 280 秒。只改变测试等待时长，并在截图前记录时间。
+
+- 均验证首次打开前不请求图集，打开后 32 张图片可解码。亲水石阶和长桥夜灯的取景、行走起点及返回，夏季黄昏的明远湖链接还原，长桥夕照切步行后回位、从水上报告厅切到栏杆处、键盘及触屏关闭与手动缩放退出风景均通过。
+- 长桥夜景和夕照实测了画面偏移，进入步行时恢复居中。两端夜景桥面站位 (−123.52, 1.82, 193.52)。手机明远湖与夕照旋转到横屏并回到竖屏。桌面复测贴水面低位机位，取景和步行的相机 Y 都是 0.643 米。
+
+### 2026-12-26 一教银杏直达与步行
+
+在 094b046 解包生产版运行 `node tests/scenic.mjs avenuePhone mobile avenue` 与 `node tests/scenic.mjs avenueDesk desktop avenue`。Chromium 156 软件渲染，视口分别为 390 × 844 和 1152 × 756。竖屏垂直视场约 22.5504°，桌面约 11.7245°。两端直达时不请求图集，复制链接、打开图集、当前项解码、切到夏季启明后返回秋季、沿原方向切换为 69° 步行均通过。触屏仿真前移 4.90 米，桌面 3.19 米。实测距离取自前移终点，不用于推算行走速度。
+
+D432 用同一生产包重取启明和一教银杏 32,870 字节，长桥夜灯、桥面、栏杆和夕照合计 45,528 字节。逐张对照原图，新银杏最明显，另五处整体构图相同，局部反光、人物和远景更新。32 张均为 384 × 240 WebP，共 434,568 字节。
+
+## 2026-12-26 西园北望
+
+发布时「西园北望」在「东园一舍」和「西园八舍」之间。用[楼上视角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane)看低层、步道和两座方树池，点步行即可从广场进入六舍、七舍之间。也可[直接步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane&mode=walk)。默认夏季阴天，与[2008 年参考照片的方向](WEST_LANE.md)一致。人物和植物属于模拟。
+
+[预览图](../public/scenery/westLane.webp)从 7e5c89f 的 960 × 600 夏季阴天生产画面取得，脚本按临时清单拍摄。新增 13,236 字节。33 张合计 447,804 字节，打开选景时才请求。窄屏以同一拍摄点和朝向调整视野。由入口 westWalk 向北试走 72 米。33 张 × 6 种画幅的几何检查及 16 个界面尺寸初查通过。
+
+### 西园候选包的实际交互
+
+eba3d5d 独立生产包，浏览器按 Pages 子目录加载。桌面 1152 × 756 与模拟触屏 390 × 844 都能通过分享链接进入，初始未请求图集。打开选景后识别到新卡片和 384 × 240 预览。实点并开始步行，落地位置 (−834.134, 1.715, 610.661)，相机移位归零。按键走 7.99 米，触屏走 4.65 米。触屏再切到 844 × 390，返回的北望镜头由 56.783° 恢复为 37.396°。两个直接步行链接均通过。另查正式站时以该次实际结果为准。
+
+### 西园正式站实测
+
+D482。[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) eba3d5d，桌面和手机均完成西园卡片、分享、步行与返回。桌面移动 4.67 米，模拟手机前进 5.52 米。手机从竖屏切到横屏，返回北望的垂直视角从 56.783° 变为 37.396°。两台均为云端 Chromium 156 软件绘制。见[带界面的原始截图](SCREENSHOTS.md#2026-年-12-月-26-日正式站--eba3d5d)。
+
+## 2026-12-26 东园街景
+
+「东园一舍」之后是[东园街景](EAST_LANE_TOUR.md)，接着是「西园北望」。在东园街景切换到步行可以从四舍和五舍之间出发。搜索「东园街景」也可选中此景。手机模拟初版和合并包桌面测试见专项记录与进度检查点 D512、D514。从风景的已核对起点进入步行，可在显示设置中复制步行起点链接。自己点地图或选择路线后不沿用原来的起点。
+
+2026 年 12 月 26 日，74fc2d6 的独立生产包通过 16 种布局和 390 × 844 东园触屏检查。进入步行、走 3.92 米、返回、东西园切换、搜索、直达链接、重载、浏览器后退均通过。用同版夏季阴天场景重拍东园街景缩略图，新图 15,342 字节，含院内行人。点击测试的缩略图为更新前版本。
+
+### 2026-12-27 · 门前树列和石带
+
+从 2232d1f 生产包按原天气和相机重新取[东门晚霞](../public/scenery/gateDusk.webp)与[雨中东门](../public/scenery/eastPortal.webp)。两张合计 21,126 字节，34 张共 465,762 字节。两处均通过 960 × 600 画面定位、云端实际绘制、图像对比度与 WebP 编码检查。卡片只含项目生成画面。
+
+### 2026-12-27 · 广场和图书馆两张新卡
+
+在 f621a43 独立归档里运行 `node tests/scenic-layout.mjs`，覆盖 320 × 568 至 1536 × 864 共 16 种屏幕。再以 `node tests/scenic.mjs wide desktop plaza` 和 `node tests/scenic.mjs phone mobile plaza` 实际打开两张卡。使用云端 Chromium 156 软件 WebGL，横屏 1152 × 756，触屏仿真 390 × 844。
+
+- 桌面先开广场，点卡进图书馆，复制场景和步行链接。下地后从 (−81.73, 1.71, 153.01) 走到 (−86.85, 1.71, 144.65)。[从广场向图书馆走](screenshots/2026-12-27/f621a43-library-walk.png)。
+- 竖屏先开图书馆，再点[知识广场环岛](screenshots/2026-12-27/f621a43-plaza-ring-phone.png)，从 (−105, 1.71, 160.36) 走到 (−100.87, 1.71, 157.13)。
+- 两个窗口均确认直接打开时未下载图库，打开菜单后两张实景预览可解码，步行入口可复制，再回原景，搜索“图书馆正门”或“环岛”可进入且搜索层收起，刷新可以恢复原网址。截图仍需单独复核。竖屏原来的图书馆取景虽然命中门楣，启明楼 A 座挡住了左翼。修正后重验竖屏。
+
+### 图书馆竖屏避开前楼
+
+旧机位对入口墙上宽 84 米、离地 2 和 7 米的两排共 26 个点投视线，8 条被启明楼 A 座挡住。竖屏机位移到广场内更近的位置，沿原来的行走方向观察。宽高比 0.46 时使用 86.4° 纵向视场。随宽度调整，窄至 0.32 仍保留全楼。横向平板宽高比 1.1 至 1.5 保持原来的机位和水平范围。校方照片对应的 1024 × 682 广角构图和所有 1.5 以上的横屏不变。步行沿用同一落点。
+
+[遮挡检查](../tests/libraryPortrait.ts)分别投影两档图书馆模型的 9,962 与 71,958 个顶点，并检查启明楼的 28,306 与 98,350 个顶点，包括所有实例。7 个窄屏比例下，图书馆顶点未越边，启明楼 A 座全部位于同一视野左边界外，最小垂距 1.211 米。这能排除两栋楼间的遮挡。树冠、地名和操作条还需对照网页截图。
+
+修正后以 61ad9a3 的生产包再走一遍。390 × 844 仿真窗口中[图书馆左翼至右翼及前场完整可见](screenshots/2026-12-27/61ad9a3-library-phone.png)。地名在屋顶上方，底部选景和缩放键没有遮住入口。复查图库两张预览、切换、搜索、分享、步行和刷新均通过。进入步行的位置约为 (−105.00, 1.71, 160.36)，向前后到 (−102.55, 1.71, 158.44)。
+
+[900 × 720 的横向平板窗口](screenshots/2026-12-27/61ad9a3-library-tablet.png)保持原来的观察方向，弧窗、门楣、两侧屋面均可见，地图位于左下方。均衡档，343 次绘制，792,239 个三角形。上述两项使用云端 Chromium 和 SwiftShader，没有实机测试。
+
+### 长桥的三张风景卡
+
+D608。按 ec1a657 独立生产构建，使用 `node scripts/scenic-cards.mjs sun,bridgeWalk,bridgePhoto`。原来的相机、夏季、相应时段和均衡档，960 × 600 稳定后，取 384 × 240 WebP。核对临水铺装、灯光和行人。图片只随风景菜单按需加载。
+
+| 入口 | 改后画面 | 原文件，字节 | 更新后，字节 |
+| --- | --- | ---: | ---: |
+| [长桥夜灯](../public/scenery/bridgePhoto.webp) | 花池边缘至水边的浅色石板 | 8862 | 8730 |
+| [长桥散步](../public/scenery/bridgeWalk.webp) | 宽桥上的行人与单车 | 12168 | 12262 |
+| [长桥夕照](../public/scenery/sun.webp) | 低角度太阳和石栏影子 | 12712 | 13274 |
+
+36 张合计 500680 字节。全部由实际模型渲染。
