@@ -30,7 +30,7 @@ export function libraryCrop(vertices:T.Vector3[]){
   assert.ok(right-left>1.75,'Library too small on phone')
   const ref=views.library
   assert.deepEqual(frameView('library',1024/682),ref)
-  for(const ratio of [1.1,1.22,4/3,1.49]){
+  for(const ratio of [1.1,1.22,4/3,1.4,1.49]){
     const tablet=camera(ratio)
     assert.ok(Math.abs(tablet.projectionMatrix.elements[0]-camera(1.5).projectionMatrix.elements[0])<1e-7)
     assert.deepEqual(tablet.position.toArray(),ref.eye)

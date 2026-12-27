@@ -410,7 +410,15 @@ for(const group of [views,portraits])for(const [name,{eye:[x,y,z]}] of Object.en
     if(y<height+8)assert(!inside([x,z],[ring]),name+' blocked by neighboring roof')
 }
 for(const key of Object.keys(portraits)){
-  assert.equal(frameView(key,1.4),views[key],key)
+  assert.equal(frameView(key,1.5),views[key],key)
+  const tablet=frameView(key,1.4)!
+  if(key==='library'){
+    // From 1.1 up to 1.5, the library retains its wide-screen position
+    // and horizontal coverage. The vertical angle therefore increases.
+    assert.deepEqual(tablet.eye,views[key].eye)
+    assert.deepEqual(tablet.aim,views[key].aim)
+    assert.ok(tablet.fov!>views[key].fov!)
+  }else assert.equal(tablet,views[key],key)
   assert.deepEqual(frameView(key,.46)?.eye,portraits[key].eye,key)
 }
 assert.equal(frameView('__proto__',.46),undefined)
