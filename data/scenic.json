@@ -12,6 +12,8 @@
   {"id":"bridgeWalk","title":"长桥散步","weather":"sunny","season":"summer"},
   {"id":"libraryNeedles","title":"杉林仰望","weather":"sunny","season":"autumn"},
   {"id":"libraryMirror","title":"图书馆倒影","weather":"dusk","season":"summer","landing":"libraryStep"},
+  {"id":"library","title":"图书馆正面","place":"江安图书馆","weather":"sunny","season":"summer","landing":"library","aliases":["图书馆正门","江安图书馆正面","图书馆正面照"]},
+  {"id":"plazaRing","title":"知识广场环岛","place":"知识广场","weather":"sunny","season":"summer","landing":"plazaAxis","aliases":["环岛","圆形草坪","知识广场俯瞰","环岛草坪"]},
   {"id":"youthWalk","title":"青春广场","weather":"sunny","season":"summer"},
   {"id":"eastPorch","title":"东园一舍","weather":"sunny","season":"summer"},
   {"id":"eastLane","title":"东园街景","weather":"overcast","season":"summer","landing":"eastApproach","aliases":["东园四五舍","东园四舍与五舍","东园宿舍通道"]},

@@ -10,7 +10,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(survey==='venues'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(survey==='venues'||survey==='plaza'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -70,10 +70,12 @@ async function copyLink(walk=false){
   return value
 }
 
-// Start with both direct URLs, then test the same two places through
-// the gallery. Keep the UI, actual network requests and touch controls.
+// The two screen shapes start at opposite ends of the same pair. Test
+// both direct links, the gallery, walking and re-opening the original URL.
 async function venues(){
-  const pair=mobile?['swimming','gymPhoto']:['gymPhoto','swimming']
+  const plaza=survey==='plaza'
+  const pair=plaza?['plazaRing','library']:['gymPhoto','swimming']
+  if(mobile)pair.reverse()
   const [first,second]=pair
   const check=async id=>{
     const view=await settled(id)
@@ -100,29 +102,45 @@ async function venues(){
     assert.deepEqual(size,[384,240])
     assert.ok(imgs.has(id+'.webp'))
   }
-  await snap('venue-cards')
+  await snap(plaza?'plaza-cards':'venue-cards')
   await press('[data-scene-id='+second+']')
   const view=await check(second)
   await press('#walk')
   const foot=await settled('','walk')
-  for(const k of [0,2])near(foot.camera[k],view.camera[k])
-  near(foot.heading,view.heading)
+  if(plaza){
+    const expected=second==='library'?[-81.73,1.71,153.01]:[-105,1.71,160.3564]
+    expected.forEach((x,i)=>near(x,foot.camera[i]))
+    assert.equal(await copyLink(true),entry+'?scene='+second+'&mode=walk')
+  }else for(const k of [0,2])near(foot.camera[k],view.camera[k])
+  near(foot.heading,view.heading,plaza?.003:.015)
   const {drive}=walkInput(page,mobile,tag)
   await drive(true,()=>page.waitForFunction(([x,,z])=>{
     const [u,,v]=window.__metrics().camera
     return Math.hypot(u-x,v-z)>1.25
   },foot.camera))
   const moved=await settled('','walk')
-  await snap('venue-walk')
+  await snap(plaza?'plaza-walk':'venue-walk')
   await press('#aerial')
   const back=await settled(second)
   for(const k of [0,1,2])near(back.camera[k],view.camera[k])
+  if(plaza){
+    await press('#sceneClose')
+    await press('#magnify')
+    await page.fill('#query',second==='library'?'图书馆正门':'环岛')
+    assert.equal(await page.textContent('#match-0 strong'),cards.find(c=>c.id===second).title)
+    if(mobile)await press('#match-0')
+    else await page.keyboard.press('Enter')
+    await settled(second)
+    assert(await page.isHidden('#info'))
+    assert(await page.isHidden('#searchPanel'))
+    assert.equal(await copyLink(),entry+'?scene='+second)
+  }
   await page.reload({waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
   await page.waitForSelector('#loader',{state:'hidden'})
   const again=await settled(first)
   for(const k of [0,1,2])near(again.camera[k],start.camera[k])
-  console.log('PASS venues',device,first,'reload',second,'walk',foot.camera,moved.camera)
+  console.log('PASS',survey,device,first,'reload',second,'walk',foot.camera,moved.camera)
 }
 
 async function summer(){
@@ -626,7 +644,7 @@ async function gallery(){
 }
 
 try{
-  if(survey==='venues')await venues()
+  if(survey==='venues'||survey==='plaza')await venues()
   else if(survey==='summer')await summer()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()

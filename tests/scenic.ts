@@ -89,9 +89,23 @@ export function checkScenic(ground:Ground,data:Campus){
     assert(original)
     assert.equal(search(searchable,key)[0],original,key+' building search')
   }
+  for(const [q,id] of [['图书馆正门','library'],['图书馆正面','library'],['环岛','plazaRing'],['知识广场环岛','plazaRing']]){
+    const item=search(searchable,q)[0]
+    assert(item&&'open' in item)
+    opened=''
+    item.open()
+    assert.equal(opened,id)
+    assert.equal(search(places,q).length,0,'Scenic search should leave the map alone')
+  }
+  for(const key of ['图书馆','江安图书馆','广场','知识广场','图书馆广场']){
+    assert.equal(search(searchable,key)[0],search(places,key)[0],key+' location search')
+  }
   const blocked={at:()=>null} as unknown as Ground
   assert.equal(station(blocked,'eastLane',views.eastLane),undefined,'Cannot share a blocked walk')
   assert.equal(station(ground,'eastApproach',views.eastApproach)?.scene,undefined,'No scene for a raw shot')
+  for(const [name,landing] of [['library','library'],['plazaRing','plazaAxis']]){
+    assert.equal(from('scene='+name+'&mode=walk').scene?.landing,landing)
+  }
   const west=from('scene=westLane&mode=walk')
   assert.equal(west.scene?.landing,'westWalk')
   assert.equal(west.weather,'overcast')
