@@ -14,6 +14,7 @@ import {archCourses,archFloor,archGround,archShade,granite,courseSpan} from './a
 import { drawBricks,repeatSpan } from './labPaving'
 import { qizhiYaw } from '../model/qizhiPlan'
 import {alignWest,squarePavers,yardShade} from './westPaving'
+import { painted } from './painted'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
@@ -85,11 +86,7 @@ export function conditions():Conditions {
     mounts:{value:Array.from({length:contactLimit},()=>new T.Vector4())},mountCount:{value:0},autumn:{value:0},dawn:{value:0},afternoon:{value:0},golden:{value:0},twilight:{value:0},night:{value:0},clouds:{value:0},rain:{value:0},clock:{value:0}}
 }
 export function repeatTexture(size:number, repeat:number, draw:(ctx:CanvasRenderingContext2D,n:number)=>void, color=true) {
-  const c=document.createElement('canvas')
-  c.width=c.height=size
-  const ctx=c.getContext('2d',{willReadFrequently:true})!
-  draw(ctx,size)
-  const tex=new T.CanvasTexture(c)
+  const tex=painted(size,draw)
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.repeat.setScalar(repeat)
   if(color)tex.colorSpace=T.SRGBColorSpace

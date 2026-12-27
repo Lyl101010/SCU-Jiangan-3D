@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {painted} from './painted'
 import {seeded} from '../core/geometry'
 import {diningCenter,diningYaw,paving} from '../model/youthPlan'
 
@@ -13,10 +14,7 @@ export function plazaUV(){
     0,0,1)
 }
 
-export function plazaTexture(){
-  const size=512,canvas=document.createElement('canvas')
-  canvas.width=canvas.height=size
-  const ctx=canvas.getContext('2d',{willReadFrequently:true})!
+function draw(ctx:CanvasRenderingContext2D,size:number){
   const rnd=seeded(925856181),width=size/22,height=size/20
   ctx.fillStyle='#736459'
   ctx.fillRect(0,0,size,size)
@@ -47,7 +45,10 @@ export function plazaTexture(){
     pixels[i]+=shift;pixels[i+1]+=shift;pixels[i+2]+=shift
   }
   ctx.putImageData(image,0,0)
-  const tex=new T.CanvasTexture(canvas)
+}
+
+export function plazaTexture(){
+  const tex=painted(512,draw)
   tex.colorSpace=T.SRGBColorSpace
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.matrixAutoUpdate=false

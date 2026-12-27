@@ -5,7 +5,7 @@ import {open,entry,viewTimeout} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 const [tag='boot',mode='desktop',quality='medium',trial='timing',root='dist',extra='']=process.argv.slice(2)
-if(trial==='probe'||trial==='unknown')assert.ok(!process.env.CAMPUS_URL,'Use the offline build to instrument GL')
+if(trial==='probe'||trial==='unknown'||trial==='paint')assert.ok(!process.env.CAMPUS_URL,'Use the offline build to instrument GL')
 const switching=trial==='change',interrupt=switching||trial==='interrupt'
 const interaction=interrupt||trial==='input'
 const mobile=mode==='mobile'
@@ -13,6 +13,17 @@ const viewport=mobile?{width:390,height:844,mobile}:{width:1280,height:800}
 const {page,browser,errors}=await open({...viewport,root})
 page.setDefaultTimeout(viewTimeout(100000))
 try{
+  if(trial==='paint')await page.addInitScript(()=>{
+    // Profile-only build. Reading Texture.image here would itself
+    // request a first paint, so inspect the raw canvas identity instead.
+    const contexts=new WeakMap(),proto=HTMLCanvasElement.prototype,open=proto.getContext
+    proto.getContext=function(kind,...args){
+      if(kind==='2d'&&!contexts.has(this))contexts.set(this,Math.round(performance.now()))
+      return open.call(this,kind,...args)
+    }
+    window.surfaceTimes=()=>Object.fromEntries([...window.profileScene.mat.maps].map(
+      ([name,map])=>[name,contexts.get(map.source.data)??null]))
+  })
   if(trial==='unknown')await page.addInitScript(()=>{
     // Privacy settings may leave the renderer name unavailable.
     const api=WebGL2RenderingContext.prototype
@@ -102,7 +113,7 @@ try{
       const m=window.__metrics?.()
       if(m?.frames){
         if(m.frames!==marks.frames.at(-1)?.n){
-          marks.frames.push({n:m.frames,at:now,fast:m.fast,scale:m.scale,width:m.width,height:m.height,
+          marks.frames.push({surfaces:window.surfaceTimes?.(),n:m.frames,at:now,fast:m.fast,scale:m.scale,width:m.width,height:m.height,
             mode:m.mode,camera:m.camera,scene:m.scene,season:m.season,weather:m.weather,calls:m.draws,triangles:m.triangles,skyline:m.skyline,heap:performance.memory?.usedJSHeapSize})
         }
         if(!marks.firstDone){
@@ -179,6 +190,11 @@ try{
   if(interrupt)assert.ok(info.interrupted&&info.early>=0,'no input observed during enhancement')
   assert.ok(info.frames.length>0&&info.firstDone>0&&info.settled>0)
   if(interaction)assert.ok(info.afterInput>=info.settled)
+  if(trial==='paint'){
+    const painted=info.frames.map(f=>Object.entries(f.surfaces).filter(([,at])=>at!=null).map(([k])=>k))
+    assert.ok(painted.at(-1).length)
+    console.log('Surfaces at first and final draw',painted[0],painted.at(-1))
+  }
   if(trial==='unknown')assert.equal(info.software,false)
   const request=new URLSearchParams(extra)
   if(interaction){
