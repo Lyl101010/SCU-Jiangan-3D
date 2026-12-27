@@ -6,6 +6,7 @@ import {approaches,destination} from '../src/navigation/destination'
 import {walkPoint,type Place} from '../src/navigation/places'
 import {Network,plan,separation,type Landing,type Itinerary} from '../src/navigation/router'
 import {walkPoint as avenue} from '../src/model/qimingWalkPlan'
+import {gallerySurface} from '../src/model/artCourtPlan'
 import {hallBay} from '../src/model/auditoriumPlan'
 import {wingArrival} from '../src/model/wings'
 import {officeFrame} from '../src/model/mingyuanPlaza'
@@ -102,7 +103,14 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
   const garden=landing(ground,[-544,184]),river=landing(ground,[-516,184])
   const forecourt=landing(ground,[-562,184]),galleryDoor=landing(ground,[-570.46,176.54])
   const courtEntry=landing(ground,[-545.66,180.08])
+  const artWalk=landing(ground,[-582,185.3]),entry=show('w604434193')
+  const westBend=landing(ground,[-588,185.8]),eastBend=landing(ground,[-555.9,183.22])
   const cases:[string,Landing,Landing][]=[
+    ['garden-long-east',westBend,entry],['garden-long-west',entry,westBend],
+    ['garden-wall',westBend,eastBend],['garden-return',eastBend,westBend],
+    ['garden-passage',westBend,passage],['garden-path',passage,westBend],
+    ['garden-out',artWalk,entry],['garden-back',entry,artWalk],
+    ['garden-channel',artWalk,passage],['garden-gallery',passage,artWalk],
     ['passage-to-roof',passage,lawn],['roof-to-passage',lawn,passage],
     ['gallery-east',garden,river],['gallery-west',river,garden],
     ['display-to-doors',passage,forecourt],['display-from-doors',forecourt,passage],
@@ -175,6 +183,17 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
       const route=await plan(graph,ground,a,b)
       times.push(performance.now()-t)
       assert.ok(route,'no path')
+      if(name.startsWith('garden-')){
+        assert.ok(route.length<separation(a.point,b.point)*1.12,'gallery detour')
+        for(let j=1;j<route.points.length;j++){
+          const first=route.points[j-1],last=route.points[j]
+          const n=Math.ceil(separation(first,last)/.08)
+          for(let k=0;k<=n;k++){
+            const x=first[0]+(last[0]-first[0])*k/n,z=first[1]+(last[1]-first[1])*k/n
+            assert.notEqual(gallerySurface(x,z),'grass','Route through raised grass '+[x,z])
+          }
+        }
+      }
       if(name.startsWith('gallery-')){
         assert.equal(route.points.length,2,'detour inside an open passage')
         assert.ok(Math.abs(route.length-separation(a.point,b.point))<.001)
