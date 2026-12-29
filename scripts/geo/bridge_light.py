@@ -6,7 +6,8 @@ the actual shooting date, brightness, trees or uses of distant buildings.
 """
 
 import json
-from qiming_position import registration
+import re
+from qiming_position import hall, registration
 from collections import Counter
 from math import asin, atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
@@ -27,8 +28,24 @@ def dot(p, q):
 # From qimingHall.ts, the pane is inset behind the rim. Check three
 # positions instead of treating the surface like a single flat photograph.
 axis = unit((-110.65, 79.89))
-normal = unit((-axis[1], -1.02/(15.075-7.517), axis[0]))
-eye = (-175.5903, 1.8188, 206.7671)  # bridgeRail, wide screen
+panel = hall["panel"]
+tilt = (panel['lip']-panel['nose']) / (panel['top']-panel['deck'])
+normal = unit((-axis[1], -tilt, axis[0]))
+centre = (panel["a"]+panel["b"])/2
+midpoint = (panel["deck"]+panel["top"])/2
+
+
+def camera(name):
+    """Read the wide view, before the separate portrait overrides."""
+    source = (root / "src/core/views.ts").read_text(encoding="utf-8")
+    view = source.split("export const views:Record<string,View>={", 1)[1]
+    match = re.search(r"(?m)^\s*" + re.escape(name) + r":\{eye:(\[[^\]]+\])", view)
+    if not match:
+        raise ValueError(f"Missing wide camera {name}")
+    return json.loads(match[1])
+
+
+eye = camera('bridgeRail')
 latitude = radians(30.56)
 
 
@@ -37,8 +54,8 @@ def angles(ray):
     return degrees(atan2(x, -z)) % 360, degrees(asin(y))
 
 
-def trace(u, y):
-    v = 22.06 - .215 + (y-7.517)*1.02/(15.075-7.517)
+def trace(u, y, eye=eye):
+    v = panel['nose'] - panel['inset'] + (y-panel['deck'])*tilt
     p = (-62.49 + axis[0]*u - axis[1]*v, y, 197.81 - registration["north"] + axis[1]*u + axis[0]*v)
     to_eye = unit(tuple(a-b for a, b in zip(eye, p)))
     reflected = tuple(2*dot(normal, to_eye)*n-d for n, d in zip(normal, to_eye))
@@ -96,8 +113,11 @@ def direct(u, light, height=1.455, v=13.67):
 
 if __name__ == '__main__':
     print('normal bearing and elevation', *(round(v, 2) for v in angles(normal)))
-    for u in (139., 149.205, 159.):
-        trace(u, 11.296)
+    for key in ('bridgeRail', 'hallGlass'):
+        source = camera(key)
+        print(key, source)
+        for u in (panel["a"]+2., centre, panel["b"]-2.):
+            trace(u, midpoint, source)
     for name, ray in [('trial', (1., .204, .228)), ('early', (1., .2, -.14)),
                       ('day', (1.03, 1., .21)),
                       ('dusk', (-.862, .054, .504))]:

@@ -2,6 +2,8 @@
  * sun directions. The IMAGES omit everything else, including neighbouring
  * shadows. Keep the building geometry, optics and production tone mapping.
  * Add --moving to check the software gesture mesh and screen filter.
+ * The same window profiles as the full scene are loaded by default.
+ * Use --no-profiles only to compare with historical isolated captures.
  * Optional frame size follows tier, e.g. medium 1024x682. */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
@@ -9,6 +11,7 @@ import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium',size='1000x667']=process.argv.slice(2).filter(x=>!x.startsWith('--'))
 const moving=process.argv.includes('--moving')
+const profiles=!process.argv.includes('--no-profiles')
 assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
 const [width,height]=size.split('x').map(Number)
 assert(/^\d+x\d+$/.test(size)&&width>0&&height>0&&width<=4096&&height<=4096)
@@ -71,7 +74,7 @@ const bundle=await build({
       if(tier!=='low')await mat.detail(()=>{})
       const camera=new T.PerspectiveCamera(50,width/height,.13,4700)
       camera.layers.enable(moving?2:1)
-      window.drawLakeFaces=({key,light})=>{
+      window.drawLakeFaces=async({key,light,profiles})=>{
         const [id,weather='sunny',season='summer']=key.split('@')
         const v=lakeLens(id)
         const focus=new T.Vector3(...v.aim)
@@ -106,6 +109,18 @@ const bundle=await build({
           air.sun.intensity=energy
         }
         air.tick(camera,focus,dist,tier,moving)
+        if(profiles){
+          const frustum=new T.Frustum().setFromProjectionMatrix(
+            camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse))
+          mat.hall.detail(camera,frustum,()=>{})
+          mat.libraryView.detail(camera,frustum,()=>{},weather==='golden')
+          const end=performance.now()+15000
+          while(mat.hall.pending||mat.libraryView.pending){
+            if(performance.now()>end)throw Error('window profile timeout')
+            await new Promise(done=>setTimeout(done,8))
+          }
+        }
+        const active=[mat.hall,mat.libraryView].map(v=>!!v.texture.value)
         renderer.info.reset()
         if(moving){
           for(const block of blocks)motion.set(block.variants[0],true)
@@ -114,7 +129,7 @@ const bundle=await build({
         }else renderer.render(scene,camera)
         if(renderer.getContext().getError()!==renderer.getContext().NO_ERROR)throw Error('Failed to draw '+key)
         const {calls,triangles}=renderer.info.render
-        return {png:renderer.domElement.toDataURL().split(',')[1],calls,triangles,details}
+        return {active,png:renderer.domElement.toDataURL().split(',')[1],calls,triangles,details}
       }
     }
   `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
@@ -128,12 +143,14 @@ try{
   for(const key of shots.split(','))for(const label of lights.split(',')){
     const light=label==='default'?null:label.split(':').map(Number)
     if(light)assert.equal(light.filter(Number.isFinite).length,3)
-    const {png,calls,triangles,details}=await page.evaluate(p=>window.drawLakeFaces(p),{key,light})
+    const {png,calls,triangles,details,active}=await page.evaluate(p=>window.drawLakeFaces(p),{key,light,profiles})
     const name=[tag,key,label.replaceAll(':','_')].join('-')
     await writeFile('artifacts/'+name+'.png',Buffer.from(png,'base64'))
     assert(calls>0&&triangles>0)
     if(moving)assert.deepEqual(details,[0,0])
-    console.log(name,calls,triangles,details)
+    if(profiles&&/^(hall|hallBank|hallGlass|bridgeRail)(@|$)/.test(key))
+      assert.equal(active[0],true,key+' lost the auditorium reflection')
+    console.log(name,calls,triangles,details,'hall/library profiles',active)
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
