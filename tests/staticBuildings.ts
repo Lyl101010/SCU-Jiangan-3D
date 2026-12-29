@@ -1,6 +1,7 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
-import {Batch} from '../src/model/batch'
+import {Batch,release} from '../src/model/batch'
+import {StationaryInputs} from '../src/world/surfaceInputs'
 import {MovingLandmarks} from '../src/world/movingLandmarks'
 import {StaticBuildings} from '../src/world/staticBuildings'
 import type {Materials} from '../src/world/materials'
@@ -25,7 +26,97 @@ function stream(m:T.Mesh){
   return out
 }
 
+/** Exercise a restored block, dormant details, off-camera shadow casters
+ * and reflection-only geometry without depending on a particular vista. */
+function stationaryCheck(){
+  const paint=new T.MeshStandardMaterial({vertexColors:true})
+  const glass=new T.MeshStandardMaterial({transparent:true})
+  const inputs=new StationaryInputs(),scene=new T.Scene()
+  const group=new Batch({use:(key:string)=>key==='glass'?glass:paint} as unknown as Materials)
+  for(const k of ['plaster','glass','metal'] as const){
+    group.quad([-2,0,-10],[2,0,-10],[2,2,-10],[-2,2,-10],0x527595,k)
+    if(k!=='metal')group.box([0,1,-10],[1,1,1],0x7a7886,.3,k)
+  }
+  const root=group.build('test')
+  scene.add(root)
+  const node=root.getObjectByName('plaster') as T.Mesh
+  const boxes=root.getObjectByName('plaster-instances') as T.InstancedMesh
+  const lone=root.getObjectByName('metal') as T.Mesh
+  assert(inputs.eligible(node))
+  assert(!inputs.eligible(boxes))
+  assert(!inputs.eligible(root.getObjectByName('glass') as T.Mesh))
+  assert(!inputs.eligible(lone))
+  for(const key of ['shop-glass','palm-leaf']){
+    paint.userData.physicalArea=key
+    assert(!inputs.eligible(node))
+  }
+  paint.userData.physicalArea='teaching-wall'
+  assert(inputs.eligible(lone))
+  paint.userData.physicalArea='cafe-entry'
+  paint.name='stone'
+  assert(!inputs.eligible(lone))
+  paint.name='foliage'
+  assert(inputs.eligible(lone))
+  paint.name=''
+  delete paint.userData.physicalArea
+  const children=root.children.slice(),boxData=stream(boxes),faces=stream(node)
+  const proxy=inputs.prepare(node)
+  assert.equal(node.children.length,0)
+  assert.equal(proxy.geometry,node.geometry)
+  assert.equal(proxy.count,1)
+  assert.deepEqual(stream(proxy),[[...new T.Matrix4().elements,1,1,1]])
+  const camera=new T.PerspectiveCamera(54,1,.1,300)
+  camera.updateMatrixWorld()
+  const sun=new T.OrthographicCamera(-5,5,9,-9,.1,100)
+  sun.position.x=42
+  sun.updateMatrixWorld()
+  const shadow=new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse))
+  for(const layer of [0,1,2]){
+    node.layers.set(layer)
+    for(const x of [0,42,90]){
+      root.position.set(x,.5,0)
+      root.rotation.y=.035
+      scene.updateMatrixWorld(true)
+      for(const extra of [1,2]){
+        camera.layers.set(0)
+        camera.layers.enable(extra)
+        for(const renew of [false,true]){
+          for(const hidden of [false,true]){
+            root.visible=!hidden
+            node.renderOrder=renew?2:0
+            const expected=!hidden&&(layer===0||layer===extra)&&(x===0||x===42&&renew)
+            inputs.select(scene,camera,renew?shadow:undefined)
+            assert.equal(node.layers.mask,expected?0:1<<layer)
+            assert.equal(node.children.length,expected?1:0)
+            if(expected){
+              assert.equal(node.children[0],proxy)
+              assert.equal(proxy.layers.mask,1<<layer)
+              assert.equal(proxy.material,paint)
+              assert(proxy.castShadow&&proxy.receiveShadow)
+              assert.equal(proxy.renderOrder,node.renderOrder)
+              assert(proxy.matrixWorld.equals(node.matrixWorld))
+            }
+            inputs.restore()
+            assert.equal(node.children.length,0)
+            assert.equal(node.layers.mask,1<<layer)
+            assert.deepEqual(root.children,children)
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual(stream(node),faces)
+  assert.deepEqual(stream(boxes),boxData)
+  let disposed=0
+  proxy.addEventListener('dispose',()=>disposed++)
+  release(root)
+  assert.equal(disposed,1)
+  paint.dispose();glass.dispose()
+}
+
 export function staticCheck(){
+  stationaryCheck()
   const walls=new T.MeshStandardMaterial(),rail=new T.MeshStandardMaterial()
   const glass=new T.MeshStandardMaterial({transparent:true})
   const use=(key:string)=>key==='glass'?glass:key==='metal'?rail:walls

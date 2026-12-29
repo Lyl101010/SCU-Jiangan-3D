@@ -91,6 +91,7 @@ import { MotionResolution } from './motionResolution'
 import { DistantBuildings } from './distance'
 import type { Model } from '../model/api'
 import { Startup } from './startup'
+import { StationaryInputs } from './surfaceInputs'
 import { Refinement } from './refinement'
 
 // The permanent ground map only contains shadows for the default sun.
@@ -171,6 +172,7 @@ export class Scenery {
   private target?:MotionTarget
   private refinement?:Refinement
   private startup?:Startup
+  private stationary?:StationaryInputs
   private mirrors?:MirrorPrograms
   private linked=false
   private fast=false
@@ -193,7 +195,10 @@ export class Scenery {
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
     const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
     this.software=!!info&&/swiftshader|llvmpipe|softpipe|software|lavapipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-    if(this.software)this.mirrors=new MirrorPrograms()
+    if(this.software){
+      this.mirrors=new MirrorPrograms()
+      this.stationary=new StationaryInputs()
+    }
     else{
       const adaptive=this.adaptive=new MotionResolution()
       document.addEventListener('visibilitychange',()=>adaptive.reset())
@@ -365,9 +370,14 @@ export class Scenery {
       const {sun}=this.atmosphere
       const refresh=renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate&&sun.castShadow
       if(refresh)sun.shadow.updateMatrices(sun)
-      buildings.select(camera,refresh?sun.shadow.getFrustum():undefined)
+      const shadow=refresh?sun.shadow.getFrustum():undefined
+      buildings.select(camera,shadow)
+      this.stationary?.select(stage,camera,shadow)
     }
-    stage.onAfterRender=()=>buildings.restore()
+    stage.onAfterRender=()=>{
+      this.stationary?.restore()
+      buildings.restore()
+    }
     if(this.software)this.clipping=new MovingLandmarks(roots)
     for(const k of cells){
       const [i,j]=k.split('_').map(Number)
@@ -761,7 +771,7 @@ export class Scenery {
       const level=this.water.preparePrograms(camera,this.quality,this.cameraFrustum)
       const y=camera.position.y
       const wet=this.weather==='rain'&&this.quality!=='low'&&y<=70&&y>=.32
-      this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh,!!shared)
+      this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh,!!shared,this.stationary)
       if(this.presentedFast&&this.surfaces){
         const adjacent=this.motion.nearbyGround(this.surfaces.group,camera,this.renderer,dist)
         this.startup.preparePan(this.water.motionMesh(this.quality),this.furniture.motionMesh,

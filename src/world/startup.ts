@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {StationaryInputs} from './surfaceInputs'
 import {selectSpray} from './waterside'
 import {mirrorCamera,clipBelow} from './reflections'
 
@@ -16,7 +17,7 @@ export class Startup {
   private fence:WebGLSync|null=null
   private mirror=new T.PerspectiveCamera()
   constructor(private renderer:T.WebGLRenderer,private scene:T.Scene,private eye:T.PerspectiveCamera,
-    lake:number|undefined,wet:boolean,water:T.Mesh,private shared=false){
+    lake:number|undefined,wet:boolean,water:T.Mesh,private shared=false,inputs?:StationaryInputs){
     this.gl=renderer.getContext() as WebGL2RenderingContext
     scene.updateMatrixWorld()
     const visible=(camera:T.PerspectiveCamera,list:T.Group,seen=new Set<string>())=>{
@@ -27,10 +28,12 @@ export class Startup {
         if(node===water&&camera!==eye)return
         const m=node.material
         if(Array.isArray(m)||!m.visible)return
-        const key=m.id+'-'+(node instanceof T.InstancedMesh?node.instanceColor?'tinted':'instanced':node.type)
+        const paired=inputs!==undefined&&node instanceof T.Mesh&&inputs.eligible(node)
+        const kind=paired?'tinted':node instanceof T.InstancedMesh?node.instanceColor?'tinted':'instanced':node.type
+        const key=m.id+'-'+kind
         if(seen.has(key)||node.frustumCulled&&!frustum.intersectsObject(node))return
         seen.add(key)
-        list.children.push(node)
+        list.children.push(paired?inputs.prepare(node):node)
       })
     }
     const seen=new Set<string>()
