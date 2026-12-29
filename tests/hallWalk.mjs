@@ -1,10 +1,10 @@
 /** Open the dawn link, look across the lake from a standing position,
  * move sideways and come back to the frame without losing the weather. */
 import {strict as assert} from 'node:assert'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 const [tag='hall',quality='medium']=process.argv.slice(2)
 const {browser,page,errors}=await open({width:1000,height:667})
-page.setDefaultTimeout(98000)
+page.setDefaultTimeout(viewTimeout(98000))
 const metrics=()=>page.evaluate(()=>window.__metrics())
 async function settle(mode,name){
   await page.waitForFunction(mode=>{
