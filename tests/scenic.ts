@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera,Vector3 } from 'three'
 import {shiftLens} from '../src/core/lens'
-import { hallFrame } from '../src/model/auditoriumPlan'
+import { hallFrame,returnWall,panel } from '../src/model/auditoriumPlan'
 import { bridgeHeight } from '../src/model/axial'
 import {islandProfile} from '../src/model/plazaIsland'
 import { views,frameView } from '../src/core/views'
@@ -9,6 +9,25 @@ import { scenes,sceneSettings,scenicFrame,scenicSearch,stagedPhoto,station } fro
 import {skies,type Campus} from '../src/core/types'
 import {directory,search} from '../src/navigation/directory'
 import type { Ground } from '../src/navigation/ground'
+
+function checkHallLake(v:typeof views[string],ratio:number){
+  const camera=new PerspectiveCamera(v.fov,ratio,.1,450)
+  camera.position.fromArray(v.eye)
+  camera.lookAt(...v.aim)
+  camera.updateMatrixWorld(true)
+  // Include the short windowed wall around the corner. Its reflection
+  // used to go underneath the compass on narrow screens. Reserve 64px
+  // at 320 CSS pixels and keep both subjects above the bottom toolbar.
+  const {a,b,top,lip}=panel
+  const {outer,head,face,side}=returnWall
+  for(const [u,h,z] of [[a,top,lip],[b,top,lip],[outer,head,face],[outer,head,side]]){
+    for(const y of [h,-h-1.1]){
+      const ndc=new Vector3(...hallFrame.p(u,y,z)).project(camera)
+      const right=ratio<1.1?.60:.977
+      assert.ok(ndc.x>-.977&&ndc.x<right&&Math.abs(ndc.y)<.668,'Water auditorium framing '+[ratio,u,y,ndc.x,ndc.y])
+    }
+  }
+}
 
 // Envelope corners of the bilingual signs, the slope lettering and
 // the courtyard steps. Camera roll matters on the two photo lenses.
@@ -189,19 +208,7 @@ export function checkScenic(ground:Ground,data:Campus){
       const v=scenicFrame(s.id,ratio)??frameView(s.id,ratio)??views[s.id]
       if(s.id==='hallLake'){
         assert.ok(v.eye[1]>=1.44,'Bridge side image must use the visitor floor')
-        const cam=new PerspectiveCamera(v.fov,ratio,.1,450)
-        cam.position.fromArray(v.eye)
-        cam.lookAt(...v.aim)
-        cam.updateMatrixWorld(true)
-        // Both corners of the overhanging facade and the golden return
-        // must fit. Also keep the image in the water above the controls.
-        for(const pt of [[143.1,14.76,25.19],[167.38,14.76,25.19],[176.48,18.54,.43]]){
-          const [u,h,z]=pt
-          for(const y of [h,-h-1.1]){
-            const ndc=new Vector3(...hallFrame.p(u,y,z)).project(cam)
-            assert.ok(Math.abs(ndc.x)<.977&&Math.abs(ndc.y)<.668,'Water auditorium framing '+[ratio,u,y,ndc.x,ndc.y])
-          }
-        }
+        checkHallLake(v,ratio)
       }
       if(s.id==='eastLane'){
         assert.deepEqual(v.eye,views.eastLane.eye)
@@ -291,5 +298,7 @@ export function checkScenic(ground:Ground,data:Campus){
   assert.equal(station(ground,'home',views.home),undefined)
   assert.equal(station(ground,'',views.libraryMirror),undefined,'Water is unavailable')
   assert.ok(station(ground,'libraryStepUp',views.libraryStepUp))
+  for(const ratio of [.32,.37,.42,390/844,.55,.64,.75,1.099])
+    checkHallLake(frameView('hallLake',ratio)!,ratio)
   console.log('Scenic',scenes.length,'views,',n,'walking starts and facing directions')
 }

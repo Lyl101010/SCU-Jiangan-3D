@@ -662,7 +662,7 @@ export const portraits:Record<string,View>={
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
   lakeSummer:{eye:views.lakeSummer.eye,aim:[-166.057,23.266,38.431],fov:68},
-  hallLake:{eye:views.hallLake.eye,aim:[-176.4,2.81,272.74],fov:46},
+  hallLake:{eye:views.hallLake.eye,aim:[-176.4,2.81,278.25],fov:51.1},
   hall:{eye:[-317.03,4.72,266.89],aim:[-188,9,260.0],fov:51},
   qimingRoof:{eye:[-185.8401,91,288.5869],aim:[-117.8942,22,242.6131],fov:64},
   qimingPanels:{eye:[-133.3863,42,236.5308],aim:[-134.6948,28,253.5098],fov:67},
@@ -759,7 +759,7 @@ export function frameView(name:string,ratio:number,height=Infinity,dock?:number)
   // These two views must fit a wide subject on a narrow screen. The
   // lawn is seen from just in front of the tall grasses on the bank.
   const lawn=name==='lawnTurn'
-  const k=Math.min(lawn||name==='libraryCrown'?1.8:1.22,Math.max(.84,.46/ratio))
+  const k=Math.min(lawn||name==='libraryCrown'||name==='hallLake'?1.8:1.22,Math.max(.84,.46/ratio))
   const fov=Math.min(lawn?104:77,Math.atan(Math.tan((narrow.fov||54)*Math.PI/360)*k)*360/Math.PI)
   return {...narrow,fov}
 }

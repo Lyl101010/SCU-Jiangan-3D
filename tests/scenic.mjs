@@ -316,7 +316,7 @@ async function hallLake(){
   assert.equal(photo.season,'summer')
   near(photo.camera[1],1.64)
   if(wide)near(photo.fov,30.8)
-  else assert(photo.fov>43)
+  else assert(photo.fov>50&&photo.fov<52)
   assert.equal(await page.textContent('#sceneTitle'),'报告厅倒影')
   assert.equal(await page.getAttribute('#walk','title'),'从长桥起步，面向水上报告厅')
   assert.equal(imgs.size,0)
