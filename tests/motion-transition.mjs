@@ -53,7 +53,7 @@ try{
       }
       return [changed,max]
     }
-    w.stagedStart=true
+    w.stagedStart='aerial'
     try{
       for(const name of list.split(',')){
         nav.mode='aerial'

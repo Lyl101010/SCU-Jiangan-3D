@@ -1783,3 +1783,11 @@ VITE_PROFILE=1 node_modules/.bin/vite build --outDir diagnostic
 node tests/previewWater.mjs n1088d desktop artPassage,artGallery,lakeSummer,bridgePhoto diagnostic
 node tests/previewWater.mjs n1088m mobile artPassage,artGallery,lakeSummer,bridgePhoto diagnostic
 ```
+
+### D696　开场近岸判断的适用范围
+
+n1088 对 be26502 的诊断包做开场检查。1280 × 800，第一幅画布 926 × 578。展廊的倒影占 130 批和 113,826 个三角形，小径 143 批和 119,712 个。两次水面均无深度样本通过，关闭倒影、再恢复都没有颜色通道变化。夏湖对照为 180 批和 111,105 个三角形，关闭倒影改变 231,122 个通道，最大差值 142，恢复后为零。其余检查仍在运行。
+
+[候选逻辑](../src/world/water.ts)只用于软件渲染、首轮、3 米以下或等高的分批风景近景。沿用 42 米近岸规则，在地面现有的 2 米带状开口索引中再检查半径 43 米的方形区域。它包含边界误差保护、岛和弯道宽余。没有地形时保持原状。只用来判断第一次简化倒影是否值得预绘，不能证明所有远处水面都被挡住。图书馆、夜桥、高位视角、步行直达、普通移动和全画质继续单独检查。竖屏长桥高 29 米，方形区域里没有近水，仍要保留倒影。直接拿这个范围代替完整场景遮挡测试会误删可见水面。
+
+在 n1090 用 [waterSight.ts](../tests/waterSight.ts) 比较旧范围、风景开场和步行开场，5 个机位各 5 种尺寸通过。原 519 个镜头按三种比例检查，分别略过 93、110、83 次完整反射。接下来复跑 D695 的开场深度查询，核对未改的角度和真实操作。

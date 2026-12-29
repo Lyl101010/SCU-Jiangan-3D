@@ -511,3 +511,5 @@ D690。D685 后的独立与共用倒影已完成 8 组[整校核验](PERFORMANCE
 79026fb 的独立生产包，Chromium 156，960 × 600、DPR 1、夏季均衡。运行 `node scripts/scenic-cards.mjs artPassage,eastLane,westLane,library,libraryStepView`，5 张均通过相机与天气检查。三张使用阴天的卡片重拍为 384 × 240 的 WebP，展廊 16,894、东园 15,612、西园 13,442 字节，共增加 812 字节。展廊拱顶与右侧树冠之间保留晨间亮云，厚云处没有白色圆盘。图书馆两张仍在调整反光，另行复拍。
 
 D694。D693 的首帧显示，远景精度下连廊只有最外侧两根立柱，扶手下没有中间支撑，院内石墙用一般石材。[候选补丁](checkpoints/2026-12-29/art-rails.patch)保留主立柱、中间横杆、下横杆和两段扶手的支撑，复用草坡和展廊已有的石材。近景不改。正式采用前，同一归档的原始版本和应用补丁后的副本分别执行 `node tests/artView.mjs 标签 artStairPhoto,artNorthStair,artBridges,artCollegePhoto near,far,moving --night`，再检查日间及夕照。使用 tests/hanyaTower.ts 检查两档精度的立柱、扶手、横杆和杆间通透，保留底层通行检查。
+
+D696。n1089 用 a1a8a50 的正式模型配 D694 新增的测试，原版在连桥的首根中间立柱处如期失败。n1083 将候选应用于同一版本，塔楼与院梯两档各 429 次射线检查均通过。草坡 3,631 步，展廊 2,400 步，美术馆 252 步及展墙边缘 236 处也通过。仍须核对真实绘制效果。

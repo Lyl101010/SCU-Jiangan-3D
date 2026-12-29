@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {views,frameView,type View} from '../src/core/views'
+import {scenicFrame} from '../src/navigation/scenic'
 import {shiftLens} from '../src/core/lens'
 import type {Campus,Polygon} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
@@ -60,6 +61,34 @@ export function checkWaterSight(data:Campus,earth:Polygon[]){
       assert(!omitted.has('westLane'))
     }
     console.log('Reflection views',ratio.toFixed(3),names.length,frames,'adapted,',before,'→',kept,'skipped',before-kept)
+  }
+
+  // A profile render separately verifies the actual depth buffer. Here
+  // compare the first draw with and without the extra ground-opening
+  // test, including the portrait lake view high above the far bank.
+  let previewPasses=0
+  const scene=new T.Scene()
+  const driver={getRenderTarget:()=>null,setRenderTarget:()=>{},shadowMap:{needsUpdate:true},
+    render(){previewPasses++}} as unknown as T.WebGLRenderer
+  for(const [w,h] of [[1280,800],[390,844],[600,900],[844,390],[720,720]]){
+    const ratio=w/h
+    for(const name of ['artPassage','artGallery','lakeSummer','bridgePhoto','library']){
+      const v=scenicFrame(name,ratio,h)??frameView(name,ratio,h)??views[name]
+      const {camera,f}=pose(v,ratio)
+      const seed=(lake:Lake,arrival:'walk'|'photo')=>{
+        const before=previewPasses
+        lake.discard()
+        lake.update(driver,scene,camera,1,'medium',true,f,true,arrival)
+        assert.ok(driver.shadowMap.needsUpdate&&lake.mesh.visible)
+        return previewPasses-before
+      }
+      const old=seed(original,'photo')
+      const key=name+' at '+w+' × '+h
+      assert.equal(seed(optimized,'walk'),old,'walk-in '+key)
+      const inland=name==='artPassage'||name==='artGallery'
+      assert.equal(seed(optimized,'photo'),inland?0:old,key)
+      if(name!=='library')assert.equal(old,1,'baseline '+key)
+    }
   }
 
   const planes=new WaterPlanes([{layer:'water',id:'test',plan:[[[100,-3],[100,3],[125,3],[125,-3]]]}])

@@ -390,6 +390,7 @@ void main(){
   #include <fog_fragment>
 }`
 
+export type Arrival=false|'walk'|'photo'|'aerial'
 export class Lake {
   private rt:T.WebGLRenderTarget
   private readonly boundaries:T.Box3[]=[]
@@ -479,7 +480,7 @@ export class Lake {
   }
   /** Render a mirrored camera only when the observer or scene has changed.
    * Top surfaces and water are on layer 1, hidden from this pass. */
-  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false,arrival=false,shared?:MirrorPrograms) {
+  update(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,t:number,quality:Quality,moved:boolean,frustum:T.Frustum,fast=false,arrival:Arrival=false,shared?:MirrorPrograms) {
     this.advanceCrests(t)
     this.mesh.material=!fast?this.standard:quality==='low'?this.light:this.moving
     const h=camera.position.y
@@ -487,7 +488,13 @@ export class Lake {
     // on foot near the lake. Further gestures reuse it as usual. Preserve
     // the original full camera and render target for the restored view.
     const preview=arrival&&fast&&h<48
-    if(!this.inReach(camera,quality,frustum,preview?42:880,fast)){
+    // A winding river's bounding box covers inland courtyards too.
+    // Restrict this second test to checked eye-level photo arrivals.
+    // Keep walk-ins, high viewpoints and every full draw unchanged.
+    const limit=preview?42:880
+    const inland=preview&&arrival==='photo'&&h<=3&&this.sight&&
+      !this.sight.nearOpening(camera.position.x,camera.position.z,limit+1)
+    if(inland||!this.inReach(camera,quality,frustum,limit,fast)){
       this.discard()
       return
     }

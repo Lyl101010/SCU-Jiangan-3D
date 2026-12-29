@@ -98,7 +98,12 @@ try{
     report[view]=row
     await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
     assert.deepEqual(errors,[])
-    assert.ok(row.ready&&row.arrival,view+' did not draw a staged first frame')
+    assert.ok(row.ready&&row.arrival==='photo',view+' did not draw a staged photo')
+    if(view==='artPassage'||view==='artGallery'){
+      assert.equal(row.pass,false,view+' visible water')
+      assert.deepEqual(row.mirror,[0,0])
+      assert.equal(row.amount,0)
+    }
     assert.deepEqual(row.again,[0,0])
     if(!row.pass)assert.deepEqual(row.off,[0,0])
     if(view==='bridgePhoto'||view==='lakeSummer')assert.ok(row.pass&&row.amount&&row.off[0]>0,view)

@@ -109,6 +109,11 @@ export class WaterSight {
       }
     }
   }
+  // The ground uses the river outline, which also contains the
+  // narrower exposed channel. Island interiors stay on the safe side.
+  nearOpening(x:number,z:number,r:number){
+    return !this.openings||this.openings.intersects(x-r,x+r,z-r,z+r)
+  }
   possible(camera:T.PerspectiveCamera,f:T.Frustum){
     const {position:p,projectionMatrix:projection,matrixWorldInverse:view}=camera
     if(!this.openings||p.y<1.45||p.y>18||camera.near>2)return true
@@ -125,7 +130,7 @@ export class WaterSight {
     // Retain all nearby water, including when the near plane can cut
     // through the ground. No culling for arrivals or while reusing a map.
     const r=36+walk
-    if(this.openings!.intersects(x-r,x+r,z-r,z+r))return true
+    if(this.nearOpening(x,z,r))return true
     this.sides=f.planes
     this.walk=this.lift=0
     if(this.scan(level))return true

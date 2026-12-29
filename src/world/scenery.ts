@@ -47,7 +47,7 @@ import { riverBulbs,riverside } from '../model/riverGarden'
 import { publicPlaces } from '../model/landscape'
 import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
-import { Lake } from './water'
+import { Lake,type Arrival } from './water'
 import { Fountain } from './waterside'
 import { quayLamps } from '../model/quay'
 import { StreetFurniture } from './streetFurniture'
@@ -122,7 +122,7 @@ export class Scenery {
   readonly renderer:T.WebGLRenderer
   readonly software:boolean
   private moving=false
-  private stagedStart=false
+  private stagedStart:Arrival=false
   private lastActive=0
   private drawnQuality=1
   private readonly adaptive?:MotionResolution
@@ -600,12 +600,12 @@ export class Scenery {
   /** On a software driver, rendering while each of the neighbouring tiles
    * arrives can block input for multiple seconds. Batch the initial wave,
    * with a short ceiling so a slow connection never blocks the first view. */
-  async prime(stageNear:boolean){
+  async prime(stageNear:'walk'|'photo'|false){
     if(!this.software)return
     // Navigation resolves walking landings and the small set of checked
     // photographic views after applying any place or tour override.
     this.stagedStart=this.quality!=='high'&&this.camera.fov>=32&&
-      (this.camera.position.y>=48||stageNear&&this.weather!=='rain')
+      (this.camera.position.y>=48?'aerial':this.weather!=='rain'&&stageNear)
     if(this.stagedStart)return
     this.prepare(performance.now()*.001)
     const deadline=performance.now()+500
@@ -641,7 +641,7 @@ export class Scenery {
     if(moved&&this.frames>0)this.lastActive=t
     // The same camera, layers and controls as a live gesture. Allow more
     // pixels for the initial view. Movement immediately takes priority.
-    const opening=this.frames===0&&this.stagedStart
+    const opening=this.frames===0&&!!this.stagedStart
     const active=opening||this.frames>0&&(moved||t-this.lastActive<.26&&this.lastActive>0)
     const movingFrame=active&&moved&&!force
     if(this.adaptive)this.drawnQuality=this.adaptive.before(active,movingFrame,this.resolution)
@@ -773,7 +773,7 @@ export class Scenery {
     if(this.populated)this.visitors.drawShade(this.renderer,camera)
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast,shared)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
-    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening,shared)
+    this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening&&this.stagedStart,shared)
     // A first-person arrival can render one real reflection even in fast
     // mode. Its view differs from the main camera, so trim only afterwards.
     if(this.fast)this.clipping?.select(this.cameraFrustum,samples)
