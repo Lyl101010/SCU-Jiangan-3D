@@ -1,0 +1,47 @@
+--- a/tests/qiming.ts
++++ b/tests/qiming.ts
+@@ -44,4 +44,24 @@
+ // band on wider screens, before and after four metres of forward input.
+ function checkDoorView(root:T.Group,ground:Ground,data:Campus){
++  // Start between the pillars and the panes to isolate the frames.
++  // Check both sides of the three pairs at both levels of detail.
++  const normal=new T.Vector3(...hallFrame.p(0,0,-1)).sub(new T.Vector3(...hallFrame.p(0,0,0)))
++  const ray=new T.Raycaster(undefined,normal,0,1)
++  const panel=(x:number,y:number,name:string,v:number)=>{
++    ray.ray.origin.fromArray(hallFrame.p(x,y,-2.2))
++    const first=ray.intersectObject(root,true)[0]
++    assert.ok(first?.object.name.split('-')[0]===name,'lost '+name+' at '+x+'/'+y)
++    const [,depth]=hallFrame.local([first.point.x,first.point.z])
++    assert.ok(Math.abs(depth-v)<.003,'bad door depth '+depth)
++  }
++  for(const i of [2,3,4]){
++    const x=grid(i)
++    panel(x,1.2,'metal',-2.887)
++    for(const s of [-1,1]){
++      panel(x+s*.47,1.2,'darkGlass',-2.914)
++      panel(x+s*.47,1.443,'metal',-2.894)
++      panel(x+s*bay*.401,1.28,'metal',-2.887)
++    }
++  }
+   const place=directory(data).find(p=>p.id==='w604436540')!
+   const [x,z]=walkPoint(place),[u,v]=place.look!
+@@ -344,5 +364,12 @@
+       cylinder(xyz,r,h,...rest)
+     }
+-    model.sign=()=>{}
++    let labels=0
++    model.sign=(name,pos,w,h,angle,_colour,_family,_tilt,_lamp,_relief,shared)=>{
++      if(name!=='启明楼  A座')return
++      assert.ok(shared)
++      assert.deepEqual(pos,hallFrame.p(midDoor,3.381,.147))
++      assert.deepEqual([w,h],[3.89,.565])
++      labels++
++    }
+     model.box=(pos,size,c,...args)=>{
+       const [u,v]=local([pos[0],pos[2]])
+@@ -392,4 +419,5 @@
+     Object.assign(marks,{rearDrop,inset,corner,rear,lowInset,low})
+     assert.equal(piers.length,7)
++    assert.equal(labels,1)
+     const root=model.build(building.id)
+     root.updateMatrixWorld(true)
