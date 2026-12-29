@@ -1,13 +1,13 @@
 /** Visit the production URL once, reframe the untouched home view, then
  * turn a phone during a walk. No profiling hooks or artificial camera. */
 import {strict as assert} from 'node:assert'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 const [tag='home',device='desktop',quality='medium']=process.argv.slice(2)
 const phone=device==='mobile'
 const sizes=phone?[[390,844],[320,897],[600,900],[844,390]]:[[1136,720],[1440,900],[1000,862],[768,910]]
 const [width,height]=sizes[0]
 const {browser,page,errors}=await open({width,height,mobile:phone})
-page.setDefaultTimeout(80000)
+page.setDefaultTimeout(viewTimeout(80000))
 const metrics=()=>page.evaluate(()=>window.__metrics())
 const stable=async()=>{
   await page.evaluate(()=>new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res(true)))))

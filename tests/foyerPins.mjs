@@ -92,13 +92,38 @@ try{
   await page.evaluate(async()=>{
     document.body.dataset.ready='campus'
     document.body.dataset.mode='aerial'
-    document.body.dataset.scenic=''
-    document.getElementById('sceneStrip').hidden=false
-    document.getElementById('sceneTitle').textContent='翰雅楼夜阶'
+    document.body.dataset.info='no'
     document.getElementById('ui').hidden=false
     document.getElementById('loader').hidden=true
     await window.pins()
     await document.fonts.ready
+  })
+  // All three home labels need a visible, clickable span. Around 700px
+  // the minimap and the text margins change at different breakpoints.
+  const sizes=[
+    [320,900],[320,568],[360,740],[360,800],[375,667],[390,844],[400,750],[428,926],[430,932],[480,1010],
+    [600,900],[660,780],[700,780],[705,750],[768,910],[768,1024],[1000,862],[1024,768],[1010,703],
+    [984,656],[900,598],[840,560],[960,600],[1136,720],[1280,800],[1344,720],[1440,900],[1512,982],
+    [1920,1080],[2560,1080],[720,480],[740,360],[800,360],[844,390],[926,428],[932,430],[667,375],[568,320]
+  ]
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height})
+    const missed=await page.evaluate(()=>{
+      window.gotoPin('home','aerial')
+      return ['w599647565','long','r9454822'].filter(id=>{
+        const p=document.getElementById('pin-'+id)
+        const {left,top,width,height,right,bottom}=p.querySelector('span').getBoundingClientRect()
+        return p.hidden||!width||left<0||top<0||right>innerWidth||bottom>innerHeight||
+          !p.contains(document.elementFromPoint(left+width/2,top+height/2))
+      })
+    })
+    assert.deepEqual(missed,[],'Home '+width+' × '+height+' missed '+missed)
+  }
+  console.log('Home library, bridge and lake labels',sizes.length,'sizes,',sizes.length*3,'centres')
+  await page.evaluate(()=>{
+    document.body.dataset.scenic=''
+    document.getElementById('sceneStrip').hidden=false
+    document.getElementById('sceneTitle').textContent='翰雅楼夜阶'
   })
   for(const [width,height] of [[1136,752],[1024,731],[768,960],[390,844],[320,900]]){
     await page.setViewportSize({width,height})

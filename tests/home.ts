@@ -11,8 +11,10 @@ export function checkHome(data:Campus){
   const lake=data.areas.find(a=>a.id==='r9454822')!
   const samples:Vec[]=library.plan[0].flatMap(([x,z])=>[[x,0,z] as Vec,[x,10,z] as Vec])
   samples.push([-136,37,65],[-127,3,94])
-  for(const [x,,z] of aerialAnchors('long',1.62,90)!)assert.notEqual(bridgeHeight(x,z),undefined)
-  for(const [x,,z] of aerialAnchors('r9454822',1.62,90)!)assert.ok(inside([x,z],lake.plan))
+  for(const aspect of [.46,1.62]){
+    for(const [x,,z] of aerialAnchors('long',aspect,90)!)assert.notEqual(bridgeHeight(x,z),undefined)
+    for(const [x,,z] of aerialAnchors('r9454822',aspect,90)!)assert.ok(inside([x,z],lake.plan))
+  }
   const camera=new T.PerspectiveCamera(60,1,.15,6250)
   const ndc=new T.Vector3()
   const xy=(point:Vec)=>{
