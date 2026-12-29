@@ -1,5 +1,23 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 从长桥看湖岸和知识广场
+
+[![首页上的长桥、明远湖、江安图书馆与知识广场](screenshots/2026-12-29/8d2d2f1-home.png)](screenshots/2026-12-29/8d2d2f1-home.png)
+
+[![长桥向西，明远湖北侧和西侧的深绿林带与湖中倒影](screenshots/2026-12-29/8d2d2f1-bridgePhoto.png)](screenshots/2026-12-29/8d2d2f1-bridgePhoto.png)
+
+| 江安河入口 | 明远湖湾 |
+| --- | --- |
+| [![沿河的垂柳、石栏与步道](screenshots/2026-12-29/8d2d2f1-riverEntry.jpg)](screenshots/2026-12-29/8d2d2f1-riverEntry.jpg) | [![走到草岸，从树下望向湖心](screenshots/2026-12-29/8d2d2f1-lakeBend.jpg)](screenshots/2026-12-29/8d2d2f1-lakeBend.jpg) |
+
+以上四幅来自 8d2d2f1 的云端浏览器。Chromium 156、SwiftShader、均衡画质、夏季晴天、DPR 1。首页 1280 × 800，其余三幅均为 1024 × 682，在同一套应用内隐藏界面。江安河与湖湾两幅另存为 JPEG。可查[西岸林带和晴天色彩](VEGETATION.md)、[桥面与水纹](WATERSIDE.md)和[首页取景](HOME.md)。
+
+### 图书馆正面
+
+[![从知识广场朝图书馆看去，弧形玻璃两侧亮带与内折面](screenshots/2026-12-29/e8a4c9b-library.png)](screenshots/2026-12-29/e8a4c9b-library.png)
+
+e8a4c9b 构建，1024 × 682，均衡画质与晴天。校方 1702 的幕墙区和左右翼分段对照见[图书馆](LIBRARY.md)。
+
 ## 2026 年 12 月 29 日 · 展廊入口的石材与绿篱
 
 [![阴天从展墙前方看学院入口](screenshots/2026-12-29/n1044-artPassage.png)](screenshots/2026-12-29/n1044-artPassage.png)

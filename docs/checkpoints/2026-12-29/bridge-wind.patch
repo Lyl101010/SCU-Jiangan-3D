@@ -1,0 +1,81 @@
+--- a/src/world/underBridge.ts
++++ b/src/world/underBridge.ts
+@@ -33,4 +33,21 @@
+   return vec2(quiet,smoothstep(-.32,1.47,edge));
+ }
++// Oblique rays from the open lake can see the underside of the outer
++// slab in place of the sky. Follow the projected lip as the eye moves.
++// A feathered margin represents small waves and partial sky occlusion.
++vec2 bridgeLip(vec3 surface,vec3 gaze){
++  vec2 p=deckBasis(surface.xz-${xy(...bridgeFrame.q(0,0))});
++  float outside=abs(p.y)-${f(outer)};
++  float end=max(${f(start)}-p.x,p.x);
++  float slope=sign(p.y)*deckBasis(gaze.xz).y/max(.02,gaze.y);
++  float reach=${f(bridgeSill-lakeLevel)}*clamp(slope,0.,1.35);
++  float gap=outside-reach;
++  float oblique=1.-smoothstep(.18,.33,gaze.y);
++  float mainRay=1.-smoothstep(.31+.15*oblique,1.53+.08*oblique,gap);
++  float diffuse=1.-smoothstep(.53,3.55+.56*oblique,gap);
++  float reflected=mix(mainRay,diffuse,.36+.068*oblique)*smoothstep(.03,.31,slope);
++  float strength=reflected*smoothstep(-2.3,-.54,outside)*(1.-smoothstep(-1.,1.5,end));
++  return vec2(strength*smoothstep(.044,.17,gaze.y),smoothstep(-.84,.72,outside));
++}
+ float deckDistance(vec2 p,vec2 halfSize,vec2 width,vec2 axis){
+   vec2 distanceToAxis=abs(p)-halfSize-width;
+--- a/src/world/water.ts
++++ b/src/world/water.ts
+@@ -92,4 +92,14 @@
+   return 1.-max(overcast,max(max(dawn,golden),max(night,twilight)));
+ }
++// Through the calm, sunlit water where the outer deck blocks the
++// reflected sky, the olive body colour dominates the blue surface.
++vec3 outerWater(vec3 light,vec3 view,float variation,float sunlit){
++  if(lake<.5||clearSummer()<.99||afternoon>.01)return light;
++  vec2 lip=bridgeLip(world,view);
++  if(lip.x<=0.)return light;
++  vec3 body=vec3(.044,.073,.0245)*(.953+.103*variation);
++  float glow=mix(.564,1.,lip.y)*mix(.3,1.,sunlit);
++  return mix(light,body*glow+light*vec3(.092,.059,.05),lip.x);
++}
+ float openDay(float basin,vec2 shelter){
+   return lake*clearSummer()*(1.-shelter.x)*smoothstep(.20,.766,basin);
+@@ -173,4 +183,5 @@
+   rgb=underDeck(rgb,cover);
+   rgb=channelWater(rgb,shelter,openSun,waves.r,view.y);
++  rgb=outerWater(rgb,view,waves.r,openSun);
+   rgb*=.61+(waves.g-.5)*.055;
+   gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
+@@ -195,17 +206,18 @@
+ ${waterColour}
+
+-// Short, crossing wind waves in metres. The wave crest breaks up over
+-// the slower current, then fades when a pixel covers half a wavelength.
++// Wind ripples in metres. Vary both quadratures of each wave locally
++// so crests can fade in and out without a fixed lattice of crossings.
+ float shortWaves(vec2 pos,float time,vec3 eye){
+   // Gravity-wave frequencies use f = sqrt(g |k| / (2π)), k in cycles/m.
+-  vec4 cycles=pos.x*vec4(.49,1.72,1.2,2.93)+pos.y*vec4(-.11,2.1,-2.46,-2.19);
++  vec4 cycles=pos.x*vec4(.49,1.72,2.24,2.35)+pos.y*vec4(-.11,2.05,-1.35,2.75);
+   vec4 footprint=max(abs(dFdx(cycles)),abs(dFdy(cycles)));
+-  vec4 visible=1.-smoothstep(.35,.56,footprint);
+-  // Slopes along the view have more effect on reflected elevation.
+-  vec4 facing=abs(eye.x*vec4(.976,.634,.438,.801)+eye.z*vec4(-.219,.774,-.899,-.599));
++  vec4 visible=1.-smoothstep(0.35,0.56,footprint);
++  vec4 facing=abs(eye.x*vec4(.9757,.6428,.8565,.6497)+eye.z*vec4(-.219,.7661,-.5162,.7602));
+   visible*=.284+.716*facing;
+-  vec4 flow=texture2D(noiseMap,pos*.00265+time*vec2(.00073,-.00052));
+-  vec4 phase=cycles+flow*1.22-time*vec4(.89,2.06,2.07,2.39);
+-  return dot(sin(6.2831853*phase)*visible,vec4(.0061,.0214,.0217,.0246));
++  vec4 a=texture2D(noiseMap,pos*vec2(0.0052,0.008)-time*vec2(.0026,.0015))-.5;
++  vec4 b=texture2D(noiseMap,pos*vec2(0.0073,0.012)-time*vec2(.0032,.0022))-.5;
++  vec4 phase=6.2831853*(cycles-time*vec4(.8855,2.044,2.0207,2.3765));
++  vec4 packet=sin(phase)*a+cos(phase)*b;
++  return dot(packet*visible,vec4(.022,.059,.069,.088));
+ }
+ // A small expanding ring in each active cell. The phase, offset and
+@@ -381,4 +393,5 @@
+     base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24*openSun+.76*direct);
+   }
++  base=outerWater(base,v,waves.r,openSun);
+   gl_FragColor=vec4(max(vec3(0.),base),1.);
+   #if defined(MOVING_LAKE) && !defined(TONE_MAPPING)

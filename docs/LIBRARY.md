@@ -496,3 +496,12 @@ n1065 用中庭已有的顶板、立柱和金属楼板带调整室内反光。�
 表中每格是各段绝对误差均值。整翼静止亮区占比为 20.6%、26.7%，照片为 20.9%、26.8%。静止右翼整体中位数 191.4，离 200.6 仍差 9.2 级。半圆窗与中庭的三处读数不变。用 D689 的独立拍摄命令得到静止和移动，执行 `python scripts/geo/check_library_wings.py --check artifacts/still-library-default.png artifacts/moving-library-default.png`。可加 `--details` 检查各条。移动按同一组全尺寸分界线投到半尺寸，不能重新等分后比较。新脚本也在本地与 60 个实拍读数核对。
 
 D698。n1086 对照 05bd27f，n1085 为 a1a8a50，各静止与移动两档、每档 14 图。D694 的翼面读数在两档均复现。正面、立面下部、立面上部、入口台阶和秋季晴天正面有变化。首页、反射取景以及阴、雨、夜、午后、夕照、黄昏、清晨共 18 对原图逐字节一致。半圆窗及中庭三块的 RGB 误差均值 1.94，亮度中位数误差均值 3.03。均为立面隔离绘制，整校与网页卡片还要复验。
+
+### D703 · 两翼的整校与实景对照
+
+[广场正面](screenshots/2026-12-29/e8a4c9b-library.png)。e8a4c9b 生产包，Chromium 156、SwiftShader、均衡、晴天夏季，1024 × 682。343 批，794,706 三角形。与 1702 原照比，静帧两翼按条测得的亮度平均绝对差左 4.22、右 2.64。亮区占比 20.6% 和 26.7%，参考为 20.9% 和 26.8%。西侧、中庭、上部三处亮度中值 45.3、186.2、194.3，与原照平均相差 2.20。两项校验均通过，移动对照仍为 n1085mov 的单独立面。入口雨棚下的亮度和地面细节仍需近看。
+
+```sh
+python3 scripts/geo/check_library_front.py --check docs/screenshots/2026-12-29/e8a4c9b-library.png
+python3 scripts/geo/check_library_wings.py --check docs/screenshots/2026-12-29/e8a4c9b-library.png
+```
