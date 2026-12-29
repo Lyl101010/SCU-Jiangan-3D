@@ -28,12 +28,42 @@ import {hallFrame,panel} from '../src/model/auditoriumPlan'
 import {gardenHedges,hedgeBarriers} from '../src/model/qimingGarden'
 import {midDoor,clayBays,clayPitch,grid,qimingStorey,bay,classroomShift,classroomPier,classroomRails,classroomRib} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
-import type {Ground} from '../src/navigation/ground'
+import {eyeLevel,type Ground} from '../src/navigation/ground'
+import {directory} from '../src/navigation/directory'
+import {walkPoint} from '../src/navigation/places'
+import {approachPitch} from '../src/navigation/landings'
 import type {Campus, Point, Vec} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
 
 const {p,q,local}=frame([-62.49,187.81],Math.atan2(-79.89,-110.65))
 const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+
+// Use the application's search result and walking pose. The post visible
+// after a deliberate turn should never conceal the door at first arrival.
+// Cover the central 40% of the 390 x 844 viewport and the same angular
+// band on wider screens, before and after four metres of forward input.
+function checkDoorView(root:T.Group,ground:Ground,data:Campus){
+  const place=directory(data).find(p=>p.id==='w604436540')!
+  const [x,z]=walkPoint(place),[u,v]=place.look!
+  const d=Math.hypot(u-x,v-z),floor=ground.at(x,z)!
+  const heading=Math.atan2(u-x,z-v)
+  const cam=new T.PerspectiveCamera(69,390/844,.13,32)
+  cam.rotation.set(approachPitch(place.block!.height,floor+eyeLevel,d),-heading,0,'YXZ')
+  const cast=new T.Raycaster()
+  for(const metres of [0,2,4]){
+    const [a,b]=ground.move([x,z],metres*(u-x)/d,metres*(v-z)/d,floor)
+    cam.position.set(a,ground.at(a,b)!+eyeLevel,b)
+    cam.updateMatrixWorld(true)
+    for(let k=-5;k<=5;k++){
+      cast.setFromCamera(new T.Vector2(k*.08,0),cam)
+      const hit=cast.intersectObject(root,true)[0]
+      assert.ok(hit,'no entrance at '+metres+' m')
+      const [s,t]=hallFrame.local([hit.point.x,hit.point.z])
+      assert.ok(Math.abs(s-midDoor)<bay/2&&t< -2.7&&t> -3.16,
+        'entrance hidden after '+metres+' m by '+hit.object.name+' at '+s+'/'+t)
+    }
+  }
+}
 
 // Test the built depth of every row, including at the model switch.
 // Walk from plaster to glazing to plaster on both sides of a pier.
@@ -365,6 +395,7 @@ export function checkQiming(data:Campus,ground:Ground){
     root.updateMatrixWorld(true)
     clearOfQiming(root)
     checkLakeOpenings(root,detail)
+    checkDoorView(root,ground,data)
     if(detail)checkBayShade(root)
     checkGoldEdge(root,rear,corner)
     checkCases(root,ground,data,detail)

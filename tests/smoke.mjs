@@ -11,6 +11,14 @@ const button=async id=>{
   else await page.click('#'+id,{timeout:viewTimeout(25000)})
 }
 const opening=process.argv.includes('--opening')&&!two
+const doorway=process.argv.includes('--doorway')&&!two
+const captureDoor=async label=>{
+  if(!doorway)return
+  await settle()
+  await snap(label)
+  const {camera,heading}=await metrics()
+  console.log(label,camera.map(v=>+v.toFixed(3)),+heading.toFixed(5))
+}
 const covers=[]
 if(opening)page.on('request',req=>{
   const url=new URL(req.url())
@@ -77,6 +85,7 @@ try{
     await settle();await snap('entry');await logged('search')
     await button('walkHere')
     await wait(()=>window.__metrics().mode==='walk')
+    await captureDoor('doorway')
     const a=await metrics()
     if(touch){
       const session=await page.context().newCDPSession(page)
@@ -92,17 +101,23 @@ try{
       await delay(280)
       const b=await metrics()
       assert.ok(moved(a.camera,b.camera)>.09,'touch movement')
+      await captureDoor('approach')
       await drag(280,213,-100,17,520)
       await delay(380)
       assert.ok(Math.abs((await metrics()).heading-b.heading)>.04,'touch look')
     }else{
       await page.keyboard.down('w');await delay(1250);await page.keyboard.up('w');await delay(320)
       assert.ok(moved(a.camera,(await metrics()).camera)>.09,'walking')
+      await captureDoor('approach')
       await page.mouse.move(578,421);await page.mouse.down();await page.mouse.move(698,405,{steps:4});await page.mouse.up()
       await delay(230)
       assert.ok(Math.abs((await metrics()).heading-a.heading)>.06,'drag look')
     }
     await snap('walk');await logged('walk')
+    if(doorway){
+      const end=await metrics()
+      console.log('Turn',+(end.heading-a.heading).toFixed(5),'rad, distance',+moved(a.camera,end.camera).toFixed(3),'m')
+    }
     await button('aerial');await settle()
     await button('weather');await page.locator('[data-sky=night]').click()
     assert.equal((await metrics()).weather,'night');await settle();await snap('night')
