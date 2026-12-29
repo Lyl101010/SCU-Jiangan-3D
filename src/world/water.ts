@@ -91,6 +91,20 @@ float clearSummer(){
   float overcast=max(autumn,smoothstep(.0,.8,clouds));
   return 1.-max(overcast,max(max(dawn,golden),max(night,twilight)));
 }
+// Through the calm, sunlit water where the outer deck blocks the
+// reflected sky, the olive body colour dominates the blue surface.
+vec3 outerWater(vec3 light,vec3 view,float variation,float sunlit){
+  if(lake<.5||clearSummer()<.99||afternoon>.01)return light;
+  vec2 lip=bridgeLip(world,view);
+  if(lip.x<=0.)return light;
+  vec3 body=vec3(.044,.073,.0245)*(.953+.103*variation);
+  #ifdef FAST_LAKE
+    // The lightweight shoulder of the tone curve clips dark greens.
+    body*=1.243;
+  #endif
+  float glow=mix(.564,1.,lip.y)*mix(.3,1.,sunlit);
+  return mix(light,body*glow+light*vec3(.092,.059,.05),lip.x);
+}
 float openDay(float basin,vec2 shelter){
   return lake*clearSummer()*(1.-shelter.x)*smoothstep(.20,.766,basin);
 }
@@ -123,6 +137,7 @@ vec3 lakeBase(float openWater,float wave,float gloss,float shade){
 }`
 const simpleWater=`
 #define FAST_LAKE
+uniform float crestTime;
 uniform sampler2D noiseMap,shadowMap2D;
 uniform float night,clock,clouds,rain,twilight;
 uniform vec3 sun;
@@ -144,8 +159,14 @@ void main(){
   float shade=mix(basin.g,.83,max(afternoon,max(dawn,golden)));
   vec3 rgb=lakeBase(openWater,body,gloss,shade);
   if(clearSummer()>.0){
-    float ripple=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(clock*.003,-clock*.004)).g-.5;
-    rgb+=deepSky(day,view.y,shade)+day*.098*ripple*shade;
+    vec4 flecks=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(clock*.003,-clock*.004))-.5;
+    // Two short packets use the otherwise idle channels of this sample.
+    vec2 cycles=pos.x*vec2(1.72,2.24)+pos.y*vec2(2.05,-1.35);
+    vec2 visible=1.-smoothstep(.35,.56,max(abs(dFdx(cycles)),abs(dFdy(cycles))));
+    vec2 phase=6.2831853*(cycles-crestTime*vec2(2.044,2.0207));
+    float wave=dot(visible*(sin(phase)*flecks.rg+cos(phase)*flecks.ba),vec2(.060,.061));
+    float air=(1.-shoreWeight())*smoothstep(.11,.26,view.y)*(1.-smoothstep(.42,.68,view.y));
+    rgb+=deepSky(day,view.y,shade)+day*(.098*flecks.g+wave*air)*shade;
     rgb+=day*shade*smoothstep(.028,.14,view.y)*(vec3(.035,.061,.095)+vec3(.138,.139,.215)*lakeHorizon(view.y));
   }
   if(clearSummer()>0.&&shoreWeight()>0.){
@@ -172,6 +193,7 @@ void main(){
   rgb*=.75+.25*openSun;
   rgb=underDeck(rgb,cover);
   rgb=channelWater(rgb,shelter,openSun,waves.r,view.y);
+  rgb=outerWater(rgb,view,waves.r,openSun);
   rgb*=.61+(waves.g-.5)*.055;
   gl_FragColor=vec4(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),1.);
   #include <colorspace_fragment>
@@ -194,19 +216,20 @@ varying vec3 world;
 #include <fog_pars_fragment>
 ${waterColour}
 
-// Short, crossing wind waves in metres. The wave crest breaks up over
-// the slower current, then fades when a pixel covers half a wavelength.
+// Wind ripples in metres. Vary both quadratures of each wave locally
+// so crests can fade in and out without a fixed lattice of crossings.
 float shortWaves(vec2 pos,float time,vec3 eye){
   // Gravity-wave frequencies use f = sqrt(g |k| / (2π)), k in cycles/m.
-  vec4 cycles=pos.x*vec4(.49,1.72,1.2,2.93)+pos.y*vec4(-.11,2.1,-2.46,-2.19);
+  vec4 cycles=pos.x*vec4(.49,1.72,2.24,2.35)+pos.y*vec4(-.11,2.05,-1.35,2.75);
   vec4 footprint=max(abs(dFdx(cycles)),abs(dFdy(cycles)));
-  vec4 visible=1.-smoothstep(.35,.56,footprint);
-  // Slopes along the view have more effect on reflected elevation.
-  vec4 facing=abs(eye.x*vec4(.976,.634,.438,.801)+eye.z*vec4(-.219,.774,-.899,-.599));
+  vec4 visible=1.-smoothstep(0.35,0.56,footprint);
+  vec4 facing=abs(eye.x*vec4(.9757,.6428,.8565,.6497)+eye.z*vec4(-.219,.7661,-.5162,.7602));
   visible*=.284+.716*facing;
-  vec4 flow=texture2D(noiseMap,pos*.00265+time*vec2(.00073,-.00052));
-  vec4 phase=cycles+flow*1.22-time*vec4(.89,2.06,2.07,2.39);
-  return dot(sin(6.2831853*phase)*visible,vec4(.0061,.0214,.0217,.0246));
+  vec4 a=texture2D(noiseMap,pos*vec2(0.0052,0.008)-time*vec2(.0026,.0015))-.5;
+  vec4 b=texture2D(noiseMap,pos*vec2(0.0073,0.012)-time*vec2(.0032,.0022))-.5;
+  vec4 phase=6.2831853*(cycles-time*vec4(.8855,2.044,2.0207,2.3765));
+  vec4 packet=sin(phase)*a+cos(phase)*b;
+  return dot(packet*visible,vec4(.022,.059,.069,.088));
 }
 // A small expanding ring in each active cell. The phase, offset and
 // lifetime are decorrelated so showers do not form a regular lattice.
@@ -380,6 +403,7 @@ void main(){
     float breaks=clamp(.72+n.x*1.43+n.y*.65,0.,1.);
     base+=sunColor*lightPath*breaks*(.132+.19*fresnel)*(.24*openSun+.76*direct);
   }
+  base=outerWater(base,v,waves.r,openSun);
   gl_FragColor=vec4(max(vec3(0.),base),1.);
   #if defined(MOVING_LAKE) && !defined(TONE_MAPPING)
     gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
@@ -469,7 +493,7 @@ export class Lake {
     const p=camera.position,y=this.planes.nearest(p.x,p.z)
     if(p.y>y)return y
   }
-  // At 2.39 Hz the fastest crest can cross nearly half a period in
+  // At 2.38 Hz the fastest crest can cross nearly half a period in
   // a slow .18 s scene step. The more contrasty near waves need
   // a shorter step still. Leave the long currents on scene time.
   private advanceCrests(t:number){

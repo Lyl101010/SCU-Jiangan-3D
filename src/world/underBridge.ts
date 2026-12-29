@@ -32,6 +32,25 @@ vec2 bridgeShelter(vec3 surface){
   float quiet=(1.-smoothstep(-1.,3.,end))*smoothstep(-3.55,-.12,edge);
   return vec2(quiet,smoothstep(-.32,1.47,edge));
 }
+// Oblique rays from the open lake can see the underside of the outer
+// slab in place of the sky. Follow the projected lip as the eye moves.
+// A feathered margin represents small waves and partial sky occlusion.
+vec2 bridgeLip(vec3 surface,vec3 gaze){
+  if(abs(surface.y-(${f(lakeLevel)}))>.02||gaze.y<=.044)return vec2(0.);
+  vec2 p=deckBasis(surface.xz-${xy(...bridgeFrame.q(0,0))});
+  float outside=abs(p.y)-${f(outer)};
+  float end=max(${f(start)}-p.x,p.x);
+  if(outside<=-2.3||outside>=${f(1.35*(bridgeSill-lakeLevel)+4.11)}||end>=1.5)return vec2(0.);
+  float slope=sign(p.y)*deckBasis(gaze.xz).y/max(.02,gaze.y);
+  float reach=${f(bridgeSill-lakeLevel)}*clamp(slope,0.,1.35);
+  float gap=outside-reach;
+  float oblique=1.-smoothstep(.18,.33,gaze.y);
+  float mainRay=1.-smoothstep(.31+.15*oblique,1.53+.08*oblique,gap);
+  float diffuse=1.-smoothstep(.53,3.55+.56*oblique,gap);
+  float reflected=mix(mainRay,diffuse,.36+.068*oblique)*smoothstep(.03,.31,slope);
+  float strength=reflected*smoothstep(-2.3,-.54,outside)*(1.-smoothstep(-1.,1.5,end));
+  return vec2(strength*smoothstep(.044,.17,gaze.y),smoothstep(-.84,.72,outside));
+}
 float deckDistance(vec2 p,vec2 halfSize,vec2 width,vec2 axis){
   vec2 distanceToAxis=abs(p)-halfSize-width;
   float across=abs(dot(axis,p))-dot(abs(axis),halfSize);

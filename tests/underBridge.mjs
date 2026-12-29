@@ -20,7 +20,8 @@ const pieces=[box(start,0,inner,outer),box(start,0,-outer,-inner),
 const width=1120,height=196
 const {page,browser,errors}=await open({width,height})
 const views=[daylight,sunrise,westSun,sundown,new Vector3(0,1,0),new Vector3(-.31,.09,.88).normalize(),
-  new Vector3(-1,.046,.03).normalize(),new Vector3(.12,.056,-1).normalize()]
+  new Vector3(-1,.046,.03).normalize(),new Vector3(.12,.056,-1).normalize(),
+  new Vector3(.11,.52,1).normalize(),new Vector3(.11,.52,-1).normalize()]
 try{
   const masks=await page.evaluate(({shader,vectors,width,height})=>{
     const canvas=document.createElement('canvas')
@@ -51,7 +52,13 @@ try{
         vec2 cover=deckCover(at,view,beam,75.);
         vec2 pool=deckCover(vec3(p.x,-.6,p.y),view,beam,75.);
         vec2 other=bridgeShelter(vec3(p.x,-.6,p.y));
-        mask=vec4(cover,bridgeShelter(at).x,max(max(pool.x,pool.y),other.x));
+        vec2 lip=bridgeLip(at,view);
+        vec2 dry=bridgeLip(vec3(p.x,-.6,p.y),view);
+        vec2 low=bridgeLip(at,vec3(view.x,.04,view.z));
+        // Reserve the upper quarter of alpha for the pool guard.
+        float spill=max(max(pool.x,pool.y),max(other.x,max(dry.x,dry.y)));
+        spill=max(spill,max(low.x,low.y));
+        mask=vec4(cover,bridgeShelter(at).x,spill>0.?1.:.75*lip.x);
       }`)
     g.linkProgram(p)
     if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p))
@@ -66,13 +73,15 @@ try{
       const result=new Uint8Array(width*height)
       for(let i=0;i<result.length;i++){
         const j=i*4
-        if(out[j+3])throw Error('other water level received the bridge')
+        if(out[j+3]>193)throw Error('bridge leaked onto a pool or into the horizon')
         result[i]=+(out[j]>=128)+2*(out[j+1]>=128)+4*(out[j+2]>0)+8*(out[j+2]===255)
+          +16*(out[j+3]>0)+32*(out[j+3]>=96)
       }
       return btoa(Array.from({length:height},(_,i)=>String.fromCharCode(...result.subarray(i*width,(i+1)*width))).join(''))
     })
   },{shader:underBridge,vectors:views.map(v=>v.toArray()),width,height})
   let total=0,hits=0,mismatches=0
+  const banks=[0,0]
   const yAxis=new Vector3(0,1,0)
   for(const [i,beam] of views.entries()){
     const sample=Buffer.from(masks[i],'base64')
@@ -88,6 +97,18 @@ try{
         assert.ok(sample[j]&8,'open lake wind between the twin spans')
       if(x<start-4||x>4||Math.abs(z)>=outer)
         assert.equal(sample[j]&4,0,'shelter outside the structure')
+      // A camera outside the bridge sees less sky at the near edge.
+      // Exclude the opposite bank, steep overhead and grazing views.
+      const gap=Math.abs(z)-outer
+      const slope=-Math.sign(z)*ray.direction.z/Math.max(.02,ray.direction.y)
+      if(x<=start-1.5||x>=1.5||gap<=-2.3||gap>=(bridgeSill-lakeLevel)*1.35+4.11||
+          slope<=.03||ray.direction.y<=.044){
+        assert.equal(sample[j]&16,0,'sky occluded beyond bridge edge')
+      }
+      if(x>start+1.2&&x< -1.2&&gap>=0&&gap<.7&&slope>.35&&ray.direction.y>.2){
+        assert.ok(sample[j]&32,'missing near-edge shelter')
+        banks[+(z>0)]++
+      }
       if((sample[j]&3)!==3*hit){
         // Only an actual contact within the rounding band is ambiguous.
         // Validate this in 3D, independently of the shader's smooth edge.
@@ -102,6 +123,7 @@ try{
     mismatches+=miss
     assert.ok(miss<=1,'roundoff at too many edge points for beam '+i)
   }
+  assert.ok(banks.every(n=>n>1000),'both banks sampled')
   assert.deepEqual(errors,[])
-  console.log('Slab rays',total,'hits',hits,'edge mismatches',mismatches,'checked sunlight, mirrored view, channel shelter and pool exclusion')
+  console.log('Slab rays',total,'hits',hits,'edge mismatches',mismatches,'near bank samples',banks,'checked sunlight, mirrored view, channel shelter and pool exclusion')
 }finally{await browser.close()}
