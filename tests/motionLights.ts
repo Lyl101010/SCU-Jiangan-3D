@@ -207,6 +207,7 @@ export function checkMotionLights(){
         }
         if(owner==='w604436540'&&key==='facingPanel'){
           assert.ok(mat.fragmentShader.includes('return hallCheek(rgb,p,sunVector'),label)
+          assert.ok(mat.fragmentShader.includes('if(isHallCheek(p))sun*=hallExposure(p,sunDirection);'),label)
           assert.equal(mat.uniforms.sunDirection.value,env.sun.value)
         }
         if(owner==='south'){

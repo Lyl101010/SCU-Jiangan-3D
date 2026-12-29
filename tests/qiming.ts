@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { sunrise } from '../src/world/twilight'
+import { daylight,sunrise } from '../src/world/twilight'
 import { lakeLevel } from '../src/core/elevation'
 import {checkCases} from './qimingCases'
 import {checkHallWindows,checkHallReturn,checkHallRoof} from './hallSurvey'
@@ -22,7 +22,7 @@ import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
 import {bridgeFrame,bridgeSill} from '../src/model/axialPlan'
 import {gripY,railAxis} from '../src/model/bridgeHardware'
-import {panel} from '../src/model/auditoriumPlan'
+import {hallFrame,panel} from '../src/model/auditoriumPlan'
 import {gardenHedges,hedgeBarriers} from '../src/model/qimingGarden'
 import {midDoor,clayBays,clayPitch,grid,qimingStorey,bay,classroomShift,classroomPier,classroomRails,classroomRib} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
@@ -371,6 +371,16 @@ export function checkQiming(data:Campus,ground:Ground){
     checkHallEntry(root,ground,detail)
     const ray=new T.Raycaster()
     const lake=data.areas.find(a=>a.id==='r9454822')!.plan
+    // Lower and upper ends of the cheek are both screened at dawn.
+    // The classroom roof does not shade the full wall at midday.
+    const eastLight=new T.Raycaster(undefined,sunrise.clone(),.27,61)
+    for(const [v,h] of [[panel.bend,panel.deck+.3],[panel.lip-.24,panel.top-.21],[panel.nose-.33,panel.deck+.2]]){
+      eastLight.ray.origin.fromArray(hallFrame.p(panel.a-.23,h,v))
+      assert.ok(eastLight.intersectObject(root,true).length,'Lost morning shade on the auditorium')
+      eastLight.ray.direction.copy(daylight)
+      assert.equal(eastLight.intersectObject(root,true).length,0,'Unexpected midday shadow near water')
+      eastLight.ray.direction.copy(sunrise)
+    }
     assert.equal(supports.length,4)
     for(const [i,[x,y,z]] of supports.entries()){
       assert.ok(inside([x,z],lake))

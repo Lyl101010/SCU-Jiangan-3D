@@ -557,7 +557,9 @@ export class Motion {
           rgb=tint*texture2D(grating,serviceUV).rgb*(wallSky+groundBeam*direct)*.31354;`):
         vent?serviceGrille+'uniform sampler2D grating;\n'+fragment.replace('// LANDMARK_SPILL',
           'rgb=grilleTone(rgb*texture2D(grating,serviceUV).rgb,surfacePos.y,clouds,night,max(max(dawn,golden),twilight));'):
-        rear?'uniform vec3 sunDirection;\n'+teachingFrame+teachingSpill+rearPanels+fragment.replace('// LANDMARK_SPILL',
+        rear?'uniform vec3 sunDirection;\n'+teachingFrame+teachingSpill+rearPanels+fragment.replace('// GATE_TREES',
+          'if(dawn>.5&&sun>.0){vec3 p=teachingPoint(surfacePos);if(isHallCheek(p))sun*=hallExposure(p,sunDirection);}'
+        ).replace('// LANDMARK_SPILL',
           'if(dawn>.5)rgb=hallBounce(rgb,surfacePos);rgb=rearCladding(rgb,surfacePos,tint,0.,'+clearSky+',true,sunDirection);'+
           'if(night>.001)rgb+=night*(.063+tint)*teachingLights(surfacePos);'):
         local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',

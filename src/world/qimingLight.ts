@@ -118,15 +118,20 @@ vec3 goldSheet(vec3 rgb,vec3 cell,vec2 pixel,float sunny,bool moving){
   vec3 colour=moving?vec3(5.03,2.33,1.63):vec3(2.56,1.73,.294);
   return rgb*mix(vec3(1.),colour,sunny)*gain*(1.-.89*gap.x)*(1.-.88*gap.y);
 }
-// The classroom block ends beside the near cheek of the auditorium.
-// Project the parapet into this side wall. The moving pass has no
-// building shadow map. Keep direct sun on the projecting end.
-vec3 hallCheek(vec3 rgb,vec3 p,vec3 light,float sunny,bool moving){
+// The parapet shades the lake side. Project from the cladding into
+// the same classroom envelope for the normal and dawn motion paths.
+float hallExposure(vec3 p,vec3 light){
   vec3 ray=teachingAxis(light);
   float edge=.24+(26.14-p.y)*max(-ray.z,0.)/max(ray.y,.04);
   float reach=(26.14-p.y)*max(-ray.x,0.)/max(ray.y,.04);
   float gap=p.x-${fixed(classroomEnd)};
-  float sun=max(smoothstep(edge-.46,edge+.46,p.z),1.-smoothstep(gap-.35,gap+.35,reach));
+  return max(smoothstep(edge-.46,edge+.46,p.z),1.-smoothstep(gap-.35,gap+.35,reach));
+}
+bool isHallCheek(vec3 p){
+  return abs(p.x-${fixed(panel.a)})<.017&&p.z> ${fixed(panel.root-.01)}&&p.z<${fixed(panel.lip+.03)}&&p.y>${fixed(panel.low-.06)}&&p.y<${fixed(panel.top+.03)};
+}
+vec3 hallCheek(vec3 rgb,vec3 p,vec3 light,float sunny,bool moving){
+  float sun=hallExposure(p,light);
   float openSky=smoothstep(-1.6,20.5,p.z);
   vec3 shade=moving?mix(vec3(.143,.166,.217),vec3(.286,.315,.395),openSky)
                    :mix(vec3(.27,.305,.382),vec3(.538,.573,.665),openSky);
@@ -147,7 +152,7 @@ vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny,bool mo
     vec3 light=moving?vec3(.25,.33,.55):vec3(.50,.61,.84);
     return rgb*mix(vec3(1.),light,sunny);
   }
-  if(sunny>.001&&abs(p.x-${fixed(panel.a)})<.017&&p.z> ${fixed(panel.root-.01)}&&p.z<${fixed(panel.lip+.03)}&&p.y>${fixed(panel.low-.06)}&&p.y<${fixed(panel.top+.03)})
+  if(sunny>.001&&isHallCheek(p))
     return hallCheek(rgb,p,sunVector,sunny,moving);
   if(p.x<29.74||p.x>94.58||rear<-.06||rear>.54||p.y>16.81)return rgb;
   // The red recesses and the pale wall have independent courses.
@@ -176,6 +181,7 @@ vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny,bool mo
 // The lake frontage faces northwest. On a clear morning its recessed
 // bays see cool skylight, the deep terrace sees even less. Apply in the
 // building frame so the openings do not brighten as the camera turns.
+const soffitHeight=`${fixed(panel.low)}+${fixed(panel.deck-panel.low)}*clamp((p.z-(${fixed(panel.root)}))/${fixed(panel.bend-panel.root)},0.,1.)`
 export const classroomShade=goldFrame+/* glsl */`
 // The slab rises towards the lake. The soffit sees very little open sky
 // at the back. The round supports receive side light from the nearest
@@ -213,13 +219,21 @@ vec3 shadeBelowHall(vec3 rgb,vec3 p,float daylight,float morning,vec2 toBank,boo
   if(daylight<.001&&morning<.001)return rgb;
   float side=min(p.x-${fixed(panel.a)},${fixed(panel.b)}-p.x);
   float depth=${fixed(panel.nose)}-p.z;
-  float height=${fixed(panel.low)}+${fixed(panel.deck-panel.low)}*clamp((p.z-(${fixed(panel.root)}))/${fixed(panel.bend-panel.root)},0.,1.);
+  float height=${soffitHeight};
   float drop=height-p.y;
   if(side<-.002||p.z<${fixed(panel.root)}||depth<.015||drop<.021)return rgb;
   vec2 centre=vec2(p.x<${fixed((panel.a+panel.b)/2)}?${fixed(panel.cols[0])}:${fixed(panel.cols[1])},
                    p.z<${fixed((panel.rows[0]+panel.rows[1])/2)}?${fixed(panel.rows[0])}:${fixed(panel.rows[1])});
   vec2 normal=(p.xz-centre)/.68;
   float radial=dot(normal,normal);
+  if(morning>.5&&drop<=.47&&radial<5.76){
+    // Warm fill above the lake-facing quadrant of each bearing, in
+    // continuation of the reflection on the support beneath it.
+    vec2 offset=normal-toBank*.846;
+    float warm=1.-smoothstep(.09,2.21,dot(offset,offset));
+    float beam=smoothstep(.048,.33,drop);
+    return rgb+vec3(.377,.072,.005)*warm*beam;
+  }
   if(drop>.47&&radial>.88&&radial<1.22){
     // At the far row the open shore lights the curved side, while
     // the nearer row also sees the long red classroom front.
@@ -301,10 +315,34 @@ vec3 hallBounce(vec3 rgb,vec3 point){
   float top=smoothstep(8.22,14.36,p.y);
   float light=smoothstep(1.42,${fixed(panel.bend+.48)},p.z);
   float edge=1.-smoothstep(.07,.35,min(abs(p.x-${fixed(panel.a)}),abs(p.x-${fixed(panel.b)})));
+  // Dark reveal immediately inside the cheek and behind the drip
+  // edge. Only the folded underside sees light from the open water.
+  if(p.y<${fixed(panel.deck+.012)}&&p.y>${fixed(panel.low-.64)}){
+    float drop=${soffitHeight}-p.y;
+    float end=min(p.x-${fixed(panel.a)},${fixed(panel.b)}-p.x);
+    float inset=${fixed(panel.nose)}-p.z;
+    // The cross beam extends .407 m below its centreline elevation, plus
+    // .073 m at the sloped edge. Leave room for subpixel extrapolation
+    // along shared faces, including the front sill at negative inset.
+    if(drop>.012&&drop<.62&&inset>-.32&&end>-.29){
+      float edge=smoothstep(.37,5.77,end)*smoothstep(.282,1.194,inset);
+      float faceLight=.375+.625*n.y;
+      float plane=smoothstep(.054,.116,drop);
+      float under=faceLight*plane*edge*(.48+.46*light);
+      float drip=1.-smoothstep(.36,1.92,inset);
+      float inner=smoothstep(.08,3.62,end);
+      vec3 ambient=mix(vec3(.019,.008,.004),vec3(.064,.021,.011),drip*inner);
+      return rgb*mix(vec3(.039,.037,.033),vec3(.349,.158,.087),edge)
+             +ambient+vec3(.39,.078,.003)*under;
+    }
+  }
   // Separate the shaded end wall from the glass returns and the
   // soffit. Do not extend a bright horizontal band round the corner.
   float cheek=edge*smoothstep(.81,.975,n.x);
   float lip=rim*upper*(.23+.42*n.z)*(.784+.38*top);
+  float sill=1.-smoothstep(${fixed(panel.deck+.57)},${fixed(panel.deck+.71)},p.y);
+  float warmth=smoothstep(${fixed(panel.a+.42)},${fixed(panel.cols[1])},p.x);
+  lip*=mix(1.,.91+1.482*warmth,sill);
   float fold=height*(1.-smoothstep(${fixed(panel.deck-.53)},${fixed(panel.deck+.25)},p.y))*(.076+.113*light)*(.51+.49*n.y);
   float glow=mix(lip+fold,.057,cheek);
   float lower=(1.-rim)*height*(1.-smoothstep(${fixed(panel.deck-.4)},${fixed(panel.deck+.02)},p.y))*(1.-cheek);
