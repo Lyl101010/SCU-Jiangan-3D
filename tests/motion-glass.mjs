@@ -97,13 +97,18 @@ async function compare(){
       }
       const draw=()=>{
         const pixels={},programs=new Set(),mirrorPrograms=new Set(),direct=r.renderBufferDirect
-        const finishes=new Set(),mirrorFinishes=new Set()
+        const finishes=new Set(),mirrorFinishes=new Set(),inputs=new Set()
         r.info.reset()
         r.renderBufferDirect=function(...args){
           const answer=direct.apply(this,args),m=args[3]
           if(m.defines?.READING_ROOM||m.defines?.TEACHING_GLASS){
             const set=args[0]===camera?programs:mirrorPrograms
             set.add(r.properties.get(m).currentProgram.id)
+            if(args[0]===camera){
+              const o=args[4],kind=m.defines.READING_ROOM?'library':'qiming'
+              const boxes=o.isInstancedMesh&&motion.panes.get(o.parent)!==o
+              inputs.add(kind+(boxes?'-boxes':'-pane'))
+            }
           }
           if(m.defines?.PAIRED_INPUT){
             const set=args[0]===camera?finishes:mirrorFinishes
@@ -124,7 +129,7 @@ async function compare(){
           pixels.display=window.glassRead(null)
           pixels.raw=window.glassRead(w.target.buffer)
         }finally{r.renderBufferDirect=direct}
-        return {pixels,programs:programs.size,mirror:mirrorPrograms.size,
+        return {pixels,inputs:[...inputs].sort(),programs:programs.size,mirror:mirrorPrograms.size,
           finishes:finishes.size,mirrorFinishes:mirrorFinishes.size,calls:r.info.render.calls,triangles:r.info.render.triangles}
       }
       const advance=water.advanceCrests
@@ -139,7 +144,7 @@ async function compare(){
       const c=draw()
       water.advanceCrests=advance
       return {place,before,size:[w.canvas.width,w.canvas.height],programs:[a.programs,b.programs,c.programs],mirror:[a.mirror,b.mirror,c.mirror],
-        finishes:[a,b,c].map(v=>v.finishes),mirrorFinishes:[a,b,c].map(v=>v.mirrorFinishes),
+        inputs:[a,b,c].map(v=>v.inputs),finishes:[a,b,c].map(v=>v.finishes),mirrorFinishes:[a,b,c].map(v=>v.mirrorFinishes),
         geometry:[a,b,c].map(v=>[v.calls,v.triangles]),delta:window.glassDiff(a.pixels,b.pixels),repeat:window.glassDiff(a.pixels,c.pixels)}
     },{place,i})
     rows.push(row)
@@ -191,7 +196,17 @@ async function compare(){
       assert.ok(counts[0]<=counts[1])
       assert.equal(counts[0],counts[2])
     }
-    if(row.place==='home')assert.deepEqual(row.programs,[2,4,2])
+    assert.deepEqual(row.inputs[0],row.inputs[1])
+    assert.deepEqual(row.inputs[0],row.inputs[2])
+    if(row.place==='home'){
+      // The high arrival can drop every subpixel pane of a distant wing.
+      // Require a program for each remaining unpaired input and exactly
+      // one per landmark on both of the paired passes.
+      const visible=row.inputs[1]
+      assert.ok(visible.includes('library-boxes')&&visible.includes('library-pane'))
+      assert.ok(visible.includes('qiming-boxes')||visible.includes('qiming-pane'))
+      assert.deepEqual(row.programs,[2,visible.length,2])
+    }
   }
   for(const row of [...rows,still])for(const key of ['delta','repeat'])
     for(const [count] of Object.values(row[key]))assert.equal(count,0,row.place||'still')

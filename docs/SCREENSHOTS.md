@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 图书馆前的草坡
+
+[![午后，近处圆冠灌木、亲水绿篱与图书馆西侧](screenshots/2026-12-29/25f8322-libraryBank.png)](screenshots/2026-12-29/25f8322-libraryBank.png)
+
+25f8322 独立生产包实拍，1024 × 682，夏季午后，均衡画质。使用 `libraryBank` 机位，隐藏界面。云端 Chromium 156 的 SwiftShader 软件绘制。[叶芯、叶簇与移动对照](LIBRARY_GROVE.md)记录了近景和远景的区别。
+
 ## 2026 年 12 月 29 日 · 夏日水岸与手机横屏
 
 [![从西岸看江安图书馆、启明楼和明远湖水纹](screenshots/2026-12-29/8ed4cd3-lakeSummer.png)](screenshots/2026-12-29/8ed4cd3-lakeSummer.png)
