@@ -5538,3 +5538,9 @@ n1069view 12 幅全部完成。选定 CL 后调整小窗口。n1076quick 的 48 
 D692。d5ee221 在 n1076checks 的清单、707 组投影测试通过。整套测试中的 checkVisitorShade 在从桥面回到首页的释放检查失败，已定位到晴天缓存的 75 米距离。n1078quick 运行 checkVisitorShade、checkDistance、checkLakeSnapshot、checkBankCanopy 均成功。改动和加严的判据见 [行人记录](docs/VISITORS.md)。
 
 以此提交独立构建 n1078，执行 npm test、npm run build、node scripts/verify.mjs、node tests/scenic-layout.mjs、node tests/foyerPins.mjs。整校用 tests/home.mjs 检查桌面和手机。n1070cards 已产出正面及门阶，n1045phone 的夜阶和美术馆与桌面同样存在首帧差异。按 D689 的参考，右翼靠近中庭的两段玻璃偏亮，待独立试验，不改校方资料。
+
+### 2026-12-29 04:35 UTC · 阴天卡片及八组首帧
+
+D693。n1070cards 五张成功，合入三张[阴天卡片](docs/HANYA.md)。n1045d、n1045m 四组直达截图检查均正常退出，详见[分批加载试验](docs/PERFORMANCE.md)。预备 n1082 独占比较前三处可用镜头的首帧与完整画面。此时仍未更改正式应用的分批加载范围。
+
+n1078checks 在 ab4cf69 的 npm test 已通过，进入生产构建。前述首页相机还需实际转屏。图书馆外立面 n1079 至 n1081 的静止和移动正面分段对比已完成，准备保存数据及候选并核对其余角度。
