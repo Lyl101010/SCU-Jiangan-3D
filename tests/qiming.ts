@@ -189,10 +189,14 @@ export function checkQiming(data:Campus,ground:Ground){
     const piers:number[]=[]
     const box=model.box.bind(model)
     const marks:Record<string,Vec>={}
+    const gold:Vec[][]=[]
     const skin:Vec[]=[],supports:Vec[]=[],openings:Vec[]=[]
     const quad=model.quad.bind(model),cylinder=model.cylinder.bind(model)
     model.quad=(a,b,c,d,tint,key,uv)=>{
-      if(key==='facingPanel')skin.push(a,b,c,d)
+      if(key==='facingPanel'){
+        if(tint===0xffde81)gold.push([a,b,c,d])
+        else skin.push(a,b,c,d)
+      }
       // Locate the recessed pane behind each aperture without the outer sash.
       const [x,v]=local([a[0],a[2]])
       if((key==='lit'||key==='darkGlass')&&v>=-1.65&&x>136.96&&x<161.39){
@@ -213,15 +217,7 @@ export function checkQiming(data:Campus,ground:Ground){
       const point=frame([pos[0],pos[2]],args[0]||0).p
       const edge=(x:number,y:number,z=dz)=>point(x,pos[1]+y,z)
       // Read positions from actual box corners, not from the fitting script.
-      if(c===0xffde81&&dy>11){
-        marks.corner=edge(dx,dy)
-        marks.low=edge(dx,-dy)
-        marks.lowInset=edge(-dx,-dy)
-      }else if(c===0xffde81){
-        marks.rear=edge(-dx,dy)
-        marks.rearDrop=edge(-dx,-dy)
-        marks.inset=edge(dx,-dy)
-      }else if(c===0xf4d373){
+      if(c===0xf4d373){
         marks.edge=edge(dx,dy)
         marks.crown=edge(dx,dy,-dz)
       }else if(c===0xaeada4)marks.foot=edge(-dx,dy)
@@ -244,6 +240,20 @@ export function checkQiming(data:Campus,ground:Ground){
       box(pos,size,c,...args)
     }
     qiming(model,building,detail)
+    // Six corners, a front and back with two quads each, six edge
+    // returns. Each edge occurs twice in opposite directions.
+    assert.equal(gold.length,10)
+    const directed=new Set<string>()
+    for(const points of gold)for(let i=0;i<4;i++){
+      directed.add(points[i]+'>'+points[(i+1)%4])
+    }
+    assert.equal(directed.size,40)
+    for(const key of directed)assert.ok(directed.has(key.split('>').reverse().join('>')))
+    // Read the six survey points on the built front, not the plan.
+    const [[rearDrop,inset,corner,rear],,[joint,lowInset,low,top]]=gold
+    assert.deepEqual(joint,inset)
+    assert.deepEqual(top,corner)
+    Object.assign(marks,{rearDrop,inset,corner,rear,lowInset,low})
     assert.equal(piers.length,7)
     const root=model.build(building.id)
     root.updateMatrixWorld(true)

@@ -22,6 +22,10 @@ export const classroomPier=1.272
 export const clayBays={left:grid(17.5),right:grid(36),count:19,blind:17,first:.753,wide:1.34,narrow:.558,grille:74}
 export const clayPitch=(clayBays.right-clayBays.left)/clayBays.count
 export const cornerDepth=-1.38, notchFraction=.42, notchHeight=15.89
+// Angled end of the yellow wing, in teaching coordinates. Share the
+// axis and recess between the solid skin and its projected courses.
+const u=9.08, v=-23.13, depth=cornerDepth-v
+export const goldEnd={u,v,span:Math.hypot(u,depth),yaw:Math.atan2(-depth,-u),face:.047}
 export const midDoor=grid(3)
 const posts=Array.from({length:7},(_,i)=>grid(i+.5))
 const landing=.44, width=.46, front=-.15, rear=front-3*width

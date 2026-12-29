@@ -8,7 +8,7 @@ import { northEnd,southEnd } from './auditoriumPlan'
 import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
-import { backAt as back,bay,clayBays,clayPitch,classroomPier,cornerDepth,end,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
+import { backAt as back,bay,clayBays,clayPitch,classroomPier,cornerDepth,end,goldEnd,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
@@ -84,17 +84,26 @@ function qimingShell(s: Site, detail: boolean) {
   prism([[.17,cornerDepth],[start,cornerDepth],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,qimingRoofLevel,0x515658,'roof')
 
   // The short golden return projects out in front of the darker corner.
-  const reach=23.13+cornerDepth
-  const l=Math.hypot(9.08,reach)
-  const head=site(m,s.q(9.08,-23.13),yaw+Math.atan2(-reach,-9.08))
+  const {u,v,span:l,face}=goldEnd
+  const head=site(m,s.q(u,v),yaw+goldEnd.yaw)
   const notch=l*notchFraction
   const cornice=notchHeight
   prism([[.19,cornerDepth-.37],[start+.11,cornerDepth-.37],[start+.11,-5.23],
     [12.55,-5.23],[12.55,-23.16],[8.55,-12.32],[5.78,-13.53]],0,25.64,concrete)
-  // Use a full-height panel field at the corner. The upper rectangle
-  // begins 24 horizontal courses above the plinth.
-  head.box(-.08,notch,cornice,26.08,-.39,.047,0xffde81,'facingPanel')
-  head.box(notch,l+.04,.05,26.08,-.39,.047,0xffde81,'facingPanel')
+  // A single L profile. The front and back share the same diagonal.
+  // There is no divider or T junction above the recessed curtain wall.
+  const outline:Point[]=[[-.08,cornice],[notch,cornice],[notch,.05],[l+.04,.05],[l+.04,26.08],[-.08,26.08]]
+  const plane=(z:number)=>outline.map(([x,y])=>head.p(x,y,z))
+  const skin=plane(face),lining=plane(-.39)
+  const panel=(a:Vec,b:Vec,c:Vec,d:Vec)=>m.quad(a,b,c,d,0xffde81,'facingPanel')
+  for(const [a,b,c,d] of [[0,1,4,5],[1,2,3,4]]){
+    panel(skin[a],skin[b],skin[c],skin[d])
+    panel(lining[d],lining[c],lining[b],lining[a])
+  }
+  for(let i=0;i<outline.length;i++){
+    const j=(i+1)%outline.length
+    panel(skin[i],lining[i],lining[j],skin[j])
+  }
   head.box(-.08,notch,cornice-.33,cornice,-3.45,.019,0xa59269,'metal')
   head.box(notch-.08,notch+.02,.03,cornice,-3.45,.044,0xddbd6b,'facingPanel')
   glazing(head,detail,-1.19,notch,0,cornice-.32,-3.03,7,4,paleGlass)
