@@ -8,6 +8,9 @@ import type {Ground} from '../src/navigation/ground'
 import type {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Materials} from '../src/world/materials'
 import {geometry} from '../data/art-gallery.json'
+import {views} from '../src/core/views'
+import {scenicFrame} from '../src/navigation/scenic'
+import {entranceAnchors} from '../src/ui/anchors'
 
 const centre=(doorL+doorR)*.5,back=front-recess
 
@@ -27,6 +30,15 @@ function inspect(detail:boolean){
       'gallery ray '+[detail,...eye,...dir]+' expected '+d+', got '+value)
   }
   try{
+    for(const ratio of [1.6,390/844]){
+      const view=scenicFrame('artGallery',ratio)??views.artGallery
+      const eye=new T.Vector3(...view.eye)
+      const anchors=entranceAnchors('w604434193',eye)
+      assert.equal(anchors?.length,1)
+      const delta=new T.Vector3(...anchors![0]).sub(eye)
+      const distance=delta.length()
+      range(view.eye,delta.normalize().toArray(),distance)
+    }
     const z=front+3
     assert.equal(lights[0][2],10)
     for(const [a,b,n] of lights){

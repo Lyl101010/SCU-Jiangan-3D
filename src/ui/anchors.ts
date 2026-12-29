@@ -4,6 +4,8 @@ import {lakeLevel} from '../core/elevation'
 import {bridgeFrame} from '../model/axial'
 import {qimingFrame} from '../model/qimingArcade'
 import {hallBay} from '../model/auditoriumPlan'
+import {front,west,doorR} from '../model/artGalleryPlan'
+import {gallery} from '../../data/art-gallery.json'
 
 // Pin the dot to the solid part of each arc. An elevated centroid
 // can project above the eaves onto the next building in low views.
@@ -19,7 +21,12 @@ export function wingAnchor(b:Building):Vec{
 // fall back to a label over the trees or over the elevated walkway.
 const hallPin=[hallBay.p(21.5,7.66,.11),hallBay.returnFace.p(2.62,6.54,.11),
   hallBay.returnFace.p(4.68,6.54,.11)]
+// On the gallery path the centre of the entire Arts College projects
+// onto the metal lettering. Use the top of the tiled fascia above it.
+const galleryPin:Vec[]=[[west+2.43,gallery.height-.075,front+.024]]
 export function entranceAnchors(id:string,eye:{x:number;y:number;z:number}){
+  if(id==='w604434193'&&eye.y<7&&eye.x>west-14&&eye.x<doorR&&
+    eye.z>front&&eye.z<front+23)return galleryPin
   if(id!=='w604436540'||eye.y>15)return
   const [u,v]=qimingFrame.local([eye.x,eye.z])
   if(u>181&&u<225&&v< -27.4&&v> -68)return hallPin

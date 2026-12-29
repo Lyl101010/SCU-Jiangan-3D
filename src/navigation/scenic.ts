@@ -58,7 +58,12 @@ export function scenicFrame(name:string,ratio:number):View|undefined{
   if(ratio<1.1&&Object.hasOwn(arts,name)){
     return fitLens(arts[name],Math.min(1.5,Math.max(.72,.46/ratio)))
   }
-  if(name==='artGallery'&&ratio<1.6)return fitLens(views.artGallery,1.6/ratio)
+  if(name==='artGallery'){
+    // The upper edge of 美 is .392 frame heights above centre at 16:10.
+    // Leave at least 22% clear for search on short landscape screens.
+    const scale=Math.min(1,ratio/1.6)
+    return {...fitLens(views.artGallery,1/scale),shift:[0,Math.max(0,.393*scale-.275)]}
+  }
   if(name!=='eastLane'||ratio>=1.1)return
   const [x,,z]=views.eastApproach.aim
   const scale=Math.max(.84,.46/ratio)

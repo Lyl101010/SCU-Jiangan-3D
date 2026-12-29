@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera,Vector3 } from 'three'
+import {shiftLens} from '../src/core/lens'
 import { bridgeHeight } from '../src/model/axial'
 import {islandProfile} from '../src/model/plazaIsland'
 import { views,frameView } from '../src/core/views'
@@ -25,9 +26,11 @@ function artFrames(){
       c.position.fromArray(v.eye)
       c.lookAt(...v.aim)
       c.rotateZ((v.roll??0)*Math.PI/180)
+      shiftLens(c,v.shift)
       c.updateMatrixWorld()
       for(const pt of points){
         const p=new Vector3().fromArray(pt).project(c)
+        if(name==='artGallery')assert.ok(p.y<(ratio>=1.1?.56:.60),'Gallery name under header '+[ratio,p.y])
         assert.ok(Math.abs(p.x)<.93&&Math.abs(p.y)<.97&&Math.abs(p.z)<1,
           'Art scene crop '+[name,ratio,p.x,p.y,p.z])
       }
