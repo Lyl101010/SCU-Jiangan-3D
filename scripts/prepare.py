@@ -480,11 +480,7 @@ emit('path','path',path.difference(entry_footprints).difference(plaza_walk).diff
 forecourt=plaza.intersection(bridgeRect(0,100,-107,61))
 bands=[]
 # Paired stone inlays from 35705, 1702 and the school's aerial view, see docs/PLAZA.md.
-for u,v,x,z in [(18.9,5.76,53.1,5.25),(18.9,4.2,90,-17.1),
-                (18.9,-5.48,91,-18.55),(18.9,-7.05,87.6,-25.3),
-                (18.9,-19.5,85.8,-27.1),(18.9,-21.14,77.25,-36.35),
-                (18.9,-34.93,74.35,-41.7),(18.9,-36.85,71.6,-52.46),
-                (18.9,-50.55,70.9,-54.41),(47.8,-67.1,70.8,-58.15)]:
+for u,v,x,z in json.loads((ROOT/'data/plaza-inlays.json').read_text()):
     for d in (-.33,.33):
         bands.append(LineString([bridgePoint(u,v+d),bridgePoint(x,z+d)]).buffer(.27,cap_style='flat'))
 ribbon=unary_union(bands).intersection(forecourt.buffer(-.4))

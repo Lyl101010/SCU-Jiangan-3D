@@ -685,7 +685,7 @@ export class Motion {
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
           ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
           ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
-          ...(courses?{sunsetPavingTint:original.userData.sunsetPavingTint,dayPavingTint:original.userData.dayPavingTint}:{}),
+          ...(courses?{sunsetPavingTint:original.userData.sunsetPavingTint,dayPavingTint:original.userData.dayPavingTint,plazaPavers:original.userData.plazaPavers}:{}),
           ...(court||arch||road||lawn||courses?{groundNoise:{value:this.m.noise}}:{}),
           ...(road?{lawnCircle:this.m.island}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),

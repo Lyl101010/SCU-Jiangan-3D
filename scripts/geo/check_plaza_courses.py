@@ -1,0 +1,87 @@
+"""Measure repeated ground joints in three fixed views of Knowledge Square.
+
+Use --series artifacts/name to check local terrain renders from plazaRing.mjs
+or --sources with the three original photographs in the order listed below.
+Only the 1702 library, 34851 Qiming and 35705 high bridge views are measured.
+The photographed distance is conditional on the camera and plane estimate.
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter1d, map_coordinates
+from scipy.signal import correlate
+
+from plaza_lens import PlazaLens
+
+# Three nearby transects per image. The width, half length and normal
+# (degrees from +X towards +Z) are fixed for the comparison. The samples
+# overlap, so their median suppresses obstructions but is not an error bar.
+PROBES = {
+    'library': ([(147, 648), (493, 647), (791, 647)], 1.30, 2.5, 102),
+    'qiming': ([(228, 650), (430, 650), (650, 647)], .97, 2., 17),
+    'sun': ([(601, 619), (659, 636), (690, 651)], 1.25, 2.2, 16)
+}
+STEP = .005
+
+
+def signal(lens, gray, center, width, half, normal):
+    """Align the transect to the ground and correlate with shifted copies."""
+    x = np.arange(-half, half, STEP)
+    y = np.arange(-width/2, width/2, .022)
+    theta = np.deg2rad(normal)
+    along = np.array([np.cos(theta), 0., np.sin(theta)])
+    across = np.array([-along[2], 0., along[0]])
+    origin = lens.point(np.array(center)+.5, .056)
+    points = origin + x[:, None, None]*along + y[None, :, None]*across
+    uv = lens.project(points-lens.eye)-.5
+    top = 495 if gray.shape[1] == 1000 else 600
+    inside = ((uv[..., 0] > 0) & (uv[..., 0] < gray.shape[1]-1) &
+              (uv[..., 1] > top) & (uv[..., 1] < gray.shape[0]-1))
+    raw = map_coordinates(gray, [uv[..., 1], uv[..., 0]], order=1, mode='nearest')
+    detail = gaussian_filter1d(raw, .05/STEP, axis=0)-raw
+    weight = np.maximum(1, inside.sum(axis=1))
+    line = np.sum(np.clip(detail, -12, 12)*inside, axis=1)/weight
+    line[weight < .50*len(y)] = 0
+    line -= np.mean(line)
+    values = correlate(line, line, mode='full')[len(line)-1:len(line)+160]
+    return values/max(.0001, values[0])
+
+
+def measure(name, path, check):
+    centers, width, half, normal = PROBES[name]
+    with Image.open(path) as image:
+        if image.size != ((1000, 667) if name == 'sun' else (1024, 682)):
+            raise ValueError(f'{path} needs the calibrated viewport for {name}')
+        gray = np.asarray(image.convert('L'), float)
+        lens = PlazaLens('front' if name == 'library' else name, *image.size)
+    rows = [signal(lens, gray, c, width, half, normal) for c in centers]
+    curve = np.median(rows, axis=0)
+    # Use a common search interval. A narrow band could mistake the fourth
+    # harmonic of the stone slabs for the first peak of the small bricks.
+    low, high = round(.12/STEP), round(.79/STEP)
+    index = low+np.argmax(curve[low:high])
+    pitch, score = index*STEP, curve[index]
+    print(f'{path.name}  {pitch:.3f} m  normal {normal} degrees  correlation {score:.2f}')
+    interval = (.155, .225) if name == 'qiming' else (.53, .76)
+    if check and not (interval[0] <= pitch <= interval[1] and score > .38):
+        raise ValueError(f'Recheck {name} joint spacing or viewing angle')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--sources', nargs=3, type=Path, metavar=('LIBRARY', 'QIMING', 'SUN'))
+    parser.add_argument('--series', type=Path)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    if not (args.series or args.sources):
+        parser.error('Supply --series or --sources')
+    if args.sources:
+        for view, source in zip(PROBES, args.sources):
+            measure(view, source, args.check)
+    if args.series:
+        for view in PROBES:
+            sky = 'golden' if view == 'sun' else 'sunny'
+            for mode in ('still', 'moving'):
+                measure(view, Path(f'{args.series}-{view}-{sky}-{mode}.png'), args.check)

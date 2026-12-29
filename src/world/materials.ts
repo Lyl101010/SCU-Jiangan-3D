@@ -67,7 +67,7 @@ import {District,districtLight,districtSun} from './district'
 import type {LibraryView} from './libraryView'
 import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
-import {landingFinish} from './landingFinish'
+import {landingFinish,smallPitch,plazaAngle} from './landingFinish'
 import { daylight,deckIllumination,bridgeSteel,bridgeConcrete,entranceLight,libraryFrame } from './twilight'
 import { seeded } from '../core/geometry'
 import { resource } from '../core/resources'
@@ -121,7 +121,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
   const rng=seeded(9432+fabric.length)
   const grass=fabric==='grass',road=fabric==='road'||fabric==='asphalt',wood=fabric==='wood'
   if(fabric==='youthPaving')return plazaTexture()
-  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:3.312,inlayPaving:stripTiles*stripPitch,gateAshlar:4.68,ashlar:4.16,artStone:3.84,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:residenceGrid.span,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
+  const sizes:Record<Pattern,number>={archPaving:courseSpan,southPaving:5.64,labPaving:repeatSpan,youthPaving:11.08,arenaPaving:48*.566,swimPaving:9.6,knowledgePaving:16*smallPitch,inlayPaving:stripTiles*stripPitch,gateAshlar:4.68,ashlar:4.16,artStone:3.84,facingPanel:5.28,officePaving:5.2,courtVent:1,fanPanel:.84,eastPanel:1,towerScreen:gallerySpan,galleryTile:gallerySpan,eastPaving:eastSpan,residenceTile:2.16,residencePaving:residenceGrid.span,courtPaving:3.84,marketPaving:4,grass:7,mosaic:2.482,road:4,asphalt:5,stone:4,plaster:3,roof:7,wood:3,paving:5,brick:2.24}
   if(fabric==='archPaving'){
     const tex=repeatTexture(512,1/sizes.archPaving,granite)
     archCourses(tex)
@@ -316,8 +316,8 @@ function surfaceMap(fabric:Pattern):T.Texture {
     return tex
   }
   if(fabric==='knowledgePaving'){
-    // Sixteen by sixteen tiles. Fit to the measured periods and direction
-    // in the photograph, leaving the separate twin inlaid stone strips.
+    // Match the small-brick base to the analytical joints from SCU 34851.
+    // The larger slabs and the twin stone strips have their own finishes.
     const tex=repeatTexture(512,1/sizes.knowledgePaving,(ctx,n)=>{
       const w=n/16
       ctx.fillStyle='#625449'
@@ -325,7 +325,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
       for(let j=0;j<16;j++)for(let i=0;i<16;i++){
         const x=i*w,y=j*w
         const warmth=Math.floor((rng()-.5)*13)
-        const lum=Math.floor((rng()-.5)*25+3*Math.cos(i*.9-j*.466))
+        const lum=Math.floor((rng()-.5)*17+3*Math.cos(i*.9-j*.466))
         const r=136+lum+warmth,g=114+lum,b=96+lum-warmth
         ctx.fillStyle='rgb('+(r+21)+','+(g+20)+','+(b+16)+')'
         ctx.fillRect(x+.72,y+.72,w-1.26,w-1.26)
@@ -339,8 +339,7 @@ function surfaceMap(fabric:Pattern):T.Texture {
       }
       ctx.putImageData(px,0,0)
     })
-    tex.repeat.y=1/(16*.226)
-    tex.rotation=18.6*Math.PI/180
+    tex.rotation=plazaAngle
     return tex
   }
   if(fabric==='gateAshlar'){
@@ -1549,6 +1548,7 @@ export class Materials {
       m.userData.sunsetPavingTint={value:kind==='inlayPaving'?
         new T.Vector3(1.02,.935,.812):new T.Vector3(1.39,1.42,1.31)}
       // Daylight range from the square in SCU 1702, 34851 and the aerial.
+      m.userData.plazaPavers={value:+(kind==='knowledgePaving')}
       m.userData.dayPavingTint={value:kind==='inlayPaving'?
         new T.Vector3(.557,.51,.492):new T.Vector3(.565,.603,.665)}
     }
@@ -1566,6 +1566,7 @@ export class Materials {
       if(knowledge){
         s.uniforms.sunsetPavingTint=m.userData.sunsetPavingTint
         s.uniforms.dayPavingTint=m.userData.dayPavingTint
+        s.uniforms.plazaPavers=m.userData.plazaPavers
       }
       if(arch)s.uniforms.archMap={value:this.plazaMask}
       if(grass){
