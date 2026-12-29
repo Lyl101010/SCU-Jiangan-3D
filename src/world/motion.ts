@@ -35,7 +35,7 @@ import { lawnColour, turfColour } from './foliage'
 import { contactLight } from './contact'
 import {rootLight} from './rootShade'
 import { cycleShade,rows } from './cycleShade'
-import { quaySun } from './quayStone'
+import { quaySun,quayPath } from './quayStone'
 import { terraceLight,terraceSprigs,quayMaterials } from './terraceLight'
 import { foyerSpill } from './foyerLight'
 import { gateLight,laneWalls,laneFloor } from './westLight'
@@ -484,8 +484,11 @@ export class Motion {
       const pier=local==='deck'&&name==='stone'
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
       const fixture=local==='knowledge-entry'&&(name==='stone'||name==='metal')
-      const bank=local==='quay'&&(name==='foliage'||name==='ashlar')&&!!original.map
-      const lampTint=bank?'(quayMasonry?.063+tint*pavingTint:.026+1.16*tint*pavingTint)':'(.063+tint)'
+      // One program for the stone face, hedge, paving, posts and rail.
+      // The untextured rail binds the existing map without sampling it.
+      const bank=local==='quay'
+      const quayPart=bank?(name==='metal'?2:name==='paving'||name==='stone'?1:0):0
+      const lampTint=bank?'(quayMasonry||quayPart!=0?.063+tint*pavingTint:.026+1.16*tint*pavingTint)':'(.063+tint)'
       const spill=local==='quay'?this.m.quayLight:knowledge?(fixture?'':teachingFrame)+teachingSpill+(fixture?fixtureLights:''):local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
@@ -508,7 +511,7 @@ export class Motion {
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
       const plazaStone=local==='plaza-stone'
       const casing=(local==='foyer-frame'||plazaStone)&&name==='stone'
-      const receiver=gallery||casing
+      const receiver=gallery||casing||bank||teaching
       // Keep the stone courses and their glancing highlights in daylight
       // too. Only the spill from the paired ceiling lights is conditional.
       const block=casing?facadeLight+serviceVarying+'uniform sampler2D facingStone;\n'+fragment.replace('// LANDMARK_SPILL',`
@@ -648,10 +651,14 @@ export class Motion {
       const arch=name.startsWith('floor-archPaving'),road=local==='road',lawn=local==='mapped-lawn'
       const court=name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
       const lakeSurface=bank||local==='terrace'&&name==='foliage'
-      const entry=(lakeSurface||arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=quayPart===2?this.m.groundMap:(lakeSurface||arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
-      const withBank=(body:string)=>(bank?quaySun+quayMaterials:terraceSprigs)+body.replace('rgb*=pavingTint;',
-        'rgb=tint*pavingTint*bankLight(surfacePos,sun,rain,night,twilight,afternoon,golden);')
+      const withBank=(body:string)=>{
+        const choice=bank?'quayPart!=0?quayWalk(surfacePos,tint*pavingTint,sun,rain):':''
+        const source=bank?body.replace('vec3 pavingTint=texture2D','vec3 pavingTint=quayPart==2?vec3(1.):texture2D'):body
+        return (bank?quaySun+facadeLight+quayPath+quayMaterials:terraceSprigs)+source.replace('rgb*=pavingTint;',
+          'rgb='+choice+'tint*pavingTint*bankLight(surfacePos,sun,rain,night,twilight,afternoon,golden);')
+      }
       if(lakeSurface)shader=withBank(shader)
       const cycles=surface<=0&&rows[local]
       const yard=name.startsWith('floor-westYard')
@@ -723,7 +730,11 @@ export class Motion {
         if(!this.lit)item.fragmentShader=off
       }
       if(lakeSurface){
-        if(bank)item.uniforms.quayMasonry={value:name==='ashlar'}
+        if(bank){
+          item.defines.SURFACE_NORMAL=1
+          item.uniforms.quayMasonry={value:name==='ashlar'}
+          item.uniforms.quayPart={value:quayPart}
+        }
         item.defines.PAVING_COORDS=1
         item.defines.ACES_RESPONSE=1
       }

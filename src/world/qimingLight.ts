@@ -187,8 +187,9 @@ export const classroomShade=goldFrame+/* glsl */`
 // at the back. The round supports receive side light from the nearest
 // unblocked bank and a warmer reflection from the brick wall behind.
 // At dawn a sun ray from any side of these supports runs into the
-// classroom front or the underside of the hall. The motion pass has
-// no shadow map. Limit the correction to the two rows under the hall.
+// classroom front or the underside of the hall. The motion pass can
+// precede the first shadow map or move out of its coverage. Limit the
+// fallback to the two rows under the hall.
 bool shelteredSupport(vec3 p){
   vec2 d1=abs(p.xz-vec2(${fixed(panel.cols[0])},${fixed(panel.rows[0])}));
   vec2 d2=abs(p.xz-vec2(${fixed(panel.cols[1])},${fixed(panel.rows[1])}));

@@ -29,8 +29,6 @@ vec3 bankLight(vec3 p,float direct,float rainMix,float nightMix,float dusk,float
 // At the quay, upright shoots cover the sides of the clipped hedge.
 // They contribute less sky fill than the horizontal terrace planting.
 export const quayMaterials=/* glsl */`
-uniform vec3 wallSky,groundBeam;
-uniform vec3 sunDirection;
 vec3 bankLight(vec3 p,float direct,float rainMix,float nightMix,float dusk,float late,float warm){
   if(quayMasonry){
     vec3 beam=groundBeam*direct;

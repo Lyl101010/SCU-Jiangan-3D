@@ -3,6 +3,7 @@
  * shadows. Keep the building geometry, optics and production tone mapping.
  * Add --quay to include the lake wall, rail, planters and close foliage.
  * Add --moving to check the software gesture mesh and screen filter.
+ * Add --retained with --moving to prime the shadow map at rest first.
  * The same window profiles as the full scene are loaded by default.
  * Use --no-profiles only to compare with historical isolated captures.
  * --pixel-sweep retains 13 diagonal offsets for the dawn window check.
@@ -14,6 +15,8 @@ import {open,entry} from './browser.mjs'
 const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium',size='1000x667']=process.argv.slice(2).filter(x=>!x.startsWith('--'))
 const moving=process.argv.includes('--moving')
 const quay=process.argv.includes('--quay')
+const retained=process.argv.includes('--retained')
+if(retained)assert(moving,'--retained requires --moving')
 const sweep=process.argv.includes('--pixel-sweep')
 if(sweep)assert(shots==='hallGlass@dawn'&&lights==='default'&&size==='1000x667'&&moving,'Use the moving 1000 x 667 dawn lens')
 const profiles=!process.argv.includes('--no-profiles')
@@ -42,7 +45,7 @@ const bundle=await build({
     import {lakeTrees} from './src/world/libraryLandscape'
     import {arenaTrees} from './src/world/arenaLight'
     import {foyerView} from './src/world/foyerView'
-    window.prepareLakeFaces=async({tier,width,height,moving,quay})=>{
+    window.prepareLakeFaces=async({tier,width,height,moving,quay,retained})=>{
       const [data,ground,atlas,plants,special]=await Promise.all([
         loadData('layout.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
         loadData('canopy.json'),loadMap('lake-trees.webp',true)])
@@ -87,7 +90,7 @@ const bundle=await build({
           return mesh
         })
         blocks.push({block:{center:[-196,274]},variants,limit:radius+107})
-        if(!moving){
+        if(!moving||retained){
           const texture=await loadMap('sprays.webp',true)
           texture.anisotropy=2
           shoots=quayLeaves(data,texture,mat)
@@ -114,9 +117,9 @@ const bundle=await build({
         if(pan!==0)camera.setViewOffset(width,height,pan,pan,width,height)
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
-        const details=blocks.map(({block,variants,limit})=>{
+        const select=fast=>blocks.map(({block,variants,limit})=>{
           const [a,b]=block.center
-          const near=!moving&&Math.hypot(x-a,y*.8,z-b)<limit
+          const near=!fast&&Math.hypot(x-a,y*.8,z-b)<limit
           variants[0].visible=!near
           variants[1].visible=near
           return +near
@@ -133,6 +136,19 @@ const bundle=await build({
           env.sun.value.set(Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b))
           air.sun.intensity=energy
         }
+        if(retained){
+          select(false)
+          camera.layers.disable(2)
+          camera.layers.enable(1)
+          air.tick(camera,focus,dist,tier,false)
+          renderer.render(scene,camera)
+          if(tier!=='low'&&weather!=='rain'&&dist<960&&!air.sun.shadow.map)
+            throw Error('Missing first shadow map')
+          camera.layers.disable(1)
+          camera.layers.enable(2)
+          if(shoots)shoots.visible=false
+        }
+        const details=select(moving)
         air.tick(camera,focus,dist,tier,moving)
         if(profiles){
           const frustum=new T.Frustum().setFromProjectionMatrix(
@@ -164,7 +180,7 @@ try{
   await page.route(entry+'faces.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
   await page.goto(entry+'faces.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
-  await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height,moving,quay})
+  await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height,moving,quay,retained})
   const offsets=sweep?Array.from({length:13},(_,i)=>i):[0]
   for(const key of shots.split(','))for(const label of lights.split(','))for(const shift of offsets){
     const light=label==='default'?null:label.split(':').map(Number)

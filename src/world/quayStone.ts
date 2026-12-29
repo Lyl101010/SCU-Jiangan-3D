@@ -1,4 +1,4 @@
-import {hallFrame,panel} from '../model/auditoriumPlan'
+import {classroomEnd,hallFrame,panel,returnWall} from '../model/auditoriumPlan'
 import {teachingFrame} from './qimingLight'
 import {seeded} from '../core/geometry'
 
@@ -72,12 +72,45 @@ float stoneCanopy(vec3 point,vec3 light){
   float inside=min(end,min(exitPoint.x-${panel.a},exitPoint.y-low));
   return smoothstep(-.19,.18,inside);
 }
-vec3 stoneExposure(vec3 p,vec3 sun,float afternoonMix,float goldenMix){
-  vec3 beam=sun/max(.001,length(sun.xz));
+float stoneScreen(vec3 p,vec3 beam){
   float shade=0.;
   ${obstacles}
+  return max(.895*shade,stoneCanopy(p,beam));
+}
+vec3 stoneExposure(vec3 p,vec3 sun,float afternoonMix,float goldenMix){
+  vec3 beam=sun/max(.001,length(sun.xz));
   vec3 warm=mix(vec3(1.),vec3(.442,.171,.094),goldenMix);
-  float cover=max(.895*shade,stoneCanopy(p,beam));
+  float cover=stoneScreen(p,beam);
   return (1.-cover)*warm*(1.-.28*afternoonMix);
+}
+`
+
+export const quayPath=/* glsl */`
+// Walking level beside Qiming A. Use the teaching wing for the
+// south-east light. The stage and piers are on the opposite side.
+// Both bar and pavement use the same Lambert and GGX terms as stone.
+uniform int quayPart;
+vec3 quayWalk(vec3 point,vec3 pigment,float direct,float rainMix){
+  vec3 light=teachingAxis(sunDirection);
+  if(direct>0.&&rainMix<.5){
+    if(light.z<-.001){
+      vec3 p=teachingPoint(point);
+      float t=-p.z/light.z;
+      vec3 hit=p+light*t;
+      float roof=hit.x<${classroomEnd}?26.08:${returnWall.head};
+      float cover=min(min(hit.x,${returnWall.outer}-hit.x),min(t,roof-hit.y));
+      // A grazing ray from the western approach can miss the front
+      // then hit the return before it escapes over the rear parapet.
+      float farEnd=min((p.z+27.24)/-light.z,(16.74-p.y)/max(.001,light.y));
+      vec3 back=p+light*farEnd;
+      float rear=min(min(178.36-back.x,back.x-120.),min(farEnd-t,-back.z));
+      direct*=1.-smoothstep(-.22,.21,max(cover,rear));
+    }else if(light.x>.001){
+      vec3 beam=sunDirection/max(.001,length(sunDirection.xz));
+      direct*=1.-stoneScreen(point,beam);
+    }
+  }
+  vec3 top=roughFace(point,pigment,direct);
+  return quayPart==2?top*.695:top;
 }
 `

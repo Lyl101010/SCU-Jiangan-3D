@@ -92,7 +92,7 @@ export function checkMotionLights(){
     ['w604433535','paving','entranceSpill'],['w599571305','metal','cafeLight'],
     ['w604436540','paving','hallBounce'],['w604461376','stone','officeLights'],
     ['long','lit','dawn*vec3(.94'],['long','foliage','bridgeLights'],['long','mosaic','bridgeLights'],
-    ['w599647565','metal','doorSpill'],['shore-quay','metal','quayLights'],['','opal','night*vec3(2.35']
+    ['w599647565','metal','doorSpill'],['','opal','night*vec3(2.35']
   ]
   // These also have a daylight treatment. Sharing the generic program
   // would drop the paving, metal glint, pier shadows or library courses.
@@ -104,6 +104,7 @@ export function checkMotionLights(){
     ['east','stone','sun*=gateTransmission('],['east','brick','sun*=gateTransmission('],
     ['homes-east','foliage','rgb=bedLight('],['shore-quay','foliage','pavingTint*bankLight('],
     ['shore-quay','ashlar','pavingTint*bankLight('],
+    ['shore-quay','paving','quayWalk('],['shore-quay','stone','quayWalk('],['shore-quay','metal','quayWalk('],
     ['homes-east','residenceTile','rgb=galleryFinish('],
     ['homes-east','towerScreen','rgb=galleryFinish('],
     ['homes-east','eastGlass','rgb=galleryPane('],
@@ -165,7 +166,10 @@ export function checkMotionLights(){
           assert.equal(mat.uniforms.leafMap.value,blank)
           assert.ok(mat.vertexShader.includes('serviceUV=uv;'))
         }
-        if(owner==='shore-quay'&&(key==='foliage'||key==='ashlar')){
+        if(owner==='shore-quay'){
+          assert.equal(mat.defines.SURFACE_NORMAL,1)
+          assert.equal(mat.uniforms.quayPart.value,key==='metal'?2:key==='paving'||key==='stone'?1:0)
+          assert.ok(mat.fragmentShader.includes('quayPart==2?vec3(1.):texture2D'))
           assert.equal(mat.uniforms.quayMasonry.value,key==='ashlar')
           assert.equal(mat.fragmentShader,walls.find(w=>w.owner===owner&&w.key==='foliage')!.shader().fragmentShader)
           assert.ok(mat.fragmentShader.includes('stoneExposure(p,sunDirection,late,warm)'))
@@ -179,7 +183,8 @@ export function checkMotionLights(){
           assert.ok(mat.vertexShader.includes('serviceUV=uv;'))
         }
         const label=owner+'/'+key+' '+from+' to '+to
-        if(owner==='homes-east'&&(key==='stone'||key==='residenceTile'||key==='towerScreen')){
+        if(owner==='shore-quay'||owner==='w604436540'&&fn==='rgb=classroomLight('||
+           owner==='homes-east'&&(key==='stone'||key==='residenceTile'||key==='towerScreen')){
           assert.ok(mat.lights&&mat.defines.FACADE_SHADOW===1,label)
           assert.ok(mat.uniforms.directionalShadowMatrix&&mat.uniforms.directionalShadowMap,label)
           assert.ok(mat.vertexShader.includes('validDepth=step('),label)
