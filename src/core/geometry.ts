@@ -46,6 +46,24 @@ export class Triangles {
     this.colors.push(tint.r*k,tint.g*k,tint.b*k)
     this.uvs.push(u,v)
   }
+  private joined?:WeakMap<Vec,number>
+  /** Only share explicit neighbours within this material. Keep separate
+   * point objects where UVs, colour or normals must be discontinuous. */
+  smoothQuad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,uv:Extract<QuadUV,{length:8}>,
+             shade:[number,number,number,number]){
+    const points=this.joined??=new WeakMap<Vec,number>()
+    const [i,j,k,l]=[a,b,c,d].map((p,n)=>{
+      const existing=points.get(p)
+      if(existing!==undefined)return existing
+      const slot=this.positions.length/3
+      this.vertex(...p,uv[2*n],uv[2*n+1],color,shade[n])
+      points.set(p,slot)
+      return slot
+    })
+    // A closed pole collapses one edge to a single vertex.
+    if(i!==j&&j!==k&&i!==k)this.indices.push(i,j,k)
+    if(i!==k&&k!==l&&i!==l)this.indices.push(i,k,l)
+  }
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,shade=1,uv?:QuadUV) {
     const i=this.positions.length/3
     if(uv?.length===8){

@@ -34,9 +34,9 @@ export function lakeHedges(m:Model,detail:boolean,sample:Sample){
   const random=seeded(403948)
   for(const [x,z,r,h] of lowCrowns){
     const floor=rootY(sample,x,z)
-    const sides=detail?16:9
-    let prev:Vec[]=[]
-    const rings=detail?[0,.215,.48,.739,.91,.979,1]:[0,.215,.735,.932,1]
+    const sides=16
+    let prev:Vec[]=[],previousUV:Point[]=[],oldLight=0
+    const rings=detail?[0,.215,.48,.739,.91,.979,1]:[0,.215,.48,.739,.923,1]
     for(const t of rings){
       const turn=circle(x,z,r*crownExtent(t),sides)
       const ring=turn.map(([a,b]):Vec=>{
@@ -46,12 +46,18 @@ export function lakeHedges(m:Model,detail:boolean,sample:Sample){
         const y=t===0?g-.049:floor+t*h+(1-t)*Math.min(0,g-floor)
         return [px,y,pz]
       })
+      if(t===1)ring.fill(ring[0])
+      // Unfold the rounded shrub from the crown outwards. Each shared
+      // vertex has one place on the leaf texture, including the pole.
+      const radius=Math.acos(Math.min(1,Math.max(0,t-.215)/.785))*(.785*h+r)*.5+Math.max(0,.215-t)*h
+      const uv=circle(x,z,radius*.81,sides)
+      const light=.36+.84*t
       if(prev.length)for(let j=0;j<sides;j++){
         const k=(j+1)%sides
-        const shade=t<.3?0x15291a:t<.87?0x20341e:0x35492d
-        m.quad(prev[j],ring[j],ring[k],prev[k],shade,'foliage')
+        m.quad(prev[j],ring[j],ring[k],prev[k],0x38502a,'foliage',
+          [...previousUV[j],...uv[j],...uv[k],...previousUV[k]],[oldLight,light,light,oldLight],true)
       }
-      prev=ring
+      prev=ring;previousUV=uv;oldLight=light
     }
   }
   for(const {x,from,to,width,lip,top} of lakeBeds){

@@ -17,7 +17,8 @@ export interface Model {
   /** Profile in XY with front at Z. With west=true, use ZY and front at X. */
   upright?(profile:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec,west?:boolean):void
   prism(plan:Polygon, base:number, height:number, color:number, surface?:Surface):void
-  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV,shade?:[number,number,number,number]):void
+  /** With smooth=true, neighbours share the same point objects, UVs and tint. */
+  quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV,shade?:[number,number,number,number],smooth?:boolean):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface,part?:'guard'):void
   /** lamp controls extra nighttime illumination for signs beside a fixture. */

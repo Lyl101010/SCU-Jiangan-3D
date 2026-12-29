@@ -1104,7 +1104,7 @@ export class Materials {
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
-      map:textured?this.texture(key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen?'hedge':key==='foliage'?'grass':key as Fabric):null
+      map:textured?this.texture(key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen||terrace&&key==='foliage'?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
     if(beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key

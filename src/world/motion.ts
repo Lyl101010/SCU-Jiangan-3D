@@ -35,7 +35,7 @@ import { lawnColour, turfColour } from './foliage'
 import { contactLight } from './contact'
 import {rootLight} from './rootShade'
 import { cycleShade,rows } from './cycleShade'
-import { terraceLight } from './terraceLight'
+import { terraceLight,terraceSprigs } from './terraceLight'
 import { foyerSpill } from './foyerLight'
 import { gateLight,laneWalls,laneFloor } from './westLight'
 import { portalFrame } from './gateMasonry'
@@ -629,8 +629,11 @@ export class Motion {
       const tiles=local==='deck'&&name==='paving'
       const arch=name.startsWith('floor-archPaving'),road=local==='road',lawn=local==='mapped-lawn'
       const court=name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
-      const entry=(arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
+      const lakeHedge=local==='terrace'&&name==='foliage'
+      const entry=(lakeHedge||arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
+      if(lakeHedge)shader=terraceSprigs+shader.replace('rgb*=pavingTint;',
+        'rgb=tint*pavingTint*hedgeLight(surfacePos,sun,rain,night,twilight);')
       const cycles=surface<=0&&rows[local]
       const yard=name.startsWith('floor-westYard')
       const ground=(courses?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(vegetation?districtLight:local==='market-entry'?shopFloor:'')+contactLight:
@@ -695,6 +698,10 @@ export class Motion {
           local==='entrance'&&!granite)){
         this.lamps.set(item,{off:block,on:item.fragmentShader})
         if(!this.lit)item.fragmentShader=block
+      }
+      if(lakeHedge){
+        item.defines.PAVING_COORDS=1
+        item.defines.ACES_RESPONSE=1
       }
       if(courses){
         item.defines.PLAZA_COURSES=1

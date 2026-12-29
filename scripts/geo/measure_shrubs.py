@@ -21,7 +21,9 @@ def measure(prefix, mask):
     core, full, move = (read(mode) for mode in ('core', 'full', 'move'))
     body = core[:, :, 3] > 245
     visible = np.abs(core[:, :, :3]-full[:, :, :3]).max(2) > 1
-    common = body & (read('far')[:, :, 3] > 245)
+    far = read('far')[:, :, 3] > 245
+    common = body & far
+    overlap = common.sum() / (body | far).sum() if body.any() else 0
     if common.sum() < 30000:
         raise ValueError(f'{prefix}: insufficient common pixels')
     edge = common[:, :-1] & common[:, 1:]
@@ -30,7 +32,7 @@ def measure(prefix, mask):
     contrast = [np.abs(np.diff(frame, axis=1))[edge].mean() for frame in y]
     extra = (full[:, :, 3] > 245).sum()/body.sum()-1
     return (100*visible[body].mean(), 100*extra, common.sum(), *luminous,
-            luminous[1]-luminous[2], *contrast)
+            luminous[1]-luminous[2], *contrast, 100*overlap)
 
 
 if __name__ == '__main__':
@@ -38,6 +40,6 @@ if __name__ == '__main__':
     parser.add_argument('--mask', type=Path, help='Coarse RGBA frame at the same pose, for several skies')
     parser.add_argument('prefixes', type=Path, nargs='+')
     args = parser.parse_args()
-    print('image coverage% extra% pixels Ycore Yfull Ymove gap edgeCore edgeFull edgeMove')
+    print('image coverage% extra% pixels Ycore Yfull Ymove gap edgeCore edgeFull edgeMove bodyIoU%')
     for name in args.prefixes:
         print(name.name, *(f'{value:.2f}' for value in measure(name, args.mask)))

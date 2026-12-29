@@ -9,6 +9,23 @@ vec3 edgeLight(vec3 p){
   return vec3(1.,.629,.286)*(visibility*4.37/(1.+.27*r));
 }`
 
+export const hedgeProjection=1.39
+
+/** A moving view draws the solid hedge alone. Include light transmitted
+ * through the near sprays while the coarse material replaces their tips. */
+export const terraceSprigs=/* glsl */`
+uniform vec3 wallSky,groundBeam;
+uniform mat4 projectionMatrix;
+vec3 hedgeLight(vec3 p,float direct,float rainMix,float nightMix,float dusk){
+  float d=distance(p,cameraPosition)*min(1.,${hedgeProjection}/projectionMatrix[1][1]);
+  float shoots=1.-smoothstep(23.,48.,d);
+  vec3 lit=wallSky+groundBeam*direct;
+  vec3 fill=mix(vec3(1.,.94,.759),vec3(.149,.135,.168),nightMix);
+  if(dusk>.5)fill=vec3(.31,.237,.174);
+  return lit*mix(.31831,.225,shoots)+shoots*fill*(1.2-.41*rainMix);
+}
+`
+
 /** Project a point back to the sun's shadow on the ground at y=0.
  * The green channel includes the actual crown masks and building edges,
  * the red channel approximates near-ground ambient occlusion. */

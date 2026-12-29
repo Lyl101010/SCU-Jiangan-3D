@@ -30,6 +30,42 @@ import grove from '../data/library-grove.json'
 import edge from '../data/library-grove-edges.json'
 import {plantBase,crownScale,type Plant} from '../src/world/planting'
 
+/** Check the actual indexed surface after the terrace, low shrubs and
+ * planters have been packed into the same foliage draw. */
+function checkLowCrowns(land:T.Group,detail:boolean){
+  const mesh=land.getObjectByName('foliage')
+  assert.ok(mesh instanceof T.Mesh)
+  const geometry:T.BufferGeometry=mesh.geometry
+  const {position,normal,uv}=geometry.attributes
+  const indices=geometry.index!.array
+  const sides=16,bands=detail?6:5
+  const neighbours=new Map<number,number>()
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),z=position.getZ(i)
+    if(x>=-213||z<=38)continue
+    assert.ok(Number.isFinite(uv.getX(i)+uv.getY(i)))
+    const unit=Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))
+    assert.ok(Math.abs(unit-1)<.00001,'invalid hedge normal')
+    neighbours.set(i,0)
+  }
+  let faces=0
+  for(let n=0;n<indices.length;n+=3){
+    const i=indices[n],j=indices[n+1],k=indices[n+2]
+    if(!neighbours.has(i))continue
+    assert.ok(i!==j&&j!==k&&k!==i,'collapsed hedge triangle')
+    for(const q of [i,j,k]){
+      assert.ok(neighbours.has(q),'crossed material or planter boundary')
+      neighbours.set(q,neighbours.get(q)!+1)
+    }
+    faces++
+  }
+  const count=edge.shrubs.length
+  assert.equal(neighbours.size,count*(bands*sides+1))
+  assert.equal(faces,count*(2*bands-1)*sides)
+  assert.equal([...neighbours.values()].filter(n=>n===sides).length,count,'one pole per shrub')
+  assert.ok([...neighbours.values()].every(n=>n>=3),'open seam')
+}
+
 /** Compare the indexed, Float32 geometry with the continuous walking
  * surface, the separate clipped base plane, and the plant root heights. */
 export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
@@ -274,6 +310,7 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     assert.equal(visible,6)
     const land=model.build('shore-library')
     checkLawnStair(data,ground,land,detail)
+    checkLowCrowns(land,detail)
     release(land)
   }
   checkBankCanopy(data)
@@ -341,6 +378,8 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
   assert.ok(hedgeRange>32&&hedgeRange<46&&hedgeDistance(bank.x,bank.z,1.84)>102)
   const atlas=new T.Texture()
   const hedge=terraceLeaves(atlas,{env:{},quayLight:''} as unknown as Materials)
+  assert.equal(hedge.geometry.index!.count,4345*6)
+  assert.equal(hedge.geometry.attributes.position.count,4345*4)
   hedge.geometry.computeBoundingBox()
   const bounds=hedge.geometry.boundingBox!
   assert.ok(bounds.max.z>60&&bounds.min.z<17&&bounds.min.x< -220)

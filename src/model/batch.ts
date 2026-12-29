@@ -103,8 +103,12 @@ export class Batch implements Model {
     if(surface==='linkFinish')for(let i=start+1;i<g.uvs.length;i+=2)g.uvs[i]=0
   }
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface:Surface='stone',uv?:QuadUV,
-       shade?:[number,number,number,number]){
+       shade?:[number,number,number,number],smooth=false){
     const g=this.bucket(surface)
+    if(smooth&&uv?.length===8&&shade){
+      g.smoothQuad(a,b,c,d,color,uv,shade)
+      return
+    }
     g.quad(a,b,c,d,color,shade?1:.95,uv)
     if(shade){
       let k=g.colors.length-12

@@ -6,10 +6,11 @@ import {lowCrowns,lakeBeds,crownExtent,rootY} from '../model/libraryHedges'
 import {hedge,terraceFrame,terraceYaw} from '../model/libraryTerrace'
 import type {Materials} from './materials'
 import {hedgeMesh} from './quayLeaves'
+import {hedgeProjection} from './terraceLight'
 
 // Only the library hedge has a sight line from the opposite bank.
 // A telephoto view resolves leaves at the same angular size as a walk.
-export const hedgeProjection=1.39
+export {hedgeProjection}
 export function hedgeDistance(x:number,z:number,lens:number){
   return Math.hypot(x+211,Math.max(11-z,0,z-55))*Math.min(1,hedgeProjection/lens)
 }
@@ -21,8 +22,8 @@ export function terraceLeaves(atlas:T.Texture,m:Materials){
   const position:number[]=[],uv:number[]=[],color:number[]=[],indices:number[]=[]
   const random=seeded(405988)
   const {p}=terraceFrame
-  function spray(u:number,y:number,v:number,yaw:number,tilt:number,light:number){
-    const w=.24+.197*random(),h=.22+random()*.19
+  function spray(u:number,y:number,v:number,yaw:number,tilt:number,light:number,scale=1){
+    const w=(.24+.197*random())*scale,h=(.22+random()*.19)*scale
     const cs=Math.cos(yaw),sn=Math.sin(yaw),co=Math.cos(tilt),si=Math.sin(tilt)
     const cell=Math.floor(random()*3)
     const lum=light*(.62+random()*.77)
@@ -69,19 +70,24 @@ export function terraceLeaves(atlas:T.Texture,m:Materials){
   }
   // Transform the two short rows and rounded shrubs back to the terrace
   // frame, keeping the same material, atlas, draw call and disposal.
-  const branch=(x:number,y:number,z:number,yaw:number,tilt:number,light:number)=>{
+  const branch=(x:number,y:number,z:number,yaw:number,tilt:number,light:number,scale=1)=>{
     const [u,v]=terraceFrame.local([x,z])
-    spray(u,y,v,yaw+terraceYaw,tilt,light)
+    spray(u,y,v,yaw+terraceYaw,tilt,light,scale)
   }
   for(const [x,z,r,h] of lowCrowns){
     const y=rootY(shoreHeight,x,z)
-    for(let j=0;j<Math.ceil(188*r*h);j++){
-      const t=.055+.932*random(),a=j*2.39996+.22*random()
-      const d=r*crownExtent(t)+.083*(random()-.51)
+    // Stagger the shoots along a spiral. As the shrub rounds over,
+    // the sprigs follow its tangent, with only the tips turning out.
+    const count=Math.ceil(188*r*h)
+    for(let j=0;j<count;j++){
+      const t=.047+.949*(j+random())/count,a=j*2.39996+.105*random()
+      const arc=Math.asin(Math.max(0,t-.215)/.785)
+      const reach=.059+.042*(random()-.5)
+      const d=r*crownExtent(t)+reach*Math.cos(arc)
       const px=x+d*Math.cos(a),pz=z+d*Math.sin(a)
       const edge=rootY(shoreHeight,px,pz)
       const py=Math.max(edge+.08,y+t*h+(1-t)*Math.min(edge-y,0))
-      branch(px,py,pz,a-Math.PI/2+random()-.5,t*t*1.22+.37*random(),.18+.44*t)
+      branch(px,py+reach*Math.sin(arc),pz,a-Math.PI/2+random()-.5,.07+.462*random()-arc,.24+.528*t,1.2)
     }
   }
   for(const {x,from,to,width,top,lip} of lakeBeds){
