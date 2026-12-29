@@ -1622,3 +1622,9 @@ node tests/walk-present.mjs pose diagnostic desktop 5 --mesh
 | 手机 390 × 844 隔栏 | 3,172 | 4 | 381 |
 
 手机常规角度的遮挡样本不足，因此主要看隔栏角度。缓存与重新完整绘制仍存在少量边缘差异，复查通过的含义只是在这几个机位满足既定容差。
+
+### 2026-12-29 · 天空和水面色彩检查的准备
+
+D668。第七次暂停时[早期试验](checkpoints/2026-12-27/sky/src/world/atmosphere.ts)在提前返回处、原出口处各放一次 `colorspace_fragment`。[反射程序](../src/world/mirrorPrograms.ts)在首次匹配处将显示转换限定于主相机。只做天空像素对比不能发现倒影路径是否发生变化。新试验在计算辐射亮度的函数内返回，显示转换在函数外，仅出现一次。保留地平线下面约 0.018 的角度分量范围，避开依赖纹理梯度的可见边缘。待测机型先限于软件 WebGL。
+
+[隔离试验差异](checkpoints/2026-12-29/sky.patch)用于 07a72c7 或 d8696ad 的临时归档。生产构建没有应用。先用 `git apply` 将差异应用到归档，在相同相机、曝光和时间的前提下，用 `tests/sky-view.mjs` 的 `--compare=2` 验证 304 × 660 与 529 × 330，并在 `--city` 下看天际线轮廓。再通过 `VITE_PROFILE=1` 诊断构建的 `tests/mirror-programs.mjs` 的 sky 选项检查静止画面、水面和雨天原始缓冲，`tests/motion-centres.mjs` 的 `--sky` 比较移动中的整幅画和耗时。测量时独占渲染环境，保留原图和对照图重复绘制差异。仅天空快一些不足以证明整校有收益。

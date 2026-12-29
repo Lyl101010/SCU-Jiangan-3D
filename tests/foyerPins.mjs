@@ -14,19 +14,25 @@ const pack=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {scenicFrame,sceneById} from './src/navigation/scenic'
   import {shiftLens} from './src/core/lens'
   import {artGallery} from './src/model/artGallery'
+  import {artDisplay} from './src/model/artDisplay'
+  import {artTitle} from './src/model/artTitle'
   window.pins=async()=>{
     const data=await (await fetch('./data/layout.json')).json(),places=catalog(data)
     const camera=new T.PerspectiveCamera(55,1,.1,5000)
     const nav={places,mode:'orbit',camera,world:{blocks:[],data}}
     const labels=new Labels(document.getElementById('labels'),nav,()=>{})
     let t=1
-    const letters=[]
-    artGallery({box(){},quad(){},upright(rings,z){
-      letters.push(rings.flat().map(([x,y])=>new T.Vector3(x,y,z)))
-    }},true,6.79)
-    if(!letters.length)throw Error('Missing gallery lettering')
-    window.artSign=()=>{
-      window.gotoPin('artGallery','aerial')
+    const words={}
+    for(const [id,generate] of Object.entries({artGallery,artPassage:artTitle,artSlope:artDisplay})){
+      const letters=words[id]=[]
+      generate({box(){},quad(){},beam(){},upright(rings,z,d,face,edge,tint,side){
+        letters.push(rings.flat().map(([x,y])=>side?new T.Vector3(z,y,x):new T.Vector3(x,y,z)))
+      }},true,6.79)
+      if(!letters.length)throw Error('Missing lettering '+id)
+    }
+    window.artSign=id=>{
+      const letters=words[id]
+      window.gotoPin(id,'aerial')
       const pins=[...document.querySelectorAll('#brand,#topRight,#labels button:not([hidden])')]
       const visible=pins.map(p=>[p.id,p.getBoundingClientRect()]).filter(([,r])=>r.width&&r.height)
       const hit=[]
@@ -113,15 +119,18 @@ try{
   const gallery=[[320,900],[320,568],[360,800],[390,844],[412,915],[540,720],[568,320],
     [640,360],[667,375],[740,360],[768,1024],[844,390],[900,880],[960,640],[1024,768],
     [1152,756],[1280,800],[1366,768],[1440,810],[1536,864],[1920,1080]]
-  let min=Infinity,visible=0
+  const gap={artGallery:Infinity,artPassage:Infinity,artSlope:Infinity}
+  let visible=0
   for(const [width,height] of gallery){
     await page.setViewportSize({width,height})
-    const row=await page.evaluate(()=>window.artSign())
-    if(row.pin)visible++
-    if(width===390||width===1152)assert(row.pin,'missing Arts College pin '+width)
-    assert.deepEqual(row.hit,[],'Gallery sign obscured at '+width+'x'+height)
-    min=Math.min(min,row.gap)
+    for(const id of ['artGallery','artPassage','artSlope']){
+      const row=await page.evaluate(id=>window.artSign(id),id)
+      if(row.pin&&id==='artGallery')visible++
+      if(id==='artGallery'&&(width===390||width===1152))assert(row.pin,'missing Arts College pin '+width)
+      assert.deepEqual(row.hit,[],id+' sign obscured at '+width+'x'+height)
+      gap[id]=Math.min(gap[id],row.gap)
+    }
   }
-  console.log('Gallery letters',gallery.length,'sizes, nearest label or header',min,'px, visible pins',visible)
+  console.log('Arts College',gallery.length,'sizes, minimum gaps in px',gap,'gallery pins',visible)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
