@@ -4,6 +4,7 @@ import { daylight,sunrise } from '../src/world/twilight'
 import { lakeLevel } from '../src/core/elevation'
 import {checkCases} from './qimingCases'
 import {checkHallWindows,checkHallReturn,checkHallRoof} from './hallSurvey'
+import {checkBayShade} from './bayShade'
 import {checkLobby} from './hallLobby'
 import {checkHallEntry} from './hallEntry'
 import {checkRear} from './qimingReturn'
@@ -364,6 +365,7 @@ export function checkQiming(data:Campus,ground:Ground){
     root.updateMatrixWorld(true)
     clearOfQiming(root)
     checkLakeOpenings(root,detail)
+    if(detail)checkBayShade(root)
     checkGoldEdge(root,rear,corner)
     checkCases(root,ground,data,detail)
     checkQimingRoof(root,detail)

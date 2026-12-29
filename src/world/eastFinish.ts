@@ -156,6 +156,15 @@ export const shadeLight=/* glsl */`
   #include <shadowmap_pars_fragment>
   varying float validDepth;
   uniform bool receiveShadow;
+  // A frozen shadow texture is useful only for the same sun and frustum.
+  bool facadeDepth(){
+    #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+      vec3 uv=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;
+      return receiveShadow&&validDepth>.5&&min(uv.x,uv.y)>=0.&&max(uv.x,uv.y)<=1.&&uv.z<=1.;
+    #else
+      return false;
+    #endif
+  }
   float facadeSun(float sun){
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
       if(receiveShadow&&validDepth>.5&&sun>0.){

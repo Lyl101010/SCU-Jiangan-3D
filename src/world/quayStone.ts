@@ -1,5 +1,5 @@
 import {classroomEnd,hallFrame,panel,returnWall} from '../model/auditoriumPlan'
-import {teachingFrame} from './qimingLight'
+import {teachingFrame,hallOverhang} from './qimingLight'
 import {seeded} from '../core/geometry'
 
 /** One panel spans 8 pairs of long and short stones and 32 courses.
@@ -52,30 +52,17 @@ const obstacles=panel.cols.flatMap(u=>panel.rows.map(v=>{
   return 'shade=max(shade,stonePillar(vec2('+x.toFixed(4)+','+z.toFixed(4)+')-p.xz,p.y,beam));'
 })).join('\n')
 
-export const quaySun=teachingFrame+/* glsl */`
+export const quaySun=teachingFrame+hallOverhang+/* glsl */`
 uniform bool quayMasonry;
 float stonePillar(vec2 delta,float y,vec3 beam){
   float t=dot(delta,beam.xz);
   float across=dot(delta,vec2(-beam.z,beam.x));
   return step(0.,t)*(1.-smoothstep(5.87,6.77,y+t*beam.y))*(1.-smoothstep(.536,.822,abs(across)));
 }
-// Project the ray to the far edge of the sloping box. For the afternoon,
-// west and night lights both axes point towards increasing u and v.
-// A ray past the roof before the near edge never reaches the soffit.
-float stoneCanopy(vec3 point,vec3 light){
-  vec3 p=teachingPoint(point),v=teachingAxis(light);
-  if(min(min(v.x,v.z),v.y)<=.001)return 0.;
-  float end=min((${panel.b}-p.x)/v.x,(${panel.nose}-p.z)/v.z);
-  vec3 exitPoint=p+v*min(end,(${panel.top}+.06-p.y)/v.y);
-  float fold=clamp((exitPoint.z-(${panel.root}))/${(panel.bend-panel.root).toFixed(3)},0.,1.);
-  float low=mix(${panel.low},${panel.deck},fold)-.22;
-  float inside=min(end,min(exitPoint.x-${panel.a},exitPoint.y-low));
-  return smoothstep(-.19,.18,inside);
-}
 float stoneScreen(vec3 p,vec3 beam){
   float shade=0.;
   ${obstacles}
-  return max(.895*shade,stoneCanopy(p,beam));
+  return max(.895*shade,hallOverhang(teachingPoint(p),teachingAxis(beam)));
 }
 vec3 stoneExposure(vec3 p,vec3 sun,float afternoonMix,float goldenMix){
   vec3 beam=sun/max(.001,length(sun.xz));
@@ -142,12 +129,7 @@ float quaySunlight(vec3 point,vec3 sunDirection,bool shadows){
 export const quayPath=/* glsl */`
 uniform int quayPart;
 vec3 quayWalk(vec3 point,vec3 pigment,float direct,float rainMix){
-  bool shadows=false;
-  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-    vec3 uv=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;
-    shadows=receiveShadow&&validDepth>.5&&min(uv.x,uv.y)>=0.&&max(uv.x,uv.y)<=1.&&uv.z<=1.;
-  #endif
-  if(direct>0.&&rainMix<.5)direct*=quaySunlight(point,sunDirection,shadows);
+  if(direct>0.&&rainMix<.5)direct*=quaySunlight(point,sunDirection,facadeDepth());
   vec3 top=roughFace(point,pigment,direct);
   return quayPart==2?top*.695:top;
 }

@@ -182,7 +182,34 @@ vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny,bool mo
 // bays see cool skylight, the deep terrace sees even less. Apply in the
 // building frame so the openings do not brighten as the camera turns.
 const soffitHeight=`${fixed(panel.low)}+${fixed(panel.deck-panel.low)}*clamp((p.z-(${fixed(panel.root)}))/${fixed(panel.bend-panel.root)},0.,1.)`
-export const classroomShade=goldFrame+/* glsl */`
+export const hallOverhang=/* glsl */`
+// Project the ray to the far edge of the sloping box. For the afternoon,
+// west and night lights both axes point towards increasing u and v.
+// A ray past the roof before the near edge never reaches the soffit.
+float hallOverhang(vec3 p,vec3 v){
+  if(min(min(v.x,v.z),v.y)<=.001)return 0.;
+  // The glazing is raked. Intersect its leaning plane as well as the
+  // bottom vertical trim, then clip the ray to the side and cap.
+  const float slope=${((panel.lip-panel.nose)/(panel.top-panel.deck)).toFixed(7)};
+  float pane=(${panel.nose}-p.z+(p.y-${panel.deck})*slope)/max(.001,v.z-slope*v.y);
+  float end=min((${panel.b}-p.x)/v.x,max((${panel.nose}-p.z)/v.z,pane));
+  vec3 exitPoint=p+v*min(end,(${panel.top}+.06-p.y)/v.y);
+  float fold=clamp((exitPoint.z-(${panel.root}))/${(panel.bend-panel.root).toFixed(3)},0.,1.);
+  float low=mix(${panel.low},${panel.deck},fold)-.22;
+  float inside=min(end,min(exitPoint.x-${panel.a},exitPoint.y-low));
+  return smoothstep(-.19,.18,inside);
+}
+`
+export const classroomShade=goldFrame+hallOverhang+/* glsl */`
+// The three-storey red wall has solid backing immediately behind the
+// glazing. Sunrise cannot reach the projecting sides of the brick piers.
+// In the afternoon the sloping hall shades the opposite end of the row.
+float bayExposure(vec3 p,vec3 light){
+  if(p.x<${fixed(clayBays.left-.23)}||p.x>${fixed(clayBays.right+.23)}||
+     p.y>12.88||p.z<-.46||p.z>.23)return 1.;
+  if(light.z<-.001)return 0.;
+  return 1.-hallOverhang(p,light);
+}
 // The slab rises towards the lake. The soffit sees very little open sky
 // at the back. The round supports receive side light from the nearest
 // unblocked bank and a warmer reflection from the brick wall behind.

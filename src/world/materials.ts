@@ -1404,6 +1404,20 @@ export class Materials {
           vec4 sheet=texture2D(map,vMapUv);
           diffuseColor*=mix(sheet,vec4(.94,.94,.92,1.),endSheet(teachingPoint(vCampusPos)).z);`)
       }
+      // The low tier has no shadow map. Use the same classroom parapet
+      // test as the moving pass on the end wall facing the sun.
+      if(back)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        #if !defined(USE_SHADOWMAP) || NUM_DIR_LIGHT_SHADOWS==0
+          if(dawn>.5||${clearSky}>.001){
+            vec3 wall=teachingPoint(vCampusPos);
+            if(isHallCheek(wall)){
+              float visible=hallExposure(wall,sun);
+              reflectedLight.directDiffuse*=visible;
+              reflectedLight.directSpecular*=visible;
+            }
+          }
+        #endif`)
       if(deckTop||back){
         Object.assign(shader.uniforms,this.crowns.field)
         shader.fragmentShader=crownOcclusion+shader.fragmentShader
@@ -1528,7 +1542,16 @@ export class Materials {
       m.onBeforeCompile=(shader,renderer)=>{
         if(teachingWall)campusShader(shader,this.env)
         else base(shader,renderer)
-        shader.fragmentShader=(teachingWall?teachingFrame:'')+classroomShade+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        shader.fragmentShader=(teachingWall?teachingFrame:'')+classroomShade+shader.fragmentShader.replace('#include <lights_fragment_end>',`
+          #include <lights_fragment_end>
+          #if !defined(USE_SHADOWMAP) || NUM_DIR_LIGHT_SHADOWS==0
+            if(rain<.5){
+              vec3 p=teachingPoint(vCampusPos);
+              float visible=dawn>.5&&shelteredSupport(p)?0.:bayExposure(p,teachingAxis(sun));
+              reflectedLight.directDiffuse*=visible;
+              reflectedLight.directSpecular*=visible;
+            }
+          #endif`).replace('#include <opaque_fragment>',`
           outgoingLight=classroomLight(outgoingLight,teachingPoint(vCampusPos),${clearSky},1.-max(max(dawn,night),twilight),dawn,-teachingAxis(sun).xz,${teaching?'1.':'0.'},false);
           #include <opaque_fragment>`)
       }

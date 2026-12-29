@@ -209,6 +209,13 @@ export function checkMotionLights(){
           const window=key==='glass'||key==='lit'||key==='darkGlass'
           const fixture=key==='stone'||key==='metal'
           assert.equal(mat.defines.TEACHING_GLASS,1,label)
+          assert.equal(mat.defines.PAVING_COORDS,1,label)
+          assert.equal(mat.uniforms.schoolWall.value,!window&&!fixture,label)
+          assert.ok(mat.fragmentShader.includes('!facadeDepth())sun*=bayExposure('),label)
+          if(!window&&!fixture){
+            assert.equal(mat.uniforms.entryMap.value,m.use(key,owner).map,label)
+            assert.equal(mat.uniforms.entryUV.value,mat.uniforms.entryMap.value.matrix,label)
+          }
           assert.equal(mat.uniforms.surface.value>1.5,window,label)
           assert.ok(mat.fragmentShader.includes('step(1.5,surface),true)'),label)
           assert.ok(mat.fragmentShader.includes('return shadeBelowHall(rgb,p,daylight,morning,toBank,moving)'),label)
