@@ -1,0 +1,270 @@
+--- a/src/model/teaching.ts
++++ b/src/model/teaching.ts
+@@ -1,2 +1,3 @@
++import {qimingCases} from './qimingCases'
+ import {qimingReturn} from './qimingReturn'
+ import {backProfile} from './qimingReturnPlan'
+@@ -366,4 +367,5 @@
+   qimingReturn(m,detail)
+   qimingWalk(m,detail)
++  qimingCases(m,detail)
+   auditorium(s,detail)
+ }
+--- a/src/navigation/ground.ts
++++ b/src/navigation/ground.ts
+@@ -19,4 +19,5 @@
+ import { jingxingBarriers } from '../model/jingxingPlan'
+ import { hedgeBarriers } from '../model/qimingGarden'
++import {caseFeet} from '../model/qimingCasePlan'
+ import {screens} from '../model/qimingReturnPlan'
+ import {rampDepth,walkApron} from '../model/qimingWalkEdge'
+@@ -154,4 +155,5 @@
+         for(const shape of qimingBarriers(b))insert(shape,'building')
+         for(const {plan} of screens)insert(plan,'building')
++        for(const {plan} of caseFeet)insert(plan,'building')
+         for(const {plan} of walkPosts)insert(plan,'building')
+         for(const {plan} of avenueBeds)insert(plan,'plaza',()=>turfLevel)
+--- a/src/navigation/orbitWalls.ts
++++ b/src/navigation/orbitWalls.ts
+@@ -17,4 +17,5 @@
+ import { terrace } from '../model/wingPaving'
+ import { serviceRun } from '../model/wingService'
++import {caseBase,casePosts,caseHead,caseSill,cases} from '../model/qimingCasePlan'
+ import {screens} from '../model/qimingReturnPlan'
+ import {walkPosts} from '../model/qimingWalkPlan'
+@@ -165,4 +166,5 @@
+         lower(qimingBarriers(b),3.87)
+         for(const {plan} of screens)add(plan,0,1.734)
++        for(const {plan,low,top} of [caseBase,...cases,...casePosts,caseHead,caseSill])add(plan,low,top)
+         for(const {plan,top} of walkPosts)add(plan,0,top)
+       }
+--- a/src/world/forecourtShade.ts
++++ b/src/world/forecourtShade.ts
+@@ -2,4 +2,5 @@
+ import type {Point} from '../core/types'
+ import {vergeOutline} from '../model/jingxingGarden'
++import {caseShapes} from '../model/qimingCases'
+ import {gardenHedges} from '../model/qimingGarden'
+ import type {Model} from '../model/api'
+@@ -53,4 +54,5 @@
+   eastForecourt(shapes,true)
+   gardenHedges(shapes)
++  caseShapes(shapes)
+   vergeOutline(shapes)
+   const g=new T.BufferGeometry()
+--- a/scripts/geo/audit.py
++++ b/scripts/geo/audit.py
+@@ -149,4 +149,5 @@
+ import {marketBarriers} from './src/model/market'
+ import {hanyaBarriers} from './src/model/hanya'
++import {caseFeet} from './src/model/qimingCasePlan'
+ import {screens} from './src/model/qimingReturnPlan'
+ import {walkPosts} from './src/model/qimingWalkPlan'
+@@ -262,5 +263,5 @@
+ const eastPass=[-6.94,0,6.94].map(u=>blocked(gateFrame,-6,6,u,true))
+ const wingB=data.buildings.find(b=>b.id==='w604436543').plan[0]
+-const extra={qiming:qimingBarriers(data.buildings.find(b=>b.kind==='qiming')),east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...screens.map(p=>p.plan),...walkPosts.map(p=>p.plan),...teachingBarriers(data.buildings),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
++const extra={qiming:qimingBarriers(data.buildings.find(b=>b.kind==='qiming')),east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...caseFeet.map(p=>p.plan),...screens.map(p=>p.plan),...walkPosts.map(p=>p.plan),...teachingBarriers(data.buildings),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
+ // Turn before the bench at bridge station (22.1,-6.63). Check the
+ // shoulders and the full displacement both ways on each leg.
+--- a/tests/qiming.ts
++++ b/tests/qiming.ts
+@@ -2,4 +2,5 @@
+ import * as T from 'three'
+ import { lakeLevel } from '../src/core/elevation'
++import {checkCases} from './qimingCases'
+ import {checkHallEntry} from './hallEntry'
+ import {checkRear} from './qimingReturn'
+@@ -340,4 +341,5 @@
+     checkLakeOpenings(root,detail)
+     checkGoldEdge(root,rear,corner)
++    checkCases(root,ground,data,detail)
+     checkQimingRoof(root,detail)
+     checkAvenue(root,ground,detail)
+--- a/tests/lakeLens.ts
++++ b/tests/lakeLens.ts
+@@ -1,2 +1,3 @@
++import {caseFrame} from '../src/model/qimingCasePlan'
+ import {views,type View} from '../src/core/views'
+
+@@ -6,4 +7,6 @@
+
+ export function lakeLens(id:string){
++  if(id==='endOutside')return {eye:caseFrame.p(25,1.69,12.6),aim:caseFrame.p(18.8,1.14,4.65),fov:37}
++  if(id==='endInside')return {eye:caseFrame.p(12.1,1.69,9),aim:caseFrame.p(18.94,1.18,3.9),fov:37}
+   return id==='lakeNorthBank'?photo:views[id]
+ }
+--- a/src/core/views.ts
++++ b/src/core/views.ts
+@@ -653,5 +653,5 @@
+   // A portrait view down the walking axis, clear of the yellow end
+   // wall of Qiming A. Fit the entire facade at aspect 0.46.
+-  library:{eye:[-48.9774,10.8,195.4459],aim:[-120.5367,11.8,78.6201],fov:86.4},
++  library:{eye:[-44.72,10.8,192.83],aim:[-120.5367,11.8,78.6201],fov:86.4},
+   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
+   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
+--- /dev/null
++++ b/src/model/qimingCasePlan.ts
+@@ -0,0 +1,30 @@
++import {frame} from './api'
++import {goldEnd,qimingFrame,qimingYaw} from './qimingArcade'
++import type {Polygon} from '../core/types'
++
++// SCU 34851 and the opposite teaching tour. Start at the *built* rear
++// corner of the gold skin. s points along it and d points outwards.
++const yaw=qimingYaw+goldEnd.yaw
++const corner=frame(qimingFrame.q(goldEnd.u,goldEnd.v),yaw).q(-.08,goldEnd.face)
++export const caseFrame={...frame(corner,yaw),yaw}
++const {q}=caseFrame
++function part(s:number,d:number,w:number,l:number,low:number,top:number){
++  const a=s-w/2,b=s+w/2,r=d-l/2,t=d+l/2
++  const plan:Polygon=[[q(a,r),q(b,r),q(b,t),q(a,t)]]
++  return {s,d,w,l,a,b,r,t,plan,low,top}
++}
++
++// Four visible bands suggest the spacing. Function, height and number
++// of actual items are unknown. The panel on the outer end faces +d.
++export const caseBase=part(18.79,3.75,1.5,5.16,.035,.155)
++export const cases=Array.from({length:4},(_,i)=>
++  part(caseBase.s,caseBase.d+(i-1.5)*1.30,1.40,1.14,caseBase.top,2.08))
++
++// The dark bar can be walked under. Only the seven supports touch the
++// paving. Keep the rock edging of the nearby grass clear.
++const line=20.60
++export const casePosts=[.30,1.16,3.12,4.95,6.35,7.90,9.12].map(d=>part(line,d,.154,.154,.031,2.27))
++const first=casePosts[0].d,last=casePosts[casePosts.length-1].d
++export const caseHead=part(line,(first+last)/2,.078,last-first+.077,2.27,2.344)
++export const caseSill=part(line,(first+casePosts[1].d)/2,.054,casePosts[1].d-first,2.015,2.073)
++export const caseFeet=[caseBase,...casePosts]
+--- /dev/null
++++ b/src/model/qimingCases.ts
+@@ -0,0 +1,55 @@
++import type {Model} from './api'
++import {caseBase,caseFrame,caseHead,casePosts,cases,caseSill} from './qimingCasePlan'
++
++const {p,yaw}=caseFrame
++const chalk=0xdddccf,rail=0x514e43,lip=0xbab9ae,lining=0x434746
++
++// The low-detail silhouette also casts the projected ground shadow.
++export function caseShapes(m:Pick<Model,'box'>){
++  const block=(item:typeof caseBase,tint:number)=>{
++    const {s,d,low,top,w,l}=item
++    m.box(p(s,(low+top)/2,d),[w,top-low,l],tint,yaw,'metal')
++  }
++  block(caseBase,0x867d6b)
++  for(const item of cases)block(item,chalk)
++  for(const {s,d,low,top} of casePosts)
++    m.box(p(s,(low+top)/2,d),[.061,top-low,.061],rail,yaw,'metal')
++  block(caseHead,rail)
++  block(caseSill,rail)
++}
++
++export function qimingCases(m:Model,detail:boolean){
++  caseShapes(m)
++  const box=(s:number,y:number,d:number,w:number,h:number,l:number,tint:number)=>
++    m.box(p(s,y,d),[w,h,l],tint,yaw,'metal')
++  for(const {s,d,w,l,r,t,top} of cases){
++    // Each side has a pale rim around a darker vertical field.
++    for(const side of [-1,1]){
++      const x=s+side*(w/2+.007)
++      box(x,1.032,d,.025,1.495,l-.19,side>0?lining:0x838781)
++      if(!detail)continue
++      for(const i of [-1,1]){
++        box(x+side*.025,1.045,d+i*(l*.5-.069),.049,1.71,.066,lip)
++        box(x+side*.016,1.028,d+i*.16,.041,1.49,.033,0x656963)
++      }
++      for(let i=0;i<10;i++){
++        const y=.341+i*.148,a=x+side*.015,b=x+side*.028
++        const u=d+side*(l/2-.107),v=2*d-u
++        m.quad(p(a,y,u),p(a,y,v),p(b,y+.03,v),p(b,y+.03,u),0x727873,'metal')
++      }
++    }
++    if(!detail)continue
++    box(s,top+.012,d,w+.056,.036,l+.055,chalk)
++    box(s,.244,d,w+.026,.072,l+.02,0x77786c)
++    for(const z of [r-.006,t+.006]){
++      box(s,1.066,z,.021,1.55,.018,0x94968e)
++      box(s,1.874,z,w-.09,.023,.02,lip)
++    }
++  }
++  // Only the observed colour accent. No lettering or inferred branding.
++  const {s,t}=cases[cases.length-1]
++  box(s,1.56,t+.024,.62,.652,.038,0x607d7d)
++  box(s,1.56,t+.045,.553,.574,.017,0x81c6cc)
++  for(const {s,d,w,l} of casePosts)
++    box(s,.109,d,w,.137,l,0x615f52)
++}
+--- /dev/null
++++ b/tests/qimingCases.ts
+@@ -0,0 +1,71 @@
++import assert from 'node:assert/strict'
++import * as T from 'three'
++import type {Ground} from '../src/navigation/ground'
++import {OrbitWalls} from '../src/navigation/orbitWalls'
++import type {Campus,Point} from '../src/core/types'
++import {caseBase,caseFrame,caseHead,caseSill,casePosts,cases} from '../src/model/qimingCasePlan'
++
++// Check the actual solid faces and open spans in both detail levels.
++// Walk through the frame and around both ends of the pale row.
++export function checkCases(root:T.Group,ground:Ground,data:Campus,detail:boolean){
++  const {p,q}=caseFrame
++  const orbit=new OrbitWalls(data)
++  const metals=root.children.filter(o=>o.name==='metal'||o.name==='metal-instances')
++  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(),0,3.2)
++  let checks=0,steps=0,routes=0
++  function down(s:number,d:number,expected:number){
++    ray.ray.origin.fromArray(p(s,3,d))
++    ray.ray.direction.set(0,-1,0)
++    const y=ray.intersectObjects(metals,false)[0]?.point.y
++    assert.ok(y!==undefined&&Math.abs(y-expected)<.008,'metal at '+[s,d,y,expected])
++    checks++
++  }
++  for(const part of cases){
++    assert.equal(ground.at(...q(part.s,part.d)),null)
++    for(const ds of [-.57,0,.57])for(const dd of [-.41,0,.41]){
++      down(part.s+ds,part.d+dd,part.top+(detail?.03:0))
++      assert.ok(!orbit.clear(p(part.s+ds,1.65,part.d+dd)))
++    }
++  }
++  for(const {s,d} of casePosts){
++    down(s,d,caseHead.top)
++    assert.equal(ground.at(...q(s,d)),null)
++    assert.ok(!orbit.clear(p(s,1.6,d)))
++    ray.ray.origin.fromArray(p(s+.38,1.61,d))
++    ray.ray.direction.fromArray(p(s,1.61,d)).sub(ray.ray.origin).normalize()
++    assert.ok(Math.abs(ray.intersectObjects(metals,false)[0]?.distance-.3495)<.004)
++    checks++
++  }
++  function path(a:Point,b:Point){
++    for(const [start,end] of [[a,b],[b,a]]){
++      const x=end[0]-start[0],z=end[1]-start[1]
++      const n=Math.ceil(Math.hypot(x,z)/.045)
++      for(let i=0;i<=n;i++){
++        const pos:Point=[start[0]+x*i/n,start[1]+z*i/n]
++        const y=ground.at(...pos)
++        assert.ok(y!==null&&Math.abs(y-.07)<.016,'impassable at '+caseFrame.local(pos)+' y='+y)
++        steps++
++      }
++      const stop=ground.move(start,x,z)
++      assert.ok(Math.hypot(end[0]-stop[0],end[1]-stop[1])<.016,'blocked at '+caseFrame.local(stop))
++      routes++
++    }
++  }
++  for(const s of [17.3,20.12])path(q(s,.62),q(s,10.1))
++  for(const d of [.62,6.94])path(q(17.3,d),q(20.12,d))
++  for(let i=1;i<casePosts.length;i++){
++    const {s,d}=casePosts[i],mid=(casePosts[i-1].d+d)/2
++    down(s,mid,caseHead.top)
++    assert.ok(!orbit.clear(p(s,2.30,mid)))
++    // The 0.706 m first gap admits a walker (0.63 m) but cannot
++    // accommodate the 1.04 m orbit camera envelope under the low bar.
++    assert.equal(orbit.clear(p(s,1.58,mid)),i!==1)
++    ray.ray.origin.fromArray(p(s,.12,mid))
++    ray.ray.direction.set(0,1,0)
++    const ceiling=ray.intersectObjects(metals,false)[0]?.point.y
++    assert.ok(Math.abs(ceiling-(i===1?caseSill.low:caseHead.low))<.006)
++    checks++
++    path(q(caseBase.b+.42,mid),q(s+.35,mid))
++  }
++  console.log('Qiming end row',detail?'near':'far',checks,'rays',routes,'paths',steps,'steps')
++}

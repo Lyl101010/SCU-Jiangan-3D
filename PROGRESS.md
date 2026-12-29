@@ -5926,3 +5926,7 @@ D771。n1242 [独立安装与检查](docs/DEPLOYMENT.md#d771--独立安装-40e1d
 ### 2026-12-29 11:37 UTC · 固定时钟通过，重复倒影待查
 
 D772。n1240、n1241 [四对截图](docs/START_CHUNKS.md#d772--固定时间的成图)字节完全相同。普通包 n1242 平面图通过，桌面已搜索和步行。分析包 n1242desk [两个镜面检查](docs/GLASS_PROGRAMS.md#d772--启明楼在切回后有少量倒影数值变化)未通过。保留原测试。下一步在分析包上从临时副本运行 `node tests/probe372.mjs n1244diag diag 'home,qiming,bridgeRail@dawn,qiming@dusk' desktop`。40e1d4a 尚未推向 main。
+
+### 2026-12-29 11:42 UTC · 确认同三个像素与端墙试装
+
+D773。n1242 手机玻璃与倒影通过。n1244diag 定位[三处变化](docs/GLASS_PROGRAMS.md#d773--三个相邻位置原状态重画也有变化)，已用独立分析包 n1245trace 查对应的绘制批次。n1242 普通生产包平面、桌面操作通过，竖屏已到步行。另在 n1243 [留存端墙外物件](docs/TEACHING.md#d773--端墙前的试装与通行)。下步在该副本执行 `python scripts/geo/audit.py --navigation`、`python scripts/geo/landings.py --foliage --strict` 和机位对照。正式站还在 c4b2829。
