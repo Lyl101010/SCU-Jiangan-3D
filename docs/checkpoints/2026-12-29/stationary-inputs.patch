@@ -1,0 +1,248 @@
+--- a/src/world/scenery.ts
++++ b/src/world/scenery.ts
+@@ -92,4 +92,5 @@
+ import type { Model } from '../model/api'
+ import { Startup } from './startup'
++import { StationaryInputs } from './surfaceInputs'
+ import { Refinement } from './refinement'
+
+@@ -172,4 +173,5 @@
+   private refinement?:Refinement
+   private startup?:Startup
++  private stationary?:StationaryInputs
+   private mirrors?:MirrorPrograms
+   private linked=false
+@@ -194,5 +196,8 @@
+     const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
+     this.software=!!info&&/swiftshader|llvmpipe|softpipe|software|lavapipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+-    if(this.software)this.mirrors=new MirrorPrograms()
++    if(this.software){
++      this.mirrors=new MirrorPrograms()
++      this.stationary=new StationaryInputs()
++    }
+     else{
+       const adaptive=this.adaptive=new MotionResolution()
+@@ -366,7 +371,12 @@
+       const refresh=renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate&&sun.castShadow
+       if(refresh)sun.shadow.updateMatrices(sun)
+-      buildings.select(camera,refresh?sun.shadow.getFrustum():undefined)
++      const shadow=refresh?sun.shadow.getFrustum():undefined
++      buildings.select(camera,shadow)
++      this.stationary?.select(stage,camera,shadow)
++    }
++    stage.onAfterRender=()=>{
++      this.stationary?.restore()
++      buildings.restore()
+     }
+-    stage.onAfterRender=()=>buildings.restore()
+     if(this.software)this.clipping=new MovingLandmarks(roots)
+     for(const k of cells){
+@@ -762,5 +772,5 @@
+       const y=camera.position.y
+       const wet=this.weather==='rain'&&this.quality!=='low'&&y<=70&&y>=.32
+-      this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh,!!shared)
++      this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh,!!shared,this.stationary)
+       if(this.presentedFast&&this.surfaces){
+         const adjacent=this.motion.nearbyGround(this.surfaces.group,camera,this.renderer,dist)
+--- a/src/world/startup.ts
++++ b/src/world/startup.ts
+@@ -1,3 +1,4 @@
+ import * as T from 'three'
++import type {StationaryInputs} from './surfaceInputs'
+ import {selectSpray} from './waterside'
+ import {mirrorCamera,clipBelow} from './reflections'
+@@ -17,5 +18,5 @@
+   private mirror=new T.PerspectiveCamera()
+   constructor(private renderer:T.WebGLRenderer,private scene:T.Scene,private eye:T.PerspectiveCamera,
+-    lake:number|undefined,wet:boolean,water:T.Mesh,private shared=false){
++    lake:number|undefined,wet:boolean,water:T.Mesh,private shared=false,inputs?:StationaryInputs){
+     this.gl=renderer.getContext() as WebGL2RenderingContext
+     scene.updateMatrixWorld()
+@@ -28,8 +29,10 @@
+         const m=node.material
+         if(Array.isArray(m)||!m.visible)return
+-        const key=m.id+'-'+(node instanceof T.InstancedMesh?node.instanceColor?'tinted':'instanced':node.type)
++        const paired=inputs!==undefined&&node instanceof T.Mesh&&inputs.eligible(node)
++        const kind=paired?'tinted':node instanceof T.InstancedMesh?node.instanceColor?'tinted':'instanced':node.type
++        const key=m.id+'-'+kind
+         if(seen.has(key)||node.frustumCulled&&!frustum.intersectsObject(node))return
+         seen.add(key)
+-        list.children.push(node)
++        list.children.push(paired?inputs.prepare(node):node)
+       })
+     }
+--- a/tests/staticBuildings.ts
++++ b/tests/staticBuildings.ts
+@@ -1,5 +1,6 @@
+ import * as T from 'three'
+ import assert from 'node:assert/strict'
+-import {Batch} from '../src/model/batch'
++import {Batch,release} from '../src/model/batch'
++import {StationaryInputs} from '../src/world/surfaceInputs'
+ import {MovingLandmarks} from '../src/world/movingLandmarks'
+ import {StaticBuildings} from '../src/world/staticBuildings'
+@@ -26,5 +27,87 @@
+ }
+
++/** Exercise a restored block, dormant details, off-camera shadow casters
++ * and reflection-only geometry without depending on a particular vista. */
++function stationaryCheck(){
++  const paint=new T.MeshStandardMaterial({vertexColors:true})
++  const glass=new T.MeshStandardMaterial({transparent:true})
++  const inputs=new StationaryInputs(),scene=new T.Scene()
++  const group=new Batch({use:(key:string)=>key==='glass'?glass:paint} as unknown as Materials)
++  for(const k of ['plaster','glass','metal'] as const){
++    group.quad([-2,0,-10],[2,0,-10],[2,2,-10],[-2,2,-10],0x527595,k)
++    if(k!=='metal')group.box([0,1,-10],[1,1,1],0x7a7886,.3,k)
++  }
++  const root=group.build('test')
++  scene.add(root)
++  const node=root.getObjectByName('plaster') as T.Mesh
++  const boxes=root.getObjectByName('plaster-instances') as T.InstancedMesh
++  const lone=root.getObjectByName('metal') as T.Mesh
++  assert(inputs.eligible(node))
++  assert(!inputs.eligible(boxes))
++  assert(!inputs.eligible(root.getObjectByName('glass') as T.Mesh))
++  assert(!inputs.eligible(lone))
++  for(const key of ['shop-glass','palm-leaf']){
++    paint.userData.physicalArea=key
++    assert(!inputs.eligible(node))
++  }
++  delete paint.userData.physicalArea
++  const children=root.children.slice(),boxData=stream(boxes),faces=stream(node)
++  const proxy=inputs.prepare(node)
++  assert.equal(node.children.length,0)
++  assert.equal(proxy.geometry,node.geometry)
++  assert.equal(proxy.count,1)
++  assert.deepEqual(stream(proxy),[[...new T.Matrix4().elements,1,1,1]])
++  const camera=new T.PerspectiveCamera(54,1,.1,300)
++  camera.updateMatrixWorld()
++  const sun=new T.OrthographicCamera(-5,5,9,-9,.1,100)
++  sun.position.x=42
++  sun.updateMatrixWorld()
++  const shadow=new T.Frustum().setFromProjectionMatrix(
++    new T.Matrix4().multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse))
++  for(const layer of [0,1,2]){
++    node.layers.set(layer)
++    for(const x of [0,42,90]){
++      root.position.set(x,.5,0)
++      root.rotation.y=.035
++      scene.updateMatrixWorld(true)
++      for(const extra of [1,2]){
++        camera.layers.set(0)
++        camera.layers.enable(extra)
++        for(const renew of [false,true]){
++          for(const hidden of [false,true]){
++            root.visible=!hidden
++            node.renderOrder=renew?2:0
++            const expected=!hidden&&(layer===0||layer===extra)&&(x===0||x===42&&renew)
++            inputs.select(scene,camera,renew?shadow:undefined)
++            assert.equal(node.layers.mask,expected?0:1<<layer)
++            assert.equal(node.children.length,expected?1:0)
++            if(expected){
++              assert.equal(node.children[0],proxy)
++              assert.equal(proxy.layers.mask,1<<layer)
++              assert.equal(proxy.material,paint)
++              assert(proxy.castShadow&&proxy.receiveShadow)
++              assert.equal(proxy.renderOrder,node.renderOrder)
++              assert(proxy.matrixWorld.equals(node.matrixWorld))
++            }
++            inputs.restore()
++            assert.equal(node.children.length,0)
++            assert.equal(node.layers.mask,1<<layer)
++            assert.deepEqual(root.children,children)
++          }
++        }
++      }
++    }
++  }
++  assert.deepEqual(stream(node),faces)
++  assert.deepEqual(stream(boxes),boxData)
++  let disposed=0
++  proxy.addEventListener('dispose',()=>disposed++)
++  release(root)
++  assert.equal(disposed,1)
++  paint.dispose();glass.dispose()
++}
++
+ export function staticCheck(){
++  stationaryCheck()
+   const walls=new T.MeshStandardMaterial(),rail=new T.MeshStandardMaterial()
+   const glass=new T.MeshStandardMaterial({transparent:true})
+--- /dev/null
++++ b/src/world/surfaceInputs.ts
+@@ -0,0 +1,74 @@
++import * as T from 'three'
++
++type Pair={source:T.Mesh,instance:T.InstancedMesh}
++
++/** On software renderers, use the same physical program for a facade's
++ * surfaces and its tinted box instances. One white identity instance
++ * preserves the baked positions, normals, UV seams and vertex colours. */
++export class StationaryInputs {
++  private pairs=new WeakMap<T.Mesh,Pair>()
++  private active:Pair[]=[]
++  private frustum=new T.Frustum()
++  private clip=new T.Matrix4()
++
++  eligible(node:T.Mesh){
++    const {material:m,userData:d}=node
++    if(!d.fixedSurface||!d.pairedBoxes||!(m instanceof T.MeshStandardMaterial)||m.transparent)return false
++    // These vertex programs depend on the local origin of a real instance.
++    return m.userData.physicalArea!=='shop-glass'&&m.userData.physicalArea!=='palm-leaf'
++  }
++  private pair(source:T.Mesh){
++    let pair=this.pairs.get(source)
++    if(!pair){
++      const {geometry}=source
++      const instance=new T.InstancedMesh(geometry,source.material,1)
++      instance.setColorAt(0,new T.Color(1,1,1))
++      instance.name=source.name
++      pair={source,instance}
++      this.pairs.set(source,pair)
++      // The instance is detached when a detail group leaves the scene.
++      const forget=()=>{
++        geometry.removeEventListener('dispose',forget)
++        this.pairs.delete(source)
++        instance.dispose()
++      }
++      geometry.addEventListener('dispose',forget)
++    }
++    const {instance}=pair
++    instance.material=source.material
++    instance.layers.mask=source.layers.mask
++    instance.renderOrder=source.renderOrder
++    instance.frustumCulled=source.frustumCulled
++    instance.castShadow=source.castShadow
++    instance.receiveShadow=source.receiveShadow
++    // Scene.onBeforeRender runs after the world matrices were updated.
++    instance.matrixWorld.copy(source.matrixWorld)
++    return pair
++  }
++  // Startup only needs a representative, without touching the hierarchy.
++  prepare(source:T.Mesh){return this.pair(source).instance}
++
++  select(scene:T.Scene,camera:T.Camera,shadow?:T.Frustum){
++    const clip=this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
++    this.frustum.setFromProjectionMatrix(clip)
++    scene.traverseVisible(node=>{
++      if(!node.userData.fixedSurface||!(node instanceof T.Mesh)||!node.layers.test(camera.layers)||!this.eligible(node))return
++      if(node.frustumCulled&&!this.frustum.intersectsObject(node)&&
++        !(shadow&&node.castShadow&&shadow.intersectsObject(node)))return
++      this.active.push(this.pair(node))
++    })
++    // Keep the original hierarchy intact while traversing. The refinement
++    // passes and the two mirrors each have their own visibility and masks.
++    for(const {source,instance} of this.active){
++      source.layers.mask=0
++      source.add(instance)
++    }
++  }
++  restore(){
++    for(const {source,instance} of this.active){
++      source.layers.mask=instance.layers.mask
++      source.remove(instance)
++    }
++    this.active.length=0
++  }
++}

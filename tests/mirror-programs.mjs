@@ -1,5 +1,5 @@
 /** Switch one policy on an unchanged campus frame: mirror program
- * sharing by default, or per-camera batching of the distant buildings.
+ * sharing by default, distant building batches, or static surface inputs.
  * Check the raw reflectors as well as the display, including a repeat of
  * the control to identify nondeterministic fragments. Offline build only. */
 import {strict as assert} from 'node:assert'
@@ -8,7 +8,7 @@ import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
 const [tag='mirror',shots='bridgePhoto,sun@golden,fountain@night,library@rain',quality='medium',
   compare='programs',root='dist',width='960',height='640']=process.argv.slice(2)
-assert(['programs','buildings'].includes(compare))
+assert(['programs','buildings','inputs'].includes(compare))
 const {browser,page,errors}=await open({width:+width,height:+height,root,mobile:+width<600})
 page.setDefaultTimeout(300000)
 const rounds=Number(process.env.DRAW_ROUNDS||0)
@@ -31,9 +31,29 @@ try{
       const gl=r.getContext(),programs=()=>r.info.programs.length
       const stamp=performance.now()*.001+30
       const sizes={},images={},draws=[]
-      const buildings=compare==='buildings'
-      const batch=scene.onBeforeRender
-      if(buildings&&!w.staticBuildings)throw Error('No building batches')
+      const geometry=compare!=='programs',buildings=compare==='buildings',inputs=compare==='inputs'
+      const batch=w.staticBuildings?.select,stationary=w.stationary
+      if(buildings&&!batch)throw Error('No building batches')
+      if(inputs&&!stationary)throw Error('No stationary inputs')
+      const saved=[],applied=[]
+      if(inputs){
+        const select=stationary.select
+        stationary.select=function(...args){
+          select.apply(this,args)
+          applied.push(this.active.length)
+        }
+      }
+      if(inputs)scene.traverse(o=>{
+        if(o.userData.fixedSurface)saved.push([o,o.material,o.geometry,o.layers.mask,o.visible,...o.children])
+      })
+      function check(){
+        if(stationary.active.length)throw Error('Lingering inputs')
+        for(const [o,m,g,mask,shown,...children] of saved){
+          if(o.material!==m||o.geometry!==g||o.layers.mask!==mask||o.visible!==shown||
+             o.children.length!==children.length||children.some((v,i)=>v!==o.children[i]))
+            throw Error('Unrestored object '+o.name)
+        }
+      }
       // Hold the ripple phase still for all four draws.
       water.advanceCrests=()=>{}
       function read(id,buffer){
@@ -49,9 +69,10 @@ try{
         return data
       }
       function draw(t,use,label){
-        const method=buildings||use?mirrors:undefined
-        if(buildings){
-          scene.onBeforeRender=use?batch:()=>{}
+        const method=geometry||use?mirrors:undefined
+        if(buildings)w.staticBuildings.select=use?batch:()=>{}
+        if(inputs)w.stationary=use?stationary:undefined
+        if(geometry){
           // First pair renews the shadow map, second pair reuses it.
           r.shadowMap.needsUpdate=!!label&&w.atmosphere.sun.castShadow
         }
@@ -65,11 +86,13 @@ try{
         }
         water.update(r,scene,camera,t,quality,true,cameraFrustum,false,false,method)
         if(water.reflectAmt.value>0)result.water=read('water',water.rt)
-        if(!buildings&&!result.water&&!result.wet)throw Error('No mirrors in this view')
+        if(inputs)check()
+        if(!geometry&&!result.water&&!result.wet)throw Error('No mirrors in this view')
         if(mirrors.enabled.value)throw Error('reflection flag survived its draw')
         r.render(scene,camera)
         result.display=read('display',null)
-        if(buildings){
+        if(inputs)check()
+        if(geometry){
           const map=w.atmosphere.sun.shadow.map
           if(label&&map&&w.atmosphere.sun.castShadow)result.shadow=read('shadow',map)
           if(w.staticBuildings.root.visible)throw Error('Building selection survived the camera')
@@ -113,7 +136,7 @@ try{
             throw Error('timed '+id+' image changed')
         }
       }
-      return {sizes,draws,timings,begin,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
+      return {sizes,draws,timings,begin,checked:saved.length,applied,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
         second:diff(c,d),images}
     },{compare,rounds})
     measurements[place]=result
@@ -124,6 +147,11 @@ try{
     assert.deepEqual(errors,[])
   }
   for(const [name,result] of Object.entries(measurements)){
+    if(compare==='inputs'){
+      assert.ok(result.checked&&result.applied.some(n=>n>0),name+' has no paired surfaces')
+      assert.deepEqual(result.draws[0],result.draws[1],name+' refresh')
+      assert.deepEqual(result.draws[2],result.draws[3],name+' reuse')
+    }
     if(compare==='buildings'){
       for(const [a,b] of [[0,1],[2,3]]){
         assert.equal(result.draws[a][1],result.draws[b][1],name+' triangles')
