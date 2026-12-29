@@ -5930,3 +5930,7 @@ D772。n1240、n1241 [四对截图](docs/START_CHUNKS.md#d772--固定时间的�
 ### 2026-12-29 11:42 UTC · 确认同三个像素与端墙试装
 
 D773。n1242 手机玻璃与倒影通过。n1244diag 定位[三处变化](docs/GLASS_PROGRAMS.md#d773--三个相邻位置原状态重画也有变化)，已用独立分析包 n1245trace 查对应的绘制批次。n1242 普通生产包平面、桌面操作通过，竖屏已到步行。另在 n1243 [留存端墙外物件](docs/TEACHING.md#d773--端墙前的试装与通行)。下步在该副本执行 `python scripts/geo/audit.py --navigation`、`python scripts/geo/landings.py --foliage --strict` 和机位对照。正式站还在 c4b2829。
+
+### 2026-12-29 11:46 UTC · 找到镜面差异，校准端墙配景
+
+D774。n1242 三种入口[操作通过](docs/DEPLOYMENT.md#d774--40e1d4a-本地浏览器操作)。三处异常均位于教学楼教室玻璃，n1246mips 单独改窗帘取样稳定，留存[实验和修正](docs/GLASS_PROGRAMS.md#d774--追到教室窗帘的取样)。n1243 [支架与通行](docs/TEACHING.md#d774--端墙试装的地面与颜色)通过，初版浅色物件颜色较暗。接下来用 n1248 验证镜面、n1247 对比配色。两项尚在独立副本。等修正后的正式提交重新完成测试才发布。
