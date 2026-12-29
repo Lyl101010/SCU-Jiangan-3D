@@ -1,0 +1,39 @@
+--- a/src/world/surfaceInputs.ts
++++ b/src/world/surfaceInputs.ts
+@@ -3,4 +3,9 @@
+ type Pair={source:T.Mesh,instance:T.InstancedMesh}
+
++// Within these finishes different surfaces use the same solid program,
++// e.g. a brick face with plaster boxes. Keep generic / single-use surfaces
++// out of the cache. The shop glazing and palm leaves use real local axes.
++const companions=new Set(['teaching-wall','west-tower','shop-walk','entrance','quay'])
++
+ /** On software renderers, use the same physical program for a facade's
+  * surfaces and its tinted box instances. One white identity instance
+@@ -14,7 +19,8 @@
+   eligible(node:T.Mesh){
+     const {material:m,userData:d}=node
+-    if(!d.fixedSurface||!d.pairedBoxes||!(m instanceof T.MeshStandardMaterial)||m.transparent)return false
+-    // These vertex programs depend on the local origin of a real instance.
+-    return m.userData.physicalArea!=='shop-glass'&&m.userData.physicalArea!=='palm-leaf'
++    if(!d.fixedSurface||!(m instanceof T.MeshStandardMaterial)||m.transparent)return false
++    const area=m.userData.physicalArea
++    if(area==='shop-glass'||area==='palm-leaf')return false
++    return !!d.pairedBoxes||companions.has(area)||area==='cafe-entry'&&m.name==='foliage'
+   }
+   private pair(source:T.Mesh){
+--- a/tests/staticBuildings.ts
++++ b/tests/staticBuildings.ts
+@@ -51,4 +51,12 @@
+     assert(!inputs.eligible(node))
+   }
++  paint.userData.physicalArea='teaching-wall'
++  assert(inputs.eligible(lone))
++  paint.userData.physicalArea='cafe-entry'
++  paint.name='stone'
++  assert(!inputs.eligible(lone))
++  paint.name='foliage'
++  assert(inputs.eligible(lone))
++  paint.name=''
+   delete paint.userData.physicalArea
+   const children=root.children.slice(),boxData=stream(boxes),faces=stream(node)
