@@ -101,7 +101,7 @@ assert.ok(spacing>.85&&others>4&&clearance>-.0001&&contact<.0001)
 
 // Verify visible students against a per-person reference with no route culling.
 const centre=crowd.centre.clone()
-let frames=0,peak=0
+let frames=0,peak=0,parasols=0,singles=0,shared=0,folded=0
 for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch','qiming','qimingDoor','wingAutumn','wingLinkC','marketWindow','street','marketLane','marketEnd','westLane','westWalk','westCycle','eastLane','eastApproach']){
   for(const phone of [false,true]){
     const view=phone&&portraits[id]||views[id]
@@ -111,7 +111,10 @@ for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch
     camera.updateMatrixWorld()
     for(let k=0;k<64;k++){
       const quality=['medium','high','low'][k%3],fast=k%7===4,t=k*5.73
+      // Check both dry evening and night as well as sunshine. Keep
+      // alternating wet and dry so reused slots must clear both flags.
       env.rain.value=k%2
+      env.night.value=k%8===0 ? .49 : k%8===2 ? 1 : 0
       crowd.tick(camera,t,quality,fast)
       const far=fast?162:quality==='low'?231:quality==='high'?490:375
       let count=0
@@ -126,6 +129,22 @@ for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch
         assert.equal(actor.id,i)
         assert.equal(actor.at.x,at.x)
         assert.equal(actor.at.z,at.z)
+        if(env.rain.value){
+          assert.equal(actor.pair,a.glance===1)
+          assert.equal(actor.shade,actor.pair||a.shade>0&&a.shade<.909)
+          if(actor.pair)shared++
+          else if(actor.shade)singles++
+        }else{
+          assert.equal(actor.pair,false)
+          const sunny=a.shade>0&&a.shade<.214
+          if(env.night.value){
+            assert.equal(actor.shade,false)
+            if(sunny)folded++
+          }else{
+            assert.equal(actor.shade,sunny)
+            if(actor.shade)parasols++
+          }
+        }
       }
       assert.equal(crowd.figures.count>0,count>0)
       assert.ok(crowd.contacts.count>=count&&crowd.contacts.count<=3*count)
@@ -137,4 +156,6 @@ for(const id of ['home','library','bridgeWalk','youthWalk','westCafe','eastPorch
     }
   }
 }
+assert.ok(parasols&&singles&&shared&&folded)
+console.log('Visible canopy samples',{parasols,singles,shared,folded})
 console.log('Visibility',{frames,peak,people:people.length,low:people.filter(a=>!a.optional).length})

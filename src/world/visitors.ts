@@ -1196,6 +1196,10 @@ export class Visitors {
     const early=!!weather.dawn?.value,afternoon=!!weather.afternoon?.value,west=!!weather.golden?.value
     const layout=west?goldenLayout:afternoon?afternoonLayout:early?morningLayout:shadowLayout
     const direct=!low&&!fast&&!weather.night.value&&!weather.clouds.value&&!weather.rain.value
+    // Parasols stay folded after sunset. Rain covers are independent
+    // of sunlight, including the larger canopy carried by a walking pair.
+    const rain=weather.rain.value>.5
+    const coverLimit=rain ? .909 : weather.night.value ? 0 : .214
     // Looking down on the plaza, even the first bridge walkers are about
     // 64 m away. At eye level far shadows contract to a narrow strip.
     const elevation=smooth(clamp((eye.y-2)/20))
@@ -1231,8 +1235,8 @@ export class Visitors {
       if(!this.view.intersectsSphere(this.centre))continue
       slot.id=i
       slot.d2=d2
-      slot.pair=a.glance===1&&weather.rain.value>.5
-      slot.shade=slot.pair||(a.shade>0&&a.shade<.214+.695*weather.rain.value)
+      slot.pair=a.glance===1&&rain
+      slot.shade=slot.pair||(a.shade>0&&a.shade<coverLimit)
       slot.base=a.patterns[0].joint.length+(slot.shade?(slot.pair?this.twinCovers:this.covers)[0].joint.length:0)
       reserve+=slot.base
       n++
