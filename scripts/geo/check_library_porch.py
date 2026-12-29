@@ -27,6 +27,7 @@ CANOPY = [(370, 383, 398, 392), (363, 395, 396, 404),
 # Observations from the published front view. Light levels are computed
 # directly on encoded 8-bit sRGB, not linear radiance or physical lux.
 ROWS = np.array([445, 445, 446, 446, 446])
+TRIM = np.array([65.66, 63.98, 63.66, 60.20, 42.78])
 LEVELS = {
     'exposed': [144.08, 155.58, 151.00],
     'upper': [63.15, 48.22, 39.23],
@@ -54,7 +55,10 @@ def read(path):
                for key, boxes in WINDOWS.items()}
     side = np.array([[*rgb[y:v, x:u].mean(axis=(0, 1)), light[y:v, x:u].std()]
                      for x, y, u, v in CANOPY])
-    return edge, windows, side
+    # One unshaded row on the coping reads as a white line. Keep the
+    # five row medians separate instead of pooling all pixels here.
+    trim = np.median(light[413:418, 274:320], axis=1)
+    return edge, windows, side, trim
 
 
 def main():
@@ -64,7 +68,8 @@ def main():
     parser.add_argument('renders', type=Path, nargs='+')
     args = parser.parse_args()
     if args.reference:
-        rows, levels, canopy = read(args.reference)
+        rows, levels, canopy, trim = read(args.reference)
+        np.testing.assert_allclose(trim, TRIM, atol=.0051, rtol=0)
         np.testing.assert_array_equal(rows, ROWS)
         for key in WINDOWS:
             np.testing.assert_allclose(levels[key], LEVELS[key], atol=.0051, rtol=0)
@@ -72,7 +77,7 @@ def main():
     print('median luma by region', *WINDOWS)
     print('SCU 1702', *ROWS, '|', *(round(np.mean(LEVELS[k]), 1) for k in WINDOWS))
     for name in args.renders:
-        edge, light, side = read(name)
+        edge, light, side, trim = read(name)
         loss = np.array([np.abs(light[k] - LEVELS[k]).mean() for k in WINDOWS])
         colour = np.abs(side[:, :3] - SIDE[:, :3])
         contrast = np.abs(side[:, 3] - SIDE[:, 3])
@@ -81,7 +86,9 @@ def main():
               'light', *(round(e, 2) for e in loss), 'average', round(np.mean(loss), 2))
         print('side glazing, mean absolute errors in RGB and luma deviation',
               round(colour.mean(), 2), round(contrast.mean(), 2))
+        print('brightest median across the shaded coping', round(trim.max(), 2))
         if args.check:
+            np.testing.assert_allclose(trim, TRIM, atol=32, rtol=0, err_msg=f'{name} coping')
             # A motion pixel spans two source rows. Check each interval and
             # each patch group so a good average cannot hide a missing course.
             np.testing.assert_allclose(edge, ROWS, atol=2, rtol=0, err_msg=str(name))

@@ -1,3 +1,4 @@
+import {westFascia} from '../model/libraryPorch'
 import {squareView} from './librarySquareLight'
 import {lakeReadingRoom} from './libraryLakeLight'
 import {eastReadingRoom} from './libraryEastLight'
@@ -225,6 +226,30 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   PanePixel px=PanePixel(abs(dx)+abs(dy),fwidth(lakePane.x),levelOfSky,dx,dy,rx,ry);
   if(lakePane.y<-.5&&local.z< -63.52&&abs(face.y)<.47)
     return lakeWindows(local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px,afternoon);
+  if(local.x> -23.95&&local.x< -19.58&&local.z> -4.01&&local.z< -.495&&
+     local.y>6.75&&local.y<11.4&&face.x< -.4&&face.z>.57){
+    // Look through the diagonal edge, not the roof. The metal rafters
+    // are modelled in front, the next row follows the ray into the reveal.
+    vec2 slope=clamp(r.xy/max(.19,-r.z),vec2(-1.5),vec2(1.5));
+    vec2 rib=local.xy+5.2*slope;
+    float day=highSun*(1.-afternoon);
+    float high=smoothstep(8.84,9.36,rib.y);
+    float edge=smoothstep(-22.6,-19.77,rib.x);
+    float post=repeatedRail((rib.x+23.93)/1.44,.046,px.span.x/1.44);
+    float tie=1.-smoothstep(.043,.079+px.span.y*.52,abs(rib.y-9.18));
+    float backing=.26+.74*smoothstep(-19.63,-19.43,rib.x);
+    float strut=1.-smoothstep(.102,.139+px.span.x*.37,abs(rib.x+21.39));
+    vec3 screen=mix(vec3(.026,.022,.021),vec3(.062,.048,.041),edge);
+    screen+=high*vec3(.94,1.11,1.117)*.074;
+    screen*=1.-(.799-.49*high)*max(tie,post);
+    screen+=strut*(1.-high)*vec3(.044,.05,.051);
+    return mix(rgb,screen+rgb*vec3(.27,.19,.16)*(.63+backing),day);
+  }
+  if(local.z> -6.66&&local.z< -6.53&&face.z>.93&&local.x< -19.48&&local.y<${westFascia.apron}+.001){
+    float end=smoothstep(-26.7,-20.,local.x);
+    float shade=mix(.504,.146,end);
+    return rgb*mix(vec3(1.),vec3(1.,.93,.82)*shade,highSun*(1.-afternoon));
+  }
   if(local.z>-5.32&&local.z<-5.09&&abs(local.x)<6.48&&local.y<6.62&&face.z>.9)
     return libraryFoyer(rgb,local,r,reflected,nightMix,px);
   if(abs(face.y)<.23&&local.x>25.93&&local.z< -19.56&&local.z> -63.21&&
@@ -388,9 +413,44 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
  * already exist in the model. Fade their contrast once they are much
  * smaller than a pixel so the tiny dark gaps do not flicker on approach. */
 export const rimLight=/* glsl */`
-vec3 hallSun(vec3 rgb,vec3 p,float season,float cover,float dim){
+vec3 hallSun(vec3 rgb,vec3 p,float season,float cover,float dim,float pm,bool moving){
   vec2 q=entranceUV(p);
-  float light=season*(1.-smoothstep(.03,.62,cover))*(1.-smoothstep(.05,.4,dim));
+  float clear=(1.-smoothstep(.03,.62,cover))*(1.-smoothstep(.05,.4,dim));
+  float light=season*clear;
+  // Two different sunlit lengths on the stepped fascia. These are
+  // estimated from the clear front view in hall metres, not screen UVs.
+  // Other sun positions keep their own direct and indirect light.
+  float day=clear*(1.-pm);
+  if(day>0.&&q.x< -19.36&&q.x> -44.86&&q.y< -3.51&&p.y<10.067){
+    const float soffit=${westFascia.apron};
+    if(q.y> -6.64&&q.y<= -3.75&&abs(p.y-soffit)<.007)rgb*=1.-.843*day;
+    if(q.y> -3.75&&p.y>=soffit-.005&&p.y<7.06){
+      // Shaded coping above the stone. Keep the division between the two
+      // courses level with the seam when the moving mesh has a lower cap.
+      float top=moving?${westFascia.farCap}:${westFascia.cap};
+      float upper=smoothstep(-.049,.023,p.y-.5*(soffit+top));
+      float edge=mix(-24.68,-29.02,upper);
+      float coverWidth=smoothstep(edge-.071,edge+.071,q.x);
+      float opening=1.-smoothstep(-28.,-19.54,q.x);
+      float shadow=mix(0.32,0.239,upper)*(.58+.43*opening);
+      // The most recessed slabs receive mostly diffuse sky. Retain the
+      // panel tint without applying the main shadow map a second time.
+      float ambient=mix(.017,.041,opening)*(1.-.216*upper);
+      vec3 fill=vec3(.95,.981,1.055)*ambient;
+      vec3 panel=rgb*vec3(.756,.961,1.53)*shadow;
+      rgb=mix(rgb,.51*panel+fill,coverWidth*day);
+    }
+    if(q.y< -18.985&&q.y> -19.51&&p.y>6.93&&q.x> -31.52){
+      // Diagonal continuation under the curved curtain wall.
+      float rim=8.03+.36*(q.x+29.52);
+      float shade=1.-smoothstep(rim-.096,rim+.096,p.y);
+      rgb=mix(rgb,rgb*vec3(.154,.149,.173)+vec3(.031,.024,.025),day*shade);
+    }
+    if(q.y< -4.36&&q.y> -4.94&&p.y>1.522&&p.y<soffit+.001){
+      float end=smoothstep(-27.6,-20.61,q.x);
+      rgb*=mix(vec3(1.),vec3(.716,1.,1.498)*mix(.302,.061,end),day);
+    }
+  }
   float stone=smoothstep(.075,.336,rgb.r);
   float low=1.-smoothstep(-61.,-25.,q.y);
   float wing=1.-smoothstep(-38.,-26.,q.x);

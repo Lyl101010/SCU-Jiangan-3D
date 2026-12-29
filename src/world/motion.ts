@@ -605,7 +605,7 @@ export class Motion {
         local==='bridge-lamp'?fragment.replace('// LANDMARK_SPILL','rgb+=dawn*vec3(.94,.216,.014);'):
         local==='globe'?fragment.replace('// LANDMARK_SPILL','rgb+=night*vec3(2.35,1.6,.85);'):
         granite?spill+libraryCourseLines+rimLight+fragment.replace('// LANDMARK_SPILL',
-          'rgb=hallSun(entryStone(rgb,surfacePos,twilight,night),surfacePos,autumn,clouds,max(max(dawn,golden),night));if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):
+          'rgb=hallSun(entryStone(rgb,surfacePos,twilight,night),surfacePos,autumn,clouds,max(max(dawn,golden),night),afternoon,true);if(night>.001)rgb+=night*(.083+tint)*doorSpill(surfacePos)*vec3(1.16,1.31,1.38);'):
         spill?spill+fragment.replace('// LANDMARK_SPILL',
         (local==='knowledge-entry'?'if(dawn>.5)rgb=hallBounce(rgb,surfacePos);':
          pier?'rgb=pierLight(rgb,tint,surfacePos,normalize(paneNormal),clouds,night,dawn,golden);':

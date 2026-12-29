@@ -1,3 +1,4 @@
+import {westFascia} from '../model/libraryPorch'
 import {sashMasks} from '../model/librarySashes'
 
 // Integrate a narrow strip over the approximate pixel width. A rail
@@ -32,7 +33,10 @@ vec3 entryStone(vec3 rgb,vec3 p,float twilight,float night){
   float row=floor(layer);
   float soldier=q.x>25.45?6.:5.;
   float pitch=(row==soldier&&(q.x< -6.33||q.x>8.61))?1.02:2.08;
-  float u=courses.x/pitch+mod(row,2.)*.5;
+  bool terrace=q.x< -19.42&&p.y<7.1&&
+    (abs(q.y-(${westFascia.lip}))<.004||abs(q.x-(${westFascia.corner}))<.004);
+  if(terrace)pitch=row<1.?${westFascia.lower}:${westFascia.upper};
+  float u=courses.x/pitch+(terrace?${westFascia.offset}/pitch:mod(row,2.)*.5);
   float vertical=libraryJoint(u,.04/pitch,grain.x/pitch);
   float horizontal=libraryJoint(layer,.044,grain.y);
   float shade=1.-smoothstep(95.,195.,distance(p,cameraPosition));

@@ -67,6 +67,41 @@ function libraryPhotos(scene:T.Group,detail:boolean){
     assert.ok(gap<.003,'missing library corner '+[x,y,z,Math.sqrt(gap)])
     return best.clone()
   }
+  // Front edge of the western overhang at the five unobstructed
+  // intervals of the SCU 1702 view. Check both packed LODs.
+  const shadeLeft=point(-44.505,5.035,-3.719).project(camera)
+  const shadeRight=point(-19.485,5.035,-3.719).project(camera)
+  for(const [x,y] of [[273,445],[298,445],[313,446],[328,446],[341,446]]){
+    const t=(x/512-1-shadeLeft.x)/(shadeRight.x-shadeLeft.x)
+    const row=341*(1-T.MathUtils.lerp(shadeLeft.y,shadeRight.y,t))
+    assert.ok(t>0&&t<1&&Math.abs(row-y)<2,'west eave moved at '+x+' to '+row)
+  }
+  if(detail){
+    // Each stone on the front and return has two lower corners. The
+    // upper row uses shorter slabs, separately cut at the corner.
+    point(-44.16,5.035,-6.61)
+    point(-44.16,5.035,-19.42)
+    // Stone columns meet both the landing and the underside of the slab.
+    for(let i=0;i<5;i++){
+      const x=-42.5+i*5.58
+      const ring=vertices.filter(v=>{
+        const [u,t]=front.local([v.x,v.z])
+        return Math.abs(Math.hypot(u-x,t+4.66)-.25)<.002
+      })
+      for(const h of [1.5,5.035]){
+        assert.ok(ring.filter(v=>Math.abs(v.y-h)<.001).length>=10,'column '+i+' at '+h)
+      }
+    }
+    const seams=[0,0,0,0]
+    for(const v of vertices){
+      const lower=Math.abs(v.y-5.051)<.002
+      if(!lower&&Math.abs(v.y-6.0135)>.002)continue
+      const [x,z]=front.local([v.x,v.z])
+      if(Math.abs(z+3.691)<.002&&x< -19.48)seams[lower?0:1]++
+      if(Math.abs(x+44.652)<.002&&z> -19.54)seams[lower?2:3]++
+    }
+    assert.deepEqual(seams,[32,64,20,40])
+  }
   summerLibrary(point)
   libraryCoversCheck(scene,point,detail)
   libraryPiersCheck(scene,point)
@@ -413,7 +448,14 @@ export function checkLibrary(b:Building){
       }else if(uv){
         assert.equal(surface,'stone')
         assert.ok(Math.abs(uv[2]-uv[0]-V(a).distanceTo(V(b)))<.001)
-        assert.ok(uv[1]===0&&[1,4,6,7].includes(-uv[3]))
+        assert.ok(uv[1]===0&&[1,2,4,6,7].includes(-uv[3]))
+        if(uv[3]===-2){
+          const [u,v]=front.local([a[0],a[2]])
+          const frontFace=Math.abs(u+44.505)<.001&&Math.abs(v+3.719)<.001
+          const returnFace=Math.abs(u+44.624)<.001&&Math.abs(v+3.845)<.001
+          assert.ok(frontFace||returnFace)
+          assert.ok(Math.abs(a[1]-5.035)<.001&&Math.abs(c[1]-6.701)<.001)
+        }
         courses[-uv[3]]++
       }
       if(surface!=='glass'&&surface!=='lit')return
@@ -447,7 +489,7 @@ export function checkLibrary(b:Building){
       assert.equal(openBack[j].length,detail?targets.length:0)
       for(const [k,x] of openBack[j].entries())assert.ok(Math.abs(x-targets[k])<5,'sash column '+[j,k,x])
     }
-    assert.deepEqual(courses,detail?Array(8).fill(0):[0,1,0,0,13,0,11,9])
+    assert.deepEqual(courses,detail?Array(8).fill(0):[0,1,2,0,13,0,11,9])
     if(detail){
       const dx:number[]=[]
       for(const [i,bars] of [frontBars.left,frontBars.right].entries()){

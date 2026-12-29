@@ -513,7 +513,7 @@ python3 scripts/geo/check_library_wings.py --check docs/screenshots/2026-12-29/e
 ```sh
 node tests/library-porch.mjs
 node tests/lake-facades.mjs front library default medium 1024x682
-node tests/lake-facades.mjs frontMove library default medium 1024x682 --moving
+node tests/lake-facades.mjs frontMove library default medium 512x341 --moving
 python scripts/geo/check_library_porch.py --reference "$SCU1702" artifacts/{front,frontMove}-library-default.png
 ```
 
@@ -525,8 +525,33 @@ n1178 下沿约 5.01 米，双排错缝，三维正面下沿误差降到 0.6 像
 
 ### D731 · 玻璃侧面和石板明暗
 
-[门廊检查](../scripts/geo/check_library_porch.py)用 `--check` 就能离线复算。传入 `--reference` 时先核对同一张来源照片，记录值保留到 0.01 级。脚本取照片与渲染在 1024 × 682 下的同一范围。移动画幅 512 × 341，以双线性方式放大后再取样。这里的亮度是直接对 8 位 sRGB 加权，未换算照度。测量只适用于夏季正面晴天。请勿把夜景或不同相机当作同一个观测。
+[门廊检查](../scripts/geo/check_library_porch.py)用 `--check` 就能离线复算。传入 `--reference` 时先核对同一张来源照片，记录值保留到 0.01 级。脚本取照片与渲染在 1024 × 682 下的同一范围。移动画幅为 512 × 341 时，以双线性方式放大后再取样。n1180 和 n1184 使用简化几何的同尺寸 1024 × 682 输出，保留两者的原始数值。n1085 的移动基准为 512 × 341。这里的亮度是直接对 8 位 sRGB 加权，未换算照度。测量只适用于夏季正面晴天。请勿把夜景或不同相机当作同一个观测。
 
-在旧检查的五组小窗之外，另取斜玻璃侧面四块，比较每块的平均 RGB 和亮度标准差。这样能分辨玻璃后方是否仍有框架明暗层次。容许一格移动像素的檐口误差，两排石材等五组亮度平均差最多 10 级，每组最多 15 级。玻璃颜色平均最多 11 级，单项最多 21 级，标准差的平均差最多 9 级。阈值用于避开已确认的旧问题，不是工地测绘精度。
+在旧检查的五组小窗之外，另取斜玻璃侧面四块，比较每块的平均 RGB 和亮度标准差。这样能分辨玻璃后方是否仍有框架明暗层次。容许一格移动像素的檐口误差，两排石材等五组亮度平均差最多 10 级，每组最多 15 级。玻璃颜色平均最多 11 级，单项最多 21 级，标准差的平均差最多 9 级。阈值用于检测已确认的旧问题，建筑尺寸仍是推算值。
 
 n1085 静止画面未通过檐口检查，最大相差 10 像素。n1184 在斜玻璃加入视线方向变化的内侧窗格，保留外侧实立柱和压条。静止和移动的檐口平均差 0.4 / 0.6 像素，五组亮度平均差 4.81 / 6.05，侧面玻璃平均颜色差 2.91 / 6.69 级。下一轮 n1185 还要检查柱顶、玻璃和窗框与檐底相接。
+
+### 左廊复核
+
+D732。n1185 将双层檐石向外铺，四向最外轮廓检查未通过。正面最左边和对岸拐角的一条射线会从栏杆跳到檐顶。n1187 保留原有外角、包边与远近高度，搁板向下扩展到 5.035 米，内侧窗和柱顶一起截短，移除被埋住的两根横框。近景两排石材顶为 6.96 米，正面包边到 7.055 米。运动档仍用较低的 6.725 米包边，带接缝的面到 6.701 米。正面和转角沿用同样的间距。日照只用入口局部坐标近似，玻璃侧面按视线投到内侧框架，遮蔽位置和深度为估计，没有额外反射相机。
+
+n1187 静止第 415 行有一条不该露白的包边。取横向 [274,320) 的亮度中位数，对照第 413 至 417 行，最亮一行从 148.60 改到 63.14，原照为 65.66。n1188 让包边也处于阴影内，移动分界随其板高。与 n1187 比，正面早晨、午后、阴、雨、夜和西南 `libraryMirror` 静止图逐字节一致。此处用一张照片校正并回查同一机位，不能推算全建筑或其它时间的误差。
+
+| 正面晴天 | 檐下沿平均错行 | 五区亮度平均差 | 雨棚平均 RGB 差 | 最亮包边行 |
+|---|---|---|---|---|
+| n1085 原静止 | 9.4 | 64.96 | — | — |
+| n1085 原移动 512 × 341 | 8.0 | 60.16 | — | — |
+| n1188 静止 1024 × 682 | 0.4 | 4.79 | 2.91 | 63.14 |
+| n1188 移动 512 × 341 | 0.4 | 6.35 | 7.07 | 57.81 |
+
+[几何检查](../tests/library.ts)新增五根柱脚和柱顶、转角玻璃上端、实际石板顶点计数与远景纹理坐标。与 25f8322 对比，两档四向共 33,648 个轮廓样本，最大差低于 0.000002 像素。两档各 629 个檐下射线样本，近处 320、远处 314 个被楼体自身挡住直射光。静止和移动弧窗的 10 条分区与西侧、中庭、上部三组亮度检查通过。复查命令如下。
+
+```sh
+node tests/library-outline.mjs "$old"
+node tests/library-porch.mjs
+node tests/lake-facades.mjs porch library,libraryStep,libraryMirror,library@rain,library@dawn,library@afternoon,library@night,library@overcast default medium 1024x682
+node tests/lake-facades.mjs reduced library,libraryStep,libraryMirror,library@night default medium 512x341 --moving
+python3 scripts/geo/check_library_porch.py --check artifacts/{porch,reduced}-library-default.png
+python3 scripts/geo/check_library_wings.py --check artifacts/{porch,reduced}-library-default.png
+python3 scripts/geo/check_library_front.py --check artifacts/porch-library-default.png --moving artifacts/reduced-library-default.png
+```

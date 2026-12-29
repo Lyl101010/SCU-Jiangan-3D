@@ -1,6 +1,7 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import {wingBays,wingSashes,wingStation} from './librarySashes'
 import {lakeElevation,lakeLibraryBarriers} from './libraryBack'
+import {westFascia} from './libraryPorch'
 import {libraryCore} from './libraryCore'
 import {libraryRim} from './libraryRim'
 import {libraryCovers} from './libraryCovers'
@@ -223,7 +224,7 @@ export function library(m: Model, b: Building, detail: boolean) {
   // Each end of a course follows the local parapet height, so the upper
   // joints fall gently toward the inset middle of the facade.
   const courses = (line:Ring, y:number, top:number | number[], rows:number,
-                   lift:Point, hue:number, soldier=-1) => {
+                   lift:Point, hue:number, soldier:number|'terrace'=-1) => {
     let distance=0
     for (let i=1;i<line.length;i++) {
       const [x,z]=line[i-1], [u,v]=line[i], span=Math.hypot(u-x,v-z)
@@ -237,7 +238,9 @@ export function library(m: Model, b: Building, detail: boolean) {
         detail?undefined:[distance,0,distance+span,-rows])
       if (!detail) continue
       for (let j=0;j<rows;j++) {
-        const pitch=j===soldier ? 1.02:2.08, shift=(j%2)*pitch*.5
+        const gallery=soldier==='terrace'
+        const pitch=gallery?(j===1?westFascia.upper:westFascia.lower):j===soldier?1.02:2.08
+        const shift=gallery?westFascia.offset:(j%2)*pitch*.5
         const seam=.016, gap=.014
         const from=Math.floor((distance+shift)/pitch)
         for (let k=from;k*pitch<distance+span+shift;k++) {
@@ -282,8 +285,28 @@ export function library(m: Model, b: Building, detail: boolean) {
   m.sign('图书馆',p(-.558,8.48,-1.511),6.64,1.91,yaw,0xffd77a,'serif')
 
   // Left colonnade, return glazing and the skylight behind the curved brow.
-  box(-30.78,3.64,-13.02,26.72,4.28,12.85,0x4e6976,'darkGlass')
-  box(-31.09,6.18,-11.61,27.2,1.09,15.85,coping)
+  // Two courses turn around the projecting southwest terrace. On the
+  // architect's oblique view there are two upper slabs per lower slab.
+  const {apron,cap,lip,corner}=westFascia
+  const paneMid=(sill+apron)/2,paneHeight=apron-sill
+  box(-30.78,paneMid,-13.02,26.72,paneHeight,12.85,0x4e6976,'darkGlass')
+  // Keep the outer corner and both coping outlines in place. The
+  // exposed stone face sits a few millimetres inside the drip edge.
+  const head=detail?cap:westFascia.farCap
+  box(-31.05,(apron+6.703)/2,-11.65,27.12,6.703-apron,15.77,coping)
+  box(-44.5975,6.18,-3.765,.185,1.09,.16,coping)
+  if(detail){
+    box(-30.96,6.821,-3.855,27.29,.28,.2,coping)
+    box(-44.499,6.819,-11.46,.238,.27,15.47,coping)
+    box(-44.555,6.823,-3.82,.1,.276,.27,coping)
+    box(-44.52,6.822,-3.785,.28,.264,.12,coping)
+    box(-30.96,7.008,-3.82,27.29,.094,.27,coping)
+    box(-44.52,7.002,-11.46,.28,.096,15.47,coping)
+  }else{
+    box(-31.09,6.713,-11.61,27.2,.024,15.85,coping)
+  }
+  courses([[-44.505,lip],[-19.485,lip]],apron,head,2,faceLift,0xaa967f,'terrace')
+  courses([[corner,-3.845],[corner,-19.195]],apron,head,2,[-1,0],0xaa967f,'terrace')
   box(-3.23,8.84,-12.96,32.36,4.58,12.28,0x776a5d,'roof')
   box(-3.05,crown+.045,-12.82,23.9,.12,12.19,0x6592a7,'glass')
   const canopy: Ring=[[-19.5,-19.24],[-19.5,-6.82],[-19.5,-.42]]
@@ -472,20 +495,18 @@ export function library(m: Model, b: Building, detail: boolean) {
   }
   // Glazing bars and a continuous open balustrade on the southwest terrace.
   box(-30.96,6.72,-11.49,26.74,.075,14.86,0x958b83,'roof')
-  box(-30.96,6.87,-3.82,27.29,.37,.27,coping)
-  box(-44.52,6.87,-11.46,.28,.36,15.47,coping)
   // West return of the terrace. The exposed end faces the lake.
   box(-43.99,.76,-12.69,.94,1.49,13.61,granite)
-  m.quad(p(-44.16,1.51,-19.42),p(-44.16,1.51,-6.61),p(-44.16,5.62,-6.61),
-    p(-44.16,5.62,-19.42),0x7894a3,'glass')
-  for(let i=0;i<=8;i++)box(-44.19,3.57,-19.42+1.6*i,.091,4.12,.074,trim,'metal')
-  for(const y of [1.68,4.68,5.56])box(-44.22,y,-13.025,.086,.074,12.77,trim,'metal')
-  for (let x=-41.9;x<-19;x+=1.72) box(x,3.58,-6.51,.071,4.19,.122,trim,'metal')
-  for (const y of [4.31,5.58]) box(-31.35,y,-6.53,23.92,.094,.126,trim,'metal')
+  m.quad(p(-44.16,1.51,-19.42),p(-44.16,1.51,-6.61),p(-44.16,apron,-6.61),
+    p(-44.16,apron,-19.42),0x7894a3,'glass')
+  for(let i=0;i<=8;i++)box(-44.19,paneMid,-19.42+1.6*i,.091,paneHeight,.074,trim,'metal')
+  for(const y of [1.68,4.68])box(-44.22,y,-13.025,.086,.074,12.77,trim,'metal')
+  for (let x=-41.9;x<-19;x+=1.72) box(x,paneMid,-6.51,.071,paneHeight,.122,trim,'metal')
+  box(-31.35,4.31,-6.53,23.92,.094,.126,trim,'metal')
   for (let i=0;i<5;i++) {
     const x=-42.5+5.58*i
-    m.cylinder(p(x,3.57,-4.66),.25,4.14,coping,'stone',.25,10)
-    box(x,3.55,-6.55,.1,4.13,.24,trim,'metal')
+    m.cylinder(p(x,paneMid,-4.66),.25,paneHeight,coping,'stone',.25,10)
+    box(x,paneMid,-6.55,.1,paneHeight,.24,trim,'metal')
   }
   const rail = (a:Point,c:Point,n:number,skipStart=false) => {
     for (let i=skipStart ? 1:0;i<=n;i++) {
