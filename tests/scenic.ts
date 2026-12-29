@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera,Vector3 } from 'three'
+import {lakeLevel} from '../src/core/elevation'
 import {shiftLens} from '../src/core/lens'
 import { hallFrame,returnWall,panel } from '../src/model/auditoriumPlan'
 import { bridgeHeight } from '../src/model/axial'
@@ -21,7 +22,7 @@ function checkHallLake(v:typeof views[string],ratio:number){
   const {a,b,top,lip}=panel
   const {outer,head,face,side}=returnWall
   for(const [u,h,z] of [[a,top,lip],[b,top,lip],[outer,head,face],[outer,head,side]]){
-    for(const y of [h,-h-1.1]){
+    for(const y of [h,2*lakeLevel-h]){
       const ndc=new Vector3(...hallFrame.p(u,y,z)).project(camera)
       const right=ratio<1.1?.60:.977
       assert.ok(ndc.x>-.977&&ndc.x<right&&Math.abs(ndc.y)<.668,'Water auditorium framing '+[ratio,u,y,ndc.x,ndc.y])
