@@ -1,10 +1,17 @@
 /** A fresh Chromium per run. These are browser-side milestones. In
  * particular a signalled fence does not measure physical display latency.
- * Keep screenshot runs separate from timing-only comparisons. */
+ * Keep screenshot runs separate from timing-only comparisons.
+ * --first ends after the loader and the first fence. There is no final
+ * quality or post-input measurement in that run. Use only on a local build. */
 import {open,entry,viewTimeout} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
-const [tag='boot',mode='desktop',quality='medium',trial='timing',root='dist',extra='']=process.argv.slice(2)
+const args=process.argv.slice(2)
+const firstOnly=args.at(-1)==='--first'
+if(firstOnly)args.pop()
+const [tag='boot',mode='desktop',quality='medium',trial='timing',root='dist',extra='']=args
+if(firstOnly)assert.ok(!process.env.CAMPUS_URL&&!extra&&['timing','probe'].includes(trial),
+  'Use --first for an isolated home timing or GL probe only')
 if(trial==='probe'||trial==='unknown'||trial==='paint')assert.ok(!process.env.CAMPUS_URL,'Use the offline build to instrument GL')
 const switching=trial==='change',interrupt=switching||trial==='interrupt'
 const interaction=interrupt||trial==='input'
@@ -175,7 +182,7 @@ try{
     // Keep the observer alive through the first fully restored camera.
     // A separate Playwright poll can run before the observer on that frame.
     await page.waitForFunction(()=>window.boot.afterInput>0)
-  }else{
+  }else if(!firstOnly){
     await page.waitForFunction(()=>window.boot.settled>0)
   }
   if(trial==='capture')await page.screenshot({path:'artifacts/'+tag+'-complete.png'})
@@ -188,7 +195,13 @@ try{
   })
   assert.deepEqual(errors,[])
   if(interrupt)assert.ok(info.interrupted&&info.early>=0,'no input observed during enhancement')
-  assert.ok(info.frames.length>0&&info.firstDone>0&&info.settled>0)
+  assert.ok(info.frames.length>0&&info.firstDone>0&&info.hidden>0)
+  if(firstOnly){
+    assert.ok(info.frames[0].mode==='aerial'&&!info.frames[0].scene)
+    info.firstOnly=true
+    info.settled=null
+    info.stable=null
+  }else assert.ok(info.settled>0)
   if(interaction)assert.ok(info.afterInput>=info.settled)
   if(trial==='paint'){
     const painted=info.frames.map(f=>Object.entries(f.surfaces).filter(([,at])=>at!=null).map(([k])=>k))
