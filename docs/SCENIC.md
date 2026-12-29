@@ -258,3 +258,7 @@ D682。[晴天、阴天、雨天与夜间](screenshots/2026-12-29/artPassage-pat
 node tests/scenic.mjs n1104m mobile artSwitch --during
 node tests/scenic.mjs n1104d desktop artSwitch --during
 ```
+
+### D701 · 图书馆卡片复拍
+
+8d2d2f1 生产包，`node scripts/scenic-cards.mjs libraryStepView,library`。从同一套场景接口生成 960 × 600 原帧与 384 × 240 的 WebP，核对完成后的机位、季节、天气和浏览器错误。将[湖边石阶](../public/scenery/libraryStepView.webp)和[图书馆正面](../public/scenery/library.webp)换成 17,892 和 11,542 字节的新画面，共增加 72 字节。封面仍为长桥夕照。

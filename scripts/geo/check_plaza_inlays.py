@@ -81,7 +81,7 @@ def inlays():
 
 
 def project(view, w, h):
-    if view == "home" and w/h < 1.5:
+    if view == "home-20261227" and w/h < 1.5:
         raise ValueError("Use wide home, before adjusting the camera")
     lens = PlazaLens(view, w, h)
 
@@ -184,7 +184,8 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, nargs="+", help="Original photos at their recorded sizes")
     parser.add_argument("--sun", type=Path, help="Bare 1000 x 667 SCU 35705 viewpoint")
     parser.add_argument("--front", type=Path, help="Bare 1024 x 682 SCU 1702 viewpoint")
-    parser.add_argument("--home", type=Path, help="Bare home at aspect ratio ≥1.5")
+    parser.add_argument("--home", type=Path, help="Current bare desktop home, e.g. 1280 x 800")
+    parser.add_argument("--legacy-home", type=Path, help="Desktop home before the 29 Dec 2026 reframe")
     parser.add_argument("--ring", type=Path, help="Bare plazaRing at its normal lens")
     parser.add_argument("--series", type=Path, help="Prefix from tests/plazaRing.mjs")
     parser.add_argument("--backlight", type=Path, help="Prefix from plazaRing.mjs golden --view=sun")
@@ -192,15 +193,20 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     comparisons = args.series or args.backlight or args.library
-    if args.check and not comparisons:
-        parser.error("Use --check with --series, --backlight or --library")
-    if not any((args.source, args.home, args.ring, comparisons, args.joints, args.sun, args.front)):
+    if args.check and not (comparisons or args.home or args.legacy_home):
+        parser.error("Use --check with --series, --backlight, --library, --home or --legacy-home")
+    if not any((args.source, args.home, args.legacy_home, args.ring, comparisons, args.joints, args.sun, args.front)):
         parser.error("Specify a photo, render or series")
     if args.joints:
         joints()
     for path in args.source or ():
         sample(path, "source")
-    for view in ("ring", "home", "sun", "front"):
+    for path, view in ((args.legacy_home, "home-20261227"), (args.home, "home")):
+        if path:
+            _, contrast = sample(path, view)
+            if args.check and not .30 < contrast < .60:
+                raise ValueError(f"Check the sunny {view} camera and stone contrast")
+    for view in ("ring", "sun", "front"):
         if getattr(args, view):
             sample(getattr(args, view), view)
     if args.series:

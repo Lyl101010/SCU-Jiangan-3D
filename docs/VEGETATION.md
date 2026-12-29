@@ -140,3 +140,14 @@ python3 scripts/geo/check_bridge_trees.py --trees --compact --check artifacts/n1
 ```
 
 上表使用可选的 `--reference` 原照测量，未上传照片。只用内置取整表时，三项误差为 2.54、1.54、3.50。新增的 `--check` 能检出原版 n1097 的偏差，是同机位回归检查。颜色接近不代表轮廓、位置或其它天气正确。
+
+### D701 · 实际场景复查
+
+[8d2d2f1 的长桥](screenshots/2026-12-29/8d2d2f1-bridgePhoto.png)，1024 × 682、均衡画质、夏季晴天、Chromium 156 和 SwiftShader。完整场景 487 批、1,031,417 三角形。树冠四区中位亮度 93.1、83.6、82.2 和 101.1，相对同角度校方 1700 的平均绝对偏差，亮度由 37.71 到 2.83，RGB 由 29.33 到 2.83。八处开阔水域亮度差由 4.02 到 3.94，12 块桥面亮度中位、90 分位及蓝减红偏差仍为 4.59、5.62、8.67。尚有远处林冠起伏、亮斑、近水纹路、桥侧水色和实景不同。
+
+```sh
+python3 scripts/geo/check_bridge_trees.py --compact --check docs/screenshots/2026-12-29/8d2d2f1-bridgePhoto.png
+python3 scripts/geo/check_bridge_day.py --frame docs/screenshots/2026-12-29/8d2d2f1-bridgePhoto.png --check
+```
+
+n1102 与 n1103。用 n1097 和 n1100 的程序及相同设置，切到 bridgePhoto 和 riverEntry，分别核对 dawn、afternoon、overcast、golden、rain、dusk、night。夏、秋两季，静止、移动直接绘制和运动缓冲输出合计 84 对文件逐字节相同。这批独立树图都在 05:20:14 UTC 前完成。

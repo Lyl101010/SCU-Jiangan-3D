@@ -279,3 +279,14 @@ node tests/scenic.mjs plazaPhone mobile plaza
 ### 桥头边界
 
 已对照照片补齐[岸边两侧步道与花池间的铺地](AXIAL.md#2026-12-27--两侧栏杆内的铺地)。前文的“方花池”指总体占地，模型中每组有两片分别收边的三角形。照片和模型都能从中间看到斜穿花池的路面。
+
+### D701 · 首页石带的相机更新
+
+旧表 099696b 的首页读数仍按当时机位。2026 年 12 月 29 日调整[横屏机位](HOME.md)后，[测量脚本](../scripts/geo/check_plaza_inlays.py)原先还在从旧画面的像素位置取样。现在直接从 [views.ts](../src/core/views.ts) 读默认横屏机位。现有高度小于 700 且宽高比小于 1.72 或宽高比低于 1.5 的画面可能使用额外变焦或平板视角，脚本会拒绝对应的读数。对旧图使用 `--legacy-home`。另加 `--check` 检查日间双线和周边铺石的对比是否落在 30% 到 60%。
+
+以 n1078 有界面的两幅同版首页作工具校验，沿十对石带各取 120 个位置。1136 × 720 的新机位实测对比度 40.4%，1440 × 900 为 43.4%。使用旧镜头错位取样只有 0.7% 和 1.3%。故意指定旧机位检查新图时会报错。归档 [2cd3dcb 的旧图](screenshots/2026-12-27/2cd3dcb-home.png)用旧机位仍得 43.3%。保留 D699 对应的桥面与广场地面材质。
+
+```sh
+node tests/views.mjs survey home 1280 800 medium summer --bare
+python3 scripts/geo/check_plaza_inlays.py --home artifacts/survey-home.png --legacy-home docs/screenshots/2026-12-27/2cd3dcb-home.png --check
+```
