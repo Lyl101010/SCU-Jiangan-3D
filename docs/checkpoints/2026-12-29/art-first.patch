@@ -1,0 +1,41 @@
+--- a/src/navigation/scenic.ts
++++ b/src/navigation/scenic.ts
+@@ -26,8 +26,9 @@
+ export function stagedPhoto(preset:string|undefined,season:Season,weather:Weather){
+   return season==='summer'&&(
+     preset==='lakeSummer'&&weather==='afternoon'||
+-    preset==='bridgePhoto'&&weather==='night'||
+-    preset==='library'&&weather==='sunny')
++    (preset==='bridgePhoto'||preset==='artStairPhoto')&&weather==='night'||
++    (preset==='library'||preset==='artGallery'||preset==='artSlope')&&weather==='sunny'||
++    preset==='artPassage'&&weather==='overcast')
+ }
+ export function sceneSettings(q:URLSearchParams){
+   const id=q.has('place')||q.has('shot')||q.get('mode')==='tour'?null:q.get('scene')
+--- a/tests/scenic.ts
++++ b/tests/scenic.ts
+@@ -164,8 +164,10 @@
+     const active=[...Object.keys(views),undefined]
+       .filter(id=>stagedPhoto(id,season,weather))
+     const expected=season==='autumn'?[]:weather==='afternoon'?['lakeSummer']:
+-      weather==='night'?['bridgePhoto']:weather==='sunny'?['library']:[]
+-    assert.deepEqual(active,expected)
++      weather==='night'?['artStairPhoto','bridgePhoto']:
++      weather==='sunny'?['artGallery','artSlope','library']:
++      weather==='overcast'?['artPassage']:[]
++    assert.deepEqual(active.sort(),expected)
+   }
+   let n=0
+   for(const s of scenes){
+--- a/tests/startup.mjs
++++ b/tests/startup.mjs
+@@ -218,7 +218,8 @@
+   }
+   if(!request.has('place')&&!request.has('mode')){
+     const view=request.get('shot')??request.get('scene')
+-    const expected={lakeSummer:'afternoon',bridgePhoto:'night',library:'sunny'}
++    const expected={lakeSummer:'afternoon',bridgePhoto:'night',library:'sunny',
++      artStairPhoto:'night',artGallery:'sunny',artSlope:'sunny',artPassage:'overcast'}
+     if(Object.hasOwn(expected,view)&&(view!=='library'||request.has('shot'))){
+       const first=info.frames[0],last=info.frames.at(-1)
+       assert.equal(first.mode,'aerial')
