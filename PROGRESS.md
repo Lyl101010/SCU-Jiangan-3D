@@ -5580,3 +5580,7 @@ n1091 的单独植被取景与原整校读数接近。以 n1093 先核实[四区
 D699。n1092d 的展廊键盘移动与 n1092m 的窄屏切换、恢复通过，详见[开场记录](docs/PERFORMANCE.md)。n1091real 的原版完整帧与旧测量一致。n1100 在保留沿河种植的情况下将[四区亮度偏差](docs/VEGETATION.md)从 37.92 降到 2.45，运动屏幕从 33.03 降到 3.33。均为单独画树的结果。保留原版和候选的命令，检查清单通过。
 
 由本提交创建 n1101 冷构建副本。依次执行 `npm ci`、`npm run check:records`、`npm test`、`npm run build`、`node scripts/verify.mjs`、`node tests/scenic-layout.mjs` 和 `node tests/foyerPins.mjs`。再按 1024×682 中档夏季测 bridgePhoto、riverEntry、lakeBend。检查其余七种天气的独立树图，重拍 libraryStepView、library 风景卡，补首页和发布证据。尚未发布，正式站保持 904a8ec。
+
+### 2026-12-29 05:19 UTC · 点按切图的测试准备
+
+D700。n1101 的依赖和逐栋检查已完成，整包测试仍在执行。n1102 和 n1103 已完成的清晨、午后、阴天、夕照及雨天各 12 对树图均相同，黄昏和夜景待完成。新增[实际点按检查](docs/SCENIC.md)。在 8d2d2f1 的浏览器生产包配用本提交的测试文件，分别执行 n1104m、n1104d。区分模拟键盘和触屏。先依次完成 D699 全景、首页和风景卡，再核对正式候选。

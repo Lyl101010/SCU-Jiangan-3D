@@ -249,3 +249,12 @@ D680。用 43e4395 归档的 `node scripts/scenic-cards.mjs artGallery,artPassag
 ### 展廊换铺装后的天气切换
 
 D682。[晴天、阴天、雨天与夜间](screenshots/2026-12-29/artPassage-path-skies.jpg)，d5690a4 完整校园。1024 × 668，Chromium 156、SwiftShader、均衡、夏季、DPR 1。实际点菜单，从晴切到阴、雨、夜再回晴。阴天和晴天均 1,109,019 个三角形，雨天 1,228,259，夜晚 1,164,081。雨天另有 352 × 230 的地面反射，离开雨天后关闭。相机未移动，场景展示状态、取样区像素变化和浏览器错误检查通过。阴天的太阳仍有突出的白色圆盘，需另与校方同角度照片对照。
+
+### 2026-12-29 · 开场时点按风景栏
+
+[风景操作检查](../tests/scenic.mjs)的 artSwitch 用例。在 390 × 844 触控仿真打开美术馆小径，点下一景到阴天的展廊，再返回。1152 × 756 的桌面走相反方向。按下时记录实际的指针类型、相机和绘制状态。检查每次切换后的标题、季节、天气、全分辨率恢复、控件遮挡与返回机位，全程保持风景菜单关闭。加 `--during` 时要求按下瞬间第一景仍在细化。快速设备已完成首景细化时，可以省略此开关单测双向切换。
+
+```sh
+node tests/scenic.mjs n1104m mobile artSwitch --during
+node tests/scenic.mjs n1104d desktop artSwitch --during
+```

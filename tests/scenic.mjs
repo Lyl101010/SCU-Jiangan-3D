@@ -11,7 +11,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(art||survey==='venues'||survey==='plaza'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(art||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -69,6 +69,49 @@ async function copyLink(walk=false){
   },field)
   if(walk)await press('#settings')
   return value
+}
+
+// Switch between the two staged art views with actual pointer input.
+// Keep a record of the scene at pointerdown. A slow test driver can
+// otherwise report an interrupted draw after the first view has settled.
+async function artSwitch(){
+  const [from,to,step,back]=mobile?
+    ['artGallery','artPassage','sceneNext','sceneBack']:
+    ['artPassage','artGallery','sceneBack','sceneNext']
+  await page.addInitScript(id=>{
+    document.addEventListener('pointerdown',e=>{
+      if(!e.target.closest('#'+id)||window.artInput)return
+      const {scene,camera,drawing,frames,weather}=window.__metrics()
+      window.artInput={scene,camera,drawing,frames,weather,type:e.pointerType,trusted:e.isTrusted}
+    },true)
+  },step)
+  const check=async id=>{
+    const m=await settled(id)
+    const card=cards.find(c=>c.id===id)
+    assert.equal(await page.textContent('#sceneTitle'),card.title)
+    assert.equal(m.weather,card.weather)
+    assert.equal(m.season,card.season)
+    await controls()
+    await snap(id)
+    return m
+  }
+  await goto(entry+'?scene='+from+'&quality=medium')
+  await press('#'+step)
+  const before=await page.evaluate(()=>window.artInput)
+  assert.equal(before?.scene,from)
+  assert.ok(before.trusted&&before.frames>0)
+  assert.equal(before.type,mobile?'touch':'mouse')
+  if(process.argv.includes('--during'))assert.ok(before.drawing,'the first view was already complete')
+  const next=await check(to)
+  assert.notEqual(next.weather,before.weather)
+  assert.ok(next.frames>before.frames)
+  assert.ok(Math.hypot(...next.camera.map((x,i)=>x-before.camera[i]))>1)
+  await press('#'+back)
+  const restored=await check(from)
+  restored.camera.forEach((x,i)=>near(x,before.camera[i]))
+  assert.equal(restored.weather,before.weather)
+  assert.equal(imgs.size,0,'switching should not load the card grid')
+  console.log('PASS',device,before.type,'drawing',before.drawing,from,to,'and back',restored.camera)
 }
 
 // The two screen shapes start at opposite ends of the same pair. Test
@@ -694,7 +737,8 @@ async function gallery(){
 }
 
 try{
-  if(art||survey==='venues'||survey==='plaza')await venues()
+  if(survey==='artSwitch')await artSwitch()
+  else if(art||survey==='venues'||survey==='plaza')await venues()
   else if(survey==='summer')await summer()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()
