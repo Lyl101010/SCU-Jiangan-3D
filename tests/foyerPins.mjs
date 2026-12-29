@@ -16,6 +16,7 @@ const pack=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {artGallery} from './src/model/artGallery'
   import {artDisplay} from './src/model/artDisplay'
   import {artTitle} from './src/model/artTitle'
+  import {courtStep} from './src/model/artStepPlan'
   window.pins=async()=>{
     const data=await (await fetch('./data/layout.json')).json(),places=catalog(data)
     const camera=new T.PerspectiveCamera(55,1,.1,5000)
@@ -51,10 +52,17 @@ const pack=await build({stdin:{resolveDir:process.cwd(),contents:`
       }
       return {hit:[...new Set(hit)],gap:Math.floor(gap),pin:visible.some(([id])=>id==='pin-w604434193')}
     }
+    window.stepClearance=()=>{
+      window.gotoPin('artStairPhoto','aerial')
+      const {west,width,base,foot}=courtStep
+      const top=document.getElementById('sceneStrip').getBoundingClientRect().top
+      const y=x=>innerHeight*(1-new T.Vector3(x,base,foot).project(camera).y)*.5
+      return top-Math.max(y(west),y(west+width))
+    }
     window.gotoPin=(id,mode,turn=0,elapsed=1)=>{
       const aspect=innerWidth/innerHeight
       nav.scenic=sceneById(id)
-      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect)??frameView(id,aspect)??views[id]
+      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect,innerHeight)??frameView(id,aspect)??views[id]
       camera.position.fromArray(eye)
       camera.aspect=aspect;camera.fov=fov||48
       camera.lookAt(...aim);camera.rotateZ(T.MathUtils.degToRad(roll||0))
@@ -79,10 +87,14 @@ try{
   await page.goto(entry+'pin.html')
   const css=await readFile('src/ui/site.css','utf8')
   await page.addStyleTag({content:css.replace('/title.woff','./title.woff')})
+  await page.addStyleTag({content:await readFile('src/ui/gallery.css','utf8')})
   await page.addScriptTag({content:pack.outputFiles[0].text})
   await page.evaluate(async()=>{
     document.body.dataset.ready='campus'
     document.body.dataset.mode='aerial'
+    document.body.dataset.scenic=''
+    document.getElementById('sceneStrip').hidden=false
+    document.getElementById('sceneTitle').textContent='翰雅楼夜阶'
     document.getElementById('ui').hidden=false
     document.getElementById('loader').hidden=true
     await window.pins()
@@ -120,9 +132,12 @@ try{
     [640,360],[667,375],[740,360],[768,1024],[844,390],[900,880],[960,640],[1024,768],
     [1152,756],[1280,800],[1366,768],[1440,810],[1536,864],[1920,1080]]
   const gap={artGallery:Infinity,artPassage:Infinity,artSlope:Infinity}
-  let visible=0
+  let visible=0,steps=Infinity
   for(const [width,height] of gallery){
     await page.setViewportSize({width,height})
+    const clearance=await page.evaluate(()=>window.stepClearance())
+    assert(clearance>=10,'Stair behind controls at '+[width,height,clearance])
+    steps=Math.min(steps,Math.floor(clearance))
     for(const id of ['artGallery','artPassage','artSlope']){
       const row=await page.evaluate(id=>window.artSign(id),id)
       if(row.pin&&id==='artGallery')visible++
@@ -131,6 +146,6 @@ try{
       gap[id]=Math.min(gap[id],row.gap)
     }
   }
-  console.log('Arts College',gallery.length,'sizes, minimum gaps in px',gap,'gallery pins',visible)
+  console.log('Arts College',gallery.length,'sizes, minimum gaps in px',gap,'gallery pins',visible,'steps above controls',steps)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

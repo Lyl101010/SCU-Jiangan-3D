@@ -86,6 +86,25 @@ async function venues(){
     assert.equal(view.season,card.season)
     await controls()
     await snap(id)
+    if(id==='artStairPhoto'){
+      const visible=async m=>{
+        const {height,top}=await page.evaluate(()=>({height:innerHeight,top:document.querySelector('#sceneStrip').getBoundingClientRect().top}))
+        const bottom=height*(.5+.15/Math.tan(m.fov*Math.PI/360)+m.shift[1])
+        assert(top>bottom+8,'First riser behind the controls '+[top,bottom])
+      }
+      await visible(view)
+      if(mobile){
+        await page.setViewportSize(landscape)
+        const wide=await settled(id)
+        await visible(wide)
+        await snap('stairs-wide')
+        await page.setViewportSize(portrait)
+        const restored=await settled(id)
+        await visible(restored)
+        near(restored.fov,view.fov)
+        opticalCentre(restored,...view.shift)
+      }
+    }
     return view
   }
   await goto(entry+'?scene='+first)

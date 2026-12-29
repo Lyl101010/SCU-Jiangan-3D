@@ -103,7 +103,15 @@ export class Navigator {
     const before=this.camera.aspect
     this.world.resize()
     const after=this.camera.aspect
-    if(this.mode==='walk'||Math.abs(before-after)<1e-6)return
+    if(this.mode==='walk')return
+    // A gesture releases the scenic selection. While it is still active,
+    // changes to the available height can matter even at the same aspect.
+    if(this.scenic&&!this.flight){
+      this.pose(this.view(this.preset))
+      this.change()
+      return
+    }
+    if(Math.abs(before-after)<1e-6)return
     if((this.selected||this.preset!=='home'&&this.preset!=='overview')&&(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
     const preset=(r:number)=>this.selected?visit(this.selected,r):this.view(this.preset,r)
     const prior=preset(before)
@@ -286,7 +294,7 @@ export class Navigator {
     this.flight={src:this.snapshot,dest:v,time:0,duration:time,path}
   }
   private view(name:string,ratio=this.camera.aspect){
-    const gallery=this.showScenic?scenicFrame(name,ratio):undefined
+    const gallery=this.showScenic?scenicFrame(name,ratio,innerHeight):undefined
     return gallery??frameView(name,ratio)??views[name]
   }
   start(name:string,show=false){

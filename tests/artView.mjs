@@ -73,7 +73,7 @@ const sources=await build({
         name==='artSlopePhoto'?[1920,600]:name==='artStairPhoto'?[522,520]:(name==='artCollegePhoto'||name==='artCollegeRoof')?[580,315]:name==='bridgePhoto'?[1024,682]:
         name==='sun'?[1000,667]:[864,576])
       const pick=${process.argv.includes('--scene')}?sceneById(name):undefined
-      const v=(pick&&scenicFrame(name,w/h))||views[name]
+      const v=(pick&&scenicFrame(name,w/h,h))||views[name]
       r.setSize(w,h)
       const c=new T.PerspectiveCamera(v.fov,w/h)
       const aim=new T.Vector3(...v.aim)

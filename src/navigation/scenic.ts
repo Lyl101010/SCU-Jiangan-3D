@@ -54,10 +54,21 @@ const arts:Record<string,View>={
 function fitLens(view:View,scale:number){
   return {...view,fov:Math.atan(Math.tan(view.fov!*Math.PI/360)*scale)*360/Math.PI}
 }
-export function scenicFrame(name:string,ratio:number):View|undefined{
-  if(ratio<1.1&&Object.hasOwn(arts,name)){
-    return fitLens(arts[name],Math.min(1.5,Math.max(.72,.46/ratio)))
+export function scenicFrame(name:string,ratio:number,height=800):View|undefined{
+  const portrait=ratio<1.1&&Object.hasOwn(arts,name)
+  const tall=portrait?fitLens(arts[name],Math.min(1.5,Math.max(.72,.46/ratio))):undefined
+  if(name==='artStairPhoto'){
+    const v=tall??views.artStairPhoto
+    // Both lenses put the lowest riser at most .15 focal units below
+    // centre. Fit it above both control rows, holding the top edge fixed
+    // to preserve the view through the upper bridges.
+    const bottom=.5+.15/Math.tan(v.fov!*Math.PI/360)
+    const clear=Math.max(.54,1-(height<=560?146:158)/height)
+    if(bottom<=clear)return v
+    const scale=clear/bottom
+    return {...fitLens(v,1/scale),shift:[0,(scale-1)*.5]}
   }
+  if(tall)return tall
   if(name==='artGallery'){
     // The upper edge of 美 is .392 frame heights above centre at 16:10.
     // Leave at least 22% clear for search on short landscape screens.
