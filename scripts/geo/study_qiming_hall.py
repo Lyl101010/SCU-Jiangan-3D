@@ -219,6 +219,37 @@ def lintel(cams):
         print(name, 'u y v', pos.round(2), 'px', stats(loss(pos).reshape(-1, 2)))
 
 
+def roof_checks(c, end):
+    """Rotate at the same eye. Neither strip contributes to this fit."""
+    survey = study['roof']
+    station = survey['b8']
+    parts = roof.model()
+    xyz = np.vstack([[end, 26.08, 0.], [end, 26.04, -25.56], roof.corners(parts[2]),
+                     roof.corners(parts[5])[[2, 3]], roof.corners(parts[7])[[2, 3]]])
+    uv = np.add(station['origin'], station['controls'])
+    initial = np.array(station['initial'])
+
+    def loss(a):
+        delta = roof.pixels(np.r_[c[:3], a], xyz, air['image'])-uv
+        return np.r_[delta.ravel(), (a-initial)/[60, .18, .18, .006]*2.75]
+
+    b = np.r_[c[:3], solve(loss, initial, 2.5)]
+    print('B8 room and classroom controls', stats(roof.pixels(b, xyz, air['image'])-uv))
+    for name, cam in (('a', c), ('b', b)):
+        d = survey[name]
+        for part, y in (('left', 15.45), ('right', 15.45), ('room', 15.38),
+                        ('outer', 14.85), ('curb', 15.22)):
+            obs = d['origin']+np.array(d[part])/d['scale']
+            plane = roof.hit(cam, obs, air['image'], 1, y)[:, ::2]
+            print(name, part, plane.round(2).tolist())
+            if part in ('left', 'right'):
+                x, z = plane.T
+                width = x[1:3].mean()-x[[0, 3]].mean()
+                length = z[2:].mean()-z[:2].mean()
+                bars = d['bars'][part == 'right']
+                print('width, length, number of dark lines', round(width, 2), round(length, 2), len(bars))
+
+
 def diagnose(f, north, g):
     cams = {'north': classroom_camera(f, north), 'air4': aerial(g, f['tail'][0])}
     for k in ('hall', 'bank', 'hallGlass'):
@@ -261,3 +292,4 @@ if __name__ == '__main__':
     print('Exported model')
     summary(actual)
     diagnose(actual, north, g)
+    roof_checks(aerial(g, actual["tail"][0]), actual["tail"][0])
