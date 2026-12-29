@@ -554,3 +554,7 @@ n1242 于 11:34–11:43 UTC 从普通生产包运行 `tests/smoke.mjs`。平面�
 2026-12-29 12:13:16 至 12:21:45 UTC，n1261 从 5db983dd7aea9a7ca05375c00fe7b5bf3c4928fc 的 Git 归档干净安装。Node 24.22.3、npm 离线缓存，依次跑过 `npm run check:records`、`npm test`、`npm run build` 和 `node scripts/verify.mjs`。146 个建筑面含 142 个专项模型，4 个通用模型。7,149 个导航点、8,781 棵树与 80 个着色器模块通过检查。99 个版本化文件、109 个链接文件、144 个页面标识，产物共 6,910,345 字节。与独立构建 n1260 的 dist 逐文件完全一致。
 
 以 Playwright、Chromium 156 和 SwiftShader 在云端拦截到同一生产包，`tests/smoke.mjs` 的平面图、1136 × 720 桌面及 390 × 844 触屏仿真依次完成。后两者带 `--opening` 检查长桥开场图，再搜一教、转步行、转向、调天气、名称和画质、展开平面图、控制巡游并刷新。两端重新进入时均在长桥上空，天气为晴。截图中的手机步行相机贴近教学楼廊柱，还需区分正常转向与遮挡。以上只算云端生产包检查。
+
+### D783 · 启明楼版 5db983d 正式部署
+
+2026-12-29 12:23:47 UTC，Git 命令行将 main 从 c4b2829 快进至 5db983dd7aea9a7ca05375c00fe7b5bf3c4928fc。远端读取一致。[GitHub Actions 52519858087](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52519858087) 在 12:25:38 UTC 构建成功，12:25:55 UTC 发布成功。以 [正式网址](https://lyl101010.github.io/SCU-Jiangan-3D/) 为目标，n1261 本地构建目录分别执行 `node --use-env-proxy scripts/check-site.mjs --json` 与同命令加 `--guide`。122 个文件共 6,910,345 字节全部一致，含 99 个带版本参数的路径。导览另查 90 项共 5,694,120 字节，两次均无失败。两个口径有重复，不能相加。入口 HTML 的 SHA256 都是 `db53a2ca8821693ec9c9bd5278985d75963f86412c152dd8f5271b43ac5efe7c`。
