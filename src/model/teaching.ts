@@ -108,7 +108,9 @@ function qimingShell(s: Site, detail: boolean) {
   head.box(notch-.08,notch+.02,.03,cornice,-3.45,.044,0xddbd6b,'facingPanel')
   glazing(head,detail,-1.19,notch,0,cornice-.32,-3.03,7,4,paleGlass)
   head.box(-1.24,-1.01,0,cornice-.33,-3.37,-2.95,graphite,'metal')
-  glazing(s,detail,.045,start-.04,.02,26.028,cornerDepth,5,6,0x374f51,0x273234)
+  // The frame closes inside the return, behind the exposed folded edge.
+  const jamb=.39
+  glazing(s,detail,jamb,start-.04,.02,26.028,cornerDepth,5,6,0x374f51,0x273234)
   // A full-height yellow reveal faces the plaza beside the arcade.
   box(start-.12,start+.03,.08,26.08,cornerDepth-.08,.047,0xf4d373,'facingPanel')
   box(.026,start,26.028,26.094,cornerDepth-.29,cornerDepth+.043,0x71684e,'metal')
@@ -116,7 +118,7 @@ function qimingShell(s: Site, detail: boolean) {
     for(let j=1;j<25;j++){
       if(j%4===0)continue
       const h=j*26/24
-      box(.05,start-.08,h-.021,h+.021,cornerDepth-.018,cornerDepth+.042,0x2f3b35,'metal')
+      box(jamb,start-.08,h-.021,h+.021,cornerDepth-.018,cornerDepth+.042,0x2f3b35,'metal')
     }
     for(let j=1;j<12;j++){
       if(j%3===0)continue

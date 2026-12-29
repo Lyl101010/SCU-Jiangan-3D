@@ -211,3 +211,9 @@ node tests/lake-facades.mjs teaching qiming default medium 1024x682
 node tests/lake-facades.mjs teachingMove qiming default medium 1024x682 --moving
 python3 scripts/geo/check_qiming_panels.py --rgb artifacts/teaching*-qiming-default.png
 ```
+
+### D746 · 转角金色折边内的玻璃与金属框
+
+按 D736 同一视角检查右边缘。距相机约 61 米处，x=414 上方有一根断续暗线，x=417 还可见插出金色折边的竖框。先用模型射线定位金色折边、玻璃端部和金属竖框的先后次序。原来玻璃从教学楼局部坐标 0.045 米起，第一根金属竖框在金色折边外露。换到 0.324 米后 x=414 处上下各 2 行的亮度均值，在 y=208、356、464 三处分别由 180、192、190 变为 228、225、227。
+
+另按实际外墙六点求两侧法向。每个模型细节档，分别在高 5.20、12.16、23 米沿两面向内检查 5 处，总共 60 条射线。为避免在斜看时与表面过近，保留 9 厘米以上的覆盖。旧模有一条射线的覆盖只有 5.8 厘米。0.324 米草稿仍有一处 6.7 厘米。改为 0.39 米时远近都通过。保留转角窗 5 列 6 层及横梃数。以上是模型内部收口的尺寸，照片看不见覆面后的连接件。

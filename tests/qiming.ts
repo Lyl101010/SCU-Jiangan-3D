@@ -76,6 +76,27 @@ function checkLakeOpenings(root:T.Group,detail:boolean){
   console.log('Lake openings',detail?'near':'far',hits,'surface rays')
 }
 
+// At oblique angles the hidden back of the corner glass used to
+// show through the return. Sweep both sides of the folded edge from
+// the two actual top corners. A reveal must cover the whole frame.
+function checkGoldEdge(root:T.Group,rear:Vec,corner:Vec){
+  const edge=new T.Vector3(...corner)
+  const axis=edge.clone().sub(new T.Vector3(...rear)).normalize()
+  const out=new T.Vector3(-axis.z,0,axis.x)
+  const panes=root.children.filter(o=>/^(metal|glass)-instances$/.test(o.name))
+  assert.equal(panes.length,2)
+  const ray=new T.Raycaster()
+  ray.far=.19
+  for(const [width,normal] of [[axis,out],[out,axis]]){
+    ray.ray.direction.copy(normal).negate()
+    for(const y of [5.2,12.16,23])for(const u of [.055,.13,.21,.28,.34]){
+      ray.ray.origin.copy(edge).addScaledVector(width,-u).addScaledVector(normal,.1).setY(y)
+      const hit=ray.intersectObjects(panes,false)[0]
+      assert.ok(!hit,'frame behind the folded corner lacks clearance '+[u,y,hit?.object.name,hit?.distance])
+    }
+  }
+}
+
 function reprojection(parts:Record<string,Vec>,data:Campus){
   let count=0
   const results=Object.entries(study).map(([key,ref])=>{
@@ -259,6 +280,7 @@ export function checkQiming(data:Campus,ground:Ground){
     root.updateMatrixWorld(true)
     clearOfQiming(root)
     checkLakeOpenings(root,detail)
+    checkGoldEdge(root,rear,corner)
     checkQimingRoof(root,detail)
     checkAvenue(root,ground,detail)
     checkRear(root,ground,detail)
