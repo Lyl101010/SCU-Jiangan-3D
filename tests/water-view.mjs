@@ -1,5 +1,6 @@
 /** Replay the real mirror in isolation between material changes. Only the
- * record step needs a local VITE_PROFILE=1 build. Captures never ship. */
+ * record step needs a local VITE_PROFILE=1 build. Captures never ship.
+ * For the diagnostic hallBank frame see tests/profile-bank.mjs. */
 import {strict as assert} from 'node:assert'
 import {readFile,writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
@@ -9,7 +10,12 @@ import {waterWindows} from './waterWindows.mjs'
 const [mode,source,spots='bridgePhoto',tag='water-replay']=process.argv.slice(2)
 assert(!process.env.CAMPUS_URL&&source&&['record','replay'].includes(mode))
 const across=spots.split('@')[0]==='lakeSummer'&&!spots.includes(',')
-const {width,height,boxes}=waterWindows[across?'lakeSummer':'bridgePhoto']
+const bank=spots.split(',').every(k=>k.split('@')[0]==='hallBank')
+const dimensions=waterWindows[across?'lakeSummer':'bridgePhoto']
+const [width,height]=bank?
+  JSON.parse(await readFile('data/qiming-bridge-study.json','utf8')).viewport:[dimensions.width,dimensions.height]
+const boxes=bank?[]:dimensions.boxes
+if(bank&&mode==='record')assert(process.env.PROFILE_ROOT,'See tests/profile-bank.mjs before recording hallBank')
 const {browser,page,errors}=await open({width,height,root:mode==='record'?(process.env.PROFILE_ROOT||'dist'):'public'})
 page.setDefaultTimeout(viewTimeout(145000))
 
@@ -48,11 +54,16 @@ async function record(shot,key){
       weather:w.weather,season:w.season
     }
   })
+  if(id==='hallBank')assert(sample.cam[13]>.94&&sample.cam[13]<1.44,'Expected the special low camera')
   assert.equal(sample.weather,weather)
   assert.equal(sample.season,season)
   assert(sample.power>.5&&sample.peak>.05&&sample.peak<65504)
   assert(Math.abs(sample.cam[13]-sample.level)>.03)
   await writeFile(key+'.json',JSON.stringify(sample))
+  if(id==='hallBank'){
+    await page.addStyleTag({content:'#ui,#labels,#loader{display:none!important}'})
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
+  }
   await page.screenshot({path:key+'.png'})
   console.log(shot,sample.width,sample.height,sample.power,sample.peak,sample.time)
 }
@@ -64,7 +75,7 @@ async function prepare(){
       import {Lake} from './src/world/water'
       import {conditions,noiseTexture} from './src/world/materials'
       import {lighting} from './src/world/skyPresets'
-      import {views} from './src/core/views'
+      import {lakeLens} from './tests/lakeLens'
       window.prepare=async()=>{
         const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
         renderer.toneMapping=T.ACESFilmicToneMapping
@@ -92,7 +103,7 @@ async function prepare(){
           camera.projectionMatrix.fromArray(s.projection)
           camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
           camera.matrix.fromArray(s.cam).decompose(camera.position,camera.quaternion,camera.scale)
-          if(camera.position.distanceTo(new T.Vector3(...views[id].eye))>.002)throw Error('Unexpected view')
+          if(camera.position.distanceTo(new T.Vector3(...lakeLens(id).eye))>.002)throw Error('Unexpected view')
           const weather=s.weather
           const preset=lighting(weather,s.season==='autumn')
           env.sun.value.fromArray(s.sun)

@@ -259,8 +259,11 @@ void main(){
   float ambient=shade*(.77+.23*openSun);
   vec2 shelter=bridgeShelter(world);
   float lowView=1.-smoothstep(.022,.197,v.y);
+  // SCU 35321. Under a diffuse sky with light wind the columns and
+  // window strips remain legible in the lower part of the lake.
+  float quiet=lake*clouds*(1.-rain)*(1.-smoothstep(.14,.38,v.y));
   float calm=max(stillDay(),.57*max(dawn,golden))*lowView;
-  float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal);
+  float wind=(.39+.61*openWater)*(1.-.42*night)*(1.-.32*calm)*(1.-.38*canal)*(1.-.39*quiet);
   wind*=1.-.58*shelter.x*(1.-rain)*(1.-night);
   vec2 n=texture2D(noiseMap,pos*vec2(.009,.016)+vec2(t*.003,-t*.004)).rg-.5;
   n+=.64*(texture2D(noiseMap,pos*vec2(.021,.043)+vec2(-t*.008,t*.006)).gb-.5);
@@ -320,13 +323,14 @@ void main(){
     // A low eye sees a much longer band of surface at grazing angles.
     // Retain the reflected dark shoreline and damp the horizontal blur.
     float low=lowView*(1.-rain*.88);
-    vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade)*(vec2(1.)-vec2(.45,.14)*low),.001,.999);
+    vec2 lean=vec2(1.-.864*quiet,1.-.28*quiet);
+    vec2 duv=clamp(refuv+lean*n*(.009+.018*rain)*mix(.41,1.,fade)*(vec2(1.)-vec2(.45,.14)*low),.001,.999);
     float blur=mix(.823,.705,afternoon*(1.-smoothstep(.074,.148,v.y)));
     duv.y=clamp(duv.y+resolved*(slope*blur+.08*min(.17,v.y)),.001,.999);
     #ifdef MOVING_LAKE
     vec3 reflected=texture2D(reflection,duv).rgb;
     #else
-    vec2 spread=vec2(.0018,.0073)*wind*(.57+fresnel+rain*.53);
+    vec2 spread=vec2(.0018,.0073)*lean*wind*(.57+fresnel+rain*.53);
     vec3 reflected=texture2D(reflection,duv).rgb*.52+
       (texture2D(reflection,duv+spread).rgb+texture2D(reflection,duv-spread).rgb)*.24;
     #endif
@@ -378,6 +382,22 @@ void main(){
       // reflections retain their contrast at water level.
       power=mix(power,max(power,min(.968,power+skyBias*sheen)),smoothstep(.038,.155,v.y));
     }
+    if(quiet>.001){
+      // The broad sky remains cold. The deeply shaded shore reflects
+      // very little diffuse sky at a grazing angle.
+      float bright=smoothstep(.19,.68,diffuse);
+      vec3 wash=mix(vec3(1.04,.93,.755),vec3(.935,.805,.704),bright);
+      float grey=dot(reflected,vec3(.23,.68,.09));
+      float colour=max(0.,max(reflected.r,max(reflected.g,reflected.b))-grey);
+      float occluded=1.-smoothstep(.036,.143,diffuse);
+      vec3 shade=reflected+.248*(reflected-grey)*(1.-bright);
+      shade=max(shade,.54*reflected);
+      shade*=1.-.48*occluded+.263*smoothstep(.05,.119,colour);
+      // Diffuse return still reaches the water between dense trees.
+      shade+=vec3(.011,.014,.014)*occluded;
+      reflected=mix(reflected,max(vec3(.003),shade*wash),quiet);
+      power=mix(power,.987,quiet*(1.-skyBias)*(1.-smoothstep(.117,.209,v.y)));
+    }
     base=mix(base,reflected,edged*reflectAmt*power*(1.-silt*(.34+.29*skyBias)*(1.-.69*night)));
   }
   base+=deepSky(day,v.y,ambient)*skylight;
@@ -392,7 +412,7 @@ void main(){
   float dayRipple=day*smoothstep(.032,.156,v.y)*(1.-smoothstep(.42,.68,v.y));
   glints*=1.+dayRipple*(-.23+2.21*lakeHorizon(v.y));
   if(clearSummer()>.0)glints+=dayRipple*shortWaves(pos,crestTime,v);
-  glints*=1.-.93*visibleSlopes;
+  glints*=(1.-.93*visibleSlopes)*(1.-.846*quiet);
   base+=mix(vec3(.93,1.,1.06),vec3(.578,1.,1.22),dayRipple)*glints*fade*(1.-night*.91)*(1.-calm*.73)*(.49+.51*ambient)*(1.-.7*cover.y);
   vec3 sunColor=mix(vec3(1.,.89,.64),vec3(1.72,.63,.25),twilight);
   if(dawn>.5){
