@@ -3,7 +3,7 @@
 import {strict as assert} from 'node:assert'
 import {readFile,writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import {waterWindows} from './waterWindows.mjs'
 
 const [mode,source,spots='bridgePhoto',tag='water-replay']=process.argv.slice(2)
@@ -11,7 +11,7 @@ assert(!process.env.CAMPUS_URL&&source&&['record','replay'].includes(mode))
 const across=spots.split('@')[0]==='lakeSummer'&&!spots.includes(',')
 const {width,height,boxes}=waterWindows[across?'lakeSummer':'bridgePhoto']
 const {browser,page,errors}=await open({width,height,root:mode==='record'?(process.env.PROFILE_ROOT||'dist'):'public'})
-page.setDefaultTimeout(145000)
+page.setDefaultTimeout(viewTimeout(145000))
 
 async function record(shot,key){
   const [id,weather='sunny',season='summer']=shot.split('@')

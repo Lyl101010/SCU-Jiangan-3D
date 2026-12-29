@@ -262,3 +262,5 @@ node tests/scenic.mjs n1104d desktop artSwitch --during
 ### D701 · 图书馆卡片复拍
 
 8d2d2f1 生产包，`node scripts/scenic-cards.mjs libraryStepView,library`。从同一套场景接口生成 960 × 600 原帧与 384 × 240 的 WebP，核对完成后的机位、季节、天气和浏览器错误。将[湖边石阶](../public/scenery/libraryStepView.webp)和[图书馆正面](../public/scenery/library.webp)换成 17,892 和 11,542 字节的新画面，共增加 72 字节。封面仍为长桥夕照。
+
+D702。n1104m 配合 8d2d2f1 生产包，于 05:25:56 结束。390 × 844、DPR 1，Chromium 156 仿真。美术馆小径细化中收到可信触屏点按。阴天展廊的标题、天气、分辨率和按钮检查通过。返回晴天小径，位置恢复至 (−586.7, 2.04, 193.0)，未提前请求卡片。

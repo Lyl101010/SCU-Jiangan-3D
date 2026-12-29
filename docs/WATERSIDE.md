@@ -192,3 +192,27 @@ python3 scripts/geo/measure_lake.py --view lakeSummer "$PHOTO" artifacts/waterSt
 `69888e8` 独立构建的均衡档完成了 1024 × 682 草岸、图书馆侧面、桥栏和湖弯，390 × 844 竖屏完成了草岸、夏日湖面和桥上步行。两个方向的镜面能随视角变化。草岸右下的绿地笔直切到水面。该处还需对照原始岸线，保留可走的平地，补足近处草叶和坡面细节。
 
 流畅档 1000 × 667 也完成两处草岸和低空视角。均衡档额外复查了四种天气、两处秋色及四处树下视角。共完成八组浏览器任务，19 个常规截图和两处连续四帧均通过原脚本检查。以 `9441498` 阶段的 1024 × 682 画面为对照，阴天长桥、秋日长桥和秋日图书馆北侧整图逐像素一致。两张雨天长桥图、两张黄昏图书馆倒影图之间的每通道平均绝对差分别为 0.78 和 1.28。两次页面采集的完整图像有变化，不能将固定条件下 14 组水面单独绘制的结论外推到整幅动态场景。
+
+## 2026-12-29 · 南幅桥外侧水色和近处细纹
+
+D702。沿用校方[《江安长桥》1700](https://xcb.scu.edu.cn/info/1029/1700.htm)的 1024 × 682 原幅。对照 [8d2d2f1 晴天全景](screenshots/2026-12-29/8d2d2f1-bridgePhoto.png)。之前的八个开阔水面取样窗口避开了桥的边缘。以 [bridgePhoto 机位](../scripts/geo/plaza_lens.py)和 −2.10 米水位将画面投到水面。沿南幅外侧取距东端 10–29、32–52、54–77 米三段。各从外缘起，每半米一格，测到 3 米外。按同样方法读取照片的区域中值，仅作相机对齐后的视觉参照。
+
+| 0–1.5 米 / 从桥边向外 | 0–0.5 | 0.5–1 | 1–1.5 |
+|---|---|---|---|
+| 近段参考 RGB | 44,65,27 | 46,67,28 | 50,73,40 |
+| 近段完整模型 RGB | 19,41,48 | 51,67,74 | 63,112,142 |
+
+18 格三通道平均绝对差 30.49。先检查被底板挡住的天空倒影，保留两幅桥中间的内沟、桥面、桥墩与其它水面。首个[试验补丁](checkpoints/2026-12-29/bridge-water.patch)只供副本使用。目标是在真实桥面外缘附近，随视线和相对高差确定水面何处受到遮挡。并非实测的水质或水深。
+
+[分析脚本](../scripts/geo/check_bridge_water.py)另设四块水面。去除二次曲面趋势，加二维 Hann 窗，取每像素 0.103–0.48 周的空间频率范围。最靠近观察者的两块平均亮度波动均方根为参考 9.07、模型 8.43，最强 20 个频率点的能量占比为 7.84% 和 15.98%。间隔 3–12 像素的相关峰值为 0.303 和 0.494。原有实现亮度幅度接近，但斜向交叉纹较明显。照片的压缩、风况和曝光未知，不能视作物理海浪参数。避免通过大幅模糊或随机闪动来削弱周期性。
+
+```sh
+python3 scripts/geo/check_bridge_water.py docs/screenshots/2026-12-29/8d2d2f1-bridgePhoto.png --details
+VITE_PROFILE=1 npx vite build --outDir dist-lake
+PROFILE_ROOT=dist-lake node tests/water-view.mjs record n1106 bridgePhoto
+PROFILE_ROOT=dist-lake node tests/water-view.mjs record n1106 lakeSummer
+node tests/water-view.mjs replay n1106 bridgePhoto n1106base --dynamics
+python3 scripts/geo/check_bridge_water.py artifacts/n1106base-bridgePhoto-rest.png
+```
+
+加 `--reference` 可对照未上传的原始照片。旧镜面文件对应的两台相机均已变化，拍摄时须从当前版本重新生成。诊断包不部署。
