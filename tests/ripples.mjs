@@ -1,14 +1,14 @@
 /** Compare presented frames at a fixed lake camera. The sample boxes
  * are clear of land, lamps, labels, moving people and touch controls. */
 import {strict as assert} from 'node:assert'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 import {waterWindows} from './waterWindows.mjs'
 
 const [tag='ripples',quality='medium',shot='bridgePhoto']=process.argv.slice(2)
 assert(Object.hasOwn(waterWindows,shot),'Expected bridgePhoto or lakeSummer')
 const {width,height,boxes}=waterWindows[shot]
 const {page,browser,errors}=await open({width,height})
-page.setDefaultTimeout(150000)
+page.setDefaultTimeout(viewTimeout(150000))
 try{
   await page.goto(entry+'?shot='+shot+'&quality='+quality,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')

@@ -89,11 +89,24 @@ def read(path, samples):
     return edge, pattern
 
 
+def check(path, gap, pattern):
+    """Catch blue leakage, regular hatching and missing detail at this lens."""
+    by_span = gap.mean(axis=(1, 2))
+    near = pattern[:2].mean(axis=0)
+    if gap.mean() >= 10 or by_span.max() >= 14:
+        raise ValueError(f"{path}: out-of-range reflected colour at the bridge {by_span}")
+    if not 6 < near[0] < 12:
+        raise ValueError(f"{path}: missing or overemphasised near ripples {near[0]}")
+    if near[1] >= 11 or near[3] >= .21 or near[5] >= .13:
+        raise ValueError(f"{path}: visible repeating wave pattern {near}")
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("frames", type=Path, nargs="+")
     parser.add_argument("--reference", type=Path, help="Local original SCU 1700")
     parser.add_argument("--details", action="store_true")
+    parser.add_argument("--check", action="store_true", help="Require calibrated sunny summer bridge frames")
     args = parser.parse_args()
     samples = windows()
     if args.reference:
@@ -110,6 +123,8 @@ def main():
             for span, values in zip(SPANS, edge):
                 print(span, values.round().astype(int).tolist())
             print(pattern.round(3))
+        if args.check:
+            check(path, gap, pattern)
 
 
 if __name__ == "__main__":

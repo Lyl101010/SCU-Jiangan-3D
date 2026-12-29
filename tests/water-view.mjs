@@ -76,7 +76,7 @@ async function prepare(){
         const lake=new Lake(areas,{env,noise:noiseTexture(),groundMap},true)
         const scene=new T.Scene()
         scene.add(lake.mesh)
-        window.replay=async({sample:s,id,check})=>{
+        window.replay=async({sample:s,id,check,light})=>{
           if(groundMap.anisotropy!==s.anisotropy){
             groundMap.anisotropy=s.anisotropy
             groundMap.needsUpdate=true
@@ -142,8 +142,9 @@ async function prepare(){
               }
               return a
             }
-            lake.mesh.material=lake.standard
-            lake.reflectAmt.value=s.power
+            lake.mesh.material=light?lake.light:lake.standard
+            lake.reflectAmt.value=light?0:s.power
+            report.material=light?'fast':'rest'
             const boxes=${JSON.stringify(boxes)}
             for(const step of [1/60,.18]){
               restore()
@@ -203,9 +204,10 @@ try{
     else{
       const sample=JSON.parse(await readFile(key+'.json','utf8'))
       if(sample.viewport)assert.deepEqual(sample.viewport,[width,height],'Replay at the same resolution')
-      const check=process.argv.includes('--dynamics')
+      const check=process.argv.includes('--dynamics'),light=process.argv.includes('--light')
+      if(light)assert(check,'--light changes the --dynamics measurement only')
       if(check)assert.equal(spots,across?'lakeSummer':'bridgePhoto','Choose one calibrated summer midday crop')
-      const {images,report}=await page.evaluate(a=>window.replay(a),{sample,id:shot.split('@')[0],check})
+      const {images,report}=await page.evaluate(a=>window.replay(a),{sample,id:shot.split('@')[0],check,light})
       if(check){
         await writeFile('artifacts/'+tag+'-waves.json',JSON.stringify(report))
         assert.equal(Object.keys(report.controls).length,7)
