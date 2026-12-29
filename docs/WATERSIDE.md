@@ -253,3 +253,5 @@ node tests/water-view.mjs replay n1122 lakeSummer@afternoon n1122base --dynamics
 node tests/water-view.mjs replay n1122 lakeSummer@afternoon n1122fast --dynamics --light
 node tests/ripples.mjs lakeAfternoon medium lakeSummer afternoon
 ```
+
+D710。570dc5c 整校生产包的 n1117r 和 n1117b 均已结束。正午晴天各采四帧，长桥相机的开阔水面和反射窗跨帧平均亮度最大漂移 0.019，岸边相机四窗最大漂移 0.196。岸边最近窗口连续三对帧的逐像素平均绝对变化分别为 5.898、5.959、5.978，已检测到波动。未使用这些样本判断硬件流畅度。

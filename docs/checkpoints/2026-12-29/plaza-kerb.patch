@@ -1,0 +1,71 @@
+--- a/src/model/plaza.ts
++++ b/src/model/plaza.ts
+@@ -101,12 +101,12 @@
+   const {x,z,radius}=profile
+   const {at,band}=lathe(m,[x,z])
+-  const edge=[0x63514b,0x624e4a,0x65514c,0x64504c,0x69534c]
++  const edge=[0x40494e,0x40484d,0x434b51,0x414a4f,0x454e54]
+   const sectors=detail?176:80
+   for(let i=0;i<sectors;i++) {
+     const a=tau*i/sectors,b=tau*(i+1)/sectors
+     const r=radius
+-    band(a,b,r-.69,r-.54,.012,.13,0x555042)
++    band(a,b,r-.69,r-.54,.012,.13,0x414446,'stone')
+     band(a,b,r-.54,r-.08,.13,.129,edge[i%5],'stone')
+-    band(a,b,r-.08,r+.01,.129,.081,0x504344)
++    band(a,b,r-.08,r+.01,.129,.081,0x373b3d,'stone')
+     band(a,b,r+.01,r+1.43,.081,.076,edge[(i*3)%5],'stone')
+   }
+--- a/src/world/islandRoad.ts
++++ b/src/world/islandRoad.ts
+@@ -13,13 +13,14 @@
+   vec2 axis=delta/max(.1,r);
+   float mip=max(0.,log2(pixel*.8));
+-  // Circular sample paths avoid a seam or a row of repeated rays.
++  // Follow the kerb without a seam. Small aggregate and larger patches
++  // follow different scales along and across the visible stone bands.
+   vec2 specks=textureLod(grain,point*.0038,log2(max(1.,pixel))).rb;
+-  vec2 longMarks=textureLod(grain,axis*.081+delta*.00048,mip).rg;
+-  vec2 chips=textureLod(grain,axis*.244+delta*.00135,log2(max(1.,pixel*2.1))).ba;
++  vec2 longMarks=textureLod(grain,axis*.045+delta*.00042+(specks-.5)*.0024,mip).rg;
++  vec2 chips=textureLod(grain,axis*.187+delta*.0011+(specks.yx-.5)*.0028,log2(max(1.,pixel*2.1))).ba;
+   float side=smoothstep(9.24,10.09,d);
+   float streak=mix(longMarks.r,longMarks.g,side)-.5;
+   float grit=mix(chips.r,chips.g,side)-.5;
+   float spots=mix(specks.x,specks.y,side)-.5;
+-  float surface=mix(.832,.945,side)+(.66+.48*spots)*streak+.55*grit+mix(.32,.401,side)*spots;
++  float surface=mix(.832,.945,side)+mix(.925,1.069,side)*((.74+.48*spots)*streak+.5*grit+mix(.33,.41,side)*spots);
+   // The line is in the same plane as the road. Integrate its width
+   // across a pixel, especially in distant and low-angle views.
+--- a/src/world/materials.ts
++++ b/src/world/materials.ts
+@@ -1096,5 +1096,6 @@
+     const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
+     const artSolid=owner==='w604434193'&&(key==='stone'||key==='plaster')
+-    const cache=artFinish||artSolid?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
++    const plazaStone=owner==='plaza'&&key==='stone'
++    const cache=plazaStone?'plaza-stone':artFinish||artSolid?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
+     const cached=this.items.get(cache)
+     if(cached)return cached
+@@ -1108,4 +1109,5 @@
+     if(beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+     m.name=key
++    if(plazaStone)m.userData.physicalArea='plaza-stone'
+     if(artFinish)m.userData.artFinish=true
+     if(artSolid)m.userData.artSolid=true
+--- a/src/world/motion.ts
++++ b/src/world/motion.ts
+@@ -496,5 +496,6 @@
+       const street=name==='thirdGlass',west=name==='westGlass',east=street||name==='eastGlass',plate=name==='eastPanel'
+       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
+-      const casing=local==='foyer-frame'&&name==='stone'
++      const plazaStone=local==='plaza-stone'
++      const casing=(local==='foyer-frame'||plazaStone)&&name==='stone'
+       const receiver=gallery||casing
+       // Keep the stone courses and their glancing highlights in daylight
+@@ -580,4 +581,5 @@
+         local==='west-tower'?laneWalls+fragment.replace('// LANDMARK_SPILL',
+         'if(night>.001)rgb+=night*laneBounce(surfacePos,tint);'):
++        plazaStone?block:
+         local==='foyer-frame'?foyerSpill+block.replace('// LANDMARK_SPILL',
+         'if(night>.001)rgb+=night*entranceSpill('+(casing?'panel':'tint')+',surfacePos,texture2D(ground,coord).b);'):

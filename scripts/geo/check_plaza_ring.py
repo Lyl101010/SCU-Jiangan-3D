@@ -144,6 +144,38 @@ def assess(path, photo, pattern=False):
     print(f"  Inner vs outer {correlation(*halves):.3f}")
 
 
+def kerb_colours(path, photo=False):
+    """Sample the near, flat course without sampling the adjacent lanes."""
+    with Image.open(path) as image:
+        rgb = np.asarray(image.convert("RGB"), dtype=float)
+        if photo:
+            if image.size != (740, 462):
+                raise ValueError("Use the teaching-block crop")
+            # 2–6% beyond the visible grass radius in the oblique photograph.
+            coords = survey(rgb)(np.arange(.94, 1.171, .01)[8:13])
+        else:
+            # Avoid the inner step, the outer edge and the central monument.
+            offsets = np.arange(.40, 1.02, .10)
+            coords = render(*image.size, turf=True)(lawn()[1] + offsets)[:, :, 65:121]
+    return np.stack([map_coordinates(c, coords[::-1], order=1)
+                     for c in rgb.transpose(2, 0, 1)], -1)
+
+
+def kerb_comparison(series, check):
+    """Measure colour drift while changing the actual rendering path."""
+    for sky in ("sunny", "overcast", "rain", "night", "golden"):
+        still, moving = [kerb_colours(f"{series}-{sky}-{mode}.png")
+                          for mode in ("still", "moving")]
+        error = np.mean(np.abs(still-moving))
+        median = np.median([still, moving], axis=(1, 2))
+        print(f"{sky}  kerb RGB {median[0].round(1)} / {median[1].round(1)}  "
+              f"mean absolute change {error:.2f}")
+        if check and error > 6.0:
+            raise ValueError(f"{sky} colour jump on island kerb")
+        if check and sky == "sunny" and np.max(np.abs(median-[64., 71., 71.])) > 12.:
+            raise ValueError("Unexpected sunny kerb colour")
+
+
 def grass_comparison(series, check):
     """Avoid the curb and central ornaments. Compare identical ground points."""
     grid = render(900, 600, turf=True)(np.arange(7., 26., .25))[::-1]
@@ -204,19 +236,27 @@ if __name__ == "__main__":
     parser.add_argument("--aerial", type=Path)
     parser.add_argument("--render", type=Path, nargs="*")
     parser.add_argument("--series", type=Path, help="Output prefix of tests/plazaRing.mjs with --stress")
+    parser.add_argument("--kerb", type=Path, help="Check five skies on the dark rim of the lawn")
     parser.add_argument("--lawn", type=Path, help="Compare all four skies across the grass island")
     parser.add_argument("--check", action="store_true", help="Fail on contrast jumps or line loss in a series")
     parser.add_argument('--pattern', action='store_true', help='Report the radial and arc profiles')
     args = parser.parse_args()
-    if args.check and not (args.series or args.lawn):
-        parser.error("Use --check with --series or --lawn")
-    if not (args.aerial or args.render or args.series or args.lawn):
-        parser.error("Supply --aerial, --render, --series or --lawn")
+    if args.check and not (args.series or args.lawn or args.kerb):
+        parser.error("Use --check with --series, --lawn or --kerb")
+    if not (args.aerial or args.render or args.series or args.lawn or args.kerb):
+        parser.error("Supply --aerial, --render, --series, --lawn or --kerb")
+    if args.kerb:
+        kerb_comparison(args.kerb, args.check)
     if args.lawn:
         grass_comparison(args.lawn, args.check)
     if args.series:
         comparison(args.series, args.check)
     if args.aerial:
         assess(args.aerial, True, args.pattern)
+        if args.pattern:
+            area = kerb_colours(args.aerial, True)
+            reference = np.median(area, axis=1).mean(axis=0)
+            np.testing.assert_allclose(reference, [64., 71., 71.], rtol=0, atol=.51)
+            print("  Kerb RGB", np.round(reference, 2))
     for name in args.render or []:
         assess(name, False, args.pattern)
