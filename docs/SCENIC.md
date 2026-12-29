@@ -1,12 +1,12 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [40 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [41 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 | 在哪里 | 选择一处风景 |
 | --- | --- |
 | 图书馆与广场 | [图书馆正面](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=library) · [知识广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing) · [杉林仰望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNeedles) · [图书馆倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryMirror) |
 | 明远湖与水道 | [明远湖夏日](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer) · [明远湖秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryNorth) · [湖边石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=libraryStepView) · [景观水道](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=canalWalk) |
-| 长桥两端 | [长桥散步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeWalk) · [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) · [水上报告厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail) |
+| 长桥两端 | [长桥散步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeWalk) · [长桥夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun) · [长桥夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgePhoto) · [水上报告厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail) · [报告厅倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake) |
 | 教学与行政 | [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) · [一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [明远广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=fountain) |
 | 校门与长廊 | [雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) |
 | 实验楼与学院 | [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass) |
