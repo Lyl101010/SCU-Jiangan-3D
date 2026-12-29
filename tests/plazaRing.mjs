@@ -15,6 +15,8 @@ const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun
 if(bridge)assert.ok(shot==='sun'||shot==='bridgePhoto','check the calibrated bridge cameras')
 assert.ok(['plazaRing','sun','library','qiming','home','bridgePhoto','bridgeBeds'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
+const sideStep=process.argv.includes('--side-step')
+if(sideStep)assert.ok(shot==='library'||shot==='qiming')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden','dawn','afternoon','dusk'].includes(w)))
 const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
@@ -129,8 +131,8 @@ try{
     console.log(name,calls,triangles)
     assert.ok(calls>1&&triangles>1000)
     await writeFile('artifacts/'+name+'.png',Buffer.from(raw,'base64'))
-    if(sky==='sunny'&&process.argv.includes('--stress')){
-      for(const scenario of ['near','slide']){
+    if(sky==='sunny'&&(sideStep||process.argv.includes('--stress'))){
+      for(const scenario of sideStep?['slide']:['near','slide']){
         const [, ,shot]=await page.evaluate(args=>window.capture(...args),[sky,fast,scenario])
         await writeFile('artifacts/'+name+'-'+scenario+'.png',Buffer.from(shot,'base64'))
       }

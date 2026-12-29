@@ -106,14 +106,44 @@ def measure(name, path, check, source=False):
         raise ValueError(f'Recheck {name} joint spacing or viewing angle')
 
 
+def side_step(prefix, name, check):
+    """Compare the same world points after moving the camera 18 cm east."""
+    x1, y1, x2, y2 = ((360, 626, 927, 677) if name == 'library' else (252, 635, 763, 677))
+    lens = PlazaLens('front' if name == 'library' else name, 1024, 682)
+    y, x = np.mgrid[y1:y2, x1:x2]
+    world = lens.point(np.stack([x, y], axis=-1)+.5, .056)
+    uv = lens.project(world-lens.eye-[.18, 0., 0.])-.5
+    if not np.all((uv > 0) & (uv < [1023, 681])):
+        raise ValueError('Comparison extends beyond frame')
+    for mode in ('still', 'moving'):
+        base = f'{prefix}-{name}-sunny-{mode}'
+        with Image.open(base+'.png') as a, Image.open(base+'-slide.png') as b:
+            if a.size != b.size or a.size != (1024, 682):
+                raise ValueError('Step comparison needs two 1024 x 682 frames')
+            original = np.asarray(a.convert('L'), float)[y, x]
+            second = np.asarray(b.convert('L'), float)
+        shifted = map_coordinates(second, [uv[..., 1], uv[..., 0]], order=1)
+        raw = np.mean(np.abs(original-second[y, x]))
+        difference = np.mean(np.abs(original-shifted))
+        corr = np.corrcoef(original.ravel(), shifted.ravel())[0, 1]
+        print(f'{name} {mode}  {x.size} samples  fixed pixel {raw:.2f}  '
+              f'same ground {difference:.2f}  correlation {corr:.3f}')
+        if check and not (difference < min(3., .45*raw) and corr > .9):
+            raise ValueError(f'{name} {mode} paving shifts relative to the ground')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sources', nargs=3, type=Path, metavar=('LIBRARY', 'QIMING', 'SUN'))
     parser.add_argument('--series', type=Path)
+    parser.add_argument('--side-step', type=Path, help='Prefix for plazaRing.mjs --side-step')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    if not (args.series or args.sources):
-        parser.error('Supply --series or --sources')
+    if not (args.series or args.sources or args.side_step):
+        parser.error('Supply --series, --sources or --side-step')
+    if args.side_step:
+        for view in ('library', 'qiming'):
+            side_step(args.side_step, view, args.check)
     if args.sources:
         for view, source in zip(PROBES, args.sources):
             measure(view, source, args.check, source=True)
