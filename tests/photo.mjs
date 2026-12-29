@@ -2,13 +2,13 @@
  * the final downloaded bytes. No WebGL internals or image mocking. */
 import {strict as assert} from 'node:assert'
 import {readFile} from 'node:fs/promises'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 
 const [tag='photo',device='desktop',mode='aerial']=process.argv.slice(2)
 const mobile=device!=='desktop'
 const [width,height]=device==='phone'?[390,844]:mobile?[844,390]:[1024,668]
 const {page,browser,errors}=await open({width,height,mobile})
-page.setDefaultTimeout(95000)
+page.setDefaultTimeout(viewTimeout(95000))
 const metrics=()=>page.evaluate(()=>window.__metrics())
 const ui=id=>mobile?page.tap('#'+id):page.click('#'+id)
 const stable=()=>page.waitForFunction(()=>{

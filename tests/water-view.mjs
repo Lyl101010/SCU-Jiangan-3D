@@ -125,7 +125,7 @@ async function prepare(){
           }
           // Compare the same pixels at short playback steps and at the
           // browser's maximum step. The fixed reflection is intentional.
-          const report={timeline:[],controls:{}}
+          const report={view:id,weather:s.weather,season:s.season,timeline:[],controls:{}}
           if(check){
             const gl=renderer.getContext()
             const full=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4)
@@ -206,7 +206,14 @@ try{
       if(sample.viewport)assert.deepEqual(sample.viewport,[width,height],'Replay at the same resolution')
       const check=process.argv.includes('--dynamics'),light=process.argv.includes('--light')
       if(light)assert(check,'--light changes the --dynamics measurement only')
-      if(check)assert.equal(spots,across?'lakeSummer':'bridgePhoto','Choose one calibrated summer midday crop')
+      if(check){
+        const [id,sky='sunny',season='summer',...extra]=shot.split('@')
+        assert.equal(spots,shot,'Choose one calibrated summer view')
+        assert.equal(id,across?'lakeSummer':'bridgePhoto')
+        assert(['sunny','afternoon'].includes(sky)&&season==='summer'&&!extra.length)
+        assert.equal(sample.weather,sky)
+        assert.equal(sample.season,season)
+      }
       const {images,report}=await page.evaluate(a=>window.replay(a),{sample,id:shot.split('@')[0],check,light})
       if(check){
         await writeFile('artifacts/'+tag+'-waves.json',JSON.stringify(report))

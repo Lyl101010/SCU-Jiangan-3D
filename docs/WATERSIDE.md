@@ -242,3 +242,14 @@ D703。n1106 已按 D702 记录桥面和岸边两机位的镜像，分别为 448
 570dc5c，均衡档。05:52:51 的[长桥](screenshots/2026-12-29/570dc5c-bridgePhoto.png)为 1024 × 682、487 批、1,031,417 个三角形。三段平均绝对差分别 5.39、3.33、4.11，总平均 4.28。细纹强度 9.136，最强 20 频点占 6.721%。与独立回放吻合，`check_bridge_water.py --check` 通过。
 
 05:56:15 的夏日午后湖岸整景为 1000 × 667、972 批、1,110,814 个三角形。用 `measure_lake.py --view lakeSummer` 与 35780 取样比较，树下、林间、启明楼、右厅、湖心、左前、右前、正前的亮度差分别约 −5.7、+2.0、+8.2、−11.2、−4.8、−19.0、−8.3、−5.7。左前和右前的细纹强度差为 −3.9、−1.3。这是下午直达场景。D706 的晴天测试固定了另一套天空、太阳和镜面，不能把差异都归于短波改动。后续用同一午后镜面复查。
+
+### D709 · 复现午后
+
+以含 `VITE_PROFILE=1` 的独立诊断构建为 dist，运行下列命令。原始记录和临时输出均在忽略目录。重放脚本允许正午晴和午后两种夏季条件，同时检查文件内的真实天气。连拍使用普通生产构建。
+
+```sh
+node tests/water-view.mjs record n1122 lakeSummer@afternoon
+node tests/water-view.mjs replay n1122 lakeSummer@afternoon n1122base --dynamics
+node tests/water-view.mjs replay n1122 lakeSummer@afternoon n1122fast --dynamics --light
+node tests/ripples.mjs lakeAfternoon medium lakeSummer afternoon
+```

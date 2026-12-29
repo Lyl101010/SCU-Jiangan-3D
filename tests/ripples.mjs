@@ -4,13 +4,14 @@ import {strict as assert} from 'node:assert'
 import {open,entry,viewTimeout} from './browser.mjs'
 import {waterWindows} from './waterWindows.mjs'
 
-const [tag='ripples',quality='medium',shot='bridgePhoto']=process.argv.slice(2)
+const [tag='ripples',quality='medium',shot='bridgePhoto',weather='sunny']=process.argv.slice(2)
 assert(Object.hasOwn(waterWindows,shot),'Expected bridgePhoto or lakeSummer')
+assert(['sunny','afternoon'].includes(weather))
 const {width,height,boxes}=waterWindows[shot]
 const {page,browser,errors}=await open({width,height})
 page.setDefaultTimeout(viewTimeout(150000))
 try{
-  await page.goto(entry+'?shot='+shot+'&quality='+quality,{waitUntil:'domcontentloaded'})
+  await page.goto(entry+'?shot='+shot+'&quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]')
   await page.waitForSelector('#loader',{state:'hidden'})
   const frames=[]
@@ -21,7 +22,7 @@ try{
       return m.frames>n&&!m.drawing&&!m.fast&&!m.loading&&m.scale===1&&m.cloudField==='ready'
     },last)
     const m=await page.evaluate(()=>window.__metrics())
-    assert.equal(m.presentedWeather,'sunny')
+    assert.equal(m.presentedWeather,weather)
     assert.equal(m.presentedSeason,'summer')
     assert.equal(m.quality,quality)
     if(eye)assert.deepEqual(m.camera,eye)

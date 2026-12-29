@@ -6,7 +6,7 @@
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 
 const [reference,name='paired',location='library',blocks='6',count='8']=process.argv.slice(2)
 assert.ok(reference&&resolve(reference)!==resolve('dist')&&!process.env.CAMPUS_URL)
@@ -21,14 +21,15 @@ try{
     const client=await open({width:1024,height:682,root})
     pages.push(client)
     const {page}=client
+    page.setDefaultTimeout(viewTimeout(30000))
     const query=new URLSearchParams({shot,weather,quality:'medium'})
     await page.goto(entry+'?'+query,{waitUntil:'domcontentloaded'})
-    await page.waitForSelector('body[data-ready=campus]',{timeout:90000})
+    await page.waitForSelector('body[data-ready=campus]',{timeout:viewTimeout(90000)})
     await page.waitForSelector('#loader',{state:'hidden'})
     await page.waitForFunction(()=>{
       const m=window.__metrics()
       return m.frames&&!m.loading&&!m.fast&&!m.flight&&!m.drawing
-    },null,{timeout:90000})
+    },null,{timeout:viewTimeout(90000)})
     await page.evaluate(()=>{
       const w=window.profileScene
       if(!w?.software)throw Error('Expected a local software diagnostic build')
