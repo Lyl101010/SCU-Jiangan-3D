@@ -5698,3 +5698,9 @@ n1159 的[候选补丁](docs/checkpoints/2026-12-29/short-screen.patch)在副本
 ### 2026-12-29 07:06 UTC · 矮屏取景通过扩大核验
 
 D720。已采用 n1159 五个文件，和独立副本逐字节相同，不要再应用 short-screen.patch。类型、清单、715 组[标签和桥端检查](docs/HOME.md)及 29 组艺术学院检查通过。新增生产包小屏测试。下一步在独立归档 n1160 运行 D718 的全套检查、`node tests/foyerPins.mjs` 和 `node tests/short-frame.mjs n1160 medium`。n1155 中档首页和图书馆岸坡近景已拍，临岸第二张、总览、桥头和水面序列仍在跑。正式站仍为 e8a4c9b。
+
+### 2026-12-29 07:11 UTC · 午后水面与前景灌木
+
+D721。n1155 的图书馆前后岸坡、环岛和[湖水四帧](docs/WATERSIDE.md)通过。首页 552 批 1,072,648 个三角形，总览 381 批 535,996 个三角形。n1160 正在执行 D720 的生产包检查。正式站仍为 e8a4c9b，尚未推 main。
+
+n1161 用[草坡前景](docs/LIBRARY_GROVE.md)定位到最近圆冠灌木露出叶芯、运动时变暗。测试脚本实际运行通过。下一步提取独立副本后执行 `node tests/lake-hedges.mjs n1162 libraryBank@afternoon`，比较枝叶密度和已有绿篱纹理。
