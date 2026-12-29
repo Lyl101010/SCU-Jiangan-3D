@@ -523,3 +523,7 @@ n1202 使用 `git archive c4b282918df33190f4c488de7fc036c0f849badb`，空目录�
 - `node tests/smoke.mjs mobile n1202smoke --opening`，390 × 844 触屏仿真。竖屏开场 bridge-tall.webp 版本 e94d75f259fe。搜索、步行、夜景、巡游、地图和刷新通过。
 - `node tests/scenic.mjs n1202vis desktop plaza`，1152 × 756。环岛重载、风景菜单、图书馆链接、由广场步行和回到风景通过。从 (−81.73, 1.71, 153.01) 走到 (−86.13, 1.71, 145.83)。
 - `node tests/scenic.mjs n1202scene mobile qiming`，390 × 844。启明楼竖屏镜头高度 1.50 米，无偏移。原地落到 1.69 米眼高，摇杆前进 4.35 米后返回，相机与分享链接核验通过。
+
+### D743 · 知识广场正式站 c4b2829
+
+2026-12-29 09:20:39 UTC 使用 Git 命令行从 4973774 快进 main 到 c4b282918df33190f4c488de7fc036c0f849badb，读取远端提交一致。`gh run view 52490021167` 核实 [Pages 工作流](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52490021167) 构建于 09:22:08 成功，部署于 09:22:28 成功。09:22:35 至 09:22:46 在 n1202 独立归档执行两遍 `node --use-env-proxy scripts/check-site.mjs --json`，第二组加 `--guide`。在[正式站点](https://lyl101010.github.io/SCU-Jiangan-3D/)按实际链接请求 122 个文件和 89 个导览地址，HTTP、类型和 SHA-256 检查全部通过。122 个文件合计解码后 6,944,095 字节，其中 99 个带版本。所有导览入口均返回 D741 记录的同一首页，具体交互另测。
