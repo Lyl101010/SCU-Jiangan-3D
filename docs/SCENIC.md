@@ -284,3 +284,22 @@ D703。n1104d 于 05:29:50 正常退出。桌面机位 1152 × 756，在展廊�
 node scripts/scenic-cards.mjs library,qiming,plazaRing,sun
 node scripts/opening-view.mjs
 ```
+
+### D770 · 启明楼、桥面与湖中倒影
+
+用 79ad320 的实际网页重拍 11 个候选场景与两个开场画幅。所有卡片均为 384 × 240 的 WebP。保留 40 处原有入口，只替换下面 5 张，合计从 55,678 减到 55,200 字节。全组 550,586 字节。
+
+| 场景 | 旧文件（字节） | 新文件（字节） | 核对位置 |
+| --- | ---: | ---: | --- |
+| [启明楼](../public/scenery/qiming.webp) | 11,652 | 11,222 | 端墙明暗、背光窗格和报告厅投影 |
+| [长桥散步](../public/scenery/bridgeWalk.webp) | 12,262 | 11,676 | 桥面色调、石缝与北侧挑出的报告厅 |
+| [明远湖夏日](../public/scenery/lakeSummer.webp) | 13,010 | 13,210 | 对岸教学楼、杨树和小波纹 |
+| [图书馆倒影](../public/scenery/libraryMirror.webp) | 10,024 | 10,284 | 背面叠窗、岸线和楼体在水中的明暗 |
+| [长桥夜景](../public/scenery/bridgePhoto.webp) | 8,730 | 8,808 | 栏杆照明与行人轮廓 |
+
+另外六张与开场图的可见差异很小。保留原图。重拍横屏、竖屏分别为 93,924、65,366 字节，原网页仍使用 94,160、66,436 字节。新旧开场的尺寸与编码质量相同。常规时间三维场景会有不同的步态和波纹。
+
+```sh
+node scripts/scenic-cards.mjs lakeSummer,gateDusk,bridgePhoto,qiming,wingAutumn,bridgeWalk,libraryMirror,library,plazaRing,bridgeRail,sun
+node scripts/opening-view.mjs
+```

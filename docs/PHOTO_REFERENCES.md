@@ -70,3 +70,7 @@
 | jason_she | [江安幽长走廊](https://commons.wikimedia.org/?curid=52653462) | 2009 | CC BY-SA 3.0 |
 | TowerCard | [二号运动场](https://commons.wikimedia.org/?curid=53841470) | 2009 | CC BY-SA 3.0 |
 | Panzer VI-II | [Jiang’an Campus of Sichuan University](https://commons.wikimedia.org/?curid=45174108) · [Jiang’an Library of Sichuan University](https://commons.wikimedia.org/?curid=45174124) | 2015 | CC BY-SA 4.0 |
+
+### D770 · 从长桥旁看第一教学楼
+
+[四川大学第一教学楼照片 35321](https://www.scu.edu.cn/info/1794/35321.htm)发布于 2025-07-08，1382 × 913。拍摄日期未明。沿水面能看到桥的栏杆、挑出水面的报告厅、左侧红色墙段、黄色转角和明远湖倒影。部分灯杆有弯臂，将与其它年份照片分开判断。未见 34851 里金色端墙外的浅色物件，不能用来推断其有无。参照原图仅在云端核对。

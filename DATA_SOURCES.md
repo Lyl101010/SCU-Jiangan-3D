@@ -1154,3 +1154,5 @@ D763。复用校方 34851 与 40421。[启明楼 A 座遮光](docs/TEACHING.md#d
 D764。全校审计仍用仓库地图、原有[三舍路面与树位估计](docs/EAST_THIRD_WING.md#从临街长窗走到两排树之间)与[知识广场环岛](src/model/plazaIsland.ts)。发现三舍北端同一平面上的树干与步道冲突。待测试的移位为模型内净距校正，无新增照片或测绘数据。
 
 D766。[东园三舍巷口树位](docs/EAST_THIRD_WING.md#d766--西北巷口)沿用[校图和树冠](docs/EAST_SERVICE_LOCATION.md#长翼与车道之间)的道路分区，单株位置按通行和间距估计。阴影由项目树冠生成。前后图均为本项目云端浏览器渲染。另按 [forecourt.json](data/forecourt.json) 补齐[花池避让复查](docs/LANDINGS.md#d766--长桥东岸的三角花池)，无新外部素材。
+
+D770。新增[校方 35321](https://www.scu.edu.cn/info/1794/35321.htm)作为一教报告厅与长桥的[独立湖面视角](docs/PHOTO_REFERENCES.md#d770--从长桥旁看第一教学楼)。另复看[校方 34851](https://www.scu.edu.cn/info/1876/34851.htm)（2023-10-20 发布）和[校方全景](https://gis.scu.edu.cn/)“教学之旅 → 第一教学楼”已存观测。两者有一排浅色物体、深框与青色端部。用途、高度和拍摄间隔未核实。无照片、截图或商用影像进入发布包。五张更新卡片由项目自己的运行场景绘制。
