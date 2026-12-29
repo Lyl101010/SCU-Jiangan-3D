@@ -1164,3 +1164,5 @@ D775。沿用[端墙对向照片与局部亮度对照](docs/TEACHING.md#d775--�
 D781。[35321 屋檐与倒影](docs/TEACHING.md#d781--先看楼体再用桥栏约束相机)只用手读的稀疏位置和几何投影。与 D770 同一照片，未增加图像资源和授权，不推定拍摄年或当时水位。桥外相机仅供分析。
 
 D786。[校方 35321](https://www.scu.edu.cn/info/1794/35321.htm) 的 [原尺寸稀疏读数](data/qiming-bridge-study.json) 与 [投影复核](scripts/geo/check_qiming_bridge.py)。标记人工读取，尺寸以像素计。桥边、灯杆、倒影的使用方式与误差见 [D786](docs/TEACHING.md#d786--桥外-35321-复算)。图像原件不分发。
+
+D787。沿用 [校方江安航拍](https://gis.scu.edu.cn/) 与[原有报告厅资料](docs/TEACHING.md#d787--报告厅与长教室之间的连接)。在与 [A 座屋面研究](data/qiming-roof-study.json) 同一航拍站的三次转向中查找相对位置，辅以校方 35706、35708、34850、35321 和 40421。仅引用来源、独立读数与自行渲染的成图。

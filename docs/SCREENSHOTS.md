@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 启明楼金色端墙
+
+[![沿着知识广场砖面看玻璃转角、四个浅色箱体与支架](screenshots/2026-12-29/5db983d-qimingEnd.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=qimingEnd)
+
+点击进入[金色端墙](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=qimingEnd)，也可回到[楼前广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming)。[桌面原图](screenshots/2026-12-29/5db983d-qimingEnd.png)来自 GitHub Pages 正式站 5db983d。2026-12-29 UTC，云端 Chromium 156、SwiftShader、1024 × 682、均衡档、夏季晴天，隐藏界面。外壳与墙前位置来自两向图像，面板细线与支架厚度是估计。可对照[墙前浅色物体的辨认过程](TEACHING.md#d771--金色短墙下方的浅色物体)。
+
 ## 2026 年 12 月 29 日 · 竖屏里的图书馆与启明楼转角
 
 | 图书馆正面 | 启明楼端墙 |
