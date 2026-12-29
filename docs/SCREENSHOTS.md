@@ -1,5 +1,13 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 竖屏里的图书馆与启明楼转角
+
+| 图书馆正面 | 启明楼端墙 |
+| --- | --- |
+| [![从知识广场看图书馆和左右两翼](screenshots/2026-12-29/5db983d-library-phone.png)](screenshots/2026-12-29/5db983d-library-phone.png) | [![从草坪外看墙前青色板和七根支架](screenshots/2026-12-29/5db983d-qimingEnd-phone.png)](screenshots/2026-12-29/5db983d-qimingEnd-phone.png) |
+
+点击图像查看原始大小。与 5db983d 相同的构建输入，n1260 独立生产包，Chromium 156、SwiftShader，竖屏仿真 390 × 844、DPR 1、均衡、夏季晴天。用 `tests/views.mjs --bare` 隐藏工具栏与标识。图书馆保留[步行方向](SCENIC.md#d778--图书馆竖屏到步行的朝向)与两翼，转角按[广场与教学导览的对向观察](TEACHING.md#d771--金色短墙下方的浅色物体)估计，未查明箱体用途。
+
 ## 2026 年 12 月 29 日 · 从启明楼看知识广场与长桥
 
 [![启明楼 A 座前，近处的小砖和成对石带](screenshots/2026-12-29/c4b2829-qiming.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming)
