@@ -113,7 +113,7 @@ export const libraryBays=lakeReadingRoom+eastReadingRoom+squareView+/* glsl */`
 // Shift the ceiling and columns with the view inside the reading room,
 // and use the exterior reflection angle for the separate skyline layer.
 vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
-                 float facing,float cloud,float night,float twilight,float band,PanePixel px,vec3 westLight){
+                 float facing,float cloud,float night,float twilight,float band,PanePixel px,vec3 westLight,float highSun){
   bool bend=p.z< -66.3;
   bool slit=(!bend&&p.z< -63.)||p.z> -21.;
   bool roundBay=p.z> -34.14&&p.z< -24.19&&p.x< -37.;
@@ -183,6 +183,12 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   }
   vec3 day=outside*(.69+.21*inward)+min(rgb,vec3(.68))*.193;
   day+=vec3(.052,.052,.045)*(.38+ceiling*.64+.97*tube+.31*fixture)*(1.-.47*beam-.25*fin);
+  // From the square, the raised half-round bay sits in the shade
+  // of its stone return. The more open lake view retains its sky.
+  if(p.z> -34.14&&p.z< -24.19&&p.y>4.68){
+    float shade=highSun*smoothstep(.49,.91,-view.z)*smoothstep(.012,.106,view.y);
+    day*=mix(vec3(1.),vec3(.304,.252,.26),shade);
+  }
   // Amber strips in the reading rooms leave the glazing above them cool.
   vec3 lamp=mix(vec3(1.,.846,.67),vec3(.94,.91,.79),state.b);
   float lit=link?1.15:bend?.84:.74;
@@ -204,13 +210,14 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
 }
 
 vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
-                    float alignSun,float haze,float nightMix,float cloud,float twilight,float band,vec3 westSun,float afternoon){
+                    float alignSun,float haze,float nightMix,float cloud,float twilight,float band,vec3 westSun,float afternoon,float elevation){
   vec2 uv=entranceUV(world);
   vec3 local=vec3(uv.x,world.y,uv.y);
   vec3 r=toHall(gaze);
   vec3 face=toHall(n);
   vec3 dx=dFdx(local),dy=dFdy(local);
   vec3 rx=toHall(dFdx(reflected)),ry=toHall(dFdy(reflected));
+  float highSun=smoothstep(.49,.668,elevation)*(1.-smoothstep(.0,.8,cloud))*(1.-nightMix);
   float levelOfSky=log2(max(1.,80.*max(length(rx),length(ry))));
   PanePixel px=PanePixel(abs(dx)+abs(dy),fwidth(lakePane.x),levelOfSky,dx,dy,rx,ry);
   if(lakePane.y<-.5&&local.z< -63.52&&abs(face.y)<.47)
@@ -224,7 +231,7 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   if(abs(face.y)<.21&&local.y>.42&&local.z< -19.31&&
      ((local.x< -35.6&&local.z> -66.43&&local.z< -19.46&&local.x> -40.7)||
        (local.x< -18.79&&local.z<= -66.3))){
-    return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px,toHall(westSun));
+    return westWindows(rgb,local,r,face,reflected,alignSun,cloud,nightMix,twilight,band,px,toHall(westSun),highSun);
   }
   float y=local.y;
   if(local.z<-19.2||local.z>-13.43||abs(face.y)>.39||face.z<.61||y<7.42||y>30.)
@@ -292,6 +299,17 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   daylight+=vec3(1.,.92,.77)*day*eyeUp*
     (glitter*(.32+.14*state.g)+overhang*.79*rimSun);
   daylight*=1.-eyeUp*(.82*returnSide+.27*(1.-sunward)*(1.-returnSide))*day;
+  // The recessed central wall sees less sky between the two waves.
+  // Let the brighter eastern end slide with the reflected direction.
+  if(central){
+    float eastward=.37*toHall(reflected).x+.63*(u-.30);
+    float wash=smoothstep(.232,.545,eastward);
+    // Above the stone parapet the high panes catch a second rim of sky.
+    float rim=smoothstep(23.42,27.51,y)*smoothstep(.402,.532,eastward);
+    vec3 shade=vec3(.93,1.,1.075)*(mix(.176,.431,wash)+.236*rim);
+    vec3 bounce=vec3(.102,.112,.124)*(.64+.54*inside);
+    daylight=mix(daylight,daylight*shade+bounce,highSun*sky*eyeUp);
+  }
   float downward=1.-smoothstep(-.028,.063,reflected.y);
   vec3 courtyard=mix(vec3(.052,.046,.037),vec3(.075,.102,.086),state.g);
   courtyard*=.61+.73*state.r+.17*state.b;

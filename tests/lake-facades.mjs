@@ -1,11 +1,14 @@
 /** Compare lake-facing buildings under measured or explicitly hypothetical
  * sun directions. The IMAGES omit everything else, including neighbouring
- * shadows. Keep the building geometry, optics and production tone mapping. */
+ * shadows. Keep the building geometry, optics and production tone mapping.
+ * Add --moving to check the software gesture mesh and screen filter.
+ * Optional frame size follows tier, e.g. medium 1024x682. */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
-const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium',size='1000x667']=process.argv.slice(2)
+const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium',size='1000x667']=process.argv.slice(2).filter(x=>!x.startsWith('--'))
+const moving=process.argv.includes('--moving')
 assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
 const [width,height]=size.split('x').map(Number)
 assert(/^\d+x\d+$/.test(size)&&width>0&&height>0&&width<=4096&&height<=4096)
@@ -21,6 +24,7 @@ const bundle=await build({
     import {shoreSlopes} from './src/model/shore'
     import {quayLamps} from './src/model/quay'
     import {conditions,Materials} from './src/world/materials'
+    import {Motion,MotionTarget} from './src/world/motion'
     import {Atmosphere} from './src/world/atmosphere'
     import {HallView} from './src/world/hallView'
     import {LibraryView} from './src/world/libraryView'
@@ -29,7 +33,7 @@ const bundle=await build({
     import {lakeTrees} from './src/world/libraryLandscape'
     import {arenaTrees} from './src/world/arenaLight'
     import {foyerView} from './src/world/foyerView'
-    window.prepareLakeFaces=async({tier,width,height})=>{
+    window.prepareLakeFaces=async({tier,width,height,moving})=>{
       const [data,ground,atlas,plants,special]=await Promise.all([
         loadData('layout.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
         loadData('canopy.json'),loadMap('lake-trees.webp',true)])
@@ -48,6 +52,9 @@ const bundle=await build({
       special.anisotropy=2
       mat.setLakeAtlas(special)
       const air=new Atmosphere(scene,mat,renderer)
+      const motion=moving?new Motion(mat,env.sun.value):null
+      const target=moving?new MotionTarget():null
+      renderer.info.autoReset=false
       air.sky.visible=false
       const radius=tier==='low'?105:tier==='high'?344:211
       const blocks=[['w599647565',library,56,1.71],['w604436540',qiming,100,1]].map(([id,model,size,f])=>{
@@ -63,7 +70,7 @@ const bundle=await build({
       })
       if(tier!=='low')await mat.detail(()=>{})
       const camera=new T.PerspectiveCamera(50,width/height,.13,4700)
-      camera.layers.enable(1)
+      camera.layers.enable(moving?2:1)
       window.drawLakeFaces=({key,light})=>{
         const [id,weather='sunny',season='summer']=key.split('@')
         const v=lakeLens(id)
@@ -82,7 +89,7 @@ const bundle=await build({
         camera.updateMatrixWorld()
         const details=blocks.map(({block,variants,limit})=>{
           const [a,b]=block.center
-          const near=Math.hypot(x-a,y*.8,z-b)<limit
+          const near=!moving&&Math.hypot(x-a,y*.8,z-b)<limit
           variants[0].visible=!near
           variants[1].visible=near
           return +near
@@ -98,8 +105,14 @@ const bundle=await build({
           env.sun.value.set(Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b))
           air.sun.intensity=energy
         }
-        air.tick(camera,focus,dist,tier)
-        renderer.render(scene,camera)
+        air.tick(camera,focus,dist,tier,moving)
+        renderer.info.reset()
+        if(moving){
+          for(const block of blocks)motion.set(block.variants[0],true)
+          try{target.draw(renderer,scene,camera)}
+          finally{for(const block of blocks)motion.set(block.variants[0],false)}
+        }else renderer.render(scene,camera)
+        if(renderer.getContext().getError()!==renderer.getContext().NO_ERROR)throw Error('Failed to draw '+key)
         const {calls,triangles}=renderer.info.render
         return {png:renderer.domElement.toDataURL().split(',')[1],calls,triangles,details}
       }
@@ -111,7 +124,7 @@ try{
   await page.route(entry+'faces.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
   await page.goto(entry+'faces.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
-  await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height})
+  await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height,moving})
   for(const key of shots.split(','))for(const label of lights.split(',')){
     const light=label==='default'?null:label.split(':').map(Number)
     if(light)assert.equal(light.filter(Number.isFinite).length,3)
@@ -119,6 +132,7 @@ try{
     const name=[tag,key,label.replaceAll(':','_')].join('-')
     await writeFile('artifacts/'+name+'.png',Buffer.from(png,'base64'))
     assert(calls>0&&triangles>0)
+    if(moving)assert.deepEqual(details,[0,0])
     console.log(name,calls,triangles,details)
   }
   assert.deepEqual(errors,[])
