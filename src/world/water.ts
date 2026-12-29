@@ -321,7 +321,8 @@ void main(){
     // Retain the reflected dark shoreline and damp the horizontal blur.
     float low=lowView*(1.-rain*.88);
     vec2 duv=clamp(refuv+n*(.009+.018*rain)*mix(.41,1.,fade)*(vec2(1.)-vec2(.45,.14)*low),.001,.999);
-    duv.y=clamp(duv.y+resolved*(slope*.823+.08*min(.17,v.y)),.001,.999);
+    float blur=mix(.823,.705,afternoon*(1.-smoothstep(.074,.148,v.y)));
+    duv.y=clamp(duv.y+resolved*(slope*blur+.08*min(.17,v.y)),.001,.999);
     #ifdef MOVING_LAKE
     vec3 reflected=texture2D(reflection,duv).rgb;
     #else
@@ -345,6 +346,18 @@ void main(){
     float grazing=1.-smoothstep(.005,.064,v.y);
     vec3 returned=reflected/(1.+1.72*reflected);
     vec3 shape=returned-vec3(.097,.119,.162);
+    // The rippled surface mixes sunlit warm reflections with cool sky.
+    // Retain the reflected structure and the contrast of leaves and shade.
+    if(afternoon>.5){
+      float warm=smoothstep(.0,.086,returned.r-returned.b)*smoothstep(-.06,.003,returned.r-returned.g);
+      float scatter=day*warm*smoothstep(.002,.038,v.y)*(1.-smoothstep(.09,.21,v.y));
+      shape=mix(shape,vec3(-.058,-.018,.033),scatter*0.970);
+      // Shallow waves still carry a coherent band of dark trees and
+      // bright sky near the horizon. Reflect this before adding glare.
+      float edge=day*(1.-smoothstep(.065,.167,v.y));
+      float bias=dot(returned,vec3(.213,.715,.072))-.123;
+      shape+=edge*(1.-warm)*vec3(.88,1.,.95)*(bias*.22+.005);
+    }
     shore+=shape*.774*(1.-skyBias)*edged*reflectAmt;
     shore=mix(shore,reflected,edged*reflectAmt*grazing*.40*(1.-skyBias));
     skylight=mix(1.,mix(.10,1.,skyBias),edged*reflectAmt);

@@ -70,6 +70,20 @@ vec3 shoreLight(vec3 v,float slope,float shade){
   float crest=max(slope,0.);
   blue+=vec3(.86,.76,.36)*(crest*crest*19.+.009)*white;
   float crestLight=slope*(.945+.18*broad);
+  // In late daylight, the gently sloping facets facing the sun return
+  // a warmer, diffuse component. Fade out at the far reflected shore.
+  if(afternoon>.5){
+    float facing=max(0.,dot(v.xz,normalize(sun.xz)));
+    float back=facing*facing;
+    float visible=smoothstep(.054,.151,cosine)*(1.-smoothstep(.24,.48,cosine));
+    float soft=visible*(1.-smoothstep(.171,.262,cosine));
+    float rim=1.-smoothstep(.04,.108,cosine);
+    blue+=vec3(.041,.043,.036)*rim*(.045+1.-smoothstep(.43,.672,facing));
+    back*=back;
+    blue+=vec3(.010,.016,.016)*visible*mix(vec3(1.),vec3(.43,.60,1.13),smoothstep(.172,.242,cosine));
+    blue+=vec3(.033,.036,-.008)*back*soft;
+    crestLight*=1.+visible*(.118+.31*back);
+  }
   return max(vec3(.005),blue+vec3(.78,1.,.69)*crestLight)*(.24+.76*shade);
 }
 `
