@@ -1,7 +1,7 @@
 import roof from '../../data/qiming-roof.json'
 import type {Vec} from '../core/types'
 import type {Site} from './teaching'
-import {end} from './qimingArcade'
+import {backAt,end} from './qimingArcade'
 
 // Keep the roof in the arcade's frame. Positive Z points towards the lake.
 // Only the visible portions have been estimated. No equipment identities.
@@ -67,12 +67,44 @@ function rack(s:Site,r:Row,x:number,detail:boolean){
   if(detail)box(x+.04,side-.04,deck+.065,deck+.12,z-.182,z-.135,zinc,'metal')
 }
 
+// The two windows above the gold beam belong to different walls.
+// Their sills and the pipe between them appear in 34850 and 35321.
+function endWindow(s:Site,detail:boolean,x:number,upper:boolean,
+  left:number,right:number,base:number,cap:number){
+  const {box}=s
+  const [l,r,y,t]=upper?[-7.72,-6.64,26.04,27.32]:[-12.69,-11.1,22.24,23.77]
+  const z=(l+r)/2
+  const hue=upper?0xc7c5be:0xd4d2c8
+  for(const [a,b] of [[left,l],[r,right]])box(x-.28,x,base,cap,a,b,hue,'plaster')
+  box(x-.28,x,base,y,l,r,hue,'plaster')
+  box(x-.28,x,t,cap,l,r,hue,'plaster')
+  box(x-.26,x-.152,y,t,l,r,0x33444c,'glass')
+  box(x-.178,x-.043,t-.492,t-.421,l,r,0x899293,'metal')
+  if(!detail)return
+  for(const v of [l+.035,z,r-.035])
+    box(x-.181,x-.084,y,t-.49,v-.031,v+.031,0x788683,'metal')
+  box(x-.165,x+.049,y-.074,y+.013,l-.064,r+.064,trim,'metal')
+}
+
+export function classroomEndWall(s:Site,detail:boolean){
+  const {box,beam}=s
+  endWindow(s,detail,end,false,backAt(end),-.42,17.02,25.54)
+  box(end-.034,end+.182,17.02,22.21,-13.91,-11.06,0xddd7c7,'plaster')
+  box(end-.109,end+.216,22.161,22.28,-13.962,-11.021,trim,'metal')
+  const z=-13.93
+  box(end+.065,end+.212,22.14,25.36,z-.078,z+.078,0x927d69,'metal')
+  if(detail)for(const y of [22.6,24.53,25.19])
+    beam([end-.026,y,z],[end+.237,y,z],.21,.105,flash)
+}
+
 /** Three different returns. The first has a light rear cover, the
  * second exposes a strip of small vents, the last a plain weathered top. */
 function room(s:Site,i:number,detail:boolean){
   const {box,quad}=s,[x,z,y,w,d]=roof.rooms[i]
   const right=x+w,back=z-d
-  box(x+.065,right-.065,deck-.04,y-.18,back+.065,z-.065,0xc7c5be,'plaster')
+  const face=right-.065
+  box(x+.065,i===2?face-.28:face,deck-.04,y-.18,back+.065,z-.065,0xc7c5be,'plaster')
+  if(i===2)endWindow(s,detail,face,true,back+.065,z-.065,deck-.04,y-.18)
   box(x,right,y-.18,y-.079,back,z,0x696964,'roof')
   for(const endX of [x,right-.133])
     box(endX,endX+.133,y-.164,y,back,z,trim,'metal')

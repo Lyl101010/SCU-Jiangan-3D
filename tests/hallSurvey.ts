@@ -62,6 +62,92 @@ export function checkHallWindows(near:Vec[][],far:Vec[][],side:Vec[]){
   console.log('Hall 39 openings and 8 gold return points, window mean/max px',...errors)
 }
 
+// Project the actual skylight corners into both crops. The second is a
+// rotation of the panorama and only cross-checks spans. It cannot supply
+// independent depth. Probe the meshes at both levels of detail.
+export function checkHallRoof(root:T.Group,detail:boolean,strips:Vec[][],centres:Vec[]){
+  assert.equal(strips.length,3)
+  const ray=new T.Raycaster()
+  let rays=0
+  const down=(u:number,v:number,y:number,surface?:string)=>{
+    ray.set(new T.Vector3(...p(u,33,v)),new T.Vector3(0,-1,0))
+    const h=ray.intersectObjects(root.children,false)[0]
+    assert.ok(h&&Math.abs(h.point.y-y)<.011,'roof surface '+[u,v,y,h?.point.y,h?.object.name])
+    if(surface)assert.equal(h.object.name.split('-')[0],surface)
+    rays++
+  }
+  for(const u of [144.75,165.83]){
+    for(let j=0;j<12;j++){
+      down(u,.57+(j+.5)*17.21/12,15.45,'skylight')
+      if(j&&detail)down(u,.57+j*17.21/12,15.488,'metal')
+    }
+  }
+  for(const u of [140,151,158,169,175])down(u,-22,17.602,'skylight')
+  for(const [u,v,y] of [[148.45,1.68,15.13],[161.94,1.71,15.13],[164.09,-16.25,17.06]]){
+    for(const sign of [-1,1])down(u+sign*.544,v+.2,y+1.014,'metal')
+  }
+  down(145,-10,19.624,'roof')
+  down(152,17.4,15.13,'roof')
+  down(149,-15,17.06,'roof')
+  for(let i=0;i<4;i++){
+    for(const [x,z] of [[167.19,-11.95+i*1.26],[168.68+i*1.26,-15.93]]){
+      down(x,z,detail?19.687:19.575,'metal')
+    }
+  }
+  const errors:string[]=[]
+  for(const key of ['a','b'] as const){
+    const angles=lakeLens(key==='a'?'hallA4':'hallB8')
+    const [w,h]=observations.air4.image
+    const {left,right,scale,origin:[x,y]}=observations.roof[key]
+    const camera=new T.PerspectiveCamera(angles.fov,w/h,.1,900)
+    camera.position.fromArray(angles.eye)
+    camera.lookAt(...angles.aim)
+    camera.rotateZ(T.MathUtils.degToRad(angles.roll??0))
+    camera.updateMatrixWorld(true)
+    const delta=[left,right].flatMap((ref,k)=>ref.map(([u,v],j)=>{
+      const a=new T.Vector3(...strips[k][j]).project(camera)
+      return new T.Vector2((1+a.x)*w/2-x-u/scale,(1-a.y)*h/2-y-v/scale)
+    }))
+    const centre=delta.reduce((a,b)=>a.add(b),new T.Vector2()).multiplyScalar(1/8)
+    const mean=delta.reduce((a,b)=>a+b.length(),0)/8
+    const peak=Math.max(...delta.map(a=>a.length()))
+    const shape=Math.max(...delta.map(a=>a.distanceTo(centre)))
+    const aligned=key==='a'
+    assert.ok(mean<(aligned?2:12)&&peak<(aligned?3:14)&&shape<2.6,'strip corners '+[key,mean,peak,shape])
+    errors.push([mean,peak,shape].map(n=>n.toFixed(2)).join('/'))
+  }
+  assert.equal(centres.length,2)
+  centres.sort((a,b)=>b[1]-a[1])
+  // From outside both end walls. A blind surface, frame or filled recess
+  // must not hide the inset glass. The probe to its side must hit plaster.
+  for(const [x,y,z] of [[134.575,26.5,-7.36],[135.1,22.83,-12.29]]){
+    for(const offset of [0,1.76]){
+      const start=new T.Vector3(...p(x+.5,y,z+offset))
+      ray.set(start,new T.Vector3(...p(x,y,z+offset)).sub(start).normalize())
+      const h=ray.intersectObjects(root.children,false)[0]
+      assert.equal(h.object.name.split('-')[0],offset?'plaster':'glass')
+      assert.ok(Math.abs(h.distance-(offset?.5:.652))<.001)
+      rays++
+    }
+  }
+  for(const name of ['hall','bank'] as const){
+    const v=lakeLens(name==='hall'?'hall':'hallBank')
+    const [w,h]=(name==='hall'?references.hall:bank).viewport
+    const cam=new T.PerspectiveCamera(v.fov,w/h,.1,900)
+    cam.position.fromArray(v.eye)
+    cam.lookAt(...v.aim)
+    cam.rotateZ(T.MathUtils.degToRad(v.roll??0))
+    cam.updateMatrixWorld(true)
+    const deviations=observations.endWindows[name].windows.map(([x,y],i)=>{
+      const a=new T.Vector3(...centres[i]).project(cam)
+      return Math.hypot((1+a.x)*w/2-x,(1-a.y)*h/2-y)
+    })
+    assert.ok(Math.max(...deviations)<5.5,'end windows '+[name,...deviations])
+    errors.push(deviations.map(a=>a.toFixed(2)).join('/'))
+  }
+  console.log('Hall roof and end wall',rays,'rays, skylight mean/max/centred and two end windows px',...errors)
+}
+
 // Sample across the *entire* beam, including the old daylight gap.
 // Rays at the same heights on the two sides must find glass only
 // around the corner. Check the public map and the walk beneath the hall.

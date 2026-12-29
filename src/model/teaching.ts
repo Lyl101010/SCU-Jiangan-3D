@@ -2,7 +2,7 @@ import {qimingCases} from './qimingCases'
 import {qimingReturn} from './qimingReturn'
 import {backProfile} from './qimingReturnPlan'
 import {qimingWalk} from './qimingWalk'
-import {qimingRoof,qimingRoofLevel} from './qimingRoof'
+import {classroomEndWall,qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
 import { hallReturn } from './hallReturn'
@@ -81,7 +81,9 @@ function qimingShell(s: Site, detail: boolean) {
   section(start,slotL,front,floor,25.54)
   section(slotL,slotR,front,0,12.77)
   section(slotL,slotR,front,20.44,25.54)
-  section(slotR,end,front,0,25.54)
+  section(slotR,end,front,0,17.02)
+  section(slotR,end-.28,front,17.02,25.54)
+  classroomEndWall(s,detail)
   prism([[.17,cornerDepth],[start,cornerDepth],[start,.01],[end,.01],[end,back(end)-.22],[9.36,-23.32]],25.54,qimingRoofLevel,0x515658,'roof')
 
   // The short golden return projects out in front of the darker corner.
@@ -331,7 +333,7 @@ function auditorium(s: Site, detail: boolean) {
     [171.14,-10.04],[178.36,-27.24],[end,back(end)]]
   prism(hollowCorner(plan),0,16.74,0x9f9d92)
   hallRoom(m,detail)
-  prism(plan,16.74,17.06,0xc4bfae,'roof')
+  prism(plan,16.74,17.06,0x685f53,'roof')
   glazing(s,detail,end,inner,.06,rail,-1.43,19,4,0x456069)
   hallReturn(s,detail)
   hallEntry(m,detail)

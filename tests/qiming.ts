@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { lakeLevel } from '../src/core/elevation'
 import {checkCases} from './qimingCases'
-import {checkHallWindows,checkHallReturn} from './hallSurvey'
+import {checkHallWindows,checkHallReturn,checkHallRoof} from './hallSurvey'
 import {checkHallEntry} from './hallEntry'
 import {checkRear} from './qimingReturn'
 import {checkWalkApron} from './qimingWalkEdge'
@@ -272,11 +272,12 @@ export function checkQiming(data:Campus,ground:Ground){
     const piers:number[]=[]
     const box=model.box.bind(model)
     const marks:Record<string,Vec>={}
-    const gold:Vec[][]=[]
+    const gold:Vec[][]=[],strips:Vec[][]=[],endLights:Vec[]=[]
     const skin:Vec[]=[],supports:Vec[]=[],openings:Vec[]=[]
     const reveals:Vec[][]=[],nearWall:Vec[][]=[],sideLights:Vec[]=[]
     const quad=model.quad.bind(model),cylinder=model.cylinder.bind(model)
     model.quad=(a,b,c,d,tint,key,uv)=>{
+      if(key==='skylight')strips.push([a,d,c,b])
       if(key==='facingPanel'){
         if(tint===0xffde81)gold.push([a,b,c,d])
         else if(tint===0xf5eee1)skin.push(a,b,c,d)
@@ -317,6 +318,7 @@ export function checkQiming(data:Campus,ground:Ground){
       const [dx,dy,dz]=size.map(v=>v/2)
       const point=frame([pos[0],pos[2]],args[0]||0).p
       const edge=(x:number,y:number,z=dz)=>point(x,pos[1]+y,z)
+      if(u>134&&u<135.2&&v<-6&&v>-13&&pos[1]>22&&args[1]==='glass')endLights.push(edge(dx,0,0))
       // Read positions from actual box corners, not from the fitting script.
       if(c===0xf4d373){
         marks.edge=edge(dx,dy)
@@ -386,6 +388,7 @@ export function checkQiming(data:Campus,ground:Ground){
     // Numerical data only, for the optional offline camera study after npm test.
     checkHallWindows(nearWall,reveals,sideLights)
     checkHallReturn(root,building,ground)
+    checkHallRoof(root,detail,strips,endLights)
     if(detail){
       writeFileSync('artifacts/qiming-markers.json',JSON.stringify(marks))
       // The stone edging in axial.ts is 0.237 m wide, centred at +0.084.

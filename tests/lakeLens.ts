@@ -8,7 +8,13 @@ const photo:View={eye:[-422.195,1.49,-218.763],aim:[-246.145,26.606,22.848],fov:
 // Diagnostic water position from SCU 35321. Below the public orbit limit.
 const hallBank:View={eye:[-356.04604,1.01247,259.42535],aim:[-176.07988,2.54327,262.5621],fov:32.86271,roll:.20298}
 
+// Two directions from the same panorama. Diagnostic views only.
+const aerial:View={eye:[-182.94571,88.73757,194.9607],aim:[-128.04569,7.51991,249.12415],fov:92.32183,roll:-.37366}
+const lookingB:View={eye:aerial.eye,aim:[-205.10092,43.06711,294.79735],fov:61.62137,roll:-.05518}
+
 export function lakeLens(id:string){
+  if(id==='hallA4')return aerial
+  if(id==='hallB8')return lookingB
   if(id==='hallBank')return hallBank
   if(id==='endOutside')return {eye:caseFrame.p(25,1.69,12.6),aim:caseFrame.p(18.8,1.14,4.65),fov:37}
   if(id==='endInside')return {eye:caseFrame.p(12.1,1.69,9),aim:caseFrame.p(18.94,1.18,3.9),fov:37}

@@ -1,3 +1,4 @@
+import {hallRoof} from './hallRoof'
 import {panel} from './auditoriumPlan'
 import { lakeLevel } from '../core/elevation'
 import type { Vec } from '../core/types'
@@ -104,6 +105,7 @@ export function qimingHall(s:Site,detail:boolean){
   for(const x of [a,b])sideWall(s,x,detail)
   box(a+.009,b-.009,top-.14,top+.057,root-.03,lip-.001,0xbab4a9,'roof')
   box(a+.257,b-.257,top+.051,top+.134,root+.24,lip-.264,0x9b9e99,'roof')
+  hallRoof(s,detail)
   // One continuous tilted plane in a recessed perimeter frame. The roof
   // catches light above it and a separate drip edge shadows the sill.
   quad([a+.136,deck,nose-inset],[b-.136,deck,nose-inset],

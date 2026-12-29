@@ -1009,7 +1009,7 @@ export class Materials {
       this.items.set(key,mat)
       return mat
     }
-    if(wing&&key==='skylight'){
+    if((wing||owner==='w604436540')&&key==='skylight'){
       const id='wing-skylight'
       const cached=this.items.get(id)
       if(cached)return cached
