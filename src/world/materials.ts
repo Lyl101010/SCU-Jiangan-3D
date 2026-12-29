@@ -60,6 +60,7 @@ import { contactLight,contactLimit } from './contact'
 import {RootShade,rootLight} from './rootShade'
 import { cycleMap,cycleShade } from './cycleShade'
 import { meadowLight } from './meadowLight'
+import { quayStone,quaySun,stoneSpan } from './quayStone'
 import { terraceLight } from './terraceLight'
 import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
@@ -730,11 +731,12 @@ export class Materials {
     })
     changed()
   }
-  texture(kind:Fabric|'hedge'):T.Texture {
+  texture(kind:Fabric|'hedge'|'quayStone'):T.Texture {
     let map=this.maps.get(kind)
     if(!map){
       if(kind==='westBlock')map=alignWest(this.texture('residencePaving').clone(),false)
       else if(kind==='westYard')map=alignWest(repeatTexture(512,1,squarePavers),true)
+      else if(kind==='quayStone')map=repeatTexture(512,1/stoneSpan,quayStone)
       else map=kind==='hedge'?repeatTexture(256,1.09,hedgeLeaf):surfaceMap(kind)
       map.anisotropy=this.samples;this.maps.set(kind,map)
     }
@@ -1104,7 +1106,7 @@ export class Materials {
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
-      map:textured?this.texture(key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen||(terrace||quay)&&key==='foliage'?'hedge':key==='foliage'?'grass':key as Fabric):null
+      map:textured?this.texture(quay&&key==='ashlar'?'quayStone':key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen||(terrace||quay)&&key==='foliage'?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
     if(teachingWall||beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
@@ -1368,6 +1370,20 @@ export class Materials {
     }
     if(classroom||quay||deck||door||forecourt)m.onBeforeCompile=shader=>{
       campusShader(shader,this.env)
+      if(quay){
+        shader.uniforms.quayMasonry={value:key==='ashlar'}
+        shader.fragmentShader=quaySun+shader.fragmentShader.replace('#include <lights_fragment_end>',`
+          #include <lights_fragment_end>
+          #if NUM_DIR_LIGHTS > 0
+            if(quayMasonry&&max(max(afternoon,golden),night)>.001){
+              vec3 incident=directionalLights[0].color*max(0.,dot(normal,directionalLights[0].direction));
+              vec3 lit=incident*BRDF_Lambert(material.diffuseColor);
+              vec3 exposure=stoneExposure(vCampusPos,sun,afternoon,golden);
+              reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,lit*exposure);
+              reflectedLight.directSpecular*=exposure;
+            }
+          #endif`)
+      }
       const back=classroom&&key==='facingPanel'
       shader.fragmentShader=(classroom?teachingFrame+teachingSpill+(back?rearPanels:fixture?fixtureLights:''):quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
       if(back){

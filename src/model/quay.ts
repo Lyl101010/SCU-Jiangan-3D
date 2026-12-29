@@ -36,6 +36,30 @@ export function quaySections(ring:Ring){
   })
 }
 
+/** Follow the mitred outer face continuously. The scale of the joints
+ * should not reset at a bend. Approximate broad areas of dark runoff and
+ * a shaded waterline, without changing the collision or shore planes. */
+function masonry(m:Model,part:ReturnType<typeof quaySections>[number],offset:number){
+  const {p,q}=part
+  const v=.222,a=q(0,v),b=q(1,v)
+  const w=Math.hypot(b[0]-a[0],b[1]-a[1])
+  const n=Math.ceil(w/.62)
+  const base=lakeLevel-.159,top=.084
+  const tone=(u:number)=>{
+    const damp=.5+.38*Math.cos(.188*(u-81))+.12*Math.cos(.445*(u-80))
+    const variation=.42*Math.sin(1.62*u)+.39*Math.cos(2.77*u)+.31*Math.cos(4.75*u)
+    return (1.957-.805*damp)*Math.max(.21,1+(.047+.767*damp)*variation)
+  }
+  for(let i=0;i<n;i++){
+    const l=i/n,r=(i+1)/n
+    const s=offset+l*w,t=offset+r*w
+    const k=tone(s),h=tone(t)
+    m.quad(p(l,base,v),p(r,base,v),p(r,top,v),p(l,top,v),0xffc89a,'ashlar',
+      [s,base-top,t,0],[k*.78,h*.78,h,k])
+  }
+  return offset+w
+}
+
 /** Short flight visible against the masonry in 34850. It is on the water
  * side of the guard. Preserve a continuous barrier at promenade level. */
 function serviceSteps(m:Model,origin:Point,yaw:number,detail:boolean){
@@ -151,6 +175,7 @@ export function quayLamps(data:Campus){
 export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=false){
   if(ring.length<182)return
   const parts=quaySections(ring)
+  let offset=0
   for(const [i,{p,q,width,yaw}] of parts.entries()){
     const edge=-2.08
     if(!m){
@@ -163,7 +188,7 @@ export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=f
     }
     const face=(v:number,a:number,v2:number,b:number,c:number,s:Surface='stone')=>
       m.quad(p(0,a,v),p(1,a,v),p(1,b,v2),p(0,b,v2),c,s)
-    face(.222,lakeLevel-.159,.222,.084,0xb09980,'ashlar')
+    offset=masonry(m,parts[i],offset)
     face(.267,.04,.267,.168,stone)
     face(.267,.168,.231,.193,cap)
     face(.231,.193,-.352,.193,cap)

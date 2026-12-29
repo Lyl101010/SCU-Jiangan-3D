@@ -16,7 +16,7 @@ export const hedgeProjection=1.39
 export const terraceSprigs=/* glsl */`
 uniform vec3 wallSky,groundBeam;
 uniform mat4 projectionMatrix;
-vec3 hedgeLight(vec3 p,float direct,float rainMix,float nightMix,float dusk){
+vec3 bankLight(vec3 p,float direct,float rainMix,float nightMix,float dusk,float late,float warm){
   float d=distance(p,cameraPosition)*min(1.,${hedgeProjection}/projectionMatrix[1][1]);
   float shoots=1.-smoothstep(23.,48.,d);
   vec3 lit=wallSky+groundBeam*direct;
@@ -28,9 +28,15 @@ vec3 hedgeLight(vec3 p,float direct,float rainMix,float nightMix,float dusk){
 
 // At the quay, upright shoots cover the sides of the clipped hedge.
 // They contribute less sky fill than the horizontal terrace planting.
-export const quaySprigs=/* glsl */`
+export const quayMaterials=/* glsl */`
 uniform vec3 wallSky,groundBeam;
-vec3 hedgeLight(vec3 p,float direct,float rainMix,float nightMix,float dusk){
+uniform vec3 sunDirection;
+vec3 bankLight(vec3 p,float direct,float rainMix,float nightMix,float dusk,float late,float warm){
+  if(quayMasonry){
+    vec3 beam=groundBeam*direct;
+    if(max(max(late,warm),nightMix)>.001)beam*=stoneExposure(p,sunDirection,late,warm);
+    return (wallSky+beam)*.31354;
+  }
   float shoots=1.-smoothstep(23.,42.,distance(p,cameraPosition));
   vec3 lit=wallSky+groundBeam*direct;
   float exposed=smoothstep(.87,1.61,p.y);

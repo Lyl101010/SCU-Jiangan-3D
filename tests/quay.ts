@@ -43,6 +43,21 @@ export function checkQuay(data:Campus,ground:Ground){
     const ray=new T.Raycaster()
     const down=new T.Vector3(0,-1,0)
     const walls=root.children.filter(o=>o.name==='ashlar')
+    assert.equal(walls.length,1)
+    assert.ok(walls[0] instanceof T.Mesh)
+    const {position,uv}=walls[0].geometry.attributes
+    assert.ok(position.count<1400)
+    let run=0
+    for(let k=0;k<position.count;k+=4){
+      const a=new T.Vector3().fromBufferAttribute(position,k)
+      const b=new T.Vector3().fromBufferAttribute(position,k+1)
+      const c=new T.Vector3().fromBufferAttribute(position,k+2)
+      assert.ok(Math.abs(uv.getX(k)-run)<.0001,'discontinuous stone at '+k)
+      assert.ok(Math.abs(uv.getX(k+1)-run-a.distanceTo(b))<.0001)
+      assert.ok(Math.abs(uv.getY(k+2)-uv.getY(k+1)-b.distanceTo(c))<.0001)
+      run=uv.getX(k+1)
+    }
+    assert.ok(Math.abs(run-191.4)<.2)
     const floor=root.children.filter(o=>o.name==='paving')
     const hedge=root.getObjectByName('foliage')
     assert.ok(hedge instanceof T.Mesh)
