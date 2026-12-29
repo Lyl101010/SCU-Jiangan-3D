@@ -134,7 +134,7 @@ def geometry(objects, layers, lines):
 # context, screenshots or asset downloads are needed for these measurements.
 PROBE = r"""
 import {readFileSync} from 'node:fs'
-import {MeshBasicMaterial} from 'three'
+import {MeshBasicMaterial,Vector3} from 'three'
 import {Ground} from './src/navigation/ground'
 import {inside,Triangles} from './src/core/geometry'
 import {frame} from './src/model/api'
@@ -287,7 +287,8 @@ for(const a of data.areas.filter(a=>a.layer==='sport')){
 // This isolated process needs no DOM or WebGL. Skip canvas-based lettering.
 Batch.prototype.sign=()=>{}
 const material=new MeshBasicMaterial()
-const node=terrain(data,[],{floor:()=>material,use:()=>material}).land.getObjectByName('路面标识')
+const island={value:new Vector3()}
+const node=terrain(data,[],{floor:()=>material,use:()=>material,island}).land.getObjectByName('路面标识')
 const markings=[]
 if(node){
   const geom=node.geometry, pos=geom.getAttribute('position'), ix=geom.getIndex()
@@ -310,7 +311,7 @@ const surfaces=plans.map(plan=>{
   const points=Array.from({length:v.count},(_,i)=>[v.getX(i),v.getZ(i)])
   return [points,Array.from(buffer.index.array)]
 })
-process.stdout.write(JSON.stringify({surfaces,gardens,routeCheck,hits,archivedHits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
+process.stdout.write(JSON.stringify({island:island.value.toArray(),surfaces,gardens,routeCheck,hits,archivedHits,samples,steps,bridge,cross,south,headBypass,southPass,eastPass,equipment,markings,extra,piers,levels,deckWalk,roadWalk}))
 """
 
 
@@ -394,6 +395,15 @@ def navigation(objects, layers):
     process = subprocess.run(['node', '--input-type=module'], input=bundle.stdout,
                              cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
     result = json.loads(process.stdout)
+    # Ground grading and the visible ring share one island uniform.
+    # Recover the centre and mean radius independently from the mapped turf.
+    circle = next(g for items in objects.values() for fid, g in items if fid == 'grass-circle')
+    centre = np.array(circle.centroid.coords[0])
+    rim = np.asarray(circle.exterior.coords)[:-1]
+    radius = np.linalg.norm(rim-centre, axis=1).mean()
+    expected = np.r_[centre, radius]
+    np.testing.assert_allclose(result['island'], expected, atol=1e-5, rtol=0)
+    print('环岛草坪中心及平均半径（米）', np.round(expected, 3))
     surface_check(result['surfaces'])
     g = result['gardens']
     print(f"西园院门与院内 {g['legs']} 段，含新增 {g['extra']} 段。中心 {g['centre']} 点，"
@@ -483,7 +493,7 @@ if __name__ == '__main__':
     if args.navigation:
         files += [ROOT / 'src' / f'{k}.ts' for k in (
             'navigation/ground', 'core/geometry', 'world/terrain', 'world/planting',
-            'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
+            'model/plazaIsland', 'model/streetFurniture', 'model/axial', 'model/courts', 'model/landscape', 'model/hanya',
             'model/qimingArcade', 'model/auditoriumPlan', 'model/eastEntry', 'model/market', 'model/marketStudio', 'model/youthPlan', 'model/api', 'model/library', 'model/wings', 'model/wingFrame', 'model/wingService', 'model/wingLanding',
             'model/westLamps', 'model/westTurf', 'model/westLanePlan', 'model/westDrainage', 'model/westMargins',
             'model/shuimingPlan', 'model/qizhiPlan', 'model/hydraulics', 'model/westHalls', 'model/westCourts')]
