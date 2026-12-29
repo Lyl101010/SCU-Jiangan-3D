@@ -207,6 +207,9 @@ export class Labels {
     if(!show)return
     const w=innerWidth,h=innerHeight,mini=w<680,walk=nav.mode==='walk'
     const compact=w<=700||h<=520
+    // A short landscape viewport uses the 111 × 76 inset map. Include
+    // room for the gesture area and the medium-width side margins.
+    const mapRight=h<=560?186:227,mapHeight=h<=560?152:210
     const max=mini?4:walk?4:w>1350?10:8
     const seen:string[]=[],boxes:number[][]=[]
     // From the street the arch frames the distant water. Hide the bridge
@@ -241,7 +244,7 @@ export class Labels {
           (label.length*(mini?12:13)+(p.category==='校园风光'?22:43))*.5
         const marginY=water?(compact?39:44):mini?38:48
         if(x<a+11||x>w-a-11||y<marginY+(compact?69:92)||y>h-(mini?101:106))return
-        if(!mini&&x<227+a&&y>h-210||x>w-76-a&&y>h-300)return
+        if(!mini&&x<mapRight+a&&y>h-mapHeight||x>w-76-a&&y>h-300)return
         if(nav.scenic&&Math.abs(x-w/2)<154+a&&y>h-149)return
         if(nav.selected&&!mini&&x<358+a&&y<447)return
         if(mini&&nav.selected&&y>h-324)return

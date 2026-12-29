@@ -81,7 +81,8 @@ const pack=await build({stdin:{resolveDir:process.cwd(),contents:`
     window.gotoPin=(id,mode,turn=0,elapsed=1)=>{
       const aspect=innerWidth/innerHeight
       nav.scenic=sceneById(id)
-      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect,innerHeight)??frameView(id,aspect,innerHeight)??views[id]
+      const dock=parseFloat(getComputedStyle(document.getElementById('centerDock')).bottom)
+      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect,innerHeight,dock)??frameView(id,aspect,innerHeight,dock)??views[id]
       camera.position.fromArray(eye)
       camera.aspect=aspect;camera.fov=fov||48
       camera.lookAt(...aim);camera.rotateZ(T.MathUtils.degToRad(roll||0))
@@ -122,8 +123,14 @@ try{
   const sizes=homeSizes(process.argv.includes('--sweep'))
   const edges=[[320,320],[360,455],[390,320],[520,430],[568,480],[600,561],[700,320],[701,585],[701,600],[740,320]]
   for(const probe of edges)if(!sizes.some(([w,h])=>w===probe[0]&&h===probe[1]))sizes.push(probe)
+  const inset=[[568,320,21,0],[740,360,21,44],[812,375,21,44],[844,390,21,44],
+    [852,393,21,59],[932,430,21,59],[390,844,34,0],[430,932,34,0]]
+  const client=await page.context().newCDPSession(page)
+  const safe=async(bottom=0,edge=0)=>client.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom,left:edge,right:edge}})
   const misses=[]
-  for(const [width,height] of sizes){
+  const cases=[...sizes,...inset]
+  for(const [width,height,bottom,edge] of cases){
+    if(bottom)await safe(bottom,edge)
     await page.setViewportSize({width,height})
     const {missed,covered}=await page.evaluate(()=>{
       window.gotoPin('home','aerial')
@@ -137,8 +144,9 @@ try{
     })
     if(missed.length||covered.length)misses.push([width,height,missed,covered])
   }
+  await safe()
   assert.deepEqual(misses,[],'Home labels and landing '+JSON.stringify(misses.slice(0,10)))
-  console.log('Home library, bridge and lake labels',sizes.length,'sizes,',sizes.length*3,'centres,',sizes.length*7,'bridge samples')
+  console.log('Home library, bridge and lake labels',cases.length,'sizes,',cases.length*3,'centres,',cases.length*7,'bridge samples')
   await page.evaluate(()=>{
     document.body.dataset.scenic=''
     document.getElementById('sceneStrip').hidden=false
@@ -177,7 +185,8 @@ try{
     [1152,756],[1280,800],[1366,768],[1440,810],[1536,864],[1920,1080]]
   const gap={artGallery:Infinity,artPassage:Infinity,artSlope:Infinity}
   let visible=0,steps=Infinity
-  for(const [width,height] of gallery){
+  for(const [width,height,bottom,edge] of [...gallery,...inset]){
+    if(bottom)await safe(bottom,edge)
     await page.setViewportSize({width,height})
     const clearance=await page.evaluate(()=>window.stepClearance())
     assert(clearance>=10,'Stair behind controls at '+[width,height,clearance])
@@ -190,6 +199,7 @@ try{
       gap[id]=Math.min(gap[id],row.gap)
     }
   }
-  console.log('Arts College',gallery.length,'sizes, minimum gaps in px',gap,'gallery pins',visible,'steps above controls',steps)
+  await safe()
+  console.log('Arts College',gallery.length+inset.length,'sizes, minimum gaps in px',gap,'gallery pins',visible,'steps above controls',steps)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

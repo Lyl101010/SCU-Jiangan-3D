@@ -19,6 +19,12 @@ function samePose(a:View,b:View){
   const close=(u:number[],v:number[])=>u.every((x,i)=>Math.abs(x-v[i])<.06)
   return close(a.aim,b.aim)&&close(a.eye,b.eye)&&Math.abs((a.fov||48)-(b.fov||48))<.06
 }
+// Read on construction and resize, never while drawing. CSS resolves
+// the actual bottom safe area even while the controls are hidden.
+function dockBottom(){
+  const el=document.getElementById('centerDock')
+  return (el&&Number.parseFloat(getComputedStyle(el).bottom))||(innerHeight<=560?21:28)
+}
 const forward=new T.Vector3()
 const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','ShiftLeft','ShiftRight']
 function isEditable(target:EventTarget|null) {
@@ -97,12 +103,14 @@ export class Navigator {
   }
   get locked(){return document.pointerLockElement===this.world.canvas}
   private frameHeight=innerHeight
-  get homeView(){return homeView(this.camera.aspect,this.frameHeight)}
+  private dock=dockBottom()
+  get homeView(){return homeView(this.camera.aspect,this.frameHeight,this.dock)}
   // Reframe only an untouched preset when a phone turns. Keep a freely
   // positioned camera, walking direction and any active input as they are.
   resize(){
-    const before=this.camera.aspect,oldHeight=this.frameHeight
+    const before=this.camera.aspect,oldHeight=this.frameHeight,oldDock=this.dock
     this.world.resize()
+    this.dock=dockBottom()
     this.frameHeight=innerHeight
     const after=this.camera.aspect
     if(this.mode==='walk')return
@@ -113,11 +121,11 @@ export class Navigator {
       this.change()
       return
     }
-    const fitHeight=!this.selected&&this.preset==='home'&&this.mode==='aerial'&&oldHeight!==this.frameHeight
+    const fitHeight=!this.selected&&this.preset==='home'&&this.mode==='aerial'&&(oldHeight!==this.frameHeight||oldDock!==this.dock)
     if(Math.abs(before-after)<1e-6&&!fitHeight)return
     if((this.selected||this.preset!=='home'&&this.preset!=='overview')&&(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
     const preset=(r:number)=>this.selected?visit(this.selected,r):this.view(this.preset,r)
-    const prior=fitHeight?homeView(before,oldHeight):preset(before)
+    const prior=fitHeight?homeView(before,oldHeight,oldDock):preset(before)
     const current=this.flight?.dest??this.snapshot
     if(this.mode!=='tour'&&!samePose(current,prior))return
     this.flight=null
@@ -297,8 +305,8 @@ export class Navigator {
     this.flight={src:this.snapshot,dest:v,time:0,duration:time,path}
   }
   private view(name:string,ratio=this.camera.aspect){
-    const gallery=this.showScenic?scenicFrame(name,ratio,innerHeight):undefined
-    return gallery??frameView(name,ratio,this.frameHeight)??views[name]
+    const gallery=this.showScenic?scenicFrame(name,ratio,innerHeight,this.dock):undefined
+    return gallery??frameView(name,ratio,this.frameHeight,this.dock)??views[name]
   }
   start(name:string,show=false){
     this.showScenic=show
@@ -533,7 +541,7 @@ export class Navigator {
       this.constrainOrbit()
       if(this.roll||this.shift){
         // Ease both roll and optical offset out on manual control.
-        const decay=this.preset==='home'||dx||dz?Math.exp(-14*dt):1
+        const decay=dx||dz||this.preset==='home'&&this.activePreset!=='home'?Math.exp(-14*dt):1
         const angle=this.roll*decay
         this.bank(Math.abs(angle)<.004?0:angle)
         if(this.shift&&decay<1){

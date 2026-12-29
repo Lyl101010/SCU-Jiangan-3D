@@ -5694,3 +5694,7 @@ D718。n1146–54 的[实景对照](docs/LIBRARY_GROVE.md)中选用 n1153。在�
 D719。8ed4cd3 的 n1155 构建与产物通过，附加的首页通行范围检查有 5 个高度为 320 的失败。生产包暂缓发布。[记录](docs/DEPLOYMENT.md)含中途输入和地图署名测试。[夏日明远湖](docs/LIBRARY_GROVE.md)与[环岛](docs/PLAZA.md)已通过。两个临湖近景、总览与湖面连续帧仍在检查。
 
 n1159 的[候选补丁](docs/checkpoints/2026-12-29/short-screen.patch)在副本通过 56 组首页及 29 组艺术学院尺寸。下一步在副本执行 `node tests/foyerPins.mjs --sweep` 与 `npm run check`，加测安全区、控制器恢复与整站重点尺寸。正式站为 e8a4c9b。
+
+### 2026-12-29 07:06 UTC · 矮屏取景通过扩大核验
+
+D720。已采用 n1159 五个文件，和独立副本逐字节相同，不要再应用 short-screen.patch。类型、清单、715 组[标签和桥端检查](docs/HOME.md)及 29 组艺术学院检查通过。新增生产包小屏测试。下一步在独立归档 n1160 运行 D718 的全套检查、`node tests/foyerPins.mjs` 和 `node tests/short-frame.mjs n1160 medium`。n1155 中档首页和图书馆岸坡近景已拍，临岸第二张、总览、桥头和水面序列仍在跑。正式站仍为 e8a4c9b。

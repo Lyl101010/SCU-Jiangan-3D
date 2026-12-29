@@ -4,6 +4,7 @@ import {lens as artPassage} from '../../data/art-passage.json'
 import {lens as artSlopePhoto} from '../../data/art-slope.json'
 import {lens as artStairPhoto} from '../../data/hanya-stairs.json'
 import {overview} from './overview'
+import {bridgeFrame,bridgeSill,bridgeSlab} from '../model/axialPlan'
 export type View={eye:Vec,aim:Vec,fov?:number,roll?:number,shift?:Point}
 export const views:Record<string,View>={
   // Three rotations about one SCU panorama station. See data/mingyuan.json.
@@ -705,18 +706,35 @@ function homeLens(ratio:number):View{
 // The dock has a fixed button height. In a short, nearly square
 // viewport it covers the near deck even though the bridge pin fits.
 // Leave conventional phone and desktop compositions unchanged.
-export function homeView(ratio:number,height=Infinity):View{
+export function homeView(ratio:number,height=Infinity,dock=21):View{
   const lens=homeLens(ratio)
   const square=Math.max(0,Math.min(1,(ratio-.58)/.34,(1.72-ratio)/.44))
   const short=Math.max(0,Math.min(1,(700-height)/380))
-  return short&&square?{...lens,fov:lens.fov!+16*short*square}:lens
+  const v=short&&square?{...lens,fov:lens.fov!+16*short*square}:lens
+  if(height>560)return v
+  // Project the two ends of the landing onto the vertical image axis.
+  // The controls and phone inset are sized in pixels. Offset the lens
+  // only for the part of the deck that would fall behind them.
+  const [x,y,z]=v.eye,dx=v.aim[0]-x,dy=v.aim[1]-y,dz=v.aim[2]-z
+  const span=Math.hypot(dx,dz)
+  const limit=1-(dock+55)/height
+  let shift=0
+  for(const side of [-bridgeSlab.outer,bridgeSlab.outer]){
+    const [a,b,c]=bridgeFrame.p(-4,bridgeSill,side)
+    const horizontal=((a-x)*dx+(c-z)*dz)/span
+    const up=span*(b-y)-dy*horizontal
+    const depth=span*horizontal+dy*(b-y)
+    const row=.5-.5*up/(depth*Math.tan(v.fov!*Math.PI/360))
+    shift=Math.min(shift,limit-row)
+  }
+  return shift<0?{...v,shift:[0,Math.max(-.1,shift)]}:v
 }
 
 /** A deep link and a visit from the map should frame the same subject.
  * An unrecognized name is never used as a property lookup. */
-export function frameView(name:string,ratio:number,height=Infinity):View|undefined{
+export function frameView(name:string,ratio:number,height=Infinity,dock?:number):View|undefined{
   if(!Object.hasOwn(views,name))return
-  if(name==='home')return homeView(ratio,height)
+  if(name==='home')return homeView(ratio,height,dock)
   if(name==='overview')return overview(ratio)
   if(name==='library'&&ratio<1.5){
     // Preserve the horizontal coverage of each lens when the viewport
