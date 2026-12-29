@@ -1000,3 +1000,5 @@ D665。四张风景缩略图源自当前项目的 WebGL 实渲。详见[拍摄�
 D667。浮标遮挡依据项目自有的[原始手机仿真截图](docs/screenshots/2026-12-29/gallery-before.png)。位置沿用[校方相册与美术馆几何](docs/HANYA.md)。本次只影响交互显示和相机画幅，建筑记录不变。
 
 D669。夜阶操作栏遮挡与[原始界面画面](docs/screenshots/2026-12-29/stairs-before.png)取自 39fc7f2。机位沿用[艺术学院院落参考](docs/HANYA.md)，未更改实景推断的踏步、墙与连桥几何。
+
+D671。沿用 D643、D649 的校方位置平台艺术学院入口、[手标边线](data/art-forecourt.json)和[投影机位](data/art-passage.json)。仅以[脚本](scripts/geo/check_art_passage.py)取未被全景控件遮挡的同一片灌木颜色与明暗作参考，不提取叶片贴图。叶长和生长姿态为视觉估计。
