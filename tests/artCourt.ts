@@ -3,6 +3,7 @@ import * as T from 'three'
 import type {Ground} from '../src/navigation/ground'
 import {clearLine} from '../src/navigation/walkGrid'
 import type {Point} from '../src/core/types'
+import {artHedge} from '../src/model/artBeds'
 import {artCourt} from '../src/model/artCourt'
 import {stations,galleryGrade,turf,buried,verge,tiles,gallerySurface} from '../src/model/artCourtPlan'
 import type {Materials} from '../src/world/materials'
@@ -53,7 +54,43 @@ function checkVerge(node:T.Object3D,ground:Ground){
   return count
 }
 
+// Check the unclipped crown separately from the transparent branch
+// masks. A regular-looking UV grid can stretch badly around the bend.
+function checkHedge(detail:boolean){
+  const floor=new Map<string,number>(),canopy=new Map<string,Point>()
+  let joins=0
+  artHedge({quad(a,b,c,d,_color,surface,uv){
+    if(surface!=='foliage')return
+    assert.ok(uv?.length===8,'hedge requires per-corner UVs')
+    const face=[a,b,c,d]
+    const key=(i:number)=>face[i].map(v=>Math.round(v*1e5)).join(',')
+    // The side walls start below the soil. Each foot must touch the
+    // next wall including the two ends. The near cap folds vertically
+    // with constant U, while the crown projects onto horizontal ground.
+    const wall=a[1]<.4
+    if(wall)for(const i of [0,1])floor.set(key(i),(floor.get(key(i))??0)+1)
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4,p=face[i],q=face[j]
+      const u=uv[2*i],v=uv[2*i+1]
+      const span=Math.hypot(p[0]-q[0],p[2]-q[2])
+      assert.ok(span<(detail?.68:1.86),'skewed hedge cross section')
+      const ratio=Math.hypot(u-uv[2*j],v-uv[2*j+1])/Math.hypot(span,p[1]-q[1])
+      assert.ok(ratio>1.5&&ratio<2.45,'stretched leaf texture '+ratio)
+      if(wall||uv[0]===uv[2])continue
+      const at=key(i),previous=canopy.get(at)
+      if(previous){
+        assert.ok(Math.hypot(u-previous[0],v-previous[1])<1e-6,'leaf seam '+at)
+        joins++
+      }else canopy.set(at,[u,v])
+    }
+  }},detail)
+  assert.ok(floor.size>90&&[...floor.values()].every(n=>n===2),'open or duplicate hedge wall')
+  assert.ok(joins>300,'missing crown')
+  console.log('Hedge floor corners and shared UVs',detail,floor.size,joins)
+}
+
 function inspect(detail:boolean,boxes:T.Box3[],ground:Ground){
+  checkHedge(detail)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   const batch=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
   artCourt(batch,detail)

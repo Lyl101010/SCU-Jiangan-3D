@@ -46,17 +46,40 @@ def sample(pix, areas):
     return np.array(values)
 
 
+def hedge_contrast(pix):
+    """Directional brightness changes inside the same unobstructed leaf patch.
+
+    Use both endpoints to avoid counting the wall, kerb or panorama controls.
+    Capture noise and focus affect these values as well as foliage detail.
+    """
+    mask = Image.new('1', (1280,856))
+    ImageDraw.Draw(mask).polygon(BEDS['border'], fill=1)
+    box = mask.getbbox()
+    ok = np.asarray(mask.crop(box), bool)
+    light = pix[box[1]:box[3], box[0]:box[2]].mean(axis=2)
+    values = []
+    for image, use in [(light, ok), (light.T, ok.T)]:
+        for step in (1, 4, 12, 24):
+            pair = use[:, step:] & use[:, :-step]
+            values.append(np.abs(image[:, step:] - image[:, :-step])[pair].mean())
+    return np.array(values).reshape(2,4)
+
+
 def main(paths, planting):
     areas = BEDS if planting else REGIONS
     template = None
     for path in paths:
-        frame = sample(read(path),areas)
+        pix = read(path)
+        frame = sample(pix,areas)
         if template is None:
             template = frame
         print(path.name, 'RGB, mean-channel SD and green %')
         for key, row in zip(areas, frame):
             print(key, row.round(1))
         print('Mean absolute RGB error',round(abs(frame[:,:3]-template[:,:3]).mean(),2))
+        if planting:
+            h,v = hedge_contrast(pix).round(1)
+            print('Hedge brightness step 1/4/12/24 px, across',h,'down',v)
 
 
 if __name__ == '__main__':
