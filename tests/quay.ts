@@ -4,7 +4,7 @@ import { lakeLevel } from '../src/core/elevation'
 import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
 import { Batch,release } from '../src/model/batch'
-import { quaySections } from '../src/model/quay'
+import { quayBeds,quayLamps,quaySections } from '../src/model/quay'
 import { shoreline } from '../src/model/shore'
 import type { Ground } from '../src/navigation/ground'
 import type { Materials } from '../src/world/materials'
@@ -17,6 +17,24 @@ export function checkQuay(data:Campus,ground:Ground){
   assert.ok(Math.abs(spans.reduce((s,p)=>s+p.width,0)-191.4)<.1)
   const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
   const move=(a:Point,b:Point)=>assert.ok(distance(ground.move(a,b[0]-a[0],b[1]-a[1]),b)<.008,'blocked by quay '+b)
+  const beds=quayBeds(data),heights:number[]=[]
+  assert.equal(beds.length,8)
+  assert.equal(quayLamps(data).length,6)
+  for(const {i,a,b,z} of beds){
+    const {q}=spans[i].local
+    assert.equal(ground.at(...q((a+b)/2,z)),null)
+    // Walk both ways from the promenade through the gaps by each end.
+    for(const x of [a-1,b+1]){
+      let last=q(x,-1.15)
+      assert.notEqual(ground.at(...last),null)
+      for(let k=1;k<=16;k++){
+        const next=q(x,-1.15-.16*k)
+        assert.notEqual(ground.at(...next),null)
+        move(last,next);move(next,last)
+        last=next
+      }
+    }
+  }
   for(const detail of [false,true]){
     const m=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
     shoreline(m,data,detail,'quay')
@@ -26,6 +44,23 @@ export function checkQuay(data:Campus,ground:Ground){
     const down=new T.Vector3(0,-1,0)
     const walls=root.children.filter(o=>o.name==='ashlar')
     const floor=root.children.filter(o=>o.name==='paving')
+    const hedge=root.getObjectByName('foliage')
+    assert.ok(hedge instanceof T.Mesh)
+    assert.ok(hedge.geometry.index.count/3<(detail?3400:950))
+    let crown=0,delta=0
+    for(const [index,{a,b,z,p}] of beds.entries()){
+      for(let j=0;j<=32;j++){
+        const x=a+.24+(b-a-.48)*j/32
+        ray.set(new T.Vector3(...p(x,4,z)),down)
+        const y=ray.intersectObject(hedge,false)[0]?.point.y
+        assert.ok(index<5?y>.80&&y<1.26:y>1.85&&y<2.56,'lost crown in bed '+(index+1))
+        if(detail)delta=Math.max(delta,Math.abs(heights[crown]-y))
+        else heights.push(y)
+        crown++
+      }
+    }
+    assert.ok(delta<.051,'hedge height changes while moving '+delta)
+    if(detail)console.log('Quay crowns',crown,'samples, maximum change',delta.toFixed(4),'m')
     let samples=0,last:Point|undefined
     for(const {q,p,width} of spans){
       const n=Math.ceil(width/.153)

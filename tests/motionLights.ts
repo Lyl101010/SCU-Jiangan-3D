@@ -102,7 +102,7 @@ export function checkMotionLights(){
     ['w604436540','glass','rgb=classroomLight('],['w604436540','facingPanel','return goldSheet('],
     ['w604436540','darkGlass','rgb=classroomLight('],['w604436540','lit','rgb=classroomLight('],
     ['east','stone','sun*=gateTransmission('],['east','brick','sun*=gateTransmission('],
-    ['homes-east','foliage','rgb=bedLight('],
+    ['homes-east','foliage','rgb=bedLight('],['shore-quay','foliage','pavingTint*hedgeLight('],
     ['homes-east','residenceTile','rgb=galleryFinish('],
     ['homes-east','towerScreen','rgb=galleryFinish('],
     ['homes-east','eastGlass','rgb=galleryPane('],
@@ -163,6 +163,12 @@ export function checkMotionLights(){
         if(owner==='homes-east'&&key==='foliage'){
           assert.equal(mat.uniforms.leafMap.value,blank)
           assert.ok(mat.vertexShader.includes('serviceUV=uv;'))
+        }
+        if(owner==='shore-quay'&&key==='foliage'){
+          assert.equal(mat.uniforms.entryMap.value,blank)
+          assert.equal(mat.defines.PAVING_COORDS,1)
+          assert.equal(mat.defines.ACES_RESPONSE,1)
+          assert.equal(mat.fragmentShader.includes('quayLights(surfacePos)'),lit)
         }
         if(key==='eastPanel'){
           assert.equal(mat.uniforms.grating.value,blank)

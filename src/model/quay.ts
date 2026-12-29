@@ -58,16 +58,90 @@ function serviceSteps(m:Model,origin:Point,yaw:number,detail:boolean){
 /** Beds are broken into sections. Leave the ends of each section free
  * for reaching the walkway from the campus. Keep the grove at the west
  * end clear. Lamp and planting positions are estimates from the photos. */
+// Image-space control ranges are in docs/SHORE.md. Heights use the campus
+// datum. Keep the red facade low and leave gaps between the taller crowns
+// in front of the foyer. The lamps and collision rectangles stay independent.
 const beds=[
-  [1,3,15],[1,18,31],[1,34,47],[1,52,59],
-  [2,1.52,8.03],[3,1.75,10.88],[3,13.76,22.5],[4,2.12,9.35]
+  [1,3,15,1.01],[1,18,31,1.12],[1,34,47,1.16],[1,52,59,1.12],
+  [2,1.52,8.03,1.04],[3,1.75,10.88,2.13],[3,13.76,22.5,2.32],[4,2.12,9.35,2.24]
 ]
 const bedZ=-2.826
+
+/** One profile for opaque foliage in both meshes and close leaf sprays.
+ * The row eases down and narrows beside each access gap. */
+export function quayCrown(a:number,b:number,height:number,x:number){
+  const end=Math.max(0,1-Math.min(b-x,x-a)/.82)**2
+  const wide=height>1.5
+  const sway=.72*Math.sin(1.41*x)+.54*Math.sin(2.62*x+.75)+.28*Math.cos(6.37*x)
+  const top=height+(wide?.126:.056)*sway-(wide?.384:.199)*end
+  const radius=.436+.025*Math.sin(2.57*x)-.157*end
+  const z=bedZ+.024*Math.cos(2.74*x)
+  return {top,radius,z}
+}
+
+/** The tips fade in the distance. Keep the rise, ends and leaf shadows
+ * on one shared indexed surface, including in the moving view and water. */
+function shrubs(m:Model,p:ReturnType<typeof frame>['p'],a:number,b:number,height:number,detail:boolean){
+  const n=Math.ceil((b-a)/.46)
+  const line=Array.from({length:n+1},(_,k)=>{
+    const x=a+.083+(b-a-.166)*k/n
+    return {x,...quayCrown(a,b,height,x)}
+  })
+  const colour=height>1.5?0x5a763c:0x69863b
+  function row(k:number){
+    const {x,top,radius:r,z}=line[k]
+    const shoulder=top-(height>1.5?.344:.205)
+    const outline=[[r*.79,.335,.46]]
+    if(detail)outline.push([r,.335+(shoulder-.335)*.6,.766])
+    outline.push([r,shoulder,.97])
+    if(detail)outline.push([r*.81,top-.097,1.10])
+    outline.push([r*.42,top,1.25])
+    const turn=outline.slice().reverse().map(([v,y,c])=>[-v,y,c])
+    const bounce=1+.073*Math.sin(2.35*x)+.044*Math.sin(6.91*x)
+    let t=0
+    return [...outline,...turn].map(([v,y,c],i,all)=>{
+      if(i)t+=Math.hypot(y-all[i-1][1],v-all[i-1][0])
+      return {point:p(x,y,z+v),x,t,c:c*bounce}
+    })
+  }
+  const cap=(r:ReturnType<typeof row>)=>{
+    const last=r.length-1
+    for(let i=0;i+1<r.length/2;i++){
+      const a=r[i],b=r[i+1],c=r[last-i-1],d=r[last-i]
+      m.quad(a.point,b.point,c.point,d.point,colour,'foliage',undefined,[a.c,b.c,c.c,d.c])
+    }
+  }
+  let prev=row(0)
+  cap(prev)
+  // Only span across a near section if the chord would leave every
+  // skipped tip within 5 cm of the original. Never skip the shoulders.
+  const skip=(i:number,j:number)=>{
+    for(let k=i+1;k<j;k++){
+      const t=(k-i)/(j-i)
+      if(Math.abs(line[k].top-(1-t)*line[i].top-t*line[j].top)>.05)return false
+    }
+    return true
+  }
+  for(let start=0;start<n;){
+    let k=start+1
+    if(!detail&&start)while(k<n-1&&k-start<5&&skip(start,k+1))k++
+    const next=row(k)
+    start=k
+    for(let j=1;j<prev.length;j++){
+      const a=prev[j-1],b=next[j-1],c=next[j],d=prev[j]
+      m.quad(a.point,b.point,c.point,d.point,colour,'foliage',
+        [a.x,a.t,b.x,b.t,c.x,c.t,d.x,d.t],[a.c,b.c,c.c,d.c],true)
+    }
+    prev=next
+  }
+  cap(prev.reverse())
+}
+
 export function quayBeds(data:Campus){
   const ring=data.areas.find(a=>a.id==='r9454822')?.plan[0]
   if(!ring||ring.length<182)return []
   const sections=quaySections(ring)
-  return beds.map(([i,a,b])=>({a,b,z:bedZ,i,p:sections[i].local.p}))
+  return beds.map(([i,a,b,height])=>({a,b,height,z:bedZ,i,p:sections[i].local.p}))
 }
 
 export function quayLamps(data:Campus){
@@ -122,7 +196,7 @@ export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=f
     }
   }
   if(m)serviceSteps(m,parts[1].local.q(47.5,0),parts[1].yaw,detail)
-  for(const [index,a,b] of beds){
+  for(const [index,a,b,height] of beds){
     const {local:{p,q},yaw}=parts[index]
     const w=b-a,center=(a+b)/2,z=bedZ
     if(!m){
@@ -130,17 +204,8 @@ export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=f
       continue
     }
     m.box(p(center,.193,z),[w,.347,1.052],0x897664,yaw)
-    m.box(p(center,.529,z),[w-.154,.408,.813],0x475b32,yaw,'plaster')
-    if(detail){
-      const n=Math.ceil(w/.526)
-      for(let j=0;j<n;j++){
-        const h=.219+.071*Math.sin(j*5.1+a)+.044*Math.cos(j*.8)
-        const tint=[0x47612d,0x4a6431,0x516a34,0x496233][j%4]
-        m.cylinder(p(a+.31+j*(w-.62)/(n-1),.654+h*.238,z+.052*Math.sin(j*4)),
-          .466,h,tint,'plaster',.353,6)
-      }
-      for(const k of [-1,1])m.box(p(center,.359,z+k*.48),[w,.076,.13],cap,yaw)
-    }
+    shrubs(m,p,a,b,height,detail)
+    if(detail)for(const k of [-1,1])m.box(p(center,.359,z+k*.48),[w,.076,.13],cap,yaw)
     if(index===3)continue
     const x=a+1.23
     m.cylinder(p(x,1.874,z),.085,3.168,0x43494a,'metal',.048,8)

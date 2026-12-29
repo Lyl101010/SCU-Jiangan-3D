@@ -26,6 +26,21 @@ vec3 hedgeLight(vec3 p,float direct,float rainMix,float nightMix,float dusk){
 }
 `
 
+// At the quay, upright shoots cover the sides of the clipped hedge.
+// They contribute less sky fill than the horizontal terrace planting.
+export const quaySprigs=/* glsl */`
+uniform vec3 wallSky,groundBeam;
+vec3 hedgeLight(vec3 p,float direct,float rainMix,float nightMix,float dusk){
+  float shoots=1.-smoothstep(23.,42.,distance(p,cameraPosition));
+  vec3 lit=wallSky+groundBeam*direct;
+  float exposed=smoothstep(.87,1.61,p.y);
+  vec3 leaves=vec3(.182,.198,.318)+exposed*vec3(.325,.296,.225);
+  vec3 fill=mix(leaves,vec3(.038,.048,.066),nightMix);
+  if(dusk>.5)fill=vec3(.087,.066,.068);
+  return lit*mix(.313,.152,shoots)+shoots*fill*(1.-.33*rainMix);
+}
+`
+
 /** Project a point back to the sun's shadow on the ground at y=0.
  * The green channel includes the actual crown masks and building edges,
  * the red channel approximates near-ground ambient occlusion. */

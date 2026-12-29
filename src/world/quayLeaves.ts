@@ -2,7 +2,7 @@ import * as T from 'three'
 import { seeded } from '../core/geometry'
 import type { Campus } from '../core/types'
 import { hedgeSpill } from './terraceLight'
-import { quayBeds } from '../model/quay'
+import { quayBeds,quayCrown } from '../model/quay'
 import type { Materials } from './materials'
 
 /** Small shoots on the two sides and top of the clipped planting. The
@@ -12,18 +12,18 @@ export function quayLeaves(data:Campus,atlas:T.Texture,m:Materials){
   const position:number[]=[],uv:number[]=[],color:number[]=[],indices:number[]=[]
   const random=seeded(77103)
   const tints=[0x779847,0x739438,0x568332,0x71984c,0x648832].map(c=>new T.Color(c))
-  for(const {a,b,z,p,i} of quayBeds(data)){
+  for(const {a,b,height,p,i} of quayBeds(data)){
     const n=Math.ceil((b-a)*11.7)
     for(let j=0;j<n;j++){
       const x=a+.18+(b-a-.36)*j/(n-1)+.114*(random()-.5)
+      const {top,radius,z}=quayCrown(a,b,height,x)
       for(const s of [-1,-.5,0,.5,1]){
         const side=Math.abs(s)===1
-        const ty=side?.637:.824
-        const arm=s*.47+.093*(random()-.5)
-        const seed=ty+Math.sin(x*.42)*.046+.066*(random()-.5)
+        const arm=s*radius+.067*(random()-.5)
+        const seed=side?.51+(top-.66)*(.035+.91*random()):top-.045-.063*Math.abs(s)+.091*(random()-.5)
         const cell=Math.floor(3*random())
         const w=.383+random()*.193,h=.373+random()*.183
-        const roll=(random()-.5)*1.72,dx=Math.cos(roll),dz=Math.sin(roll)
+        const roll=(random()-.5)*(side?1.12:1.72),dx=Math.cos(roll),dz=Math.sin(roll)
         const angle=side?s*(.12+.31*random()):(s>0?1:-1)*(.417+random()*1.026)
         const cs=Math.cos(angle),sn=Math.sin(angle)
         const c=tints[Math.floor(tints.length*random())]

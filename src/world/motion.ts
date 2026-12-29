@@ -35,7 +35,7 @@ import { lawnColour, turfColour } from './foliage'
 import { contactLight } from './contact'
 import {rootLight} from './rootShade'
 import { cycleShade,rows } from './cycleShade'
-import { terraceLight,terraceSprigs } from './terraceLight'
+import { terraceLight,terraceSprigs,quaySprigs } from './terraceLight'
 import { foyerSpill } from './foyerLight'
 import { gateLight,laneWalls,laneFloor } from './westLight'
 import { portalFrame } from './gateMasonry'
@@ -483,6 +483,8 @@ export class Motion {
       const pier=local==='deck'&&name==='stone'
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
       const fixture=local==='knowledge-entry'&&(name==='stone'||name==='metal')
+      const shrub=local==='quay'&&name==='foliage'&&!!original.map
+      const lampTint=shrub?'(.026+1.16*tint*pavingTint)':'(.063+tint)'
       const spill=local==='quay'?this.m.quayLight:knowledge?(fixture?'':teachingFrame)+teachingSpill+(fixture?fixtureLights:''):local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
@@ -623,7 +625,7 @@ export class Motion {
         (local==='knowledge-entry'?'if(dawn>.5)rgb=hallBounce(rgb,surfacePos);':
          pier?'rgb=pierLight(rgb,tint,surfacePos,normalize(paneNormal),clouds,night,dawn,golden);':
          rail?'rgb=silverRail(rgb,tint,surfacePos,normalize(paneNormal),normalize(cameraPosition-surfacePos),sunDirection,clouds,night,twilight,dawn,golden);':'')+
-        'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':fixture?'teachingFixture':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
+        'if(night>.001)rgb+=night*'+lampTint+'*'+(local==='quay'?'quayLights':fixture?'teachingFixture':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
       if(teaching)shader=schoolLight(fixture?glass+shader:shader)
       const artWalk=arts&&name==='paving'
       if(artWalk)shader=artPaving+shader.replace('rgb*=pavingTint;',
@@ -644,11 +646,12 @@ export class Motion {
       const tiles=local==='deck'&&name==='paving'
       const arch=name.startsWith('floor-archPaving'),road=local==='road',lawn=local==='mapped-lawn'
       const court=name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
-      const lakeHedge=local==='terrace'&&name==='foliage'
+      const lakeHedge=shrub||local==='terrace'&&name==='foliage'
       const entry=(lakeHedge||arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
-      if(lakeHedge)shader=terraceSprigs+shader.replace('rgb*=pavingTint;',
+      const withSprigs=(body:string)=>(shrub?quaySprigs:terraceSprigs)+body.replace('rgb*=pavingTint;',
         'rgb=tint*pavingTint*hedgeLight(surfacePos,sun,rain,night,twilight);')
+      if(lakeHedge)shader=withSprigs(shader)
       const cycles=surface<=0&&rows[local]
       const yard=name.startsWith('floor-westYard')
       const ground=(courses?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(vegetation?districtLight:local==='market-entry'?shopFloor:'')+contactLight:
@@ -714,7 +717,7 @@ export class Motion {
       if(receiver)item.defines.FACADE_SHADOW=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
           local==='entrance'&&!granite)){
-        const off=fixture?schoolLight(glass+block):block
+        const off=fixture?schoolLight(glass+block):lakeHedge?withSprigs(block):block
         this.lamps.set(item,{off,on:item.fragmentShader})
         if(!this.lit)item.fragmentShader=off
       }
