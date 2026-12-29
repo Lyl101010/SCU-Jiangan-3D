@@ -1,5 +1,5 @@
 import roof from '../../data/qiming-roof.json'
-import {clayBays} from '../model/qimingArcade'
+import {clayBays,goldEnd,notchFraction,slotL,slotR} from '../model/qimingArcade'
 import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
 import {rearGlass} from './returnGlass'
 import {avenueLight} from './avenueLight'
@@ -68,18 +68,70 @@ vec3 roofTint(vec3 colour,vec3 world){
   return colour*t*(1.-shade)*stone;
 }
 `
-/** Short horizontal joints on the inside faces of the red recesses.
- * The white and coloured panels have separate runs. Filter the joint
- * in screen space to avoid dark stripes at the end of the street. */
-export const rearPanels=avenueLight+/* glsl */`
-vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny){
+// The angled gable is measured from the first corner in the classroom plan.
+const endAxis=[Math.cos(goldEnd.yaw),-Math.sin(goldEnd.yaw)].map(n=>n.toFixed(7)).join(',')
+const goldFrame=/* glsl */`
+// SCU 34851. All panels on both sides of the notch must use the
+// same seam origin. Project onto the wall, not the camera or each box.
+vec2 goldAxes(vec3 p){
+  vec2 offset=p.xz-vec2(${fixed(goldEnd.u)},${fixed(goldEnd.v)});
+  const vec2 axis=vec2(${endAxis});
+  return vec2(dot(offset,axis),dot(offset,vec2(-axis.y,axis.x)));
+}
+`
+export const rearPanels=avenueLight+goldFrame+/* glsl */`
+vec3 endSheet(vec3 p){
+  vec2 endPoint=goldAxes(p);
+  float x=endPoint.x,z=endPoint.y;
+  float face=step(-.081,x)*step(x,${fixed(goldEnd.span+.041)})*step(abs(z-${fixed(goldEnd.face)}),.002);
+  return vec3((x-${fixed(goldEnd.span*notchFraction)})/1.21,(26.13-p.y)/.623,face);
+}
+vec3 goldSheet(vec3 rgb,vec3 cell,vec2 pixel,float sunny,bool moving){
+  // Fraction of this pixel covered by a dark joint. Fade the grid
+  // before an entire repeat collapses to one pixel.
+  vec2 halfGap=vec2(.0115,.0205);
+  vec2 d=abs(fract(cell.xy+.5)-.5);
+  vec2 edge=.5*pixel;
+  vec2 gap=(clamp(d+edge,-halfGap,halfGap)-clamp(d-edge,-halfGap,halfGap))/pixel;
+  gap*=(1.-smoothstep(.48,.92,pixel))*mix(.39,1.,sunny);
+  float satin=fract(dot(floor(cell.xy),vec2(.618034,.3531)))-.5;
+  float gain=1.+.068*satin*(1.-smoothstep(.36,.89,max(pixel.x,pixel.y)));
+  // Match the two tone curves in the bright highlights, where the
+  // fast filmic fit saturates differently from the ACES transform.
+  vec3 colour=moving?vec3(5.03,2.33,1.63):vec3(2.56,1.73,.294);
+  return rgb*mix(vec3(1.),colour,sunny)*gain*(1.-.89*gap.x)*(1.-.88*gap.y);
+}
+// The classroom block ends beside the near cheek of the auditorium.
+// Project the parapet into this side wall. The moving pass has no
+// building shadow map. Keep direct sun on the projecting end.
+vec3 hallCheek(vec3 rgb,vec3 p,vec3 light,float sunny,bool moving){
+  vec3 ray=teachingAxis(light);
+  float edge=.24+(26.14-p.y)*max(-ray.z,0.)/max(ray.y,.04);
+  float sun=smoothstep(edge-.46,edge+.46,p.z);
+  float openSky=smoothstep(-1.6,20.5,p.z);
+  vec3 shade=moving?mix(vec3(.143,.166,.217),vec3(.286,.315,.395),openSky)
+                   :mix(vec3(.27,.305,.382),vec3(.538,.573,.665),openSky);
+  vec3 lit=moving?vec3(.913,.932,.97):vec3(.766,.814,.901);
+  return rgb*mix(vec3(1.),mix(shade,lit,sun),sunny);
+}
+vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny,bool moving,vec3 sunVector){
   vec3 p=teachingPoint(pos);
   float rear=p.z+23.13+.01925*(p.x-9.08);
   float course=p.y/.66;
   float joint=p.x/.632;
   float radius=clamp(fwidth(joint),.001,1.);
   float width=clamp(fwidth(course),.004,1.45);
+  vec3 endPanel=endSheet(p);
+  vec2 pixel=max(vec2(.0001),fwidth(endPanel.xy));
+  if(endPanel.z>.5)return goldSheet(rgb,endPanel,pixel,sunny,moving);
+  if(p.x>5.51&&p.x<5.70&&p.z> -1.51&&p.z<.06){
+    vec3 light=moving?vec3(.25,.33,.55):vec3(.50,.61,.84);
+    return rgb*mix(vec3(1.),light,sunny);
+  }
+  if(sunny>.001&&abs(p.x-${fixed(panel.a)})<.017&&p.z> -1.66&&p.z<23.11&&p.y>4.6&&p.y<15.1)
+    return hallCheek(rgb,p,sunVector,sunny,moving);
   if(p.x<29.74||p.x>94.58||rear<-.06||rear>.54||p.y>16.81)return rgb;
+  // The red recesses and the pale wall have independent courses.
   float red=smoothstep(.093,.28,pigment.r-pigment.g);
   float slit=abs(fract(course+.5)-.5);
   float shadow=(1.-smoothstep(.018-width*.53,.018+width*.53,slit))*
@@ -100,6 +152,50 @@ vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny){
   float line=(1.-smoothstep(.008-radius*.52,.008+radius*.52,edge))*min(1.,.024/radius);
   float band=1.-smoothstep(.995,1.12,mod(p.y,4.2));
   return paint*(1.-.52*line*band*(1.-red));
+}
+`
+// The lake frontage faces northwest. On a clear morning its recessed
+// bays see cool skylight, the deep terrace sees even less. Apply in the
+// building frame so the openings do not brighten as the camera turns.
+export const classroomShade=goldFrame+/* glsl */`
+vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float glass,bool moving){
+  if(sunny<.001)return rgb;
+  if(glass>.5){
+    // A gilded recess around the rear curtain reflects warm ground
+    // and the opposite trees. The corner glass faces the shade.
+    vec2 endPoint=goldAxes(p);
+    if(endPoint.x> -1.20&&endPoint.x<${fixed(goldEnd.span*notchFraction+.01)}&&
+       endPoint.y> -3.23&&endPoint.y< -3.01&&p.y<15.65){
+      float high=smoothstep(1.65,6.24,p.y);
+      vec3 lift=moving?mix(vec3(1.34,.91,.55),vec3(2.61,1.75,1.07),high)
+                      :mix(vec3(2.01,1.39,.81),vec3(4.34,2.90,1.50),high);
+      return rgb*mix(vec3(1.),lift,sunny);
+    }
+    if(p.x>.18&&p.x<5.64&&p.z> -1.59&&p.z< -1.35){
+      vec3 tint=moving?vec3(1.38,.82,.58):vec3(1.77,1.03,.69);
+      return rgb*mix(vec3(1.),tint,sunny);
+    }
+  }
+  if(p.x<5.51||p.x>136.63||p.y<.01||p.y>26.2||p.z< -10.1||p.z>.68)return rgb;
+  float high=smoothstep(.48,25.4,p.y);
+  float bay=smoothstep(.018,.39,-p.z);
+  bool clay=p.x>${fixed(clayBays.left)}&&p.x<${fixed(clayBays.right)}&&p.y<12.82;
+  vec3 fill=clay?(moving?vec3(.181,.46,.91):vec3(.285,.696,1.29))
+                :(moving?vec3(.32,.353,.431):vec3(.35,.405,.51));
+  fill*=mix(.88,1.1,high);
+  fill*=1.-.127*bay;
+  fill=mix(fill,vec3(.422,.439,.49),glass*(clay?.23:.58));
+  // Between the side cheeks of the two-storey opening and under
+  // the entrance soffit, less of the sky is visible at the back.
+  float terrace=step(${fixed(slotL-.21)},p.x)*step(p.x,${fixed(slotR+.21)})*
+    step(12.89,p.y)*step(p.y,20.54);
+  float arcade=step(p.x,${fixed(slotL+.1)})*step(p.y,4.1);
+  float shelter=max(terrace,arcade);
+  float deep=smoothstep(.02,3.51,-p.z);
+  fill*=1.-shelter*(.062+.405*deep);
+  vec3 soffit=mix(vec3(1.88,1.55,1.39),vec3(.48,.42,.36),smoothstep(16.57,19.66,p.y));
+  fill*=mix(vec3(1.),soffit,terrace*deep);
+  return mix(rgb,rgb*fill,sunny);
 }
 `
 export const teachingSpill=/* glsl */`

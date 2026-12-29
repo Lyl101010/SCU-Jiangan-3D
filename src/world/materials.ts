@@ -46,7 +46,7 @@ import {fixtureLights} from './pathLamp'
 import {avenueStone,clearSky} from './avenueLight'
 import {linkPane} from './linkGlass'
 import {roofGlass} from './wingLight'
-import { teachingFrame,teachingGlass,teachingRoof,teachingSpill,rearPanels } from './qimingLight'
+import { teachingFrame,teachingGlass,teachingRoof,teachingSpill,rearPanels,classroomShade } from './qimingLight'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingCoverage,yimingLight } from './yimingLight'
@@ -1056,6 +1056,7 @@ export class Materials {
     const poolGreen=pool&&key==='foliage'
     const waterproofing=(owner==='w604436540'||wing)&&key==='roof'
     const classroom=owner==='w604436540'&&['paving','stone','facingPanel','metal'].includes(key)
+    const teachingWall=owner==='w604436540'&&(key==='brick'||key==='plaster')
     const lampFace=owner==='long'&&key==='lit'
     const teaching=owner==='w604436540'&&['glass','lit','darkGlass'].includes(key)
     const office=owner==='w604461376'
@@ -1090,7 +1091,7 @@ export class Materials {
     const outcrop=owner==='hill'&&key==='plaster'
     const palms=owner==='palms'&&key==='foliage',rind=(owner==='hill'||owner==='canal')&&key==='wood'
     const beds=owner==='homes-east'&&key==='foliage'
-    const variant=beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const variant=teachingWall?'teaching-wall':beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east')
     const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
     const artSolid=owner==='w604434193'&&(key==='stone'||key==='plaster')
@@ -1105,7 +1106,7 @@ export class Materials {
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen||terrace&&key==='foliage'?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
-    if(beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(teachingWall||beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(plazaStone)m.userData.physicalArea='plaza-stone'
     if(artFinish)m.userData.artFinish=true
@@ -1369,7 +1370,14 @@ export class Materials {
       campusShader(shader,this.env)
       const back=classroom&&key==='facingPanel'
       shader.fragmentShader=(classroom?teachingFrame+teachingSpill+(back?rearPanels:fixture?fixtureLights:''):quay?this.quayLight:deck?deckIllumination+(deckTop?bridgeSun:silver?bridgeSteel:pier?bridgeConcrete:''):forecourt?officeLocal+officeSpill:libraryFrame+entranceLight+(granite?libraryMasonry:''))+shader.fragmentShader
-      if(back)Object.assign(shader.uniforms,this.teachingMaps)
+      if(back){
+        Object.assign(shader.uniforms,this.teachingMaps)
+        // The gold face has its own measured spacing. Keep the original
+        // finish on the lecture hall and the backs of the classrooms.
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+          vec4 sheet=texture2D(map,vMapUv);
+          diffuseColor*=mix(sheet,vec4(.94,.94,.92,1.),endSheet(teachingPoint(vCampusPos)).z);`)
+      }
       if(deckTop||back){
         Object.assign(shader.uniforms,this.crowns.field)
         shader.fragmentShader=crownOcclusion+shader.fragmentShader
@@ -1394,7 +1402,7 @@ export class Materials {
         #endif`)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         ${classroom?'if(dawn>.5)outgoingLight=hallBounce(outgoingLight,vCampusPos);':''}
-        ${back?'outgoingLight=rearCladding(outgoingLight,vCampusPos,vColor.rgb,max(afternoon,max(golden,dawn))>.5?treeShadow(vCampusPos):0.,'+clearSky+');':''}
+        ${back?'outgoingLight=rearCladding(outgoingLight,vCampusPos,vColor.rgb,max(afternoon,max(golden,dawn))>.5?treeShadow(vCampusPos):0.,'+clearSky+',false,sun);':''}
         ${deckTop?'outgoingLight=deckDay(outgoingLight,vCampusPos,'+clearSky+',false);':''}
         ${pier?'outgoingLight=pierLight(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),clouds,night,dawn,golden);':''}
         ${silver?'outgoingLight=silverRail(outgoingLight,vColor.rgb,vCampusPos,inverseTransformDirection(normal,viewMatrix),normalize(cameraPosition-vCampusPos),sun,clouds,night,twilight,dawn,golden);':''}
@@ -1488,6 +1496,16 @@ export class Materials {
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight,sun,dawn,golden);':''}
         ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'},sun*golden,afternoon,sun.y);`:''}
         #include <opaque_fragment>`)
+    }
+    if(teachingWall||teaching||fixture){
+      const base=m.onBeforeCompile.bind(m)
+      m.onBeforeCompile=(shader,renderer)=>{
+        if(teachingWall)campusShader(shader,this.env)
+        else base(shader,renderer)
+        shader.fragmentShader=(teachingWall?teachingFrame:'')+classroomShade+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=classroomLight(outgoingLight,teachingPoint(vCampusPos),${clearSky},${teaching?'1.':'0.'},false);
+          #include <opaque_fragment>`)
+      }
     }
     if(louvers){
       const base=m.onBeforeCompile.bind(m)

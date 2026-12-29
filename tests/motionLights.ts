@@ -82,6 +82,10 @@ export function checkMotionLights(){
   // These also have a daylight treatment. Sharing the generic program
   // would drop the paving, metal glint, pier shadows or library courses.
   const always:[string,Surface,string][]=[
+    ['w604436540','brick','rgb=classroomLight('],['w604436540','plaster','rgb=classroomLight('],
+    ['w604436540','metal','rgb=classroomLight('],['w604436540','stone','rgb=classroomLight('],
+    ['w604436540','glass','rgb=classroomLight('],['w604436540','facingPanel','return goldSheet('],
+    ['w604436540','darkGlass','rgb=classroomLight('],['w604436540','lit','rgb=classroomLight('],
     ['east','stone','sun*=gateTransmission('],['east','brick','sun*=gateTransmission('],
     ['homes-east','foliage','rgb=bedLight('],
     ['homes-east','residenceTile','rgb=galleryFinish('],
@@ -167,6 +171,10 @@ export function checkMotionLights(){
           assert.equal(mat.fragmentShader,generic.fragmentShader,label)
           assert.equal(mat.vertexShader,generic.vertexShader,label)
           assert.deepEqual(mat.defines,generic.defines,label)
+        }
+        if(owner==='w604436540'&&key==='facingPanel'){
+          assert.ok(mat.fragmentShader.includes('return hallCheek(rgb,p,sunVector'),label)
+          assert.equal(mat.uniforms.sunDirection.value,env.sun.value)
         }
         if(owner==='south'){
           assert.ok(!mat.fragmentShader.includes('rgb=southApron('),label)

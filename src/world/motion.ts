@@ -16,7 +16,7 @@ import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
 import {visitorLight} from './visitorLight'
 import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
-import { teachingFrame,teachingGlass,teachingSpill,rearPanels } from './qimingLight'
+import { teachingFrame,teachingGlass,teachingSpill,rearPanels,classroomShade } from './qimingLight'
 import {foldVarying,louvreFinish} from './louvreFinish'
 import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
@@ -419,6 +419,13 @@ void main(){
   #include <fog_fragment>
 }`
 
+// For the teaching block, only the artificial lighting can be omitted in
+// daytime. The deep terrace and shaded classrooms remain visible.
+function schoolLight(source:string,addFrame:boolean,glass=false){
+  return (addFrame?teachingFrame:'')+classroomShade+source.replace('// GROUND_CONTACT',
+    'rgb=classroomLight(rgb,teachingPoint(surfacePos),'+clearSky+','+(glass?'1.':'0.')+',true);')
+}
+
 // These additions have no effect in daytime. Keep the other treatments
 // (glass, wet stone, paving, rails and piers) on their own programs.
 const lampsOnly=new Set(['west-tower','east-shelter','courtyard','foyer-frame','shop-walk','cafe-entry','lab-court',
@@ -547,8 +554,8 @@ export class Motion {
           rgb=tint*texture2D(grating,serviceUV).rgb*(wallSky+groundBeam*direct)*.31354;`):
         vent?serviceGrille+'uniform sampler2D grating;\n'+fragment.replace('// LANDMARK_SPILL',
           'rgb=grilleTone(rgb*texture2D(grating,serviceUV).rgb,surfacePos.y,clouds,night,max(max(dawn,golden),twilight));'):
-        rear?teachingFrame+teachingSpill+rearPanels+fragment.replace('// LANDMARK_SPILL',
-          'if(dawn>.5)rgb=hallBounce(rgb,surfacePos);rgb=rearCladding(rgb,surfacePos,tint,0.,'+clearSky+');'+
+        rear?'uniform vec3 sunDirection;\n'+teachingFrame+teachingSpill+rearPanels+fragment.replace('// LANDMARK_SPILL',
+          'if(dawn>.5)rgb=hallBounce(rgb,surfacePos);rgb=rearCladding(rgb,surfacePos,tint,0.,'+clearSky+',true,sunDirection);'+
           'if(night>.001)rgb+=night*(.063+tint)*teachingLights(surfacePos);'):
         local==='terrace'?terraceLight+fragment.replace('// LANDMARK_SPILL',
         (name==='grass'?'rgb=turf(rgb,.5);':'')+'rgb=terraceFinish(rgb,tint,surfacePos,texture2D(ground,terraceUV(surfacePos)).rg,night,clouds,max(max(dawn,golden),max(afternoon,twilight)));'):
@@ -608,6 +615,8 @@ export class Motion {
          pier?'rgb=pierLight(rgb,tint,surfacePos,normalize(paneNormal),clouds,night,dawn,golden);':
          rail?'rgb=silverRail(rgb,tint,surfacePos,normalize(paneNormal),normalize(cameraPosition-surfacePos),sunDirection,clouds,night,twilight,dawn,golden);':'')+
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':fixture?'teachingFixture':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
+      if(fixture||teaching||local==='teaching-wall')
+        shader=schoolLight(shader,local==='teaching-wall',teaching)
       const artWalk=arts&&name==='paving'
       if(artWalk)shader=artPaving+shader.replace('rgb*=pavingTint;',
         'pavingTint=artPath(surfacePos,pavingTint,clouds*(1.-rain)*(1.-night),true);rgb*=pavingTint;')
@@ -697,8 +706,9 @@ export class Motion {
       if(receiver)item.defines.FACADE_SHADOW=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
           local==='entrance'&&!granite)){
-        this.lamps.set(item,{off:block,on:item.fragmentShader})
-        if(!this.lit)item.fragmentShader=block
+        const off=fixture?schoolLight(block,true):block
+        this.lamps.set(item,{off,on:item.fragmentShader})
+        if(!this.lit)item.fragmentShader=off
       }
       if(lakeHedge){
         item.defines.PAVING_COORDS=1

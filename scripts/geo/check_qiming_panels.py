@@ -104,7 +104,39 @@ def sample(data, regions):
     return np.array(values)
 
 
-def report(path, plane, source=False, show_rgb=False):
+def check_sunny(image, regions, extra, pitch):
+    """Guard the 1024 x 682 clear daytime view only. SCU 34851 and D742."""
+    reference = np.array([224.45, 34.06, 90.61, 58.01, 26.12, 39.70])
+    other = np.array([223.7, 56.4, 39.9, 25.1])
+    colour_error = np.abs(regions[:-1, 0] - reference)
+    other_error = np.abs(extra[:, 0] - other)
+    print('Clear view absolute Y errors', colour_error.round(2), other_error.round(2))
+    if colour_error.mean() > 7 or other_error.mean() > 9 or colour_error.max() > 15:
+        raise ValueError('Check Qiming daylight, especially the return and terrace')
+    # The hall projects over the lake. Its sunny end depends on the time
+    # of day, so only require that it is lighter than the bays in shade
+    # and darker on average than the previous fully lit moving pass.
+    if not regions[3, 0] + 15 < regions[-1, 0] < 154:
+        raise ValueError('Check the projected shadow on the auditorium')
+    if np.any(np.abs(pitch[..., 0] - [1.212, .622]) > [.045, .025]):
+        raise ValueError('End panel spacing is inconsistent')
+    if np.any((pitch[..., 1] < [.55, 1.1]) | (pitch[..., 1] > [2.3, 4.2])):
+        raise ValueError('End panel joints are too faint or too strong')
+
+    # Detect the two old one-pixel lines on the gold face. Follow the
+    # notch above the recessed glass and check the outer fold separately.
+    y = np.arange(255, 340)
+    x = np.rint(np.interp(y, [247, 340], [328.3, 325.9])).astype(int)
+    notch = np.stack([.5 * (image[y, x+t-2] + image[y, x+t+2]) - image[y, x+t]
+                      for t in (-1, 0, 1)], axis=1).max(axis=1)
+    edge = .5 * (image[211:461, 413] + image[211:461, 415]) - image[211:461, 414]
+    lines = np.array([np.percentile(a, 90) for a in (notch, edge)])
+    print('Notch and outside edge excess darkness (P90)', lines.round(2))
+    if np.any(lines > 19):
+        raise ValueError('Check for faces visible through the gold panel')
+
+
+def report(path, plane, source=False, show_rgb=False, check=False):
     with Image.open(path) as image:
         if image.size != VIEWPORT:
             raise ValueError(f'Expected the calibrated 1024 x 682 view at {path}')
@@ -122,6 +154,8 @@ def report(path, plane, source=False, show_rgb=False):
                                 (10.8, 3.4, 22.75, 15.4))])
     print('Width and height (m)', pitch[..., 0].round(3).tolist())
     print('Line strength', pitch[..., 1].round(2).tolist())
+    if check:
+        check_sunny(gray, main, other, pitch)
     return main, other, pitch
 
 
@@ -129,6 +163,8 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--rgb', action='store_true')
+    parser.add_argument('--check', action='store_true',
+                        help='Require the daylight and panel ranges for the clear Qiming view')
     parser.add_argument('renders', nargs='+', type=Path)
     args = parser.parse_args()
     model = wall()
@@ -136,7 +172,7 @@ if __name__ == '__main__':
     if args.reference:
         target, extra, joint = report(args.reference, model, True)
     for path in args.renders:
-        current, check, line = report(path, model, show_rgb=args.rgb)
+        current, check, line = report(path, model, show_rgb=args.rgb, check=args.check)
         if args.reference:
             for desc, a, b in [('classroom', current[:-1], target[:-1]), ('holdout', check, extra)]:
                 print(desc, 'mean abs Y / RGB', round(np.abs(a[:, 0]-b[:, 0]).mean(), 2),
