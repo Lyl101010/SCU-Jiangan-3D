@@ -241,3 +241,7 @@ D665。使用内置相机和夏季均衡档，从整校生产包获取 960 × 60
 ### 2026-12-29 · 完整网页里的夜阶
 
 [调整前](screenshots/2026-12-29/stairs-before.png)与[调整后](screenshots/2026-12-29/stairs-after.png)，相同 1152 × 756。在 904a8ec 里也实测了手机[竖屏](screenshots/2026-12-29/stairs-portrait.png)、[横屏](screenshots/2026-12-29/stairs-landscape.png)与转回。下方风景条不再挡住起步位置。
+
+### 2026-12-29 · 入口细节更新
+
+D680。用 43e4395 归档的 `node scripts/scenic-cards.mjs artGallery,artPassage`，Chromium 156、SwiftShader、夏季均衡，960 × 600。画面待相机、时段及细节就绪后导出。小径画面中能看到树后方的矮树带，近处长椅位置未变。[展廊阴天](screenshots/2026-12-29/n1044-artPassage.png)可见石材、嵌条及树篱上缘。小径和展廊分别为 15,856 与 16,570 字节，另两张沿用 11,808 和 6,306。四张共 50,540 字节，全部 40 张为 551,220 字节。两幅新版 WebP 比旧图合计多 62 字节，打开风景列表才会加载。
