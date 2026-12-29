@@ -83,7 +83,28 @@ def correlation(a, b):
     return np.corrcoef(a.ravel(), b.ravel())[0, 1]
 
 
-def assess(path, photo):
+# Lags use the same projected arc columns and .01 radial steps as the
+# original diagnostics. The crop is oblique and cannot fix slab dimensions.
+ARC_LAGS = (1, 2, 3, 5, 8, 12)
+RADIAL_LAGS = (2, 5, 7, 10, 13)
+AERIAL = np.array([
+    [.852, .526, .229, .009, -.087, -.225, .934, .770, .700, .667, .674],
+    [.844, .522, .240, -.105, -.217, -.187, .932, .778, .701, .611, .565],
+])
+
+
+def pattern_profile(detail, ring, photo):
+    arc = [correlation(detail[:, :-n], detail[:, n:]) for n in ARC_LAGS]
+    radius = [correlation(detail[:-n], detail[n:]) for n in RADIAL_LAGS]
+    error = np.abs(np.array(arc + radius) - AERIAL[ring])
+    if photo:
+        np.testing.assert_allclose(error, 0., atol=.001)
+    print("  Arc profile", np.round(arc, 3), "radial", np.round(radius, 3))
+    print("  Mean absolute difference along arc %.3f, radial %.3f" %
+          (error[:len(arc)].mean(), error[len(arc):].mean()))
+
+
+def assess(path, photo, pattern=False):
     with Image.open(path) as picture:
         if photo and picture.size != (740, 462):
             raise ValueError("Use the teaching-block crop")
@@ -116,6 +137,8 @@ def assess(path, photo):
         radial = correlation(d[:-7], d[7:])
         tangent = correlation(d[:, :-8], d[:, 8:])
         rms = np.sqrt((d*d).mean())
+        if pattern:
+            pattern_profile(d, len(halves), photo)
         halves.append(d.mean(axis=0))
         print(f"  {lo}–{hi}  RMS {rms:.2f}  radial {radial:.3f}  arc {tangent:.3f}")
     print(f"  Inner vs outer {correlation(*halves):.3f}")
@@ -183,6 +206,7 @@ if __name__ == "__main__":
     parser.add_argument("--series", type=Path, help="Output prefix of tests/plazaRing.mjs with --stress")
     parser.add_argument("--lawn", type=Path, help="Compare all four skies across the grass island")
     parser.add_argument("--check", action="store_true", help="Fail on contrast jumps or line loss in a series")
+    parser.add_argument('--pattern', action='store_true', help='Report the radial and arc profiles')
     args = parser.parse_args()
     if args.check and not (args.series or args.lawn):
         parser.error("Use --check with --series or --lawn")
@@ -193,6 +217,6 @@ if __name__ == "__main__":
     if args.series:
         comparison(args.series, args.check)
     if args.aerial:
-        assess(args.aerial, True)
+        assess(args.aerial, True, args.pattern)
     for name in args.render or []:
-        assess(name, False)
+        assess(name, False, args.pattern)

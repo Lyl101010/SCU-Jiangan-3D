@@ -290,3 +290,9 @@ node tests/scenic.mjs plazaPhone mobile plaza
 node tests/views.mjs survey home 1280 800 medium summer --bare
 python3 scripts/geo/check_plaza_inlays.py --home artifacts/survey-home.png --legacy-home docs/screenshots/2026-12-27/2cd3dcb-home.png --check
 ```
+
+### D708 · 环道的条纹方向
+
+使用同一 740 × 462 局部图，取校方资料中既有的可见圆弧。用 `python scripts/geo/check_plaza_ring.py --pattern --aerial <局部图> --render <横屏环岛截图>`。在原有方法上加沿弧 1、2、3、5、8、12 列及沿径向 2、5、7、10、13 个取样间隔的相关系数。校方数据在脚本内按三位小数保留。整岛透视不完全一致，结果限于相近缩放下的变化方向和强弱。
+
+e8a4c9b 正式站在 1152 × 756 下，内、外两段明暗起伏为 8.42、10.21，航拍为 8.21、9.62。径向间隔 7 的相关为 0.650、0.750，参考 0.700、0.701。沿弧隔 8 列为 −0.280、−0.422，参考 −0.087、−0.217。沿弧全部间隔的平均绝对差分别 0.165、0.050。内段比参考更像重复深浅色条。比较两个保持纹理采样次数、浅灰圈位置、轮廓等不变的候选，一个放宽纹理间距，一个再加不规则偏移。
