@@ -342,3 +342,9 @@ n1213old 和 n1216 用 Chromium 156 与 SwiftShader。特写夜间石板本身�
 [夜间正面](screenshots/2026-12-29/5645072-gate-night-mobile.png) · [从下方看门额](screenshots/2026-12-29/5645072-gatePanel-night-mobile.png)
 
 5645072 的夏季均衡档，Chromium 156 软件绘制，390 × 844 触屏仿真。用 `node tests/views.mjs n1218m gate@night,gatePanel@night 390 844 medium summer --bare`。实际模型和屏幕同时加载了广场树木、水道、路灯和校园背景。匾额和额枋能分开，正面远景中的字仍很小。题字在特写里由右向左可辨，门洞和夜空都保留暗色。
+
+### D753 · 门额与其它建筑门牌
+
+[桌面夜间入口](screenshots/2026-12-29/5645072-gate-night.png) · [仰望题字](screenshots/2026-12-29/5645072-gatePanel-night.png)
+
+n1218。5645072 独立源码的生产包，夏季，Chromium 156、SwiftShader，无界面覆盖。入口全景 1136 × 720 低档，408 次绘制，727,083 个三角形。门洞后的灯带亮于门额，远处六字只能看清轮廓。960 × 640 均衡档的仰拍读到右起“國立四川大學”，能分辨字缘与石面暗部。特写 268 次绘制、929,017 个三角形。另查同画幅的启明楼 A 座与明远楼夜间入口，前者标牌清晰，后者仍是较远街景，窗格较牌匾更亮。复验用 `node tests/views.mjs gateTest gatePanel@night,qimingDoor@night,mingyuanPhoto@night 960 640 medium summer --bare`。
