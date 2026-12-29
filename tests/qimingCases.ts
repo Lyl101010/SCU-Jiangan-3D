@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {frameView} from '../src/core/views'
+import {writeFileSync} from 'node:fs'
+import {pavingLevel} from '../src/core/elevation'
+import {daylight} from '../src/world/twilight'
+import {frameView,views} from '../src/core/views'
 import type {Ground} from '../src/navigation/ground'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Campus,Point} from '../src/core/types'
@@ -10,6 +13,14 @@ import {caseBase,caseFrame,caseHead,caseSill,casePosts,cases} from '../src/model
 // Walk through the frame and around both ends of the pale row.
 export function checkCases(root:T.Group,ground:Ground,data:Campus,detail:boolean){
   const {p,q}=caseFrame
+  assert.equal(casePosts.length,7)
+  if(detail){
+    // The floor and the walking clearance use different elevations.
+    const feet=casePosts.map(({s,d,w,top})=>({centre:q(s,d),w,top}))
+    writeFileSync('artifacts/qiming-posts.json',JSON.stringify({
+      feet,view:views.qimingEnd,light:daylight.toArray(),floor:pavingLevel.plaza
+    }))
+  }
   const orbit=new OrbitWalls(data)
   for(const ratio of [.32,390/844,1.099,1.1,1.5]){
     const {eye,aim,fov}=frameView('qimingEnd',ratio)!

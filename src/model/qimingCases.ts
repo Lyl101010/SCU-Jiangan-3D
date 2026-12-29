@@ -1,5 +1,5 @@
 import type {Model} from './api'
-import {caseBase,caseFrame,caseHead,casePosts,cases,caseSill} from './qimingCasePlan'
+import {caseBase,caseFrame,caseHead,casePosts,cases,caseShaft,caseSill} from './qimingCasePlan'
 
 const {p,yaw}=caseFrame
 const chalk=0xf0efdf,rail=0x736e5d,lip=0xd5d2c1,lining=0x838682
@@ -13,7 +13,7 @@ export function caseShapes(m:Pick<Model,'box'>){
   block(caseBase,0x867d6b)
   for(const item of cases)block(item,chalk)
   for(const {s,d,low,top} of casePosts)
-    m.box(p(s,(low+top)/2,d),[.061,top-low,.061],rail,yaw,'metal')
+    m.box(p(s,(low+top)/2,d),[caseShaft,top-low,caseShaft],rail,yaw,'metal')
   block(caseHead,rail)
   block(caseSill,rail)
 }

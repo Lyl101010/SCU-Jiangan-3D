@@ -303,3 +303,7 @@ node scripts/opening-view.mjs
 node scripts/scenic-cards.mjs lakeSummer,gateDusk,bridgePhoto,qiming,wingAutumn,bridgeWalk,libraryMirror,library,plazaRing,bridgeRail,sun
 node scripts/opening-view.mjs
 ```
+
+### D777 · 启明楼金色墙角
+
+用 6d12ba0 独立生产包运行 `node scripts/scenic-cards.mjs qiming`。逐张核对旧图和重拍图，金色端墙下能看见青色端板与立柱，前景通行。晴天夏季的 384 × 240 缩略图从 11,222 字节变为 11,422 字节。40 张风景共 550,786 字节。后续近距离脚边阴影不改变广场图的格栅取样。

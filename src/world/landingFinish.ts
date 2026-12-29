@@ -1,3 +1,4 @@
+import {endPaving} from './endPaving'
 import {shoreRails,shoreRuns} from '../model/axialPlan'
 import inlays from '../../data/plaza-inlays.json'
 
@@ -15,7 +16,7 @@ export const smallPitch=.188
 /** The bank keeps its own 35705 courses. Across the square, alternate
  * large slabs (1702 and 35705) with small joints (34851). The pattern
  * follows world metres and stays put when switching to moving detail. */
-export const landingFinish=/* glsl */`
+export const landingFinish=endPaving+/* glsl */`
 uniform vec3 sunsetPavingTint,dayPavingTint;
 uniform float plazaPavers;
 bool slabField(vec2 p){
@@ -64,7 +65,10 @@ vec3 landingSlabs(vec3 base,vec3 world,float golden,float clear,sampler2D grainM
   vec2 du=dFdx(q),dv=dFdy(q);
   if(p.x<0.||p.x>14.11||p.y< -35.||p.y>33.12){
     // Two separate paving materials, one response in both rendering paths.
-    if(plazaPavers>.5)base=plazaCourses(base,p,q,du,dv,grainMap);
+    if(plazaPavers>.5){
+      base=plazaCourses(base,p,q,du,dv,grainMap);
+      base*=endFootShade(world,max(length(du),length(dv)),clear);
+    }
     vec3 low=mix(vec3(1.),sunsetPavingTint,golden);
     return base*mix(low,dayPavingTint,clear);
   }

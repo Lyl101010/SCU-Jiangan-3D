@@ -22,6 +22,7 @@ export const cases=Array.from({length:4},(_,i)=>
 
 // The dark bar can be walked under. Only the seven supports touch the
 // paving. Keep the rock edging of the nearby grass clear.
+export const caseShaft=.061
 const line=20.60
 export const casePosts=[.30,1.16,3.12,4.95,6.35,7.90,9.12].map(d=>part(line,d,.154,.154,.031,2.27))
 const first=casePosts[0].d,last=casePosts[casePosts.length-1].d
