@@ -1,5 +1,17 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 美术馆与翰雅楼内院
+
+以下是 904a8ec 完整校园的浏览器实拍，使用 Chromium 156 软件 WebGL。展廊和小径等四幅无按钮画面见[风景取景记录](SCENIC.md)。[绿篱改进前后](HANYA.md#前后对照与代价)是单独的后续对比。
+
+| 手机小径 · 竖屏仿真 | 翰雅楼夜阶 · 手机横屏仿真 |
+| --- | --- |
+| [![馆字和地名都可见](screenshots/2026-12-29/gallery-after.png)](screenshots/2026-12-29/gallery-after.png) | [![第一阶高于底部操作栏](screenshots/2026-12-29/stairs-landscape.png)](screenshots/2026-12-29/stairs-landscape.png) |
+
+[原小径](screenshots/2026-12-29/gallery-before.png)的地名遮住了“馆”。[原夜阶](screenshots/2026-12-29/stairs-before.png)最下几级会被按钮遮住。下图是修订后的桌面构图。
+
+[![翰雅楼内院 1152 × 756](screenshots/2026-12-29/stairs-after.png)](screenshots/2026-12-29/stairs-after.png)
+
 ## 2026 年 12 月 27 日 · 艺术学院夜间通行
 
 从展墙往里走能看到连续的天花灯。转到北面仰头，可以透过屋面开孔看到夜空。南坡灯位来自台阶边的矮灯。明暗和反光为模拟，见[建模依据](HANYA.md#夜间走廊内院和南坡)。
