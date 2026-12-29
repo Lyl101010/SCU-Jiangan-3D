@@ -265,6 +265,8 @@ def main():
              ROOT/'src/model/eastEntry.ts', ROOT/'src/model/entryGarden.ts', ROOT/'data/east-entrance.json',
              ROOT/'src/model/archGardenPlan.ts', ROOT/'data/arch-garden.json', ROOT/'src/world/archCrown.ts',
              ROOT/'src/world/planting.ts', ROOT/'src/model/eastCourtPlan.ts', ROOT/'src/world/eastCrown.ts',
+             ROOT/'src/model/axial.ts', ROOT/'src/model/bridgeBeds.ts', ROOT/'data/forecourt.json',
+             ROOT/'tests/landings.ts', ROOT/'scripts/geo/landings.py',
              ROOT/'src/model/axialPlan.ts', ROOT/'src/model/westGatePlan.ts', ROOT/'src/core/polygon.ts',
              ROOT/'src/model/market.ts', ROOT/'src/model/landscape.ts', ROOT/'src/model/youthPlan.ts',
              ROOT/'src/core/grades.ts', ROOT/'src/model/riverPlan.ts', ROOT/'src/model/riverSurface.ts',
@@ -279,10 +281,11 @@ def main():
              ROOT/'src/model/shuimingPlan.ts', ROOT/'src/model/qizhiPlan.ts',
              ROOT/'data/shuiming-garden.json', ROOT/'data/qizhi-garden.json',
              ROOT/'src/model/residencePlan.ts', ROOT/'src/model/eastResidences.ts',
-             ROOT/'src/core/views.ts', DATA/'boughs.json', DATA/'sprays.webp'] + [
+             ROOT/'src/core/views.ts', DATA/'boughs.json', DATA/'sprays.webp',
+             DATA/'trees.webp', DATA/'lake-trees.webp'] + [
         ROOT/'src/navigation'/name for name in ('directory.ts', 'places.ts', 'landings.ts', 'ground.ts', 'controller.ts')]
     inputs = [p.read_bytes() for p in files]
-    fingerprints = {p.name: hashlib.sha256(raw).hexdigest()[:12] for p, raw in zip(files, inputs)}
+    fingerprints = {str(p.relative_to(ROOT)) if p.parent.name == 'tests' else p.name: hashlib.sha256(raw).hexdigest()[:12] for p, raw in zip(files, inputs)}
     scene, trees = json.loads(inputs[0]), np.asarray(json.loads(inputs[1]))
     program = bundle()
     masks = dict(leaves=alpha('sprays.webp', .49), trees=alpha('trees.webp', .32),

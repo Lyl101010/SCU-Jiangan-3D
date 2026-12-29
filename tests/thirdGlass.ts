@@ -43,8 +43,16 @@ export function checkStreetGlass(data:Campus,plants:Plant[]){
       if(bin<0||bin>=width||!walk(bin).some(t=>equal(t,stem)))missed++
     }
   }
-  assert.equal(seen.size,46)
-  assert.equal(interceptions,812)
+  // Include the tree at the diagonal entrance. Its image must follow
+  // the planting after the trunk is moved off the path.
+  const corner=wing.q(-.24,7.61)
+  assert.ok([...seen].some(name=>{
+    const [u,v,h]=name.split('/').map(Number)
+    const [x,z]=wing.q(u,v)
+    return Math.abs(h-8.8)<.01&&Math.hypot(x-corner[0],z-corner[1])<.08
+  }))
+  assert.equal(seen.size,47)
+  assert.equal(interceptions,817)
   assert.equal(missed,0)
   console.log('East Three reflections',pixels.byteLength,'bytes',seen.size,'stems',interceptions,'rays',missed,'misses')
   map.dispose()

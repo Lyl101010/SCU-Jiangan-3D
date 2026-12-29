@@ -33,13 +33,16 @@ export function checkThirdWalk(data:Campus,ground:Ground,trees:Plant[]){
   }
   let hits=0,steps=0
   const ray=new T.Raycaster()
-  for(const [index,v] of [[0,2.3],[0,4.25],[0,6.17],[1,6.37],[1,9.2],[1,15.75],[1,17.4],[1,19.28]]){
-    const start=v>6.29&&v<10?6.5:v>15?4.7:0
+  for(const [index,v] of [[0,2.3],[0,3.16],[0,4.25],[0,6.17],[1,6.37],[1,9.2],[1,15.75],[1,17.4],[1,19.28]]){
+    // Three lines reach the diagonal joint beyond the north-west
+    // corner. At v=3.16 the old path ran through a tree at u=-1.98.
+    const start=v>6.29&&v<10?6.5:v>15?4.7:v<5?-2.85:0
+    const end=index===0?99.95:99.6
     for(const reverse of [false,true]){
-      const n=Math.round((99.6-start)/.105)
-      let position=q(reverse?99.6:start,v)
+      const n=Math.round((end-start)/.105)
+      let position=q(reverse?end:start,v)
       for(let i=0;i<=n;i++){
-        const u=start+(reverse?1-i/n:i/n)*(99.6-start)
+        const u=start+(reverse?1-i/n:i/n)*(end-start)
         const [x,z]=q(u,v)
         assert.equal(ground.at(x,z),.075,'paving height '+[u,v])
         position=ground.move(position,x-position[0],z-position[1])
@@ -75,6 +78,8 @@ export function checkThirdWalk(data:Campus,ground:Ground,trees:Plant[]){
     assert.ok(placed)
     assert.equal(ground.at(placed[0],placed[1]),null)
   }
+  assert.equal(ground.at(136.8,-437.9),.075)
+  assert.deepEqual(tree(q(-.24,7.61))?.slice(2),[8.8,0])
   for(const [u,v,h,k] of spec.new)assert.deepEqual(tree(q(u,v))?.slice(2),[h,k])
   for(const m of meshes)m.geometry.dispose()
   material.dispose()

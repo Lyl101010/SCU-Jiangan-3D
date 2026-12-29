@@ -93,6 +93,15 @@ def planting(canopy, hedges, fixtures, buildings, areas):
     assert moved == len(targets)
     for u,v,h,k in spec['new']:
         canopy.append([*tree(u,v),h,k])
+    # The north-west tie-in runs 4.41 m past the facade. Check each
+    # full path polygon against all tree centres, including the corners
+    # beyond the placement strip used to maintain the planting rows.
+    paths = [polygon(a) for a in areas if a['id'] in ids]
+    assert len(paths) == len(ids)
+    pavement = sh.union_all(paths)
+    roots = sh.points([(x, z) for x, z, *_ in canopy])
+    close = sh.dwithin(pavement, roots, .49)
+    assert not close.any(), sh.get_coordinates(roots[close])
     trunks = [Point(x,z) for x,z,*_ in canopy if here(x,z)]
     patch = Point(at(50,14)).buffer(62)
     walks = sh.union_all([p for a in areas if a['layer'] in ('curb','road','path','plaza')

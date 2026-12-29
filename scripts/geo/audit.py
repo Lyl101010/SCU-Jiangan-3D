@@ -128,6 +128,10 @@ def geometry(objects, layers, lines):
         near = trees[sh.dwithin(layers[name], trunks, .49)]
         examples = f"，前八处 {near[:8].tolist()}" if len(near) else ''
         print(f"  {name} 内部 {len(selected)} 棵，含 0.49 米碰撞范围 {len(near)} 棵{examples}")
+        # The old river polygon includes rebuilt banks. Keep the water
+        # diagnostic separate from Ground's dry obstacle clearance.
+        if name != 'water':
+            assert not len(near), (name, near[:8].tolist())
 
 
 # esbuild and Node exchange this probe through stdin. No output files, WebGL

@@ -14,6 +14,7 @@ import {broadFace, facadeDetail} from '../src/model/facade'
 import {frame} from '../src/model/api'
 import {Batch} from '../src/model/batch'
 import {bridgeFrame, eastGate, longBridge} from '../src/model/axial'
+import {plots, corners} from '../src/model/bridgeBeds'
 import {eastEntry} from '../src/model/eastEntry'
 import {archTree,archDistance} from '../src/model/archGardenPlan'
 import {eastTree} from '../src/model/eastCourtPlan'
@@ -415,6 +416,10 @@ async function inspect(){
   const walls=new Set<Polygon>()
   for(const entries of cells.values())for(const entry of entries)
     if(entry.kind==='building')walls.add(entry.shape)
+  // bridgeBlocked() checks these triangles directly before using the
+  // spatial grid. Avoid planning through a bed on the way off the plaza.
+  for(const bed of plots)
+    walls.add([corners(bed).map(([u,v])=>bridgeFrame.q(u,v))])
   const pi=frame([738.5,94.5],Math.atan2(-59,45))
   const bridgeExits:Record<string,Point[]>={}
   for(const r of rows){
