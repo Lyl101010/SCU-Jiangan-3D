@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { lakeLevel } from '../src/core/elevation'
+import {checkCases} from './qimingCases'
 import {checkHallEntry} from './hallEntry'
 import {checkRear} from './qimingReturn'
 import {checkWalkApron} from './qimingWalkEdge'
@@ -339,6 +340,7 @@ export function checkQiming(data:Campus,ground:Ground){
     clearOfQiming(root)
     checkLakeOpenings(root,detail)
     checkGoldEdge(root,rear,corner)
+    checkCases(root,ground,data,detail)
     checkQimingRoof(root,detail)
     checkAvenue(root,ground,detail)
     checkRear(root,ground,detail)

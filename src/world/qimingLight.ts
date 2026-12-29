@@ -418,7 +418,10 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
   }
   if(p.x>5.66&&p.x<136.49&&p.z>-.54&&p.z<.152&&p.y<25.71){
     vec2 pane=vec2((p.x-${fixed(start)}+classroomShiftAt(p.x,p.y))/${bay.toFixed(6)},p.y/${fixed(qimingStorey)});
-    float pattern=texture2D(skyNoise,(floor(pane+vec2(.5,0.))+.5)/256.).g;
+    // One state per pane, including when neighbouring fragments fall
+    // outside this branch in the oblique lake view. Do not interpolate
+    // between the window ids in coarser levels of the noise texture.
+    float pattern=textureLod(skyNoise,(floor(pane+vec2(.5,0.))+.5)/256.,0.).g;
     float at=fract(pane.y);
     float blind=step(.59,pattern)*smoothstep(.312+.34*pattern,.351+.34*pattern,at);
     float interior=qimingBar((p.x+tilt.x*1.48)/${bay.toFixed(6)},.053);

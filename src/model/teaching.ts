@@ -1,3 +1,4 @@
+import {qimingCases} from './qimingCases'
 import {qimingReturn} from './qimingReturn'
 import {backProfile} from './qimingReturnPlan'
 import {qimingWalk} from './qimingWalk'
@@ -365,6 +366,7 @@ export function qiming(m: Model, b: Building, detail: boolean) {
   qimingFacade(s,detail)
   qimingReturn(m,detail)
   qimingWalk(m,detail)
+  qimingCases(m,detail)
   auditorium(s,detail)
 }
 

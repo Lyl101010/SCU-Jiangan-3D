@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Point} from '../core/types'
 import {vergeOutline} from '../model/jingxingGarden'
+import {caseShapes} from '../model/qimingCases'
 import {gardenHedges} from '../model/qimingGarden'
 import type {Model} from '../model/api'
 import {eastForecourt} from '../model/axial'
@@ -52,6 +53,7 @@ export function forecourtGeometry(){
   }
   eastForecourt(shapes,true)
   gardenHedges(shapes)
+  caseShapes(shapes)
   vergeOutline(shapes)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))

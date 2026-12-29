@@ -18,6 +18,7 @@ import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
 import { jingxingBarriers } from '../model/jingxingPlan'
 import { hedgeBarriers } from '../model/qimingGarden'
+import {caseFeet} from '../model/qimingCasePlan'
 import {screens} from '../model/qimingReturnPlan'
 import {rampDepth,walkApron} from '../model/qimingWalkEdge'
 import {avenueBeds,turfLevel,walkPosts} from '../model/qimingWalkPlan'
@@ -153,6 +154,7 @@ export class Ground {
       if(b.kind==='qiming'){
         for(const shape of qimingBarriers(b))insert(shape,'building')
         for(const {plan} of screens)insert(plan,'building')
+        for(const {plan} of caseFeet)insert(plan,'building')
         for(const {plan} of walkPosts)insert(plan,'building')
         for(const {plan} of avenueBeds)insert(plan,'plaza',()=>turfLevel)
         for(const {rim} of walkApron(data.areas)?.parts??[])insert([rim],'plaza',

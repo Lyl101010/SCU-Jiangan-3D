@@ -519,6 +519,8 @@ export const views:Record<string,View>={
   qimingPanels:{eye:[-172.8632,45,245.9155],aim:[-139.0998,26.6,255.9502],fov:43},
   qimingHead:{eye:[-95.2335,45,195.4167],aim:[-82.2206,26,216.8565],fov:49},
   qimingBays:{eye:[-159.052,3.12,195.858],aim:[-141.58,13.3,244.913],fov:49},
+  // A ground-level check of the gold end wall and the walkable frame.
+  qimingEnd:{eye:[-49.67561,1.69,184.73203],aim:[-55.98622,1.74,192.21676],fov:42},
   qimingGarden:{eye:[-78.54,18.35,150.6],aim:[-51.36,1.22,182.95],fov:49},
   qimingDoor:{eye:[-79.4025,1.69,191.9174],aim:[-73.8004,3.27,199.6764],fov:72},
   mingyuan:{eye:[59,11.2,397],aim:[125,17,353],fov:48},
@@ -652,13 +654,14 @@ export const portraits:Record<string,View>={
   lawnTurn:{eye:[-195.25,2.305,127.5],aim:[-200.087,2.26,103.992],fov:85},
   // A portrait view down the walking axis, clear of the yellow end
   // wall of Qiming A. Fit the entire facade at aspect 0.46.
-  library:{eye:[-48.9774,10.8,195.4459],aim:[-120.5367,11.8,78.6201],fov:86.4},
+  library:{eye:[-44.72,10.8,192.83],aim:[-120.5367,11.8,78.6201],fov:86.4},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
   lakeSummer:{eye:views.lakeSummer.eye,aim:[-166.057,23.266,38.431],fov:68},
   hall:{eye:[-317.03,4.72,266.89],aim:[-188,9,260.0],fov:51},
   qimingRoof:{eye:[-185.8401,91,288.5869],aim:[-117.8942,22,242.6131],fov:64},
   qimingPanels:{eye:[-133.3863,42,236.5308],aim:[-134.6948,28,253.5098],fov:67},
+  qimingEnd:{eye:[-46.07488,1.69,180.80841],aim:[-55.96548,2.55,191.64705],fov:62},
   qiming:{eye:[-40.81,1.5,131.96],aim:[-73.1,13.66,201.78],fov:60},
   mingyuan:{eye:[59,9.1,397],aim:[125,18.5,353],fov:58},
   fountain:{eye:[34.1,4.08,433.92],aim:[23.26,2.91,397.61],fov:56},

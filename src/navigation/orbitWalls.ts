@@ -16,6 +16,7 @@ import {wingTopVolumes} from '../model/wings'
 import { lakeLanding } from '../model/wingLanding'
 import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
+import {caseBase,casePosts,caseHead,caseSill,cases} from '../model/qimingCasePlan'
 import {screens} from '../model/qimingReturnPlan'
 import {walkPosts} from '../model/qimingWalkPlan'
 import { qimingBarriers } from '../model/qimingArcade'
@@ -164,6 +165,7 @@ export class OrbitWalls {
       else if(kind==='qiming'){
         lower(qimingBarriers(b),3.87)
         for(const {plan} of screens)add(plan,0,1.734)
+        for(const {plan,low,top} of [caseBase,...cases,...casePosts,caseHead,caseSill])add(plan,low,top)
         for(const {plan,top} of walkPosts)add(plan,0,top)
       }
       else if(kind==='art')hanyaVolumes(add)
