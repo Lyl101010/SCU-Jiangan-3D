@@ -1,5 +1,5 @@
 import roof from '../../data/qiming-roof.json'
-import {clayBays,goldEnd,notchFraction,slotL,slotR} from '../model/qimingArcade'
+import {bay,clayBays,classroomShift,goldEnd,grid,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
 import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
 import {rearGlass} from './returnGlass'
 import {avenueLight} from './avenueLight'
@@ -237,7 +237,16 @@ vec3 teachingLights(vec3 world){
   return vec3(.442,.327,.183)*spill*(1.-smoothstep(3.7,4.64,a.y));
 }
 `
-export const teachingGlass=/* glsl */`
+// Shared with the reflected view in the library's bowed windows.
+export const classroomOffset=/* glsl */`
+float classroomShiftAt(float x,float y){
+  float level=floor(y/${fixed(qimingStorey)});
+  bool shifted=level==${fixed(steppedFloors[1])}||
+    (level==${fixed(steppedFloors[0])}&&x<${fixed(grid(16))});
+  return shifted?${fixed(classroomShift)}:0.;
+}
+`
+export const teachingGlass=classroomOffset+/* glsl */`
 uniform sampler2D hallView;
 // Undo the perspective compression of the skyline. Move the ray's
 // origin from the middle of the glazing to the height of this pixel.
@@ -406,11 +415,11 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
          *(.8+.54*nights);
   }
   if(p.x>5.66&&p.x<136.49&&p.z>-.54&&p.z<.152&&p.y<25.71){
-    vec2 pane=vec2((p.x-5.65)/3.4888,p.y/4.2);
+    vec2 pane=vec2((p.x-${fixed(start)}+classroomShiftAt(p.x,p.y))/${bay.toFixed(6)},p.y/${fixed(qimingStorey)});
     float pattern=texture2D(skyNoise,(floor(pane+vec2(.5,0.))+.5)/256.).g;
     float at=fract(pane.y);
     float blind=step(.59,pattern)*smoothstep(.312+.34*pattern,.351+.34*pattern,at);
-    float interior=qimingBar((p.x+tilt.x*1.48)/3.4888,.053);
+    float interior=qimingBar((p.x+tilt.x*1.48)/${bay.toFixed(6)},.053);
     float rowLight=smoothstep(.98,.997,cos((p.y+tilt.y*.33-3.157)*1.496));
     vec3 indoor=mix(vec3(.025,.043,.056),vec3(.084,.092,.096),pattern);
     indoor=mix(indoor,vec3(.16,.17,.16),blind*.86)*(1.-.49*interior);

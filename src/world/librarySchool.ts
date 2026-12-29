@@ -1,4 +1,5 @@
-import {qimingFrame,start,end,bay,slotL,slotR,qimingStorey,classroomPier,clayBays,clayPitch} from '../model/qimingArcade'
+import {qimingFrame,start,end,bay,slotL,slotR,qimingStorey,classroomPier,classroomShift,classroomRib,grid,clayBays,clayPitch} from '../model/qimingArcade'
+import {classroomOffset} from './qimingLight'
 import {forecourt} from './libraryView'
 
 // Transform the actual teaching block into the same two axes as
@@ -7,7 +8,7 @@ const origin=forecourt.frame.local(qimingFrame.q(0,0))
 const along=forecourt.frame.local(qimingFrame.q(1,0)).map((v,i)=>v-origin[i])
 const pair=(a:number[])=>'vec2('+a.map(x=>x.toFixed(6)).join(',')+')'
 const n=(x:number)=>x.toFixed(5)
-export const oppositeSchool=/* glsl */`
+export const oppositeSchool=classroomOffset+/* glsl */`
 // Integral of a repeating opaque band. Use the covered fraction on the
 // reflected wall rather than toggling a single mullion at a distance.
 float solidEdge(float x,float fill){
@@ -40,11 +41,19 @@ vec3 oppositeLight(vec3 background,vec3 p,vec3 r,PanePixel px,float distanceToWa
   // on the square sees the piers and dark glass in reversed order.
   float u=x-${n(start)};
   const float pierWidth=${n(classroomPier)};
-  float pier=solidFraction(u/pitch-.5+.5*pierWidth/pitch,pierWidth/pitch,du/pitch);
+  // The reflected openings and the blinds face the same way.
+  float aligned=u+classroomShiftAt(x,hit.y);
+  float pier=solidFraction(aligned/pitch-.5+.5*pierWidth/pitch,pierWidth/pitch,du/pitch);
   float slab=solidFraction((hit.y+.462)/level,1.018/level,dh/level);
   float covered=1.-(1.-pier)*(1.-slab);
   vec3 pane=vec3(.058,.068,.073);
   vec3 wall=vec3(.11,.094,.067)+direct*vec3(.486,.411,.302);
+  if(u>0.&&hit.y>(x<${n(grid(16))}?level+.06:17.084)&&hit.y<25.22&&
+      (x<${n(slotL)}||x>${n(slotR)}||hit.y<12.77||hit.y>20.45)){
+    const float width=${n(classroomRib.width)},stagger=${n(classroomShift)};
+    float rib=solidFraction((u+.5*(stagger+width))/pitch-.5,width/pitch,du/pitch);
+    wall*=1.+.31*rib;
+  }
   if(x<${n(start)})wall*=vec3(1.08,.932,.53);
   if(x>${n(clayBays.left)}&&x<${n(clayBays.right)}){
     float s=x-${n(clayBays.left)};

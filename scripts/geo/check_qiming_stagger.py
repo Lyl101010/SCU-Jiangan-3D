@@ -101,7 +101,7 @@ def square(path, photo):
     north = json.loads((ROOT/'data/qiming-position.json').read_text())['north']
     ux, uz = np.array([-110.65, 79.89]) / np.hypot(110.65, 79.89)
     u = 5.65 + PITCH*(1.5 + np.arange(5)[:, None, None]) + .05*np.arange(-39, 40)[None, :, None]
-    z = .042 if photo else .214
+    z = .042 if photo else .115
     for floor in (6, 5, 4, 3, 2):
         heights = 4.2*(floor-1) + 1.65 + .071*np.arange(16)
         world = np.stack(np.broadcast_arrays(-62.49+u*ux-z*uz, heights, 197.81-north+u*uz+z*ux), axis=-1)

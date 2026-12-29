@@ -19,7 +19,7 @@ import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
 import {bridgeFrame} from '../src/model/axialPlan'
 import {gardenHedges,hedgeBarriers} from '../src/model/qimingGarden'
-import {midDoor,clayBays,clayPitch,grid,qimingStorey} from '../src/model/qimingArcade'
+import {midDoor,clayBays,clayPitch,grid,qimingStorey,bay,classroomShift,classroomPier,classroomRib} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
 import type {Ground} from '../src/navigation/ground'
 import type {Campus, Point, Vec} from '../src/core/types'
@@ -46,6 +46,7 @@ function checkLakeOpenings(root:T.Group,detail:boolean){
     if(kind==='brick'||kind==='plaster')assert.ok(hit.distance<1)
     if(kind==='pane'&&height<16.6)assert.ok(hit.distance>1,'window is proud of wall')
     hits++
+    return 1-hit.distance
   }
   const {left,right,count,grille,blind}=clayBays
   for(let floor=0;floor<3;floor++)for(let i=0;i<count;i++){
@@ -71,6 +72,48 @@ function checkLakeOpenings(root:T.Group,detail:boolean){
     for(const side of [-1,1]){
       probe(x+.75*side,23.1,'pane')
       probe(x+1.37*side,23.1,'plaster')
+    }
+  }
+  // The sixth and fifth floor centres are about 13 px apart per
+  // 44 px repeat in SCU 40421. Follow a vertical ridge, and check
+  // which side of it is open, independently of steppedFloors.
+  assert.ok(classroomShift/bay>.28&&classroomShift/bay<.32)
+  assert.ok(classroomShift+classroomRib.width<=classroomPier)
+  let ridges=0,gaps=0
+  for(let j=1;j<=5;j++)for(let i=1.5;i<=36.5;i++){
+    if(j<4&&i>15.5)continue
+    const x=grid(i)-classroomShift/2,y=2.1+j*qimingStorey
+    if((j===3||j===4)&&i>=6.5&&i<=10.5){
+      if(i!==6.5){
+        ray.ray.origin.fromArray(p(x,y,1))
+        assert.equal(ray.intersectObjects(meshes,false).length,0,'terrace blocked at '+[i,j])
+        gaps++
+      }
+      continue
+    }
+    assert.ok(Math.abs(probe(x,y,'plaster')-classroomRib.face)<.001)
+    const left=j===2||j===4
+    for(const side of [-1,1])probe(x+.7*side,y,(side<0)===left?'plaster':'pane')
+    ridges++
+  }
+  assert.equal(ridges,107)
+  assert.equal(gaps,8)
+  // From the photographed side the apparent width of a reveal can be
+  // much larger than its depth. Check both sides of the first five
+  // ridges at the actual camera, for each of the upper storeys.
+  const eye=new T.Vector3(...views.qiming.eye)
+  const oblique=new T.Raycaster()
+  for(let j=1;j<=5;j++)for(let i=1.5;i<=5.5;i++){
+    const x=grid(i)-classroomShift/2
+    for(const side of [-1,1]){
+      const target=new T.Vector3(...p(x+.675*side,2.1+j*qimingStorey,classroomRib.face))
+      oblique.set(eye,target.sub(eye).normalize())
+      const hit=oblique.intersectObjects(meshes,false)[0]
+      assert.ok(hit)
+      const label=hit.object.name.split('-')[0]
+      const pane=['glass','lit','darkGlass'].includes(label)
+      assert.equal(pane?'pane':label,(side<0)===(j===2||j===4)?'plaster':'pane',
+        'square view blocked at '+[i,j,side])
     }
   }
   console.log('Lake openings',detail?'near':'far',hits,'surface rays')

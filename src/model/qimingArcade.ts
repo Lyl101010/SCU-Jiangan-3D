@@ -19,6 +19,12 @@ export const slotL=grid(6.5), slotR=grid(10.5)
 // SCU 40421. Apparent openings across the lake include both the jambs
 // and some of the returns. Share the dimensions with library reflections.
 export const classroomPier=1.272
+// SCU 40421 and 34851. The panels alternate around one continuous
+// light rib. Only the regular grey bays have this stagger. Dimensions
+// are apparent estimates in the facade plane, not a structural survey.
+export const classroomShift=1.04
+export const classroomRib={width:.20,face:.115}
+export const steppedFloors=[2,4] // zero-based h/4.2, storeys 3 and 5
 export const clayBays={left:grid(17.5),right:grid(36),count:19,blind:17,first:.753,wide:1.34,narrow:.558,grille:74}
 export const clayPitch=(clayBays.right-clayBays.left)/clayBays.count
 export const cornerDepth=-1.38, notchFraction=.42, notchHeight=15.89

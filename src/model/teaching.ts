@@ -8,7 +8,7 @@ import { northEnd,southEnd } from './auditoriumPlan'
 import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
-import { backAt as back,bay,clayBays,clayPitch,classroomPier,cornerDepth,end,goldEnd,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
+import { backAt as back,bay,clayBays,clayPitch,classroomPier,classroomRib,classroomShift,steppedFloors,cornerDepth,end,goldEnd,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
@@ -163,19 +163,30 @@ function qimingFacade(s:Site,detail:boolean){
   }
   const band=(a:number,b:number,f:number)=>{
     const x0=grid(a),x1=grid(b),y=f*floor
-    const cuts=[x0]
-    for(let i=.5;i<37.5;i++)if(i>a+.01&&i<b-.01)cuts.push(grid(i))
-    cuts.push(x1)
-    const z=-.304
+    const half=classroomPier*.5
+    const offset=steppedFloors.includes(f)?classroomShift:0
+    const cuts=[{x:x0,l:x0,r:x0+half}]
+    const pier=(x:number)=>{
+      const last=cuts[cuts.length-1]
+      // Clip the shifted end bays against the jambs. At the yellow
+      // return the first short opening becomes a continuous wall.
+      const l=x-half,r=Math.min(x+half,x1)
+      if(l-last.r<.18){
+        last.r=Math.max(last.r,r)
+        last.x=x
+      }else cuts.push({x,l,r})
+    }
+    for(let i=.5;i<=b;i++)if(i>a)pier(grid(i)-offset)
+    pier(x1)
+    // Deep reveals hide most of the glass from Knowledge Square.
+    // The lower edge of each top-hung vent stays within the jamb.
+    const z=f?-.069:-.304
     if(!detail)box(x0,x1,y+.518,y+3.73,z-.164,z,blueGlass,'glass')
-    for(const [i,x] of cuts.entries()){
-      // End piers meet their neighbours without closing the recessed terrace.
+    for(const [i,{x,l:left,r:right}] of cuts.entries()){
       const edge=i===0||i===cuts.length-1
-      const half=classroomPier*.5
-      const left=i===0?x:x-half, right=i===cuts.length-1?x:x+half
       box(left,right,y+.067,y+floor-.08,-.44,.042,0xd0cfc9,'plaster')
       if(i===cuts.length-1)continue
-      const l=right+.043,r=cuts[i+1]-half-.037
+      const l=right+.043,r=cuts[i+1].l-.037
       if(!detail){
         // The paired windows are legible even across the lake. Preserve
         // the centre mullion and the transoms with three flat strips.
@@ -193,20 +204,21 @@ function qimingFacade(s:Site,detail:boolean){
       strip(l-.043,r+.043,y+3.607,.116,z+.086,joint)
       for(const u of [l,r])strip(u-.045,u+.045,y+.583,3.088,z+.074,rim)
       for(const v of [1.35,3.055])strip(l,r,y+v,.066,z+.068,rim)
-      box(l-.122,r+.122,y+.478,y+.577,z-.128,.114,0xb6b4af)
+      box(l-.122,r+.122,y+.478,y+.577,z-.128,f?.088:.114,0xb6b4af)
       const center=(l+r)/2
       if(r-l>1.62){
         box(center-.042,center+.042,y+.544,y+3.706,z-.048,z+.09,rim,'metal')
         if(rng===11||rng===15||rng===27){
           // A top-hung vent opening slightly out of its reveal.
           const lo=y+1.431,hi=y+3.012
-          quad([l,lo,.006],[center-.045,lo,.006],[center-.045,hi,z+.058],
-             [l,hi,z+.058],0x2c444f,'darkGlass')
+          const base=f?.026:.006,hinge=z+(f?.018:.058)
+          quad([l,lo,base],[center-.045,lo,base],[center-.045,hi,hinge],
+             [l,hi,hinge],0x2c444f,'darkGlass')
           box(l,center-.054,lo-.031,lo+.029,-.041,.035,joint,'metal')
         }
       }
-      if(!edge&&id<=3&&f<3){
-        for(let j=0;j<7;j++)strip(l,r,y+.752+.404*j,.026,-.126,0xbbbcb6)
+      if(id>=1&&id<=3&&f<3){
+        for(let j=0;j<7;j++)strip(l,r,y+.752+.404*j,.026,z+.013,0xbbbcb6)
       }
       if(!edge)strip(x-.402,x+.402,y+2.29,.02,.049,0xb7b7b3)
     }
@@ -219,6 +231,21 @@ function qimingFacade(s:Site,detail:boolean){
     else if(f===4){band(0,6.5,f);band(10.5,37.5,f)}
     else if(f===3){band(0,6.5,f);band(10.5,16,f)}
     else band(f===0?6.5:0,16,f)
+  }
+  // Centre a narrow raised strip inside the common part of both
+  // piers. Stop at the terrace, the portico and the red elevation.
+  const rib=(x:number,y:number,h:number)=>{
+    const {width,face}=classroomRib
+    const l=x-width*.5,r=x+width*.5
+    if(detail)box(l,r,y,h,.021,face,0xf9f8ef,'plaster')
+    else quad([l,y,face],[r,y,face],[r,h,face],[l,h,face],0xf9f8ef,'plaster')
+  }
+  for(let i=.5;i<=37.5;i++){
+    const x=grid(i)-classroomShift*.5
+    if(x>slotL&&x<slotR){
+      rib(x,floor+.06,12.77)
+      rib(x,20.45,25.22)
+    }else rib(x,x<split?floor+.06:17.084,25.22)
   }
   const pitch=clayPitch
   const clayWall=0xe56e49
