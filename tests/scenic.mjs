@@ -146,11 +146,15 @@ async function venues(){
   }else for(const k of [0,2])near(foot.camera[k],view.camera[k])
   if(!art)near(foot.heading,view.heading,plaza?.003:.015)
   const {drive}=walkInput(page,mobile,tag)
-  await drive(true,()=>page.waitForFunction(([x,,z])=>{
-    const [u,,v]=window.__metrics().camera
-    return Math.hypot(u-x,v-z)>1.25
-  },foot.camera))
+  // The night landing has over four metres of level paving. Releasing
+  // the key on distance alone does not establish that the steps work.
+  const rise=second==='artStairPhoto'?.9:second==='artSlope'?.6:0
+  await drive(true,()=>page.waitForFunction(([x,y,z,rise])=>{
+    const [u,h,v]=window.__metrics().camera
+    return Math.hypot(u-x,v-z)>1.25&&(!rise||h>=y+rise)
+  },[...foot.camera,rise]))
   const moved=await settled('','walk')
+  if(rise)assert.ok(moved.camera[1]>=foot.camera[1]+rise,second+' did not climb')
   await snap(art?'art-walk':plaza?'plaza-walk':'venue-walk')
   if(art){
     const dx=moved.camera[0]-foot.camera[0],dz=moved.camera[2]-foot.camera[2]
