@@ -726,8 +726,10 @@ export class Scenery {
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
     let samples:SampleCoverage|undefined
     if(this.fast){
-      // Arrival can also use these buffers for a different mirror camera.
-      samples=opening||this.renderer.shadowMap.needsUpdate?undefined:(this.coverage??=new SampleCoverage()).prepare(
+      // A high arrival uses the single-sample target alone. Walk-ins and
+      // close views can also use the buffers from a different mirror camera.
+      const mirrorArrival=opening&&(this.stagedStart!=='aerial'||camera.position.y<48)
+      samples=mirrorArrival||this.renderer.shadowMap.needsUpdate?undefined:(this.coverage??=new SampleCoverage()).prepare(
         this.clipMatrix,this.canvas.width,this.canvas.height,camera.projectionMatrix.elements[5])
       samples=this.distant?.select(camera,this.cameraFrustum,h,samples)
       this.surfaces?.select(this.cameraFrustum,samples)

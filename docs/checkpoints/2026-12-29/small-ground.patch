@@ -1,0 +1,193 @@
+--- a/src/world/frustumRuns.ts
++++ b/src/world/frustumRuns.ts
+@@ -128,4 +128,6 @@
+ export class MovingSurfaces {
+   private pieces:MovingFaces[]=[]
++  private small:{mesh:T.Mesh;box:T.Box3}[]=[]
++  private hidden:T.Mesh[]=[]
+   constructor(readonly group:T.Group){
+     group.updateMatrixWorld(true)
+@@ -133,5 +135,15 @@
+     group.traverse(m=>{
+       if(!(m instanceof T.Mesh)||m instanceof T.InstancedMesh||m.userData.stationary||!m.matrixWorld.equals(identity))return
+-      this.add(m.geometry)
++      const g=m.geometry
++      // A small apron can have a large bounding sphere but cover no
++      // pixels. Limit whole-mesh tests to fixed, camera-only paving.
++      if(m.visible&&m.layers.mask===2&&m.material instanceof T.MeshStandardMaterial&&
++        m.material.name.startsWith('floor-')&&g.index&&g.index.count<540&&!g.groups.length&&
++        g.attributes.position instanceof T.BufferAttribute&&g.attributes.position.itemSize===3&&
++        g.drawRange.start===0&&g.drawRange.count===Infinity){
++        const box=new T.Box3().setFromBufferAttribute(g.attributes.position).expandByScalar(.1)
++        this.small.push({mesh:m,box})
++      }
++      this.add(g)
+     })
+   }
+@@ -143,4 +155,6 @@
+   }
+   replace(old:T.BufferGeometry,geometry:T.BufferGeometry){
++    this.showHidden()
++    this.small=this.small.filter(p=>p.mesh.geometry!==old)
+     this.pieces=this.pieces.filter(p=>p.geometry!==old)
+     this.add(geometry)
+@@ -148,6 +162,21 @@
+   select(frustum:T.Frustum,samples?:SampleCoverage){
+     for(const p of this.pieces)p.select(frustum,samples)
++    this.showHidden()
++    if(!samples)return
++    for(const {mesh,box} of this.small){
++      if(!mesh.visible)continue
++      const g=mesh.geometry
++      if(!frustum.intersectsBox(box)||!samples.touches(g.index!.array as Indices,g.attributes.position.array as Float32Array)){
++        mesh.visible=false
++        this.hidden.push(mesh)
++      }
++    }
++  }
++  private showHidden(){
++    for(const mesh of this.hidden)mesh.visible=true
++    this.hidden.length=0
+   }
+   restore(){
++    this.showHidden()
+     for(const p of this.pieces)p.restore()
+   }
+--- a/src/world/sampleCoverage.ts
++++ b/src/world/sampleCoverage.ts
+@@ -83,5 +83,11 @@
+   }
+
+-  compact(indices:Uint16Array|Uint32Array,length:number,p:Float32Array){
++  // For a small, single-material surface it is enough to know whether
++  // to issue a draw. In that case keep the original buffer untouched.
++  touches(indices:Uint16Array|Uint32Array,p:Float32Array){
++    return this.compact(indices,indices.length,p,true)>0
++  }
++
++  compact(indices:Uint16Array|Uint32Array,length:number,p:Float32Array,firstOnly=false){
+     if(!length||this.width>=65535||this.height>=65535)return length
+     if(p.length>3*this.codes.length){
+@@ -97,4 +103,5 @@
+       const d=(u^v)|(u^w)
+       if(((u&65535)&&!(d&65535))||((u>>>16)&&!(d>>>16)))continue
++      if(firstOnly)return 3
+       if(out!==i){indices[out]=a;indices[out+1]=b;indices[out+2]=c}
+       out+=3
+--- a/tests/sampleCoverage.ts
++++ b/tests/sampleCoverage.ts
+@@ -2,5 +2,5 @@
+ import * as T from 'three'
+ import {SampleCoverage} from '../src/world/sampleCoverage'
+-import {IndexStream} from '../src/world/frustumRuns'
++import {IndexStream,MovingSurfaces} from '../src/world/frustumRuns'
+
+ export function checkCoverage(){
+@@ -39,4 +39,32 @@
+     }
+   }
++  // Small paved areas use the same guard without compacting their own
++  // indices. No hidden state may survive a camera change or still draw.
++  const group=new T.Group()
++  const plot=(ids:number[])=>{
++    const g=new T.BufferGeometry()
++    g.setAttribute('position',new T.BufferAttribute(p,3))
++    g.setIndex(ids)
++    const mesh=new T.Mesh(g,new T.MeshStandardMaterial({name:'floor-test'}))
++    mesh.layers.set(1)
++    group.add(mesh)
++    return mesh
++  }
++  const empty=plot([0,1,2]),hit=plot([0,1,2,3,4,5]),margin=plot([9,10,11])
++  const untouched=plot([0,1,2]),invisible=plot([0,1,2])
++  untouched.layers.enable(0)
++  invisible.visible=false
++  const view=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
++  const small=new MovingSurfaces(group)
++  const index=hit.geometry.index!,copy=index.array.slice()
++  for(const turn of [0,1]){
++    small.select(view,samples)
++    assert.ok(!empty.visible&&hit.visible&&margin.visible&&untouched.visible&&!invisible.visible)
++    assert.deepEqual(index.array,copy)
++    assert.equal(index.version,0)
++    if(turn)small.restore()
++    else small.select(view)
++    assert.ok(empty.visible&&hit.visible&&margin.visible&&untouched.visible&&!invisible.visible)
++  }
+   // Independent bounding-box reference. The streaming output must contain
+   // every footprint that touches a sample. Check order, changes in camera,
+@@ -72,4 +100,10 @@
+                  Math.ceil(Math.max(0,top))<=Math.floor(Math.min(h-1,bottom)))required.add(i)
+       }
++      for(let i=0;i<ids.length;i+=24){
++        const part=ids.subarray(i,i+24),before=part.slice()
++        const hit=samples.touches(part,points)
++        assert.deepEqual(part,before)
++        assert.equal(hit,samples.compact(before,before.length,points)>0)
++      }
+       const n=samples.compact(ids,ids.length,points)
+       for(let i=0;i<n;i+=3){
+--- a/tests/motion-centres.mjs
++++ b/tests/motion-centres.mjs
+@@ -8,5 +8,6 @@
+ const [tag='centres',root='diagnostic',list='home,walk,overview,gymPass,gate,qimingGarden,trackTurn,bridgePhoto',device='desktop',rounds='0',quality='medium',weather='sunny']=process.argv.slice(2)
+ const mobile=device==='mobile',fronds=process.argv.includes('--fronds')
+-const arrival=process.argv.includes('--arrival')
++const arrival=process.argv.includes('--arrival'),paving=process.argv.includes('--paving')
++if(paving)assert(!fronds,'measure one independent option at a time')
+ if(arrival)assert(!fronds&&quality!=='high','use the low or medium aerial opening')
+ const {page,browser,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
+@@ -23,5 +24,5 @@
+   const report={}
+   for(const name of list.split(',')){
+-    const run=await page.evaluate(async({name,rounds,fronds,arrival})=>{
++    const run=await page.evaluate(async({name,rounds,fronds,arrival,paving})=>{
+       const w=window.profileScene,nav=window.profileNav
+       const {camera,renderer}=w
+@@ -54,4 +55,6 @@
+       // --fronds compares only the two moving leaf meshes with their
+       // ordinary untrimmed versions. Keep all other clipping active.
++      const small=w.surfaces.small
++      if(paving&&!small?.length)throw Error('No small paving surfaces')
+       const original=w.clipping.groups
+       const leaves=fronds?original.flatMap(g=>g.items.filter(i=>i.mesh.userData.motionFronds)):[]
+@@ -59,4 +62,5 @@
+       if(fronds&&!leaves.length)throw Error('Missing packed leaves')
+       const select=active=>{
++        if(paving){w.surfaces.small=active?small:[];return}
+         if(!fronds){w.coverage.prepare=active?prepare:()=>undefined;return}
+         if(!active)for(const {mesh,selection} of leaves){
+@@ -75,5 +79,5 @@
+         finally{renderer.setRenderTarget(null)}
+         if(gl.getError()!==gl.NO_ERROR||!array.some((a,i)=>i%4!==3&&a))throw Error('Empty or failed motion pass')
+-        return {calls,triangles,array,far:w.distant.mesh.geometry.drawRange.count/3}
++        return {calls,triangles,array,hidden:paving?w.surfaces.hidden.map(o=>o.name):undefined,far:w.distant.mesh.geometry.drawRange.count/3}
+       }
+       const difference=(a,b)=>{
+@@ -90,5 +94,5 @@
+           const a=pixels(false,offset),b=pixels(true,offset),c=pixels(false,offset)
+           raw.push({offset,far:[a.far,b.far,c.far],triangles:[a.triangles,b.triangles,c.triangles],calls:[a.calls,b.calls,c.calls],
+-            filtered:difference(a,b),restored:difference(a,c)})
++            hidden:b.hidden,filtered:difference(a,b),restored:difference(a,c)})
+         }
+         const marker=new Uint8Array(4)
+@@ -107,4 +111,5 @@
+         select(true);paint(.014)
+         w.motionDetail(false)
++        if(paving&&(w.surfaces.hidden.length||small.some(p=>!p.mesh.visible)))throw Error('Pavement restoration failed')
+         let restored=0,landmarkCopies=0
+         const inspect=stream=>{
+@@ -130,5 +135,5 @@
+           landmarkCopies,restored,raw,times}
+       }finally{select(true)}
+-    },{name,rounds:+rounds,fronds,arrival})
++    },{name,rounds:+rounds,fronds,arrival,paving})
+     report[name]=run
+     await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
+@@ -143,5 +148,5 @@
+       assert.equal(r.restored.changed,0,'restoration')
+       assert.equal(r.triangles[0],r.triangles[2])
+-      if(fronds)assert.equal(r.far[0],r.far[1],'changed distant buildings')
++      if(fronds||paving)assert.equal(r.far[0],r.far[1],'changed distant buildings')
+       else if(r.far[0]<6000)assert.equal(r.triangles[0],r.triangles[1],'near-view bypass')
+       assert(r.triangles[1]<=r.triangles[0])

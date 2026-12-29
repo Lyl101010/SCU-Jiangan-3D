@@ -5672,3 +5672,9 @@ D714。n1134、n1135、n1136 按顺序完成，见[完整计时与样本差异](
 D715。n1140 的首页、全校、东西运动区及泳池逐通道核验，含桌面雨景和竖屏夜晚共 42 组。首页首图三角形由 179684 降至 105865。[启动诊断和重放](docs/PERFORMANCE.md)发现两块新增铺地中一块被挡、一块在当前角度没有存活样本。n1137–39 水面保持在临时副本，暂不采用。
 
 n1141 是 4cde03f，n1142 只增加[开场补丁](docs/checkpoints/2026-12-29/aerial-samples.patch)，两者已完成独立非诊断生产构建。以 `node tests/startup.mjs n1141t0 desktop medium timing dist --first` 开始逐个测 ABBA 次序。之后再试小铺地选择与完整细节恢复。网站代码还是 b291b9f（开发分支）和 e8a4c9b（正式站）。
+
+### 2026-12-29 06:44 UTC · 八轮冷启动与岸边取样
+
+D716。n1141、n1142 两平台交错[八轮计时](docs/PERFORMANCE.md)未证实稳定提速。采用 n1142，开发分支与独立副本逐字节核对，类型和清单通过。首页单采样绘制三角数桌面少 41.1%、竖屏少 22.5%。n1143 [地面小块试验](docs/checkpoints/2026-12-29/small-ground.patch)仅在副本。51,200 个三角形、10,240 个盒子、复原和类型检查通过。首页诊断比 n1140 省去水明楼正门、山前树穴共两个批次。西园入口被前景挡住，仍按原来绘制。下一步在两种尺寸用 `node tests/motion-centres.mjs n1143p dist home,overview,westField,eastField,pools desktop 0 medium sunny --arrival --paving` 复验真实像素和区域恢复，再决定是否采用。
+
+[杉树与岸边](docs/LIBRARY_GROVE.md)的照片对照显示树冠上缘偏窄，下缘偏密，岸边草地更亮。保持位置与估高，重点查图书馆前的草地与湖岸。正式站仍为 e8a4c9b。
