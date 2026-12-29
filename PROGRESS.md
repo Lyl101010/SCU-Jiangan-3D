@@ -5486,3 +5486,9 @@ D683。03:31:53 云端连接恢复后核对了 f6d1aa7、904a8ec 及运行进程
 n1049、n1050、n1051 两个时刻和两种运动状态已对照，n1051 为独立候选，未合并。留存静止对照与[原始试验差异](docs/checkpoints/2026-12-29/cloud.patch)。n1051a 正在对比 12 个取景天气组合。后续不依赖临时会话的恢复说明见 docs/HANYA.md。
 
 n1051a 在 640 × 416 单天空下所有 48 对比较完成。仅 16 对阴天有变化。其余 32 对 PNG 哈希一致。包含阴天的展廊、东园、西园和秋季首页。接着加入校外轮廓用竖屏复核。
+
+### 2026-12-29 03:45 UTC · 正式站四组步行完成，发现倒影对照异常
+
+D684。n1043again 返回原镜头、重开步行链接完成。[桌面展廊](docs/screenshots/2026-12-29/live-passage.png)及过程见 docs/DEPLOYMENT.md。正式站仍为 904a8ec。下一条独占命令是设定 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/` 和 `CAMPUS_VIEW_TIMEOUT_MS=720000` 后运行 `node tests/performance.mjs n1043desk desktop medium 10 1` 及 `node tests/performance.mjs n1043phone mobile medium 10 2`。
+
+n1051a、n1051b 两组局部对照完成，见 docs/HANYA.md。n1049trace、n1051mirror 按零差异标准未通过，正式站没有引入新试验。docs/PERFORMANCE.md 记录了展廊、夏湖、雨中东门的原始计数与复现步骤。先查 src/world/planting.ts 与 mirrorPrograms.ts 两种调色分支。
