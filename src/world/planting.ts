@@ -106,7 +106,7 @@ void main(){
     raised.zw=ginkgoShape(ginkgoSeed(stem.xy));
   }
   raised.xy=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
-  treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.));
+  treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.),h,sun.x>.5&&sun.y>.55&&clouds<.1&&night<.01);
   float y=bed?position.y*(1.+.067*(1.-top)):position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   if(bed){raised.z=-1.;treeTint=vec4(.447,.576,.366,1.);}
@@ -256,9 +256,18 @@ void main(){
    c.rgb=(side*c.rgb+up*other.rgb)/mass;
    if(up>0.&&side==0.)trunk=false;
  }
+ // Restrict to the ordinary summer trees with a west-bank tint.
+ // Other palettes use raised crowns, plant boxes or the autumn switch.
+ float bank=autumn<.5&&raised.x==0.&&raised.z==0.&&raised.w>=0.?
+   smoothstep(.0,.55,treeTint.a):0.;
  if(treeTint.a>0.&&!trunk){
    float leaf=raised.z>0.?smoothstep(-.001,.005,c.g-c.r):smoothstep(.0,.017,c.g-c.r);
    vec3 colour=treeTint.rgb*c.g;
+   if(bank>0.){
+     // Break up broad highlights with fixed, mip-filtered leaf grain.
+     float fleck=texture2D(treeGrain,imageUv*vec2(.54,.27)+treeTint.rb).r;
+     colour*=1.+(fleck-.5)*1.55;
+   }
    if(raised.z<0.){
      float luminance=.023+sqrt(max(0.,c.g))*.378;
      colour=treeTint.rgb*luminance;
@@ -290,12 +299,29 @@ void main(){
    if(raised.z!=0.||raised.w<0.){
      // The fast frame is usually drawn to a linear render target.
      gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
-   }else gl_FragColor.rgb=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
+   }else{
+     vec3 fast=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);
+     if(bank>0.)fast=mix(fast,ACESFilmicToneMapping(gl_FragColor.rgb),bank);
+     gl_FragColor.rgb=fast;
+   }
  #else
    #include <tonemapping_fragment>
  #endif
  #include <colorspace_fragment>
+ #if defined(MOVING) && !defined(TONE_MAPPING) && defined(USE_FOG)
+   // MotionTarget mixes fog before hardware sRGB encoding. Match the
+   // display-space optical blend of the resting material over the lake.
+   vec3 beforeFog=gl_FragColor.rgb;
+ #endif
  #include <fog_fragment>
+ #if defined(MOVING) && !defined(TONE_MAPPING) && defined(USE_FOG)
+   if(bank>0.&&fogFactor>0.){
+     // Approximate gamma 2. Squaring a mix of square roots subtracts
+     // this variance term from the original linear interpolation.
+     vec3 d=sqrt(max(beforeFog,vec3(0.)))-sqrt(fogColor);
+     gl_FragColor.rgb-=d*d*(bank*fogFactor*(1.-fogFactor));
+   }
+ #endif
 }`
 type CrownBatch={mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>,stream:T.BufferAttribute,stems:Float32Array}
 type CrownSource=T.Mesh<T.InstancedBufferGeometry>

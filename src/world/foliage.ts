@@ -11,8 +11,26 @@ uniform float autumn;
 // The tall grove is deciduous. The other conifers, darker evergreens and
 // clipped shrubs stay green in both palettes.
 export const foliageColour=seasonUniform+/* glsl */`
-vec4 treePalette(vec2 positionXZ,float species){
+vec4 treePalette(vec2 positionXZ,float species,float height,bool clearSun){
   if(autumn<.5){
+    if(clearSun&&species<6.&&positionXZ.x< -300.){
+      // The taller stands between the river and the west shore shade
+      // one another. Taper into the open southern bank and the lawns.
+      vec2 p=positionXZ;
+      // Stop short of the sloping river paths and the paired willow rows.
+      float path=clamp(508.-p.y*.9,484.,588.);
+      float stand=smoothstep(304.,376.,-p.x)*(1.-smoothstep(path-34.,path,-p.x))*
+        smoothstep(-291.,-171.,p.y)*(1.-smoothstep(108.,203.,p.y))*smoothstep(4.,7.,height);
+      if(stand>0.){
+        float bend=(1.-smoothstep(36.,146.,abs(p.y+39.)))*smoothstep(372.,445.,-p.x);
+        float clearing=(1.-smoothstep(22.,66.,abs(p.y-32.)))*smoothstep(328.,394.,-p.x);
+        float variation=mod(dot(floor(p*10.+.5),vec2(23.,29.)),89.)/89.;
+        vec3 tint=mix(vec3(.285,.55,.24),vec3(.134,.242,.084),bend)*(.84+.3*variation+.183*clearing);
+        tint*=mix(vec3(1.),vec3(.806,.83,.936),smoothstep(16.,86.,p.y));
+        if(species==4.||species==3.)tint*=mix(vec3(1.),vec3(1.74,1.31,.68),smoothstep(.54,.96,variation));
+        return vec4(tint,stand*.94);
+      }
+    }
     // As in the fall view, more light reaches the stand west of
     // the steps. Cones, exposed trunks and white feet keep their hue.
     if(species!=6.)return vec4(0.);

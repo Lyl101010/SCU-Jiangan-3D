@@ -167,9 +167,10 @@ void main(){
     float direct=smoothstep(-.59,.87,dot(norm,toSun));
     float cap=clamp(position.y,0.,1.);
     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
-    vec4 treeTint=treePalette(origin.xz,treeKind);
+    vec4 treeTint=treePalette(origin.xz,treeKind,length(instanceMatrix[1].xyz),
+      sun.x>.5&&sun.y>.55&&clouds<.1&&night<.01);
     // Keep the autumn colour of species four on the right-hand row.
-    if(treeKind==10.&&archAcross(origin.xz)>0.)treeTint=treePalette(origin.xz,4.);
+    if(treeKind==10.&&archAcross(origin.xz)>0.)treeTint=treePalette(origin.xz,4.,0.,false);
     if(treeKind==9.)treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.86);
     vec3 leaf=mix(color,treeTint.rgb*color.g,treeTint.a);
     if(treeKind==10.)leaf*=vec3(.816,.716,.64);

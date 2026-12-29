@@ -5574,3 +5574,9 @@ D697。ab4cf69 的首页桌面和手机操作分别在 04:59:13、04:58:28 正�
 D698。n1083 与 n1089 的 54 张[对比图](docs/HANYA.md)完成。采用简化栏杆与石材，保持近景和原风景开场。n1085、n1086 两套 28 张[图书馆对照](docs/LIBRARY.md)及 n1088、n1090 两套 8 个[开场查询](docs/PERFORMANCE.md)均正常退出。
 
 n1091 的单独植被取景与原整校读数接近。以 n1093 先核实[四区色彩试验](docs/VEGETATION.md)。n1091real 的新包全景与 n1092 的中断、切图仍待收齐。完成后按同一源码做完整测试和生产构建，检查这批变更在一起的效果。正式站保持 904a8ec。
+
+### 2026-12-29 05:16 UTC · 西岸和开场中断
+
+D699。n1092d 的展廊键盘移动与 n1092m 的窄屏切换、恢复通过，详见[开场记录](docs/PERFORMANCE.md)。n1091real 的原版完整帧与旧测量一致。n1100 在保留沿河种植的情况下将[四区亮度偏差](docs/VEGETATION.md)从 37.92 降到 2.45，运动屏幕从 33.03 降到 3.33。均为单独画树的结果。保留原版和候选的命令，检查清单通过。
+
+由本提交创建 n1101 冷构建副本。依次执行 `npm ci`、`npm run check:records`、`npm test`、`npm run build`、`node scripts/verify.mjs`、`node tests/scenic-layout.mjs` 和 `node tests/foyerPins.mjs`。再按 1024×682 中档夏季测 bridgePhoto、riverEntry、lakeBend。检查其余七种天气的独立树图，重拍 libraryStepView、library 风景卡，补首页和发布证据。尚未发布，正式站保持 904a8ec。

@@ -70,6 +70,8 @@ def main():
     args.add_argument('--trees', action='store_true')
     args.add_argument('--reference', type=Path)
     args.add_argument('--compact', action='store_true')
+    args.add_argument('--check', action='store_true',
+                      help='Check a sunny summer bridgePhoto frame against the four west-shore windows')
     opt = args.parse_args()
     ref = reference
     if opt.reference:
@@ -81,6 +83,12 @@ def main():
         print(path.name, 'median luma', np.round(values[:4, 4], 1),
               'mean absolute luma error', round(error[:, 4].mean(), 2),
               'RGB error', round(error[:, :3].mean(), 2))
+        if opt.check:
+            # The fitted viewpoint is stable. Tolerate small differences
+            # in antialiasing and tree occlusion between render paths.
+            if (error[:, 4].mean() > 9 or error[:, 4].max() > 16
+                    or error[:, :3].mean() > 10 or values[:4, 7].min() < 50):
+                raise AssertionError(f'{path.name}: inspect west-bank colour and canopy coverage')
         if not opt.compact:
             print('window       R     G     B   p10   p50   p90  step   %')
             for name, row in zip(regions, values):
