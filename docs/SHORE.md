@@ -333,3 +333,9 @@ n1323，523d98c 完整生产包。云端 Chromium 156 与 SwiftShader、1000 × 
 | [西晒](screenshots/2026-12-29/523d98c-quay-golden.png) | 560 | 883,160 | 墙上斜影经过窗台折转，地面保留栏杆影，湖上亮部较强。 |
 
 近处绿篱在两个角度仍看得出部分平面叶簇。照片未覆盖的植物、灯位和桥外天空为估算。
+
+## D821 · 第三段花池的近景问题
+
+D817 和 D819 的 `quay` 机位在 (−150.91,1.74,242.30)。按八段 [quayBeds](../src/model/quay.ts) 的中心线每段取 51 点，最近的是六段驳岸中第 2 段的第三个花池，沿岸坐标约 34.5 米，距镜头水平约 1.6 米。左下角能看到亮绿色顶面和向一边倒的叶片。原先的叶簇宽约 38 至 58 厘米，五列共用同一纵向位置，冠顶与两侧交接的位置露出底面。计划在原株高及底层轮廓上将位置错开，增加两排较小的斜向叶片，只改静止近景。参照 D806 的修剪高度约束。叶形和密度属估计，继续用原项目自绘的枝叶图集。
+
+n1328 的[第一轮试验](checkpoints/2026-12-29/quay-folds.patch)基于 523d98c。比较时用 `node tests/lake-facades.mjs leafy quay@afternoon,quay@golden,quay@dawn,quay,quay@rain,quay@night,quayLower@dawn,quayWest@dawn default medium 1000x667 --quay`。先看轮廓、底面露白与通道，再检查材质切换、显存和三角形。

@@ -1,0 +1,51 @@
+--- a/src/world/quayLeaves.ts
++++ b/src/world/quayLeaves.ts
+@@ -16,26 +16,34 @@
+     const n=Math.ceil((b-a)*11.7)
+     for(let j=0;j<n;j++){
+-      const x=a+.18+(b-a-.36)*j/(n-1)+.114*(random()-.5)
+-      const {top,radius,z}=quayCrown(a,b,height,x)
+-      for(const s of [-1,-.5,0,.5,1]){
+-        const side=Math.abs(s)===1
+-        const arm=s*radius+.067*(random()-.5)
+-        const seed=side?.51+(top-.66)*(.035+.91*random()):top-.045-.063*Math.abs(s)+.091*(random()-.5)
++      // Stagger the shoots in each row. Follow the top and both rounded
++      // shoulders, not just the two upright faces of the hedge.
++      for(const s of [-1,-.785,-.39,0,.39,.785,1]){
++        const side=Math.abs(s)===1,shoulder=Math.abs(s)>.6&&!side
++        const x=a+.217+(b-a-.434)*j/(n-1)+.134*(random()-.5)
++        const {top,radius,z}=quayCrown(a,b,height,x)
++        const arm=s*radius+(side?.092:.151)*(random()-.5)
++        const rise=shoulder?(height>1.5?.149:.082):.019
++        const y=side?.497+(top-.69)*random():top-rise+.076*(random()-.5)
+         const cell=Math.floor(3*random())
+-        const w=.383+random()*.193,h=.373+random()*.183
+-        const roll=(random()-.5)*(side?1.12:1.72),dx=Math.cos(roll),dz=Math.sin(roll)
+-        const angle=side?s*(.12+.31*random()):(s>0?1:-1)*(.417+random()*1.026)
++        const w=.235+random()*.163,h=.246+random()*.147
++        const roll=(random()-.5)*(side?2.15:Math.PI),dx=Math.cos(roll),dz=Math.sin(roll)
++        const outward=s===0?(random()<.5?-1:1):Math.sign(s)
++        const angle=outward*(side?.24+random()*.73:.294+random()*1.211)
+         const cs=Math.cos(angle),sn=Math.sin(angle)
+         const c=tints[Math.floor(tints.length*random())]
+-        const brightness=(i===3?.67:.935)*(.68+.59*random())*(side?.755:1.02)
++        const brightness=(i===3?.67:.935)*(.79+.52*random())*(side?.779:1.12)
+         const start=position.length/3
+-        for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
++        // Give each spray a shallow fold between the tips. The atlas
++        // still provides all the twigs and lobed leaf silhouettes.
++        const tilt=.038+.043*random()
++        for(const [u,v] of [[0,0],[1,0],[1,1],[0,1],[.5,.54]]){
+           const U=(u-.5)*w,V=(v-.5)*h
+-          position.push(...p(x+U*dx-V*dz*sn,seed+V*cs,z+arm+U*dz+V*dx*sn))
++          const bow=u===.5?tilt:0
++          position.push(...p(x+U*dx-V*dz*sn,y+V*cs+bow*(side?.39:.735),z+arm+U*dz+V*dx*sn+bow*outward*(side?.922:.434)))
+           uv.push((cell+.012+.976*u)*.25,(1.012+.976*v)*.5)
+-          const k=brightness*(.458+v*.761)
++          const k=brightness*(.485+v*.702+1.37*bow)
+           color.push(k*c.r,k*c.g,k*c.b)
+         }
+-        indices.push(start,start+1,start+2,start,start+2,start+3)
++        for(let k=0;k<4;k++)indices.push(start+k,start+(k+1)%4,start+4)
+       }
+     }
