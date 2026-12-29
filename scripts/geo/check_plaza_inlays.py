@@ -109,7 +109,8 @@ def corresponding(view, w, h):
     return np.stack([x, y], axis=-1)
 
 
-def sample(path, view):
+def measure(path, view):
+    """Sample the same ground strips for both contrast and colour reports."""
     with Image.open(path) as image:
         w, h = image.size
         rgb = np.asarray(image.convert("RGB"), float)
@@ -145,11 +146,16 @@ def sample(path, view):
         samples.append(frame[:, (abs(d) < core) | ((abs(d) > left) & (abs(d) < right))])
     if len(records) < min(8, len(strips)):
         raise ValueError("Too few visible strip pairs")
+    return np.concatenate(samples), np.asarray(records)
+
+
+def sample(path, view):
+    samples, records = measure(path, view)
     bg, top, ratio, *channels = np.median(records, axis=0)
     print(f"{path.name} {len(records)} lines  pavers {bg:.1f}  inlays {top:.1f}  contrast {100*ratio:.1f}%")
     if view in ("sun", "front", "source"):
         print("  RGB medians", np.round(channels[:3], 1), "/", np.round(channels[3:], 1))
-    return np.concatenate(samples), ratio
+    return samples, ratio
 
 
 def compare(prefix, check):

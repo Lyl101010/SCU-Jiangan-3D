@@ -555,3 +555,5 @@ python3 scripts/geo/check_library_porch.py --check artifacts/{porch,reduced}-lib
 python3 scripts/geo/check_library_wings.py --check artifacts/{porch,reduced}-library-default.png
 python3 scripts/geo/check_library_front.py --check artifacts/porch-library-default.png --moving artifacts/reduced-library-default.png
 ```
+
+D733。54287ed 完整校园 1024 × 682，均衡档夏季晴天，[实际画面](screenshots/2026-12-29/54287ed-library.png) 344 次提交、795,286 个三角形。五行下沿位置为 445、445、445、445、446。门廊五区亮度平均差 4.85，雨棚颜色平均差 2.91。西窗、中庭和上部三组 RGB 均差 1.25，亮度中位数均差 2.20。两翼条带、门廊包边复查通过。

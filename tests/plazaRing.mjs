@@ -13,7 +13,7 @@ const weathers=arg.split(',')
 const bridge=process.argv.includes('--bridge')
 const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun':'plazaRing')
 if(bridge)assert.ok(shot==='sun'||shot==='bridgePhoto','check the calibrated bridge cameras')
-assert.ok(['plazaRing','sun','library','bridgePhoto','bridgeBeds'].includes(shot),'unknown paving viewpoint')
+assert.ok(['plazaRing','sun','library','qiming','home','bridgePhoto','bridgeBeds'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden','dawn','afternoon','dusk'].includes(w)))
 const script=await build({stdin:{resolveDir:process.cwd(),contents:`
@@ -39,7 +39,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     env.autumn.value=autumn?1:0
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
     const [width,height]=shot==='sun'?[1000,667]:shot==='bridgeBeds'?[1056,676]:
-      shot==='library'||shot==='bridgePhoto'?[1024,682]:[900,600]
+      shot==='home'?[1280,800]:shot==='library'||shot==='bridgePhoto'||shot==='qiming'?[1024,682]:[900,600]
     r.setSize(width,height)
     r.toneMapping=T.ACESFilmicToneMapping
     const motion=new Motion(m,env.sun.value),air=new Atmosphere(scene,m,r)

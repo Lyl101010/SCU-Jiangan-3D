@@ -3,6 +3,7 @@
 Run with the original 1024x682 reference as first argument. The photograph
 is for measurement only. No image is stored, transmitted or used by Vite.
 """
+import json
 from pathlib import Path
 from sys import argv
 
@@ -10,9 +11,12 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 
-# Rounded three-view fit printed by fit_qiming.py.
-camera = np.array([-36.5804,1.7015,137.4061])
-forward = np.array([-86.7067,22.496,230.7814])-camera
+# Same 10 m northward translation as fit_qiming_square.py and views.ts.
+# Moving the eye and target together does not change the local pitch.
+north = json.loads((Path(__file__).resolve().parents[2]/'data/qiming-position.json').read_text())['north']
+camera = np.array([-36.5804,1.7015,137.4061-north])
+forward = np.array([-86.7067,22.496,230.7814-north])-camera
+SAMPLES = [(133,672),(262,669),(352,664),(422,655),(544,651),(677,643),(788,656),(841,645)]
 forward /= np.linalg.norm(forward)
 right = np.cross(forward, [0,1,0])
 right /= np.linalg.norm(right)
@@ -59,7 +63,7 @@ if __name__ == '__main__':
         source = np.asarray(f.convert('L'),float)
     print('Pixel centre, two normal azimuths (X toward Z) and repeating pitch in metres')
     results = []
-    for xy in [(133,672),(262,669),(352,664),(422,655),(544,651),(677,643),(788,656),(841,645)]:
+    for xy in SAMPLES:
         samples = list(peaks(source,*xy))
         print(xy,*samples)
         results.append(samples)

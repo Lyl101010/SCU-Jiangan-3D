@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 图书馆西南门廊
+
+[![门厅左侧的斜玻璃罩和双排檐石](screenshots/2026-12-29/54287ed-library.png)](screenshots/2026-12-29/54287ed-library.png)
+
+54287ed 独立生产包的完整校园，夏季晴天、均衡画质，1024 × 682，Chromium 156 SwiftShader。比较[早先的正面视角](screenshots/2026-12-29/e8a4c9b-library.png)，注意左边柱顶、两排石板、玻璃罩的内外框架和转角阴影。相同的 `library` 机位，隐藏界面。[实景复查](LIBRARY.md#左廊复核)列出参照和估算范围。
+
 ## 2026 年 12 月 29 日 · 图书馆前的草坡
 
 [![午后，近处圆冠灌木、亲水绿篱与图书馆西侧](screenshots/2026-12-29/25f8322-libraryBank.png)](screenshots/2026-12-29/25f8322-libraryBank.png)
