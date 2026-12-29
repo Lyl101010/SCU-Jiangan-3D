@@ -8,8 +8,94 @@ import { quayBeds,quayLamps,quayRails,quaySections } from '../src/model/quay'
 import { shoreline } from '../src/model/shore'
 import type { Ground } from '../src/navigation/ground'
 import type { Materials } from '../src/world/materials'
+import { QuaySprays,quayLeaves,quayRanges,quayWindow } from '../src/world/quayLeaves'
+
+/** Check actual decoded vertex bounds, then leave and return via the
+ * scene object's ordinary update path. The shared atlas must survive. */
+function checkSprays(data:Campus){
+  const group=new T.Group(),atlas=new T.Texture(),m={quayLight:'',env:{}} as unknown as Materials
+  const beds=quayRanges(data),sprays=new QuaySprays(group,data,atlas,m)
+  assert.equal(beds.length,8)
+  const ref=quayLeaves(beds,atlas,m),g=ref.geometry,index=g.index!
+  const {position,uv,color}=g.attributes
+  const bytes=Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,index.array.byteLength)
+  assert.ok(bytes<630700&&index.count/3<15000)
+  const v=new T.Vector3(),at=new T.Vector3()
+  let low=Infinity,cursor=0
+  for(const {p,a,b,z,bounds,start,end} of beds){
+    assert.equal(start,cursor)
+    assert.ok(end>start&&end%6===0)
+    cursor=end
+    const [u,,w]=p(0,0,0),[u1,,w1]=p(1,0,0),dx=u1-u,dz=w1-w
+    for(let j=start;j<end;j++){
+      const i=index.getX(j)
+      v.fromBufferAttribute(position,i)
+      assert.ok(bounds.containsPoint(v))
+      // No tip projects into either end passage or through the planter.
+      const s=(v.x-u)*dx+(v.z-w)*dz,t=-(v.x-u)*dz+(v.z-w)*dx
+      assert.ok(s>a-.06&&s<b+.06&&Math.abs(t-z)<.79)
+      low=Math.min(low,v.y)
+      assert.ok(uv.getX(i)>0&&uv.getX(i)<.75&&uv.getY(i)>.5&&uv.getY(i)<1)
+      assert.ok(color.getY(i)>0&&color.getY(i)<.7)
+    }
+  }
+  assert.equal(cursor,index.count)
+  assert.ok(low>.30)
+  assert.equal(group.children.length,0)
+  // At the first hedge, the opposite end is too far even for a single
+  // opaque fragment. Test the threshold on both sides of the whole bank.
+  const start=beds[0].bounds.center
+  const here=()=>group.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+  sprays.update(at.set(0,1.7,0),true)
+  assert.equal(group.children.length,0)
+  sprays.update(start,true)
+  const initial=here()
+  assert.ok(initial.geometry.drawRange.count<index.count)
+  let disposed=0,textures=0
+  atlas.addEventListener('dispose',()=>textures++)
+  for(const a of [initial.geometry,initial.material])a.addEventListener('dispose',()=>disposed++)
+  let partial=0
+  for(let t=-62;t<=161;t++){
+    at.lerpVectors(start,beds[7].bounds.center,t/100)
+    at.y=1.7
+    const {first,last}=quayWindow(beds,at)
+    sprays.update(at,true)
+    assert.equal(here(),initial)
+    assert.equal(initial.visible,!!first)
+    if(first&&last){
+      const range=initial.geometry.drawRange
+      assert.equal(range.start,first.start)
+      assert.equal(range.count,last.end-first.start)
+      if(range.count<index.count)partial++
+    }
+    for(const bed of beds){
+      const d=bed.bounds.distanceToPoint(at)
+      if(d<=49)assert.ok(first&&last&&bed.start>=first.start&&bed.end<=last.end)
+    }
+  }
+  assert.ok(partial>80)
+  // Keep a hidden mesh for a small return, release on a longer departure.
+  sprays.update(at.copy(start).setY(62),true)
+  assert.equal(here(),initial)
+  assert.ok(!initial.visible)
+  sprays.update(start,true)
+  assert.ok(initial.visible)
+  sprays.update(at.set(0,1.7,0),true)
+  assert.equal(disposed,2)
+  assert.equal(group.children.length,0)
+  sprays.update(start,true)
+  assert.notEqual(here(),initial)
+  assert.deepEqual(here().geometry.attributes.position.array,position.array)
+  assert.equal(here().material.uniforms.atlas.value,atlas)
+  sprays.update(start,false)
+  assert.equal(group.children.length,0)
+  assert.equal(textures,0)
+  g.dispose();ref.material.dispose();atlas.dispose()
+  console.log('Quay sprays',index.count/3,'triangles,',bytes,'bytes,',partial,'of 224 views reduced, lowest card',low.toFixed(3))
+}
 
 export function checkQuay(data:Campus,ground:Ground){
+  checkSprays(data)
   const lake=data.areas.find(a=>a.id==='r9454822')!.plan
   const spans=quaySections(lake[0])
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})

@@ -111,7 +111,8 @@ function shrubs(m:Model,p:ReturnType<typeof frame>['p'],a:number,b:number,height
     const x=a+.083+(b-a-.166)*k/n
     return {x,...quayCrown(a,b,height,x)}
   })
-  const colour=height>1.5?0x5a763c:0x69863b
+  // A dark interior behind the sparse outer shoots in direct sun.
+  const colour=height>1.5?0x4c6b34:0x4d702e
   function row(k:number){
     const {x,top,radius:r,z}=line[k]
     const shoulder=top-(height>1.5?.344:.205)

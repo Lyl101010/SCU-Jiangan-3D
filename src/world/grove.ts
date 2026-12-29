@@ -8,7 +8,7 @@ import {entryLeaves} from './entryLeaves'
 import {gateFrame} from '../model/axialPlan'
 import { youthLeaves } from './youthLeaves'
 import { swimLeaves } from './swimLeaves'
-import { quayLeaves } from './quayLeaves'
+import { QuaySprays } from './quayLeaves'
 import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
@@ -309,7 +309,7 @@ export class Grove {
   private beds?:BridgeShrubs
   private banks?:BankLeaves
   private bankLens=0
-  private shrubs?:T.Mesh
+  private shrubs?:QuaySprays
   private leafAtlas?:T.Texture
   private hedge?:ReturnType<typeof terraceLeaves>
   private topiary?:ReturnType<typeof swimLeaves>
@@ -331,10 +331,10 @@ export class Grove {
       texture.anisotropy=2
       if(this.data){
         this.leafAtlas=texture
-        this.shrubs=quayLeaves(this.data,texture,this.mat)
+        this.shrubs=new QuaySprays(this.root,this.data,texture,this.mat)
         this.beds=new BridgeShrubs(this.root,texture,this.mat)
         this.banks=new BankLeaves(this.data,texture,this.mat)
-        this.root.add(this.banks.root,this.shrubs,marsh(this.data,texture,this.mat.env))
+        this.root.add(this.banks.root,marsh(this.data,texture,this.mat.env))
       }
       const material=(leaf:boolean)=>new T.ShaderMaterial({
         fog:true,vertexColors:leaf,side:leaf?T.DoubleSide:T.FrontSide,defines:leaf?{LEAF:1}:{},
@@ -490,6 +490,7 @@ export class Grove {
       this.releaseHedge('youth')
       this.releaseHedge('entrance')
       this.banks?.update(cam.position,false)
+      this.shrubs?.update(cam.position,false)
       this.beds?.update(cam.position,false)
       this.root.visible=false;c.w=0
       return
@@ -503,7 +504,7 @@ export class Grove {
     this.bankLens=lens
     this.banks?.update(cam.position,true,lens)
     this.beds?.update(cam.position,true)
-    if(this.shrubs)this.shrubs.visible=x> -277&&x< -65&&z>158&&z<349
+    this.shrubs?.update(cam.position,true)
     if(this.leafAtlas){
       const shore=hedgeDistance(x,z,lens)
       if(shore<72&&!this.hedge){

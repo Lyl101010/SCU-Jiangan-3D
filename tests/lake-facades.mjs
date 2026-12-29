@@ -19,6 +19,8 @@ const retained=process.argv.includes('--retained')
 if(retained)assert(moving,'--retained requires --moving')
 const sweep=process.argv.includes('--pixel-sweep')
 if(sweep)assert(shots==='hallGlass@dawn'&&lights==='default'&&size==='1000x667'&&moving,'Use the moving 1000 x 667 dawn lens')
+const verifyQuay=process.argv.includes('--verify-quay')
+if(verifyQuay)assert(quay&&!moving,'--verify-quay requires --quay at rest')
 const profiles=!process.argv.includes('--no-profiles')
 assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
 const [width,height]=size.split('x').map(Number)
@@ -33,7 +35,7 @@ const bundle=await build({
     import {qiming} from './src/model/teaching'
     import {Batch} from './src/model/batch'
     import {shoreline,shoreSlopes} from './src/model/shore'
-    import {quayLeaves} from './src/world/quayLeaves'
+    import {QuaySprays} from './src/world/quayLeaves'
     import {quayLamps,quayRails} from './src/model/quay'
     import {conditions,Materials} from './src/world/materials'
     import {Motion,MotionTarget} from './src/world/motion'
@@ -54,7 +56,7 @@ const bundle=await build({
       renderer.outputColorSpace=T.SRGBColorSpace
       renderer.toneMapping=T.ACESFilmicToneMapping
       renderer.setSize(width,height)
-      const scene=new T.Scene()
+      const scene=new T.Scene(),shootGroup=new T.Group()
       const env=conditions()
       const mat=new Materials(env,ground,officeTrees(plants,atlas),atlas,
         ()=>arenaTrees(plants,atlas),(a,b)=>lakeTrees(plants,atlas,a,b),
@@ -94,14 +96,14 @@ const bundle=await build({
         if(!moving||retained){
           const texture=await loadMap('sprays.webp',true)
           texture.anisotropy=2
-          shoots=quayLeaves(data,texture,mat)
-          scene.add(shoots)
+          scene.add(shootGroup)
+          shoots=new QuaySprays(shootGroup,data,texture,mat)
         }
       }
       if(tier!=='low')await mat.detail(()=>{})
       const camera=new T.PerspectiveCamera(50,width/height,.13,4700)
       camera.layers.enable(moving?2:1)
-      window.drawLakeFaces=async({key,light,profiles,pan=0})=>{
+      window.drawLakeFaces=async({key,light,profiles,pan=0,verifyQuay})=>{
         const [id,weather='sunny',season='summer']=key.split('@')
         const v=lakeLens(id)
         const focus=new T.Vector3(...v.aim)
@@ -125,7 +127,7 @@ const bundle=await build({
           variants[1].visible=near
           return +near
         })
-        if(shoots)shoots.visible=y<=(tier==='low'?33:tier==='high'?70:49)&&x> -277&&x< -65&&z>158&&z<349
+        shoots?.update(camera.position,y<=(tier==='low'?33:tier==='high'?70:49))
         env.autumn.value=+(season==='autumn')
         air.set(weather)
         env.clock.value=.36
@@ -147,7 +149,7 @@ const bundle=await build({
             throw Error('Missing first shadow map')
           camera.layers.disable(1)
           camera.layers.enable(2)
-          if(shoots)shoots.visible=false
+          shoots?.update(camera.position,false)
         }
         const details=select(moving)
         air.tick(camera,focus,dist,tier,moving)
@@ -162,6 +164,7 @@ const bundle=await build({
             await new Promise(done=>setTimeout(done,8))
           }
         }
+        const refresh=renderer.shadowMap.needsUpdate
         const active=[mat.hall,mat.libraryView].map(v=>!!v.texture.value)
         renderer.info.reset()
         if(moving){
@@ -171,7 +174,27 @@ const bundle=await build({
         }else renderer.render(scene,camera)
         if(renderer.getContext().getError()!==renderer.getContext().NO_ERROR)throw Error('Failed to draw '+key)
         const {calls,triangles}=renderer.info.render
-        return {active,png:renderer.domElement.toDataURL().split(',')[1],calls,triangles,details}
+        const png=renderer.domElement.toDataURL().split(',')[1]
+        let extra=0
+        if(verifyQuay){
+          // Only the near sprays are clipped. Compare the actual image
+          // with all eight stretches at this same frozen time and lens.
+          const mesh=shootGroup.children[0]
+          if(!mesh||!mesh.visible)throw Error('Choose a view beside the quay: '+key)
+          const g=mesh.geometry,{start,count}=g.drawRange
+          g.setDrawRange(0,g.index.count)
+          // The first pass consumes this flag. Include the same shadow work.
+          renderer.shadowMap.needsUpdate=refresh
+          renderer.info.reset()
+          try{
+            renderer.render(scene,camera)
+            if(renderer.domElement.toDataURL().split(',')[1]!==png)throw Error('Clipped visible leaves in '+key)
+            if(renderer.info.render.calls!==calls)throw Error('Draw count changed in '+key)
+            extra=renderer.info.render.triangles-triangles
+            if(extra!==(g.index.count-count)/3)throw Error('Unexpected draw range in '+key)
+          }finally{g.setDrawRange(start,count)}
+        }
+        return {active,png,calls,triangles,details,extra}
       }
     }
   `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
@@ -186,13 +209,14 @@ try{
   for(const key of shots.split(','))for(const label of lights.split(','))for(const shift of offsets){
     const light=label==='default'?null:label.split(':').map(Number)
     if(light)assert.equal(light.filter(Number.isFinite).length,3)
-    const {png,calls,triangles,details,active}=await page.evaluate(p=>window.drawLakeFaces(p),{key,light,profiles,pan:shift/4})
+    const {png,calls,triangles,details,active,extra}=await page.evaluate(p=>window.drawLakeFaces(p),{key,light,profiles,pan:shift/4,verifyQuay})
     const name=[tag,key,label.replaceAll(':','_')].join('-')+(sweep?'-'+shift:'')
     await writeFile('artifacts/'+name+'.png',Buffer.from(png,'base64'))
     assert(calls>0&&triangles>0)
     if(moving)assert.deepEqual(details,quay?[0,0,0]:[0,0])
     if(profiles&&/^(hall|hallBank|hallGlass|bridgeRail)(@|$)/.test(key))
       assert.equal(active[0],true,key+' lost the auditorium reflection')
+    if(verifyQuay)console.log(key,'same image, skipped',extra,'triangles')
     console.log(name,calls,triangles,details,'hall/library profiles',active)
   }
   assert.deepEqual(errors,[])
