@@ -5,12 +5,15 @@ import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
-const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium']=process.argv.slice(2)
+const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium',size='1000x667']=process.argv.slice(2)
 assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
+const [width,height]=size.split('x').map(Number)
+assert(/^\d+x\d+$/.test(size)&&width>0&&height>0&&width<=4096&&height<=4096)
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     import * as T from 'three'
     import {loadMap,loadData} from './src/core/assets'
+    import {shiftLens} from './src/core/lens'
     import {lakeLens} from './tests/lakeLens'
     import {library} from './src/model/library'
     import {qiming} from './src/model/teaching'
@@ -26,7 +29,7 @@ const bundle=await build({
     import {lakeTrees} from './src/world/libraryLandscape'
     import {arenaTrees} from './src/world/arenaLight'
     import {foyerView} from './src/world/foyerView'
-    window.prepareLakeFaces=async(tier)=>{
+    window.prepareLakeFaces=async({tier,width,height})=>{
       const [data,ground,atlas,plants,special]=await Promise.all([
         loadData('layout.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
         loadData('canopy.json'),loadMap('lake-trees.webp',true)])
@@ -34,7 +37,7 @@ const bundle=await build({
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
       renderer.outputColorSpace=T.SRGBColorSpace
       renderer.toneMapping=T.ACESFilmicToneMapping
-      renderer.setSize(1000,667)
+      renderer.setSize(width,height)
       const scene=new T.Scene()
       const env=conditions()
       const mat=new Materials(env,ground,officeTrees(plants,atlas),atlas,
@@ -59,7 +62,7 @@ const bundle=await build({
         return {block,variants,limit:radius*f+size}
       })
       if(tier!=='low')await mat.detail(()=>{})
-      const camera=new T.PerspectiveCamera(50,1000/667,.13,4700)
+      const camera=new T.PerspectiveCamera(50,width/height,.13,4700)
       camera.layers.enable(1)
       window.drawLakeFaces=({key,light})=>{
         const [id,weather='sunny',season='summer']=key.split('@')
@@ -74,6 +77,7 @@ const bundle=await build({
         camera.far=Math.max(4700,dist+3300)
         camera.lookAt(focus)
         camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
+        shiftLens(camera,v.shift)
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
         const details=blocks.map(({block,variants,limit})=>{
@@ -102,12 +106,12 @@ const bundle=await build({
     }
   `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}
 })
-const {browser,page,errors}=await open({width:1000,height:667,root:'public'})
+const {browser,page,errors}=await open({width,height,root:'public'})
 try{
   await page.route(entry+'faces.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
   await page.goto(entry+'faces.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
-  await page.evaluate(t=>window.prepareLakeFaces(t),tier)
+  await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height})
   for(const key of shots.split(','))for(const label of lights.split(',')){
     const light=label==='default'?null:label.split(':').map(Number)
     if(light)assert.equal(light.filter(Number.isFinite).length,3)
