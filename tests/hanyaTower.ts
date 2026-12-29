@@ -60,6 +60,20 @@ function inspectMarker(detail:boolean){
         assert.equal(hit([u,y+.12,v],[0,1,0],2.15),undefined,'gallery clearance')
       }
     }
+    // The stair view sees through the open links. A single top
+    // handrail with nothing holding it up cannot pass these samples.
+    const begin=-577.57,panels=Math.ceil((west-begin)/.92)
+    for(const level of [8.06,12,15.95])for(const sign of [-1,1]){
+      const start=z+(sign<0?-.92:1)
+      const beam=(station:number,h:number)=>hit([station,level+h,start+sign*.15],[0,0,-sign],.24)
+      for(let j=1;j<panels;j++){
+        const x=begin+(west-begin)*j/panels
+        const between=x-(west-begin)*.5/panels
+        assert.ok(beam(x,.74),'open gallery missing post '+j)
+        assert.ok(beam(between,.45),'open gallery missing middle rail '+j)
+        assert.equal(beam(between,.74),undefined,'blocked view through gallery '+j)
+      }
+    }
     for(const u of [-578.6,-571]){
       const d=hit([u,1.82,109.92],[0,1,0],7)
       assert.ok(d!==undefined&&Math.abs(d-5.90)<.01,'lower passage overhead')
@@ -90,7 +104,14 @@ function inspectMarker(detail:boolean){
         const dz=hit([mid,lo+rise*t,edge+.11],[0,0,-1],.2)
         assert.ok(dz!==undefined&&Math.abs(dz-.11)<.003,'court riser '+i)
       }
-      down(side+width-.106,z0-run*.5,lo+rise*.5+rail,.058)
+      const handle=side+width-.106
+      down(handle,z0-run*.5,lo+rise*.5+rail,.058)
+      const divisions=Math.ceil(run/1.46)
+      for(let k=1;k<divisions;k++){
+        const f=k/divisions
+        assert.ok(hit([handle+.17,lo+rise*f+rail-.11,z0-run*f],[-1,0,0],.25),'courtyard stair post')
+      }
+      assert.ok(hit([handle+.17,lo+rise*.5+rail-.245,z0-run*.5],[-1,0,0],.30),'lower handrail')
     }
     down(mid,foot-run-landing*.5,base+rise)
     down(side-.26,foot+.94,base+high)

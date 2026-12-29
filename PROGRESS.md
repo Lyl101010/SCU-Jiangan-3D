@@ -5568,3 +5568,9 @@ n1078 的 4 种桌面和 6 种触控尺寸已取得图像及标签位置，步�
 D697。ab4cf69 的首页桌面和手机操作分别在 04:59:13、04:58:28 正常结束，已存[三张图](docs/HOME.md)。23150a5 的两个生产包[配置对照](docs/START_CHUNKS.md)完成，n1088 两端 8 组开场检查通过，n1090 的开场对照还在执行。图书馆 n1085 共 28 图正常退出，两份正面定量检查通过，n1086 是恢复旧玻璃的完整对照。栏杆 n1089、n1083 待复查。
 
 按[植被复核](docs/VEGETATION.md)执行 n1091，另从 n1090 生产包拍摄当前全景核对。分开核对 `node tests/startup.mjs n1092d desktop medium interrupt dist scene=artPassage` 以及 `n1092m mobile medium change dist scene=artGallery`。最后还要按相同源码完整构建与真实站复验。
+
+### 2026-12-29 05:08 UTC · 夜阶运动、倒影及两翼的复验
+
+D698。n1083 与 n1089 的 54 张[对比图](docs/HANYA.md)完成。采用简化栏杆与石材，保持近景和原风景开场。n1085、n1086 两套 28 张[图书馆对照](docs/LIBRARY.md)及 n1088、n1090 两套 8 个[开场查询](docs/PERFORMANCE.md)均正常退出。
+
+n1091 的单独植被取景与原整校读数接近。以 n1093 先核实[四区色彩试验](docs/VEGETATION.md)。n1091real 的新包全景与 n1092 的中断、切图仍待收齐。完成后按同一源码做完整测试和生产构建，检查这批变更在一起的效果。正式站保持 904a8ec。

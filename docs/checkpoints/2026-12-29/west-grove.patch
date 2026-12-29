@@ -1,0 +1,45 @@
+--- a/src/world/foliage.ts
++++ b/src/world/foliage.ts
+@@ -12,6 +12,19 @@
+ // clipped shrubs stay green in both palettes.
+ export const foliageColour=seasonUniform+/* glsl */`
+-vec4 treePalette(vec2 positionXZ,float species){
++vec4 treePalette(vec2 positionXZ,float species,float height,bool clearSun){
+   if(autumn<.5){
++    if(clearSun&&species<6.&&positionXZ.x< -300.){
++      // The taller stands between the river and the west shore shade
++      // one another. Taper into the open southern bank and the lawns.
++      vec2 p=positionXZ;
++      float stand=smoothstep(304.,376.,-p.x)*(1.-smoothstep(541.,649.,-p.x))*
++        smoothstep(-291.,-171.,p.y)*(1.-smoothstep(108.,203.,p.y))*smoothstep(4.,7.,height);
++      if(stand>0.){
++        float bend=(1.-smoothstep(36.,146.,abs(p.y+39.)))*smoothstep(372.,445.,-p.x);
++        float variation=mod(dot(floor(p*10.+.5),vec2(23.,29.)),89.)/89.;
++        vec3 tint=mix(vec3(.277,.53,.34),vec3(.16,.294,.212),bend)*(.86+.28*variation);
++        return vec4(tint,stand*.94);
++      }
++    }
+     // As in the fall view, more light reaches the stand west of
+     // the steps. Cones, exposed trunks and white feet keep their hue.
+--- a/src/world/planting.ts
++++ b/src/world/planting.ts
+@@ -107,5 +107,5 @@
+   }
+   raised.xy=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
+-  treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.));
++  treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.),h,sun.x>.5&&sun.y>.55&&clouds<.1&&night<.01);
+   float y=bed?position.y*(1.+.067*(1.-top)):position.y;
+   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
+--- a/src/world/grove.ts
++++ b/src/world/grove.ts
+@@ -168,7 +168,8 @@
+     float cap=clamp(position.y,0.,1.);
+     vec3 fill=mix(vec3(.33,.44,.55),vec3(1.41,1.27,.97),direct);
+-    vec4 treeTint=treePalette(origin.xz,treeKind);
++    vec4 treeTint=treePalette(origin.xz,treeKind,length(instanceMatrix[1].xyz),
++      sun.x>.5&&sun.y>.55&&clouds<.1&&night<.01);
+     // Keep the autumn colour of species four on the right-hand row.
+-    if(treeKind==10.&&archAcross(origin.xz)>0.)treeTint=treePalette(origin.xz,4.);
++    if(treeKind==10.&&archAcross(origin.xz)>0.)treeTint=treePalette(origin.xz,4.,0.,false);
+     if(treeKind==9.)treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.86);
+     vec3 leaf=mix(color,treeTint.rgb*color.g,treeTint.a);

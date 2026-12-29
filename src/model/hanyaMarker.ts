@@ -116,7 +116,21 @@ export function hanyaMarker(m:Model,detail:boolean){
   // marker are estimates from the oblique west view.
   const rail=(x0:number,z0:number,x1:number,z1:number,y:number)=>{
     m.beam([x0,y+.96,z0],[x1,y+.96,z1],.082,.07,frame)
-    const count=detail?Math.ceil(Math.hypot(x1-x0,z1-z0)/.92):1
+    const length=Math.hypot(x1-x0,z1-z0)
+    const count=Math.ceil(length/.92)
+    if(!detail){
+      // Keep every principal post between the solid end posts and
+      // the two horizontal rails. Two-sided strips share the metal batch.
+      const dx=(x1-x0)*.033/length,dz=(z1-z0)*.033/length
+      for(const [h,w] of [[.45,.017],[.12,.019]]){
+        m.quad([x0,y+h-w,z0],[x1,y+h-w,z1],[x1,y+h+w,z1],[x0,y+h+w,z0],
+          h>.2?frame:dark,'metal')
+      }
+      for(let i=1;i<count;i++){
+        const x=x0+(x1-x0)*i/count,z=z0+(z1-z0)*i/count
+        m.quad([x-dx,y,z-dz],[x+dx,y,z+dz],[x+dx,y+.97,z+dz],[x-dx,y+.97,z-dz],frame,'metal')
+      }
+    }
     if(detail){
       m.beam([x0,y+.45,z0],[x1,y+.45,z1],.033,.033,frame)
       m.beam([x0,y+.12,z0],[x1,y+.12,z1],.037,.037,dark)
@@ -127,8 +141,9 @@ export function hanyaMarker(m:Model,detail:boolean){
         m.quad([a,y+.11,b],[c,y+.11,d],[c,y+.96,d],[a,y+.96,b],frame,'metal')
       }
     }
-    for(let i=0;i<=count;i++){
-      const x=x0+(x1-x0)*i/count,z=z0+(z1-z0)*i/count
+    const posts=detail?count:1
+    for(let i=0;i<=posts;i++){
+      const x=x0+(x1-x0)*i/posts,z=z0+(z1-z0)*i/posts
       block(x-.033,x+.033,z-.033,z+.033,y,y+.97,frame,'metal')
     }
   }

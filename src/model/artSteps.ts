@@ -50,17 +50,25 @@ export function artSteps(m:Model,detail:boolean){
   if(detail)contact(m)
   // The western wall projects beyond the first riser. Its exposed face
   // has a rough course and a pale cap, unlike the tiled right parapet.
-  block(west-thickness,west,top,foot+lip,.084,base+high-.07,0xbcbdbd,detail?'artStone':'stone')
+  block(west-thickness,west,top,foot+lip,.084,base+high-.07,0xbcbdbd,'artStone')
   block(west-thickness-.013,west+.022,top,foot+lip+.019,base+high-.07,base+high,cap,'stone')
   const right=east-.18
   const start=west+.132,end=right-.126
   const guard=(p:number,q:number,y:number,t:number)=>{
     const u=east-.106
     m.beam([u,y+rail,p],[u,t+rail,q],.069,.071,metal)
-    if(!detail)return
+    const n=Math.ceil((p-q)/1.46)
+    if(!detail){
+      const h=rail-.245,x=u-.06
+      m.quad([x,y+h-.026,p],[x,t+h-.026,q],[x,t+h+.026,q],[x,y+h+.026,p],metal,'metal')
+      for(let j=0;j<=n;j++){
+        const z=p+(q-p)*j/n,d=y+(t-y)*j/n
+        m.quad([u,d+.645,z-.025],[u,d+.645,z+.025],[u,d+rail,z+.025],[u,d+rail,z-.025],metal,'metal')
+      }
+      return
+    }
     m.beam([u-.06,y+rail-.245,p],[u-.06,t+rail-.245,q],.052,.052,metal)
     m.beam([u-.055,y+rail-.025,p],[u-.055,t+rail-.025,q],.034,.036,0x797f82)
-    const n=Math.ceil((p-q)/1.46)
     for(let j=0;j<=n;j++){
       const z=p+(q-p)*j/n,d=y+(t-y)*j/n
       block(u-.026,u+.026,z-.025,z+.025,d+.645,d+rail,metal,'metal')

@@ -112,3 +112,5 @@ D697。用校方[长桥 1700](https://xcb.scu.edu.cn/info/1029/1700.htm)原幅�
 node tests/grove-view.mjs n1091 bridgePhoto,home all sunny --bridge-frame
 python scripts/geo/check_bridge_trees.py --reference /path/to/1700.jpg --trees artifacts/n1091-bridgePhoto-full-summer.png
 ```
+
+D698。n1091 运行 D697 的独立脚本，西岸四区中位数分别为 115.5、117.2、142.5 和 137.5，与参考平均偏差 37.92 级。去掉地面和建筑后仍然接近原来的偏差。[候选](checkpoints/2026-12-29/west-grove.patch)依据江安河与湖西侧之间的林带，按树的地面位置、相对高度及同株种子调整夏季晴天颜色，提高凉色占比。区域边缘与树色均为估算，不改变树位、物种分配或冠幅。先用 0b50479 原代码与应用补丁的独立副本运行 D697 的同一命令，候选标签 n1093。
