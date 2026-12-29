@@ -69,7 +69,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   addMesh(group,river.stone,m.use('plaster','revetment'),'白石桥 · 河岸步道和护坡')
   for(const strip of continuousBanks(shoreSlopes(data))){
     const {zone,seed}=strip.profile
-    addMesh(group,bankGeometry(strip,data.areas),m.floor('grass'),'湖边草坡 · '+zone+' '+seed)
+    addMesh(group,bankGeometry(strip,data.areas),m.floor('grass',0,seed===1?'library-bank':''),'湖边草坡 · '+zone+' '+seed)
   }
   const apronEast=new Triangles()
   const square=new Triangles(),east=new Triangles(),qizhi=new Triangles(),south=new Triangles()

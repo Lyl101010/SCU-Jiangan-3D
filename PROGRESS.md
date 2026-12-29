@@ -5682,3 +5682,9 @@ D716。n1141、n1142 两平台交错[八轮计时](docs/PERFORMANCE.md)未证实
 ### 2026-12-29 06:50 UTC · 固定小铺地和图书馆草坡分层对照
 
 D717。n1143 的桌面与竖屏开场、转向共 [46 组像素对照](docs/PERFORMANCE.md)通过，已采用。代码与副本相同，覆盖、类型、清单通过。n1145 以现有场景做[岸坡单项实验](docs/LIBRARY_GROVE.md)，9 个机位及天气组合共 27 帧。夏日午后，含草叶的岸坡比校方照片亮约 36，移动则差约 −4。下一步从本次提交提取独立副本，执行 `node tests/shore-grass.mjs n1146 library lakeSummer@afternoon,libraryBank@afternoon`。正式站仍为 e8a4c9b。
+
+### 2026-12-29 06:55 UTC · 夏日明远湖岸坡
+
+D718。n1146–54 的[实景对照](docs/LIBRARY_GROVE.md)中选用 n1153。在独立的湖岸测试中，含草叶的整窗 RGB 平均绝对误差 41.74 → 8.45，平均亮度 157.5 → 122.6，照片 122.0。临水草叶蓝通道偏高。n1153all 的 30 组对照像素文件相同，西岸 6 组通过。已与通过类型检查的副本逐文件比较，清单通过。逐栋建模状态未变。
+
+下一步从本次提交独立提取 n1155。执行 `npm ci --offline --no-audit --no-fund && npm run check:records && npm test && npm run build && node scripts/verify.mjs`，再运行导览、入口和浏览器检查。以 `node tests/views.mjs n1155 lakeSummer@afternoon 1000 667 medium summer --bare` 复拍，检查草坡和水面。正式站仍为 e8a4c9b。

@@ -1503,7 +1503,7 @@ export class Materials {
     this.items.set(cache,m)
     return m
   }
-  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'|'mapped-lawn'|'west-park'='') {
+  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'|'mapped-lawn'|'west-park'|'library-bank'='') {
     const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
@@ -1563,6 +1563,7 @@ export class Materials {
       if(knowledge)s.uniforms.sunsetPavingTint=m.userData.sunsetPavingTint
       if(arch)s.uniforms.archMap={value:this.plazaMask}
       if(grass){
+        s.uniforms.libraryBank={value:+(area==='library-bank')}
         s.uniforms.meadow={value:this.meadow}
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
@@ -1619,7 +1620,16 @@ export class Materials {
           outgoingLight+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
         `}
         ${cycles?'outgoingLight*=parkedShade(vCampusPos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':''}
-        ${grass?'outgoingLight+=.33*cityGlow(vCampusPos.xz,night);':''}
+        ${grass?`
+          outgoingLight+=.33*cityGlow(vCampusPos.xz,night);
+          // Sun-facing turf by the library, SCU 35780. The normal blends
+          // into the flat lawn at the top of the bank.
+          if(libraryBank>.5&&afternoon>.5&&autumn<.5){
+            vec3 slope=inverseTransformDirection(normalize(vNormal),viewMatrix);
+            float facing=dot(slope.xz,sun.xz);
+            vec3 turfTone=mix(vec3(.46,.427,.162),vec3(.93,.516,.11),smoothstep(.097,.35,facing));
+            outgoingLight*=mix(vec3(1.),turfTone,smoothstep(.004,.088,facing));
+          }`:''}
         if(max(afternoon,max(dawn,golden))>.5){
           vec3 cover=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
           outgoingLight*=${knowledge?'landingShade(cover,vCampusPos,shadeAxes)':'cover'};

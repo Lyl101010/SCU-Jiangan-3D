@@ -35,7 +35,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     m.sampling(1)
     await m.detail(()=>{})
     const scene=new T.Scene(),air=new Atmosphere(scene,m,renderer)
-    const grass=m.floor('grass')
+    const grass=m.floor('grass',0,library?'library-bank':'')
     const surface=continuousBanks(shoreSlopes(data))
     const side=surface.find(strip=>strip.profile.seed===(library?1:22))
     const slope=new T.Mesh(bankGeometry(side,data.areas),grass)

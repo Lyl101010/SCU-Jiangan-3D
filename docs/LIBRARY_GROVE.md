@@ -195,3 +195,22 @@ python scripts/geo/measure_summer_grove.py /path/to/N35780_0.jpg artifacts/n1117
 `node tests/shore-grass.mjs n1145 library lakeSummer@afternoon,libraryBank@afternoon,libraryShore@afternoon` 复用实景机位、地形、灯光、地表贴图与草叶。在独立的透明背景中分开绘制地表、加草叶、移动画面，保留真实移动着色和画面处理，暂去掉其它地形、树木、水面和分辨率缩放。取 1000×667 画面中 x=260…390 步长 5，y=480…494 步长 2 的 216 条射线，都落在图书馆岸带 38–46 段。向阳程度以插值法线与太阳方向的水平分量点积计，上部缓坡约 0.02–0.09，下部陡坡约 0.28–0.45。
 
 按校方 35780 的同窗 x=[262,389)，y=[482,491) 估计。参照照片亮度 122.0，现有完整场景 154.6，n1145 岸坡单独 166.5，含草叶 157.5，移动 118.0。先在独立副本中校准静止时的地面受光。照片仅限本地比对。
+
+### 两段坡面的色调校准
+
+D718。仅图书馆的岸段使用独立的材质参数，仍与全校草地共享着色程序。取世界空间法线面向午后斜阳的水平分量，平地渐退到原材质。校准时 n1146–48 使用一套比例，能调暗坡面却难以同时表现金黄色的向水坡、绿色的缓坡。n1149–54 加入两种斜度的平滑过渡。n1150、51 和 54 同时调整近岸草叶，整体蓝色只略有下降，放弃这部分。保留 n1153 的地表。参数是照片推断，未根据镜头或画面坐标分区。地形、法线、种植点、步行高度和碰撞不变。
+
+| 同一窗口 | R | G | B | 亮度 | 缓坡亮度 | 陡坡亮度 | 亮度分位 18 / 82 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 35780 | 124.8 | 132.4 | 10.9 | 122.0 | 101.4 | 138.5 | 103.3 / 148.5 |
+| 原 n1145 含草叶 | 147.8 | 168.4 | 77.1 | 157.5 | 154.8 | 159.6 | 140.6 / 176.4 |
+| n1153 地表 | 125.4 | 128.6 | 16.2 | 119.8 | 101.5 | 134.5 | 97.8 / 142.2 |
+| n1153 含草叶 | 122.8 | 131.5 | 33.4 | 122.6 | 102.0 | 139.0 | 97.7 / 146.7 |
+
+```sh
+node tests/shore-grass.mjs bank library lakeSummer@afternoon,lakeSummer@sunny,lakeSummer@overcast,lakeSummer@rain,lakeSummer@night,lakeSummer@afternoon@autumn,libraryBank@afternoon,libraryShore@afternoon,libraryNorth@sunny@autumn,lakeSummer@dawn,lakeSummer@golden,lakeSummer@dusk
+python scripts/geo/check_summer_bank.py --check artifacts/bank-lakeSummer@afternoon-full.png
+node tests/shore-grass.mjs west compare
+```
+
+可加 `--reference` 对照本地照片。n1145 与 n1153all 的 12 组地表、含草、移动共 36 个 PNG，只有当季午后 3 个机位的地表与含草帧改变，余 30 帧字节一致。西岸在步行及近景 3 种光照下接触阴影关闭、复原和裸地对照均通过。尚需对照生产包全景里的树荫与水面。

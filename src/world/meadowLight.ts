@@ -106,6 +106,7 @@ export function meadowShade(data:Campus,fringe:Iterable<BankPlant>=bendPlants(da
 
 export const meadowLight=/* glsl */`
 uniform sampler2D meadow;
+uniform float libraryBank;
 vec3 knollGrass(vec3 grass,vec2 p,sampler2D pattern){
   float r=min(distance(p,vec2(-614.,-94.)),distance(p,vec2(-366.,59.)));
   vec2 dx=dFdx(p),dz=dFdy(p);
