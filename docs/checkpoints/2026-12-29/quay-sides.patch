@@ -1,0 +1,60 @@
+--- a/src/world/quayLeaves.ts
++++ b/src/world/quayLeaves.ts
+@@ -14,28 +14,39 @@
+   const tints=[0x779847,0x739438,0x568332,0x71984c,0x648832].map(c=>new T.Color(c))
+   for(const {a,b,height,p,i} of quayBeds(data)){
+-    const n=Math.ceil((b-a)*11.7)
++    const n=Math.ceil((b-a)*10.1)
+     for(let j=0;j<n;j++){
+-      const x=a+.18+(b-a-.36)*j/(n-1)+.114*(random()-.5)
+-      const {top,radius,z}=quayCrown(a,b,height,x)
+-      for(const s of [-1,-.5,0,.5,1]){
+-        const side=Math.abs(s)===1
+-        const arm=s*radius+.067*(random()-.5)
+-        const seed=side?.51+(top-.66)*(.035+.91*random()):top-.045-.063*Math.abs(s)+.091*(random()-.5)
+-        const cell=Math.floor(3*random())
+-        const w=.383+random()*.193,h=.373+random()*.183
+-        const roll=(random()-.5)*(side?1.12:1.72),dx=Math.cos(roll),dz=Math.sin(roll)
+-        const angle=side?s*(.12+.31*random()):(s>0?1:-1)*(.417+random()*1.026)
+-        const cs=Math.cos(angle),sn=Math.sin(angle)
++      // Use a local frame following the flat top, both shoulders and
++      // outer faces. Randomise azimuth around each outward normal.
++      for(let k=-4;k<=4;k++){
++        const row=Math.abs(k),side=Math.sign(k)
++        const x=a+.228+(b-a-.456)*j/(n-1)+.144*(random()-.5)
++        const {top,radius:r,z}=quayCrown(a,b,height,x)
++        const rise=height>1.5?.344:.205
++        const step=row===4?1:row===3?.956:row===2?.74:row*.376
++        const arm=side*r*step+.097*(random()-.5)
++        const y=row===4?.46+random()*(top-rise-.46):top-
++          (row===3?rise*.93:row===2?.066:0)+.063*(random()-.5)
++        const tilt=side*(row===4?1.57:row===3?1.14:row===2?.65:row*.096)
++        const across=Math.sin(tilt),up=Math.cos(tilt)
++        const f=Math.PI*2*random()
++        const dx=Math.cos(f),dz=Math.sin(f)
++        const slant=.28+.7*random(),cs=Math.cos(slant),sn=Math.sin(slant)
++        const h=.278+.124*random(),w=.241+.137*random()
++        const cell=Math.floor(random()*3)
+         const c=tints[Math.floor(tints.length*random())]
+-        const brightness=(i===3?.67:.935)*(.68+.59*random())*(side?.755:1.02)
++        const brightness=(i===3?.67:.935)*(.75+.58*random())*(row===4?.776:row===3?.93:1.131)
+         const start=position.length/3
+-        for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
++        const bend=.023+.032*random()
++        const lift=.04+.034*(random()-.5)
++        for(const [u,v] of [[0,0],[1,0],[1,1],[0,1],[.5,.5]]){
+           const U=(u-.5)*w,V=(v-.5)*h
+-          position.push(...p(x+U*dx-V*dz*sn,seed+V*cs,z+arm+U*dz+V*dx*sn))
++          const along=dx*U-dz*V*cs,tangent=dz*U+dx*V*cs
++          const off=V*sn+lift+(u===.5?bend:0)
++          position.push(...p(x+along,y-tangent*across+off*up,z+arm+tangent*up+off*across))
+           uv.push((cell+.012+.976*u)*.25,(1.012+.976*v)*.5)
+-          const k=brightness*(.458+v*.761)
+-          color.push(k*c.r,k*c.g,k*c.b)
++          const value=brightness*(.48+v*.72+off*.841)
++          color.push(value*c.r,value*c.g,value*c.b)
+         }
+-        indices.push(start,start+1,start+2,start,start+2,start+3)
++        for(let t=0;t<4;t++)indices.push(start+t,start+(t+1)%4,start+4)
+       }
+     }
