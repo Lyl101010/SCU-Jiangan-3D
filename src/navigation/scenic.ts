@@ -43,9 +43,22 @@ export function sceneSettings(q:URLSearchParams){
   }
 }
 
-// Only turn the gallery camera. Keep the calibrated photo and the
-// original building view untouched, including on a portrait display.
+// These are the portrait compositions for the gallery menu. Photo
+// measurements and shared building views keep their original lenses.
+const arts:Record<string,View>={
+  artGallery:{eye:[-586.7,2.04,193],aim:[-578.98,4.05,178.07],fov:61},
+  artPassage:{eye:views.artPassage.eye,aim:[-541.88,4.73,192.32],fov:91},
+  artStairPhoto:{eye:views.artStairPhoto.eye,aim:[-572.19,5.28,126.5],fov:62},
+  artSlope:{eye:[-527.93,1.95,275],aim:[-528.32,5.39,228],fov:73}
+}
+function fitLens(view:View,scale:number){
+  return {...view,fov:Math.atan(Math.tan(view.fov!*Math.PI/360)*scale)*360/Math.PI}
+}
 export function scenicFrame(name:string,ratio:number):View|undefined{
+  if(ratio<1.1&&Object.hasOwn(arts,name)){
+    return fitLens(arts[name],Math.min(1.5,Math.max(.72,.46/ratio)))
+  }
+  if(name==='artGallery'&&ratio<1.6)return fitLens(views.artGallery,1.6/ratio)
   if(name!=='eastLane'||ratio>=1.1)return
   const [x,,z]=views.eastApproach.aim
   const scale=Math.max(.84,.46/ratio)

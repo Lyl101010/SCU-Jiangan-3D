@@ -8,10 +8,15 @@ import {open,entry,viewTimeout} from './browser.mjs'
 
 assert(!process.env.CAMPUS_URL)
 const [tag='art',shots='artCollegePhoto,artCollegeRoof,artMarker,artBridges,artStairPhoto,artSlopePhoto,bridgePhoto,sun',variants='near,far,moving']=process.argv.slice(2)
+const format=process.argv.find(p=>p.startsWith('--size='))?.slice(7)
+const size=format?.split('x').map(Number)
+if(size)assert.ok(size.length===2&&size.every(n=>Number.isInteger(n)&&n>=250&&n<=2304))
 const sources=await build({
   stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
   import {views} from './src/core/views'
+  import {scenicFrame,sceneById} from './src/navigation/scenic'
+  import {groundPlane} from './src/world/riverCut'
   import {shiftLens} from './src/core/lens'
   import {loadData,loadMap} from './src/core/assets'
   import {Batch} from './src/model/batch'
@@ -43,6 +48,12 @@ const sources=await build({
       scene.add(model)
       return model
     })
+    if(${process.argv.includes('--plain')}){
+      const grass=groundPlane([[[[-650,80],[-480,80],[-480,290],[-650,290]]]])
+      const lawn=new T.Mesh(grass.bake(),m.floor('grass'))
+      lawn.receiveShadow=true
+      scene.add(lawn)
+    }
     // Optional local crowns for approach and stair studies. The full
     // campus still needs a production capture, including other buildings.
     let grove
@@ -56,10 +67,13 @@ const sources=await build({
     }
     air.sky.visible=false
     return (name,variant)=>{
-      const v=views[name],moving=variant==='moving',near=variant==='near'
-      const [w,h]=name==='artSkyCourt'?[580,809]:name==='artPassage'?[1280,856]:name==='galleryPath'?[580,318]:name==='galleryPane'?[700,467]:
+      const moving=variant==='moving',near=variant==='near'
+      const requested=${JSON.stringify(size??null)}
+      const [w,h]=requested??(name==='artSkyCourt'?[580,809]:name==='artPassage'?[1280,856]:name==='galleryPath'?[580,318]:name==='galleryPane'?[700,467]:
         name==='artSlopePhoto'?[1920,600]:name==='artStairPhoto'?[522,520]:(name==='artCollegePhoto'||name==='artCollegeRoof')?[580,315]:name==='bridgePhoto'?[1024,682]:
-        name==='sun'?[1000,667]:[864,576]
+        name==='sun'?[1000,667]:[864,576])
+      const pick=${process.argv.includes('--scene')}?sceneById(name):undefined
+      const v=(pick&&scenicFrame(name,w/h))||views[name]
       r.setSize(w,h)
       const c=new T.PerspectiveCamera(v.fov,w/h)
       const aim=new T.Vector3(...v.aim)
@@ -74,7 +88,9 @@ const sources=await build({
       c.updateMatrixWorld()
       models[0].visible=near
       models[1].visible=!near
-      air.set(${process.argv.includes('--night')}?'night':name==='sun'?'golden':(name==='artStairPhoto'||name==='galleryPath'||name==='artPassage'||name==='artSkyCourt'||name==='artSkyWalk')?'overcast':'sunny')
+      const reference=name==='sun'?'golden':
+        ['artStairPhoto','galleryPath','artPassage','artSkyCourt','artSkyWalk'].includes(name)?'overcast':'sunny'
+      air.set(${process.argv.includes('--night')}?'night':pick?.weather??reference)
       air.tick(c,aim,dist,'medium',moving)
       r.setClearColor(0xbcd9ee)
       motion.set(models[1],moving)

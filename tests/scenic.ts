@@ -8,6 +8,34 @@ import {skies,type Campus} from '../src/core/types'
 import {directory,search} from '../src/navigation/directory'
 import type { Ground } from '../src/navigation/ground'
 
+// Envelope corners of the bilingual signs, the slope lettering and
+// the courtyard steps. Camera roll matters on the two photo lenses.
+const artDetails:Record<string,number[][]>={
+  artGallery:[[-582.66,7.66,178.07],[-574.78,6.99,178.07],[-582.66,6.84,178.07]],
+  artPassage:[[-541.89,6.61,191.1],[-541.89,5.4,202.56],[-541.89,4.52,202.45],
+    [-541.89,4.15,185.02],[-541.89,.119,189.05],[-541.89,8.4,189.05]],
+  artSlope:[[-535.34,4,234.46],[-521.55,7.6,225.2],[-519,8.45,215.745],[-520,.2,247.2],[-536,.2,247.2]],
+  artStairPhoto:[[-573.57,.175,131.45],[-569.61,.175,131.45],[-573.57,4.255,121.32],[-569,5.31,121.32]]
+}
+function artFrames(){
+  for(const [name,points] of Object.entries(artDetails)){
+    for(const ratio of [.32,.38,390/844,.53,.73,.94,1.09,1.1,1.27,1.5,1.6,2.16]){
+      const v=scenicFrame(name,ratio)??views[name]
+      const c=new PerspectiveCamera(v.fov,ratio,.1,300)
+      c.position.fromArray(v.eye)
+      c.lookAt(...v.aim)
+      c.rotateZ((v.roll??0)*Math.PI/180)
+      c.updateMatrixWorld()
+      for(const pt of points){
+        const p=new Vector3().fromArray(pt).project(c)
+        assert.ok(Math.abs(p.x)<.93&&Math.abs(p.y)<.97&&Math.abs(p.z)<1,
+          'Art scene crop '+[name,ratio,p.x,p.y,p.z])
+      }
+    }
+  }
+}
+const artStarts:Record<string,number>={artGallery:26,artPassage:30,artSlope:34,artStairPhoto:18}
+
 function plazaStarts(ground:Ground,data:Campus){
   const island=islandProfile(data)!
   for(const [name,landing] of [['library','library'],['plazaRing','plazaAxis']]){
@@ -49,6 +77,7 @@ function plazaStarts(ground:Ground,data:Campus){
 
 export function checkScenic(ground:Ground,data:Campus){
   plazaStarts(ground,data)
+  artFrames()
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
   const from=(q:string)=>sceneSettings(new URLSearchParams(q))
   for(const key of skies)assert.equal(from('weather='+key).weather,key)
@@ -99,6 +128,21 @@ export function checkScenic(ground:Ground,data:Campus){
   }
   for(const key of ['图书馆','江安图书馆','广场','知识广场','图书馆广场']){
     assert.equal(search(searchable,key)[0],search(places,key)[0],key+' location search')
+  }
+  for(const s of scenes.filter(s=>Object.hasOwn(artStarts,s.id))){
+    for(const q of [s.id,s.title,...s.aliases??[]]){
+      const item=search(searchable,q)[0]
+      assert(item&&'open' in item,q)
+      opened=''
+      item.open()
+      assert.equal(opened,s.id,q)
+      assert.equal(search(places,q).length,0,'Scenery in campus directory '+q)
+    }
+  }
+  for(const q of ['翰雅楼','艺术学院']){
+    const building=search(places,q)[0]
+    assert.equal(building.name,'翰雅楼')
+    assert.equal(search(searchable,q)[0],building)
   }
   const blocked={at:()=>null} as unknown as Ground
   assert.equal(station(blocked,'eastLane',views.eastLane),undefined,'Cannot share a blocked walk')
@@ -202,7 +246,7 @@ export function checkScenic(ground:Ground,data:Campus){
         assert.equal(bridgeHeight(x,z),f,'Bridge walk hint must match the actual deck')
       }
       // Two existing shoreline views look directly toward the lake and waterway.
-      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:s.id==='westLane'?72:s.id==='eastLane'?60:6
+      const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:s.id==='westLane'?72:s.id==='eastLane'?60:artStarts[s.id]??6
       const dx=metres*(u-x)/len,dz=metres*(w-z)/len
       const [a,b]=ground.move([x,z],dx,dz,f)
       assert.ok(Math.hypot(a-x-dx,b-z-dz)<.05,'First '+metres+' metres '+s.id+' '+ratio)

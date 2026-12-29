@@ -1,6 +1,6 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [36 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [40 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 | 在哪里 | 选择一处风景 |
 | --- | --- |
@@ -10,10 +10,20 @@
 | 教学与行政 | [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) · [一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [明远广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=fountain) |
 | 校门与长廊 | [雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) |
 | 实验楼与学院 | [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass) |
+| 艺术学院 | [美术馆小径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artGallery) · [艺术学院展廊](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artPassage) · [艺术学院草坡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artSlope) · [翰雅楼夜阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artStairPhoto) |
 | 东园与西园 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) |
 | 学生生活 | [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) |
 | 体育场馆 | [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) |
 | 河畔与山林 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) |
+
+## 在翰雅楼散步
+
+- [从美术馆门前出发](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artGallery&mode=walk)。沿小径向东走，经过美术馆玻璃幕墙和两行小树。在弧形展板前向右转，沿花坛内侧走到石墙下。展画由项目绘制。
+- [从展廊穿到河边](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artPassage&mode=walk)。沿着灯光排列的方向向前走，约 30 米就能出通道。选「夜间」能看到顶灯照在路面上。
+- [登上草坡旁的石阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artSlope&mode=walk)。从草坡右侧的阶梯上到屋面，回头看立体字。坡顶和下面的通道可以分别走。
+- [走上内院北梯](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artStairPhoto&mode=walk)。顺着灯光走过两段楼梯，从连桥下看院子。夜间亮度为模拟，台阶与连桥尺寸主要按照片估算。[照片对照和估算范围](HANYA.md)。
+
+在三维搜索中输入「美术馆」「翰雅楼展廊」「艺术学院草坡」「翰雅楼夜景」可直接看对应画面。「翰雅楼」「艺术学院」仍优先定位整座楼。方向与步行范围均指模型中的路径。
 
 ## 相机与步行
 
@@ -197,3 +207,16 @@ D608。按 ec1a657 独立生产构建，使用 `node scripts/scenic-cards.mjs su
 | [长桥夕照](../public/scenery/sun.webp) | 低角度太阳和石栏影子 | 12712 | 13274 |
 
 36 张合计 500680 字节。全部由实际模型渲染。
+
+### 2026-12-29 · 翰雅楼四景的画面和步行起点
+
+D665。使用内置相机和夏季均衡档，从整校生产包获取 960 × 600 截图。展开菜单才会请求 384 × 240 WebP。图中为模型自行绘制的景物。[外观参考和误差说明](HANYA.md)。
+
+| 画面原图 | 时段 | 步行朝向 | 缩略图字节 |
+| --- | --- | --- | ---: |
+| [美术馆小径](screenshots/2026-12-29/n1022-artGallery.png) | 晴 | 沿铺装向东 | 16100 |
+| [艺术学院展廊](screenshots/2026-12-27/n1011-artPassage.png) | 阴 | 看向通道深处 | 16264 |
+| [艺术学院草坡](screenshots/2026-12-29/n1022-artSlope.png) | 晴 | 右侧石阶上行 | 11808 |
+| [翰雅楼夜阶](screenshots/2026-12-29/n1022-artStairPhoto.png) | 夜 | 内院北梯上行 | 6306 |
+
+四张合计 50478 字节，全部 40 张共 551158 字节。小径、草坡和夜阶使用 4394dbb。展廊沿用 022fd34 的图。小径长椅后的草地已重新取样，画面中看不到原来的接缝。风景菜单按画幅调整取景，原图对照用的 `shot` 保留校准相机。步行起点单独选在可通行的位置。

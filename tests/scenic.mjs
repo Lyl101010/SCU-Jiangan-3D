@@ -6,11 +6,12 @@ import {readFile} from 'node:fs/promises'
 
 const [tag='scenic',device='desktop',survey='']=process.argv.slice(2)
 const cards=JSON.parse(await readFile('data/scenic.json','utf8'))
+const art=survey==='art'||survey==='artSteps'
 const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(survey==='venues'||survey==='plaza'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(art||survey==='venues'||survey==='plaza'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -74,7 +75,7 @@ async function copyLink(walk=false){
 // both direct links, the gallery, walking and re-opening the original URL.
 async function venues(){
   const plaza=survey==='plaza'
-  const pair=plaza?['plazaRing','library']:['gymPhoto','swimming']
+  const pair=survey==='art'?['artGallery','artPassage']:survey==='artSteps'?['artSlope','artStairPhoto']:plaza?['plazaRing','library']:['gymPhoto','swimming']
   if(mobile)pair.reverse()
   const [first,second]=pair
   const check=async id=>{
@@ -102,31 +103,48 @@ async function venues(){
     assert.deepEqual(size,[384,240])
     assert.ok(imgs.has(id+'.webp'))
   }
-  await snap(plaza?'plaza-cards':'venue-cards')
+  await snap(art?'art-cards':plaza?'plaza-cards':'venue-cards')
   await press('[data-scene-id='+second+']')
   const view=await check(second)
   await press('#walk')
   const foot=await settled('','walk')
+  let walkUrl
   if(plaza){
     const expected=second==='library'?[-81.73,1.71,153.01]:[-105,1.71,160.3564]
     expected.forEach((x,i)=>near(x,foot.camera[i]))
     assert.equal(await copyLink(true),entry+'?scene='+second+'&mode=walk')
+  }else if(art){
+    const [x,y,z,u,w]={
+      artGallery:[-582,1.758,185.3,-555,182.63],
+      artPassage:[-547.68,1.758,185.98,-539,184.77],
+      artSlope:[-519.91,1.72,249.15,-520.24,228.16],
+      artStairPhoto:[-571.49,1.75,136.12,-571.49,124.87]
+    }[second]
+    near(x,foot.camera[0]);near(y,foot.camera[1]);near(z,foot.camera[2])
+    near(foot.heading,Math.atan2(u-x,z-w),.003)
+    walkUrl=await copyLink(true)
+    assert.equal(walkUrl,entry+'?scene='+second+'&mode=walk')
   }else for(const k of [0,2])near(foot.camera[k],view.camera[k])
-  near(foot.heading,view.heading,plaza?.003:.015)
+  if(!art)near(foot.heading,view.heading,plaza?.003:.015)
   const {drive}=walkInput(page,mobile,tag)
   await drive(true,()=>page.waitForFunction(([x,,z])=>{
     const [u,,v]=window.__metrics().camera
     return Math.hypot(u-x,v-z)>1.25
   },foot.camera))
   const moved=await settled('','walk')
-  await snap(plaza?'plaza-walk':'venue-walk')
+  await snap(art?'art-walk':plaza?'plaza-walk':'venue-walk')
+  if(art){
+    const dx=moved.camera[0]-foot.camera[0],dz=moved.camera[2]-foot.camera[2]
+    assert.ok(dx*Math.sin(foot.heading)-dz*Math.cos(foot.heading)>1.2,'Walk toward scene')
+    assert.ok(Math.abs(dx*Math.cos(foot.heading)+dz*Math.sin(foot.heading))<.26,'Clear landing')
+  }
   await press('#aerial')
   const back=await settled(second)
   for(const k of [0,1,2])near(back.camera[k],view.camera[k])
-  if(plaza){
+  if(plaza||art){
     await press('#sceneClose')
     await press('#magnify')
-    await page.fill('#query',second==='library'?'图书馆正门':'环岛')
+    await page.fill('#query',art?cards.find(c=>c.id===second).aliases[0]:second==='library'?'图书馆正门':'环岛')
     assert.equal(await page.textContent('#match-0 strong'),cards.find(c=>c.id===second).title)
     if(mobile)await press('#match-0')
     else await page.keyboard.press('Enter')
@@ -140,6 +158,15 @@ async function venues(){
   await page.waitForSelector('#loader',{state:'hidden'})
   const again=await settled(first)
   for(const k of [0,1,2])near(again.camera[k],start.camera[k])
+  if(walkUrl){
+    await goto(walkUrl)
+    const restored=await settled('','walk')
+    for(const k of [0,1,2])near(restored.camera[k],foot.camera[k])
+    near(restored.heading,foot.heading,.003)
+    assert.equal(restored.weather,view.weather)
+    assert.equal(restored.season,view.season)
+    await snap('art-start')
+  }
   console.log('PASS',survey,device,first,'reload',second,'walk',foot.camera,moved.camera)
 }
 
@@ -644,7 +671,7 @@ async function gallery(){
 }
 
 try{
-  if(survey==='venues'||survey==='plaza')await venues()
+  if(art||survey==='venues'||survey==='plaza')await venues()
   else if(survey==='summer')await summer()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()

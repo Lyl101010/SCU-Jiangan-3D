@@ -157,6 +157,8 @@ export const views:Record<string,View>={
   artWest:{eye:[-606.5,1.74,150.6],aim:[-584.2,4.3,145],fov:52},
   // 1920 × 600 SCU Arts College banner. See scripts/geo/fit_art_slope.py.
   artSlopePhoto:artSlopePhoto as View,
+  artWalk:{eye:[-582,1.758,185.3],aim:[-555,2.47,182.63],fov:57},
+  artEntry:{eye:[-547.68,1.758,185.98],aim:[-539,2.52,184.77],fov:62},
   artRamp:{eye:[-519.91,1.76,249.15],aim:[-520.24,5.28,228.16],fov:58},
   artTreads:{eye:[-520.09,3.512,240.96],aim:[-520.25,4.26,228.44],fov:64},
   artNorthStair:{eye:[-571.49,1.77,136.12],aim:[-571.49,2.64,124.87],fov:57},

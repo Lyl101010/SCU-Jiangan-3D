@@ -22,6 +22,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 | 明远楼与易明楼 | [正面连廊](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanPhoto) · [易明楼入口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=yimingWalk) · [后院树下](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanRows&season=autumn) · [秋日夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanCourt&season=autumn&weather=golden) |
 | 启明楼与景行路 | [楼前草坪](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=qimingGarden) · [路边自行车](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingLine) · [公园回望](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingPark&weather=golden) |
 | 南门和实验楼 | [南门](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=southGateWalk) · [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) |
+| 翰雅楼与美术馆 | [美术馆小径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artGallery) · [穿过展廊去河边](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artPassage&mode=walk) · [艺术学院草坡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artSlope) · [内院夜阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artStairPhoto) |
 | 沿河走走 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [从河畔起步](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w291753949&mode=walk) |
 | 历史文化长廊 | [东段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-walk&mode=walk) · [西段斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=culture-west&mode=walk) · [长廊桥](https://lyl101010.github.io/SCU-Jiangan-3D/?place=corridor-bridge) · [水道夜灯](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalWalk&weather=night) |
 | 不高山 | [题字石和扇叶林](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=hillWalk) · [从白石桥北侧步道上坡](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w681334505&mode=walk) |
@@ -32,7 +33,7 @@ SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University�
 
 - **鸟瞰**　鼠标拖动旋转，右键拖动平移，滚轮缩放。手机用单指旋转，双指平移或捏合。用右下方取景框查看[全校](docs/CONTEXT.md#全校取景)，竖屏从东向西看，红色指针指北。点击校徽回到起点。
 - **步行**　从初始首页或全校视角直接点步行会站到长桥上。WASD 或方向键行走，按住 Shift 快走。拖动转向，单击锁定鼠标，Esc 释放，E 查询正前方。手机用左下角摇杆移动，另一只手拖动转向。
-- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在[校园地图](docs/MAP_VIEW.md)上选点。放大后能看清校门、楼体内院和桥面间隙。[180 个导览地点](docs/LANDINGS.md)中有 156 项带名称，合并同名项后可搜到 122 项。[22 站巡游](src/navigation/directory.ts)支持暂停和切站。[36 张风景卡](docs/SCENIC.md)可切换和分享。
+- **找地方**　搜索楼名、道路或别名，点击楼体和名称查询，也可在[校园地图](docs/MAP_VIEW.md)上选点。放大后能看清校门、楼体内院和桥面间隙。[180 个导览地点](docs/LANDINGS.md)中有 156 项带名称，合并同名项后可搜到 122 项。[22 站巡游](src/navigation/directory.ts)支持暂停和切站。[40 张风景卡](docs/SCENIC.md)可切换和分享。
 - **步行路线**　在地点详情和校园地图点「路线」可换起终点，查看步行距离和方向。路线只用于模型漫游。点上方提示回看计划，点叉号结束引路。选定两个目录地点后可以复制链接。详见[步行路线](docs/WALK_ROUTE.md)。
 - **取景拍照**　在显示设置中点「取景拍照」或按 H。调整角度后点「拍照」或按空格，预览满意再保存。用叉号、Esc 或 H 恢复界面。照片由浏览器生成，详见[取景说明](docs/SCENIC.md#取景拍照)。
 - **光线和画质**　支持晴天、阴天、雨天、晨光、午后、夕照、黄昏、夜间，夏秋两种植被配色及流畅、均衡、高清三档。移动期间可暂时降低分辨率和反射细节。画面静止后恢复细节需要时间。
