@@ -1,0 +1,184 @@
+--- a/src/core/views.ts
++++ b/src/core/views.ts
+@@ -5,4 +5,5 @@
+ import {lens as artStairPhoto} from '../../data/hanya-stairs.json'
+ import {overview} from './overview'
++import {bridgeFrame,bridgeSill,bridgeSlab} from '../model/axialPlan'
+ export type View={eye:Vec,aim:Vec,fov?:number,roll?:number,shift?:Point}
+ export const views:Record<string,View>={
+@@ -706,16 +707,33 @@
+ // viewport it covers the near deck even though the bridge pin fits.
+ // Leave conventional phone and desktop compositions unchanged.
+-export function homeView(ratio:number,height=Infinity):View{
++export function homeView(ratio:number,height=Infinity,dock=21):View{
+   const lens=homeLens(ratio)
+   const square=Math.max(0,Math.min(1,(ratio-.58)/.34,(1.72-ratio)/.44))
+   const short=Math.max(0,Math.min(1,(700-height)/380))
+-  return short&&square?{...lens,fov:lens.fov!+16*short*square}:lens
++  const v=short&&square?{...lens,fov:lens.fov!+16*short*square}:lens
++  if(height>560)return v
++  // Project the two ends of the landing onto the vertical image axis.
++  // The controls and phone inset are sized in pixels. Offset the lens
++  // only for the part of the deck that would fall behind them.
++  const [x,y,z]=v.eye,dx=v.aim[0]-x,dy=v.aim[1]-y,dz=v.aim[2]-z
++  const span=Math.hypot(dx,dz)
++  const limit=1-(dock+55)/height
++  let shift=0
++  for(const side of [-bridgeSlab.outer,bridgeSlab.outer]){
++    const [a,b,c]=bridgeFrame.p(-4,bridgeSill,side)
++    const horizontal=((a-x)*dx+(c-z)*dz)/span
++    const up=span*(b-y)-dy*horizontal
++    const depth=span*horizontal+dy*(b-y)
++    const row=.5-.5*up/(depth*Math.tan(v.fov!*Math.PI/360))
++    shift=Math.min(shift,limit-row)
++  }
++  return shift<0?{...v,shift:[0,Math.max(-.1,shift)]}:v
+ }
+
+ /** A deep link and a visit from the map should frame the same subject.
+  * An unrecognized name is never used as a property lookup. */
+-export function frameView(name:string,ratio:number,height=Infinity):View|undefined{
++export function frameView(name:string,ratio:number,height=Infinity,dock?:number):View|undefined{
+   if(!Object.hasOwn(views,name))return
+-  if(name==='home')return homeView(ratio,height)
++  if(name==='home')return homeView(ratio,height,dock)
+   if(name==='overview')return overview(ratio)
+   if(name==='library'&&ratio<1.5){
+--- a/src/navigation/scenic.ts
++++ b/src/navigation/scenic.ts
+@@ -56,5 +56,5 @@
+   return {...view,fov:Math.atan(Math.tan(view.fov!*Math.PI/360)*scale)*360/Math.PI}
+ }
+-export function scenicFrame(name:string,ratio:number,height=800):View|undefined{
++export function scenicFrame(name:string,ratio:number,height=800,dock=height<=560?21:28):View|undefined{
+   const portrait=ratio<1.1&&Object.hasOwn(arts,name)
+   const tall=portrait?fitLens(arts[name],Math.min(1.5,Math.max(.72,.46/ratio))):undefined
+@@ -65,5 +65,5 @@
+     // to preserve the view through the upper bridges.
+     const bottom=.5+.15/Math.tan(v.fov!*Math.PI/360)
+-    const clear=Math.max(.54,1-(height<=560?146:158)/height)
++    const clear=Math.max(.42,1-(dock+(height<=560?134:130))/height)
+     if(bottom<=clear)return v
+     const scale=clear/bottom
+--- a/src/navigation/controller.ts
++++ b/src/navigation/controller.ts
+@@ -20,4 +20,10 @@
+   return close(a.aim,b.aim)&&close(a.eye,b.eye)&&Math.abs((a.fov||48)-(b.fov||48))<.06
+ }
++// Read on construction and resize, never while drawing. CSS resolves
++// the actual bottom safe area even while the controls are hidden.
++function dockBottom(){
++  const el=document.getElementById('centerDock')
++  return (el&&Number.parseFloat(getComputedStyle(el).bottom))||(innerHeight<=560?21:28)
++}
+ const forward=new T.Vector3()
+ const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','ShiftLeft','ShiftRight']
+@@ -98,10 +104,12 @@
+   get locked(){return document.pointerLockElement===this.world.canvas}
+   private frameHeight=innerHeight
+-  get homeView(){return homeView(this.camera.aspect,this.frameHeight)}
++  private dock=dockBottom()
++  get homeView(){return homeView(this.camera.aspect,this.frameHeight,this.dock)}
+   // Reframe only an untouched preset when a phone turns. Keep a freely
+   // positioned camera, walking direction and any active input as they are.
+   resize(){
+-    const before=this.camera.aspect,oldHeight=this.frameHeight
++    const before=this.camera.aspect,oldHeight=this.frameHeight,oldDock=this.dock
+     this.world.resize()
++    this.dock=dockBottom()
+     this.frameHeight=innerHeight
+     const after=this.camera.aspect
+@@ -114,9 +122,9 @@
+       return
+     }
+-    const fitHeight=!this.selected&&this.preset==='home'&&this.mode==='aerial'&&oldHeight!==this.frameHeight
++    const fitHeight=!this.selected&&this.preset==='home'&&this.mode==='aerial'&&(oldHeight!==this.frameHeight||oldDock!==this.dock)
+     if(Math.abs(before-after)<1e-6&&!fitHeight)return
+     if((this.selected||this.preset!=='home'&&this.preset!=='overview')&&(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
+     const preset=(r:number)=>this.selected?visit(this.selected,r):this.view(this.preset,r)
+-    const prior=fitHeight?homeView(before,oldHeight):preset(before)
++    const prior=fitHeight?homeView(before,oldHeight,oldDock):preset(before)
+     const current=this.flight?.dest??this.snapshot
+     if(this.mode!=='tour'&&!samePose(current,prior))return
+@@ -298,6 +306,6 @@
+   }
+   private view(name:string,ratio=this.camera.aspect){
+-    const gallery=this.showScenic?scenicFrame(name,ratio,innerHeight):undefined
+-    return gallery??frameView(name,ratio,this.frameHeight)??views[name]
++    const gallery=this.showScenic?scenicFrame(name,ratio,innerHeight,this.dock):undefined
++    return gallery??frameView(name,ratio,this.frameHeight,this.dock)??views[name]
+   }
+   start(name:string,show=false){
+@@ -534,5 +542,5 @@
+       if(this.roll||this.shift){
+         // Ease both roll and optical offset out on manual control.
+-        const decay=this.preset==='home'||dx||dz?Math.exp(-14*dt):1
++        const decay=dx||dz||this.preset==='home'&&this.activePreset!=='home'?Math.exp(-14*dt):1
+         const angle=this.roll*decay
+         this.bank(Math.abs(angle)<.004?0:angle)
+--- a/tests/foyerPins.mjs
++++ b/tests/foyerPins.mjs
+@@ -82,5 +82,6 @@
+       const aspect=innerWidth/innerHeight
+       nav.scenic=sceneById(id)
+-      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect,innerHeight)??frameView(id,aspect,innerHeight)??views[id]
++      const dock=parseFloat(getComputedStyle(document.getElementById('centerDock')).bottom)
++      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect,innerHeight,dock)??frameView(id,aspect,innerHeight,dock)??views[id]
+       camera.position.fromArray(eye)
+       camera.aspect=aspect;camera.fov=fov||48
+@@ -123,6 +124,12 @@
+   const edges=[[320,320],[360,455],[390,320],[520,430],[568,480],[600,561],[700,320],[701,585],[701,600],[740,320]]
+   for(const probe of edges)if(!sizes.some(([w,h])=>w===probe[0]&&h===probe[1]))sizes.push(probe)
++  const inset=[[568,320,21,0],[740,360,21,44],[812,375,21,44],[844,390,21,44],
++    [852,393,21,59],[932,430,21,59],[390,844,34,0],[430,932,34,0]]
++  const client=await page.context().newCDPSession(page)
++  const safe=async(bottom=0,edge=0)=>client.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom,left:edge,right:edge}})
+   const misses=[]
+-  for(const [width,height] of sizes){
++  const cases=[...sizes,...inset]
++  for(const [width,height,bottom,edge] of cases){
++    if(bottom)await safe(bottom,edge)
+     await page.setViewportSize({width,height})
+     const {missed,covered}=await page.evaluate(()=>{
+@@ -138,6 +145,7 @@
+     if(missed.length||covered.length)misses.push([width,height,missed,covered])
+   }
++  await safe()
+   assert.deepEqual(misses,[],'Home labels and landing '+JSON.stringify(misses.slice(0,10)))
+-  console.log('Home library, bridge and lake labels',sizes.length,'sizes,',sizes.length*3,'centres,',sizes.length*7,'bridge samples')
++  console.log('Home library, bridge and lake labels',cases.length,'sizes,',cases.length*3,'centres,',cases.length*7,'bridge samples')
+   await page.evaluate(()=>{
+     document.body.dataset.scenic=''
+@@ -178,5 +186,6 @@
+   const gap={artGallery:Infinity,artPassage:Infinity,artSlope:Infinity}
+   let visible=0,steps=Infinity
+-  for(const [width,height] of gallery){
++  for(const [width,height,bottom,edge] of [...gallery,...inset]){
++    if(bottom)await safe(bottom,edge)
+     await page.setViewportSize({width,height})
+     const clearance=await page.evaluate(()=>window.stepClearance())
+@@ -191,5 +200,6 @@
+     }
+   }
+-  console.log('Arts College',gallery.length,'sizes, minimum gaps in px',gap,'gallery pins',visible,'steps above controls',steps)
++  await safe()
++  console.log('Arts College',gallery.length+inset.length,'sizes, minimum gaps in px',gap,'gallery pins',visible,'steps above controls',steps)
+   assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+--- a/src/ui/labels.ts
++++ b/src/ui/labels.ts
+@@ -208,4 +208,7 @@
+     const w=innerWidth,h=innerHeight,mini=w<680,walk=nav.mode==='walk'
+     const compact=w<=700||h<=520
++    // A short landscape viewport uses the 111 × 76 inset map. Include
++    // room for the gesture area and the medium-width side margins.
++    const mapRight=h<=560?186:227,mapHeight=h<=560?152:210
+     const max=mini?4:walk?4:w>1350?10:8
+     const seen:string[]=[],boxes:number[][]=[]
+@@ -242,5 +245,5 @@
+         const marginY=water?(compact?39:44):mini?38:48
+         if(x<a+11||x>w-a-11||y<marginY+(compact?69:92)||y>h-(mini?101:106))return
+-        if(!mini&&x<227+a&&y>h-210||x>w-76-a&&y>h-300)return
++        if(!mini&&x<mapRight+a&&y>h-mapHeight||x>w-76-a&&y>h-300)return
+         if(nav.scenic&&Math.abs(x-w/2)<154+a&&y>h-149)return
+         if(nav.selected&&!mini&&x<358+a&&y<447)return

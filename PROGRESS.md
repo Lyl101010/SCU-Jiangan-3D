@@ -5688,3 +5688,9 @@ D717。n1143 的桌面与竖屏开场、转向共 [46 组像素对照](docs/PERF
 D718。n1146–54 的[实景对照](docs/LIBRARY_GROVE.md)中选用 n1153。在独立的湖岸测试中，含草叶的整窗 RGB 平均绝对误差 41.74 → 8.45，平均亮度 157.5 → 122.6，照片 122.0。临水草叶蓝通道偏高。n1153all 的 30 组对照像素文件相同，西岸 6 组通过。已与通过类型检查的副本逐文件比较，清单通过。逐栋建模状态未变。
 
 下一步从本次提交独立提取 n1155。执行 `npm ci --offline --no-audit --no-fund && npm run check:records && npm test && npm run build && node scripts/verify.mjs`，再运行导览、入口和浏览器检查。以 `node tests/views.mjs n1155 lakeSummer@afternoon 1000 667 medium summer --bare` 复拍，检查草坡和水面。正式站仍为 e8a4c9b。
+
+### 2026-12-29 07:04 UTC · 生产包复验与矮屏遮挡
+
+D719。8ed4cd3 的 n1155 构建与产物通过，附加的首页通行范围检查有 5 个高度为 320 的失败。生产包暂缓发布。[记录](docs/DEPLOYMENT.md)含中途输入和地图署名测试。[夏日明远湖](docs/LIBRARY_GROVE.md)与[环岛](docs/PLAZA.md)已通过。两个临湖近景、总览与湖面连续帧仍在检查。
+
+n1159 的[候选补丁](docs/checkpoints/2026-12-29/short-screen.patch)在副本通过 56 组首页及 29 组艺术学院尺寸。下一步在副本执行 `node tests/foyerPins.mjs --sweep` 与 `npm run check`，加测安全区、控制器恢复与整站重点尺寸。正式站为 e8a4c9b。
