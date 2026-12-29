@@ -302,6 +302,31 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
   daylight+=vec3(1.,.92,.77)*day*eyeUp*
     (glitter*(.32+.14*state.g)+overhang*.79*rimSun);
   daylight*=1.-eyeUp*(.82*returnSide+.27*(1.-sunward)*(1.-returnSide))*day;
+  // The first panes of the east bow turn into the recessed atrium.
+  // Its stone side blocks most of the sunward sky. Keep the blue
+  // skylight between piers and let the bright edge vary with view.
+  if(!central&&side>.5){
+    float inner=1.-smoothstep(.287,.419,u+.067*(r.x-.377));
+    float occluded=smoothstep(.055,.322,u);
+    vec3 shade=mix(vec3(.656,.746,.813),vec3(.066,.086,.118),occluded);
+    vec3 bounce=vec3(.083,.107,.137)*(.13+occluded)*(.44+.74*inside);
+    float outer=smoothstep(.25,.39,u)*(1.-smoothstep(.7,.881,u));
+    vec3 gleam=daylight*(1.+outer*(.23+.56*state.y));
+    daylight=mix(daylight,mix(gleam,daylight*shade+bounce,inner),highSun*sky*eyeUp);
+  }else if(!central){
+    // A deep fold below the tall west return. The exposed rising edge
+    // opposite it catches skylight again before meeting the atrium.
+    float backShade=smoothstep(.199,.295,u)*(1.-smoothstep(.375,.478,u));
+    float crest=smoothstep(.39,.589,u)*(1.-smoothstep(.704,.802,u));
+    float lip=smoothstep(.774,.911,u);
+    float edgeLight=1.-smoothstep(.099,.166,u);
+    vec3 swatch=daylight*(1.-.21*backShade-.396*lip+.39*crest+.36*edgeLight);
+    swatch+=vec3(.023,.051,.094)*crest;
+    #ifdef READING_ROOM
+      swatch*=1.+.72*edgeLight+.25*crest;
+    #endif
+    daylight=mix(daylight,swatch,highSun*sky*eyeUp);
+  }
   // The recessed central wall sees less sky between the two waves.
   // Let the brighter eastern end slide with the reflected direction.
   if(central){
