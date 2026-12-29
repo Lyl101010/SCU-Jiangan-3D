@@ -127,12 +127,24 @@ export class MovingFaces {
  * These are built only for large, world-space, non-instanced meshes. */
 export class MovingSurfaces {
   private pieces:MovingFaces[]=[]
+  private small:{mesh:T.Mesh;box:T.Box3}[]=[]
+  private hidden:T.Mesh[]=[]
   constructor(readonly group:T.Group){
     group.updateMatrixWorld(true)
     const identity=new T.Matrix4()
     group.traverse(m=>{
       if(!(m instanceof T.Mesh)||m instanceof T.InstancedMesh||m.userData.stationary||!m.matrixWorld.equals(identity))return
-      this.add(m.geometry)
+      const g=m.geometry
+      // A small apron can have a large bounding sphere but cover no
+      // pixels. Limit whole-mesh tests to fixed, camera-only paving.
+      if(m.visible&&m.layers.mask===2&&m.material instanceof T.MeshStandardMaterial&&
+        m.material.name.startsWith('floor-')&&g.index&&g.index.count<540&&!g.groups.length&&
+        g.attributes.position instanceof T.BufferAttribute&&g.attributes.position.itemSize===3&&
+        g.drawRange.start===0&&g.drawRange.count===Infinity){
+        const box=new T.Box3().setFromBufferAttribute(g.attributes.position).expandByScalar(.1)
+        this.small.push({mesh:m,box})
+      }
+      this.add(g)
     })
   }
   private add(geometry:T.BufferGeometry){
@@ -142,13 +154,30 @@ export class MovingSurfaces {
     this.pieces.push(new MovingFaces(geometry))
   }
   replace(old:T.BufferGeometry,geometry:T.BufferGeometry){
+    this.showHidden()
+    this.small=this.small.filter(p=>p.mesh.geometry!==old)
     this.pieces=this.pieces.filter(p=>p.geometry!==old)
     this.add(geometry)
   }
   select(frustum:T.Frustum,samples?:SampleCoverage){
     for(const p of this.pieces)p.select(frustum,samples)
+    this.showHidden()
+    if(!samples)return
+    for(const {mesh,box} of this.small){
+      if(!mesh.visible)continue
+      const g=mesh.geometry
+      if(!frustum.intersectsBox(box)||!samples.touches(g.index!.array as Indices,g.attributes.position.array as Float32Array)){
+        mesh.visible=false
+        this.hidden.push(mesh)
+      }
+    }
+  }
+  private showHidden(){
+    for(const mesh of this.hidden)mesh.visible=true
+    this.hidden.length=0
   }
   restore(){
+    this.showHidden()
     for(const p of this.pieces)p.restore()
   }
 }

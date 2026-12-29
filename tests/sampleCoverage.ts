@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {SampleCoverage} from '../src/world/sampleCoverage'
-import {IndexStream} from '../src/world/frustumRuns'
+import {IndexStream,MovingSurfaces} from '../src/world/frustumRuns'
 
 export function checkCoverage(){
   const samples=new SampleCoverage(),vp=new T.Matrix4()
@@ -38,6 +38,34 @@ export function checkCoverage(){
       assert.deepEqual(target.array,source)
     }
   }
+  // Small paved areas use the same guard without compacting their own
+  // indices. No hidden state may survive a camera change or still draw.
+  const group=new T.Group()
+  const plot=(ids:number[])=>{
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.BufferAttribute(p,3))
+    g.setIndex(ids)
+    const mesh=new T.Mesh(g,new T.MeshStandardMaterial({name:'floor-test'}))
+    mesh.layers.set(1)
+    group.add(mesh)
+    return mesh
+  }
+  const empty=plot([0,1,2]),hit=plot([0,1,2,3,4,5]),margin=plot([9,10,11])
+  const untouched=plot([0,1,2]),invisible=plot([0,1,2])
+  untouched.layers.enable(0)
+  invisible.visible=false
+  const view=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  const small=new MovingSurfaces(group)
+  const index=hit.geometry.index!,copy=index.array.slice()
+  for(const turn of [0,1]){
+    small.select(view,samples)
+    assert.ok(!empty.visible&&hit.visible&&margin.visible&&untouched.visible&&!invisible.visible)
+    assert.deepEqual(index.array,copy)
+    assert.equal(index.version,0)
+    if(turn)small.restore()
+    else small.select(view)
+    assert.ok(empty.visible&&hit.visible&&margin.visible&&untouched.visible&&!invisible.visible)
+  }
   // Independent bounding-box reference. The streaming output must contain
   // every footprint that touches a sample. Check order, changes in camera,
   // near clipping and re-use of a single cache across unrelated buffers.
@@ -70,6 +98,12 @@ export function checkCoverage(){
         }
         if(near||Math.ceil(Math.max(0,left))<=Math.floor(Math.min(w-1,right))&&
                  Math.ceil(Math.max(0,top))<=Math.floor(Math.min(h-1,bottom)))required.add(i)
+      }
+      for(let i=0;i<ids.length;i+=24){
+        const part=ids.subarray(i,i+24),before=part.slice()
+        const hit=samples.touches(part,points)
+        assert.deepEqual(part,before)
+        assert.equal(hit,samples.compact(before,before.length,points)>0)
       }
       const n=samples.compact(ids,ids.length,points)
       for(let i=0;i<n;i+=3){

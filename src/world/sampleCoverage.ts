@@ -82,7 +82,13 @@ export class SampleCoverage {
     return false
   }
 
-  compact(indices:Uint16Array|Uint32Array,length:number,p:Float32Array){
+  // For a small, single-material surface it is enough to know whether
+  // to issue a draw. In that case keep the original buffer untouched.
+  touches(indices:Uint16Array|Uint32Array,p:Float32Array){
+    return this.compact(indices,indices.length,p,true)>0
+  }
+
+  compact(indices:Uint16Array|Uint32Array,length:number,p:Float32Array,firstOnly=false){
     if(!length||this.width>=65535||this.height>=65535)return length
     if(p.length>3*this.codes.length){
       const count=2**Math.ceil(Math.log2(p.length/3))
@@ -96,6 +102,7 @@ export class SampleCoverage {
       const u=this.project(a,p),v=this.project(b,p),w=this.project(c,p)
       const d=(u^v)|(u^w)
       if(((u&65535)&&!(d&65535))||((u>>>16)&&!(d>>>16)))continue
+      if(firstOnly)return 3
       if(out!==i){indices[out]=a;indices[out+1]=b;indices[out+2]=c}
       out+=3
     }

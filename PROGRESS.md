@@ -5678,3 +5678,7 @@ n1141 是 4cde03f，n1142 只增加[开场补丁](docs/checkpoints/2026-12-29/ae
 D716。n1141、n1142 两平台交错[八轮计时](docs/PERFORMANCE.md)未证实稳定提速。采用 n1142，开发分支与独立副本逐字节核对，类型和清单通过。首页单采样绘制三角数桌面少 41.1%、竖屏少 22.5%。n1143 [地面小块试验](docs/checkpoints/2026-12-29/small-ground.patch)仅在副本。51,200 个三角形、10,240 个盒子、复原和类型检查通过。首页诊断比 n1140 省去水明楼正门、山前树穴共两个批次。西园入口被前景挡住，仍按原来绘制。下一步在两种尺寸用 `node tests/motion-centres.mjs n1143p dist home,overview,westField,eastField,pools desktop 0 medium sunny --arrival --paving` 复验真实像素和区域恢复，再决定是否采用。
 
 [杉树与岸边](docs/LIBRARY_GROVE.md)的照片对照显示树冠上缘偏窄，下缘偏密，岸边草地更亮。保持位置与估高，重点查图书馆前的草地与湖岸。正式站仍为 e8a4c9b。
+
+### 2026-12-29 06:50 UTC · 固定小铺地和图书馆草坡分层对照
+
+D717。n1143 的桌面与竖屏开场、转向共 [46 组像素对照](docs/PERFORMANCE.md)通过，已采用。代码与副本相同，覆盖、类型、清单通过。n1145 以现有场景做[岸坡单项实验](docs/LIBRARY_GROVE.md)，9 个机位及天气组合共 27 帧。夏日午后，含草叶的岸坡比校方照片亮约 36，移动则差约 −4。下一步从本次提交提取独立副本，执行 `node tests/shore-grass.mjs n1146 library lakeSummer@afternoon,libraryBank@afternoon`。正式站仍为 e8a4c9b。
