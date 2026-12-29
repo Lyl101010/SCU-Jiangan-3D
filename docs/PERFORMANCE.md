@@ -2080,3 +2080,7 @@ D784。12:26:40 至 12:30:31 UTC 在云端 Linux 独占浏览器顺序测试。4
 D715 的首张图在程序首次查询上有明显等待。翻看过去的 n1143 首页，42 个绘图程序中有 33 个的部分像素通过了最后的深度判断。只有最终可见性，不能直接据此删除剩余程序。另一个问题可以直接从材质确定，地面用不到窗户的光泽，窗户也用不到地面明暗贴图。普通和实例网格仍应按原来方式共享程序，远处多种材质混用的网格仍需按顶点区分。
 
 n1324 [独立试验补丁](checkpoints/2026-12-29/surface-paths.patch)基于 523d98c。保留原运行时判断作对照，`--surfaces` 暂时移除两种标志，重新画同一画面并还原标志。已通过 72 种光照切换和 81 个模块的源代码检查。后续使用 `VITE_PROFILE=1 node_modules/.bin/vite build` 与 `node tests/motion-glass.mjs surfaces dist home,overview,library,quay@golden,quay@dawn,qimingEnd,hallLake@overcast,bridgeRail@night,westEightSide@rain,home@sunny@move,qimingBays@dusk@move desktop --surfaces`。再检查竖屏。普通构建的打开时间与驱动查询另测。此试验没有进入本次发布。
+
+### D819 · 11 个桌面机位重绘
+
+n1324fix 用 D817 的原命令和 `--surfaces`，桌面 960 × 640，SwiftShader。前九组实际画布 896 × 597，最后两组 512 × 341。11 组各按分开处理、原先同时处理、再分开的顺序重绘，逐个比较中间帧和前后帧。读回的原始颜色与屏显颜色在全部机位零像素变化，图形提交和三角形数逐组一致。倒影开启的静止检查另核 214 项，倒影与屏显同样无差异。测试对照包含没有启明楼和图书馆的西园雨天。此处没有测时间。
