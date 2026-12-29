@@ -1,7 +1,7 @@
 import { frame } from './api'
-import { hallBay,hallFrame,hallYaw,northEnd,southEnd } from './auditoriumPlan'
+import { classroomEnd,hallBay,hallFrame,hallYaw,northEnd,returnWall } from './auditoriumPlan'
 import type { Site } from './teaching'
-import type { Building, Point, Polygon } from '../core/types'
+import type { Point, Polygon } from '../core/types'
 
 /** The yellow return, narrow first window, then 37 full-width openings.
  * Shared by the arcade masonry, street camera and walking clearance. */
@@ -9,7 +9,7 @@ export const qimingYaw=hallYaw
 export const qimingFrame=hallFrame
 export const qimingStorey=4.2
 export const backAt=(u:number)=>-23.13-(u-9.08)*.01925
-export const start=5.65, end=136.48, bay=(end-start)/37.5
+export const start=5.65, end=classroomEnd, bay=(end-start)/37.5
 export const rearScale=Math.hypot(1,.01925)
 export const fromA=(u:number)=>(end-u)*rearScale
 export const rearYaw=hallYaw+Math.PI+Math.atan(.01925)
@@ -43,13 +43,13 @@ const iron=0x394447, steel=0xb3b4ad, shadow=0x4c514e
 
 /** No floor slab at the outside of the colonnade. Each post is solid,
  * but it is possible to walk all the way along the glazed lobby. */
-export function qimingBarriers(b:Building):Polygon[]{
-  const {q,local}=qimingFrame
-  const last=local(b.plan[0].find(pt=>Math.hypot(pt[0]-southEnd[0],pt[1]-southEnd[1])<.2)??q(end,0))
+export function qimingBarriers():Polygon[]{
+  const {q}=qimingFrame
+  const {inner,outer,side:rearEdge,face,join}=returnWall
   const body:Point[]=[
     q(0,cornerDepth+.1),q(start,cornerDepth+.1),q(start,wall+.17),q(slotL,wall+.17),
-    q(slotL,.15),q(last[0],.15),q(end,-1.24),q(161.6,-1.24),q(167.9,-1.09),
-    q(170.65,-2.5),q(178.36,-27.24),q(127.52,-25.41),q(9.08,-23.13)
+    q(slotL,.15),q(end,.15),q(end,-1.24),q(inner,-1.24),q(inner,face),q(outer,face),
+    q(outer,rearEdge),hallBay.q(join,.126),hallBay.q(hallBay.windowStart,.126),q(178.36,-27.24),q(127.52,-25.41),q(9.08,-23.13)
   ]
   const parts:Polygon[]=[[body],[[q(start-.12,cornerDepth-.08),q(start+.03,cornerDepth-.08),
     q(start+.03,.047),q(start-.12,.047)]]]

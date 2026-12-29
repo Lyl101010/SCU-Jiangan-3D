@@ -12,8 +12,8 @@ const ivory=0xd5c9b7, metal=0x6f8084, dark=0x3a4646, maple=0xb58e65
 /** The mapped corner is hollow behind both glass faces. The exterior
  * outline, roof and walk barrier keep the original corner. */
 export function hollowCorner(plan:Point[]){
-  return [...plan.slice(0,3),hallFrame.local(q(windowStart,0)),
-    hallFrame.local(q(windowStart,depth)),hallFrame.local(far),...plan.slice(4)]
+  return [...plan.slice(0,-2),hallFrame.local(q(windowStart,0)),
+    hallFrame.local(q(windowStart,depth)),hallFrame.local(far),...plan.slice(-1)]
 }
 
 function room(m:Model,detail:boolean){

@@ -5,7 +5,8 @@ import {qimingWalk} from './qimingWalk'
 import {qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
-import { northEnd,southEnd } from './auditoriumPlan'
+import { hallReturn } from './hallReturn'
+import { hallYaw,northEnd,returnWall } from './auditoriumPlan'
 import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
@@ -19,7 +20,6 @@ const edge = 0xe7e5da
 const concrete = 0xa4a398
 const sill = 0xc5c5be
 const graphite = 0x374550
-const yellow = 0xf1cc6a
 const clay = 0xf47c54
 const paleGlass = 0x72909c
 const blueGlass = 0x4e707f
@@ -324,18 +324,16 @@ function qimingFacade(s:Site,detail:boolean){
 
 /** Lake auditorium. Its vertical sides meet a rising soffit and an outward-raked window. */
 function auditorium(s: Site, detail: boolean) {
-  const { m, box, prism, beam } = s
-  // Shorter transverse wing leading into the lecture room.
-  const plan: Point[] = [[end,-1.68],[161.93,-1.84],[170.65,-2.5],[178.36,-27.24],[end,back(end)]]
+  const { m, prism } = s
+  const {inner,side,rail}=returnWall
+  // Turn under the gold return and meet the existing glass corner.
+  const plan: Point[] = [[end,-1.68],[inner+.19,-1.68],[inner+.19,side-.1],
+    [171.14,-10.04],[178.36,-27.24],[end,back(end)]]
   prism(hollowCorner(plan),0,16.74,0x9f9d92)
   hallRoom(m,detail)
   prism(plan,16.74,17.06,0xc4bfae,'roof')
-  glazing(s,detail,end,163.8,.06,15.58,-1.43,15,4,0x456069)
-  box(end,169.52,15.49,17.07,-2.48,-1.08,yellow,'facingPanel')
-  box(161.76,167.82,0,17.85,-9.47,-1.09,yellow,'facingPanel')
-  beam([end,16.84,-1.23],[162.4,17.62,-1.23],.72,.47,yellow,'facingPanel')
-  box(168,170.62,.02,17.81,-8.95,-2.63,wall)
-  glazing(s,detail,167.86,170.45,.16,16.05,-2.36,2,1,0x384b52)
+  glazing(s,detail,end,inner,.06,rail,-1.43,19,4,0x456069)
+  hallReturn(s,detail)
   hallEntry(m,detail)
   const rear = site(m,s.q(178.36,-27.24),s.yaw+Math.PI+Math.atan(.0364))
   glazing(rear,detail,9.52,40.9,.24,16.51,.12,18,4,0x5d7e89)
@@ -345,13 +343,6 @@ function auditorium(s: Site, detail: boolean) {
       const y = .16+j*16.37/12
       rear.box(9.52,40.9,y-.046,y+.046,.085,.178,graphite,'metal')
     }
-    for (let j=0; j<4; j++)
-      box(166.22,167.09,1.22+j*4.1,3.16+j*4.1,-1.17,-1.03,blueGlass,'darkGlass')
-    for (let j=0; j<4; j++){
-      const y=1.22+j*4.1
-      box(166.624,166.689,y,y+1.94,-1.062,-.986,0xb6aea0,'metal')
-      box(166.204,167.108,y-.088,y,-1.081,-.905,0xcdba87)
-    }
   }
 
   qimingHall(s,detail)
@@ -360,8 +351,7 @@ function auditorium(s: Site, detail: boolean) {
 /** Qiming A (w604436540), including the over-water lecture room but excluding B/C/D. */
 export function qiming(m: Model, b: Building, detail: boolean) {
   const o = control(b,northEnd)
-  const r = control(b,southEnd)
-  const s = site(m,o,Math.atan2(o[1]-r[1],r[0]-o[0]))
+  const s = site(m,o,hallYaw)
   qimingShell(s,detail)
   qimingFacade(s,detail)
   qimingReturn(m,detail)

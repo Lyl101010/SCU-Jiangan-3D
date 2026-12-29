@@ -73,10 +73,10 @@ def geometry(objects, layers, lines):
         print(f"  {fid} 与水面交叠 {overlap.area:.3f} 平方米，中心 {point(overlap)}。")
         if fid == 'w604436540':
             # The registered OSM ring follows qiming_position.quay. Its
-            # third and fourth vertices are the two suspended corners.
+            # fifth and sixth vertices are the two suspended corners.
             ring = np.asarray(g.exterior.coords[:-1])
-            assert len(ring) == 9
-            base = sh.Polygon(ring[[0, 1, 4, 5, 6, 7, 8]])
+            assert len(ring) == 15
+            base = sh.Polygon(np.delete(ring, [4, 5], axis=0))
             assert base.is_valid and base.disjoint(water)
             print(f"  启明楼 A 座去掉悬挑角后，与水面交叠 {base.intersection(water).area:.3f} 平方米。")
     for key in ('road', 'path', 'sport', 'bridge', 'curb'):
@@ -262,7 +262,7 @@ const southGate=frame([37.42,458.06],Math.atan(.25))
 const southPass=[-12.75,-9.02,9.02,12.75].map(u=>blocked(southGate,-6,-.5,u,true))
 const eastPass=[-6.94,0,6.94].map(u=>blocked(gateFrame,-6,6,u,true))
 const wingB=data.buildings.find(b=>b.id==='w604436543').plan[0]
-const extra={qiming:qimingBarriers(data.buildings.find(b=>b.kind==='qiming')),east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...caseFeet.map(p=>p.plan),...screens.map(p=>p.plan),...walkPosts.map(p=>p.plan),...teachingBarriers(data.buildings),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
+const extra={qiming:qimingBarriers(),east:gatePiers,public:publicBarriers(data),market:marketBarriers(data.buildings),art:hanyaBarriers(),teaching:[...caseFeet.map(p=>p.plan),...screens.map(p=>p.plan),...walkPosts.map(p=>p.plan),...teachingBarriers(data.buildings),serviceRun(wingB).plan,...lakeLanding(wingB).guards.map(g=>g.shape)]}
 // Turn before the bench at bridge station (22.1,-6.63). Check the
 // shoulders and the full displacement both ways on each leg.
 const headBypass=[-8.5,8.5].flatMap(v=>[-.8,0,.8].map(offset=>{

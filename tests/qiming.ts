@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { lakeLevel } from '../src/core/elevation'
 import {checkCases} from './qimingCases'
+import {checkHallWindows,checkHallReturn} from './hallSurvey'
 import {checkHallEntry} from './hallEntry'
 import {checkRear} from './qimingReturn'
 import {checkWalkApron} from './qimingWalkEdge'
@@ -273,27 +274,32 @@ export function checkQiming(data:Campus,ground:Ground){
     const marks:Record<string,Vec>={}
     const gold:Vec[][]=[]
     const skin:Vec[]=[],supports:Vec[]=[],openings:Vec[]=[]
-    const reveals:Vec[][]=[]
+    const reveals:Vec[][]=[],nearWall:Vec[][]=[],sideLights:Vec[]=[]
     const quad=model.quad.bind(model),cylinder=model.cylinder.bind(model)
     model.quad=(a,b,c,d,tint,key,uv)=>{
       if(key==='facingPanel'){
         if(tint===0xffde81)gold.push([a,b,c,d])
-        else skin.push(a,b,c,d)
+        else if(tint===0xf5eee1)skin.push(a,b,c,d)
       }
       // Locate the recessed pane behind each aperture without the outer sash.
       const [x,v]=local([a[0],a[2]])
       // Read each opening at the outer edges of both jambs. The inner
       // sash and open casements are offset from the finished wall.
-      if(key==='stone'&&Math.abs(x-panel.b)<1e-6&&b[1]>a[1]&&local([c[0],c[2]])[0]<x-.1){
-        const pair=reveals.at(-1)
-        if(!pair||pair.length===4)reveals.push([a,b])
+      const jamb=local([c[0],c[2]])[0]
+      const far=Math.abs(x-panel.b)<1e-6&&jamb<x-.1
+      const near=Math.abs(x-panel.a)<1e-6&&jamb>x+.1
+      if(key==='stone'&&b[1]>a[1]&&(near||far)){
+        const wall=far?reveals:nearWall
+        const pair=wall.at(-1)
+        if(!pair||pair.length===4)wall.push([a,b])
         else{
           assert.equal(a[1],pair[0][1])
           assert.equal(b[1],pair[1][1])
           pair.push(b,a)
         }
       }
-      if((key==='lit'||key==='darkGlass')&&v>=-1.65&&x>136.96&&x<161.39){
+      const recess=Math.min(Math.abs(x-panel.a),Math.abs(x-panel.b))
+      if((key==='lit'||key==='darkGlass')&&v>=panel.root&&Math.abs(recess-.225)<.001&&v<panel.nose){
         const z=local([c[0],c[2]])[1]
         openings.push([x,(a[1]+c[1])*.5,v*.67+z*.33])
       }
@@ -307,6 +313,7 @@ export function checkQiming(data:Campus,ground:Ground){
     model.box=(pos,size,c,...args)=>{
       const [u,v]=local([pos[0],pos[2]])
       if(v> -1.18&&v<-.51&&size[1]>3.9&&size[1]<4&&u<29&&size[0]<.55)piers.push(u)
+      if(u>176&&v< -4.3&&v> -5.4&&(args[1]==='lit'||args[1]==='darkGlass'))sideLights.push(pos)
       const [dx,dy,dz]=size.map(v=>v/2)
       const point=frame([pos[0],pos[2]],args[0]||0).p
       const edge=(x:number,y:number,z=dz)=>point(x,pos[1]+y,z)
@@ -371,17 +378,14 @@ export function checkQiming(data:Campus,ground:Ground){
     }
     for(const pt of skin){
       const [u,v]=local([pt[0],pt[2]])
-      const left=u<148,top=pt[1]>14.8
-      if(v>22)marks[left?top?'hall':'bottom':top?'far':'farBase']=pt
-      if(v< -1.649)marks[left?top?'upstream':'downstream':top?'farRear':'farFoot']=pt
+      const left=u<(panel.a+panel.b)/2,top=pt[1]>(panel.top+panel.deck)/2
+      if(v>panel.nose-.001)marks[left?top?'hall':'bottom':top?'far':'farBase']=pt
+      if(v<panel.root+.001)marks[left?top?'upstream':'downstream':top?'farRear':'farFoot']=pt
     }
     const errors=reprojection(marks,data)
     // Numerical data only, for the optional offline camera study after npm test.
-    assert.equal(reveals.length,14)
-    assert.ok(reveals.every(quad=>quad.length===4))
-    // Use the same lake-to-building order as the photo measurements.
-    const depth=([x,,z]:Vec)=>local([x,z])[1]
-    reveals.sort((a,b)=>depth(b[0])+depth(b[2])-depth(a[0])-depth(a[2]))
+    checkHallWindows(nearWall,reveals,sideLights)
+    checkHallReturn(root,building,ground)
     if(detail){
       writeFileSync('artifacts/qiming-markers.json',JSON.stringify(marks))
       // The stone edging in axial.ts is 0.237 m wide, centred at +0.084.
@@ -395,9 +399,8 @@ export function checkQiming(data:Campus,ground:Ground){
     assert.equal(openings.length,28)
     let deep=0
     for(const [x,y,v] of openings){
-      const side=x<148?1:-1
-      // The narrowest joint with the taller block is only about 36 cm
-      // wide. Start just outside this wall, clear of the opposite facade.
+      const side=x<(panel.a+panel.b)/2?1:-1
+      // Start just outside the actual wall so each ray crosses a reveal.
       const eye=new T.Vector3(...p(x-.45*side,y,v)),center=new T.Vector3(...p(x,y,v))
       ray.set(eye,center.sub(eye).normalize())
       const hit=ray.intersectObjects(root.children,false)[0]

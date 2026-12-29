@@ -1,5 +1,6 @@
 import {frame} from './api'
 import type {Point} from '../core/types'
+import hall from '../../data/qiming-hall.json'
 import fix from '../../data/qiming-position.json'
 
 // Controls on the lake-facing edge of Qiming A. The optical model and
@@ -17,4 +18,6 @@ export const hallBay={
   ...frame(hallFrame.q(170.65,-2.5),hallYaw+Math.atan2(24.74,7.71))
 }
 
-export const panel={a:136.94,b:161.47,top:15.075,deck:7.517,nose:22.06,lip:23.08,inset:.215}
+// Sparse measurements from SCU 40421, 34850, 35321 and 35749.
+// The OSM reference axis remains independent of the visible end wall.
+export const {panel,returnWall,end:classroomEnd}=hall

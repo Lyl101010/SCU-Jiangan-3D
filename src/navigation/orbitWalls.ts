@@ -163,7 +163,7 @@ export class OrbitWalls {
       }else if(kind==='aquatic')swimVolumes(height,add)
       else if(kind==='qizhi')qizhiVolumes(b,add)
       else if(kind==='qiming'){
-        lower(qimingBarriers(b),3.87)
+        lower(qimingBarriers(),3.87)
         for(const {plan} of screens)add(plan,0,1.734)
         for(const {plan,low,top} of [caseBase,...cases,...casePosts,caseHead,caseSill])add(plan,low,top)
         for(const {plan,top} of walkPosts)add(plan,0,top)

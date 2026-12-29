@@ -3,26 +3,21 @@ import { lakeLevel } from '../core/elevation'
 import type { Vec } from '../core/types'
 import type { Site } from './teaching'
 
-/** Position in the A block frame, from the lake and bridge views.
- * Keep the corners of the room on the mapped cantilever. */
-const {a,b,top,deck,nose,lip,inset}=panel
-const root=-1.65,bend=17.165,low=4.653
+/** Coordinates inferred from three views, shared with the reflection plane. */
+const {a,b,top,deck,nose,lip,inset,root,bend,low,cols,rows}=panel
 const glassZ=(y:number)=>nose+(y-deck)*(lip-nose)/(top-deck)
 const bottom=(v:number)=>low+Math.min(1,(v-root)/(bend-root))*(deck-low)
-const cols=[142.284,155.485],rows=[10.806,14.343]
 const trim=0x37444a, paper=0xf5eee1, edge=0xd3ccc0
 
 // Depth, elevation and two opening dimensions in metres. The last three
 // are only clear on the far side. The narrow vertical lights are separate
 // from the pairs of horizontal sashes above and below them.
 const holes=[
-  [20.23,12.27,1.044,.983],[19.04,9.69,1.99,.555],[15.32,12.28,1.71,.54],
-  [14.805,9.06,.91,.72],[11.725,9.045,.395,1.68],[8.19,13.185,.795,.79],
-  [7.82,9.575,1.725,.58],[5.245,8.24,2.07,.52],[4.43,12.265,.315,1.81],
-  // At the junction the unconstrained last openings would run outside
-  // the wall. Preserve a narrow reveal and keep the two end lights apart.
-  [2.13,8.58,.8,.825],[1.44,12.205,1.857,.585],[-.038,9.06,1.64,.57],
-  [-1.12,12.24,.75,.83],[-1.16,7.15,.147,1.69]
+  [22.07,11.81,.99,.965],[20.91,9.31,1.88,.49],[17.36,11.83,1.59,.49],
+  [16.87,8.72,.87,.75],[13.92,8.71,.285,1.64],[10.63,12.74,.72,.76],
+  [10.23,9.25,1.63,.52],[7.83,7.99,1.95,.49],[7.06,11.9,.25,1.74],
+  [4.04,8.34,.735,.765],[3.08,11.855,1.75,.52],[1.26,9.03,1.67,.55],
+  [-.08,12.105,.805,.93],[-.03,7.19,.22,1.65]
 ].map(([v,y,w,h])=>({v,y,w,h,l:v-w/2,r:v+w/2,lo:y-h/2,hi:y+h/2}))
 
 /** Strip decomposition rather than a dark rectangle pasted on a wall.
@@ -100,7 +95,7 @@ export function qimingHall(s:Site,detail:boolean){
       beam([x,y0-.244,v0],[x,y1-.244,v1],1.48,.302,0xaba696,'stone')
     if(detail){
       for(let j=0;j<11;j++){
-        const x=a+1.2+j*2.215
+        const x=a+1.2+j*(b-a-2.4)/10
         beam([x,y0-.128,v0],[x,y1-.128,v1],.023,.032,0x757367)
       }
     }

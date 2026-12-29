@@ -13,16 +13,47 @@ from shapely.geometry import Point, Polygon
 
 registration = json.loads((Path(__file__).resolve().parents[2]/"data/qiming-position.json").read_text())
 
+hall = json.loads((Path(__file__).resolve().parents[2]/"data/qiming-hall.json").read_text())
+
 
 def register(geoms):
+    # Keep all source points in campus.geojson. The first two define a
+    # survey axis, independent of the updated classroom and hall length.
     key = registration["id"]
-    geoms[key] = translate(geoms[key], yoff=-registration["north"])
+    source = translate(geoms[key], yoff=-registration["north"])
+    ring = np.asarray(source.exterior.coords[:-1])
+    origin, end = ring[:2].round(2)
+    u = (end-origin)/np.linalg.norm(end-origin)
+    v = u[::-1]*[-1, 1]
+    a, t = hall["panel"], hall["returnWall"]
+    # The suspended part is included on the map. Only the wall behind
+    # its two corners blocks the lakeside walk. The side entrance and
+    # the long north wall stay on the existing building alignment.
+    s = t["join"]
+    j = np.array([170.65, -2.5])+s*np.array([7.71, -24.74])/np.hypot(7.71, 24.74)
+    footprint = [[0., 0.], [hall["end"], 0.], [hall["end"], -1.43],
+                 [a["a"], -1.43], [a["a"], a["lip"]], [a["b"], a["lip"]],
+                 [a["b"], -1.43], [t["inner"], -1.43], [t["inner"], t["face"]],
+                 [t["outer"], t["face"]], [t["outer"], t["side"]], j]
+    body = Polygon(np.vstack([origin+np.array(footprint) @ [u, v], ring[6:]]))
+    assert body.is_valid and len(ring) == 9
+    geoms[key] = body
+
+
+def ground_plan(hall):
+    # The slab begins above the walk. This cut is also used for plaza
+    # paving so a new overhang cannot remove the path beneath it.
+    ring = np.asarray(hall.exterior.coords[:-1])
+    assert len(ring) == 15
+    body = Polygon(np.delete(ring, [4, 5], axis=0))
+    assert body.is_valid
+    return body
 
 
 def quay(geoms):
     shore = geoms["r9454822"]
     ring = np.array(geoms[registration["id"]].exterior.coords[:-1])
-    origin, end = ring[:2].round(2)
+    origin, end = ring[:2]
     u = (end-origin)/np.linalg.norm(end-origin)
     v = u[::-1]*[-1, 1]
 
@@ -41,10 +72,9 @@ def quay(geoms):
                      at(133, 28), join(a, (-173.55, 259.25))])
     lake = shore.union(reach)
     assert lake.is_valid and len(lake.interiors) == len(shore.interiors)
-    body = Polygon(ring[[0, 1, 4, 5, 6, 7, 8]])
-    assert body.disjoint(lake)
-    for x in (142.284, 155.485):
-        for z in (10.806, 14.343):
+    assert ground_plan(geoms[registration["id"]]).disjoint(lake)
+    for x in hall["panel"]["cols"]:
+        for z in hall["panel"]["rows"]:
             assert lake.contains(Point(at(x, z)).buffer(6))
     return lake
 

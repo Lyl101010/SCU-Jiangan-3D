@@ -46,7 +46,7 @@ export async function checkHallView(data:Campus,trees:Plant[]){
   const reflected=target.sub(new T.Vector3(...views.bridgeRail.eye)).normalize().reflect(normal)
   const angle=Math.atan2(reflected.x,reflected.z)-hallYaw
   const slot=Math.floor((angle/Math.PI+.5)*bearings)
-  assert.equal(slot,837)
+  assert.equal(slot,869)
   const hits=[0,1,2].map(layer=>{
     const at=(bearings*(Math.floor(stations/2)+layer*stations)+slot)*4
     const [e,g,b,a]=tex.image.data.slice(at,at+4)
@@ -56,9 +56,9 @@ export async function checkHallView(data:Campus,trees:Plant[]){
     const ray=glassHeight+range*reflected.y/Math.hypot(reflected.x,reflected.z)
     return {range,height,lit:b/255,visible:ray<height}
   })
-  // Independent plan intersections in the centre of bearing 837.
-  // West 12, West Dining Hall 1 and the crown at (-643.9, 280.1).
-  for(const [i,[range,y]] of [[535.14,20.1],[460.34,14.2],[447.95,11.312]].entries()){
+  // Independent plan intersections in the centre of bearing 869.
+  // West 12, West Dining Hall 1 and the crown at (-379.8, 286.2).
+  for(const [i,[range,y]] of [[509.453,20.1],[436.607,14.2],[179.244,11.486]].entries()){
     const h=hits[i]
     assert(Math.abs(h.range-range)<10)
     assert(Math.abs(h.height-y)<.15)

@@ -11,6 +11,7 @@ import { bridgeHeight, gateFrame } from '../model/axial'
 import { southLivingHeight } from '../model/southLiving'
 import { batchId } from '../model/registry'
 import { westCourtGateOwner } from '../model/westCourts'
+import {panel} from '../model/auditoriumPlan'
 import {qimingFrame} from '../model/qimingArcade'
 import type { Point } from '../core/types'
 const aliases:Record<string,string>={plaza:'w920925179',canal:'corridor-bridge',white:'w953612114',youth:'w925856181',
@@ -139,7 +140,7 @@ export class Labels {
     }
     if(id==='w604436540'){
       const [u,v]=qimingFrame.local(p)
-      if(u>136.5&&u<162&&v>=-1.75&&v<24)id='hall'
+      if(u>panel.a-.45&&u<panel.b+.45&&v>=panel.root-.1&&v<panel.lip+.66)id='hall'
     }
     if(id==='south')id=z<427?'w604463312':'n8825322620'
     return this.nav.index.get(aliases[id]||id)

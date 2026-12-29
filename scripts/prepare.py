@@ -587,7 +587,9 @@ from geo.entrance_apron import pave as entrance_apron
 entrance_apron(areas,ways,paint,emit,campus,water,shells)
 south_forecourt(areas)
 from geo.wing_plaza import pave as wing_pave
-wing_terrace=wing_pave(areas,emit,campus,water,shells)
+from geo.qiming_position import ground_plan
+lecture_hall=geoms['w604436540']
+wing_terrace=wing_pave(areas,emit,campus,water,shells.difference(lecture_hall).union(ground_plan(lecture_hall)))
 from geo.west_return import end_paving
 end_paving(buildings,areas,emit,campus,water)
 from geo.west_lane import pave as pave_west_lane, lawns as west_lawns

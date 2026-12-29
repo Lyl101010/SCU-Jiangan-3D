@@ -1,6 +1,6 @@
 import roof from '../../data/qiming-roof.json'
 import {bay,clayBays,classroomShift,goldEnd,grid,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
-import {northEnd,southEnd,panel} from '../model/auditoriumPlan'
+import {northEnd,southEnd,panel,returnWall,classroomEnd} from '../model/auditoriumPlan'
 import {rearGlass} from './returnGlass'
 import {avenueLight} from './avenueLight'
 import {glassHeight,stations,layers} from './hallView'
@@ -60,7 +60,7 @@ vec3 roofTint(vec3 colour,vec3 world){
   float repair=1.-smoothstep(.4,6.7,length((q-vec2(92.4,-8.3))*vec2(.77,1.)));
   float wear=smoothstep(.17,.59,wash.x+chip.x*.67+grain.y*.31);
   float t=clamp(.79+d+(repair+.28*seam)*(.38+wash.x*.69)+wear*.47,.29,1.81);
-  float edge=min(min(q.x-5.5,136.25-q.x),min(-q.y,q.y+22.96+.01925*q.x));
+  float edge=min(min(q.x-5.5,${fixed(classroomEnd-.23)}-q.x),min(-q.y,q.y+22.96+.01925*q.x));
   float shade=.38*(1.-smoothstep(.06,1.12,edge));
   ${contacts.map(([x,z,w,d,k])=>
     'shade=max(shade,'+fixed(k)+'*roofBox(q,vec4('+[x+w*.5,z-d*.5,w*.5,d*.5].map(fixed).join(',')+')));').join('\n  ')}
@@ -81,6 +81,15 @@ vec2 goldAxes(vec3 p){
 `
 export const rearPanels=avenueLight+goldFrame+/* glsl */`
 vec3 endSheet(vec3 p){
+  // The continuous strip and its narrow return meet at a shared joint.
+  // Exclude the shaded reveals and the recessed frame of each light.
+  if(p.x>${fixed(classroomEnd-.01)}){
+    float front=step(abs(p.z-${fixed(returnWall.face)}),.002);
+    float side=step(abs(p.x-${fixed(returnWall.outer)}),.002)*
+               step(${fixed(returnWall.side-.001)},p.z);
+    float span=mix(${fixed(returnWall.face)}-p.z,p.x-${fixed(returnWall.outer)},front);
+    return vec3(span/1.12,(${fixed(returnWall.head)}-p.y)/.623,max(front,side));
+  }
   vec2 endPoint=goldAxes(p);
   float x=endPoint.x,z=endPoint.y;
   float face=step(-.081,x)*step(x,${fixed(goldEnd.span+.041)})*step(abs(z-${fixed(goldEnd.face)}),.002);
@@ -107,7 +116,9 @@ vec3 goldSheet(vec3 rgb,vec3 cell,vec2 pixel,float sunny,bool moving){
 vec3 hallCheek(vec3 rgb,vec3 p,vec3 light,float sunny,bool moving){
   vec3 ray=teachingAxis(light);
   float edge=.24+(26.14-p.y)*max(-ray.z,0.)/max(ray.y,.04);
-  float sun=smoothstep(edge-.46,edge+.46,p.z);
+  float reach=(26.14-p.y)*max(-ray.x,0.)/max(ray.y,.04);
+  float gap=p.x-${fixed(classroomEnd)};
+  float sun=max(smoothstep(edge-.46,edge+.46,p.z),1.-smoothstep(gap-.35,gap+.35,reach));
   float openSky=smoothstep(-1.6,20.5,p.z);
   vec3 shade=moving?mix(vec3(.143,.166,.217),vec3(.286,.315,.395),openSky)
                    :mix(vec3(.27,.305,.382),vec3(.538,.573,.665),openSky);
@@ -128,7 +139,7 @@ vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny,bool mo
     vec3 light=moving?vec3(.25,.33,.55):vec3(.50,.61,.84);
     return rgb*mix(vec3(1.),light,sunny);
   }
-  if(sunny>.001&&abs(p.x-${fixed(panel.a)})<.017&&p.z> -1.66&&p.z<23.11&&p.y>4.6&&p.y<15.1)
+  if(sunny>.001&&abs(p.x-${fixed(panel.a)})<.017&&p.z> ${fixed(panel.root-.01)}&&p.z<${fixed(panel.lip+.03)}&&p.y>${fixed(panel.low-.06)}&&p.y<${fixed(panel.top+.03)})
     return hallCheek(rgb,p,sunVector,sunny,moving);
   if(p.x<29.74||p.x>94.58||rear<-.06||rear>.54||p.y>16.81)return rgb;
   // The red recesses and the pale wall have independent courses.
@@ -176,7 +187,7 @@ vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float glass,bool moving){
       return rgb*mix(vec3(1.),tint,sunny);
     }
   }
-  if(p.x<5.51||p.x>136.63||p.y<.01||p.y>26.2||p.z< -10.1||p.z>.68)return rgb;
+  if(p.x<5.51||p.x>${fixed(classroomEnd+.15)}||p.y<.01||p.y>26.2||p.z< -10.1||p.z>.68)return rgb;
   float high=smoothstep(.48,25.4,p.y);
   float bay=smoothstep(.018,.39,-p.z);
   bool clay=p.x>${fixed(clayBays.left)}&&p.x<${fixed(clayBays.right)}&&p.y<12.82;
@@ -206,21 +217,21 @@ export const teachingSpill=/* glsl */`
 vec3 hallBounce(vec3 rgb,vec3 point){
   vec3 p=teachingPoint(point);
   vec3 face=cross(dFdx(p),dFdy(p));
-  if(p.x<136.4||p.x>162.||p.z< -1.95||p.z>23.49||p.y>15.37)return rgb;
+  if(p.x<${fixed(panel.a-.54)}||p.x>${fixed(panel.b+.54)}||p.z< ${fixed(panel.root-.3)}||p.z>${fixed(panel.lip+.41)}||p.y>${fixed(panel.top+.3)})return rgb;
   vec3 n=abs(face)/max(.000001,length(face));
-  float rim=smoothstep(21.08,21.86,p.z);
-  float upper=smoothstep(6.51,7.47,p.y);
+  float rim=smoothstep(${fixed(panel.nose-.98)},${fixed(panel.nose-.2)},p.z);
+  float upper=smoothstep(${fixed(panel.deck-1)},${fixed(panel.deck-.05)},p.y);
   float height=smoothstep(2.78,6.94,p.y);
   float top=smoothstep(8.22,14.36,p.y);
-  float light=smoothstep(1.42,17.65,p.z);
-  float edge=1.-smoothstep(.07,.35,min(abs(p.x-136.94),abs(p.x-161.47)));
+  float light=smoothstep(1.42,${fixed(panel.bend+.48)},p.z);
+  float edge=1.-smoothstep(.07,.35,min(abs(p.x-${fixed(panel.a)}),abs(p.x-${fixed(panel.b)})));
   // Separate the shaded end wall from the glass returns and the
   // soffit. Do not extend a bright horizontal band round the corner.
   float cheek=edge*smoothstep(.81,.975,n.x);
   float lip=rim*upper*(.23+.42*n.z)*(.784+.38*top);
-  float fold=height*(1.-smoothstep(6.99,7.77,p.y))*(.076+.113*light)*(.51+.49*n.y);
+  float fold=height*(1.-smoothstep(${fixed(panel.deck-.53)},${fixed(panel.deck+.25)},p.y))*(.076+.113*light)*(.51+.49*n.y);
   float glow=mix(lip+fold,.057,cheek);
-  float lower=(1.-rim)*height*(1.-smoothstep(7.12,7.54,p.y))*(1.-cheek);
+  float lower=(1.-rim)*height*(1.-smoothstep(${fixed(panel.deck-.4)},${fixed(panel.deck+.02)},p.y))*(1.-cheek);
   vec3 reflected=vec3(1.12,.269,.018)*glow;
   return rgb*mix(vec3(1.),vec3(.876,.598,.434),lower)+reflected;
 }
@@ -228,11 +239,11 @@ vec3 teachingLights(vec3 world){
   vec3 a=teachingPoint(world);
   if(a.z< -3.66||a.z>15.||a.x< -.5||a.x>34.||a.y>5.)return vec3(0.);
   vec2 p=a.xz;
-  float bay=clamp(floor((p.x-7.394)/3.4888),0.,5.);
-  float u=p.x-9.139-bay*3.4888;
+  float bay=clamp(floor((p.x-${fixed(grid(.5))})/${bay.toFixed(6)}),0.,5.);
+  float u=p.x-${fixed(grid(1))}-bay*${bay.toFixed(6)};
   vec2 d=vec2(u*.53,(p.y+.57)*.318);
   float light=.57/(1.+dot(d,d));
-  float span=1.-smoothstep(10.4,14.81,abs(p.x-17.86));
+  float span=1.-smoothstep(10.4,14.81,abs(p.x-${fixed(grid(3.5))}));
   float front=1.-smoothstep(2.,9.,p.y);
   float approach=1.-smoothstep(3.,14.,distance(p,vec2(16.11,-2.3)));
   float spill=span*front*(.136+light)+.153*approach;
@@ -272,17 +283,17 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     return initial*.69+vec3(1.806,1.187,.529)*nights;
   if(p.x>12.44&&p.x<168.87&&p.y<25.25&&p.z< -21.91&&p.z> -28.1)
     return classroomReturn(initial,p,d,teachingAxis(reflectedRay),nights,cloud,max(dusk,morning));
-  if(p.x>136.84&&p.x<161.58&&p.z>21.84&&p.y>7.46&&p.y<15.16){
+  if(p.x>${fixed(panel.a-.1)}&&p.x<${fixed(panel.b+.11)}&&p.z>${fixed(panel.nose-panel.inset-.012)}&&p.y>${fixed(panel.deck-.06)}&&p.y<${fixed(panel.top+.085)}){
     // Above the stage, rows of lights are successively further away in
     // the glass. Two framing layers move relative to the outer curtain.
     vec2 bay=p.xy+tilt*2.48;
     vec2 rear=p.xy+tilt*5.74;
-    float glow=texture2D(skyNoise,(vec2(floor((p.x-137.)*.5),39.)+.5)/256.).g;
-    float col=qimingBar((bay.x-136.86)*.166+.5,.025);
-    float second=qimingBar((rear.x-136.94)/2.02+.5,.021);
-    float cap=smoothstep(13.73,13.93,bay.y);
+    float glow=texture2D(skyNoise,(vec2(floor((p.x-${fixed(panel.a+.06)})*.5),39.)+.5)/256.).g;
+    float col=qimingBar((bay.x-${fixed(panel.a-.08)})*.166+.5,.025);
+    float second=qimingBar((rear.x-${fixed(panel.a)})/2.02+.5,.021);
+    float cap=smoothstep(${fixed(panel.top-1.345)},${fixed(panel.top-1.145)},bay.y);
     float glassTrim=qimingBar((bay.y-1.21)*.585,.024);
-    float lamp=qimingBar((rear.x+.31)*.314,.104)*smoothstep(13.88,14.1,rear.y);
+    float lamp=qimingBar((rear.x+.31)*.314,.104)*smoothstep(${fixed(panel.top-1.2)},${fixed(panel.top-.98)},rear.y);
     float rail=smoothstep(.917,.991,cos((bay.y-8.98)*6.24));
     float backs=abs(fract((bay.x+1.736)*1.747)-.5);
     float seat=smoothstep(.294,.402,backs);
@@ -349,9 +360,9 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
   }
   // The rear lobby is visible across the pillars, through a long strip
   // below the folding slab. A second curtain and soffit sit inside it.
-  if(p.x>136.4&&p.x<163.82&&p.z> -1.67&&p.z< -1.32&&p.y<5.36){
+  if(p.x>${fixed(classroomEnd-.08)}&&p.x<${fixed(returnWall.inner+.02)}&&p.z> -1.67&&p.z< -1.32&&p.y<5.36){
     vec2 rear=p.xy+tilt*3.24;
-    float grid=qimingBar((rear.x-136.46)/1.82+.5,.028);
+    float grid=qimingBar((rear.x-${fixed(classroomEnd-.02)})/1.82+.5,.028);
     float head=smoothstep(3.46,3.57,rear.y);
     float slab=smoothstep(3.92,4.02,p.y);
     float band=smoothstep(.86,.986,cos((p.y-2.86)*5.287));
@@ -366,7 +377,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     light=mix(light,vec3(.27,.366,.402),smoothstep(.013,.24,reflectedRay.y));
     vec3 reflected=mix(light,vec3(.54,.282,.086),dusk*.714)*(1.-.956*nights);
     if(morning>.5){
-      float panels=1.-.71*smoothstep(149.,158.,p.x);
+      float panels=1.-.71*smoothstep(${fixed(panel.a+12.)},${fixed(panel.b-3.5)},p.x);
       float strip=(.41+.62*seed)*(.15+.85*panels)*(.24+.76*smoothstep(1.56,3.42,p.y));
       room=room*vec3(.921,.364,.108)+vec3(1.94,.268,.008)*strip;
       reflected*=vec3(1.,.438,.167);
@@ -374,8 +385,8 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     return (.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
   }
   // The narrow slots nearest the lake admit more warm light.
-  if(morning>.5&&p.x>136.6&&p.x<161.8&&p.z> -.2&&p.z<21.3&&p.y>6.32&&p.y<14.14){
-    float sunward=smoothstep(9.93,20.18,p.z);
+  if(morning>.5&&p.x>${fixed(panel.a-.34)}&&p.x<${fixed(panel.b+.33)}&&p.z> -.2&&p.z<${fixed(panel.nose-.76)}&&p.y>6.32&&p.y<14.14){
+    float sunward=smoothstep(${fixed(panel.nose-12.1)},${fixed(panel.nose-1.88)},p.z);
     float shade=1.-smoothstep(12.27,12.74,p.y);
     initial+=vec3(1.33,.391,.046)*sunward*(.055+.69*shade);
   }
@@ -416,7 +427,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     return initial*.422+mix(vec3(.016,.036,.038),vec3(.087,.128,.118),ribbon)
          *(.8+.54*nights);
   }
-  if(p.x>5.66&&p.x<136.49&&p.z>-.54&&p.z<.152&&p.y<25.71){
+  if(p.x>5.66&&p.x<${fixed(classroomEnd+.01)}&&p.z>-.54&&p.z<.152&&p.y<25.71){
     vec2 pane=vec2((p.x-${fixed(start)}+classroomShiftAt(p.x,p.y))/${bay.toFixed(6)},p.y/${fixed(qimingStorey)});
     // One state per pane, including when neighbouring fragments fall
     // outside this branch in the oblique lake view. Do not interpolate

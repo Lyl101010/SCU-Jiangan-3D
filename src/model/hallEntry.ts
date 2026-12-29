@@ -1,6 +1,6 @@
 import type {Model} from './api'
 import {wall,type Face} from './wingFrame'
-import {hallFrame as axis,hallBay} from './auditoriumPlan'
+import {hallFrame as axis,hallBay,returnWall} from './auditoriumPlan'
 
 const {length,sill,head,windowStart,turn,doorLeft,doorRight}=hallBay
 const pitch=(head-sill)/16
@@ -74,15 +74,12 @@ function entrance(f:Face,detail:boolean){
 function tower(f:Face,detail:boolean){
   const {box,panel}=f
   const x=windowStart
-  box(-.014,3.37,.018,17.83,-2.66,.087,0xf2d373,'facingPanel')
-  box(3.32,x,.021,21.56,-4.84,.126,0xe3e0d6,'facingPanel')
-  box(3.26,x+.058,21.54,21.78,-4.89,.184,0xd5d3c7,'roof')
-  panel(3.315,x,.05,.38,.131,0xb6ada0,'mosaic')
+  panel(returnWall.join,x,.05,.38,.131,0xb6ada0,'mosaic')
   box(x-.018,x+.061,18.285,19.18,-2.81,-1.23,0x495557,'darkGlass')
   if(!detail)return
   for(const d of [-2.82,-2,-1.22])box(x,x+.082,18.249,19.224,d-.03,d+.03,0x7d8784,'metal')
   box(x,x+.152,18.205,18.27,-2.87,-1.188,0xa29888)
-  panel(3.335,x,21.437,21.478,.13,0x978f82)
+  panel(returnWall.join,x,returnWall.tower-.343,returnWall.tower-.302,.13,0x978f82)
 }
 
 /** Two round silver piers separate the lobby and the deeper rear wall. */

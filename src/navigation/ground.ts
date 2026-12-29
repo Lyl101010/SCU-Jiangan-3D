@@ -152,7 +152,7 @@ export class Ground {
       // The theatre projects over open water. The colonnade has a recessed
       // ground floor and independent piers, unlike the roof outline on OSM.
       if(b.kind==='qiming'){
-        for(const shape of qimingBarriers(b))insert(shape,'building')
+        for(const shape of qimingBarriers())insert(shape,'building')
         for(const {plan} of screens)insert(plan,'building')
         for(const {plan} of caseFeet)insert(plan,'building')
         for(const {plan} of walkPosts)insert(plan,'building')
