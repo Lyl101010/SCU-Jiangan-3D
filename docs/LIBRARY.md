@@ -505,3 +505,16 @@ D698。n1086 对照 05bd27f，n1085 为 a1a8a50，各静止与移动两档、每
 python3 scripts/geo/check_library_front.py --check docs/screenshots/2026-12-29/e8a4c9b-library.png
 python3 scripts/geo/check_library_wings.py --check docs/screenshots/2026-12-29/e8a4c9b-library.png
 ```
+
+### D726 · 左廊檐口的下沿与明暗
+
+沿用校方 1702 正面照的 1024 × 682 取景。对照设计方项目图集第 5 张，左廊转角上下两排石板的竖缝间距不同，上排较窄。1702 的明暗分界在上下排之间错开。照片拍摄时刻与遮挡体未核实，不能用一个轮廓反推真实日照。基准为 n1085 单栋和 e8a4c9b 全校同机位，注意避开左侧伸进来的树梢。
+
+```sh
+node tests/library-porch.mjs
+node tests/lake-facades.mjs front library default medium 1024x682
+node tests/lake-facades.mjs frontMove library default medium 1024x682 --moving
+python scripts/geo/check_library_porch.py --reference "$SCU1702" artifacts/{front,frontMove}-library-default.png
+```
+
+用实际几何发射两档各 629 条相机射线，再从命中面指向默认晴天太阳。确认可见面材料与第一遮挡，不计算邻楼、树木、次级反射、文字、灯具发光。檐口正面距入口基线约 −3.685 米，旧下沿估高 5.635 米。在 5 个区间取纵向亮度骤降处，校图为第 445、445、446、446、446 行，旧版单栋和整景均为 436、436、436、436、437，均值相差 9.4 像素。按此机位折合约 0.63 米。移动缓冲较低，重采样至同一尺寸后相差 8 像素。五组小窗分别检查受光区、上排阴影、下排阴影、后墙和檐下玻璃。各组内取中位亮度的绝对差均值，再对五组均匀平均，原单栋静止 64.96，移动 60.16，整景静止 64.96。上排样本校图均值 50.2，模型 176.5。

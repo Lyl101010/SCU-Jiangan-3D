@@ -1,4 +1,4 @@
-/** Compare paired glass, plain geometry and the restored pair on each
+/** Compare paired surfaces, plain geometry and the restored pair on each
  * frozen software frame. Build once with VITE_PROFILE=1. For example
  * node tests/motion-glass.mjs glassMobile
  * node tests/motion-glass.mjs glassCold dist links mobile  # ordinary build
@@ -6,12 +6,12 @@
  */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 assert(!process.env.CAMPUS_URL,'Local builds only')
 const [tag='glass',root='dist',views='home,library,sun@golden,wingFoyer@night,overview,home@sunny@move',mode='mobile']=process.argv.slice(2)
 const mobile=mode==='mobile',viewport=mobile?{width:390,height:844,mobile}:{width:960,height:640}
 const {browser,page,errors}=await open({root,...viewport})
-page.setDefaultTimeout(240000)
+page.setDefaultTimeout(viewTimeout(240000))
 try{
   if(views==='links')await opening()
   else await compare()
@@ -97,11 +97,16 @@ async function compare(){
       }
       const draw=()=>{
         const pixels={},programs=new Set(),mirrorPrograms=new Set(),direct=r.renderBufferDirect
+        const finishes=new Set(),mirrorFinishes=new Set()
         r.info.reset()
         r.renderBufferDirect=function(...args){
           const answer=direct.apply(this,args),m=args[3]
           if(m.defines?.READING_ROOM||m.defines?.TEACHING_GLASS){
             const set=args[0]===camera?programs:mirrorPrograms
+            set.add(r.properties.get(m).currentProgram.id)
+          }
+          if(m.defines?.PAIRED_INPUT){
+            const set=args[0]===camera?finishes:mirrorFinishes
             set.add(r.properties.get(m).currentProgram.id)
           }
           return answer
@@ -119,7 +124,8 @@ async function compare(){
           pixels.display=window.glassRead(null)
           pixels.raw=window.glassRead(w.target.buffer)
         }finally{r.renderBufferDirect=direct}
-        return {pixels,programs:programs.size,mirror:mirrorPrograms.size,calls:r.info.render.calls,triangles:r.info.render.triangles}
+        return {pixels,programs:programs.size,mirror:mirrorPrograms.size,
+          finishes:finishes.size,mirrorFinishes:mirrorFinishes.size,calls:r.info.render.calls,triangles:r.info.render.triangles}
       }
       const advance=water.advanceCrests
       water.advanceCrests=()=>{}
@@ -133,6 +139,7 @@ async function compare(){
       const c=draw()
       water.advanceCrests=advance
       return {place,before,size:[w.canvas.width,w.canvas.height],programs:[a.programs,b.programs,c.programs],mirror:[a.mirror,b.mirror,c.mirror],
+        finishes:[a,b,c].map(v=>v.finishes),mirrorFinishes:[a,b,c].map(v=>v.mirrorFinishes),
         geometry:[a,b,c].map(v=>[v.calls,v.triangles]),delta:window.glassDiff(a.pixels,b.pixels),repeat:window.glassDiff(a.pixels,c.pixels)}
     },{place,i})
     rows.push(row)
@@ -180,6 +187,10 @@ async function compare(){
     assert.equal(row.programs[0],row.programs[2])
     assert.ok(row.mirror[0]<=row.mirror[1])
     assert.equal(row.mirror[0],row.mirror[2])
+    for(const counts of [row.finishes,row.mirrorFinishes]){
+      assert.ok(counts[0]<=counts[1])
+      assert.equal(counts[0],counts[2])
+    }
     if(row.place==='home')assert.deepEqual(row.programs,[2,4,2])
   }
   for(const row of [...rows,still])for(const key of ['delta','repeat'])
