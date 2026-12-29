@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {compactShaders} from '../scripts/shader-source.mjs'
+import {independentInput} from './motion-guards.mjs'
+
+// Compare the same branch used in the browser test before and after
+// production processing, including a checkout with Windows newlines.
+const motionPath='src/world/motion.ts'
+const motion=readFileSync(motionPath,'utf8')
+for(const source of [motion,compactShaders(motion,motionPath)]){
+  for(const separator of ['\n','\r\n']){
+    const program=source.replace(/\r?\n/g,separator)
+    const test=independentInput(program)
+    assert.doesNotMatch(test,/if\(instanceColor\.r>=0\.\)|defined\(USE_INSTANCING_COLOR\)/)
+    assert.match(test,/p=instanceMatrix\*p;/)
+    assert.match(test,/tint\*=instanceColor;/)
+    assert.throws(()=>independentInput(test),/found 0/)
+    assert.throws(()=>independentInput(program.replace('defined(USE_INSTANCING_COLOR)','defined(OTHER)')),/found 1/)
+  }
+}
 
 // Literal text, JS inserted at a line boundary, replacement sentinels,
 // comments used by tools, macro continuations and licence notices.

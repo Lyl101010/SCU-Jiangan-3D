@@ -6,6 +6,7 @@
  */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
+import {independentInput} from './motion-guards.mjs'
 import {open,entry,viewTimeout} from './browser.mjs'
 assert(!process.env.CAMPUS_URL,'Local builds only')
 const [tag='glass',root='dist',views='home,library,sun@golden,wingFoyer@night,overview,home@sunny@move',mode='mobile']=process.argv.slice(2)
@@ -32,6 +33,7 @@ async function load(){
 
 async function compare(){
   const rows=[]
+  await page.addInitScript('window.independentInput='+independentInput.toString())
   await load()
   await page.evaluate(()=>{
     const w=window.profileScene,{renderer:r}=w,gl=r.getContext()
@@ -90,8 +92,7 @@ async function compare(){
         }
         // The unpaired variant uses the original instance transform too.
         for(const [m,code] of originals){
-          m.vertexShader=on?code:code.replace(/^  #if defined\(USE_INSTANCING_COLOR\).+?\n[\s\S]*?  #endif\n/gm,'')
-          if(!on&&m.vertexShader===code)throw Error('Missing input guard')
+          m.vertexShader=on?code:window.independentInput(code)
           m.needsUpdate=true
         }
       }
