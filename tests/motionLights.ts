@@ -207,6 +207,9 @@ export function checkMotionLights(){
           assert.ok(mat.fragmentShader.includes('shelteredSupport(teachingPoint(surfacePos)))sun=0.'),label)
           assert.ok(mat.fragmentShader.includes('return dawnSupport('),label)
           assert.ok(mat.fragmentShader.includes('vec3 lobby='),label)
+          assert.ok(mat.fragmentShader.includes('reflectedRay,sunDirection,night,clouds,twilight,dawn,afternoon,golden)'),label)
+          assert.equal(mat.uniforms.golden,env.golden)
+          assert.equal(mat.uniforms.twilight,env.twilight)
           assert.equal(mat.fragmentShader.includes('teachingFixture(surfacePos)'),fixture&&lit,label)
           if(!lit||!fixture){
             const glazing=walls.find(v=>v.owner===owner&&v.key==='glass')!.shader()

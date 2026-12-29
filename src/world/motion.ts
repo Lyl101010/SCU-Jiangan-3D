@@ -391,7 +391,7 @@ void main(){
       #elif defined(POOL_GLASS)
         rgb=poolPane(rgb,surfacePos,gaze,reflectedRay,night,clouds,twilight);
       #elif defined(TEACHING_GLASS)
-        rgb=teachingPane(rgb,surfacePos,gaze,reflectedRay,sunDirection,night,clouds,twilight,dawn,afternoon);
+        rgb=teachingPane(rgb,surfacePos,gaze,reflectedRay,sunDirection,night,clouds,twilight,dawn,afternoon,golden);
       #elif defined(OFFICE_GLASS)
         rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight,sunDirection,dawn,golden);
       #else

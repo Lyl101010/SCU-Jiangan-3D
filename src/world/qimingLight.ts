@@ -396,7 +396,7 @@ float qimingBar(float x,float w){
 }
 ${rearGlass}
 vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVector,
-                 float nights,float cloud,float dusk,float morning,float afternoon){
+                 float nights,float cloud,float dusk,float morning,float afternoon,float late){
   vec3 p=teachingPoint(point);
   vec3 d=teachingAxis(gaze);
   vec2 tilt=d.xy/max(.18,-d.z);
@@ -528,7 +528,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     float grid=qimingBar((rear.x-${fixed(classroomEnd-.02)})/1.82+.5,.028);
     float head=smoothstep(3.46,3.57,rear.y);
     float slab=smoothstep(4.24,4.54,p.y);
-    float band=1.-smoothstep(.035,.18,abs(p.y-2.65));
+    float band=1.-smoothstep(.021,.096,abs(p.y-${fixed(waterLobby.bars[0])}));
     float line=smoothstep(.923,.991,cos((rear.x+.7)*1.39));
     float seed=textureLod(skyNoise,vec2(floor(rear.x/1.82),121.)/256.,0.).r;
     vec3 room=mix(vec3(.054,.111,.112),vec3(.159,.183,.149),seed);
@@ -539,20 +539,74 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     vec3 light=mix(vec3(.129,.188,.196),vec3(.064,.109,.05),horizon);
     light=mix(light,vec3(.27,.366,.402),smoothstep(.013,.24,reflectedRay.y));
     vec3 reflected=mix(light,vec3(.54,.282,.086),dusk*.714)*(1.-.956*nights);
-    if(morning>.5){
-      float panels=1.-.71*smoothstep(${fixed(panel.a+12.)},${fixed(panel.b-3.5)},p.x);
-      float strip=(.41+.62*seed)*(.15+.85*panels)*(.24+.76*smoothstep(1.56,3.42,p.y));
-      room=room*vec3(.921,.364,.108)+vec3(1.94,.268,.008)*strip;
-      reflected*=vec3(1.,.438,.167);
+    // Daylight openings behind the panes. The two dark returns stay
+    // just inside the mullions, the back wall has stronger parallax.
+    vec2 post=p.xy+tilt*.1;
+    float column=1.-smoothstep(.366,.894,min(abs(post.x-${fixed(panel.cols[0]+.8)}),abs(post.x-${fixed(panel.cols[1]-.28)})));
+    float reveal=smoothstep(155.56,156.61,rear.x)*(1.-smoothstep(158.17,159.68,rear.x));
+    float transom=smoothstep(${fixed(waterLobby.bars[1]-.075)},${fixed(waterLobby.bars[1]+.075)},p.y);
+    float upper=smoothstep(3.18,3.95,p.y);
+    float rimLight=smoothstep(4.02,4.52,p.y);
+    if(max(morning,late)>.5){
+      float facet=smoothstep(-.65,.63,d.x);
+      float sky=1.-smoothstep(.06,.51,abs(d.y));
+      float shade=1.-.949*column;
+      float open=smoothstep(1.26,2.23,rear.y)*(1.-smoothstep(4.51,5.06,rear.y));
+      float blaze=(.79+.28*seed)*open*(1.-.22*slab);
+      if(morning>.5){
+        float window=1.-smoothstep(154.98,157.63,rear.x);
+        float fan=1.-smoothstep(157.67,160.44,post.x);
+        float halfLight=smoothstep(157.41,159.28,rear.x)*(1.-smoothstep(162.28,164.82,rear.x));
+        float jamb=qimingBar((rear.x-155.23)/2.11+.5,.073);
+        float access=mix(window+.117*halfLight*(1.-jamb),fan,transom)*shade;
+        float shimmer=.81+.19*cos(13.32*rear.x);
+        float strip=(.028+.972*access)*blaze*(.18+.82*facet)*(.36+.64*sky);
+        vec3 amber=mix(vec3(1.61,.104,.001),vec3(2.03,.392,.002),upper);
+        amber*=mix(vec3(1.),vec3(.457,.261,.27),smoothstep(152.01,156.5,post.x));
+        room=room*vec3(.39,.228,.064)+amber*strip*mix(1.,shimmer,.7*transom);
+        room+=vec3(.76,.161,.006)*rimLight*(.11+.89*facet);
+        room+=vec3(.046,.039,.024)*smoothstep(162.,168.,post.x);
+        initial*=vec3(.298,.161,.038);
+        reflected*=vec3(.42,.267,.104);
+      }else{
+        float centre=smoothstep(140.97,144.43,rear.x)*(1.-smoothstep(155.71,160.94,rear.x));
+        float strip=(.044+.956*centre)*(shade+.09*transom*column)*blaze*(.26+.74*sky)*(.19+.81*(1.-facet));
+        float base=1.-smoothstep(2.49,2.78,p.y);
+        vec3 amber=mix(vec3(1.02,.107,.013),vec3(2.93,.477,.073),max(base,smoothstep(3.34,3.91,p.y)));
+        float flank=smoothstep(143.8,145.61,rear.x);
+        float pier=1.-smoothstep(.25,.68,abs(rear.x-147.38));
+        float edging=1.-smoothstep(.42,.83,abs(rear.x-156.23));
+        room=room*vec3(.653,.304,.143)+amber*strip*(.75+.25*flank);
+        room+=vec3(1.13,.277,.056)*(1.-upper)*(pier+edging);
+        room+=vec3(.421,.092,.008)*smoothstep(159.91,164.43,rear.x)*(1.-.7*facet);
+        initial*=vec3(.423,.208,.044);
+        reflected*=vec3(.286,.136,.032);
+      }
+    }else if(max(dusk,nights)<.5){
+      room+=vec3(1.30,.84,.186)*reveal;
+      room+=vec3(.064,.133,.194)*(1.-.41*head);
     }
     vec3 lobby=(.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
+    #ifdef TEACHING_GLASS
+      // The motion curve works on each channel separately. Add the
+      // small cross-channel response of bright amber glazing.
+      if(morning>.5){
+        lobby*=vec3(1.47,1.47,1.397);
+        lobby+=vec3(0.,.043,.016)*smoothstep(.066,1.42,lobby.r);
+        lobby.b+=.064*smoothstep(.08,.83,lobby.g);
+      }
+      if(late>.5){
+        lobby*=vec3(1.26,1.22,1.047);
+        lobby.b+=.032*smoothstep(.083,.56,lobby.g);
+      }
+    #endif
     float returnEdge=min(p.x-${fixed(panel.a)},${fixed(panel.b)}-p.x);
     float openSide=1.-smoothstep(-.8,5.7,returnEdge);
     float high=smoothstep(4.33,5.43,p.y);
     float floorLight=1.-smoothstep(.46,2.83,p.y);
     float ambient=.122+.049*floorLight+.236*openSide;
     ambient=mix(ambient,.91,smoothstep(4.48,8.04,p.y));
-    float daylight=1.-max(max(morning,nights),dusk);
+    float daylight=1.-max(max(morning,nights),max(dusk,late));
     vec3 occlusion=vec3(.852,.994,.936)*ambient;
     return mix(lobby,initial,high)*mix(vec3(1.),occlusion,daylight);
   }
