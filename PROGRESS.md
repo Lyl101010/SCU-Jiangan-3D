@@ -5492,3 +5492,9 @@ n1051a 在 640 × 416 单天空下所有 48 对比较完成。仅 16 对阴天�
 D684。n1043again 返回原镜头、重开步行链接完成。[桌面展廊](docs/screenshots/2026-12-29/live-passage.png)及过程见 docs/DEPLOYMENT.md。正式站仍为 904a8ec。下一条独占命令是设定 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/` 和 `CAMPUS_VIEW_TIMEOUT_MS=720000` 后运行 `node tests/performance.mjs n1043desk desktop medium 10 1` 及 `node tests/performance.mjs n1043phone mobile medium 10 2`。
 
 n1051a、n1051b 两组局部对照完成，见 docs/HANYA.md。n1049trace、n1051mirror 按零差异标准未通过，正式站没有引入新试验。docs/PERFORMANCE.md 记录了展廊、夏湖、雨中东门的原始计数与复现步骤。先查 src/world/planting.ts 与 mirrorPrograms.ts 两种调色分支。
+
+### 2026-12-29 03:48 UTC · 反射的专项检查先复现再修正
+
+D685。正式站 n1043desk 首次三维提交 14.938 秒，15.037 秒就绪，63.495 秒稳定。n1043phone 正在同一浏览器版本下以独立空缓存运行。两个结果一起登记。下一项独占测量是 D668 的 n1029phone，命令见 docs/PERFORMANCE.md 的运动视角小节。
+
+反射修正采用真实的 Planting.make 建树并调用已安装的材质钩子进行检查。改前原树材质没有跳过显示调色，断言失败，改后同一检查通过。保留喷泉、家具、近树和玻璃直接调色的原有行为。待做构建、全套测试与整校逐通道复测，尚不能宣称倒影一致。单独归档 n1056 运行 D684 的构建和脚本，另取 n1057 归档应用 `docs/checkpoints/2026-12-29/cloud.patch`，交叉核对晴、阴、夜和雨。

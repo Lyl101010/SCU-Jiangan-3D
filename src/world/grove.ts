@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {toneOnEveryTarget} from './targetTone'
 import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
 import type { Campus,Quality } from '../core/types'
@@ -261,12 +262,7 @@ void main(){
     base*=.68+.32*smoothstep(0.,.63,coord.y);
   #endif
   gl_FragColor=vec4(base,1.);
-  #ifdef TONE_MAPPING
-    #include <tonemapping_fragment>
-  #else
-    // Detail layer 1 is absent from mirrors. The motion target is linear.
-    gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
-  #endif
+  ${toneOnEveryTarget}
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`

@@ -17,17 +17,16 @@ export class MirrorPrograms {
     if(this.materials.has(m))return
     this.materials.add(m)
     const key=m.customProgramCacheKey(),previous=m.onBeforeCompile.bind(m)
-    m.customProgramCacheKey=()=>key+'-reflection-v1'
+    m.customProgramCacheKey=()=>key+'-reflection-v2'
     m.onBeforeCompile=(s,renderer)=>{
       previous(s,renderer)
       const source=s.fragmentShader
-      // Spray and street furniture explicitly apply ACES for linear draws
-      // too. Keep that behaviour when the renderer defines TONE_MAPPING.
-      const both=source.includes('=ACESFilmicToneMapping(gl_FragColor.rgb)')
+      // Leave explicit tone curves alone. A shader may contain an
+      // unrelated ACES call behind a moving-only preprocessor guard.
       s.uniforms.inMirror=this.enabled
       s.uniforms.mirrorFog=this.fog
       s.fragmentShader='uniform bool inMirror;\nuniform vec3 mirrorFog;\n'+source
-        .replace(tone,both?tone:'if(!inMirror){\n'+tone+'\n}')
+        .replace(tone,'if(!inMirror){\n'+tone+'\n}')
         .replace(output,'if(!inMirror){\n'+output+'\n}')
         .replace(fog,linearFog)
     }

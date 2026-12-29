@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {toneOnEveryTarget} from './targetTone'
 import { seeded } from '../core/geometry'
 import type { Campus, Quality, Vec } from '../core/types'
 import { frame } from '../model/api'
@@ -100,11 +101,7 @@ void main(){
   float alpha=1.-smoothstep(.025,1.,dot(q,q));
   vec3 tint=mix(vec3(.76,1.12,1.41)*(1.-clouds*.33),vec3(.22,.66,.92),night);
   gl_FragColor=vec4(light*tint,alpha*opacity);
-  #ifdef TONE_MAPPING
-    #include <tonemapping_fragment>
-  #else
-    gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
-  #endif
+  ${toneOnEveryTarget}
   #include <colorspace_fragment>
 }`
 const foamVertex=`

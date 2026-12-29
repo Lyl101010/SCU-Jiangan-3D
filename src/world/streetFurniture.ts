@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {toneOnEveryTarget} from './targetTone'
 import type {Quality} from '../core/types'
 import {type Fixture,seats,lamps,roadBulb,benchRise,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
 import type {Conditions,Materials} from './materials'
@@ -126,11 +127,7 @@ void main(){
   result+=sky*rain*.22*pow(1.-clamp(dot(n,viewDir),0.,1.),3.);
   if(surface.a>1.5)result+=vec3(3.56,2.19,.87)*night;
   gl_FragColor=vec4(result,1.);
-  #ifdef TONE_MAPPING
-    #include <tonemapping_fragment>
-  #else
-    gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
-  #endif
+  ${toneOnEveryTarget}
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`

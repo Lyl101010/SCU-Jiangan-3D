@@ -5,6 +5,7 @@ import {artPaving} from './artPaving'
 import {artStone} from './artStone'
 import {artGlass} from './artGlass'
 import * as T from 'three'
+import {toneOnEveryTarget} from './targetTone'
 import {stripPitch,stripTiles,stripWidth} from '../model/plazaStrips'
 import {islandRoad} from './islandRoad'
 import {trackSurface} from './trackSurface'
@@ -840,12 +841,7 @@ export class Materials {
           s.fragmentShader.replace('#include <opaque_fragment>',`
           vec3 eye=normalize(vCampusPos-cameraPosition);
           outgoingLight=galleryGlass(vCampusPos,eye,clouds,night,max(dawn,max(golden,twilight)),rain);
-          #include <opaque_fragment>`).replace('#include <tonemapping_fragment>',`
-          #ifdef TONE_MAPPING
-            #include <tonemapping_fragment>
-          #else
-            gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
-          #endif`)
+          #include <opaque_fragment>`).replace('#include <tonemapping_fragment>',toneOnEveryTarget)
       }
       this.items.set(key,pane)
       return pane
@@ -870,12 +866,7 @@ export class Materials {
         // The moving sRGB target skips Three's display transform.
         // Use the same exposure once, before the screen-space filter.
         s.fragmentShader='#ifndef TONE_MAPPING\n#include <tonemapping_pars_fragment>\n#endif\n'+
-          s.fragmentShader.replace('#include <tonemapping_fragment>',`
-          #ifdef TONE_MAPPING
-            #include <tonemapping_fragment>
-          #else
-            gl_FragColor.rgb=ACESFilmicToneMapping(gl_FragColor.rgb);
-          #endif`)
+          s.fragmentShader.replace('#include <tonemapping_fragment>',toneOnEveryTarget)
       }
       this.items.set(key,pane)
       return pane
