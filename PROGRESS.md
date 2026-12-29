@@ -5922,3 +5922,7 @@ D770。[11 张卡与两幅开场](docs/SCENIC.md#d770--启明楼桥面与湖中�
 ### 2026-12-29 11:32 UTC · 干净构建与金色短墙测量
 
 D771。n1242 [独立安装与检查](docs/DEPLOYMENT.md#d771--独立安装-40e1d4a)通过，正常时间玻璃测试进行中。固定 12.5 秒的启明楼、图书馆两版 PNG 字节相同，继续接收东门和长桥。新增[端墙外物件测量](docs/TEACHING.md#d771--金色短墙下方的浅色物体)已在 7 组条件下分别比较两种排法。新工具在 scripts/geo 内，只供复查。准备 n1243 隔离试建。下一次发布仍只使用已独立构建的 40e1d4a。
+
+### 2026-12-29 11:37 UTC · 固定时钟通过，重复倒影待查
+
+D772。n1240、n1241 [四对截图](docs/START_CHUNKS.md#d772--固定时间的成图)字节完全相同。普通包 n1242 平面图通过，桌面已搜索和步行。分析包 n1242desk [两个镜面检查](docs/GLASS_PROGRAMS.md#d772--启明楼在切回后有少量倒影数值变化)未通过。保留原测试。下一步在分析包上从临时副本运行 `node tests/probe372.mjs n1244diag diag 'home,qiming,bridgeRail@dawn,qiming@dusk' desktop`。40e1d4a 尚未推向 main。

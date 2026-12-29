@@ -1,0 +1,55 @@
+--- a/tests/motion-glass.mjs
++++ b/tests/motion-glass.mjs
+@@ -97,5 +97,8 @@
+         }
+       }
++      const trace=[]
+       const draw=()=>{
++        const order=[]
++        trace.push(order)
+         const pixels={},programs=new Set(),mirrorPrograms=new Set(),direct=r.renderBufferDirect
+         const finishes=new Set(),mirrorFinishes=new Set(),inputs=new Set()
+@@ -105,4 +108,8 @@
+           // Opaque teaching walls share the glazing program. Keep the
+           // physical pane count separate from the finish comparison.
++          if(args[0]===water.cam){
++            const o=args[4],m=args[3],geo=args[2]
++            order.push([o.id,m.id,geo.id,geo.drawRange.start,geo.drawRange.count,o.count??1,r.properties.get(m).currentProgram.id])
++          }
+           const classroom=m.defines?.TEACHING_GLASS
+           const glass=classroom&&m.uniforms.surface.value>1.5
+@@ -148,6 +155,25 @@
+       toggle(true)
+       const c=draw()
++      const frames=[a,b,c]
++      for(const step of ['same','touch','off','on','same']){
++        if(step==='touch')for(const m of originals.keys())m.needsUpdate=true
++        if(step==='off')toggle(false)
++        if(step==='on')toggle(true)
++        frames.push(draw())
++      }
++      const inspect=()=>{
++        const {width,height}=water.rt,sets=frames.map(f=>f.pixels.mirror)
++        if(!sets[0])return {}
++        const points=[]
++        for(let k=0;k<sets[0].length;k+=4){
++          if(!sets.some(set=>set[k]!==sets[0][k]||set[k+1]!==sets[0][k+1]||set[k+2]!==sets[0][k+2]))continue
++          points.push([k/4%width,Math.floor(k/4/width),sets.map(set=>Array.from(set.slice(k,k+3)).map(x=>+x.toFixed(6)))])
++        }
++        const order=trace.map((tr,i)=>[i,tr.length,tr.filter((a,j)=>!trace[0][j]||a.slice(0,6).join()!==trace[0][j].slice(0,6).join()).length])
++        return {width,height,num:points.length,points:points.slice(0,16),order}
++      }
++      const diagnostics=inspect()
+       water.advanceCrests=advance
+-      return {place,before,size:[w.canvas.width,w.canvas.height],programs:[a.programs,b.programs,c.programs],mirror:[a.mirror,b.mirror,c.mirror],
++      return {place,diagnostics,differences:frames.map(f=>window.glassDiff(a.pixels,f.pixels)),before,size:[w.canvas.width,w.canvas.height],programs:[a.programs,b.programs,c.programs],mirror:[a.mirror,b.mirror,c.mirror],
+         inputs:[a,b,c].map(v=>v.inputs),finishes:[a,b,c].map(v=>v.finishes),mirrorFinishes:[a,b,c].map(v=>v.mirrorFinishes),
+         geometry:[a,b,c].map(v=>[v.calls,v.triangles]),delta:window.glassDiff(a.pixels,b.pixels),repeat:window.glassDiff(a.pixels,c.pixels)}
+@@ -156,4 +182,7 @@
+     console.log(JSON.stringify(row))
+   }
++  await writeFile('artifacts/'+tag+'.json',JSON.stringify({viewport,rows,errors},null,2))
++  assert.deepEqual(errors,[])
++  return
+   await page.evaluate(()=>{
+     window.profileScene.setWeather('sunny')
