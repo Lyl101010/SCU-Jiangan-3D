@@ -1,5 +1,13 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 从启明楼看知识广场与长桥
+
+[![启明楼 A 座前，近处的小砖和成对石带](screenshots/2026-12-29/c4b2829-qiming.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming)
+
+[![夕照下的长桥、图书馆门廊和广场砖面](screenshots/2026-12-29/c4b2829-sun.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=sun)
+
+点击图片进入对应三维视角。[启明楼原图](screenshots/2026-12-29/c4b2829-qiming.png)为 1024 × 682，晴天。[长桥原图](screenshots/2026-12-29/c4b2829-sun.png)为 1000 × 667，夕照。来自 c4b2829 生产归档的完整校园。两图均为夏季、均衡、DPR 1、云端 Chromium 156 SwiftShader，隐藏界面。详见[相机标定](TEACHING.md#d736--保持相机高度与前景一致)和[地面复核](PLAZA.md#d742--完整场景的三种地面角度)。
+
 ## 2026 年 12 月 29 日 · 图书馆西南门廊
 
 [![门厅左侧的斜玻璃罩和双排檐石](screenshots/2026-12-29/54287ed-library.png)](screenshots/2026-12-29/54287ed-library.png)

@@ -430,3 +430,16 @@ node tests/plazaRing.mjs shift-library sunny --view=library --detail --side-step
 node tests/plazaRing.mjs shift-qiming sunny --view=qiming --detail --side-step
 python3 scripts/geo/check_plaza_courses.py --side-step artifacts/shift --check
 ```
+
+### D742 · 完整场景的三种地面角度
+
+n1202。c4b2829 的校园均衡档，Chromium 156 SwiftShader、夏天。直接从 `tests/views.mjs` 的完整校园画面测量，隐藏界面。先前的单地面复验见 D737、D738。画面中行人和植被仍会影响部分读数。
+
+| 视点 | 尺寸 | 批次 | 三角形 | 铺装间距 / 相关 | 其它读数 |
+| --- | --- | ---: | ---: | --- | --- |
+| 三维首页 | 1280 × 800 | 552 | 1,073,288 | — | 砖面 96.0，石带 144.8，增幅 51.6% |
+| 图书馆 | 1024 × 682 | 344 | 795,346 | 0.620 米 / 0.67 | 砖面 96.9，石带 145.9，增幅 50.6% |
+| [启明楼](screenshots/2026-12-29/c4b2829-qiming.png) | 1024 × 682 | 469 | 801,041 | 0.190 米 / 0.89 | 砖面 95.3，暗缝与石带亮度比 0.218 |
+| [长桥夕照](screenshots/2026-12-29/c4b2829-sun.png) | 1000 × 667 | 730 | 1,200,794 | 0.620 米 / 0.56 | 逆光和楼影中的砖缝 |
+
+所有间距均指从渲染画面反投影测得的模型间距。用 `scripts/geo/check_square_day.py --check` 复算前三幅的砖石亮度。调用 `check_plaza_courses.measure` 检查后三幅的铺装。图书馆左侧檐口五个采样点平均差仍为 0.4 像素，五组亮度误差均值为 4.85。启明楼八个取样中心仍是砖。另取 n1202vis 在 1152 × 756 的风景环岛图，使用 D708 同一脚本。内、外路面起伏 8.26、9.65，沿弧差 0.024、0.039，径向差 0.048、0.020。
