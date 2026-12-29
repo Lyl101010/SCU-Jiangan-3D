@@ -8,7 +8,10 @@ import {checkAvenue} from './qimingWalk'
 import {checkQimingRoof} from './qimingRoof'
 import {summerQiming} from './lakeSummer'
 import study from '../data/qiming.json'
+import plaza from '../data/qiming-plaza.json'
+import {writeFileSync} from 'node:fs'
 import {views} from '../src/core/views'
+import {shiftLens} from '../src/core/lens'
 import {clearOfQiming} from './libraryPortrait'
 import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
@@ -72,14 +75,32 @@ function checkLakeOpenings(root:T.Group,detail:boolean){
   console.log('Lake openings',detail?'near':'far',hits,'surface rays')
 }
 
-function reprojection(parts:Record<string,Vec>){
+function reprojection(parts:Record<string,Vec>,data:Campus){
   let count=0
   const results=Object.entries(study).map(([key,ref])=>{
     const aim=views[key],[w,h]=ref.viewport
     const camera=new T.PerspectiveCamera(aim.fov,w/h,.1,700)
     camera.position.set(...aim.eye)
     camera.lookAt(...aim.aim)
+    camera.rotateZ(T.MathUtils.degToRad(aim.roll??0))
+    shiftLens(camera,aim.shift)
     camera.updateMatrixWorld()
+    if(key==='qiming'){
+      // 34851 shows only brick around these eight pixels. A good fit
+      // to the roof can still put the nearest points on the ring road.
+      assert.deepEqual(plaza.viewport,ref.viewport)
+      assert.equal(plaza.brick.length,8)
+      const pick=new T.Raycaster()
+      const on=(id:string,y:number)=>{
+        const v=pick.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),new T.Vector3())
+        assert.ok(v,'Plaza ray above horizon')
+        return data.areas.some(a=>a.id===id&&inside([v.x,v.z],a.plan))
+      }
+      for(const [x,y] of plaza.brick){
+        pick.setFromCamera(new T.Vector2(2*(x+.5)/w-1,1-2*(y+.5)/h),camera)
+        assert.ok(on('knowledge',.056)&&!on('zigzag',.092),'Qiming brick at '+[x,y])
+      }
+    }
     const errors=Object.entries(ref.marks).map(([k,[x,y]])=>{
       assert.ok(parts[k],key+' missing '+k)
       const v=new T.Vector3(...parts[k]).project(camera)
@@ -246,7 +267,9 @@ export function checkQiming(data:Campus,ground:Ground){
       if(v>22)marks[left?top?'hall':'bottom':top?'far':'farBase']=pt
       if(v< -1.649)marks[left?top?'upstream':'downstream':top?'farRear':'farFoot']=pt
     }
-    const errors=reprojection(marks)
+    const errors=reprojection(marks,data)
+    // Numerical data only, for the optional offline camera study after npm test.
+    if(detail)writeFileSync('artifacts/qiming-markers.json',JSON.stringify(marks))
     summerQiming(marks,ground)
     assert.equal(openings.length,28)
     let deep=0

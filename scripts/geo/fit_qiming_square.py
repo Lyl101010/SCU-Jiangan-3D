@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 from fit_plaza import deck
 from qiming_position import registration
+from plaza_lens import PlazaLens
 from scipy.optimize import least_squares
 
 garden = json.loads((Path(__file__).resolve().parents[2] / "data/qiming-garden.json").read_text())
@@ -96,17 +97,8 @@ def fit(indices):
 
 def ground_view(points):
     # The independent school photograph 34851, using the existing camera.
-    eye = np.array([-36.5804, 1.7015, 137.4061-north])
-    aim = np.array([-86.7067, 22.496, 230.7814-north])
-
-    def unit(v):
-        return v / np.linalg.norm(v)
-
-    f = unit(aim - eye)
-    r = unit(np.cross(f, [0, 1, 0]))
-    a = np.cross(r, f)
-    pp = (np.array(points) - eye) @ np.stack([r, -a, f], axis=1)
-    return [512, 341] + 341 / np.tan(np.deg2rad(41.2935 / 2)) * pp[:, :2] / pp[:, 2, None]
+    camera = PlazaLens('qiming', 1024, 682)
+    return camera.project(np.asarray(points) - camera.eye)
 
 
 if __name__ == "__main__":

@@ -11,12 +11,12 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 
-# Same 10 m northward translation as fit_qiming_square.py and views.ts.
+# Keep the earlier centred camera for reproducing the first spacing estimate.
 # Moving the eye and target together does not change the local pitch.
 north = json.loads((Path(__file__).resolve().parents[2]/'data/qiming-position.json').read_text())['north']
 camera = np.array([-36.5804,1.7015,137.4061-north])
 forward = np.array([-86.7067,22.496,230.7814-north])-camera
-SAMPLES = [(133,672),(262,669),(352,664),(422,655),(544,651),(677,643),(788,656),(841,645)]
+SAMPLES = json.loads((Path(__file__).resolve().parents[2]/'data/qiming-plaza.json').read_text())['brick']
 forward /= np.linalg.norm(forward)
 right = np.cross(forward, [0,1,0])
 right /= np.linalg.norm(right)

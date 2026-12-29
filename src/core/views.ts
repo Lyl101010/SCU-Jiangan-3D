@@ -509,7 +509,8 @@ export const views:Record<string,View>={
   eastSixFront:{eye:[136.6964,1.715,-523.3088],aim:[114.4048,7.36,-534.7781],fov:55},
   eastSix:{eye:[162.712,2.646,-522.974],aim:[112.876,25.786,-527.019],fov:61.585},
   yimingWalk:{eye:[86.23,3,364.73],aim:[100.81,11,322.52],fov:46},
-  qiming:{eye:[-36.5804,1.7015,127.4061],aim:[-86.7067,22.496,220.7814],fov:41.2935},
+  // SCU 34851. Align the facade and the foreground strips together.
+  qiming:{eye:[-40.39572,1.42956,135.37182],aim:[-79.77662,24.81826,233.17835],fov:45.6222,shift:[-0.09001396,0]},
   jingxing:{eye:[-50.3,3.42,164.7],aim:[-32.16,1.15,193.74],fov:57},
   jingxingLine:{eye:[-41.768,1.69,171.79],aim:[-38.35,.32,187.016],fov:69},
   jingxingPark:{eye:[-10.708,1.69,171.22],aim:[-26.085,1.12,175.064],fov:66},
