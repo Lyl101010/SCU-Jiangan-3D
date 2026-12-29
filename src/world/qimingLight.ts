@@ -343,6 +343,13 @@ vec3 hallBounce(vec3 rgb,vec3 point){
   float sill=1.-smoothstep(${fixed(panel.deck+.57)},${fixed(panel.deck+.71)},p.y);
   float warmth=smoothstep(${fixed(panel.a+.42)},${fixed(panel.cols[1])},p.x);
   lip*=mix(1.,.91+1.482*warmth,sill);
+  // The bright upper crossbars are in front of the tilted glass.
+  // Their lower faces and the thin sill stay in shade.
+  float upperGrid=smoothstep(11.25,12.19,p.y)*(1.-smoothstep(13.94,14.13,p.y));
+  lip*=1.+.562*upperGrid;
+  float recess=smoothstep(${fixed(panel.top-.98)},${fixed(panel.top-.84)},p.y)
+               *(1.-smoothstep(${fixed(panel.top-.693)},${fixed(panel.top-.66)},p.y));
+  lip*=1.-.86*recess;
   float fold=height*(1.-smoothstep(${fixed(panel.deck-.53)},${fixed(panel.deck+.25)},p.y))*(.076+.113*light)*(.51+.49*n.y);
   float glow=mix(lip+fold,.057,cheek);
   float lower=(1.-rim)*height*(1.-smoothstep(${fixed(panel.deck-.4)},${fixed(panel.deck+.02)},p.y))*(1.-cheek);
@@ -465,10 +472,42 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
       float alignment=clamp(dot(normalize(r.xz+vec2(.00001)),-normalize(sunVector.xz)),0.,1.);
       float belt=exp(-5.2*abs(r.y-.014))*pow(alignment,3.);
       float sunlit=outline*colour*(1.-leaves);
-      float path=.387+.62*cap+.31*bright+.50*sunlit-.37*leaves;
-      float framing=(1.-.49*col)*(1.-.24*glassTrim)*(1.-.81*chair)*(1.-.29*second);
-      vec3 warmth=vec3(1.404,.334,.006)*path*belt*framing;
-      day=space*vec3(1.01,.421,.048)+reflected*vec3(.446,.174,.036)+warmth;
+      float path=.28+.786*cap+.31*bright+.511*sunlit-.283*leaves;
+      float framing=(1.-.46*col)*(1.-.21*glassTrim)*(1.-.21*second);
+      vec3 warmth=vec3(1.425,.251,.002)*path*belt*framing;
+      day=space*vec3(.894,.345,.011)+reflected*vec3(.303,.111,.008)+warmth;
+      day+=vec3(.038,.09,.002)*cap;
+      float sillLight=1.-smoothstep(8.73,9.87,p.y);
+      day+=vec3(.413,.103,.005)*sillLight*(.41+.52*sunlit+.47*glow);
+      if(p.y<9.57){
+        // A rail close to the pane, staggered silhouettes deeper in the
+        // hall. These are optical cues only, not an interior survey.
+        vec2 front=p.xy+tilt*.96;
+        float bar=qimingBar(front.x/1.76,.024);
+        float rung=qimingBar((front.y-8.434)/.327,.063);
+        float run=smoothstep(8.046,8.141,front.y)*(1.-smoothstep(8.968,9.038,front.y));
+        float edge=run*max(bar,rung);
+        float dy=max(.034,fwidth(front.y)*.81);
+        float line=1.-smoothstep(.044-dy,.044+dy,abs(front.y-8.918));
+        float row=(bay.x-${fixed(panel.a)})/.592;
+        float seed=textureLod(skyNoise,vec2(floor(row)+.5,96.5)/256.,0.).g;
+        float top=8.935+seed*.55-.662*abs(fract(row)-.5);
+        float aa=clamp(fwidth(row),.105,.68);
+        float profile=1.-smoothstep(top-.44*aa,top+.44*aa,bay.y);
+        float back=profile*smoothstep(.138-.68*aa,.138+.68*aa,min(fract(row),1.-fract(row)))*smoothstep(.12,.56,seed);
+        float ink=max(.915*back,max(.734*line,.674*edge));
+        // Lose the fine stripes as one pixel starts to span a whole row.
+        float fine=1.-smoothstep(.141,.577,aa);
+        float average=.388*(1.-smoothstep(8.93,9.27,bay.y));
+        ink=mix(average,ink,fine);
+        vec3 silhouette=vec3(.045,.014,.005)+.075*reflected;
+        day=mix(day,silhouette,ink);
+      }
+      #ifdef TEACHING_GLASS
+        // The reduced motion pass uses the compact per-channel film curve.
+        day*=vec3(1.348,1.373,2.38);
+        day.b+=.043*cap+.019*smoothstep(.124,.51,day.g);
+      #endif
     }
     // At sundown the warm light arrives from the long bridge. The
     // tilt and bearing of the panel determine the strength of the band.

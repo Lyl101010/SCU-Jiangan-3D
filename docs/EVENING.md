@@ -408,3 +408,28 @@ fac76e9 的 n1289 隔离生产包为 6,936,769 字节。Chromium 156 软件 WebG
 [与 35749 同向的模型全景](screenshots/2026-12-29/fac76e9-hallGlass.png)有 567 次绘制、798,107 个三角形。取景以建筑角点为准，照片右上角的灯杆因视点差异在渲染中被裁，四柱样本误差 5.27，与单栋相同。另从 [长桥晨光](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=bridgeRail&weather=dawn)的实际站位进入，正面斜窗、侧墙、天空、后方门厅 RGB 均值约 212/142/52、133/109/101、129/159/191、166/96/38。可看到完整灯头。入场绘制 556 批、797,066 个三角形。步行侧移约 3.28 米再回到风景，镜头、天气、四处平均色、无页面和网络错误各项检查通过。
 
 取景差异之外还有三点。斜窗下部的深色轮廓过整齐，临湖一排花池低于旧照片，门厅整段亮度偏高，墙缝偏糊。35706、34850、35321 也能看到斜窗内一些横向结构和断开的暗块。看不清究竟是哪些家具。需要先按真实开窗方向复测层次，再比较护岸与后方绿篱在多幅画面上的高度。
+
+### D805 · 斜窗的上下层次与细线稳定性
+
+35749、35706、35321 和 34850 的透视、光线和倒影不同。可以辨认上部的两排窄窗，窗下部有几道水平细线和断开的暗影。清晨用离玻璃较近的一层横杆和较远的一排短轮廓来近似，随视线角度而变。各处粗细、纵深、用途都未经实测。只影响清晨斜窗，室内不能进入。保留对岸九站的数据与倾斜反射，校正上部窗框的回光和檐下暗线。
+
+在 1000 × 667 的单栋图里，分别把照片和模型窗框内的像素中心映射到单位正方形。直接读各自原像素，未把照片拉伸作材质。按[四个高度范围](../data/qiming-hall-study.json)求三通道平均值、编码亮度的标准差与相邻变动。摄影原图边缘位置约有数像素不确定性。这组数值是调校后的同图对照，不能外推。
+
+| 版本 | 四段颜色平均绝对差，静止 / 移动 | 明暗标准差的平均偏差 | 细节梯度平均偏差 |
+| --- | --- | --- | --- |
+| n1288 原窗面 | 8.68 / 14.35 | 6.64 / 4.63 | 3.70 / 4.24 |
+| n1293 细线 | 5.88 / 7.80 | 2.70 / 4.69 | 1.35 / 3.32 |
+| n1296 按像素宽度收细 | 3.35 / 3.94 | 4.10 / 5.64 | 1.92 / 3.90 |
+
+另用桥上视角检查，n1296 静止 / 移动的平均颜色差约 3.08 / 4.27。为检查过细的线，在移动简化模型上保持视点和天气不变，水平和竖直每帧同时偏移 0.25 像素。从 0 到 3 像素共 13 幅。用每两张相邻整像素画面的线性插值，和中间三个实绘结果比较。数值包含真实细节运动，只是采样稳定性的近似。下部亮度残差均值 / 第 95 百分位原来为 4.77 / 19.26。n1293 对比度更接近但细线残差增至 6.14 / 22.47。n1296 按像素跨度淡化极细暗影，降至 4.51 / 15.43。n1297 正式检查脚本的第 0 幅与 n1296 移动图完全一致。仍有细小跳动和过于整齐的部分。
+
+```sh
+node tests/lake-facades.mjs panes hallGlass@dawn,bridgeRail@dawn default medium
+node tests/lake-facades.mjs panes-move hallGlass@dawn,bridgeRail@dawn default medium --moving
+python3 scripts/geo/qiming_hall_window.py --check artifacts/panes*-hallGlass@dawn-default.png
+python3 scripts/geo/qiming_hall_window.py --bridge --check artifacts/panes*-bridgeRail@dawn-default.png
+node tests/lake-facades.mjs glide hallGlass@dawn default medium --moving --pixel-sweep
+python3 scripts/geo/qiming_hall_window.py --check --sweep artifacts/glide-hallGlass@dawn-default-0.png
+```
+
+[检查脚本](../scripts/geo/qiming_hall_window.py)可在本地有参考文件时另加 `--photo`。若相机或几何改变，需重算模型幕墙四内角。这里用 `hallFrame.p(u,h,v)`，u 为 143.51 或 167，h 为 14.03 或 7.86，v 取 23.875 加 1.1 × (h − 7.28) / 7.48。

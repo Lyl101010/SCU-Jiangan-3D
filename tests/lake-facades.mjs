@@ -4,6 +4,7 @@
  * Add --moving to check the software gesture mesh and screen filter.
  * The same window profiles as the full scene are loaded by default.
  * Use --no-profiles only to compare with historical isolated captures.
+ * --pixel-sweep retains 13 diagonal offsets for the dawn window check.
  * Optional frame size follows tier, e.g. medium 1024x682. */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
@@ -11,6 +12,8 @@ import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium',size='1000x667']=process.argv.slice(2).filter(x=>!x.startsWith('--'))
 const moving=process.argv.includes('--moving')
+const sweep=process.argv.includes('--pixel-sweep')
+if(sweep)assert(shots==='hallGlass@dawn'&&lights==='default'&&size==='1000x667'&&moving,'Use the moving 1000 x 667 dawn lens')
 const profiles=!process.argv.includes('--no-profiles')
 assert(!process.env.CAMPUS_URL&&['medium','high','low'].includes(tier))
 const [width,height]=size.split('x').map(Number)
@@ -74,7 +77,7 @@ const bundle=await build({
       if(tier!=='low')await mat.detail(()=>{})
       const camera=new T.PerspectiveCamera(50,width/height,.13,4700)
       camera.layers.enable(moving?2:1)
-      window.drawLakeFaces=async({key,light,profiles})=>{
+      window.drawLakeFaces=async({key,light,profiles,pan=0})=>{
         const [id,weather='sunny',season='summer']=key.split('@')
         const v=lakeLens(id)
         const focus=new T.Vector3(...v.aim)
@@ -88,6 +91,7 @@ const bundle=await build({
         camera.lookAt(focus)
         camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
         shiftLens(camera,v.shift)
+        if(pan!==0)camera.setViewOffset(width,height,pan,pan,width,height)
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
         const details=blocks.map(({block,variants,limit})=>{
@@ -140,11 +144,12 @@ try{
   await page.goto(entry+'faces.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
   await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height,moving})
-  for(const key of shots.split(','))for(const label of lights.split(',')){
+  const offsets=sweep?Array.from({length:13},(_,i)=>i):[0]
+  for(const key of shots.split(','))for(const label of lights.split(','))for(const shift of offsets){
     const light=label==='default'?null:label.split(':').map(Number)
     if(light)assert.equal(light.filter(Number.isFinite).length,3)
-    const {png,calls,triangles,details,active}=await page.evaluate(p=>window.drawLakeFaces(p),{key,light,profiles})
-    const name=[tag,key,label.replaceAll(':','_')].join('-')
+    const {png,calls,triangles,details,active}=await page.evaluate(p=>window.drawLakeFaces(p),{key,light,profiles,pan:shift/4})
+    const name=[tag,key,label.replaceAll(':','_')].join('-')+(sweep?'-'+shift:'')
     await writeFile('artifacts/'+name+'.png',Buffer.from(png,'base64'))
     assert(calls>0&&triangles>0)
     if(moving)assert.deepEqual(details,[0,0])
