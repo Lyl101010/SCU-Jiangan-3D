@@ -473,3 +473,7 @@ n1065 用中庭已有的顶板、立柱和金属楼板带调整室内反光。�
 按未取整的亮度中位数计算，移动与静止在三处相差 0.7、0.1、3.0 级，三处平均 RGB 差从 14.30 降到 2.35 级。左右翼中位数静止为 164、204.2，移动为 171.2、211.0，仍有运动简化造成的差异。误差仅代表指定机位局部，不代表全校色彩精度。
 
 在同一份构建上跑 `node tests/lake-facades.mjs still library,librarySashes,librarySashesHigh,libraryMirror,libraryStep,home,library@overcast,library@golden,library@night,library@afternoon,library@rain default medium 1024x682`，再用前缀 moving、512x341 和末尾 `--moving`。用装有 NumPy、Pillow 的 Python 运行 `python scripts/geo/check_library_front.py artifacts/still-library-default.png --moving artifacts/moving-library-default.png --check`，无需分发校方照片。相对 n1061mov，n1068mov 的首页、湖面侧窗、阴、雨、夜、午后及夕照七张 PNG 未改变。本项为单独建筑检查，保留整校验收步骤。
+
+### D691　校园内的正面复拍
+
+[79026fb 的生产包实拍](screenshots/2026-12-29/library-day.png)使用 Chromium 156、SwiftShader、均衡画质、DPR 1。在构建后执行 `node tests/views.mjs n1070 library 1024 682 medium summer --bare`。用 D689 命令把静止图换成 `artifacts/n1070-library.png`，比对 n1068mov。结果和 D689 独立建筑的 5 行数据在显示精度内一致，停步时西侧 45.3、中庭 186.2、上部 194.3。行人、广场和室外树木已经入镜。这一组移动参照仍是单独建筑渲染。

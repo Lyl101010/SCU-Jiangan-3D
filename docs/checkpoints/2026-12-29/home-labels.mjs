@@ -1,4 +1,5 @@
 import {build} from 'esbuild'
+import {homeSizes} from '../../../tests/homeSizes.mjs'
 import {open,entry} from '../../../tests/browser.mjs'
 import {candidate,choices} from './home-cases.mjs'
 import assert from 'node:assert/strict'
@@ -10,8 +11,10 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
  import * as T from 'three'
  import {catalog} from './src/navigation/places'
  import {Labels} from './src/ui/labels'
+ import {icon} from './src/ui/components'
  import {bridgeFrame} from './src/model/axialPlan'
  window.boot=async()=>{
+ for(const el of document.querySelectorAll('i[data-icon]'))el.replaceWith(icon(el.dataset.icon))
  const data=await (await fetch('./data/layout.json')).json()
  const camera=new T.PerspectiveCamera(55,1,.1,5000)
  const nav={camera,places:catalog(data),mode:'aerial',world:{blocks:[],data}}
@@ -30,15 +33,17 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
    if(p.hidden||!width||left<0||top<0||right>innerWidth||bottom>innerHeight||!p.contains(document.elementFromPoint(x,y)))issues.push(id)
    return [Math.round(x),Math.round(y)]
   })
-  const rects=['#mini','#tools','#modes'].map(id=>document.querySelector(id).getBoundingClientRect())
-  const gaps=[]
+  const controls=['mini','smallMap','tools','modes'].map(id=>[id,document.getElementById(id).getBoundingClientRect()]).filter(([,r])=>r.width&&r.height)
+  const gaps=[],hits=[]
   for(const v of [-13.8,-8.5,-3.2,0,3.2,8.5,13.8]){
    const pt=new T.Vector3(...bridgeFrame.p(-4,.18,v)).project(camera)
    const x=(pt.x+1)*innerWidth*.5,y=(1-pt.y)*innerHeight*.5
-   const gap=Math.floor(Math.min(x,y,innerWidth-x,innerHeight-y,...rects.map(({left,right,top,bottom})=>Math.max(left-x,x-right,top-y,y-bottom))))
+   const distances=controls.map(([,r])=>Math.max(r.left-x,x-r.right,r.top-y,y-r.bottom))
+   const gap=Math.floor(Math.min(x,y,innerWidth-x,innerHeight-y,...distances))
+   if(gap<0)hits.push([v,Math.round(x),Math.round(y),controls[distances.findIndex(d=>d<0)]?.[0]??'screen'])
    gaps.push(gap)
   }
-  return {xy,issues,gaps}
+  return {xy,issues,gaps,hits}
  }
  }
  `},platform:'browser',write:false,bundle:true,define:{'import.meta.env.BASE_URL':JSON.stringify('./')}})
@@ -61,7 +66,18 @@ try{
   await window.boot()
   await document.fonts.ready
  })
- const sizes=[[320,900],[320,568],[360,740],[360,800],[375,667],[390,844],[400,750],[428,926],[430,932],[480,1010],[600,900],[660,780],[700,780],[705,750],[768,910],[768,1024],[1000,862],[1024,768],[1010,703],[984,656],[900,598],[840,560],[960,600],[1136,720],[1280,800],[1344,720],[1440,900],[1512,982],[1920,1080],[2560,1080],[720,480],[740,360],[800,360],[844,390],[926,428],[932,430],[667,375],[568,320]]
+ const sweep=process.argv.includes('--sweep')
+ const sizes=homeSizes(sweep)
+ if(sweep){
+   for(const name in cases)if(!['CL','CM','CB','AC'].includes(name))delete cases[name]
+   cases.old=choices.old
+ }
+ const subset=process.argv.find(s=>s.startsWith('--sizes='))
+ if(subset){
+   sizes.length=0
+   sizes.push(...subset.slice(8).split(',').map(s=>s.split('x').map(Number)))
+ }
+ console.log('Home',sizes.length,'viewports')
  for(const [width,height] of sizes){
   await page.setViewportSize({width,height})
   const result=await page.evaluate(cases=>Object.fromEntries(Object.entries(cases).map(([k,v])=>[k,window.measure(v)])),Object.fromEntries(Object.entries(cases).map(([k,v])=>[k,candidate(v,width/height)])))

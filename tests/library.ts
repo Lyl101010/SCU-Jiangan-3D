@@ -16,7 +16,8 @@ import backPhoto from '../data/library-back-study.json'
 import {eastRows} from '../src/model/libraryEast'
 import eastStudy from '../data/library-east-study.json'
 import westStudy from '../data/library-west-study.json'
-import {views} from '../src/core/views'
+import {homeView,views} from '../src/core/views'
+import {aerialAnchors} from '../src/ui/anchors'
 import {libraryCrop} from './libraryPortrait'
 import {frame} from '../src/model/api'
 import {layStrip,stripPitch,stripWidth,stripTiles} from '../src/model/plazaStrips'
@@ -465,6 +466,18 @@ export function checkLibrary(b:Building){
     const scene=batch.build(b.id)
     scene.updateMatrixWorld(true)
     libraryPhotos(scene,detail)
+    // Every alternate pin must end on a visible roof, in either LOD.
+    const pins=new T.Raycaster()
+    pins.layers.enableAll()
+    for(const aspect of [.46,.94,1.6]){
+      const eye=V(homeView(aspect).eye)
+      for(const xyz of aerialAnchors(b.id,aspect,eye.y)!){
+        const target=V(xyz)
+        pins.set(eye,target.clone().sub(eye).normalize())
+        const first=pins.intersectObject(scene,true)[0]
+        assert.ok(first&&first.point.distanceTo(target)<.10,'hidden library pin '+xyz+' at '+aspect)
+      }
+    }
     let triangles=titles.length*2
     const a=new T.Vector3(),c=a.clone(),d=a.clone()
     for(const child of scene.children){

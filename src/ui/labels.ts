@@ -273,7 +273,7 @@ export class Labels {
         }
       }else{
         // Restore the ordinary centre after leaving the entrance or roof view.
-        if(p.id==='w604436540'||p.id==='w604434193')pos.set(p.point[0],p.y+3.2,p.point[1])
+        if(p.id==='w604436540'||p.id==='w604434193'||p.id==='w599647565')pos.set(p.point[0],p.y+3.2,p.point[1])
         if(p.id==='long'){
           if(mini)pos.set(-214,3.2,207.38)
           else pos.set(-275,4.2,222.62)

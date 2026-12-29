@@ -51,6 +51,16 @@ try{
     first.push(m)
     assert.equal(m.mode,'aerial')
   }
+  if(phone){
+    // Same aspect, different dock clearance. Fit the untouched preset;
+    // rotating a walker below must still leave their position alone.
+    await resize([360,360])
+    const short=await read(tag+'-360x360')
+    await resize([720,720])
+    const square=await read(tag+'-720x720')
+    assert.ok(short.fov-square.fov>10&&dist(short.camera,square.camera)<.02)
+    await resize(sizes.at(-1))
+  }
   await click('walk')
   await page.waitForFunction(()=>window.__metrics().mode==='walk')
   await stable()

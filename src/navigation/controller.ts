@@ -96,12 +96,14 @@ export class Navigator {
     return [p.x+k*(this.focus.x-p.x),p.z+k*(this.focus.z-p.z)]
   }
   get locked(){return document.pointerLockElement===this.world.canvas}
-  get homeView(){return homeView(this.camera.aspect)}
+  private frameHeight=innerHeight
+  get homeView(){return homeView(this.camera.aspect,this.frameHeight)}
   // Reframe only an untouched preset when a phone turns. Keep a freely
   // positioned camera, walking direction and any active input as they are.
   resize(){
-    const before=this.camera.aspect
+    const before=this.camera.aspect,oldHeight=this.frameHeight
     this.world.resize()
+    this.frameHeight=innerHeight
     const after=this.camera.aspect
     if(this.mode==='walk')return
     // A gesture releases the scenic selection. While it is still active,
@@ -111,10 +113,11 @@ export class Navigator {
       this.change()
       return
     }
-    if(Math.abs(before-after)<1e-6)return
+    const fitHeight=!this.selected&&this.preset==='home'&&this.mode==='aerial'&&oldHeight!==this.frameHeight
+    if(Math.abs(before-after)<1e-6&&!fitHeight)return
     if((this.selected||this.preset!=='home'&&this.preset!=='overview')&&(before<1.1)===(after<1.1)&&Math.abs(before-after)<.14)return
     const preset=(r:number)=>this.selected?visit(this.selected,r):this.view(this.preset,r)
-    const prior=preset(before)
+    const prior=fitHeight?homeView(before,oldHeight):preset(before)
     const current=this.flight?.dest??this.snapshot
     if(this.mode!=='tour'&&!samePose(current,prior))return
     this.flight=null
@@ -295,7 +298,7 @@ export class Navigator {
   }
   private view(name:string,ratio=this.camera.aspect){
     const gallery=this.showScenic?scenicFrame(name,ratio,innerHeight):undefined
-    return gallery??frameView(name,ratio)??views[name]
+    return gallery??frameView(name,ratio,this.frameHeight)??views[name]
   }
   start(name:string,show=false){
     this.showScenic=show

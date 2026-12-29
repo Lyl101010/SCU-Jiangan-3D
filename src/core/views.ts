@@ -301,8 +301,8 @@ export const views:Record<string,View>={
   eastFourDoor:{eye:[232.166226,1.649258,-530.788146],aim:[188.56259,1.952825,-506.321214],fov:25.583872,roll:-.43188},
   eastGallery:{eye:[233.9711,1.715,-518.3036],aim:[220.4031,5.8,-517.3512],fov:52},
   eastLane:{eye:[258.366,6.883,-499.526],aim:[213.216,9.242,-521.009],fov:57.367},
-  home:{eye:[-15,66,203],aim:[-204,0,91],fov:55},
-  mobile:{eye:[-130,115,290],aim:[-143,2,106],fov:73},
+  home:{eye:[-46,58,187],aim:[-178,0,110],fov:75},
+  mobile:{eye:[-145,82,263],aim:[-139,2,128],fov:76},
   westField:{eye:[-325,235,707],aim:[-409,0,486],fov:46},
   eastField:{eye:[595,128,176],aim:[530,0,65],fov:47},
   pools:{eye:[-753,142,251],aim:[-761,0,105],fov:47},
@@ -686,8 +686,8 @@ export const portraits:Record<string,View>={
 
 // Keep the bridge landing below the lake and the library entrance within
 // reach of the centre. Interpolate in metres through a tablet composition.
-const tablet:View={eye:[-85,112,262],aim:[-161,1,92],fov:63}
-export function homeView(ratio:number):View{
+const tablet:View={eye:[-93,77,241],aim:[-158,1,116],fov:74}
+function homeLens(ratio:number):View{
   if(ratio>=1.5)return views.home
   if(ratio<=.5){
     if(ratio>=.43)return views.mobile
@@ -702,11 +702,21 @@ export function homeView(ratio:number):View{
   return {eye:point(a.eye,b.eye),aim:point(a.aim,b.aim),fov:blend(a.fov!,b.fov!)}
 }
 
+// The dock has a fixed button height. In a short, nearly square
+// viewport it covers the near deck even though the bridge pin fits.
+// Leave conventional phone and desktop compositions unchanged.
+export function homeView(ratio:number,height=Infinity):View{
+  const lens=homeLens(ratio)
+  const square=Math.max(0,Math.min(1,(ratio-.58)/.34,(1.72-ratio)/.44))
+  const short=Math.max(0,Math.min(1,(700-height)/380))
+  return short&&square?{...lens,fov:lens.fov!+16*short*square}:lens
+}
+
 /** A deep link and a visit from the map should frame the same subject.
  * An unrecognized name is never used as a property lookup. */
-export function frameView(name:string,ratio:number):View|undefined{
+export function frameView(name:string,ratio:number,height=Infinity):View|undefined{
   if(!Object.hasOwn(views,name))return
-  if(name==='home')return homeView(ratio)
+  if(name==='home')return homeView(ratio,height)
   if(name==='overview')return overview(ratio)
   if(name==='library'&&ratio<1.5){
     // Preserve the horizontal coverage of each lens when the viewport

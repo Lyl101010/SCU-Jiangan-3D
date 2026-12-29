@@ -5526,3 +5526,9 @@ n1056mirror 和 n1057mirror 已全部退出 0，接下去核对原始缓冲读�
 ### 2026-12-29 04:15 UTC · 消除反射路径的色差并合入阴天日光
 
 D690。n1056mirror 和 n1057mirror 全部 8 组的首次、重复、反向都通过零差异检查，见 [性能记录](docs/PERFORMANCE.md)。src/world/atmosphere.ts 与 n1057 测试源逐字节相同。n1069view 和 n1045desk 分别于 04:14:07 和 04:14:08 开始。下一组 n1070 执行 npm ci、记录检查、npm test、构建、静态发布核查，接着运行 `node tests/views.mjs n1070 library 1024 682 medium summer --bare` 和 D689 的检查。核对 artPassage、eastLane、westLane、library 以及同方向的晴天卡片，审图后只替换受影响的文件。
+
+### 2026-12-29 04:26 UTC · 近端桥面留白与图书馆屋顶标注
+
+D691。n1070checks 以 79026fb 独立归档完成记录、几何、构建、发布资源、画册和标签检查，发布文件 6,921,330 字节。n1070frames 的整校渲染成功，读取时误用了单体测试文件名，改用 n1070-library.png 后 D689 检查通过，见[实拍](docs/screenshots/2026-12-29/library-day.png)。n1070cards 正复拍三处阴天和两处图书馆。n1045desk 四幅直达的首帧和完整帧已拍到，暂不采用夜阶的简化开场，等 n1045phone。
+
+n1069view 12 幅全部完成。选定 CL 后调整小窗口。n1076quick 的 48 个窗口 144 个标签和 336 个桥面点通过。新加屋面射线实测后修正顶端高度，n1076mini 复跑 checkHome、checkLibrary 通过。下一步在此提交做 707 个窗口、整包测试、转屏和回到首页检查。正式站未改。

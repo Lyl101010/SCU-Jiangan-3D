@@ -49,7 +49,7 @@ const bundle=await build({
         scene.add(blocks,skyline.mesh)
       }
       window.skyView=({id,weather,season},t,motion)=>{
-        const v=frameView(id,aspect)??views[id]
+        const v=frameView(id,aspect,height)??views[id]
         if(!skies.includes(weather)||!v||!['summer','autumn'].includes(season))throw Error(id+' '+weather+' '+season)
         const focus=new T.Vector3(...v.aim)
         camera.position.fromArray(v.eye)

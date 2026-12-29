@@ -12,6 +12,7 @@ export function checkHome(data:Campus){
   const samples:Vec[]=library.plan[0].flatMap(([x,z])=>[[x,0,z] as Vec,[x,10,z] as Vec])
   samples.push([-136,37,65],[-127,3,94])
   for(const aspect of [.46,1.62]){
+    for(const [x,,z] of aerialAnchors(library.id,aspect,90)!)assert.ok(inside([x,z],library.plan))
     for(const [x,,z] of aerialAnchors('long',aspect,90)!)assert.notEqual(bridgeHeight(x,z),undefined)
     for(const [x,,z] of aerialAnchors('r9454822',aspect,90)!)assert.ok(inside([x,z],lake.plan))
   }
@@ -45,6 +46,15 @@ export function checkHome(data:Campus){
         const [x,y]=xy(point)
         return x>.138&&x<.86&&y>.21&&y<.78
       }),id+' outside frame at '+ratio)
+    }
+    for(const height of [320,480,600,700]){
+      if(height*ratio<320)continue
+      const short=homeView(ratio,height)
+      assert.deepEqual(short.eye,eye)
+      assert.deepEqual(short.aim,aim)
+      assert.ok(short.fov!>=fov!&&short.fov!<=91)
+      assert.deepEqual(frameView('home',ratio,height),short)
+      if(height>=700||ratio<=.58||ratio>=1.72)assert.equal(short.fov,fov)
     }
     checks++
   }

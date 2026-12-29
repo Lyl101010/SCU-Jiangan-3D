@@ -3,6 +3,7 @@
 import {strict as assert} from 'node:assert'
 import {readFile} from 'node:fs/promises'
 import {build} from 'esbuild'
+import {homeSizes} from './homeSizes.mjs'
 import {open,entry} from './browser.mjs'
 
 assert(!process.env.CAMPUS_URL)
@@ -16,8 +17,11 @@ const pack=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {artGallery} from './src/model/artGallery'
   import {artDisplay} from './src/model/artDisplay'
   import {artTitle} from './src/model/artTitle'
+  import {icon} from './src/ui/components'
+  import {bridgeFrame} from './src/model/axialPlan'
   import {courtStep} from './src/model/artStepPlan'
   window.pins=async()=>{
+    for(const el of document.querySelectorAll('i[data-icon]'))el.replaceWith(icon(el.dataset.icon))
     const data=await (await fetch('./data/layout.json')).json(),places=catalog(data)
     const camera=new T.PerspectiveCamera(55,1,.1,5000)
     const nav={places,mode:'orbit',camera,world:{blocks:[],data}}
@@ -52,6 +56,21 @@ const pack=await build({stdin:{resolveDir:process.cwd(),contents:`
       }
       return {hit:[...new Set(hit)],gap:Math.floor(gap),pin:visible.some(([id])=>id==='pin-w604434193')}
     }
+    // At the library landing, project each deck edge, both walking
+    // lines and the link between them. Text can clear the controls
+    // while the places a visitor would walk are still covered.
+    window.landing=()=>{
+      const controls=['mini','smallMap','tools','modes'].map(id=>document.getElementById(id))
+        .map(el=>[el.id,el.getBoundingClientRect()]).filter(([,r])=>r.width&&r.height)
+      const covered=[]
+      for(const v of [-13.8,-8.5,-3.2,0,3.2,8.5,13.8]){
+        const pt=new T.Vector3(...bridgeFrame.p(-4,.18,v)).project(camera)
+        const x=(pt.x+1)*innerWidth*.5,y=(1-pt.y)*innerHeight*.5
+        if(Math.abs(pt.z)>1||x<0||y<0||x>=innerWidth||y>=innerHeight)covered.push(v+' outside')
+        for(const [id,r] of controls)if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)covered.push(v+' '+id)
+      }
+      return covered
+    }
     window.stepClearance=()=>{
       window.gotoPin('artStairPhoto','aerial')
       const {west,width,base,foot}=courtStep
@@ -62,7 +81,7 @@ const pack=await build({stdin:{resolveDir:process.cwd(),contents:`
     window.gotoPin=(id,mode,turn=0,elapsed=1)=>{
       const aspect=innerWidth/innerHeight
       nav.scenic=sceneById(id)
-      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect,innerHeight)??frameView(id,aspect)??views[id]
+      const {eye,aim,fov,roll,shift}=scenicFrame(id,aspect,innerHeight)??frameView(id,aspect,innerHeight)??views[id]
       camera.position.fromArray(eye)
       camera.aspect=aspect;camera.fov=fov||48
       camera.lookAt(...aim);camera.rotateZ(T.MathUtils.degToRad(roll||0))
@@ -100,26 +119,26 @@ try{
   })
   // All three home labels need a visible, clickable span. Around 700px
   // the minimap and the text margins change at different breakpoints.
-  const sizes=[
-    [320,900],[320,568],[360,740],[360,800],[375,667],[390,844],[400,750],[428,926],[430,932],[480,1010],
-    [600,900],[660,780],[700,780],[705,750],[768,910],[768,1024],[1000,862],[1024,768],[1010,703],
-    [984,656],[900,598],[840,560],[960,600],[1136,720],[1280,800],[1344,720],[1440,900],[1512,982],
-    [1920,1080],[2560,1080],[720,480],[740,360],[800,360],[844,390],[926,428],[932,430],[667,375],[568,320]
-  ]
+  const sizes=homeSizes(process.argv.includes('--sweep'))
+  const edges=[[320,320],[360,455],[390,320],[520,430],[568,480],[600,561],[700,320],[701,585],[701,600],[740,320]]
+  for(const probe of edges)if(!sizes.some(([w,h])=>w===probe[0]&&h===probe[1]))sizes.push(probe)
+  const misses=[]
   for(const [width,height] of sizes){
     await page.setViewportSize({width,height})
-    const missed=await page.evaluate(()=>{
+    const {missed,covered}=await page.evaluate(()=>{
       window.gotoPin('home','aerial')
-      return ['w599647565','long','r9454822'].filter(id=>{
+      const missed=['w599647565','long','r9454822'].filter(id=>{
         const p=document.getElementById('pin-'+id)
         const {left,top,width,height,right,bottom}=p.querySelector('span').getBoundingClientRect()
         return p.hidden||!width||left<0||top<0||right>innerWidth||bottom>innerHeight||
           !p.contains(document.elementFromPoint(left+width/2,top+height/2))
       })
+      return {missed,covered:window.landing()}
     })
-    assert.deepEqual(missed,[],'Home '+width+' × '+height+' missed '+missed)
+    if(missed.length||covered.length)misses.push([width,height,missed,covered])
   }
-  console.log('Home library, bridge and lake labels',sizes.length,'sizes,',sizes.length*3,'centres')
+  assert.deepEqual(misses,[],'Home labels and landing '+JSON.stringify(misses.slice(0,10)))
+  console.log('Home library, bridge and lake labels',sizes.length,'sizes,',sizes.length*3,'centres,',sizes.length*7,'bridge samples')
   await page.evaluate(()=>{
     document.body.dataset.scenic=''
     document.getElementById('sceneStrip').hidden=false

@@ -14,7 +14,7 @@ const cases=shots.split(',').map(name=>{
   const [v,weather='sunny',...extra]=name.split(/[-@]/)
   assert(Object.hasOwn(views,v),'Unknown view '+v)
   assert(!extra.length&&['sunny','overcast','dawn','afternoon','golden','dusk','night','rain'].includes(weather),'Unknown weather in '+name)
-  return {name,v,weather,expected:frameView(v,+w/+h)??views[v]}
+  return {name,v,weather,expected:frameView(v,+w/+h,+h)??views[v]}
 })
 const {browser,page,errors}=await open({width:+w,height:+h,mobile:+w<600})
 page.setDefaultTimeout(viewTimeout(30000))

@@ -42,16 +42,24 @@ const bridge=[
 const phoneBridge=bridge.slice(2)
 const lake:Vec[]=[[-278,lakeLevel+.07,114],[-268,lakeLevel+.07,91],
   [-171,lakeLevel+.07,164],[-225,lakeLevel+.07,-21]]
+// A short viewport can leave the central channel occupied by the
+// bridge label. Remain in open water, away from the reed margins.
+const channel:Vec[]=[[-258,lakeLevel+.07,52],[-297,lakeLevel+.07,76],[-143,lakeLevel+.07,164]]
+const wideLake=[...lake,...channel]
 // In portrait, keep a second point in open water slightly closer to
 // the library when the first would hit the edge or the bridge pin.
-const nearLake:Vec[]=[lake[2],[-160,lakeLevel+.07,152],lake[0],lake[1],lake[3]]
+const nearLake:Vec[]=[lake[2],[-160,lakeLevel+.07,152],lake[0],lake[1],lake[3],...channel]
 // Looking across the lake, the centre pin would cover the white dome
 // and its support. Keep the dot inside the rear roof edge instead. The
 // alternate point also fits the narrow view along the roof racks.
 const classroom=[74,110].map(x=>qimingFrame.p(x,26.75,-18.5))
+// The centre of the footprint lies over the open roof well. Aim at
+// the crown, then the parapet and west terrace if controls cover it.
+const libraryRoof:Vec[]=[[-130.227,36.489,69.214],[-139,25.79,85],[-154,25.79,84]]
 export function aerialAnchors(id:string,aspect:number,altitude:number){
   if(altitude<38)return
   if(id==='w604436540')return classroom
+  if(id==='w599647565')return libraryRoof
   if(id==='long')return aspect<1.32?phoneBridge:bridge
-  if(id==='r9454822')return aspect<.79?nearLake:lake
+  if(id==='r9454822')return aspect<.79?nearLake:wideLake
 }
