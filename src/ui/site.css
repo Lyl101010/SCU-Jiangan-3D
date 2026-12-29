@@ -3,7 +3,7 @@
   --ink:#1e2a2f;--soft:#586365;--gray:#707a7c;--scarlet:#a42a36;--dark-red:#81202b;
   --line:#273a401d;--surface:#fffffff5;--air:24px;
   --top:max(env(safe-area-inset-top),var(--air));--left:max(env(safe-area-inset-left),var(--air));--right:max(env(safe-area-inset-right),var(--air));
-  --bottom:max(env(safe-area-inset-bottom),28px);
+  --bottom:max(calc(env(safe-area-inset-bottom) + 22px),28px);
   --elev:0 5px 19px #112f4319,0 1px 4px #102a371a;
   color-scheme:light;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
@@ -148,8 +148,14 @@ p{line-height:1.73}
 #smallMap{display:none}
 [data-mini=off] #mini{display:none}
 [data-mini=off] #smallMap{display:flex}
-footer{display:flex;gap:5px;align-items:center;font-size:10px;line-height:1.5;left:var(--left);bottom:max(5px,env(safe-area-inset-bottom));color:white;text-shadow:0 1px 2px #122629ee,0 0 6px #122629e0}
-footer a,footer button{color:inherit;text-shadow:inherit}
+/* Keep the source readable over bright paving, water and the night sky. */
+footer{
+  display:flex;gap:5px;align-items:center;font-size:11px;line-height:17px;
+  left:var(--left);bottom:max(5px,env(safe-area-inset-bottom));
+  color:white;background:#12262bd1;border-radius:5px;padding:0 6px;white-space:nowrap;
+}
+footer a,footer button{color:inherit}
+footer :focus-visible{outline:1px solid currentColor;outline-offset:0}
 footer button:hover{text-decoration:underline}
 #centerDock{display:flex;align-items:center;flex-direction:column;gap:10px;bottom:var(--bottom);left:50%;transform:translateX(-50%)}
 #modes{display:flex;align-items:center;padding:5px;gap:3px;border-radius:20px}
@@ -210,7 +216,7 @@ dialog::backdrop{background:#11202652;backdrop-filter:blur(4px)}
 [data-ready=fallback] #tools>[id], [data-ready=fallback] #topRight, [data-ready=fallback] #centerDock,
 [data-ready=fallback] #smallMap,[data-ready=fallback] #mini,[data-ready=fallback] #walkHere{display:none}
 [data-ready=fallback] #tools #reset{display:flex}
-[data-ready=fallback] footer{color:#3b4a4b;text-shadow:0 0 3px white}
+[data-ready=fallback] footer{color:#263a3d;background:#ffffffe6}
 [data-ready=fallback] #map{cursor:grab}
 @media (hover:hover){
   .secondary:hover,.utilities button:hover,.vButtons button:hover,.unfilled:hover,.menuAction:hover,.toggle:hover,.filter-scroll button:hover,#results>button:hover,
@@ -232,7 +238,7 @@ dialog::backdrop{background:#11202652;backdrop-filter:blur(4px)}
   #tools{gap:8px}
 }
 @media (max-width:700px),(max-height:520px){
-  :root{--air:13px;--bottom:max(23px,calc(env(safe-area-inset-bottom) + 9px))}
+  :root{--air:13px;--bottom:max(23px,calc(env(safe-area-inset-bottom) + 20px))}
   #brand{height:51px;border-radius:15px;padding:6px 11px 6px 7px;gap:11px}
   #home{gap:8px}
   #home img{width:35px;height:35px}
@@ -290,7 +296,7 @@ dialog::backdrop{background:#11202652;backdrop-filter:blur(4px)}
   .atlasArea{height:min(70vw,57dvh)}
   .atlasBottom,.dialogHeader{padding:13px 15px}
   .atlasBottom{font-size:12px}
-  footer{font-size:9px;bottom:max(3px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
+  footer{font-size:10px;line-height:15px;bottom:max(3px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
   #toast{top:calc(var(--top) + 63px);border-radius:12px;width:max-content;max-width:80vw}
 }
 @media(max-width:365px){
@@ -309,9 +315,8 @@ dialog::backdrop{background:#11202652;backdrop-filter:blur(4px)}
   #weatherPanel #seasonLabel{margin-top:2px;padding-top:5px}
 }
 @media(max-height:560px){
-  :root{--air:10px;--bottom:max(12px,env(safe-area-inset-bottom))}
-  footer{display:flex;left:var(--left);transform:none;max-width:140px;font-size:8px}
-  footer button,footer span{display:none}
+  :root{--air:10px;--bottom:max(21px,calc(env(safe-area-inset-bottom) + 19px))}
+  footer{font-size:10px;line-height:15px;bottom:max(3px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
   #mini,#smallMap{bottom:calc(var(--bottom) + 9px)}
   #mini{width:111px;height:76px}
   #tools{bottom:var(--bottom);gap:5px}
@@ -350,7 +355,6 @@ body[data-moving] :is(.floating,#tip,#toast){backdrop-filter:none;-webkit-backdr
 #takePhoto kbd{font:12px/18px system-ui;margin-left:auto;padding:0 5px;border:1px solid var(--line);border-radius:5px;color:var(--gray)}
 @media (pointer:coarse){#takePhoto kbd{display:none}}
 [data-framing] #labels,[data-framing] #ui>:not(#cameraBar,footer,#toast){display:none!important}
-[data-framing] footer{padding:2px 6px;border-radius:5px;background:#0a172644;max-width:none}
 #cameraBar{
   top:var(--top);right:var(--right);display:flex;gap:2px;align-items:center;
   padding:3px;border-radius:24px;color:white;background:#14262bd9;
