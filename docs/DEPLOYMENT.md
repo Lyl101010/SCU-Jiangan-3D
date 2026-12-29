@@ -601,3 +601,11 @@ D816 的干净构建、D818 的两端主操作，以及[新增景点和分享步
 
 - [正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) 123 个文件，含 100 个带内容版本参数的请求。解码后共 6,952,066 字节，内容和类型检查全部通过。首页 63,307 字节，SHA-256 为 `3a60375351e1d62c2dd0d22dea935285b8befce925147a77331e6d605de053ac`。
 - README 和风景表的 92 个不同入口都返回同一份新版页面，含[报告厅倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake)和[从长桥上步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake&mode=walk)。此项只核对 HTTP、资源和哈希，页面内部操作用浏览器单独测试。
+
+### D822 · 523d98c 的二维地图与旧网址
+
+2026-12-29 16:09:20 至 16:14:17 UTC。n1323live，在[正式网址](https://lyl101010.github.io/SCU-Jiangan-3D/) 检查[开场图](HOME.md#d822--523d98c-正式站开场图)，接着在新浏览器中依次执行以下操作。另有离线绘图，只验功能。
+
+- `smoke.mjs flat` 搜索和切换通过。[mapDetail.mjs](../tests/mapDetail.mjs) 在 1080 × 720 上放大东大门、点选门体、定位楼宇与斜桥。抽取长桥两幅桥面、岸地、明水的颜色，点击岸地不会选中长桥。点击内院不会选中围合的楼，点相邻楼翼可以选中。没有请求三维模块和材质。
+- [mapPhone.mjs](../tests/mapPhone.mjs) 在竖屏触控仿真、DPR 2 上验证双指缩放、比例尺、横竖切换和复位。
+- [loading.mjs](../tests/loading.mjs) 确认平面页面的 4 个脚本解码后 82,729 字节。二维与白模在受检的数据和材质中各只取一次布局。三维请求 22 个带版本的数据与材质文件。旧链接 `e-south-dorm-a` 在二维页面显示江安南区学生宿舍，三维步行落到当前 B 区入口，计数均为 146。
