@@ -5758,3 +5758,7 @@ D729。两种画幅、13 个镜头与静止恢复通过，[记录与命令](docs
 D730。桌面首帧少编译 10 次，竖屏少 8 次，首次提交和三角形相同。详见[程序对照](docs/GLASS_PROGRAMS.md)。[4973774 故障重放](docs/DEPLOYMENT.md)四组通过。下一步用 `node tests/startup.mjs n1176tim0 desktop medium timing dist --first` 开始两组交错计时，独占本项目浏览器和构建资源。
 
 n1185 独立副本把左廊尺寸集中到一处，新增两排石材坐标检查。图书馆专项与 TypeScript 通过。计时后再核对晴、阴、雨、夜和两侧实景机位。此时工作分支程序仍在 a9463c4。
+
+### 2026-12-29 08:05 UTC · 八次开场和图书馆檐下对照
+
+D731。n1176 和 n1183 八次普通包开场均通过，见[交错结果](docs/PERFORMANCE.md)。桌面差别小于波动，竖屏两次都缩短，样本少。另用校方 1702 核实门廊记录值。n1085 旧檐口未通过新检查，n1184 静止与移动均通过。接着在 n1185 独立副本收齐五根柱子、后窗和临湖玻璃，运行图书馆专项、类型、`node tests/library-outline.mjs <25f8322目录>`、`node tests/library-porch.mjs` 和[实景机位](docs/LIBRARY.md)。当前站点仍为 4973774。
