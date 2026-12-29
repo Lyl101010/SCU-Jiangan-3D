@@ -564,7 +564,11 @@ export class Motion {
         local==='east-portal'?portalFrame+gateTreeLight+fragment.replace('// GATE_TREES',
           'sun*=gateTransmission(portalCoordinates(surfacePos),'+clearSky+',dawn);').replace('// LANDMARK_SPILL',`
           vec3 opening=portalCoordinates(surfacePos);
-          if(abs(opening.x)<10.71&&abs(opening.z)<2.39)rgb*=.889*portalShade(opening);`):
+          if(abs(opening.x)<10.71&&abs(opening.z)<2.39){
+            // The untextured motion model uses a simpler filmic response.
+            rgb+=tint*1.295*portalBounce(opening,night);
+            rgb*=.889*portalShade(opening);
+          }`):
         stone?hillSandMotion+fragment.replace('// LANDMARK_SPILL',
           'rgb=hillMoving(rgb,surfacePos,tint,rain,night);'):
         local==='palm-leaf'?fragment.replace('// LANDMARK_SPILL',

@@ -200,14 +200,22 @@ export class Batch implements Model {
     const mat=new T.MeshBasicMaterial({map:tex,alphaTest:.31,side:T.FrontSide,polygonOffset:true,polygonOffsetUnits:-3})
     // Painted and applied lettering follows ambient light. Keep wayfinding
     // readable in shadow without treating every sign as a luminous screen.
-    mat.onBeforeCompile=s=>{
-      s.uniforms.night=this.finish.env.night
-      s.uniforms.twilight=this.finish.env.twilight
-      s.uniforms.labelLight={value:lamp}
-      s.fragmentShader='uniform float night,twilight,labelLight;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-        vec3 labelAmbient=twilight>.5?vec3(.184,.13,.116):mix(vec3(1.),vec3(.058,.059,.088),night);
-        outgoingLight*=labelAmbient+labelLight*night*vec3(1.,.83,.62);
-        #include <opaque_fragment>`)
+    const env=this.finish.env,c=mat.color
+    // Light is uniform over a single panel. Supply the built-in
+    // material tint once per draw.
+    mat.onBeforeRender=(_renderer,_scene,camera)=>{
+      const n=env.night.value,lit=lamp*n
+      if(env.twilight.value>.5)c.setRGB(.184,.13,.116)
+      else if(relief){
+        // The carved east tablet faces away from the afternoon sun.
+        // Layer 2 uses the linear motion target instead of the filmic curve.
+        if(n>.65){
+          if(camera.layers.isEnabled(2))c.setRGB(.184,.176,.249)
+          else c.setRGB(.252,.256,.36)
+        }else c.setScalar(1-.45*env.afternoon.value-.636*env.golden.value
+          -.26*env.clouds.value-.165*env.rain.value)
+      }else c.setRGB(1-.942*n,1-.941*n,1-.912*n)
+      if(lit){c.r+=lit;c.g+=lit*.83;c.b+=lit*.62}
     }
     mat.userData.local=true
     const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat)

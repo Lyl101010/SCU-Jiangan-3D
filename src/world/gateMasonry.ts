@@ -8,6 +8,12 @@ vec3 portalCoordinates(vec3 p){
   vec2 across=vec2(${Math.cos(gateYaw).toFixed(8)},${(-Math.sin(gateYaw)).toFixed(8)});
   return vec3(dot(d,across),p.y,dot(d,vec2(-across.y,across.x)));
 }
+// Cool sky and warm paving reflected on the upper surface facing the
+// forecourt. Keep the effect off the vault, rear face and side books.
+vec3 portalBounce(vec3 q,float darkness){
+  float upper=smoothstep(7.,8.7,q.y)*smoothstep(.3,2.02,q.z);
+  return vec3(.053,.046,.07)*upper*smoothstep(.65,1.,darkness);
+}
 float portalShade(vec3 q){
   float y=q.y;
   float depth=abs(q.z);
@@ -62,7 +68,7 @@ vec3 portalStone(vec3 rgb,vec3 pos,vec3 pigment,vec2 lining,float darkness,float
   vec3 blush=mix(vec3(1.018,.989,1.034),vec3(.955,.828,.861),cloud.r);
   vec3 finish=mix(vec3(1.),blush,trim);
   finish*=mix(vec3(1.),vec3(.993,.944,.991),isGateBrick);
-  vec3 surface=rgb*finish*colour*age*portalShade(q);
+  vec3 surface=(rgb+pigment*portalBounce(q,darkness))*finish*colour*age*portalShade(q);
   // A little reflected daylight from the paving reaches the arch soffit.
   float light=(1.-smoothstep(1.26,2.12,v))*smoothstep(1.3,5.,y)*(1.-smoothstep(6.9,7.5,y));
   surface+=pigment*vec3(.084,.063,.045)*light*(1.-darkness)*(1.-.68*cover);
