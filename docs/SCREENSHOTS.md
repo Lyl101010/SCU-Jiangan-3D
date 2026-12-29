@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 报告厅倒影与一教入口
+
+[![从桥外看水上报告厅、圆柱和倒影](screenshots/2026-12-29/523d98c-hallLake-phone.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake)　[![步行到达启明楼 A 座门前](screenshots/2026-12-29/523d98c-doorway-phone.png)](TEACHING.md#d824--入口的固定机位)
+
+取自 GitHub Pages 523d98c。Chromium 156 软件渲染，触控仿真 390 × 844，中画质，DPR 1。可[到桥上走走](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake&mode=walk)。右图门框与拉手偏暗，移动时牌匾缺字的问题另见[入口记录](TEACHING.md#d824--入口的固定机位)。
+
 ## 2026 年 12 月 29 日 · 启明楼金色端墙
 
 [![沿着知识广场砖面看玻璃转角、四个浅色箱体与支架](screenshots/2026-12-29/5db983d-qimingEnd.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=qimingEnd)

@@ -339,3 +339,9 @@ D799 返回后桌面端在同一个浏览器重新载入 `?scene=hallLake&mode=w
 2026-12-29 15:55:23 至 16:01:46 UTC，523d98c 独立生产包在云端 Chromium 156、SwiftShader 上执行 `node tests/scenic.mjs n1323wide desktop hallLake`。1152 × 756，[桥外取景](screenshots/2026-12-29/523d98c-hallLake.png)的眼位 (−356.046,1.64,259.425)，视角 30.8°。记录 674 次绘制和 1,002,415 个三角形。可见报告厅悬空部分、湖中的金墙和红窗，左侧保留长桥和岸树。
 
 直接打开不取整组缩略图。复制取景链接、从桥上 (−357.513,1.82,253.561) 起步、复制步行链接、沿桥走 8.61 米和回到原视角均通过。点标题展开风景列表后，选中项和缩略图加载正确。重新打开分享的[步行网址](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake&mode=walk)回到桥面，天气仍为阴天。以上均在本地模拟项目路径核对。
+
+## D824 · 正式站的桥面与竖屏取景
+
+2026-12-29 16:26:10 至 16:27:44 UTC，523d98c 正式站，Chromium 156 SwiftShader，390 × 844、DPR 1、中画质触控仿真。`node tests/scenic.mjs n1323liveport mobile hallLake` 检查[报告厅倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake)。[竖屏原图](screenshots/2026-12-29/523d98c-hallLake-phone.png)视场 50.90°，587 次绘制、833,789 个三角形。直接打开未加载风景缩略图。桥外画面可见红色教室翼、倾斜窗墙、圆柱和水面倒影。
+
+在不开放剪贴板权限的情况下，选中链接文字和[步行链接](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake&mode=walk)均与预期一致。切步行落在 (−357.513,1.82,253.561) 并沿桥走 5.58 米，保持桥面高度。返回后相机位置、方向和视场恢复。打开风景列表，当前卡片可见、缩略图可解码、可重选。

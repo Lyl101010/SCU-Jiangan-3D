@@ -12,12 +12,18 @@ const button=async id=>{
 }
 const opening=process.argv.includes('--opening')&&!two
 const doorway=process.argv.includes('--doorway')&&!two
-const captureDoor=async label=>{
+const captureDoor=async (label,before)=>{
   if(!doorway)return
+  // The input handler changes mode before the next walking frame arrives.
+  await page.waitForFunction(frames=>{
+    const m=window.__metrics()
+    return m.mode==='walk'&&m.frames>frames&&m.detail.includes('w604436540')
+  },before,{timeout:viewTimeout(60000)})
   await settle()
   await snap(label)
-  const {camera,heading}=await metrics()
-  console.log(label,camera.map(v=>+v.toFixed(3)),+heading.toFixed(5))
+  const {camera,heading,frames,fast,scale}=await metrics()
+  assert.ok(!fast&&scale===1,'capture after the walking frame settles')
+  console.log(label,camera.map(v=>+v.toFixed(3)),+heading.toFixed(5),frames)
 }
 const covers=[]
 if(opening)page.on('request',req=>{
@@ -83,9 +89,10 @@ try{
     await page.waitForSelector('#credits[open]')
   }else{
     await settle();await snap('entry');await logged('search')
+    const beforeWalk=doorway?(await metrics()).frames:0
     await button('walkHere')
     await wait(()=>window.__metrics().mode==='walk')
-    await captureDoor('doorway')
+    await captureDoor('doorway',beforeWalk)
     const a=await metrics()
     if(touch){
       const session=await page.context().newCDPSession(page)
@@ -101,14 +108,14 @@ try{
       await delay(280)
       const b=await metrics()
       assert.ok(moved(a.camera,b.camera)>.09,'touch movement')
-      await captureDoor('approach')
+      await captureDoor('approach',a.frames)
       await drag(280,213,-100,17,520)
       await delay(380)
       assert.ok(Math.abs((await metrics()).heading-b.heading)>.04,'touch look')
     }else{
       await page.keyboard.down('w');await delay(1250);await page.keyboard.up('w');await delay(320)
       assert.ok(moved(a.camera,(await metrics()).camera)>.09,'walking')
-      await captureDoor('approach')
+      await captureDoor('approach',a.frames)
       await page.mouse.move(578,421);await page.mouse.down();await page.mouse.move(698,405,{steps:4});await page.mouse.up()
       await delay(230)
       assert.ok(Math.abs((await metrics()).heading-a.heading)>.06,'drag look')

@@ -1,0 +1,139 @@
+--- a/src/model/api.ts
++++ b/src/model/api.ts
+@@ -22,6 +22,6 @@
+   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
+   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface,part?:'guard'):void
+-  /** lamp controls extra nighttime illumination for signs beside a fixture. */
+-  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number, relief?:boolean):void
++  /** lamp adds fixture light. A shared sign occupies the same plane in both levels of detail. */
++  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number, relief?:boolean, shared?:boolean):void
+ }
+ /** Right-handed local frame with +X across, +Z facing the viewer. */
+--- a/src/model/batch.ts
++++ b/src/model/batch.ts
+@@ -58,5 +58,5 @@
+   private boxes=new Map<Surface,Item[]>()
+   private guards?:T.Matrix4[]
+-  constructor(private finish:Materials,private readonly retainGuards=false){}
++  constructor(private finish:Materials,private readonly retainGuards=false,private readonly hasCoarse=false){}
+   private bucket(key:Surface) {
+     let buf=this.tris.get(key)
+@@ -160,5 +160,6 @@
+     if(part==='guard'&&this.retainGuards)(this.guards??=[]).push(mat)
+   }
+-  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false) {
++  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false,shared=false) {
++    if(shared&&this.hasCoarse)return
+     const canvas=document.createElement('canvas')
+     // One texture per sign, including vertical inscriptions and bilingual labels.
+@@ -221,4 +222,5 @@
+     const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat)
+     mesh.position.fromArray(pos);mesh.rotation.y=yaw;mesh.rotateX(-tilt)
++    if(shared)mesh.userData.sharedLabel=true
+     this.root.add(mesh)
+   }
+--- a/src/world/scenery.ts
++++ b/src/world/scenery.ts
+@@ -250,5 +250,5 @@
+     let distant=this.software?new DistantBuildings(this.motion.distant()):undefined
+     const special=(id:string,center:Point,radius:number,build:(obj:Model,d:boolean)=>void)=>{
+-      const make=(d:boolean)=>{const b=new Batch(m,this.software&&d);build(b,d);return b.build(id)}
++      const make=(d:boolean)=>{const b=new Batch(m,this.software&&d,d);build(b,d);return b.build(id)}
+       const coarse=make(false)
+       // Keep the heavy glazing program out of remote and startup draws.
+@@ -510,5 +510,5 @@
+       // Layer 0 is shared. The main camera adds 1, the reflection adds 2.
+       // Switch only the camera mask while moving on a software rasterizer.
+-      o.coarse.traverse(obj=>obj.layers.set(high?2:0))
++      o.coarse.traverse(obj=>obj.layers.set(high&&!obj.userData.sharedLabel?2:0))
+       // Software gestures reveal layer 2 instead of rebuilding the block.
+       // Carry the near reflection through the camera-layer switch.
+--- a/src/model/qimingArcade.ts
++++ b/src/model/qimingArcade.ts
+@@ -112,6 +112,5 @@
+     box(x-.037,x+.037,3.754,3.92,-.022,.061,iron,'metal')
+   for(const y of [.486,2.73,3.63])box(start,slotL,y-.042,y+.042,wall-.02,wall+.085,steel,'metal')
+-  if(!detail)return
+-  m.sign('启明楼  A座',p(signCenter,3.381,.147),3.89,.565,yaw,0xf3d891,undefined,0,.46)
++  m.sign('启明楼  A座',p(signCenter,3.381,.147),3.89,.565,yaw,0xf3d891,undefined,0,.46,false,true)
+   // The covered forecourt has three paired doors between the middle piers.
+   for(let i=0;i<6;i++){
+@@ -119,11 +118,14 @@
+     const doors=i>0&&i<4
+     for(const d of [-radius,0,radius*.802,-radius*.802]){
++      if(!detail&&d!==-radius)continue
+       if(!doors&&d!==0&&d!==-radius)continue
+       box(x+d-.043,x+d+.043,.42,3.876,wall-.022,wall+.091,iron,'metal')
+     }
+-    box(x-.41,x+.41,3.783,3.876,-1.84,-1.27,shadow,'metal')
+-    box(x-.365,x+.365,3.758,3.79,-1.786,-1.32,0xe9e1c8,'opal')
++    if(detail){
++      box(x-.41,x+.41,3.783,3.876,-1.84,-1.27,shadow,'metal')
++      box(x-.365,x+.365,3.758,3.79,-1.786,-1.32,0xe9e1c8,'opal')
++    }
+     if(!doors){
+-      for(const y of [.73,1.27])box(x-radius,x+radius,y-.033,y+.033,wall+.06,wall+.088,steel,'metal')
++      if(detail)for(const y of [.73,1.27])box(x-radius,x+radius,y-.033,y+.033,wall+.06,wall+.088,steel,'metal')
+       continue
+     }
+@@ -135,4 +137,5 @@
+     for(const y of [.506,1.443,2.674])
+       box(x-radius*.802,x+radius*.802,y-.037,y+.037,wall+.107,wall+.126,y===1.443?0x98b2aa:steel,'metal')
++    if(!detail)continue
+     for(const u of [x-.116,x+.116]){
+       m.cylinder(p(u,1.501,wall+.206),.019,.924,0xe6d0a0,'metal',.019,8)
+--- a/src/world/qimingLight.ts
++++ b/src/world/qimingLight.ts
+@@ -1,4 +1,4 @@
+ import roof from '../../data/qiming-roof.json'
+-import {bay,clayBays,classroomShift,goldEnd,grid,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
++import {bay,clayBays,classroomShift,goldEnd,grid,midDoor,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
+ import {northEnd,southEnd,panel,returnWall,classroomEnd,waterLobby} from '../model/auditoriumPlan'
+ import {rearGlass} from './returnGlass'
+@@ -324,5 +324,11 @@
+   float shelter=max(terrace,arcade);
+   float deep=smoothstep(.02,3.51,-p.z);
++  // The glazing includes light from the square, even at the back.
++  // The columns and jambs receive a weaker, warmer bounce off the steps.
+   fill*=1.-shelter*(.062+.405*deep);
++  if(arcade>.5){
++    vec3 bounce=mix(vec3(.131,.117,.103),vec3(.256,.249,.229),glass);
++    fill+=bounce*(.74+.26*deep)*(1.-smoothstep(2.81,4.09,p.y)*.47);
++  }
+   vec3 soffit=mix(vec3(1.88,1.55,1.39),vec3(.48,.42,.36),smoothstep(16.57,19.66,p.y));
+   fill*=mix(vec3(1.),soffit,terrace*deep);
+@@ -647,14 +653,17 @@
+   // Front doors. Show the shaded interior and layers of the reflection
+   // in different planes so walking sideways reveals the second mullions.
+-  if(p.x>5.56&&p.x<28.44&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
+-    vec2 room=p.xy+tilt*4.76;
+-    vec2 across=p.xy-tilt*2.16;
+-    float glassWall=qimingBar((room.x-7.392)/3.489+.5,.027);
++  if(p.x>${fixed(start-.04)}&&p.x<${fixed(slotL+.04)}&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
++    // The image of each pier lies the same distance behind the pane
++    // as the real pier stands in front. Reflection reverses Z only.
++    vec2 room=p.xy+tilt*(p.z+7.78);
++    vec2 across=p.xy+tilt*(-.85-p.z);
++    float glassWall=qimingBar((room.x-${fixed(start)})/${fixed(bay)},.027);
+     float line=qimingBar((room.x-.46)*.401,.009);
+-    float doorway=1.-smoothstep(1.23,1.32,abs(mod(room.x-14.37,6.978)-3.489));
+-    float lamp=step(3.06,room.y)*qimingBar((room.x-1.8)*.29,.132);
++    float doorway=1.-smoothstep(1.23,1.32,abs(mod(room.x-${fixed(midDoor-bay)},${fixed(2*bay)})-${fixed(bay)}));
++    float lamp=step(3.06,room.y)*qimingBar((room.x-${fixed(start)})/${fixed(bay)}+.5,.132);
+     float ceiling=smoothstep(3.19,3.27,room.y);
+     float hallFloor=1.-smoothstep(.47,.54,room.y);
+-    float posts=qimingBar((across.x-7.392)/3.489+.5,.075);
++    float posts=qimingBar((across.x-${fixed(start)})/${fixed(bay)},.078)
++      *step(${fixed(start)},across.x)*step(across.x,${fixed(slotL+.5*bay)});
+     float tiles=qimingBar(room.x/.68,.014);
+     vec3 inside=mix(vec3(.34,.277,.198),vec3(.082,.121,.139),doorway);
+@@ -671,5 +680,8 @@
+     street=mix(street,mix(vec3(.018,.046,.032),vec3(.084,.141,.074),treeLine),
+                band*(.61+.39*smoothstep(.26,.52,treeLine)));
+-    street=mix(street,vec3(.234,.241,.234),posts);
++    float beam=smoothstep(3.77,3.91,across.y);
++    street=mix(street,vec3(.215,.217,.213)*(.54+.46*smoothstep(.53,.61,across.y)),posts);
++    street=mix(street,vec3(.04,.041,.042),beam);
++    street=mix(street,vec3(.297,.248,.211),1.-smoothstep(.41,.47,across.y));
+     float crossBar=qimingBar((room.y+.18)*.909,.029);
+     inside*=.976-.42*crossBar;

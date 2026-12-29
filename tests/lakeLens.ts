@@ -1,3 +1,4 @@
+import {qimingFrame,midDoor} from '../src/model/qimingArcade'
 import {caseFrame} from '../src/model/qimingCasePlan'
 import {views,type View} from '../src/core/views'
 
@@ -12,7 +13,14 @@ const hallBank:View={eye:[-356.04604,1.01247,259.42535],aim:[-176.07988,2.54327,
 const aerial:View={eye:[-182.94571,88.73757,194.9607],aim:[-128.04569,7.51991,249.12415],fov:92.32183,roll:-.37366}
 const lookingB:View={eye:aerial.eye,aim:[-205.10092,43.06711,294.79735],fov:61.62137,roll:-.05518}
 
-export function lakeLens(id:string){
+// Actual walking lens at the centre of the arcade. Advance on the
+// promenade without changing pitch. The first riser is still ahead.
+export function lakeLens(id:string):View{
+  if(id==='arcadeStart'||id==='arcadeTwo'||id==='arcadeFour'){
+    const distance=id==='arcadeStart'?0:id==='arcadeTwo'?2:4
+    const v=6.57-distance
+    return {eye:qimingFrame.p(midDoor,1.71,v),aim:qimingFrame.p(midDoor,1.71+Math.tan(.12),v-1),fov:69}
+  }
   if(id==='hallA4')return aerial
   if(id==='hallB8')return lookingB
   if(id==='hallBank')return hallBank
