@@ -2074,3 +2074,9 @@ D784。12:26:40 至 12:30:31 UTC 在云端 Linux 独占浏览器顺序测试。4
 就绪取 campus-ready 标记，发生在封面撤下和 GPU 渲染完成信号之前。稳定时间另含刷新等待。按键计时依赖应用的提交回调，不能推断显卡实际显示帧率。纹理与几何为渲染器内记录对象数，内存为 JS 堆，触控设备用 Chromium 竖屏仿真，性能输入用同一套键盘事件。
 
 相对 D745，桌面就绪 14.003 → 16.953 秒，竖屏仿真 15.141 → 13.781 秒。两端细节稳定分别从 72.732、62.215 降到 56.591、49.077 秒。空缓存各一次，条件包含公网和软件驱动，不把差值归因给单个改动。桌面和竖屏步行分别 3.09 和 4.19 帧/秒，仍明显不流畅。
+
+### D817 · 分开检查地面与楼体的移动光照
+
+D715 的首张图在程序首次查询上有明显等待。翻看过去的 n1143 首页，42 个绘图程序中有 33 个的部分像素通过了最后的深度判断。只有最终可见性，不能直接据此删除剩余程序。另一个问题可以直接从材质确定，地面用不到窗户的光泽，窗户也用不到地面明暗贴图。普通和实例网格仍应按原来方式共享程序，远处多种材质混用的网格仍需按顶点区分。
+
+n1324 [独立试验补丁](checkpoints/2026-12-29/surface-paths.patch)基于 523d98c。保留原运行时判断作对照，`--surfaces` 暂时移除两种标志，重新画同一画面并还原标志。已通过 72 种光照切换和 81 个模块的源代码检查。后续使用 `VITE_PROFILE=1 node_modules/.bin/vite build` 与 `node tests/motion-glass.mjs surfaces dist home,overview,library,quay@golden,quay@dawn,qimingEnd,hallLake@overcast,bridgeRail@night,westEightSide@rain,home@sunny@move,qimingBays@dusk@move desktop --surfaces`。再检查竖屏。普通构建的打开时间与驱动查询另测。此试验没有进入本次发布。

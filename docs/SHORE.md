@@ -322,3 +322,14 @@ python3 scripts/geo/quay_courses.py hallBank artifacts/sample-hallBank@overcast-
 | quay 夜 | 1.17 | 0.79 | 0.76 | 0.07 |
 
 局部复拍使用 `node tests/lake-facades.mjs sample quay@golden,quay@dawn,quay@afternoon,quay@dusk,quay@night,quay,quay@rain,quayLower@dawn,quayWest@dawn default low 1000x667 --quay`。两组走动改用 medium 并分别带 `--moving`、`--moving --retained`。启用深度图时曾因声明顺序触发编译失败，已让步道函数跟在阴影坐标后，补入 [72 状态测试](../tests/motionLights.ts) 和真实渲染回归。[两级网格对照](../tests/quay.ts)由投影用的坐标分别向每个柱顶和三层横杆发射检测线。每档另有 1,260 个通行点、16 处花池间隙和 264 个灌木高度样本。
+
+## D817 · 步道向报告厅的两张整校画面
+
+n1323，523d98c 完整生产包。云端 Chromium 156 与 SwiftShader、1000 × 667、均衡档、夏季。通过 `tests/views.mjs` 用 `quay` 固定相机，加载全校、隐藏界面，保留实际水面和倒影。局部调试图没有这些背景。
+
+| 时刻 | 批次 | 三角形 | 观察 |
+|---|---:|---:|---|
+| [晨光](screenshots/2026-12-29/523d98c-quay-dawn.png) | 551 | 875,953 | 窗侧和地砖在阴影里。门厅、底板与水中可见暖光。 |
+| [西晒](screenshots/2026-12-29/523d98c-quay-golden.png) | 560 | 883,160 | 墙上斜影经过窗台折转，地面保留栏杆影，湖上亮部较强。 |
+
+近处绿篱在两个角度仍看得出部分平面叶簇。照片未覆盖的植物、灯位和桥外天空为估算。

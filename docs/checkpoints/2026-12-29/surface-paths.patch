@@ -1,0 +1,116 @@
+--- a/src/world/motion.ts
++++ b/src/world/motion.ts
+@@ -222,4 +222,7 @@
+   if(dawn>.5)rgb=tint*(vec3(.201,.229,.286)+sun*vec3(1.257,.579,.162));
+   if(twilight>.5)rgb=tint*(vec3(.145,.159,.222)+sun*vec3(.437,.168,.058));
++  // Ground and opaque meshes have separate inputs. The distant batch
++  // contains both kinds, so it keeps both tests on its varying surface.
++  #ifndef MOTION_OBJECT
+   #if !defined(READING_ROOM) && !defined(MAPPED_LAWN)
+     if(surface<-.5)rgb=turf(rgb,.5);
+@@ -324,4 +327,5 @@
+     #endif
+   }
++  #endif
+   #if defined(ENTRY_PAVING) && !defined(AVENUE_LIGHTS) && !defined(EAST_PAVING) && !defined(ARCH_PAVING) && !defined(ROAD_PAVING) && !defined(MAPPED_LAWN)
+     #ifdef PAVING_COORDS
+@@ -352,4 +356,5 @@
+     }
+   #endif
++  #ifndef MOTION_FLOOR
+   if(surface>1.5){
+     // Closely match the darker ground and blue sky bands on angled glazing.
+@@ -410,4 +415,5 @@
+     #endif
+   }
++  #endif
+   // LANDMARK_SPILL
+   // GROUND_CONTACT
+@@ -743,4 +749,5 @@
+       if(granite||rail||local==='white-stone'||local==='terrace'||rear)item.defines.PAIRED_INPUT=1
+       if(receiver)item.defines.FACADE_SHADOW=1
++      item.defines[surface<.5?'MOTION_FLOOR':'MOTION_OBJECT']=1
+       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
+           local==='entrance'&&!granite)){
+--- a/tests/motion-glass.mjs
++++ b/tests/motion-glass.mjs
+@@ -1,4 +1,6 @@
+ /** Compare paired surfaces, plain geometry and the restored pair on each
+  * frozen software frame. Build once with VITE_PROFILE=1. For example
++ * Add --surfaces to keep input pairing fixed and compare the specialised
++ * floor and object paths with the original runtime surface branches.
+  * node tests/motion-glass.mjs glassMobile
+  * node tests/motion-glass.mjs glassCold dist links mobile  # ordinary build
+@@ -11,4 +13,5 @@
+ assert(!process.env.CAMPUS_URL,'Local builds only')
+ const [tag='glass',root='dist',views='home,library,sun@golden,wingFoyer@night,overview,home@sunny@move',mode='mobile']=process.argv.slice(2)
++const paths=process.argv.includes('--surfaces')
+ const mobile=mode==='mobile',viewport=mobile?{width:390,height:844,mobile}:{width:960,height:640}
+ const {browser,page,errors}=await open({root,...viewport})
+@@ -63,5 +66,5 @@
+   })
+   for(const [i,place] of views.split(',').entries()){
+-    const row=await page.evaluate(({place,i})=>{
++    const row=await page.evaluate(({place,i,paths})=>{
+       const w=window.profileScene,nav=window.profileNav
+       const {renderer:r,scene,camera,water,motion,atmosphere:air}=w
+@@ -78,5 +81,10 @@
+       const before=r.info.programs.length
+       const surfaces=[],originals=new Map()
+-      scene.traverse(m=>{
++      if(paths){
++        for(const m of motion.materials.values()){
++          const key=m.defines.MOTION_OBJECT?'MOTION_OBJECT':m.defines.MOTION_FLOOR?'MOTION_FLOOR':''
++          if(key)originals.set(m,key)
++        }
++      }else scene.traverse(m=>{
+         const pane=motion.panes.get(m)
+         if(!pane||pane.parent!==m)return
+@@ -84,6 +92,14 @@
+         originals.set(m.material,m.material.vertexShader)
+       })
+-      if(!surfaces.length)throw Error('No paired glass')
++      if(!originals.size)throw Error('No motion materials to compare')
+       function toggle(on){
++        if(paths){
++          for(const [m,key] of originals){
++            if(on)m.defines[key]=1
++            else delete m.defines[key]
++            m.needsUpdate=true
++          }
++          return
++        }
+         for(const [parent,pane,mask] of surfaces){
+           parent.layers.mask=on?0:mask
+@@ -152,5 +168,5 @@
+         inputs:[a,b,c].map(v=>v.inputs),finishes:[a,b,c].map(v=>v.finishes),mirrorFinishes:[a,b,c].map(v=>v.mirrorFinishes),
+         geometry:[a,b,c].map(v=>[v.calls,v.triangles]),delta:window.glassDiff(a.pixels,b.pixels),repeat:window.glassDiff(a.pixels,c.pixels)}
+-    },{place,i})
++    },{place,i,paths})
+     rows.push(row)
+     console.log(JSON.stringify(row))
+@@ -204,5 +220,5 @@
+     assert.deepEqual(row.inputs[0],row.inputs[1])
+     assert.deepEqual(row.inputs[0],row.inputs[2])
+-    if(row.place==='home'){
++    if(row.place==='home'&&!paths){
+       // The high arrival can drop every subpixel pane of a distant wing.
+       // Require a program for each remaining unpaired input and exactly
+--- a/tests/motionLights.ts
++++ b/tests/motionLights.ts
+@@ -146,4 +146,8 @@
+       const generic=basic.shader()
+       const apron=paving.shader()
++      for(const mat of [apron,court.shader(),porch.shader()]){
++        assert.equal(mat.defines.MOTION_FLOOR,1)
++        assert.equal(mat.defines.MOTION_OBJECT,undefined)
++      }
+       assert.ok(apron.fragmentShader.includes('rgb=southApron('))
+       assert.ok(apron.fragmentShader.includes('rgb=southFinish('))
+@@ -162,4 +166,6 @@
+       for(const [i,{owner,key,shader,fn}] of walls.entries()){
+         const mat=shader()
++        assert.equal(mat.defines.MOTION_OBJECT,1)
++        assert.equal(mat.defines.MOTION_FLOOR,undefined)
+         if(owner==='homes-east'&&(key==='residenceTile'||key==='towerScreen'))assert.equal(mat.uniforms.ceramic.value,blank)
+         if(owner==='homes-east'&&key==='foliage'){
