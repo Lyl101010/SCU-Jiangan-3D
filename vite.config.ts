@@ -69,11 +69,13 @@ export default defineConfig({
         if(/\/src\/(?:model\/(?:art[A-Z]\w*|hanya(?:Marker)?)|world\/art(?:Print|Light|Paving))\.ts$/.test(id))return 'arts'
         // These water and surface effects depend only on the shared plans,
         // geometry and Three. In particular they don't use the model registry.
+        // The Knowledge Square shader also depends on building details
+        // and the daylight preset. Keep it with the scene entry.
         // The single-sample surface selections and independent tree
         // crowns use triangle utilities and Three only. Keep the UI,
         // navigation and scene assembly separate without another request.
         if(/\/src\/world\/(?:frustumRuns|sampleCoverage|movingLandmarks|distance|(?:arch|east|west|thin)Crown)\.ts$/.test(id))return 'surfaces'
-        if(/\/src\/world\/(?:water|foliage|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|landingFinish|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
+        if(/\/src\/world\/(?:water|foliage|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
         return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
       },
