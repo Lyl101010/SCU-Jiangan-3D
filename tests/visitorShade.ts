@@ -131,10 +131,29 @@ export function checkVisitorShade(data:Campus){
   actors.tick(camera,.18,'medium',false)
   actors.drawShade(renderer,camera)
   assert.ok(actors.sunPatches>0)
+  const atBridge=disposed
   set('home')
   actors.tick(camera,.18,'medium',false)
-  assert.ok(disposed>0)
+  assert.equal(disposed,atBridge+1)
   assert.equal(actors.sunPatches,0)
+  for(const quality of ['medium','high'] as const){
+    for(const id of ['home','mobile','overview']){
+      set('bridgeCycle')
+      actors.tick(camera,.18,quality,false)
+      actors.drawShade(renderer,camera)
+      assert.ok(actors.sunPatches>0)
+      const used=disposed
+      actors.tick(camera,.19,quality,true)
+      assert.equal(disposed,used,'a small turn should retain the caster texture')
+      set(id)
+      actors.tick(camera,.20,quality,false)
+      actors.drawShade(renderer,camera)
+      assert.equal(disposed,used+1,id+' '+quality+' release at rest')
+      assert.equal(actors.sunPatches,0)
+      actors.tick(camera,.21,quality,false)
+      assert.equal(disposed,used+1,'duplicate texture disposal')
+    }
+  }
   set('bridgeCycle')
   const before=frames
   for(const condition of ['clouds','night','rain','fast','low'] as const){

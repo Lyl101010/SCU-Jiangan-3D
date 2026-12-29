@@ -1300,7 +1300,14 @@ export class Visitors {
         this.shadow(at.x+.21*shadowLength,at.z+.003*shadowLength,h,.99989,.015,shadowLength*(1-.52*cast),.708*(1-.27*cast))
       }else this.shadow(at.x-.21*shadowLength,at.z-.044*shadowLength,h,.98,.199,shadowLength*(1-.52*cast),.708*(1-.27*cast))
     }
-    if(this.light&&(!direct&&!fast||this.nearest>max(75,reach+10)**2))this.light.release()
+    // Keep the atlas across short turns near a walker. Once the camera
+    // has settled above the entire casting range, use the smaller
+    // distance buffer. Dawn and evening still need the long shadows.
+    if(this.light){
+      const limit=reach+10
+      const retain=fast||eye.y<=limit?max(75,limit):limit
+      if(!direct&&!fast||this.nearest>retain*retain)this.light.release()
+    }
     figures.finish()
     this.reflectedWheels.count=tyres.count
     this.reflectedWheels.visible=tyres.visible=tyres.count>0

@@ -5532,3 +5532,9 @@ D690。n1056mirror 和 n1057mirror 全部 8 组的首次、重复、反向都通
 D691。n1070checks 以 79026fb 独立归档完成记录、几何、构建、发布资源、画册和标签检查，发布文件 6,921,330 字节。n1070frames 的整校渲染成功，读取时误用了单体测试文件名，改用 n1070-library.png 后 D689 检查通过，见[实拍](docs/screenshots/2026-12-29/library-day.png)。n1070cards 正复拍三处阴天和两处图书馆。n1045desk 四幅直达的首帧和完整帧已拍到，暂不采用夜阶的简化开场，等 n1045phone。
 
 n1069view 12 幅全部完成。选定 CL 后调整小窗口。n1076quick 的 48 个窗口 144 个标签和 336 个桥面点通过。新加屋面射线实测后修正顶端高度，n1076mini 复跑 checkHome、checkLibrary 通过。下一步在此提交做 707 个窗口、整包测试、转屏和回到首页检查。正式站未改。
+
+### 2026-12-29 04:30 UTC · 首页全尺寸检查与阴影释放
+
+D692。d5ee221 在 n1076checks 的清单、707 组投影测试通过。整套测试中的 checkVisitorShade 在从桥面回到首页的释放检查失败，已定位到晴天缓存的 75 米距离。n1078quick 运行 checkVisitorShade、checkDistance、checkLakeSnapshot、checkBankCanopy 均成功。改动和加严的判据见 [行人记录](docs/VISITORS.md)。
+
+以此提交独立构建 n1078，执行 npm test、npm run build、node scripts/verify.mjs、node tests/scenic-layout.mjs、node tests/foyerPins.mjs。整校用 tests/home.mjs 检查桌面和手机。n1070cards 已产出正面及门阶，n1045phone 的夜阶和美术馆与桌面同样存在首帧差异。按 D689 的参考，右翼靠近中庭的两段玻璃偏亮，待独立试验，不改校方资料。
