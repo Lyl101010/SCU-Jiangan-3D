@@ -1,6 +1,7 @@
 /** Compare lake-facing buildings under measured or explicitly hypothetical
  * sun directions. The IMAGES omit everything else, including neighbouring
  * shadows. Keep the building geometry, optics and production tone mapping.
+ * Add --quay to include the lake wall, rail, planters and close foliage.
  * Add --moving to check the software gesture mesh and screen filter.
  * The same window profiles as the full scene are loaded by default.
  * Use --no-profiles only to compare with historical isolated captures.
@@ -12,6 +13,7 @@ import {build} from 'esbuild'
 import {open,entry} from './browser.mjs'
 const [tag='lake-wall',shots='lakeSummer',lights='default',tier='medium',size='1000x667']=process.argv.slice(2).filter(x=>!x.startsWith('--'))
 const moving=process.argv.includes('--moving')
+const quay=process.argv.includes('--quay')
 const sweep=process.argv.includes('--pixel-sweep')
 if(sweep)assert(shots==='hallGlass@dawn'&&lights==='default'&&size==='1000x667'&&moving,'Use the moving 1000 x 667 dawn lens')
 const profiles=!process.argv.includes('--no-profiles')
@@ -27,7 +29,8 @@ const bundle=await build({
     import {library} from './src/model/library'
     import {qiming} from './src/model/teaching'
     import {Batch} from './src/model/batch'
-    import {shoreSlopes} from './src/model/shore'
+    import {shoreline,shoreSlopes} from './src/model/shore'
+    import {quayLeaves} from './src/world/quayLeaves'
     import {quayLamps} from './src/model/quay'
     import {conditions,Materials} from './src/world/materials'
     import {Motion,MotionTarget} from './src/world/motion'
@@ -39,7 +42,7 @@ const bundle=await build({
     import {lakeTrees} from './src/world/libraryLandscape'
     import {arenaTrees} from './src/world/arenaLight'
     import {foyerView} from './src/world/foyerView'
-    window.prepareLakeFaces=async({tier,width,height,moving})=>{
+    window.prepareLakeFaces=async({tier,width,height,moving,quay})=>{
       const [data,ground,atlas,plants,special]=await Promise.all([
         loadData('layout.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
         loadData('canopy.json'),loadMap('lake-trees.webp',true)])
@@ -74,6 +77,23 @@ const bundle=await build({
         })
         return {block,variants,limit:radius*f+size}
       })
+      let shoots
+      if(quay){
+        const variants=[false,true].map(detail=>{
+          const batch=new Batch(mat)
+          shoreline(batch,data,detail,'quay')
+          const mesh=batch.build('shore-quay')
+          scene.add(mesh)
+          return mesh
+        })
+        blocks.push({block:{center:[-196,274]},variants,limit:radius+107})
+        if(!moving){
+          const texture=await loadMap('sprays.webp',true)
+          texture.anisotropy=2
+          shoots=quayLeaves(data,texture,mat)
+          scene.add(shoots)
+        }
+      }
       if(tier!=='low')await mat.detail(()=>{})
       const camera=new T.PerspectiveCamera(50,width/height,.13,4700)
       camera.layers.enable(moving?2:1)
@@ -101,6 +121,7 @@ const bundle=await build({
           variants[1].visible=near
           return +near
         })
+        if(shoots)shoots.visible=y<=(tier==='low'?33:tier==='high'?70:49)&&x> -277&&x< -65&&z>158&&z<349
         env.autumn.value=+(season==='autumn')
         air.set(weather)
         env.clock.value=.36
@@ -143,7 +164,7 @@ try{
   await page.route(entry+'faces.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
   await page.goto(entry+'faces.html')
   await page.addScriptTag({content:bundle.outputFiles[0].text})
-  await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height,moving})
+  await page.evaluate(t=>window.prepareLakeFaces(t),{tier,width,height,moving,quay})
   const offsets=sweep?Array.from({length:13},(_,i)=>i):[0]
   for(const key of shots.split(','))for(const label of lights.split(','))for(const shift of offsets){
     const light=label==='default'?null:label.split(':').map(Number)
@@ -152,7 +173,7 @@ try{
     const name=[tag,key,label.replaceAll(':','_')].join('-')+(sweep?'-'+shift:'')
     await writeFile('artifacts/'+name+'.png',Buffer.from(png,'base64'))
     assert(calls>0&&triangles>0)
-    if(moving)assert.deepEqual(details,[0,0])
+    if(moving)assert.deepEqual(details,quay?[0,0,0]:[0,0])
     if(profiles&&/^(hall|hallBank|hallGlass|bridgeRail)(@|$)/.test(key))
       assert.equal(active[0],true,key+' lost the auditorium reflection')
     console.log(name,calls,triangles,details,'hall/library profiles',active)
