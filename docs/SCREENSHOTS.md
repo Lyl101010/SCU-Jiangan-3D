@@ -1,5 +1,15 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 29 日 · 夏日水岸与手机横屏
+
+[![从西岸看江安图书馆、启明楼和明远湖水纹](screenshots/2026-12-29/8ed4cd3-lakeSummer.png)](screenshots/2026-12-29/8ed4cd3-lakeSummer.png)
+
+| 横屏桥头 | 手势区上方的夜阶 |
+| --- | --- |
+| [![首页三处地名和桥端](screenshots/2026-12-29/4973774-home-short.png)](screenshots/2026-12-29/4973774-home-short.png) | [![翰雅楼夜阶与风景栏](screenshots/2026-12-29/4973774-steps-wide.png)](screenshots/2026-12-29/4973774-steps-wide.png) |
+
+[夏日午后](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lakeSummer)为 8ed4cd3 的 1000 × 667 无界面渲染。[完整首页](screenshots/2026-12-29/8ed4cd3-home.png)为同一构建 1280 × 800。下排取自 4973774 的实际手机界面仿真，568 × 320 与 844 × 390，后者预留 21 像素的底部手势区。均在云端 Chromium 156 以 SwiftShader、均衡画质、DPR 1 实绘。见[桥头检查](HOME.md)和[湖岸校对](LIBRARY_GROVE.md)。
+
 ## 2026 年 12 月 29 日 · 从长桥看湖岸和知识广场
 
 [![首页上的长桥、明远湖、江安图书馆与知识广场](screenshots/2026-12-29/8d2d2f1-home.png)](screenshots/2026-12-29/8d2d2f1-home.png)

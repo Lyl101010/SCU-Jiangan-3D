@@ -2,7 +2,7 @@
 
 [**进入三维校园**](https://lyl101010.github.io/SCU-Jiangan-3D/)　[全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview)　[从长桥走到图书馆](https://lyl101010.github.io/SCU-Jiangan-3D/?from=long&to=w599647565)　[自动巡游](https://lyl101010.github.io/SCU-Jiangan-3D/?mode=tour)　[渲染截图](docs/SCREENSHOTS.md)
 
-[![从知识广场上空看长桥、明远湖和江安图书馆，点击开始漫游](docs/screenshots/2026-12-29/8d2d2f1-home.png)](https://lyl101010.github.io/SCU-Jiangan-3D/)
+[![从知识广场上空看长桥、明远湖和江安图书馆，点击开始漫游](docs/screenshots/2026-12-29/8ed4cd3-home.png)](https://lyl101010.github.io/SCU-Jiangan-3D/)
 
 SCU-Jiangan-3D is an independent, browser-based 3D guide to Sichuan University’s Jiang’an Campus in Chengdu.
 
