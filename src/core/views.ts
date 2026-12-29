@@ -454,6 +454,10 @@ export const views:Record<string,View>={
   shore:{eye:[-360.86,1.84,57.5],aim:[-143.2,10,60.0],fov:50},
   bridge:{eye:[-78.76,21.36,197.54],aim:[-228.11,0,167.98],fov:44},
   gate:{eye:[551.16,2.26,-336.40],aim:[521.36,9.39,-316.19],fov:51.87},
+  // SCU 35321 at the visitor orbit height. The matching walk starts
+  // on the bridge deck six metres inland at the same station.
+  hallLake:{eye:[-356.04604,1.64,259.42535],aim:[-176.08,2.68,262.56],fov:30.8},
+  hallBridgeWalk:{eye:[-357.5125,1.82,253.5609],aim:[-176.08,4.1,262.56],fov:59},
   hall:{eye:[-358.58485,2.82101,276.92651],aim:[-182.63531,15.36661,241.08844],fov:29.39364},
   quay:{eye:[-150.91,1.74,242.3],aim:[-181,3.3,269.8],fov:64},
   quayWest:{eye:[-224.8,1.74,300.32],aim:[-194,3.35,274.5],fov:62},
@@ -658,6 +662,7 @@ export const portraits:Record<string,View>={
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
   lakeSummer:{eye:views.lakeSummer.eye,aim:[-166.057,23.266,38.431],fov:68},
+  hallLake:{eye:views.hallLake.eye,aim:[-176.4,2.81,272.74],fov:46},
   hall:{eye:[-317.03,4.72,266.89],aim:[-188,9,260.0],fov:51},
   qimingRoof:{eye:[-185.8401,91,288.5869],aim:[-117.8942,22,242.6131],fov:64},
   qimingPanels:{eye:[-133.3863,42,236.5308],aim:[-134.6948,28,253.5098],fov:67},

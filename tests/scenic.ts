@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera,Vector3 } from 'three'
 import {shiftLens} from '../src/core/lens'
+import { hallFrame } from '../src/model/auditoriumPlan'
 import { bridgeHeight } from '../src/model/axial'
 import {islandProfile} from '../src/model/plazaIsland'
 import { views,frameView } from '../src/core/views'
@@ -121,7 +122,8 @@ export function checkScenic(ground:Ground,data:Campus){
     assert(original)
     assert.equal(search(searchable,key)[0],original,key+' building search')
   }
-  for(const [q,id] of [['图书馆正门','library'],['图书馆正面','library'],['环岛','plazaRing'],['知识广场环岛','plazaRing']]){
+  for(const [q,id] of [['图书馆正门','library'],['图书馆正面','library'],['环岛','plazaRing'],['知识广场环岛','plazaRing'],
+    ['启明楼倒影','hallLake'],['长桥望一教','hallLake'],['水上报告厅倒影','hallLake']]){
     const item=search(searchable,q)[0]
     assert(item&&'open' in item)
     opened=''
@@ -185,6 +187,22 @@ export function checkScenic(ground:Ground,data:Campus){
     assert.equal(reset.season,'summer')
     for(const ratio of [.38,.46,.94,1.1,1.6,2.16]){
       const v=scenicFrame(s.id,ratio)??frameView(s.id,ratio)??views[s.id]
+      if(s.id==='hallLake'){
+        assert.ok(v.eye[1]>=1.44,'Bridge side image must use the visitor floor')
+        const cam=new PerspectiveCamera(v.fov,ratio,.1,450)
+        cam.position.fromArray(v.eye)
+        cam.lookAt(...v.aim)
+        cam.updateMatrixWorld(true)
+        // Both corners of the overhanging facade and the golden return
+        // must fit. Also keep the image in the water above the controls.
+        for(const pt of [[143.1,14.76,25.19],[167.38,14.76,25.19],[176.48,18.54,.43]]){
+          const [u,h,z]=pt
+          for(const y of [h,-h-1.1]){
+            const ndc=new Vector3(...hallFrame.p(u,y,z)).project(cam)
+            assert.ok(Math.abs(ndc.x)<.977&&Math.abs(ndc.y)<.668,'Water auditorium framing '+[ratio,u,y,ndc.x,ndc.y])
+          }
+        }
+      }
       if(s.id==='eastLane'){
         assert.deepEqual(v.eye,views.eastLane.eye)
         if(ratio>=1.1)assert.deepEqual(v,views.eastLane)
@@ -247,8 +265,15 @@ export function checkScenic(ground:Ground,data:Campus){
           assert(y!==null&&y>=.045&&y<=.056,'East court walking strip '+[a,b,y])
         }
       }
-      if(s.landing==='libraryStep'||s.landing==='bridgeWalk'){
+      if(s.landing==='libraryStep'||s.landing==='bridgeWalk'||s.landing==='hallBridgeWalk'){
         assert.equal(bridgeHeight(x,z),f,'Bridge walk hint must match the actual deck')
+      }
+      if(s.id==='hallLake'){
+        assert.equal(f,.18)
+        for(const lane of [-.65,0,.65])for(let i=0;i<=48;i++){
+          const a=x+((u-x)*i/6-(w-z)*lane)/len,b=z+((w-z)*i/6+(u-x)*lane)/len
+          assert.equal(ground.at(a,b),.18,'Deck must remain open '+[lane,i])
+        }
       }
       // Two existing shoreline views look directly toward the lake and waterway.
       const metres=s.id==='libraryNorth'?2:s.id==='canalWalk'?4:s.id==='wingAutumn'?65:s.id==='westLane'?72:s.id==='eastLane'?60:artStarts[s.id]??6

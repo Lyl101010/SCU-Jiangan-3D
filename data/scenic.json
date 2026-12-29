@@ -37,6 +37,7 @@
   {"id":"hillWalk","title":"不高山","weather":"sunny","season":"summer"},
   {"id":"westCafe","title":"西园一餐厅","weather":"sunny","season":"summer"},
   {"id":"street","title":"商业街夜景","place":"商业街","weather":"night","season":"summer"},
+  {"id":"hallLake","title":"报告厅倒影","place":"长桥望启明楼","weather":"overcast","season":"summer","landing":"hallBridgeWalk","aliases":["启明楼倒影","水上报告厅倒影","长桥望一教"]},
   {"id":"bridgeRail","title":"水上报告厅","weather":"dusk","season":"summer"},
   {"id":"sun","title":"长桥夕照","place":"知识广场","weather":"golden","season":"summer","landing":"bridgeWalk"}
 ]

@@ -11,7 +11,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(art||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(art||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='hallLake'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -298,6 +298,65 @@ async function summer(){
   await goto(link+'&mode=walk')
   checkBank(await settled('','walk'))
   console.log('PASS',device,'share, previous and next, menu, sunshine and walking link')
+}
+
+async function hallLake(){
+  const id='hallLake',link=entry+'?scene='+id
+  const companion=link+'&mode=walk'
+  const wide=size.width/size.height>=1.1
+  const checkFoot=m=>{
+    near(m.camera[0],-357.5125)
+    near(m.camera[1],1.82)
+    near(m.camera[2],253.5609)
+    assert.equal(m.weather,'overcast')
+  }
+  await goto(link)
+  const photo=await settled(id)
+  assert.equal(photo.weather,'overcast')
+  assert.equal(photo.season,'summer')
+  near(photo.camera[1],1.64)
+  if(wide)near(photo.fov,30.8)
+  else assert(photo.fov>43)
+  assert.equal(await page.textContent('#sceneTitle'),'报告厅倒影')
+  assert.equal(await page.getAttribute('#walk','title'),'从长桥起步，面向水上报告厅')
+  assert.equal(imgs.size,0)
+  await snap('hallLake')
+  await controls()
+  console.log('Hall lake',device,photo.camera,photo.fov,photo.draws,photo.triangles)
+  assert.equal(await copyLink(),link)
+  await press('#walk')
+  const foot=await settled('','walk')
+  checkFoot(foot)
+  await snap('hallDeck')
+  assert.equal(await copyLink(true),companion)
+  const {drive}=walkInput(page,mobile,tag)
+  await drive(true,()=>page.waitForFunction(x=>window.__metrics().camera[0]-x>3.6,foot.camera[0]))
+  const last=await settled('','walk')
+  const dx=last.camera[0]-foot.camera[0],dz=last.camera[2]-foot.camera[2]
+  assert.ok(dx>3.5&&Math.abs(dz-.0496*dx)<.24,'Bridge bearing '+[dx,dz])
+  near(last.camera[1],foot.camera[1])
+  await press('#aerial')
+  const restored=await settled(id)
+  near(photo.fov,restored.fov)
+  for(let i=0;i<3;i++){
+    near(photo.camera[i],restored.camera[i])
+    near(photo.focus[i],restored.focus[i])
+  }
+  await controls()
+  console.log('PASS hall lake walk and return',device,foot.camera,Math.hypot(dx,dz).toFixed(2),'m')
+  await press('#sceneTitle')
+  const item=page.locator('button[aria-current=true][data-scene-id=hallLake]')
+  await item.scrollIntoViewIfNeeded()
+  assert.match(await item.getAttribute('aria-label'),/报告厅倒影.*阴天/)
+  await item.locator('img').evaluate(img=>img.decode())
+  await snap('hallMenu')
+  await press('[data-scene-id=hallLake]')
+  await settled(id)
+  if(!mobile){
+    await goto(companion)
+    checkFoot(await settled('','walk'))
+    console.log('PASS hall lake shared walk')
+  }
 }
 
 async function qiming(){
@@ -781,6 +840,7 @@ try{
   if(survey==='artSwitch')await artSwitch()
   else if(art||survey==='venues'||survey==='plaza')await venues()
   else if(survey==='summer')await summer()
+  else if(survey==='hallLake')await hallLake()
   else if(survey==='qiming')await qiming()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()

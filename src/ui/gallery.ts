@@ -92,6 +92,7 @@ export class Gallery{
     const original=s?.season===world.season&&s.weather===world.weather
     get('sceneTitle').textContent=(original?s.title:s?.place||s?.title)||''
     get('walk').title=s?.landing==='bridgeWalk'?'从长桥桥面起步':
+      s?.landing==='hallBridgeWalk'?'从长桥起步，面向水上报告厅':
       s?.landing==='lakeBend'?'从明远湖西岸起步':
       s?.landing==='libraryStep'?'从长桥起步，面向图书馆':
       s?.landing==='eastApproach'?'从四舍与五舍之间的路口起步':
