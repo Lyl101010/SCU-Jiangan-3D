@@ -64,10 +64,7 @@ export function artCourt(m:Model,detail:boolean){
     m.quad(pt(a,buried),pt(b,buried),pt(c,turf),pt(d,turf),turfBase.plain,'grass',
       undefined,[1,1,.75,.75])
   }
-  // Granite strip at the tangent between the long gallery walk
-  // and the curve at the bottom of the sign.
-  const a=walkLeft.at(-1)!,b=walkRight.at(-1)!
-  m.quad([a[0],.123,a[1]],[b[0],.123,b[1]],[b[0]+.18,.123,b[1]],[a[0]+.18,.123,a[1]],0xaf9b8b,'stone')
+  // The entrance inlays are part of the finish on the path surface.
   for(const edge of [walkLeft,walkRight]){
     for(let i=1;i<edge.length;i++){
       const [u,v]=edge[i-1],[s,t]=edge[i]

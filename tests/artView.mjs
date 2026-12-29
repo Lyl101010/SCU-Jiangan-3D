@@ -66,7 +66,7 @@ const sources=await build({
       scene.add(grove.root,grove.walking,plants.forest(local))
     }
     air.sky.visible=false
-    return (name,variant)=>{
+    return (name,variant,weather)=>{
       const moving=variant==='moving',near=variant==='near'
       const requested=${JSON.stringify(size??null)}
       const [w,h]=requested??(name==='artSkyCourt'?[580,809]:name==='artPassage'?[1280,856]:name==='galleryPath'?[580,318]:name==='galleryPane'?[700,467]:
@@ -90,7 +90,7 @@ const sources=await build({
       models[1].visible=!near
       const reference=name==='sun'?'golden':
         ['artStairPhoto','galleryPath','artPassage','artSkyCourt','artSkyWalk'].includes(name)?'overcast':'sunny'
-      air.set(${process.argv.includes('--night')}?'night':pick?.weather??reference)
+      air.set(${process.argv.includes('--night')}?'night':weather??pick?.weather??reference)
       air.tick(c,aim,dist,'medium',moving)
       r.setClearColor(0xbcd9ee)
       motion.set(models[1],moving)
@@ -114,10 +114,12 @@ try{
   await page.evaluate(async()=>{window.capture=await window.prepare()})
   for(const variant of variants.split(',')){
     assert(['near','far','moving'].includes(variant))
-    for(const name of shots.split(',')){
-      const [draws,triangles,png]=await page.evaluate(a=>window.capture(...a),[name,variant])
+    for(const shot of shots.split(',')){
+      const [name,weather]=shot.split('@')
+      if(weather)assert.ok(['sunny','overcast','rain','night','dawn','afternoon','golden','dusk'].includes(weather))
+      const [draws,triangles,png]=await page.evaluate(a=>window.capture(...a),[name,variant,weather])
       assert.ok(draws>1&&triangles>1000)
-      const filename=tag+'-'+name+'-'+variant
+      const filename=tag+'-'+shot+'-'+variant
       console.log(filename,draws,triangles)
       await writeFile('artifacts/'+filename+'.png',Buffer.from(png,'base64'))
       assert.deepEqual(errors,[])

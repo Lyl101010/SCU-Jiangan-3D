@@ -61,6 +61,9 @@ try{
     assert.deepEqual(errors,[])
     const bytes=Buffer.from(webp.split(',')[1],'base64')
     total+=bytes.length
+    // Keep the exact unscaled frame beside the card for inspection.
+    // Only the WebP file is a deployable asset.
+    await writeFile('artifacts/scenic/'+id+'.png',frame)
     await writeFile('artifacts/scenic/'+id+'.webp',bytes)
     console.log(id,season,weather,bytes.length)
   }

@@ -1,4 +1,5 @@
 import {artLight} from './artLight'
+import {artPaving} from './artPaving'
 import {islandRoad} from './islandRoad'
 import {yardShade} from './westPaving'
 import {crownOcclusion} from './crownShade'
@@ -607,6 +608,9 @@ export class Motion {
          pier?'rgb=pierLight(rgb,tint,surfacePos,normalize(paneNormal),clouds,night,dawn,golden);':
          rail?'rgb=silverRail(rgb,tint,surfacePos,normalize(paneNormal),normalize(cameraPosition-surfacePos),sunDirection,clouds,night,twilight,dawn,golden);':'')+
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':fixture?'teachingFixture':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
+      const artWalk=arts&&name==='paving'
+      if(artWalk)shader=artPaving+shader.replace('rgb*=pavingTint;',
+        'pavingTint=artPath(surfacePos,pavingTint,clouds*(1.-rain)*(1.-night),true);rgb*=pavingTint;')
       if((arts&&name!=='artTile')||original.userData.artSolid){
         shader=artLight+shader.replace('// GROUND_CONTACT',
           `if(night>.001){
@@ -657,6 +661,7 @@ export class Motion {
           ...(surface<.5?this.m.roots.field:{}),
           ...(cycles?this.m.parking(local):{}),
           ...(vegetation?{districtMap:this.m.district.field,districtLamps:this.m.district.streets.map}:{}),
+          ...(artWalk?{courtNoise:{value:this.m.noise}}:{}),
           ...(running?{trackNoise:{value:this.m.noise},trackMap:{value:original.map}}:{}),
           ...(stone?{outcrop:{value:this.m.noise}}:{}),
           ...(dressed?{gateGrain:{value:this.m.noise}}:{}),

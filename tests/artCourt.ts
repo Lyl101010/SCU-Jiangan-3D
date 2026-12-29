@@ -3,6 +3,8 @@ import * as T from 'three'
 import type {Ground} from '../src/navigation/ground'
 import {clearLine} from '../src/navigation/walkGrid'
 import type {Point} from '../src/core/types'
+import {views} from '../src/core/views'
+import courses from '../data/art-courses.json'
 import {artHedge} from '../src/model/artBeds'
 import {artCourt} from '../src/model/artCourt'
 import {stations,galleryGrade,turf,buried,verge,tiles,gallerySurface} from '../src/model/artCourtPlan'
@@ -89,6 +91,40 @@ function checkHedge(detail:boolean){
   console.log('Hedge floor corners and shared UVs',detail,floor.size,joins)
 }
 
+// Check the photographed edge picks against the actual ground mesh.
+// A numerically correct texture projected behind grass, a sign or a
+// second coplanar road would not identify the right exposed surface.
+function checkCourses(node:T.Object3D){
+  assert.equal(courses.level,tiles)
+  const {eye,aim,fov,roll}=views.artPassage
+  const camera=new T.PerspectiveCamera(fov,1280/856,.13,4700)
+  camera.position.fromArray(eye)
+  camera.lookAt(...aim)
+  camera.rotateZ(T.MathUtils.degToRad(roll??0))
+  camera.updateMatrixWorld()
+  const ray=new T.Raycaster()
+  let checked=0,peak=0
+  for(const cross of [true,false]){
+    const picks=cross?courses.cross:courses.return
+    for(const [t,lo,hi] of picks)for(const p of [lo,hi]){
+      const [u,v]=cross?[t,p]:[p,t]
+      ray.setFromCamera(new T.Vector2(u/640-1,1-v/428),camera)
+      const hit=ray.intersectObject(node,true)[0]
+      assert.equal(hit?.object.name,'paving','inlay covered at '+[u,v])
+      const {x,y,z}=hit.point
+      assert.ok(Math.abs(y-tiles)<.0001)
+      const offset=cross?x-courses.crossX-courses.crossSlope*(z-courses.crossZ):
+        z-courses.returnZ-courses.returnSlope*(x-courses.returnX)
+      const width=cross?courses.crossWidth:courses.returnWidth
+      peak=Math.max(peak,Math.abs(Math.abs(offset)-width*.5))
+      checked++
+    }
+  }
+  assert.equal(checked,32)
+  assert.ok(peak<.022,'inlay edge displacement '+peak)
+  console.log('Art entrance inlay picks and peak displacement (m)',checked,peak.toFixed(4))
+}
+
 function inspect(detail:boolean,boxes:T.Box3[],ground:Ground){
   checkHedge(detail)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
@@ -97,6 +133,7 @@ function inspect(detail:boolean,boxes:T.Box3[],ground:Ground){
   const node=batch.build('w604434193')
   node.updateMatrixWorld()
   try{
+    checkCourses(node)
     const paper=node.getObjectByName('artPrint') as T.Mesh
     const uv=paper.geometry.getAttribute('uv')
     const n=stations.length-1

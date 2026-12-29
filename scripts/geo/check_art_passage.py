@@ -27,6 +27,16 @@ BEDS = {
     'path':[(706,616),(762,604),(775,636),(705,636)]
 }
 
+# The translucent toolbar ends above the close course and return.
+# Avoid the white direction arrow and hedge in the bend sample.
+PAVING = {
+    'near':[(426,824),(563,806),(685,802),(905,831),(910,851),(430,852)],
+    'inlay':[(227,828),(321,815),(336,823),(225,838)],
+    'short':[(364,827),(387,824),(396,851),(370,850)],
+    'bend':[(714,613),(740,612),(738,641),(674,641)],
+}
+
+
 def read(path):
     with Image.open(path) as im:
         if im.size != (1280,856):
@@ -65,8 +75,8 @@ def hedge_contrast(pix):
     return np.array(values).reshape(2,4)
 
 
-def main(paths, planting):
-    areas = BEDS if planting else REGIONS
+def main(paths, planting, paving=False):
+    areas = PAVING if paving else BEDS if planting else REGIONS
     template = None
     for path in paths:
         pix = read(path)
@@ -85,6 +95,8 @@ def main(paths, planting):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('paths',type=Path,nargs='+')
-    parser.add_argument('--planting',action='store_true')
+    region = parser.add_mutually_exclusive_group()
+    region.add_argument('--planting',action='store_true')
+    region.add_argument('--paving',action='store_true')
     args = parser.parse_args()
-    main(args.paths, args.planting)
+    main(args.paths, args.planting, args.paving)

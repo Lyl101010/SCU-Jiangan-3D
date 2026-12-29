@@ -1,6 +1,7 @@
 import {artPrint} from './artPrint'
 import {artLeaves} from './artLeaves'
 import {artLight} from './artLight'
+import {artPaving} from './artPaving'
 import {artStone} from './artStone'
 import {artGlass} from './artGlass'
 import * as T from 'three'
@@ -1124,6 +1125,11 @@ export class Materials {
       m.customProgramCacheKey=()=>key==='paving'||key==='foliage'?cache:'art-base'
       m.onBeforeCompile=s=>{
         campusShader(s,this.env)
+        if(key==='paving'){
+          s.uniforms.courtNoise={value:this.noise}
+          s.fragmentShader=artPaving+s.fragmentShader.replace('#include <map_fragment>',
+            'diffuseColor.rgb*=artPath(vCampusPos,texture2D(map,vMapUv).rgb,clouds*(1.-rain)*(1.-night),false);')
+        }
         s.fragmentShader=artLight+s.fragmentShader.replace('#include <opaque_fragment>',`
           float soft=clouds*(1.-rain)*(1.-night);
           ${key==='paving'?`
