@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { compactShaders } from './scripts/shader-source.mjs'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -18,6 +19,15 @@ export default defineConfig({
   // laid out even when a separate stylesheet request would have failed.
   // Let Vite process each style tag (including its public URLs) as usual.
   plugins:[{
+    name:'campus-shader-source',
+    apply:'build',
+    enforce:'pre',
+    transform(source,id){
+      if(!/\/src\/(world|model)\/[^/]+\.ts$/.test(id))return
+      const code=compactShaders(source,id)
+      if(code!==source)return {code,map:null}
+    }
+  },{
     name:'campus-entry-style',
     apply:'build',
     transformIndexHtml:{

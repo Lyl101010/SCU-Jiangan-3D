@@ -1,3 +1,4 @@
+import './shader-source.mjs'
 import './routeComparison.mjs'
 import { build } from 'esbuild'
 import assert from 'node:assert/strict'
