@@ -7,7 +7,7 @@ import {writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'
 import {open,entry,viewTimeout} from './browser.mjs'
 
-const [tag='hedges',shots='libraryBank@afternoon',modes='core,full,move']=process.argv.slice(2)
+const [tag='hedges',shots='libraryBank@afternoon',modes='core,full,far,move']=process.argv.slice(2)
 assert(!process.env.CAMPUS_URL)
 const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
