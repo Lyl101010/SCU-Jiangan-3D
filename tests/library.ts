@@ -20,7 +20,7 @@ import {homeView,views} from '../src/core/views'
 import {aerialAnchors} from '../src/ui/anchors'
 import {libraryCrop} from './libraryPortrait'
 import {frame} from '../src/model/api'
-import {layStrip,stripPitch,stripWidth,stripTiles} from '../src/model/plazaStrips'
+import {layStrip,layStripJoints,stripPitch,stripWidth,stripTiles} from '../src/model/plazaStrips'
 import {gradeShoulder,islandProfile,islandShoulder} from '../src/model/plazaIsland'
 import {signedArea,inside,insideRing,Triangles} from '../src/core/geometry'
 import {knowledgePlaza} from '../src/model/plaza'
@@ -620,6 +620,52 @@ function checkStrips(data:Campus){
   assert.deepEqual(g.positions,old.positions)
   assert.deepEqual(g.indices,old.indices)
   assert.equal(stripPitch,.62)
+  const joints=new Triangles(),plans=strips.map(a=>a.plan)
+  const n=layStripJoints(joints,plans,.092)
+  assert.equal(n,10,'one recess per course pair')
+  assert.equal(joints.indices.length,n*18)
+  const owners=new Map(plans.flatMap((p,i)=>p[0].map(x=>[x.join(','),i] as const)))
+  const used=new Set<number>()
+  const model=joints.bake()
+  const support=new T.MeshBasicMaterial()
+  const gap=new T.Mesh(model,support)
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,1)
+  const brick=data.areas.filter(a=>a.id==='knowledge')
+  for(let i=0;i<model.attributes.normal.count;i++){
+    assert.ok(model.attributes.normal.getY(i)>0,'inverted joint face')
+  }
+  const corner=(i:number)=>new T.Vector3().fromArray(joints.positions,i*3)
+  const owner=({x,z}:T.Vector3)=>owners.get([x,z].join(','))
+  let rays=0
+  for(let i=0;i<n;i++){
+    const base=i*12
+    const a=corner(base),b=corner(base+1),c=corner(base+10),d=corner(base+11)
+    for(const [u,v] of [[a,b],[d,c]]){
+      const k=owner(u)
+      assert.ok(k!==undefined&&!used.has(k)&&owner(v)===k,'edge must match one original stone')
+      used.add(k)
+    }
+    for(let j=0;j<=40;j++){
+      const t=.005+.99*j/40
+      const l=a.clone().lerp(b,t),r=d.clone().lerp(c,t)
+      for(const fraction of [.08,.5,.92]){
+        const point=l.clone().lerp(r,fraction)
+        const {x,z}=point
+        assert.ok(brick.some(a=>inside([x,z],a.plan))&&!plans.some(p=>inside([x,z],p)),
+          'joint touches a stone or misses the plaza')
+        ray.ray.origin.set(x,1,z)
+        const hit=ray.intersectObject(gap)[0]
+        assert.ok(hit,'missing gap surface')
+        if(fraction===.5)assert.ok(Math.abs(hit.point.y-.076)<.0001)
+        else assert.ok(hit.point.y>.076&&hit.point.y<.092)
+        rays++
+      }
+    }
+  }
+  assert.equal(used.size,20)
+  model.dispose()
+  support.dispose()
+  console.log('Stone reveals',n,'paired without gaps, rays',rays)
   console.log('Knowledge Square inlays',strips.length,'bands',length.toFixed(2),'m',g.indices.length/3,'faces')
 }
 

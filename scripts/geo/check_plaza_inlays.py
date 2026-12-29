@@ -160,8 +160,9 @@ def sample(path, view):
 
 def compare(prefix, check):
     skies = ["sunny", "overcast", "rain", "night"]
-    if Path(f"{prefix}-golden-still.png").exists():
-        skies.append("golden")
+    for sky in ("golden", "dawn", "afternoon", "dusk"):
+        if any(Path(f"{prefix}-{sky}-{mode}.png").exists() for mode in ("still", "moving")):
+            skies.append(sky)
     for weather in skies:
         (a, contrast), (b, _) = [sample(Path(f"{prefix}-{weather}-{mode}.png"), "ring")
                                   for mode in ("still", "moving")]

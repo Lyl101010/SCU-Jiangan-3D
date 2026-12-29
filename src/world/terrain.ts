@@ -1,4 +1,4 @@
-import {layStrip} from '../model/plazaStrips'
+import {layStrip,layStripJoints} from '../model/plazaStrips'
 import {gradeShoulder,islandProfile,islandShoulder} from '../model/plazaIsland'
 import {eightWall} from '../model/eastCourtPlan'
 import {thirdId} from '../core/eastThirdPlan'
@@ -236,6 +236,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
       g.face(a.plan,-.42,0x65696a,true)
     }
   }
+  layStripJoints(strips,data.areas.filter(a=>a.id==='zigzag').map(a=>a.plan),roadStyle.paving![0])
   addMesh(group,strips,m.floor('inlayPaving',-7),'知识广场 · 浅色双线',true)
   addMesh(group,entry,m.floor('archPaving',-2),'东大门 · 门前铺地',true)
   const third=data.buildings.find(b=>b.id===thirdId)
