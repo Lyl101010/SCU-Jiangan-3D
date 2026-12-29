@@ -1,0 +1,32 @@
+{
+  "source": "SCU GIS Arts entrance, same 1280 by 856 viewport as art-passage.json. Approximate edges of a rose-coloured course below the display. Later columns are partly shaded by controls. See docs/HANYA.md.",
+  "cross": [
+    [230,823,841],
+    [275,816,835],
+    [318,811,828],
+    [400,801,819],
+    [460,792,808],
+    [514,785,801],
+    [572,780,794],
+    [620,773,788],
+    [694,763,775],
+    [870,739,750]
+  ],
+  "return": [
+    [827,355,391],
+    [832,357,393],
+    [837,360,395],
+    [842,361,397],
+    [847,363,398],
+    [852,365,400]
+  ],
+  "level": 0.118,
+  "crossX": -555.419,
+  "crossZ": 182,
+  "crossSlope": 0.0316,
+  "crossWidth": 0.136,
+  "returnX": -555.5,
+  "returnZ": 181.034,
+  "returnSlope": -0.672,
+  "returnWidth": 0.156
+}

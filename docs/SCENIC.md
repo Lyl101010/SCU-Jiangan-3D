@@ -237,3 +237,7 @@ D665。使用内置相机和夏季均衡档，从整校生产包获取 960 × 60
 | 触控 | 艺术学院草坡 | 3.64 | 0.88 |
 
 测试期间发现标牌和最低一级台阶有遮挡，分别由 d8696ad 和 904a8ec 调整，见[翰雅楼记录](HANYA.md)。这里不把首轮数据当作新版或实际手机的结果。
+
+### 2026-12-29 · 完整网页里的夜阶
+
+[调整前](screenshots/2026-12-29/stairs-before.png)与[调整后](screenshots/2026-12-29/stairs-after.png)，相同 1152 × 756。在 904a8ec 里也实测了手机[竖屏](screenshots/2026-12-29/stairs-portrait.png)、[横屏](screenshots/2026-12-29/stairs-landscape.png)与转回。下方风景条不再挡住起步位置。
