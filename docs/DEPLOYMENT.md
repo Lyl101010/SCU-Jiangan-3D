@@ -594,3 +594,10 @@ n1322 与 D816 的 123 个文件相同。2026-12-29 15:43:16 至 15:55:06 UTC，
 ### D819 · 报告厅版本推送
 
 D816 的干净构建、D818 的两端主操作，以及[新增景点和分享步行](SCENIC.md#d819--报告厅倒影发布前复查)通过。2026-12-29 16:01:56 UTC 已用 Git CLI 将 main 从 5db983d 快进至 523d98c14719bb2cf2aca23bf7cb9fd6d565d411，并核对远端哈希。[Actions 52558894730](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52558894730) 已触发。后续用 GitHub CLI、check-site.mjs 和浏览器分别检查部署状态、线上字节和实际操作。对照试验只保存在工作分支。
+
+### D820 · 523d98c 正式站文件和导览网址
+
+[GitHub Actions 52558894730](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52558894730) 在 2026-12-29 16:03:41 UTC 构建通过，16:03:57 UTC 部署成功。GitHub CLI 查到的 headSha 与 D819 提交号相同。16:04:02 至 16:04:10 UTC，以 D816 独立构建为参照，依次执行 `node --use-env-proxy scripts/check-site.mjs --json` 和追加 `--guide` 的链接检查。
+
+- [正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) 123 个文件，含 100 个带内容版本参数的请求。解码后共 6,952,066 字节，内容和类型检查全部通过。首页 63,307 字节，SHA-256 为 `3a60375351e1d62c2dd0d22dea935285b8befce925147a77331e6d605de053ac`。
+- README 和风景表的 92 个不同入口都返回同一份新版页面，含[报告厅倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake)和[从长桥上步行](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake&mode=walk)。此项只核对 HTTP、资源和哈希，页面内部操作用浏览器单独测试。
