@@ -4,6 +4,7 @@ import { daylight,sunrise } from '../src/world/twilight'
 import { lakeLevel } from '../src/core/elevation'
 import {checkCases} from './qimingCases'
 import {checkHallWindows,checkHallReturn,checkHallRoof} from './hallSurvey'
+import {checkLobby} from './hallLobby'
 import {checkHallEntry} from './hallEntry'
 import {checkRear} from './qimingReturn'
 import {checkWalkApron} from './qimingWalkEdge'
@@ -369,6 +370,7 @@ export function checkQiming(data:Campus,ground:Ground){
     checkAvenue(root,ground,detail)
     checkRear(root,ground,detail)
     checkHallEntry(root,ground,detail)
+    checkLobby(root,ground,detail)
     const ray=new T.Raycaster()
     const lake=data.areas.find(a=>a.id==='r9454822')!.plan
     // Lower and upper ends of the cheek are both screened at dawn.

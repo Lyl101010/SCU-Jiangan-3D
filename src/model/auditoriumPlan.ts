@@ -21,3 +21,12 @@ export const hallBay={
 // Sparse measurements from SCU 40421, 34850, 35321 and 35749.
 // The OSM reference axis remains independent of the visible end wall.
 export const {panel,returnWall,end:classroomEnd}=hall
+
+// SCU 35749 / 34850 / 35321. The apparent first bay is narrower.
+// The rear classroom and the second-skin reflections are independent.
+const lobbyStart=136.33
+export const waterLobby={
+  face:-1.02, trim:.08, start:lobbyStart,
+  pitch:(returnWall.inner-lobbyStart)/19,
+  bars:[2.65,3.60,4.53]
+}

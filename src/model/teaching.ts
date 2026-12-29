@@ -6,7 +6,7 @@ import {classroomEndWall,qimingRoof,qimingRoofLevel} from './qimingRoof'
 import {skyway} from './mingyuanLink'
 import { frame } from './api'
 import { hallReturn } from './hallReturn'
-import { hallYaw,northEnd,returnWall } from './auditoriumPlan'
+import { hallYaw,northEnd,returnWall,waterLobby } from './auditoriumPlan'
 import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
@@ -324,17 +324,37 @@ function qimingFacade(s:Site,detail:boolean){
   box(slotL,end,.02,.379,-.464,.158,0x777874)
 }
 
+/** The glazing runs behind the folded hall, with small upper lights.
+ * Keep the vertical bars at walking height in the distant model too. */
+function lobbyCurtain(s:Site,detail:boolean){
+  const {face,trim,start,pitch,bars}=waterLobby
+  const {inner,rail}=returnWall
+  const {box}=s
+  box(end,inner,.06,rail,face-.19,face,0x456069,'glass')
+  for(let j=-1;j<=19;j++){
+    const x=j<0?end:start+j*pitch
+    box(x-.044,x+.044,.06,detail?rail:bars[2]+.043,face-.017,face+trim,graphite,'metal')
+  }
+  for(const y of bars)
+    box(end,inner,y-.039,y+.039,face-.02,face+.048,graphite,'metal')
+  for(const y of [8.365,12.5175]){
+    box(end,inner,y-.08,y+.08,face-.018,face+.06,graphite,'metal')
+    if(detail)box(end,inner,y-.39,y-.08,face-.028,face+.018,0x44535b,'metal')
+  }
+  box(end,inner,0,.13,face-.22,face+.052,0x55534c)
+}
+
 /** Lake auditorium. Its vertical sides meet a rising soffit and an outward-raked window. */
 function auditorium(s: Site, detail: boolean) {
   const { m, prism } = s
-  const {inner,side,rail}=returnWall
+  const {inner,side}=returnWall
   // Turn under the gold return and meet the existing glass corner.
   const plan: Point[] = [[end,-1.68],[inner+.19,-1.68],[inner+.19,side-.1],
     [171.14,-10.04],[178.36,-27.24],[end,back(end)]]
   prism(hollowCorner(plan),0,16.74,0x9f9d92)
   hallRoom(m,detail)
   prism(plan,16.74,17.06,0x685f53,'roof')
-  glazing(s,detail,end,inner,.06,rail,-1.43,19,4,0x456069)
+  lobbyCurtain(s,detail)
   hallReturn(s,detail)
   hallEntry(m,detail)
   const rear = site(m,s.q(178.36,-27.24),s.yaw+Math.PI+Math.atan(.0364))

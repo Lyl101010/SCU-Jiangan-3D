@@ -1,5 +1,5 @@
 import { frame } from './api'
-import { classroomEnd,hallBay,hallFrame,hallYaw,northEnd,returnWall } from './auditoriumPlan'
+import { classroomEnd,hallBay,hallFrame,hallYaw,northEnd,returnWall,waterLobby } from './auditoriumPlan'
 import type { Site } from './teaching'
 import type { Point, Polygon } from '../core/types'
 
@@ -48,7 +48,7 @@ export function qimingBarriers():Polygon[]{
   const {inner,outer,side:rearEdge,face,join}=returnWall
   const body:Point[]=[
     q(0,cornerDepth+.1),q(start,cornerDepth+.1),q(start,wall+.17),q(slotL,wall+.17),
-    q(slotL,.15),q(end,.15),q(end,-1.24),q(inner,-1.24),q(inner,face),q(outer,face),
+    q(slotL,.15),q(end,.15),q(end,waterLobby.face+waterLobby.trim),q(inner,waterLobby.face+waterLobby.trim),q(inner,face),q(outer,face),
     q(outer,rearEdge),hallBay.q(join,.126),hallBay.q(hallBay.windowStart,.126),q(178.36,-27.24),q(127.52,-25.41),q(9.08,-23.13)
   ]
   const parts:Polygon[]=[[body],[[q(start-.12,cornerDepth-.08),q(start+.03,cornerDepth-.08),

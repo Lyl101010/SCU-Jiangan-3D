@@ -1,6 +1,6 @@
 import roof from '../../data/qiming-roof.json'
 import {bay,clayBays,classroomShift,goldEnd,grid,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
-import {northEnd,southEnd,panel,returnWall,classroomEnd} from '../model/auditoriumPlan'
+import {northEnd,southEnd,panel,returnWall,classroomEnd,waterLobby} from '../model/auditoriumPlan'
 import {rearGlass} from './returnGlass'
 import {avenueLight} from './avenueLight'
 import {glassHeight,stations,layers} from './hallView'
@@ -523,12 +523,12 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
   }
   // The rear lobby is visible across the pillars, through a long strip
   // below the folding slab. A second curtain and soffit sit inside it.
-  if(p.x>${fixed(classroomEnd-.08)}&&p.x<${fixed(returnWall.inner+.02)}&&p.z> -1.67&&p.z< -1.32&&p.y<${fixed(returnWall.rail)}){
+  if(p.x>${fixed(classroomEnd-.08)}&&p.x<${fixed(returnWall.inner+.02)}&&p.z> ${fixed(waterLobby.face-.21)}&&p.z< ${fixed(waterLobby.face+.015)}&&p.y<${fixed(returnWall.rail)}){
     vec2 rear=p.xy+tilt*3.24;
     float grid=qimingBar((rear.x-${fixed(classroomEnd-.02)})/1.82+.5,.028);
     float head=smoothstep(3.46,3.57,rear.y);
-    float slab=smoothstep(3.92,4.02,p.y);
-    float band=smoothstep(.86,.986,cos((p.y-2.86)*5.287));
+    float slab=smoothstep(4.24,4.54,p.y);
+    float band=1.-smoothstep(.035,.18,abs(p.y-2.65));
     float line=smoothstep(.923,.991,cos((rear.x+.7)*1.39));
     float seed=textureLod(skyNoise,vec2(floor(rear.x/1.82),121.)/256.,0.).r;
     vec3 room=mix(vec3(.054,.111,.112),vec3(.159,.183,.149),seed);
@@ -548,7 +548,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     vec3 lobby=(.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
     float returnEdge=min(p.x-${fixed(panel.a)},${fixed(panel.b)}-p.x);
     float openSide=1.-smoothstep(-.8,5.7,returnEdge);
-    float high=smoothstep(3.78,5.22,p.y);
+    float high=smoothstep(4.33,5.43,p.y);
     float floorLight=1.-smoothstep(.46,2.83,p.y);
     float ambient=.122+.049*floorLight+.236*openSide;
     ambient=mix(ambient,.91,smoothstep(4.48,8.04,p.y));
