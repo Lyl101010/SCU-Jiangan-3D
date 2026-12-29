@@ -7,11 +7,14 @@ import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
 const [tag='centres',root='diagnostic',list='home,walk,overview,gymPass,gate,qimingGarden,trackTurn,bridgePhoto',device='desktop',rounds='0',quality='medium',weather='sunny']=process.argv.slice(2)
 const mobile=device==='mobile',fronds=process.argv.includes('--fronds')
+const arrival=process.argv.includes('--arrival')
+if(arrival)assert(!fronds&&quality!=='high','use the low or medium aerial opening')
 const {page,browser,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
 try{
   await page.addInitScript(()=>{
     Object.defineProperty(window,'profileScene',{configurable:true,set(world){
       Object.defineProperty(window,'profileScene',{value:world})
+      world.measurePrime=world.prime.bind(world)
       world.prime=()=>new Promise(()=>{window.measuring=true})
     }})
   })
@@ -19,7 +22,7 @@ try{
   await page.waitForFunction(()=>window.measuring&&!window.profileScene.outside,null,{timeout:175000})
   const report={}
   for(const name of list.split(',')){
-    const run=await page.evaluate(({name,rounds,fronds})=>{
+    const run=await page.evaluate(async({name,rounds,fronds,arrival})=>{
       const w=window.profileScene,nav=window.profileNav
       const {camera,renderer}=w
       if(!w.software)throw Error('Require software motion target')
@@ -30,8 +33,15 @@ try{
       nav.start(name==='walk'?'home':name)
       if(name==='walk')nav.walkHere(true)
       else if(nav.preset!==name)throw Error('unknown '+name)
+      if(arrival){
+        if(camera.position.y<48||camera.fov<32)throw Error('expected high aerial camera')
+        await w.measurePrime(false)
+        if(w.stagedStart!=='aerial')throw Error('expected aerial opening')
+      }
       const x=camera.position.x
       function paint(offset=0){
+        // Reuse the same whole opening target and freeze the scene clock.
+        if(arrival)w.frames=0
         w.lastActive=tick
         camera.position.x=x+offset
         if(!w.render(tick,nav.focus,true)||!w.fast)throw Error('expected moving frame')
@@ -39,6 +49,7 @@ try{
       paint(.014)
       const buf=w.target.buffer,{width,height}=buf
       if(buf.samples!==0||width!==w.canvas.width||height!==w.canvas.height)throw Error('Unexpected target')
+      if(arrival&&w.frames!==1)throw Error('expected first frame')
       const prepare=w.coverage.prepare
       // --fronds compares only the two moving leaf meshes with their
       // ordinary untrimmed versions. Keep all other clipping active.
@@ -75,7 +86,7 @@ try{
       }
       const raw=[],times=[]
       try{
-        for(const offset of [.014,-.09]){
+        for(const offset of (arrival?[0,.014,-.09]:[.014,-.09])){
           const a=pixels(false,offset),b=pixels(true,offset),c=pixels(false,offset)
           raw.push({offset,far:[a.far,b.far,c.far],triangles:[a.triangles,b.triangles,c.triangles],calls:[a.calls,b.calls,c.calls],
             filtered:difference(a,b),restored:difference(a,c)})
@@ -118,7 +129,7 @@ try{
         return {size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,
           landmarkCopies,restored,raw,times}
       }finally{select(true)}
-    },{name,rounds:+rounds,fronds})
+    },{name,rounds:+rounds,fronds,arrival})
     report[name]=run
     await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
     const median=active=>{
