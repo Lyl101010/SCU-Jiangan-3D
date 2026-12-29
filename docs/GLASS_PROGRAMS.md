@@ -86,3 +86,14 @@ VITE_PROFILE=1 node_modules/.bin/vite build
 node tests/motion-glass.mjs n1181 dist home,library,home@sunny@move,whitePhoto,bridgePhoto@night,libraryBank@afternoon,libraryNorth@sunny@move desktop
 node tests/motion-glass.mjs n1181m dist home,whiteRight@overcast,libraryMirror@rain,bridgePhoto@golden,libraryBank@dawn,home@sunny@move mobile
 ```
+
+### D730 · 普通生产包首帧
+
+分别构建 25f8322 和 a9463c4。在独立目录运行 `node tests/motion-glass.mjs n1176d dist links desktop`，另以 mobile 和对应版本命名 n1176m、n1183d、n1183m。Chromium 软件绘制，DPR 1。记录到首帧结束为止的 WebGL 调用。两版都只有阅读室和教学楼两种玻璃程序。
+
+| 视口 | 画布 | compileShader | linkProgram | 提交 | 三角形 |
+|---|---|---|---|---|---|
+| 桌面 960 × 640 | 896 × 597 | 86 → 76 | 43 → 38 | 142 | 104,118 |
+| 竖屏 390 × 844 | 390 × 844 | 76 → 68 | 38 → 34 | 103 | 43,201 |
+
+此处仅能确认少创建了程序。首次提交、完成信号和封面消失时间用另一套脚本独立计时。
