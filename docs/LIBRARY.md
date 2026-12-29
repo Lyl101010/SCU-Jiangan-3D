@@ -459,3 +459,17 @@ n1061 复现旧图五个采样区域全部 40 个读数。第一轮 n1062 使半
 | n1064 | 45.3 / 66.3 | 180.2 | 190.2 | 7.0% | 3.40 |
 
 n1063 的首页、湖边侧窗 libraryMirror、阴天、夜间、午后、夕照 PNG 和 n1061 对应帧相同。n1064 的中庭上部亮带更接近照片，中间偏暗。横向六条带的上部亮度中位数为 143、155、190、207、213、229，参考为 159、168、183、197、209、225。仍需检查各个角度及侧面过渡。用 `node tests/lake-facades.mjs TAG library,librarySashes,libraryMirror,home default medium 512x341 --moving` 检查软件简化网格和运动滤镜，静止样本用 1024x682 且去掉 --moving。
+
+### D689　中庭和半圆窗的行走过渡
+
+n1065 用中庭已有的顶板、立柱和金属楼板带调整室内反光。上部亮窗仍靠右，减少了楼板和玻璃无差别发白的情况。n1068 在行走简化着色路径校正中间调，并给西窗折面略微补光。使用同一套日照、朝向和窗格条件。
+
+| 正面日光 | 西侧中位 | 中庭中位 | 上部中位 | 上部亮区 | 三处平均 RGB 误差 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| n1065 静止 | 45.3 | 186.2 | 194.3 | 7.2% | 1.25 |
+| n1065 移动 | 40.9 | 164.1 | 173.1 | — | — |
+| n1068 移动 | 45.9 | 186.4 | 197.3 | 7.8% | 1.94 |
+
+按未取整的亮度中位数计算，移动与静止在三处相差 0.7、0.1、3.0 级，三处平均 RGB 差从 14.30 降到 2.35 级。左右翼中位数静止为 164、204.2，移动为 171.2、211.0，仍有运动简化造成的差异。误差仅代表指定机位局部，不代表全校色彩精度。
+
+在同一份构建上跑 `node tests/lake-facades.mjs still library,librarySashes,librarySashesHigh,libraryMirror,libraryStep,home,library@overcast,library@golden,library@night,library@afternoon,library@rain default medium 1024x682`，再用前缀 moving、512x341 和末尾 `--moving`。用装有 NumPy、Pillow 的 Python 运行 `python scripts/geo/check_library_front.py artifacts/still-library-default.png --moving artifacts/moving-library-default.png --check`，无需分发校方照片。相对 n1061mov，n1068mov 的首页、湖面侧窗、阴、雨、夜、午后及夕照七张 PNG 未改变。本项为单独建筑检查，保留整校验收步骤。

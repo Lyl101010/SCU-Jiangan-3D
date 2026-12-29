@@ -31,13 +31,16 @@ OBSERVED = np.array([
 ])
 
 
-def sample(path):
+def sample(path, moving=False):
     with Image.open(path) as source:
-        if source.size != (1024, 682):
-            raise ValueError("Use 1024 x 682 library without the toolbar")
+        size = (512, 341) if moving else (1024, 682)
+        if source.size != size:
+            raise ValueError(f"Use {size} library without the toolbar")
         rgba = np.asarray(source.convert("RGBA"))
     result = []
     for name, (x0, y0, x1, y1) in SAMPLES.items():
+        if moving:
+            x0, y0, x1, y1 = (round(a / 2) for a in (x0, y0, x1, y1))
         crop = rgba[y0:y1, x0:x1]
         if crop[..., 3].min() != 255:
             raise ValueError(f"Empty area in {name} at {path}")
@@ -60,14 +63,34 @@ def report(name, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, help="Local 1702 source for verification")
+    parser.add_argument("--moving", type=Path, help="Matched 512 x 341 software motion frame")
+    parser.add_argument("--check", action="store_true", help="Require clear-sky daytime tolerances")
     parser.add_argument("images", nargs="+", type=Path)
     args = parser.parse_args()
+    if args.moving and len(args.images) != 1:
+        parser.error("Supply one still image to compare with the motion frame")
     if args.reference:
         rows = sample(args.reference)
         np.testing.assert_allclose(rows, OBSERVED, atol=.051, rtol=0)
         report("SCU 1702", rows)
     for path in args.images:
-        report(path.name, sample(path))
+        still = sample(path)
+        report(path.name, still)
+        if args.check:
+            # Allow fine detail, actor shadows and small driver differences.
+            # Old median errors exceeded 45 levels in each of these areas.
+            np.testing.assert_allclose(still[:3, 4], OBSERVED[:3, 4], rtol=0, atol=10)
+            np.testing.assert_allclose(still[:3, :3], OBSERVED[:3, :3], rtol=0, atol=10)
+            np.testing.assert_allclose(still[:, 7], OBSERVED[:, 7], rtol=0, atol=6)
+        if args.moving:
+            motion = sample(args.moving, moving=True)
+            report(args.moving.name, motion)
+            diff = np.abs(still - motion)
+            print("West/centre/upper motion vs still mean RGB %.2f; median deltas" %
+                  diff[:3, :3].mean(), np.round(diff[:3, 4], 1))
+            if args.check:
+                np.testing.assert_allclose(motion[:3, 4], still[:3, 4], rtol=0, atol=10)
+                np.testing.assert_allclose(motion[:3, :3], still[:3, :3], rtol=0, atol=10)
 
 
 if __name__ == "__main__":

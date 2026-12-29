@@ -139,3 +139,5 @@ n1048E。只补两个候选位置。长桥北幅的本地坐标 (−15, −8.5)�
 17 种镜头都通过第一步。AC 和 AD 通过第二步，最小余量各约 1 CSS 像素。AE 在 705 × 750、1000 × 862 时碰到边缘的控件，BF 等针对超宽屏的变体会在短横屏隐藏图书馆文字。原相机虽有 D681 的地名修正，仍有 5 个窗口在上述桥头横截面上有至少一点被遮住。
 
 [相机表](checkpoints/2026-12-29/home-cases.mjs)记录三至四个取景点，m 是手机，t 是接近正方形的窗口，d 是桌面，w 是极宽屏的实验值。每行依次为相机、焦点、视场角。以本次版本的工程为底稿。先运行 `node docs/checkpoints/2026-12-29/home-labels.mjs n1059D`。在 `VITE_PROFILE=1 node_modules/.bin/vite build --outDir diagnostic` 后运行 `node docs/checkpoints/2026-12-29/home-views.mjs n1059view diagnostic AC,AD 1136x720,390x844,705x750,844x390` 取得开场原图和备选图。还要通过修改生产相机后的实际操作，不能只凭二维投影确定最终镜头。
+
+D689。n1059view 四种尺寸实拍后，发现 AC、AD 在 1136 × 720 左缘带入一小角水上报告厅。沿用 AC 的窄屏和中间镜头，微调横屏构图。新增 CL、CM、CB 三种桌面镜头供复核。三组均已通过 206 个宽高比投影和 38 种实际标签、桥头净空检查。用 D686 的 home-views.mjs 替换参数为 `n1069view diagnostic CL,CM,CB 1136x720,844x390,960x540`。

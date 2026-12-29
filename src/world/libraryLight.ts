@@ -188,6 +188,9 @@ vec3 westWindows(vec3 rgb,vec3 p,vec3 view,vec3 n,vec3 reflected,
   if(p.z> -34.14&&p.z< -24.19&&p.y>4.68){
     float shade=highSun*smoothstep(.49,.91,-view.z)*smoothstep(.012,.106,view.y);
     day*=mix(vec3(1.),vec3(.304,.252,.26),shade);
+    #ifdef READING_ROOM
+      day*=1.+.14*shade;
+    #endif
   }
   // Amber strips in the reading rooms leave the glazing above them cool.
   vec3 lamp=mix(vec3(1.,.846,.67),vec3(.94,.91,.79),state.b);
@@ -308,7 +311,16 @@ vec3 libraryWindows(vec3 rgb,vec3 world,vec3 gaze,vec3 reflected,vec3 n,
     float rim=smoothstep(23.42,27.51,y)*smoothstep(.402,.532,eastward);
     vec3 shade=vec3(.93,1.,1.075)*(mix(.176,.431,wash)+.236*rim);
     vec3 bounce=vec3(.102,.112,.124)*(.64+.54*inside);
-    daylight=mix(daylight,daylight*shade+bounce,highSun*sky*eyeUp);
+    // Light from the recessed floor slab softens the darker panes.
+    // The spandrel and piers are not clear glass.
+    float fill=.067*(1.-wash)*(.49+.79*ceiling)*(1.-.48*pier);
+    bounce+=vec3(.94,1.,1.15)*fill;
+    vec3 atrium=(daylight*shade+bounce)*(1.-.16*band);
+    #ifdef READING_ROOM
+      // Match midtones and highlights under the faster motion curve.
+      atrium*=1.147+min(.68,.64*atrium.g);
+    #endif
+    daylight=mix(daylight,atrium,highSun*sky*eyeUp);
   }
   float downward=1.-smoothstep(-.028,.063,reflected.y);
   vec3 courtyard=mix(vec3(.052,.046,.037),vec3(.075,.102,.086),state.g);
