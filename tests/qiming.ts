@@ -19,7 +19,7 @@ import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
 import {bridgeFrame} from '../src/model/axialPlan'
 import {gardenHedges,hedgeBarriers} from '../src/model/qimingGarden'
-import {midDoor,clayBays,clayPitch,grid,qimingStorey,bay,classroomShift,classroomPier,classroomRib} from '../src/model/qimingArcade'
+import {midDoor,clayBays,clayPitch,grid,qimingStorey,bay,classroomShift,classroomPier,classroomRails,classroomRib} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
 import type {Ground} from '../src/navigation/ground'
 import type {Campus, Point, Vec} from '../src/core/types'
@@ -98,6 +98,21 @@ function checkLakeOpenings(root:T.Group,detail:boolean){
   }
   assert.equal(ridges,107)
   assert.equal(gaps,8)
+  // Locate both rails and the glass immediately above them on the
+  // fixed half of each full opening. A short bay adjoins the terrace.
+  const [low,high]=classroomRails
+  assert.ok(low>1.15&&low<1.24&&high>2.70&&high<2.78)
+  let windows=0
+  for(let j=1;j<=5;j++)for(let i=1;i<=(j<4?15:37);i++){
+    if((j===3||j===4)&&i>6&&i<11)continue
+    const x=grid(i)+.46-(j===2||j===4?classroomShift:0)
+    for(const h of classroomRails){
+      probe(x,j*qimingStorey+h,'metal')
+      probe(x,j*qimingStorey+h+.19,'pane')
+    }
+    windows++
+  }
+  assert.equal(windows,111)
   // From the photographed side the apparent width of a reveal can be
   // much larger than its depth. Check both sides of the first five
   // ridges at the actual camera, for each of the upper storeys.

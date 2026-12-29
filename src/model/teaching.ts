@@ -8,7 +8,7 @@ import { northEnd,southEnd } from './auditoriumPlan'
 import { hallRoom,hollowCorner } from './hallRoom'
 import { hallEntry } from './hallEntry'
 import { qimingHall } from './qimingHall'
-import { backAt as back,bay,clayBays,clayPitch,classroomPier,classroomRib,classroomShift,steppedFloors,cornerDepth,end,goldEnd,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
+import { backAt as back,bay,clayBays,clayPitch,classroomPier,classroomRails,classroomRib,classroomShift,steppedFloors,cornerDepth,end,goldEnd,grid,qimingStorey as floor,notchFraction,notchHeight,qimingArcade,slotL,slotR,start } from './qimingArcade'
 import { lobbyHeight,officeOrigin,officeYaw,towerLobby } from './mingyuanPlaza'
 import type { Model, Surface } from './api'
 import type { Building, Point, Vec } from '../core/types'
@@ -157,7 +157,6 @@ function qimingShell(s: Site, detail: boolean) {
 function qimingFacade(s:Site,detail:boolean){
   const {box,quad}=s
   const split=grid(16),{left:terra,right:away,grille}=clayBays
-  const rim=0xabaeaa, joint=0x55605f
   const strip=(l:number,r:number,y:number,h:number,z:number,c:number)=>{
     quad([l,y,z],[r,y,z],[r,y+h,z],[l,y+h,z],c,'metal')
   }
@@ -180,18 +179,24 @@ function qimingFacade(s:Site,detail:boolean){
     pier(x1)
     // Deep reveals hide most of the glass from Knowledge Square.
     // The lower edge of each top-hung vent stays within the jamb.
-    const z=f?-.069:-.304
+    const z=f?-.048:-.304
+    const [low,high]=f?classroomRails:[1.383,3.088]
+    const rim=f?0xfffef4:0xabaeaa,joint=f?0x91938e:0x55605f
+    const railHeight=f?(detail?.112:.122):(detail?.066:.075)
     if(!detail)box(x0,x1,y+.518,y+3.73,z-.164,z,blueGlass,'glass')
     for(const [i,{x,l:left,r:right}] of cuts.entries()){
       const edge=i===0||i===cuts.length-1
-      box(left,right,y+.067,y+floor-.08,-.44,.042,0xd0cfc9,'plaster')
+      box(left,right,y+.067,y+floor-.08,-.44,.042,f?0xc2c1ba:0xd0cfc9,'plaster')
       if(i===cuts.length-1)continue
       const l=right+.043,r=cuts[i+1].l-.037
+      // Preserve the transoms and centre mullion in the distant model.
+      for(const h of [low,high]){
+        const bottom=y+h-railHeight/2
+        strip(l,r,bottom,railHeight,z+.068,rim)
+        if(detail&&f)strip(l,r,bottom-.039,.039,z+.045,0x484b49)
+      }
       if(!detail){
-        // The paired windows are legible even across the lake. Preserve
-        // the centre mullion and the transoms with three flat strips.
         if(r-l>1.62)strip((l+r)/2-.055,(l+r)/2+.055,y+.544,3.162,z+.09,rim)
-        for(const h of [1.35,3.055])strip(l,r,y+h,.075,z+.068,rim)
         continue
       }
       const id=Math.round((x-start)/bay+.5)
@@ -203,22 +208,25 @@ function qimingFacade(s:Site,detail:boolean){
       strip(l-.043,r+.043,y+.535,.094,z+.096,joint)
       strip(l-.043,r+.043,y+3.607,.116,z+.086,joint)
       for(const u of [l,r])strip(u-.045,u+.045,y+.583,3.088,z+.074,rim)
-      for(const v of [1.35,3.055])strip(l,r,y+v,.066,z+.068,rim)
       box(l-.122,r+.122,y+.478,y+.577,z-.128,f?.088:.114,0xb6b4af)
       const center=(l+r)/2
       if(r-l>1.62){
         box(center-.042,center+.042,y+.544,y+3.706,z-.048,z+.09,rim,'metal')
         if(rng===11||rng===15||rng===27){
           // A top-hung vent opening slightly out of its reveal.
-          const lo=y+1.431,hi=y+3.012
+          const lo=y+low+(f?.077:.048),hi=y+high-.076
           const base=f?.026:.006,hinge=z+(f?.018:.058)
           quad([l,lo,base],[center-.045,lo,base],[center-.045,hi,hinge],
              [l,hi,hinge],0x2c444f,'darkGlass')
           box(l,center-.054,lo-.031,lo+.029,-.041,.035,joint,'metal')
         }
       }
-      if(id>=1&&id<=3&&f<3){
-        for(let j=0;j<7;j++)strip(l,r,y+.752+.404*j,.026,z+.013,0xbbbcb6)
+      if(id>=1&&id<=2&&f<3){
+        // Lighter bands behind the two classroom windows beside the corner.
+        for(const h of [.76,1.60,2.01,2.43,3.22]){
+          strip(l,r,y+h-.037,.037,z+.009,0xa3a29c)
+          strip(l,r,y+h,.061,z+.013,0xfff9e7)
+        }
       }
       if(!edge)strip(x-.402,x+.402,y+2.29,.02,.049,0xb7b7b3)
     }
@@ -237,8 +245,8 @@ function qimingFacade(s:Site,detail:boolean){
   const rib=(x:number,y:number,h:number)=>{
     const {width,face}=classroomRib
     const l=x-width*.5,r=x+width*.5
-    if(detail)box(l,r,y,h,.021,face,0xf9f8ef,'plaster')
-    else quad([l,y,face],[r,y,face],[r,h,face],[l,h,face],0xf9f8ef,'plaster')
+    if(detail)box(l,r,y,h,.021,face,0xdbdbd6,'plaster')
+    else quad([l,y,face],[r,y,face],[r,h,face],[l,h,face],0xdbdbd6,'plaster')
   }
   for(let i=.5;i<=37.5;i++){
     const x=grid(i)-classroomShift*.5

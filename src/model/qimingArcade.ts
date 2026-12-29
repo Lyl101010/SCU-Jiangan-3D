@@ -24,6 +24,8 @@ export const classroomPier=1.272
 // are apparent estimates in the facade plane, not a structural survey.
 export const classroomShift=1.04
 export const classroomRib={width:.20,face:.115}
+// Heights from the next bright slab in both halves of SCU 40421.
+export const classroomRails=[1.19,2.74]
 export const steppedFloors=[2,4] // zero-based h/4.2, storeys 3 and 5
 export const clayBays={left:grid(17.5),right:grid(36),count:19,blind:17,first:.753,wide:1.34,narrow:.558,grille:74}
 export const clayPitch=(clayBays.right-clayBays.left)/clayBays.count

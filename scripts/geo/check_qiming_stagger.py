@@ -117,14 +117,17 @@ def contrast(gray, boxes):
     return np.array([light.mean(), light.std(), *steps])
 
 
-def square(path, photo):
+def square(path, photo, check=False):
     with Image.open(path) as image:
         if image.size != VIEWPORT:
             raise ValueError('Use the 1024 x 682 square framing')
         gray = np.asarray(image.convert('RGB')) @ LUMA
     print(path.name, 'mean, std, mean absolute adjacent X and Y differences')
-    for groups in (BOXES, HOLDOUT):
-        print('  Classroom strip', contrast(gray, groups['bays']).round(2))
+    for groups, mean in ((BOXES, 58.01), (HOLDOUT, 56.40)):
+        row = contrast(gray, groups['bays'])
+        print('  Classroom strip', row.round(2))
+        if check and (abs(row[0]-mean) > 6 or row[2] < 6.4 or row[3] < 3.2):
+            raise ValueError('Check the exposure and visible window frames')
 
     # Independent check. Allow a horizontal translation at each height to
     # accommodate the small roll / perspective difference of the photo.
@@ -133,12 +136,16 @@ def square(path, photo):
     north = json.loads((ROOT/'data/qiming-position.json').read_text())['north']
     ux, uz = np.array([-110.65, 79.89]) / np.hypot(110.65, 79.89)
     u = 5.65 + PITCH*(1.5 + np.arange(5)[:, None, None]) + .05*np.arange(-39, 40)[None, :, None]
-    z = .042 if photo else .115
+
+    def project(x, y, z):
+        world = np.stack(np.broadcast_arrays(-62.49+x*ux-z*uz, y, 197.81-north+x*uz+z*ux), axis=-1)
+        xy = lens.project(world-lens.eye) - .5
+        return map_coordinates(gray, [xy[..., 1], xy[..., 0]], order=1)
+
+    signs = []
     for floor in (6, 5, 4, 3, 2):
         heights = 4.2*(floor-1) + 1.65 + .071*np.arange(16)
-        world = np.stack(np.broadcast_arrays(-62.49+u*ux-z*uz, heights, 197.81-north+u*uz+z*ux), axis=-1)
-        xy = lens.project(world-lens.eye) - .5
-        values = map_coordinates(gray, [xy[..., 1], xy[..., 0]], order=1)
+        values = project(u, heights, .042 if photo else .115)
         band = np.median(values, axis=2)
         profile = np.median(band, axis=0)
         search = range(15, 64) if photo else range(26, 32)
@@ -150,8 +157,28 @@ def square(path, photo):
         left, peak, right = sides(profile, centre)
         local = range(max(15, centre-7), min(64, centre+8)) if photo else search
         individual = [sides(row, max(local, key=lambda i: row[i-2:i+3].mean())) for row in band]
+        delta = np.array([r-l for l, _, r in individual])
+        shifted = floor in (3, 5)
+        signs.append(np.sum(delta < 0 if shifted else delta > 0))
         print(f'  {floor}F left/ridge/right', np.round([left, peak, right], 2),
-              'right minus left per ridge', np.round([r-l for l, _, r in individual], 1))
+              'right minus left per ridge', delta.round(1))
+
+        # Evaluate the first five full windows. Use the photographed
+        # ridge to transfer the row, then sample both sides of the sash.
+        alignment = (centre-39)*.05 + .52 if photo else 0.
+        axes = 5.65 + PITCH*np.arange(1, 6) + alignment - (1.04 if shifted else 0.)
+        cols = axes[:, None, None] + .08*np.r_[-10:-2, 3:11][None, :, None]
+        rows = 4.2*(floor-1) + .684 + .08*np.arange(36)
+        strips = project(cols, rows, .042 if photo else -.048).mean(axis=1)
+        means = strips.mean(axis=1)
+        steps = np.abs(np.diff(strips, axis=1)).mean(axis=1)
+        print('     Windows mean', means.round(1), 'vertical change', steps.round(1))
+        if check and floor <= 3 and min(means[:2]) < means[2]+6:
+            raise ValueError('Check the two light screens against the next window')
+
+    print('  Direction matches 6F to 2F', np.array(signs))
+    if check and (sum(signs) < 18 or min(signs[:2]) < 3):
+        raise ValueError('Check the stagger and the depth of the reveals')
 
 
 if __name__ == '__main__':
@@ -159,7 +186,11 @@ if __name__ == '__main__':
     parser.add_argument('--lake', type=Path)
     parser.add_argument('--square', type=Path)
     parser.add_argument('--render', nargs='+', type=Path)
+    parser.add_argument('--check', action='store_true',
+                        help='Check 1024 x 682 sunny square renderings only')
     args = parser.parse_args()
+    if args.check and not args.render:
+        parser.error('--check requires --render')
     if not (args.lake or args.square or args.render):
         parser.error('Pass at least one reference or campus view')
     if args.lake:
@@ -167,4 +198,4 @@ if __name__ == '__main__':
     if args.square:
         square(args.square, True)
     for rendering in args.render or ():
-        square(rendering, False)
+        square(rendering, False, args.check)

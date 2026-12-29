@@ -184,6 +184,8 @@ vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float glass,bool moving){
                 :(moving?vec3(.32,.353,.431):vec3(.35,.405,.51));
   fill*=mix(.88,1.1,high);
   fill*=1.-.127*bay;
+  if(moving&&p.y>4.25&&p.z>.039&&p.z<.12&&(p.x<${fixed(grid(16))}||p.y>17.08))
+    fill*=1.24;
   fill=mix(fill,vec3(.422,.439,.49),glass*(clay?.23:.58));
   // Between the side cheeks of the two-storey opening and under
   // the entrance soffit, less of the sky is visible at the back.
@@ -424,6 +426,20 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     vec3 indoor=mix(vec3(.025,.043,.056),vec3(.084,.092,.096),pattern);
     indoor=mix(indoor,vec3(.16,.17,.16),blind*.86)*(1.-.49*interior);
     float spill=step(.72,pattern)*rowLight*(1.-interior);
+    // The first two windows above the entrance have light screens
+    // on both levels in SCU 34851. Keep the interior behind the glass.
+    if(pane.y>1.&&(pane.x<16.||pane.y>4.)){
+      float shut=step(.5,pane.x)*(1.-step(2.5,pane.x))*(1.-step(3.,pane.y));
+      float light=1.-max(nights,max(afternoon,cloud));
+      float variation=smoothstep(.23,.74,pattern);
+      // Limit the change in transmitted light between blinds and
+      // neighbouring panes. The upper floors reflect less of the plaza.
+      float upper=smoothstep(2.6,5.5,pane.y);
+      initial*=mix(1.,.98-.28*variation-.07*upper,light);
+      indoor*=mix(1.,1.19-.46*variation-.08*upper,light);
+      vec3 screen=vec3(.15,.146,.13)*(.89+.103*floor(pane.y)-.15*pattern);
+      indoor=mix(indoor,screen,shut);
+    }
     // The clay bays are deep. Their reveals fill the glass at this
     // angle. Above them the openings keep a more neutral sky colour.
     if(afternoon>.5){
