@@ -27,7 +27,8 @@ export function stagedPhoto(preset:string|undefined,season:Season,weather:Weathe
   return season==='summer'&&(
     preset==='lakeSummer'&&weather==='afternoon'||
     preset==='bridgePhoto'&&weather==='night'||
-    preset==='library'&&weather==='sunny')
+    (preset==='library'||preset==='artGallery')&&weather==='sunny'||
+    preset==='artPassage'&&weather==='overcast')
 }
 export function sceneSettings(q:URLSearchParams){
   const id=q.has('place')||q.has('shot')||q.get('mode')==='tour'?null:q.get('scene')

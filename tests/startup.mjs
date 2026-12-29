@@ -218,7 +218,8 @@ try{
   }
   if(!request.has('place')&&!request.has('mode')){
     const view=request.get('shot')??request.get('scene')
-    const expected={lakeSummer:'afternoon',bridgePhoto:'night',library:'sunny'}
+    const expected={lakeSummer:'afternoon',bridgePhoto:'night',library:'sunny',
+      artGallery:'sunny',artPassage:'overcast'}
     if(Object.hasOwn(expected,view)&&(view!=='library'||request.has('shot'))){
       const first=info.frames[0],last=info.frames.at(-1)
       assert.equal(first.mode,'aerial')

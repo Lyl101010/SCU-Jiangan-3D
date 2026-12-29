@@ -164,8 +164,10 @@ export function checkScenic(ground:Ground,data:Campus){
     const active=[...Object.keys(views),undefined]
       .filter(id=>stagedPhoto(id,season,weather))
     const expected=season==='autumn'?[]:weather==='afternoon'?['lakeSummer']:
-      weather==='night'?['bridgePhoto']:weather==='sunny'?['library']:[]
-    assert.deepEqual(active,expected)
+      weather==='night'?['bridgePhoto']:
+      weather==='sunny'?['artGallery','library']:
+      weather==='overcast'?['artPassage']:[]
+    assert.deepEqual(active.sort(),expected)
   }
   let n=0
   for(const s of scenes){
