@@ -12,6 +12,7 @@ import plaza from '../data/qiming-plaza.json'
 import {writeFileSync} from 'node:fs'
 import {views} from '../src/core/views'
 import {shiftLens} from '../src/core/lens'
+import {orbitMinimum} from '../src/navigation/orbitWalls'
 import {clearOfQiming} from './libraryPortrait'
 import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
@@ -88,6 +89,7 @@ function reprojection(parts:Record<string,Vec>,data:Campus){
     if(key==='qiming'){
       // 34851 shows only brick around these eight pixels. A good fit
       // to the roof can still put the nearest points on the ring road.
+      assert.ok(camera.position.y>=orbitMinimum(camera.position,data),'Camera would move after settling')
       assert.deepEqual(plaza.viewport,ref.viewport)
       assert.equal(plaza.brick.length,8)
       const pick=new T.Raycaster()

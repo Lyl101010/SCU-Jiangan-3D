@@ -11,7 +11,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(art||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(art||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -298,6 +298,47 @@ async function summer(){
   await goto(link+'&mode=walk')
   checkBank(await settled('','walk'))
   console.log('PASS',device,'share, previous and next, menu, sunshine and walking link')
+}
+
+async function qiming(){
+  const id='qiming',url=entry+'?scene='+id
+  await goto(url)
+  const start=await settled(id)
+  const wide=size.width/size.height>=1.1
+  const {drive}=walkInput(page,mobile,tag)
+  const tallFov=360/Math.PI*Math.atan(Math.tan(Math.PI/6)*.46*size.height/size.width)
+  near(wide?45.58945:tallFov,start.fov)
+  opticalCentre(start,wide?-.08968789:0)
+  assert.equal(start.season,'summer')
+  assert.equal(start.weather,'sunny')
+  assert.equal(await page.textContent('#sceneTitle'),'启明楼')
+  assert.equal(imgs.size,0)
+  await controls()
+  await snap('photo')
+  await press('#walk')
+  const foot=await settled('','walk')
+  near(foot.fov,69)
+  opticalCentre(foot)
+  near(start.heading,foot.heading)
+  for(const k of [0,2])near(start.camera[k],foot.camera[k])
+  await drive(true,()=>page.waitForFunction(([x,,z])=>{
+    const [u,,v]=window.__metrics().camera
+    return Math.hypot(u-x,v-z)>3
+  },foot.camera))
+  const end=await settled('','walk')
+  const dx=end.camera[0]-foot.camera[0],dz=end.camera[2]-foot.camera[2]
+  assert.ok(dx<-.75&&dz>2.5,'Wrong way across the plaza')
+  await snap('walk')
+  await press('#aerial')
+  const back=await settled(id)
+  opticalCentre(back,...start.shift)
+  near(back.heading,start.heading)
+  near(back.fov,start.fov)
+  for(const k of [0,1,2])near(start.camera[k],back.camera[k])
+  await controls()
+  assert.equal(await copyLink(),url)
+  console.log('PASS Qiming',device,'original camera',start.camera,'shift',start.shift,
+    'walk and return',foot.camera,Math.hypot(dx,dz).toFixed(2),'metres')
 }
 
 async function avenue(){
@@ -740,6 +781,7 @@ try{
   if(survey==='artSwitch')await artSwitch()
   else if(art||survey==='venues'||survey==='plaza')await venues()
   else if(survey==='summer')await summer()
+  else if(survey==='qiming')await qiming()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()
   else if(survey==='east')await east()

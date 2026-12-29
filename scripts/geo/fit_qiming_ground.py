@@ -73,8 +73,9 @@ def fit(keep):
                      line * np.repeat([.35, .18, .18], [6, 9, 9]),
                      (c-baseline)*[.18, 8., .18, .24, .24, .31, .15]]
 
+    # Leave 2 cm above the 1.44 m minimum enforced by orbitMinimum here.
     result = least_squares(residuals, [-41, 1.5, 136, -22.5, 13, 46, -75],
-                           bounds=([-54, 1.35, 122, -37, 8, 36, -128],
+                           bounds=([-54, 1.46, 122, -37, 8, 36, -128],
                                    [-28, 2., 148, -15, 18, 56, 128]))
     if not result.success:
         raise ValueError(result.message)
