@@ -45,8 +45,7 @@ vec3 summerSky(vec3 d){
   // Gradual roll-off through sunlit edges, including in the linear mirror.
   vec3 hi=max(cloud-.805*alpha,0.);
   cloud-=hi*hi/(hi+.316);
-  float disc=smoothstep(.99935,.99973,mu);
-  air+=vec3(3.4,2.63,1.85)*disc;
+  air+=solarLight(d,1.);
   return cloud+air*(1.-alpha);
 }
 `

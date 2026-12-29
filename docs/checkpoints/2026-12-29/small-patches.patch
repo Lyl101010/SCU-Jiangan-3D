@@ -1,0 +1,183 @@
+--- a/src/world/sampleCoverage.ts
++++ b/src/world/sampleCoverage.ts
+@@ -1,3 +1,3 @@
+-import type { Matrix4, Sphere } from 'three'
++import type { BufferGeometry, Frustum, Matrix4, Sphere } from 'three'
+
+ // Pixel centres in these shifted coordinates are integers from 1 to size.
+@@ -83,4 +83,24 @@
+   }
+
++  // A long diagonal apron may straddle the eye plane in one corner.
++  // Projection then has no finite bound. In world space, three vertices
++  // outside one plane still rule out the whole triangle. Keep a 10 cm
++  // margin, as for FrustumRuns. No change to the shared index buffer.
++  touchesPatch(frustum:Frustum,g:BufferGeometry){
++    const indices=g.index!.array as Uint16Array|Uint32Array
++    const p=g.attributes.position.array as Float32Array
++    if(!this.touches(indices,p))return false
++    triangles: for(let i=0;i<indices.length;i+=3){
++      const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2]
++      for(const plane of frustum.planes){
++        const {x,y,z}=plane.normal,d=-plane.constant-.1
++        if(x*p[a]+y*p[a+1]+z*p[a+2]<d&&x*p[b]+y*p[b+1]+z*p[b+2]<d&&
++           x*p[c]+y*p[c+1]+z*p[c+2]<d)continue triangles
++      }
++      return true
++    }
++    return false
++  }
++
+   // For a small, single-material surface it is enough to know whether
+   // to issue a draw. In that case keep the original buffer untouched.
+--- a/src/world/frustumRuns.ts
++++ b/src/world/frustumRuns.ts
+@@ -167,5 +167,5 @@
+       if(!mesh.visible)continue
+       const g=mesh.geometry
+-      if(!frustum.intersectsBox(box)||!samples.touches(g.index!.array as Indices,g.attributes.position.array as Float32Array)){
++      if(!frustum.intersectsBox(box)||!samples.touchesPatch(frustum,g)){
+         mesh.visible=false
+         this.hidden.push(mesh)
+--- a/src/world/movingLandmarks.ts
++++ b/src/world/movingLandmarks.ts
+@@ -66,4 +66,5 @@
+   mesh:T.Mesh
+   selection?:Selection
++  patch?:boolean
+ }
+
+@@ -86,6 +87,14 @@
+           if(!mesh.userData.fixedBoxes||mesh.count<8||!mesh.instanceColor||
+             mesh.count!==mesh.instanceMatrix.count||mesh.count!==mesh.instanceColor.count)continue
+-        }else if(!(mesh.userData.fixedSurface||mesh.userData.motionFronds)||!g.index||g.index.count<144||
+-                 g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity)continue
++        }else{
++          if(!(mesh.userData.fixedSurface||mesh.userData.motionFronds)||!g.index||
++            g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity)continue
++          if(g.index.count<144){
++            // Small planted strips are complete meshes. Keep them out
++            // of the mutable buffer path, including when fully visible.
++            if(mesh.userData.fixedSurface&&mesh.name==='grass')items.push({mesh,patch:true})
++            continue
++          }
++        }
+         if(mesh instanceof T.InstancedMesh){
+           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+@@ -102,4 +111,8 @@
+       for(const item of items){
+         const m=item.mesh
++        if(item.patch){
++          m.visible=!samples||samples.touchesPatch(frustum,m.geometry)
++          continue
++        }
+         const whole=m instanceof T.InstancedMesh?m:m.geometry
+         if(!whole.boundingSphere)whole.computeBoundingSphere()
+--- a/tests/motion-centres.mjs
++++ b/tests/motion-centres.mjs
+@@ -9,5 +9,6 @@
+ const mobile=device==='mobile',fronds=process.argv.includes('--fronds')
+ const arrival=process.argv.includes('--arrival'),paving=process.argv.includes('--paving')
+-if(paving)assert(!fronds,'measure one independent option at a time')
++const patch=process.argv.includes('--patch')
++if(paving||patch)assert(!fronds&&!(paving&&patch),'measure one independent option at a time')
+ if(arrival)assert(!fronds&&quality!=='high','use the low or medium aerial opening')
+ const {page,browser,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
+@@ -24,5 +25,5 @@
+   const report={}
+   for(const name of list.split(',')){
+-    const run=await page.evaluate(async({name,rounds,fronds,arrival,paving})=>{
++    const run=await page.evaluate(async({name,rounds,fronds,arrival,paving,patch})=>{
+       const w=window.profileScene,nav=window.profileNav
+       const {camera,renderer}=w
+@@ -61,5 +62,16 @@
+       const baseline=fronds?original.map(g=>({...g,items:g.items.filter(i=>!i.mesh.userData.motionFronds)})):[]
+       if(fronds&&!leaves.length)throw Error('Missing packed leaves')
++      const touchesPatch=w.coverage.touchesPatch
++      if(patch&&!touchesPatch)throw Error('No small patch test')
+       const select=active=>{
++        if(patch){
++          // Keep the original projected gap check on small paved areas.
++          // The old landmark code always kept the small planted strips.
++          w.coverage.touchesPatch=active?touchesPatch:function(f,g){
++            return original.some(group=>group.items.some(i=>i.patch&&i.mesh.geometry===g))||
++              this.touches(g.index.array,g.attributes.position.array)
++          }
++          return
++        }
+         if(paving){w.surfaces.small=active?small:[];return}
+         if(!fronds){w.coverage.prepare=active?prepare:()=>undefined;return}
+@@ -79,5 +91,5 @@
+         finally{renderer.setRenderTarget(null)}
+         if(gl.getError()!==gl.NO_ERROR||!array.some((a,i)=>i%4!==3&&a))throw Error('Empty or failed motion pass')
+-        return {calls,triangles,array,hidden:paving?w.surfaces.hidden.map(o=>o.name):undefined,far:w.distant.mesh.geometry.drawRange.count/3}
++        return {calls,triangles,array,hidden:paving||patch?w.surfaces.hidden.map(o=>o.name):undefined,far:w.distant.mesh.geometry.drawRange.count/3}
+       }
+       const difference=(a,b)=>{
+@@ -111,5 +123,5 @@
+         select(true);paint(.014)
+         w.motionDetail(false)
+-        if(paving&&(w.surfaces.hidden.length||small.some(p=>!p.mesh.visible)))throw Error('Pavement restoration failed')
++        if((paving||patch)&&(w.surfaces.hidden.length||small.some(p=>!p.mesh.visible)))throw Error('Pavement restoration failed')
+         let restored=0,landmarkCopies=0
+         const inspect=stream=>{
+@@ -119,5 +131,6 @@
+         }
+         for(const piece of w.surfaces.pieces)inspect(piece.stream)
+-        for(const group of w.clipping.groups)for(const {mesh,selection:s} of group.items){
++        for(const group of w.clipping.groups)for(const {mesh,selection:s,patch:isPatch} of group.items){
++          if(isPatch&&!mesh.visible)throw Error('Planted strip restoration failed')
+           if(!s)continue
+           if(!mesh.visible)throw Error('Visibility not restored')
+@@ -135,5 +148,5 @@
+           landmarkCopies,restored,raw,times}
+       }finally{select(true)}
+-    },{name,rounds:+rounds,fronds,arrival,paving})
++    },{name,rounds:+rounds,fronds,arrival,paving,patch})
+     report[name]=run
+     await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
+@@ -148,5 +161,5 @@
+       assert.equal(r.restored.changed,0,'restoration')
+       assert.equal(r.triangles[0],r.triangles[2])
+-      if(fronds||paving)assert.equal(r.far[0],r.far[1],'changed distant buildings')
++      if(fronds||paving||patch)assert.equal(r.far[0],r.far[1],'changed distant buildings')
+       else if(r.far[0]<6000)assert.equal(r.triangles[0],r.triangles[1],'near-view bypass')
+       assert(r.triangles[1]<=r.triangles[0])
+--- a/tests/sampleCoverage.ts
++++ b/tests/sampleCoverage.ts
+@@ -1,4 +1,5 @@
+ import assert from 'node:assert/strict'
+ import * as T from 'three'
++import {MovingLandmarks} from '../src/world/movingLandmarks'
+ import {SampleCoverage} from '../src/world/sampleCoverage'
+ import {IndexStream,MovingSurfaces} from '../src/world/frustumRuns'
+@@ -67,4 +68,29 @@
+     assert.ok(empty.visible&&hit.visible&&margin.visible&&untouched.visible&&!invisible.visible)
+   }
++  // Two disconnected strips touch the bounding box of the viewport.
++  // Both include a vertex behind the eye. No triangle enters the view.
++  const strips=new T.Group(),patch=new T.BufferGeometry()
++  const corners=new Float32Array([-6,0,1,-6,1,-3,-5,0,-3,6,0,1,6,1,-3,5,0,-3])
++  patch.setAttribute('position',new T.BufferAttribute(corners,3))
++  patch.setIndex([0,1,2,3,4,5])
++  const lawn=new T.Mesh(patch,new T.MeshStandardMaterial())
++  lawn.name='grass';lawn.userData.fixedSurface=true
++  strips.add(lawn)
++  const clip=new MovingLandmarks([strips])
++  assert.ok(samples.touches(patch.index!.array as Uint16Array,corners))
++  assert.ok(!samples.touchesPatch(view,patch))
++  clip.select(view,samples)
++  assert.equal(lawn.visible,false)
++  clip.restore()
++  assert.ok(lawn.visible)
++  const crossed=patch.clone()
++  crossed.setIndex([0,1,5])
++  assert.ok(samples.touchesPatch(view,crossed))
++  const sideways=camera.clone()
++  sideways.lookAt(6,0,-2);sideways.updateMatrixWorld()
++  const sideView=new T.Frustum().setFromProjectionMatrix(vp.multiplyMatrices(sideways.projectionMatrix,sideways.matrixWorldInverse))
++  clip.select(sideView,samples.prepare(vp,width,height,fy))
++  assert.ok(lawn.visible)
++  assert.equal(patch.index!.version,0)
+   // Independent bounding-box reference. The streaming output must contain
+   // every footprint that touches a sample. Check order, changes in camera,

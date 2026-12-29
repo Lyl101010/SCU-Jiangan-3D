@@ -525,3 +525,7 @@ n1265e 采用 D790 的约 135.10 米墙长，在[共用尺寸](../data/qiming-ha
 - [固定镜头](../tests/lakeLens.ts)使用 A 座入口法线，眼高 1.71 米、俯仰 0.12 弧度、竖直视场 69°。沿地面走 0、2、4 米均未踏上第一级。基准命令为 `node tests/lake-facades.mjs base arcadeStart,arcadeTwo,arcadeFour,arcadeStart@dawn,arcadeStart@afternoon,arcadeStart@golden,arcadeStart@night,arcadeStart@overcast,arcadeStart@rain,qiming,qimingDoor default medium 1000x667`，另加 `--moving`。仅绘制对应楼体，不含完整广场等环境。晴天首个机位静止 50 次绘制、139,752 个三角形，移动 16 次、13,958 个。
 - [搜索步行检查](../tests/smoke.mjs) 的 `--doorway` 等待步行机位的帧数递增、A 座近景已加载、当前画质绘制稳态。分开取“到达”和“向前”两张截图。相机读数与截图同时记录。
 - [n1334 试验](checkpoints/2026-12-29/arcade-label.patch)准备让两级使用同一楼牌，移动保留门扇，玻璃倒影从网格读取柱位，校正横移方向。按 34851 继续保留廊下阴影。室内隔墙、照明、门牌位置和玻璃反射强度均为外观推断。未改校园位置和碰撞。
+
+### D826 · 廊下玻璃
+
+n1334 在 D824 基准加上[候选补丁](checkpoints/2026-12-29/arcade-label.patch)与[三组门扇检测](checkpoints/2026-12-29/arcade-test.patch)。两级各 21 条门框与玻璃射线、33 条步行中线射线、七根柱位、楼名与高度检查通过。共 22 幅孤立模型图，移动与静止都能看到楼牌。晴天开场的移动模型 18 次绘制，15,376 个三角形。站稳后保持 50 次绘制、139,752 个三角形。背光玻璃改善，拉手轮廓、走动时缺少的门垫和台阶分格需要再核对。

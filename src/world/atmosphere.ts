@@ -13,6 +13,18 @@ import { loadMap } from '../core/assets'
 const skyline=/* glsl */`
 uniform vec3 horizonColor;
 uniform float autumn,dawn,golden;
+// The nominal radius of the sun subtends 0.00465 rad at 1 au. Measure
+// chord length to keep the limb stable when the two unit vectors almost
+// coincide. The veil is separate from the angular size of the disc.
+vec3 solarLight(vec3 d,float hazeGain){
+  vec3 delta=d-sun;
+  float r2=dot(delta,delta);
+  float band=max(.00005,.37*length(fwidth(d)));
+  const float radius=.00465048;
+  float disc=1.-smoothstep(radius-band,radius+band,sqrt(r2));
+  float haze=(.593/(1.+r2*11000.)+.129/(1.+r2*652.))*(1.-smoothstep(.007,.023,r2));
+  return vec3(3.4,2.63,1.85)*disc+vec3(1.,.725,.451)*(haze*hazeGain);
+}
 // Optically thick cloud spreads the sun across a broad patch. Keep
 // the same two wind fields in both the walking and stationary views.
 vec3 cloudLight(vec3 ray,float bank,float detail){
@@ -79,8 +91,6 @@ void main(){
   float cloud=smoothstep(.554-.25*clouds,.76-.22*clouds,n*.73+detail*.27);
   vec3 bank=mix(vec3(.903,.974,1.),vec3(.46,.56,.66)*(1.28-.42*rain),clouds);
   vec3 rgb=mix(sky,mix(bank,vec3(.04,.061,.104),night),cloud*smoothstep(.04,.21,h)*.79);
-  float disc=smoothstep(.99935,.99973,dot(d,sun));
-  rgb+=vec3(3.4,2.63,1.85)*disc*(1.-clouds)*(1.-night);
   if(clouds>.5&&rain<.5)rgb=mix(rgb,cloudLight(d,n*.73+detail*.27,detail),smoothstep(.02,.27,h));
   if(twilight>.5)rgb=eveningSky(d,sun,n,detail);
   if(golden>.5)rgb=westSky(d,sun,n*.73+detail*.27,detail);
@@ -129,8 +139,7 @@ void main(){
   vec3 bank=mix(vec3(.696,.77,.845),vec3(1.16,1.13,1.06),sh);
   bank=mix(bank,vec3(.45,.53,.62)*(1.25-.38*rain),clouds);
   sky=mix(sky,bank,cover*smoothstep(.045,.25,h)*.79);
-  float disc=smoothstep(.99935,.99973,light);
-  sky+=vec3(3.4,2.63,1.85)*disc*(1.-clouds);
+  sky+=solarLight(d,0.327)*(1.-clouds)*(1.-cover*.79);
   vec3 dusk=mix(vec3(.081,.128,.226),vec3(.0045,.013,.046),1.-exp(-h*4.));
   dusk+=cover*.029*smoothstep(.0,.18,h);
   float alignment=dot(d,normalize(vec3(-.61,.5,-.71)));
@@ -277,8 +286,15 @@ export class Atmosphere {
     this.dirty=true
   }
   changed(){this.dirty=true}
+  // Keep the narrow sun and the clouds crossing it on the same rays
+  // during motion. Vertex interpolation flattens the forward peak.
+  private skyFor(fast:boolean){
+    if(this.clearSummer)return this.skyDay
+    if(this.weather==='sunny'||this.weather==='afternoon')return this.skyMain
+    return fast?this.skyMotion:this.skyMain
+  }
   motionSky(){
-    return new T.Mesh(this.sky.geometry,this.clearSummer?this.skyDay:this.skyMotion)
+    return new T.Mesh(this.sky.geometry,this.skyFor(true))
   }
   shadowView(dist:number,level:Quality){
     return level!=='low'&&dist<960&&this.weather!=='rain'
@@ -295,7 +311,7 @@ export class Atmosphere {
     this.fog.far=(rain?910:this.weather==='night'?1550:1720)-veil*800+y*1.54
     this.rain.position.copy(camera.position)
     this.rain.scale.setScalar(Math.max(1,y/51))
-    this.sky.material=this.clearSummer?this.skyDay:fast?this.skyMotion:this.skyMain
+    this.sky.material=this.skyFor(fast)
     if(fast)return
     const enable=this.shadowView(dist,level)
     const range=dist>435?610:dist>170?325:dist>63?150:80

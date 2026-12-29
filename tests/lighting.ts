@@ -66,6 +66,8 @@ export function checkLight(){
       const lamp=sky.sun.position.clone().sub(sky.sun.target.position).normalize()
       assert.ok(lamp.distanceTo(direction)<1e-9&&direction.distanceTo(preset.direction)<1e-9)
       const m=scene.children.find(c=>c instanceof T.Mesh) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+      if(fast||to==='sunny'||to==='afternoon')
+        assert.equal(m.material,sky.motionSky().material)
       assert.equal(m.material.uniforms.sun.value,direction)
       assert.equal(m.material.uniforms.afternoon,env.afternoon)
       assert.equal(m.material.uniforms.golden,env.golden)
