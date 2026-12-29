@@ -6,6 +6,7 @@
 import {open,entry,viewTimeout} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
+import {programSummary} from './probePrograms.mjs'
 const args=process.argv.slice(2)
 const firstOnly=args.at(-1)==='--first'
 if(firstOnly)args.pop()
@@ -16,7 +17,7 @@ if(trial==='probe'||trial==='unknown'||trial==='paint')assert.ok(!process.env.CA
 const switching=trial==='change',interrupt=switching||trial==='interrupt'
 const interaction=interrupt||trial==='input'
 const mobile=mode==='mobile'
-const viewport=mobile?{width:390,height:844,mobile}:{width:1280,height:800}
+const viewport=mobile?{width:390,height:844,mobile}:mode==='laptop'?{width:960,height:640}:{width:1280,height:800}
 const {page,browser,errors}=await open({...viewport,root})
 page.setDefaultTimeout(viewTimeout(100000))
 try{
@@ -53,7 +54,9 @@ try{
       if(!sources.has(code))sources.set(code,sources.size+1)
       const shaderName=code.match(/#define SHADER_NAME (\S+)/)?.[1]
       const label=code.match(/\b(officeWindows|libraryWindows|labLights|treeSpill|teachingPane|poolPane|arenaPane|gateLights|bridgeLights|portalStone|marketWindow|skyNoise|treeTint|lightSky|leafShade|meadow|wallDepth|skyline|catalog|turf|facing|bulb|foliage)\b/)?.[1]
-      shaders.set(shader,{id:sources.get(code),bytes:code.length,name:shaderName,label})
+      const tinted=/^#define USE_INSTANCING_COLOR\b/m.test(code)
+      const classroom=code.includes('rgb=classroomLight(')
+      shaders.set(shader,{id:sources.get(code),bytes:code.length,name:shaderName,label,tinted,classroom})
       return source.call(this,shader,code)
     }
     api.attachShader=function(program,shader){
@@ -194,6 +197,10 @@ try{
       threads:navigator.hardwareConcurrency,software:m.software,stable:[m.draws,m.triangles,m.width,m.height]}
   })
   assert.deepEqual(errors,[])
+  if(info.probe){
+    info.programs=programSummary(info)
+    console.log(tag,'programs',JSON.stringify(info.programs))
+  }
   if(interrupt)assert.ok(info.interrupted&&info.early>=0,'no input observed during enhancement')
   assert.ok(info.frames.length>0&&info.firstDone>0&&info.hidden>0)
   if(firstOnly){
