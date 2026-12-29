@@ -241,3 +241,19 @@ node tests/lake-facades.mjs before-move hallGlass@dawn,quay,quayLower@overcast d
 | quayLower@golden | 52、67、14 | 42、58、11 |
 
 三组的 (左、上、右、下) 含边界。hallGlass 为 (11,438,88,442)、(137,435,179,441)、(256,435,282,439)，quay 为 (24,519,144,609)、(189,461,255,558)、(321,431,366,478)，quayLower 为 (898,372,915,401)、(930,366,961,406)、(962,359,992,424)。傍晚斜光下移动代理仍偏暗，无法覆盖近景所有碎叶间隙。
+
+### D808 · 砌石间距与亮度基线
+
+[测量脚本](../scripts/geo/quay_courses.py)接受三台诊断相机同尺寸的照片或渲染。固定 c217877 中距岸线 0.222 米的外侧面。上端标高 0.084，水位 −2.10 米。从各段沿屏幕方向投影的上下两线近似还原纵向距离。只取沿墙身向下 0.032 至 1.88 米，每列先扣平均亮度抑制竖向水痕，再在每米 2.50 到 6.49 次之间找最明显的明暗间隔。同时输出该分量的幅度、平均显示 RGB、各列平均亮度的标准差及平均列内方差的平方根。天空、相机、照度、拍摄时间、水位和照片调色均有不确定性。没有用这些数值移动岸壁。
+
+```sh
+node tests/lake-facades.mjs sample hallGlass@dawn default medium 1000x667 --quay
+node tests/lake-facades.mjs sample hall@golden default medium 1024x682 --quay
+node tests/lake-facades.mjs sample hallBank@overcast default medium 1382x913 --quay
+python3 scripts/geo/quay_courses.py hallGlass artifacts/sample-hallGlass@dawn-default.png
+python3 scripts/geo/quay_courses.py hall artifacts/sample-hall@golden-default.png
+python3 scripts/geo/quay_courses.py hallBank artifacts/sample-hallBank@overcast-default.png
+```
+
+- 35749 的 x 区间 [2,168)、[75,168)、[204,227)、[258,295) 分别得到 0.311、0.309、0.297、0.299 米，幅度 9.3、11.7、10.2、12.8。前两区间有重叠。n1300 对应 0.262、0.262、0.262、0.262，幅度只有 3.1、2.7、2.2、2.0，缝色也比实景暗。实景的水痕集中在左段，右段干净得多。34850、35321 部分位置每层不足两个像素，结果不稳定。只用它们复查色调、明暗和湿痕分布。
+- n1304 在独立目录试作浅缝、长短石交替和连续转角。以 0.30 米为试算层高。四段变成 0.298、0.297、0.295、0.297 米。第二段颜色从 (44,33,27) 到 (93,66,49)，接近实景 (92,64,49)。但水痕太均匀，红墙下方和四柱后方受西晒时明显过亮。34850 的 x [751,797) 约 (216,118,50)，n1304 的傍晚预设为 (231,191,132)。照片时间与此预设并无严格对应。下一步检查柱影、浅色墙缝和水痕。
