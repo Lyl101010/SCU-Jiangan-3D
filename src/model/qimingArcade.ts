@@ -39,6 +39,11 @@ const posts=Array.from({length:7},(_,i)=>grid(i+.5))
 const landing=.44, width=.46, front=-.15, rear=front-3*width
 const left=6.2, right=slotL-.33, wall=-3.02
 const nosing=.024, sideMargin=.33
+const stairs=Array.from({length:3},(_,i)=>({
+  v:front-i*width,y:.2+i*.12
+}))
+// Shared by the steps, door leaves and the porch lighting.
+export const porch={left,right,rear,front,wall,soffit:3.92,lip:.32,landing,grip:.206}
 const iron=0x394447, steel=0xb3b4ad, shadow=0x4c514e
 
 /** No floor slab at the outside of the colonnade. Each post is solid,
@@ -67,17 +72,26 @@ export function qimingHeight(x:number,z:number){
   const [u,v]=qimingFrame.local([x,z])
   if(u>=0&&u<left&&v>=cornerDepth-.04&&v<=.166)return .069
   if(u>=start&&u<left&&v>=wall&&v<cornerDepth-.04)return .069
-  if(u<left||u>right||v<wall||v>front+.17)return 0
-  return .08+.36*Math.min(1,Math.max(0,(front+.17-v)/(width*3)))
+  if(u<left||u>right||v<wall||v>.166)return 0
+  // The eye follows a short eased rise centred on each leading edge.
+  // Keep a flat patch underfoot between adjacent steps.
+  let floor=.069
+  for(const step of stairs){
+    const t=.5+(step.v+nosing-v)/.388
+    if(t<=0)return floor
+    if(t<1)return floor+(step.y-floor)*t*t*(3-2*t)
+    floor=step.y
+  }
+  return landing
 }
 
 export function qimingArcade(s:Site,detail:boolean){
   const {box,quad,m,p,yaw}=s
-  box(start,slotL,3.92,4.26,-3.25,.32,0xaeada4)
+  box(start,slotL,porch.soffit,4.26,-3.25,porch.lip,0xaeada4)
   box(start,slotL,3.867,3.94,-3.19,.14,0x555e5c,'metal')
   box(start,slotL,3.87,4.12,.315,.381,0x919390,'metal')
   box(start,slotL,.04,3.96,wall-.21,wall,0x3c5660,'glass')
-  box(left,right,.01,landing,wall-.24,rear,0xbcb7aa,'paving')
+  box(left,right,.01,landing,wall-.24,rear,0xbcb7aa)
   // The yellow reveal and the curtain wall are set back inside the OSM
   // envelope. Connect the glazing to the first column and the plaza.
   box(0,left,-.012,.069,cornerDepth-.04,.166,0xb2a594,'paving')
@@ -85,12 +99,16 @@ export function qimingArcade(s:Site,detail:boolean){
   // The polygon of the plaza starts at v=0.12. Cover the intervening
   // strip with a narrow stone sill up to the first tread.
   box(left,right,-.012,.069,front-.028,.166,0xb2a594,'paving')
-  for(let i=0;i<3;i++){
-    const v=front-i*width, y=.2+i*.12
-    box(left,right,.01,y,v-width,v,0xb2aeaa,'paving')
-    if(!detail)continue
-    box(left-.004,right+.004,y-.042,y+.003,v-.052,v+nosing,0xc9c4ba)
-    box(left,right,y-.068,y-.042,v-.016,v+.005,0x706d65)
+  for(const {v,y} of stairs){
+    box(left,right,.01,y,v-width,v,0xb2aeaa)
+    if(detail){
+      box(left-.004,right+.004,y-.042,y+.003,v-.052,v+nosing,0xc9c4ba)
+      box(left,right,y-.068,y-.042,v-.016,v+.005,0x706d65)
+    }else{
+      const z=v+nosing
+      quad([left,y-.042,z],[right,y-.042,z],[right,y+.003,z],[left,y+.003,z],0xc9c4ba)
+      quad([left,y+.003,z],[right,y+.003,z],[right,y+.003,v],[left,y+.003,v],0xc9c4ba)
+    }
     for(let j=1;j<18;j++){
       const x=left+(right-left)*j/18
       quad([x,y+.005,v+.02],[x+.012,y+.005,v+.02],[x+.012,y+.005,v-width],[x,y+.005,v-width],0x797b78)
@@ -111,33 +129,43 @@ export function qimingArcade(s:Site,detail:boolean){
   for(const x of [signCenter-2.42,signCenter+2.42])
     box(x-.037,x+.037,3.754,3.92,-.022,.061,iron,'metal')
   for(const y of [.486,2.73,3.63])box(start,slotL,y-.042,y+.042,wall-.02,wall+.085,steel,'metal')
-  if(!detail)return
-  m.sign('启明楼  A座',p(signCenter,3.381,.147),3.89,.565,yaw,0xf3d891,undefined,0,.46)
+  m.sign('启明楼  A座',p(signCenter,3.381,.147),3.89,.565,yaw,0xf3d891,undefined,0,.46,false,true)
+  // Preserve the glass plane and frame depths in motion, omitting the
+  // five other faces where a door meets an opaque backing.
+  const panel=(x:number,r:number,base:number,top:number,back:number,depth:number,c:number,glass=false)=>{
+    const z=wall+depth
+    if(detail)box(x-r,x+r,base,top,wall+back,z,c,glass?'darkGlass':'metal')
+    else quad([x-r,base,z],[x+r,base,z],[x+r,top,z],[x-r,top,z],c,glass?'glass':'metal')
+  }
   // The covered forecourt has three paired doors between the middle piers.
   for(let i=0;i<6;i++){
     const x=grid(i+1), radius=bay/2
     const doors=i>0&&i<4
     for(const d of [-radius,0,radius*.802,-radius*.802]){
+      if(!detail&&d!==-radius)continue
       if(!doors&&d!==0&&d!==-radius)continue
-      box(x+d-.043,x+d+.043,.42,3.876,wall-.022,wall+.091,iron,'metal')
+      panel(x+d,.043,.42,3.876,-.022,.091,iron)
     }
-    box(x-.41,x+.41,3.783,3.876,-1.84,-1.27,shadow,'metal')
-    box(x-.365,x+.365,3.758,3.79,-1.786,-1.32,0xe9e1c8,'opal')
+    if(detail){
+      box(x-.41,x+.41,3.783,3.876,-1.84,-1.27,shadow,'metal')
+      box(x-.365,x+.365,3.758,3.79,-1.786,-1.32,0xe9e1c8,'opal')
+    }
     if(!doors){
-      for(const y of [.73,1.27])box(x-radius,x+radius,y-.033,y+.033,wall+.06,wall+.088,steel,'metal')
+      if(detail)for(const y of [.73,1.27])box(x-radius,x+radius,y-.033,y+.033,wall+.06,wall+.088,steel,'metal')
       continue
     }
-    box(x-radius*.802,x+radius*.802,.45,2.716,wall+.019,wall+.106,0x39545f,'darkGlass')
-    for(const off of [-.802,0,.802]){
-      const a=x+off*radius
-      box(a-.031,a+.031,.452,2.73,wall+.098,wall+.133,steel,'metal')
-    }
+    panel(x,radius*.802,.45,2.716,.019,.106,0x39545f,true)
+    for(const off of [-.802,0,.802])panel(x+off*radius,.031,.452,2.73,.098,.133,steel)
     for(const y of [.506,1.443,2.674])
-      box(x-radius*.802,x+radius*.802,y-.037,y+.037,wall+.107,wall+.126,y===1.443?0x98b2aa:steel,'metal')
+      panel(x,radius*.802,y-.037,y+.037,.107,.126,y===1.443?0x98b2aa:steel)
     for(const u of [x-.116,x+.116]){
-      m.cylinder(p(u,1.501,wall+.206),.019,.924,0xe6d0a0,'metal',.019,8)
+      if(!detail){
+        panel(u,.019,1.039,1.963,porch.grip,porch.grip+.015,0xe6d0a0)
+        continue
+      }
+      m.cylinder(p(u,1.501,wall+porch.grip),.019,.924,0xe6d0a0,'metal',.019,8)
       for(const y of [1.117,1.892])box(u-.018,u+.018,y-.016,y+.016,wall+.109,wall+.222,steel,'metal')
     }
-    box(x-1.12,x+1.12,landing+.003,landing+.017,wall+.157,wall+.937,0x434848,'paving')
+    box(x-1.12,x+1.12,landing+.003,landing+.017,wall+.157,wall+.937,0x434848)
   }
 }

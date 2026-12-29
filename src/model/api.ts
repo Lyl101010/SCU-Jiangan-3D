@@ -21,8 +21,8 @@ export interface Model {
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV,shade?:[number,number,number,number],smooth?:boolean):void
   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface,part?:'guard'):void
-  /** lamp controls extra nighttime illumination for signs beside a fixture. */
-  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number, relief?:boolean):void
+  /** lamp adds fixture light. A shared sign occupies the same plane in both levels of detail. */
+  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number, relief?:boolean, shared?:boolean):void
 }
 /** Right-handed local frame with +X across, +Z facing the viewer. */
 export function frame([x,z]:Point, yaw:number) {

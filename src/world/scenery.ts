@@ -249,7 +249,7 @@ export class Scenery {
     }
     let distant=this.software?new DistantBuildings(this.motion.distant()):undefined
     const special=(id:string,center:Point,radius:number,build:(obj:Model,d:boolean)=>void)=>{
-      const make=(d:boolean)=>{const b=new Batch(m,this.software&&d);build(b,d);return b.build(id)}
+      const make=(d:boolean)=>{const b=new Batch(m,this.software&&d,d);build(b,d);return b.build(id)}
       const coarse=make(false)
       // Keep the heavy glazing program out of remote and startup draws.
       if(id===thirdId)this.streetWindow(coarse,false)
@@ -509,7 +509,7 @@ export class Scenery {
       if(o.detail)release(o.current)
       // Layer 0 is shared. The main camera adds 1, the reflection adds 2.
       // Switch only the camera mask while moving on a software rasterizer.
-      o.coarse.traverse(obj=>obj.layers.set(high?2:0))
+      o.coarse.traverse(obj=>obj.layers.set(high&&!obj.userData.sharedLabel?2:0))
       // Software gestures reveal layer 2 instead of rebuilding the block.
       // Carry the near reflection through the camera-layer switch.
       if(o.id===thirdId&&this.software)this.streetWindow(o.coarse,high)

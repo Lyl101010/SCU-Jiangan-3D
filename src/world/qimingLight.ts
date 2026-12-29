@@ -1,5 +1,5 @@
 import roof from '../../data/qiming-roof.json'
-import {bay,clayBays,classroomShift,goldEnd,grid,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
+import {bay,clayBays,classroomShift,goldEnd,grid,midDoor,porch,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
 import {northEnd,southEnd,panel,returnWall,classroomEnd,waterLobby} from '../model/auditoriumPlan'
 import {rearGlass} from './returnGlass'
 import {avenueLight} from './avenueLight'
@@ -205,6 +205,14 @@ export const classroomShade=goldFrame+hallOverhang+/* glsl */`
 // glazing. Sunrise cannot reach the projecting sides of the brick piers.
 // In the afternoon the sloping hall shades the opposite end of the row.
 float bayExposure(vec3 p,vec3 light){
+  // No direct sun through the rear wall or overhanging ceiling. This
+  // is used only where there is no shadow-map sample.
+  if(p.x>${fixed(porch.left)}&&p.x<${fixed(porch.right)}&&p.y<${fixed(porch.soffit)}&&
+      p.z> ${fixed(porch.wall-.24)}&&p.z<${fixed(porch.lip)}){
+    if(light.z<.0)return 0.;
+    float v=p.z+light.z*(${fixed(porch.soffit)}-p.y)/max(.02,light.y);
+    return smoothstep(${fixed(porch.lip-.06)},${fixed(porch.lip+.06)},v);
+  }
   if(p.x<${fixed(clayBays.left-.23)}||p.x>${fixed(clayBays.right+.23)}||
      p.y>12.88||p.z<-.46||p.z>.23)return 1.;
   if(light.z<-.001)return 0.;
@@ -323,7 +331,24 @@ vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float daylight,float morning,vec
   float arcade=step(p.x,${fixed(slotL+.1)})*step(p.y,4.1);
   float shelter=max(terrace,arcade);
   float deep=smoothstep(.02,3.51,-p.z);
+  // The glazing includes light from the square, even at the back.
+  // The columns and jambs receive a weaker, warmer bounce off the steps.
   fill*=1.-shelter*(.062+.405*deep);
+  if(arcade>.5){
+    // Match the reflected fill on the shaded horizontal treads.
+    if(p.y<.47&&p.z< ${fixed(porch.front+.03)}&&p.x>${fixed(porch.left-.01)}&&p.x<${fixed(porch.right+.01)}){
+      vec3 floorFill=moving?vec3(1.49,1.51,1.61):vec3(1.);
+      fill=mix(floorFill,fill,step(p.z,-.49)*step(-1.25,p.z)*
+        (1.-smoothstep(.327,.341,abs(mod(p.x-${fixed(start)},${fixed(bay)})-${fixed(bay*.5)}))));
+      return mix(rgb,rgb*fill,sunny);
+    }
+    if(glass<.5&&p.z> ${fixed(porch.wall+porch.grip-.021)}&&p.z< ${fixed(porch.wall+porch.grip+.021)}&&p.y>1.02&&p.y<1.98){
+      float shine=smoothstep(${fixed(porch.wall+porch.grip-.005)},${fixed(porch.wall+porch.grip+.019)},p.z);
+      return rgb+vec3(.166,.113,.044)*(.17+.83*shine)*sunny;
+    }
+    vec3 bounce=mix(vec3(.131,.117,.103),vec3(.256,.249,.229),glass);
+    fill+=bounce*(.74+.26*deep)*(1.-smoothstep(2.81,4.09,p.y)*.47);
+  }
   vec3 soffit=mix(vec3(1.88,1.55,1.39),vec3(.48,.42,.36),smoothstep(16.57,19.66,p.y));
   fill*=mix(vec3(1.),soffit,terrace*deep);
   return mix(rgb,rgb*fill,sunny);
@@ -646,16 +671,19 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
   }
   // Front doors. Show the shaded interior and layers of the reflection
   // in different planes so walking sideways reveals the second mullions.
-  if(p.x>5.56&&p.x<28.44&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
-    vec2 room=p.xy+tilt*4.76;
-    vec2 across=p.xy-tilt*2.16;
-    float glassWall=qimingBar((room.x-7.392)/3.489+.5,.027);
+  if(p.x>${fixed(start-.04)}&&p.x<${fixed(slotL+.04)}&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
+    // The image of each pier lies the same distance behind the pane
+    // as the real pier stands in front. Reflection reverses Z only.
+    vec2 room=p.xy+tilt*(p.z+7.78);
+    vec2 across=p.xy+tilt*(-.85-p.z);
+    float glassWall=qimingBar((room.x-${fixed(start)})/${fixed(bay)},.027);
     float line=qimingBar((room.x-.46)*.401,.009);
-    float doorway=1.-smoothstep(1.23,1.32,abs(mod(room.x-14.37,6.978)-3.489));
-    float lamp=step(3.06,room.y)*qimingBar((room.x-1.8)*.29,.132);
+    float doorway=1.-smoothstep(1.23,1.32,abs(mod(room.x-${fixed(midDoor-bay)},${fixed(2*bay)})-${fixed(bay)}));
+    float lamp=step(3.06,room.y)*qimingBar((room.x-${fixed(start)})/${fixed(bay)}+.5,.132);
     float ceiling=smoothstep(3.19,3.27,room.y);
     float hallFloor=1.-smoothstep(.47,.54,room.y);
-    float posts=qimingBar((across.x-7.392)/3.489+.5,.075);
+    float posts=qimingBar((across.x-${fixed(start)})/${fixed(bay)},.078)
+      *step(${fixed(start)},across.x)*step(across.x,${fixed(slotL+.5*bay)});
     float tiles=qimingBar(room.x/.68,.014);
     vec3 inside=mix(vec3(.34,.277,.198),vec3(.082,.121,.139),doorway);
     inside=mix(inside,vec3(.489,.45,.383),hallFloor*(1.-.12*tiles));
@@ -670,7 +698,10 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     float band=1.-smoothstep(.008,.069,abs(reflectedRay.y-.021));
     street=mix(street,mix(vec3(.018,.046,.032),vec3(.084,.141,.074),treeLine),
                band*(.61+.39*smoothstep(.26,.52,treeLine)));
-    street=mix(street,vec3(.234,.241,.234),posts);
+    float beam=smoothstep(3.77,3.91,across.y);
+    street=mix(street,vec3(.215,.217,.213)*(.54+.46*smoothstep(.53,.61,across.y)),posts);
+    street=mix(street,vec3(.04,.041,.042),beam);
+    street=mix(street,vec3(.297,.248,.211),1.-smoothstep(.41,.47,across.y));
     float crossBar=qimingBar((room.y+.18)*.909,.029);
     inside*=.976-.42*crossBar;
     return inside+street*(.506-.45*nights)+initial*.061;

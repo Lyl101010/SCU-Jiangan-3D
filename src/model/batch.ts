@@ -57,7 +57,7 @@ export class Batch implements Model {
   private tris=new Map<Surface,Triangles>()
   private boxes=new Map<Surface,Item[]>()
   private guards?:T.Matrix4[]
-  constructor(private finish:Materials,private readonly retainGuards=false){}
+  constructor(private finish:Materials,private readonly retainGuards=false,private readonly hasCoarse=false){}
   private bucket(key:Surface) {
     let buf=this.tris.get(key)
     if(!buf){buf=new Triangles();this.tris.set(key,buf)}
@@ -159,7 +159,8 @@ export class Batch implements Model {
     const mat=this.instance(surface,color)
     if(part==='guard'&&this.retainGuards)(this.guards??=[]).push(mat)
   }
-  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false) {
+  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false,shared=false) {
+    if(shared&&this.hasCoarse)return
     const canvas=document.createElement('canvas')
     // One texture per sign, including vertical inscriptions and bilingual labels.
     const lines=text.split('\n')
@@ -220,6 +221,7 @@ export class Batch implements Model {
     mat.userData.local=true
     const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat)
     mesh.position.fromArray(pos);mesh.rotation.y=yaw;mesh.rotateX(-tilt)
+    if(shared)mesh.userData.sharedLabel=true
     this.root.add(mesh)
   }
   /** Very small motifs lose more time in per-instance setup on software

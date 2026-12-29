@@ -43,6 +43,27 @@ const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 // Cover the central 40% of the 390 x 844 viewport and the same angular
 // band on wider screens, before and after four metres of forward input.
 function checkDoorView(root:T.Group,ground:Ground,data:Campus){
+  // Start between the pillars and the panes to isolate the frames.
+  // Check both sides of the three pairs at both levels of detail.
+  const normal=new T.Vector3(...hallFrame.p(0,0,-1)).sub(new T.Vector3(...hallFrame.p(0,0,0)))
+  const ray=new T.Raycaster(undefined,normal,0,1)
+  const panel=(x:number,y:number,name:string,v:number)=>{
+    ray.ray.origin.fromArray(hallFrame.p(x,y,-2.2))
+    const first=ray.intersectObject(root,true)[0]
+    const mat=first?.object.name.split('-')[0]
+    assert.ok(mat===name||name==='darkGlass'&&mat==='glass','lost '+name+' at '+x+'/'+y)
+    const [,depth]=hallFrame.local([first.point.x,first.point.z])
+    assert.ok(Math.abs(depth-v)<.003,'bad door depth '+depth)
+  }
+  for(const i of [2,3,4]){
+    const x=grid(i)
+    panel(x,1.2,'metal',-2.887)
+    for(const s of [-1,1]){
+      panel(x+s*.47,1.2,'darkGlass',-2.914)
+      panel(x+s*.47,1.443,'metal',-2.894)
+      panel(x+s*bay*.401,1.28,'metal',-2.887)
+    }
+  }
   const place=directory(data).find(p=>p.id==='w604436540')!
   const [x,z]=walkPoint(place),[u,v]=place.look!
   const d=Math.hypot(u-x,v-z),floor=ground.at(x,z)!
@@ -343,7 +364,14 @@ export function checkQiming(data:Campus,ground:Ground){
       if(h>7&&xyz[1]-h/2<lakeLevel)supports.push([xyz[0],xyz[1]+h*.5,xyz[2]])
       cylinder(xyz,r,h,...rest)
     }
-    model.sign=()=>{}
+    let labels=0
+    model.sign=(name,pos,w,h,angle,_colour,_family,_tilt,_lamp,_relief,shared)=>{
+      if(name!=='启明楼  A座')return
+      assert.ok(shared)
+      assert.deepEqual(pos,hallFrame.p(midDoor,3.381,.147))
+      assert.deepEqual([w,h],[3.89,.565])
+      labels++
+    }
     model.box=(pos,size,c,...args)=>{
       const [u,v]=local([pos[0],pos[2]])
       if(v> -1.18&&v<-.51&&size[1]>3.9&&size[1]<4&&u<29&&size[0]<.55)piers.push(u)
@@ -391,6 +419,7 @@ export function checkQiming(data:Campus,ground:Ground){
     assert.deepEqual(top,corner)
     Object.assign(marks,{rearDrop,inset,corner,rear,lowInset,low})
     assert.equal(piers.length,7)
+    assert.equal(labels,1)
     const root=model.build(building.id)
     root.updateMatrixWorld(true)
     clearOfQiming(root)
@@ -471,7 +500,8 @@ export function checkQiming(data:Campus,ground:Ground){
     }
     assert.ok(deep>=24,'too many windows are blocked')
     const down=new T.Vector3(0,-1,0)
-    const target=root.children.filter(o=>o.name==='paving')
+    // Include the stone nosing and mats as well as the paved threshold.
+    const target=root.children.filter(o=>o.name==='paving'||o.name==='stone')
     const physical=(u:number,v:number)=>{
       ray.set(new T.Vector3(...p(u,1,v)),down)
       return ray.intersectObjects(target,false)[0]?.point.y
@@ -494,6 +524,18 @@ export function checkQiming(data:Campus,ground:Ground){
         const sill=physical(u,v)
         assert.ok(sill!==undefined&&sill>.05,'gap between plaza and stair')
       }
+      // Probe the visible top on both sides of each nosing. Also check
+      // the tread centre, where the foot should be on a flat surface.
+      for(const k of [0,1,2]){
+        const edge=-.126-k*.46
+        for(const offset of [-.23,-.001,.001]){
+          const floor=physical(u,edge+offset),walk=ground.at(...q(u,edge+offset))
+          assert.ok(floor!==undefined&&walk!==null)
+          assert.ok(Math.abs(floor-(offset>0?(k>0?.08+.12*k:.069):.2+.12*k))<.005)
+          if(offset===-.23)assert.ok(Math.abs(walk-floor)<.005)
+          maxError=Math.max(maxError,Math.abs(walk-floor))
+        }
+      }
       for(let j=0;j<=70;j++){
         const v=-.159-j*.032
         const height=ground.at(...q(u,v))
@@ -506,7 +548,7 @@ export function checkQiming(data:Campus,ground:Ground){
     pass(piers[0]+.7,-2.08,piers.at(-1)!-.7,-2.08)
     pass(piers.at(-1)!-.7,-2.08,piers[0]+.7,-2.08)
     pass(midDoor,6.57,midDoor,-2.35)
-    assert.ok(maxError<.09,'stair mismatch '+maxError)
+    assert.ok(maxError<.068,'stair mismatch '+maxError)
     const triangles=root.children.reduce((n,o)=>{
       const g=(o as T.Mesh).geometry
       return n+(g.index!.count/3)*(o instanceof T.InstancedMesh?o.count:1)
