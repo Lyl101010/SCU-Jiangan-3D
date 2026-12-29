@@ -1,7 +1,7 @@
 /** Test only the intercepted release. No requests are sent to the live site.
  * The console will include intentional 404s and a lost WebGL context. */
 import { strict as assert } from 'node:assert'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'Use the isolated production build to inject failures')
 const {browser,page,errors}=await open({width:832,height:538})
 const go=async qs=>page.goto(entry+qs,{waitUntil:'domcontentloaded'})
@@ -17,7 +17,7 @@ const checkError=async pattern=>{
 }
 const missing=route=>route.fulfill({status:404,body:'Simulated missing resource'})
 const failure=/\/data\/earth\.json(?:\?.*)?$/
-page.setDefaultTimeout(60000)
+page.setDefaultTimeout(viewTimeout(60000))
 const at='?quality=low&place=w599647565'
 try{
   await page.addInitScript(()=>{

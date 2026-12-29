@@ -1,10 +1,10 @@
 /** Simulate a failed PNG write and a very late browser callback in the
  * isolated production build. The renderer and the successful PNG are real. */
 import assert from 'node:assert/strict'
-import {open,entry} from './browser.mjs'
+import {open,entry,viewTimeout} from './browser.mjs'
 assert.ok(!process.env.CAMPUS_URL,'Use only an isolated production build for fault injection')
 const {page,browser,errors}=await open({width:826,height:536})
-page.setDefaultTimeout(72000)
+page.setDefaultTimeout(viewTimeout(72000))
 const key=k=>page.keyboard.press(k)
 const framed=()=>page.locator('#cameraBar').isVisible()
 const modal=()=>page.locator('#printPhoto[open]').isVisible()
