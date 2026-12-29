@@ -100,14 +100,14 @@ function lawn(m:Model, data:Campus, detail:boolean) {
   if(!profile)return
   const {x,z,radius}=profile
   const {at,band}=lathe(m,[x,z])
-  const edge=[0x63514b,0x624e4a,0x65514c,0x64504c,0x69534c]
+  const edge=[0x40494e,0x40484d,0x434b51,0x414a4f,0x454e54]
   const sectors=detail?176:80
   for(let i=0;i<sectors;i++) {
     const a=tau*i/sectors,b=tau*(i+1)/sectors
     const r=radius
-    band(a,b,r-.69,r-.54,.012,.13,0x555042)
+    band(a,b,r-.69,r-.54,.012,.13,0x414446,'stone')
     band(a,b,r-.54,r-.08,.13,.129,edge[i%5],'stone')
-    band(a,b,r-.08,r+.01,.129,.081,0x504344)
+    band(a,b,r-.08,r+.01,.129,.081,0x373b3d,'stone')
     band(a,b,r+.01,r+1.43,.081,.076,edge[(i*3)%5],'stone')
   }
 

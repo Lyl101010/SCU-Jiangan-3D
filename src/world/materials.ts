@@ -1095,7 +1095,8 @@ export class Materials {
     const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east')
     const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
     const artSolid=owner==='w604434193'&&(key==='stone'||key==='plaster')
-    const cache=artFinish||artSolid?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
+    const plazaStone=owner==='plaza'&&key==='stone'
+    const cache=plazaStone?'plaza-stone':artFinish||artSolid?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
@@ -1107,6 +1108,7 @@ export class Materials {
     })
     if(beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
+    if(plazaStone)m.userData.physicalArea='plaza-stone'
     if(artFinish)m.userData.artFinish=true
     if(artSolid)m.userData.artSolid=true
     if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)

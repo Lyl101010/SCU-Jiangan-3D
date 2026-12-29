@@ -495,7 +495,8 @@ export class Motion {
       const gallery=local==='gallery-wall',bed=local==='gallery-bed'
       const street=name==='thirdGlass',west=name==='westGlass',east=street||name==='eastGlass',plate=name==='eastPanel'
       const service=name==='courtGlass',vent=name==='courtVent',link=name==='linkFinish',fold=name==='metalLouvre'
-      const casing=local==='foyer-frame'&&name==='stone'
+      const plazaStone=local==='plaza-stone'
+      const casing=(local==='foyer-frame'||plazaStone)&&name==='stone'
       const receiver=gallery||casing
       // Keep the stone courses and their glancing highlights in daylight
       // too. Only the spill from the paired ceiling lights is conditional.
@@ -579,6 +580,7 @@ export class Motion {
         'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
         local==='west-tower'?laneWalls+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*laneBounce(surfacePos,tint);'):
+        plazaStone?block:
         local==='foyer-frame'?foyerSpill+block.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*entranceSpill('+(casing?'panel':'tint')+',surfacePos,texture2D(ground,coord).b);'):
         local==='pedestrian'?'varying vec3 paneNormal;\n'+visitorLight+fragment.replace('// LANDMARK_SPILL',
