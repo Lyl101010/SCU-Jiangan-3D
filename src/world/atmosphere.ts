@@ -13,6 +13,18 @@ import { loadMap } from '../core/assets'
 const skyline=/* glsl */`
 uniform vec3 horizonColor;
 uniform float autumn,dawn,golden;
+// Optically thick cloud spreads the sun across a broad patch. Keep
+// the same two wind fields in both the walking and stationary views.
+vec3 cloudLight(vec3 ray,float bank,float detail){
+  float sunward=max(0.,dot(sun,ray));
+  float halo=smoothstep(.724,1.,sunward);
+  float layers=clamp(.56*(bank-.5)+.63*(detail-.5),-.21,.20);
+  vec2 upper=(ray.xz+clock*vec2(.002,.0006))/(max(0.,ray.y)+.17);
+  vec2 coord=mat2(.051,.028,-.021,.065)*upper+vec2(.013,.021)*detail;
+  float wisps=texture2D(noises,coord).a-.5;
+  vec3 base=vec3(.662,.717,.819)-.079*max(0.,ray.y);
+  return base+vec3(.118,.109,.091)*halo+(layers*.664+.172*wisps)*vec3(.76,.71,.59);
+}
 // A pale, sunward veil close to the horizon. It fades towards the zenith.
 // Both the full and the reduced motion program use the same radiance.
 vec3 distantSky(vec3 radiance,vec3 d){
@@ -69,6 +81,7 @@ void main(){
   vec3 rgb=mix(sky,mix(bank,vec3(.04,.061,.104),night),cloud*smoothstep(.04,.21,h)*.79);
   float disc=smoothstep(.99935,.99973,dot(d,sun));
   rgb+=vec3(3.4,2.63,1.85)*disc*(1.-clouds)*(1.-night);
+  if(clouds>.5&&rain<.5)rgb=mix(rgb,cloudLight(d,n*.73+detail*.27,detail),smoothstep(.02,.27,h));
   if(twilight>.5)rgb=eveningSky(d,sun,n,detail);
   if(golden>.5)rgb=westSky(d,sun,n*.73+detail*.27,detail);
   if(dawn>.5)rgb=earlySky(d,sun,n*.73+detail*.27,detail);
@@ -124,6 +137,7 @@ void main(){
   float moon=smoothstep(.999944,.999976,alignment)+.058*pow(max(0.,alignment),1834.);
   float rnd=fract(sin(dot(floor(d.xz/max(h,.085)*512.),vec2(39.78,88.81)))*4235.5);
   dusk+=vec3(.75,.89,.98)*(moon+step(.9996,rnd)*smoothstep(.08,.6,h)*.5);
+  if(clouds>.5&&rain<.5)sky=mix(sky,cloudLight(d,n,detail),smoothstep(.02,.27,h));
   vec3 lightSky=twilight>.5?eveningSky(d,sun,n,detail):mix(sky,dusk,night);
   if(golden>.5)lightSky=westSky(d,sun,n,detail);
   if(dawn>.5)lightSky=earlySky(d,sun,n,detail);

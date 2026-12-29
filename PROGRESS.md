@@ -5522,3 +5522,7 @@ n1056 已完成夏湖阴天和东门雨天，n1057 已完成展廊、夏湖阴�
 D689。以 fd40dfe 为底，n1065test、n1068mov 的 11 个视角及天气组合各退出 0。三处参考窗格通过 [静止和移动读数检查](docs/LIBRARY.md)。n1059view 四组画幅均已完成，保留 AC 的窄屏和中间段，新加三组横屏到 [取景对照](docs/HOME.md)，尚未变更正式相机。
 
 n1056mirror 和 n1057mirror 已全部退出 0，接下去核对原始缓冲读数。准备在 5004318 的诊断包中执行 n1069view，在 n1045 的独立生产包中核对四个直达场景。并行拍摄只查视觉及错误，不作为耗时基准。正式站仍为 904a8ec。
+
+### 2026-12-29 04:15 UTC · 消除反射路径的色差并合入阴天日光
+
+D690。n1056mirror 和 n1057mirror 全部 8 组的首次、重复、反向都通过零差异检查，见 [性能记录](docs/PERFORMANCE.md)。src/world/atmosphere.ts 与 n1057 测试源逐字节相同。n1069view 和 n1045desk 分别于 04:14:07 和 04:14:08 开始。下一组 n1070 执行 npm ci、记录检查、npm test、构建、静态发布核查，接着运行 `node tests/views.mjs n1070 library 1024 682 medium summer --bare` 和 D689 的检查。核对 artPassage、eastLane、westLane、library 以及同方向的晴天卡片，审图后只替换受影响的文件。
