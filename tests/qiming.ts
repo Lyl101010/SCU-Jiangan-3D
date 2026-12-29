@@ -18,7 +18,9 @@ import {clearOfQiming} from './libraryPortrait'
 import {inside} from '../src/core/geometry'
 import {Batch,release} from '../src/model/batch'
 import {qiming} from '../src/model/teaching'
-import {bridgeFrame} from '../src/model/axialPlan'
+import {bridgeFrame,bridgeSill} from '../src/model/axialPlan'
+import {gripY,railAxis} from '../src/model/bridgeHardware'
+import {panel} from '../src/model/auditoriumPlan'
 import {gardenHedges,hedgeBarriers} from '../src/model/qimingGarden'
 import {midDoor,clayBays,clayPitch,grid,qimingStorey,bay,classroomShift,classroomPier,classroomRails,classroomRib} from '../src/model/qimingArcade'
 import {frame} from '../src/model/api'
@@ -271,6 +273,7 @@ export function checkQiming(data:Campus,ground:Ground){
     const marks:Record<string,Vec>={}
     const gold:Vec[][]=[]
     const skin:Vec[]=[],supports:Vec[]=[],openings:Vec[]=[]
+    const reveals:Vec[][]=[]
     const quad=model.quad.bind(model),cylinder=model.cylinder.bind(model)
     model.quad=(a,b,c,d,tint,key,uv)=>{
       if(key==='facingPanel'){
@@ -279,6 +282,17 @@ export function checkQiming(data:Campus,ground:Ground){
       }
       // Locate the recessed pane behind each aperture without the outer sash.
       const [x,v]=local([a[0],a[2]])
+      // Read each opening at the outer edges of both jambs. The inner
+      // sash and open casements are offset from the finished wall.
+      if(key==='stone'&&Math.abs(x-panel.b)<1e-6&&b[1]>a[1]&&local([c[0],c[2]])[0]<x-.1){
+        const pair=reveals.at(-1)
+        if(!pair||pair.length===4)reveals.push([a,b])
+        else{
+          assert.equal(a[1],pair[0][1])
+          assert.equal(b[1],pair[1][1])
+          pair.push(b,a)
+        }
+      }
       if((key==='lit'||key==='darkGlass')&&v>=-1.65&&x>136.96&&x<161.39){
         const z=local([c[0],c[2]])[1]
         openings.push([x,(a[1]+c[1])*.5,v*.67+z*.33])
@@ -363,7 +377,20 @@ export function checkQiming(data:Campus,ground:Ground){
     }
     const errors=reprojection(marks,data)
     // Numerical data only, for the optional offline camera study after npm test.
-    if(detail)writeFileSync('artifacts/qiming-markers.json',JSON.stringify(marks))
+    assert.equal(reveals.length,14)
+    assert.ok(reveals.every(quad=>quad.length===4))
+    // Use the same lake-to-building order as the photo measurements.
+    const depth=([x,,z]:Vec)=>local([x,z])[1]
+    reveals.sort((a,b)=>depth(b[0])+depth(b[2])-depth(a[0])-depth(a[2]))
+    if(detail){
+      writeFileSync('artifacts/qiming-markers.json',JSON.stringify(marks))
+      // The stone edging in axial.ts is 0.237 m wide, centred at +0.084.
+      const line=(v:number,h:number)=>[-300,-50].map(u=>bridgeFrame.p(u,bridgeSill+h,v))
+      writeFileSync('artifacts/qiming-bridge.json',JSON.stringify({
+        reveals,lakeLevel,rail:line(railAxis,gripY),curb:line(railAxis+.237/2,.084+.172/2),
+        axis:[bridgeFrame.p(0,0,0),bridgeFrame.p(1,0,0)]
+      }))
+    }
     summerQiming(marks,ground)
     assert.equal(openings.length,28)
     let deep=0
