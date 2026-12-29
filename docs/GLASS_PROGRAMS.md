@@ -124,3 +124,23 @@ node tests/motion-glass.mjs n1181m dist home,whiteRight@overcast,libraryMirror@r
 #### 启明楼运动对照
 
 以 5645072 的 n1218 为基准，n1219 共享墙面输入，n1220 进一步用已有的玻璃分支区分窗与墙。两种都保留金色收边板的材质。使用 `tests/lake-facades.mjs` 在 768 × 512 均衡档移动模式，按启明楼八种天空、长桥护栏晴天与晨光、启明楼入口夜间依次读回。在测试副本临时计数实际画到的启明楼分区光照和金色板程序。晴天首个视角为 5 → 3 → 2，夜间同机位为 7 → 4 → 3。各 11 个画面与基准 PNG 完全相同。计数只针对所选表面，整景另核。
+
+### D755 · 运动时的墙、窗和金色背板
+
+选用 D752 的 n1220。启明楼 A 座砖墙、灰泥、石材、金属与玻璃可以使用同一程序，表面编号仍区分不透光墙和玻璃。低于 1.5 的表面不取玻璃反射。金色背板独立着色，原本只有平面的砖墙与其它墙面使用相同输入。启明楼入口石材和金属在黄昏、夜间、晨光保留灯具与底面反射。[天气切换检查](../tests/motionLights.ts)验证 72 组，另查不带盒体的砖面在移动、近景层、反射层之间切换并释放。仅修改软件绘制的运动通道。
+
+| 首帧 | n1218 同代码基线 | n1219 统一墙面 | n1220 墙与窗 | n1220 绘制与三角形 |
+|---|---:|---:|---:|---:|
+| 960 × 640 桌面 | 40 | 39 | 38 | 142 次、104,197 个 |
+| 390 × 844 竖屏 | 36¹ | — | 34 | 103 次、43,282 个 |
+
+¹ 竖屏用 D750 的 dff5efb 作计数基线，桌面用 n1218p。n1220 为 5645072 加该单项变更的本地诊断构建。首帧桌面实绘 896 × 597，竖屏 390 × 844。每次链接包含一次顶点和一次片元编译。暂不据并行运行结果估算实际等待。
+
+- [完整对照](../tests/motion-glass.mjs)在同一帧依次应用新输入、原输入、再应用新输入。桌面 7 组与手机 6 组全部通过。显示、运动缓冲及 9 个带水面机位的倒影全部逐像素相同。三次绘制的批次与三角形数相同。另有 D752 两个独立构建的 11 幅局部图，比较了合并墙与窗前后的着色结果。
+- 切回静止图书馆，桌面与手机逐个检查了 217 / 221 处表面的图层、材质、几何体及子对象数，两次恢复的屏幕和镜面均无差异。桌面首次对照时程序计数器还包含共用此程序的墙面，随后将玻璃与实墙分开计数。该修订只改诊断分类。独立复验命令如下。
+
+```sh
+VITE_PROFILE=1 node node_modules/vite/bin/vite.js build --outDir diag
+node tests/motion-glass.mjs teachingD diag 'home,qiming,qimingDoor@night,bridgeRail@dawn,qiming@overcast,wingAutumn@rain,home@sunny@move' desktop
+node tests/motion-glass.mjs teachingM diag 'home,bridgeRail@dawn,libraryMirror@rain,qiming@dusk,qiming@afternoon,home@sunny@move' mobile
+```

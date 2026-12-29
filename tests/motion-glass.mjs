@@ -101,7 +101,11 @@ async function compare(){
         r.info.reset()
         r.renderBufferDirect=function(...args){
           const answer=direct.apply(this,args),m=args[3]
-          if(m.defines?.READING_ROOM||m.defines?.TEACHING_GLASS){
+          // Opaque teaching walls share the glazing program. Keep the
+          // physical pane count separate from the finish comparison.
+          const classroom=m.defines?.TEACHING_GLASS
+          const glass=classroom&&m.uniforms.surface.value>1.5
+          if(m.defines?.READING_ROOM||glass){
             const set=args[0]===camera?programs:mirrorPrograms
             set.add(r.properties.get(m).currentProgram.id)
             if(args[0]===camera){
@@ -110,7 +114,7 @@ async function compare(){
               inputs.add(kind+(boxes?'-boxes':'-pane'))
             }
           }
-          if(m.defines?.PAIRED_INPUT){
+          if(m.defines?.PAIRED_INPUT||classroom&&!glass){
             const set=args[0]===camera?finishes:mirrorFinishes
             set.add(r.properties.get(m).currentProgram.id)
           }

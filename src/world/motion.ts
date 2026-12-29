@@ -419,11 +419,12 @@ void main(){
   #include <fog_fragment>
 }`
 
-// For the teaching block, only the artificial lighting can be omitted in
-// daytime. The deep terrace and shaded classrooms remain visible.
-function schoolLight(source:string,addFrame:boolean,glass=false){
-  return (addFrame?teachingFrame:'')+classroomShade+source.replace('// GROUND_CONTACT',
-    'rgb=classroomLight(rgb,teachingPoint(surfacePos),'+clearSky+','+(glass?'1.':'0.')+',true);')
+// Share the program across the teaching wing. Only glazing enters
+// the existing surface > 1.5 branch. Stone and metal keep the separate
+// dawn/lighted variant with its entrance lights and underside reflection.
+function schoolLight(source:string){
+  return classroomShade+source.replace('// GROUND_CONTACT',
+    'rgb=classroomLight(rgb,teachingPoint(surfacePos),'+clearSky+',step(1.5,surface),true);')
 }
 
 // These additions have no effect in daytime. Keep the other treatments
@@ -480,12 +481,12 @@ export class Motion {
       const pier=local==='deck'&&name==='stone'
       const knowledge=local==='arena-entry'||local==='knowledge-entry'||local==='swim-entry'
       const fixture=local==='knowledge-entry'&&(name==='stone'||name==='metal')
-      const spill=local==='quay'?this.m.quayLight:knowledge?teachingFrame+teachingSpill+(fixture?fixtureLights:''):local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
+      const spill=local==='quay'?this.m.quayLight:knowledge?(fixture?'':teachingFrame)+teachingSpill+(fixture?fixtureLights:''):local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
       const reading=local==='reading-room'
       const tower=local==='office-glass'
-      const teaching=local==='teaching-glass'
+      const teaching=local==='teaching-glass'||local==='teaching-wall'||fixture
       const arena=local==='arena-glass'
       const pool=local==='pool-glass'
       const shop=local==='shop-glass'
@@ -619,8 +620,7 @@ export class Motion {
          pier?'rgb=pierLight(rgb,tint,surfacePos,normalize(paneNormal),clouds,night,dawn,golden);':
          rail?'rgb=silverRail(rgb,tint,surfacePos,normalize(paneNormal),normalize(cameraPosition-surfacePos),sunDirection,clouds,night,twilight,dawn,golden);':'')+
         'if(night>.001)rgb+=night*(.063+tint)*'+(local==='quay'?'quayLights':fixture?'teachingFixture':knowledge?'teachingLights':local==='deck'?'bridgeLights':local==='office-entry'?'officeLights':'doorSpill')+'(surfacePos);'):glass+fragment
-      if(fixture||teaching||local==='teaching-wall')
-        shader=schoolLight(shader,local==='teaching-wall',teaching)
+      if(teaching)shader=schoolLight(fixture?glass+shader:shader)
       const artWalk=arts&&name==='paving'
       if(artWalk)shader=artPaving+shader.replace('rgb*=pavingTint;',
         'pavingTint=artPath(surfacePos,pavingTint,clouds*(1.-rain)*(1.-night),true);rgb*=pavingTint;')
@@ -704,13 +704,13 @@ export class Motion {
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })
-      // These four families use the same fragment code for filled faces
+      // These families use the same fragment code for filled faces
       // and instanced boxes. Only opt in where both batches actually exist.
-      if(granite||rail||local==='white-stone'||local==='terrace')item.defines.PAIRED_INPUT=1
+      if(granite||rail||local==='white-stone'||local==='terrace'||rear)item.defines.PAIRED_INPUT=1
       if(receiver)item.defines.FACADE_SHADOW=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
           local==='entrance'&&!granite)){
-        const off=fixture?schoolLight(block,true):block
+        const off=fixture?schoolLight(glass+block):block
         this.lamps.set(item,{off,on:item.fragmentShader})
         if(!this.lit)item.fragmentShader=off
       }
@@ -761,7 +761,11 @@ export class Motion {
       if(active&&el.material instanceof T.MeshStandardMaterial&&!el.material.transparent&&el.material.name!=='hall'&&el.material.name!=='foyerGlass'){
         this.regular.set(el,el.material)
         const shader=el.material=this.material(el.material)
-        if(el.userData.pairedBoxes&&!el.layers.isEnabled(1)&&
+        // The teaching wing's brick faces have no brick boxes of their
+        // own. They share the daytime program with the plaster and stone.
+        const brick=el.userData.fixedSurface&&el.name==='brick'&&
+          shader.defines.TEACHING_GLASS
+        if((el.userData.pairedBoxes||brick)&&!el.layers.isEnabled(1)&&
           (shader.defines.READING_ROOM||shader.defines.TEACHING_GLASS||shader.defines.PAIRED_INPUT))paired.push(el)
       }else if(!active&&this.regular.has(el)){
         el.material=this.regular.get(el)!

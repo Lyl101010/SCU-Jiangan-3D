@@ -15,6 +15,9 @@ function glassInputs(m:Materials,motion:Motion){
     b.quad([0,0,0],[5,0,0],[5,4,0],[0,4,0],0x3a6c7b,'glass')
     b.box([4,2,-.2],[1,3,.05],0x4e6976,.42,'glass')
     b.quad([1,0,1],[2,0,1],[2,1,1],[1,1,1],0x385f70,'lit')
+    // Qiming's brick faces share the classroom program even though
+    // there is no separate set of brick boxes in that building.
+    b.quad([1,0,2],[2,0,2],[2,1,2],[1,1,2],0x734532,'brick')
     const root=b.build(id),surface=root.getObjectByName('glass') as T.Mesh
     const boxes=root.getObjectByName('glass-instances') as T.InstancedMesh
     const material=surface.material,transform=boxes.instanceMatrix.array.slice()
@@ -26,6 +29,16 @@ function glassInputs(m:Materials,motion:Motion){
       motion.set(root,true)
       assert.equal(surface.children.length,Number(joined))
       assert.equal(root.getObjectByName('lit')!.children.length,0)
+      const brick=root.getObjectByName('brick') as T.Mesh
+      const classroom=id==='w604436540'&&layer!==1
+      assert.equal(brick.children.length,+classroom)
+      if(classroom){
+        assert.equal(brick.children[0].layers.mask,1<<layer)
+        assert.equal(brick.material.fragmentShader,surface.material.fragmentShader)
+        assert.deepEqual(brick.material.defines,surface.material.defines)
+        assert.equal(brick.material.uniforms.surface.value,1)
+        assert.equal(surface.material.uniforms.surface.value,2)
+      }
       if(joined){
         const pane=surface.children[0]
         assert(pane instanceof T.InstancedMesh)
@@ -40,6 +53,8 @@ function glassInputs(m:Materials,motion:Motion){
         assert.deepEqual([...pane.instanceMatrix.array],new T.Matrix4().elements)
       }
       motion.set(root,false)
+      assert.equal(brick.children.length,0)
+      assert.equal(brick.layers.mask,1<<layer)
       assert.equal(surface.material,material)
       assert.equal(boxes.material,material)
       assert.equal(surface.children.length,0)
@@ -171,6 +186,20 @@ export function checkMotionLights(){
           assert.equal(mat.fragmentShader,generic.fragmentShader,label)
           assert.equal(mat.vertexShader,generic.vertexShader,label)
           assert.deepEqual(mat.defines,generic.defines,label)
+        }
+        if(owner==='w604436540'&&fn==='rgb=classroomLight('){
+          const window=key==='glass'||key==='lit'||key==='darkGlass'
+          const fixture=key==='stone'||key==='metal'
+          assert.equal(mat.defines.TEACHING_GLASS,1,label)
+          assert.equal(mat.uniforms.surface.value>1.5,window,label)
+          assert.ok(mat.fragmentShader.includes('step(1.5,surface),true)'),label)
+          assert.equal(mat.fragmentShader.includes('teachingFixture(surfacePos)'),fixture&&lit,label)
+          if(!lit||!fixture){
+            const glazing=walls.find(v=>v.owner===owner&&v.key==='glass')!.shader()
+            assert.equal(mat.fragmentShader,glazing.fragmentShader,label)
+            assert.equal(mat.vertexShader,glazing.vertexShader,label)
+            assert.deepEqual(mat.defines,glazing.defines,label)
+          }
         }
         if(owner==='w604436540'&&key==='facingPanel'){
           assert.ok(mat.fragmentShader.includes('return hallCheek(rgb,p,sunVector'),label)
