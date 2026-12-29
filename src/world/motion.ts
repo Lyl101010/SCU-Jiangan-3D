@@ -423,8 +423,10 @@ void main(){
 // the existing surface > 1.5 branch. Stone and metal keep the separate
 // dawn/lighted variant with its entrance lights and underside reflection.
 function schoolLight(source:string){
-  return classroomShade+source.replace('// GROUND_CONTACT',
-    'rgb=classroomLight(rgb,teachingPoint(surfacePos),'+clearSky+',1.-max(max(dawn,night),twilight),step(1.5,surface),true);')
+  return classroomShade+source.replace('// GATE_TREES',
+    'if(dawn>.5&&sun>.0&&surface<1.5&&shelteredSupport(teachingPoint(surfacePos)))sun=0.;'
+  ).replace('// GROUND_CONTACT',
+    'rgb=classroomLight(rgb,teachingPoint(surfacePos),'+clearSky+',1.-max(max(dawn,night),twilight),dawn,-teachingAxis(sunDirection).xz,step(1.5,surface),true);')
 }
 
 // These additions have no effect in daytime. Keep the other treatments

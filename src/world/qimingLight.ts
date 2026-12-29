@@ -180,8 +180,37 @@ export const classroomShade=goldFrame+/* glsl */`
 // The slab rises towards the lake. The soffit sees very little open sky
 // at the back. The round supports receive side light from the nearest
 // unblocked bank and a warmer reflection from the brick wall behind.
-vec3 shadeBelowHall(vec3 rgb,vec3 p,float daylight,bool moving){
-  if(daylight<.001)return rgb;
+// At dawn a sun ray from any side of these supports runs into the
+// classroom front or the underside of the hall. The motion pass has
+// no shadow map. Limit the correction to the two rows under the hall.
+bool shelteredSupport(vec3 p){
+  vec2 d1=abs(p.xz-vec2(${fixed(panel.cols[0])},${fixed(panel.rows[0])}));
+  vec2 d2=abs(p.xz-vec2(${fixed(panel.cols[1])},${fixed(panel.rows[1])}));
+  vec2 d=min(d1,d2);
+  return p.y<${fixed(panel.deck)}&&max(d.x,d.y)<.78;
+}
+// Estimate the warm return from the west bank. Use the hall axis and
+// the radius of each column. Turning the camera must not turn the light.
+vec3 dawnSupport(vec3 rgb,vec3 p,vec2 normal,vec2 toBank,float drop,float end,float lakeRow,bool moving){
+  float shore=(1.-end)*(1.-lakeRow);
+  float water=smoothstep(.51,6.19,drop);
+  float foot=smoothstep(4.25,7.834,drop);
+  float up=smoothstep(3.52,5.47,p.y);
+  float side=dot(normal,toBank);
+  // Open side facing the nearer classroom receives a cooler fill.
+  // The remaining supports are more sheltered by the red colonnade.
+  float wrap=smoothstep(-1.02,.38,side);
+  vec3 shade=vec3(.422,.176,.125)+vec3(.44,.26,.181)*wrap;
+  shade+=vec3(.235,.115,.092)*water+vec3(.502,.567,.418)*foot*(.36+.79*wrap);
+  vec3 open=vec3(.641,.56,.478)+vec3(1.02,.934,.854)*smoothstep(.61,4.19,drop)*(.79+.42*wrap)+vec3(.28)*foot;
+  vec3 fill=mix(shade,open,shore);
+  float indirect=shore+end*lakeRow;
+  float glow=smoothstep(.044+.236*indirect,.346+.244*indirect,side)*up*(1.-.4*indirect);
+  vec3 gold=(moving?vec3(1.47,.173,.006):vec3(1.19,.132,.0))*glow;
+  return rgb*fill*(moving?vec3(1.017,.873,.853):vec3(1.))+gold;
+}
+vec3 shadeBelowHall(vec3 rgb,vec3 p,float daylight,float morning,vec2 toBank,bool moving){
+  if(daylight<.001&&morning<.001)return rgb;
   float side=min(p.x-${fixed(panel.a)},${fixed(panel.b)}-p.x);
   float depth=${fixed(panel.nose)}-p.z;
   float height=${fixed(panel.low)}+${fixed(panel.deck-panel.low)}*clamp((p.z-(${fixed(panel.root)}))/${fixed(panel.bend-panel.root)},0.,1.);
@@ -198,13 +227,14 @@ vec3 shadeBelowHall(vec3 rgb,vec3 p,float daylight,bool moving){
     float end=smoothstep(${fixed(panel.cols[0]+.85)},${fixed(panel.cols[1]-.85)},p.x);
     float sideLight=dot(normal,vec2(mix(-.75,.91,end),.43));
     float downstage=smoothstep(${fixed(panel.rows[0]-.7)},${fixed(panel.rows[1]+.7)},p.z);
+    if(morning>.5)return dawnSupport(rgb,p,normalize(normal),toBank,drop,end,downstage,moving);
     float light=.472+.314*lake+.132*sideLight-.067*end-.164*downstage;
     light=(light+.079*end*(1.-downstage))*(moving?1.072:1.);
     vec3 warm=mix(vec3(1.151,.887,.545),vec3(1.108,.948,.691),end);
     vec3 fill=warm*clamp(light,.143,1.);
     return rgb*mix(vec3(1.),fill,daylight);
   }
-  if(drop>.56)return rgb;
+  if(drop>.56||morning>.5)return rgb;
   float openSide=1.-smoothstep(.09,5.68,min(side,depth));
   float water=smoothstep(1.27,21.23,p.z);
   float rim=1.-smoothstep(.047,.318,side);
@@ -213,9 +243,9 @@ vec3 shadeBelowHall(vec3 rgb,vec3 p,float daylight,bool moving){
   vec3 shade=vec3(1.035,.998,1.062)*ambient*(moving?.974:1.);
   return rgb*mix(vec3(1.),shade,daylight);
 }
-vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float daylight,float glass,bool moving){
+vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float daylight,float morning,vec2 toBank,float glass,bool moving){
   if(glass<.5&&p.x>${fixed(panel.a-.1)}&&p.x<${fixed(panel.b+.1)}&&p.y<${fixed(panel.deck+.04)})
-    return shadeBelowHall(rgb,p,daylight,moving);
+    return shadeBelowHall(rgb,p,daylight,morning,toBank,moving);
   if(sunny<.001)return rgb;
   if(glass>.5){
     // A gilded recess around the rear curtain reflects warm ground

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { sunrise } from '../src/world/twilight'
 import { lakeLevel } from '../src/core/elevation'
 import {checkCases} from './qimingCases'
 import {checkHallWindows,checkHallReturn,checkHallRoof} from './hallSurvey'
@@ -374,6 +375,19 @@ export function checkQiming(data:Campus,ground:Ground){
     for(const [i,[x,y,z]] of supports.entries()){
       assert.ok(inside([x,z],lake))
       assert.equal(ground.at(x,z),null)
+      // The fast shader omits direct dawn light on these four columns.
+      // Start just outside their radius, above water and below the
+      // bearing. Check the sunward surface and both grazing directions.
+      const shadow=new T.Raycaster(undefined,sunrise,.05,42)
+      const k=.724/Math.hypot(sunrise.x,sunrise.z)
+      for(const side of [-.97,0,.97]){
+        const f=Math.sqrt(1-side*side)
+        for(const h of [lakeLevel+.54,y-2.16]){
+          shadow.ray.origin.set(x+(sunrise.x*f-sunrise.z*side)*k,h,z+(sunrise.z*f+sunrise.x*side)*k)
+          const hit=shadow.intersectObject(root,true)[0]
+          assert.ok(hit&&hit.distance>.2,'Qiming dawn support must be sheltered '+[i,side,h])
+        }
+      }
       const n=[2,1,4,3][i]
       marks['column'+n]=[x,lakeLevel,z]
       marks['cap'+n]=[x,y-.33,z]
