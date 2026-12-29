@@ -1,0 +1,405 @@
+--- a/src/model/api.ts
++++ b/src/model/api.ts
+@@ -22,6 +22,6 @@
+   cylinder(pos:Vec, radius:number, height:number, color:number, surface?:Surface, topRadius?:number, segments?:number):void
+   beam(a:Vec,b:Vec,width:number,height:number,color:number,surface?:Surface,part?:'guard'):void
+-  /** lamp controls extra nighttime illumination for signs beside a fixture. */
+-  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number, relief?:boolean):void
++  /** lamp adds fixture light. A shared sign occupies the same plane in both levels of detail. */
++  sign(text:string, pos:Vec, width:number, height:number, yaw:number, color:number, family?:string, tilt?:number, lamp?:number, relief?:boolean, shared?:boolean):void
+ }
+ /** Right-handed local frame with +X across, +Z facing the viewer. */
+--- a/src/model/batch.ts
++++ b/src/model/batch.ts
+@@ -58,5 +58,5 @@
+   private boxes=new Map<Surface,Item[]>()
+   private guards?:T.Matrix4[]
+-  constructor(private finish:Materials,private readonly retainGuards=false){}
++  constructor(private finish:Materials,private readonly retainGuards=false,private readonly hasCoarse=false){}
+   private bucket(key:Surface) {
+     let buf=this.tris.get(key)
+@@ -160,5 +160,6 @@
+     if(part==='guard'&&this.retainGuards)(this.guards??=[]).push(mat)
+   }
+-  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false) {
++  sign(text:string,pos:Vec,width:number,height:number,yaw:number,color:number,family='serif',tilt=0,lamp=0,relief=false,shared=false) {
++    if(shared&&this.hasCoarse)return
+     const canvas=document.createElement('canvas')
+     // One texture per sign, including vertical inscriptions and bilingual labels.
+@@ -221,4 +222,5 @@
+     const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat)
+     mesh.position.fromArray(pos);mesh.rotation.y=yaw;mesh.rotateX(-tilt)
++    if(shared)mesh.userData.sharedLabel=true
+     this.root.add(mesh)
+   }
+--- a/src/world/scenery.ts
++++ b/src/world/scenery.ts
+@@ -250,5 +250,5 @@
+     let distant=this.software?new DistantBuildings(this.motion.distant()):undefined
+     const special=(id:string,center:Point,radius:number,build:(obj:Model,d:boolean)=>void)=>{
+-      const make=(d:boolean)=>{const b=new Batch(m,this.software&&d);build(b,d);return b.build(id)}
++      const make=(d:boolean)=>{const b=new Batch(m,this.software&&d,d);build(b,d);return b.build(id)}
+       const coarse=make(false)
+       // Keep the heavy glazing program out of remote and startup draws.
+@@ -510,5 +510,5 @@
+       // Layer 0 is shared. The main camera adds 1, the reflection adds 2.
+       // Switch only the camera mask while moving on a software rasterizer.
+-      o.coarse.traverse(obj=>obj.layers.set(high?2:0))
++      o.coarse.traverse(obj=>obj.layers.set(high&&!obj.userData.sharedLabel?2:0))
+       // Software gestures reveal layer 2 instead of rebuilding the block.
+       // Carry the near reflection through the camera-layer switch.
+--- a/src/model/qimingArcade.ts
++++ b/src/model/qimingArcade.ts
+@@ -40,4 +40,9 @@
+ const left=6.2, right=slotL-.33, wall=-3.02
+ const nosing=.024, sideMargin=.33
++const stairs=Array.from({length:3},(_,i)=>({
++  v:front-i*width,y:.2+i*.12
++}))
++// Shared by the steps, door leaves and the porch lighting.
++export const porch={left,right,rear,front,wall,soffit:3.92,lip:.32,landing,grip:.206}
+ const iron=0x394447, steel=0xb3b4ad, shadow=0x4c514e
+
+@@ -68,15 +73,24 @@
+   if(u>=0&&u<left&&v>=cornerDepth-.04&&v<=.166)return .069
+   if(u>=start&&u<left&&v>=wall&&v<cornerDepth-.04)return .069
+-  if(u<left||u>right||v<wall||v>front+.17)return 0
+-  return .08+.36*Math.min(1,Math.max(0,(front+.17-v)/(width*3)))
++  if(u<left||u>right||v<wall||v>.166)return 0
++  // The eye follows a short eased rise centred on each leading edge.
++  // Keep a flat patch underfoot between adjacent steps.
++  let floor=.069
++  for(const step of stairs){
++    const t=.5+(step.v+nosing-v)/.388
++    if(t<=0)return floor
++    if(t<1)return floor+(step.y-floor)*t*t*(3-2*t)
++    floor=step.y
++  }
++  return landing
+ }
+
+ export function qimingArcade(s:Site,detail:boolean){
+   const {box,quad,m,p,yaw}=s
+-  box(start,slotL,3.92,4.26,-3.25,.32,0xaeada4)
++  box(start,slotL,porch.soffit,4.26,-3.25,porch.lip,0xaeada4)
+   box(start,slotL,3.867,3.94,-3.19,.14,0x555e5c,'metal')
+   box(start,slotL,3.87,4.12,.315,.381,0x919390,'metal')
+   box(start,slotL,.04,3.96,wall-.21,wall,0x3c5660,'glass')
+-  box(left,right,.01,landing,wall-.24,rear,0xbcb7aa,'paving')
++  box(left,right,.01,landing,wall-.24,rear,0xbcb7aa)
+   // The yellow reveal and the curtain wall are set back inside the OSM
+   // envelope. Connect the glazing to the first column and the plaza.
+@@ -86,10 +100,14 @@
+   // strip with a narrow stone sill up to the first tread.
+   box(left,right,-.012,.069,front-.028,.166,0xb2a594,'paving')
+-  for(let i=0;i<3;i++){
+-    const v=front-i*width, y=.2+i*.12
+-    box(left,right,.01,y,v-width,v,0xb2aeaa,'paving')
+-    if(!detail)continue
+-    box(left-.004,right+.004,y-.042,y+.003,v-.052,v+nosing,0xc9c4ba)
+-    box(left,right,y-.068,y-.042,v-.016,v+.005,0x706d65)
++  for(const {v,y} of stairs){
++    box(left,right,.01,y,v-width,v,0xb2aeaa)
++    if(detail){
++      box(left-.004,right+.004,y-.042,y+.003,v-.052,v+nosing,0xc9c4ba)
++      box(left,right,y-.068,y-.042,v-.016,v+.005,0x706d65)
++    }else{
++      const z=v+nosing
++      quad([left,y-.042,z],[right,y-.042,z],[right,y+.003,z],[left,y+.003,z],0xc9c4ba)
++      quad([left,y+.003,z],[right,y+.003,z],[right,y+.003,v],[left,y+.003,v],0xc9c4ba)
++    }
+     for(let j=1;j<18;j++){
+       const x=left+(right-left)*j/18
+@@ -112,6 +130,12 @@
+     box(x-.037,x+.037,3.754,3.92,-.022,.061,iron,'metal')
+   for(const y of [.486,2.73,3.63])box(start,slotL,y-.042,y+.042,wall-.02,wall+.085,steel,'metal')
+-  if(!detail)return
+-  m.sign('启明楼  A座',p(signCenter,3.381,.147),3.89,.565,yaw,0xf3d891,undefined,0,.46)
++  m.sign('启明楼  A座',p(signCenter,3.381,.147),3.89,.565,yaw,0xf3d891,undefined,0,.46,false,true)
++  // Preserve the glass plane and frame depths in motion, omitting the
++  // five other faces where a door meets an opaque backing.
++  const panel=(x:number,r:number,base:number,top:number,back:number,depth:number,c:number,glass=false)=>{
++    const z=wall+depth
++    if(detail)box(x-r,x+r,base,top,wall+back,z,c,glass?'darkGlass':'metal')
++    else quad([x-r,base,z],[x+r,base,z],[x+r,top,z],[x-r,top,z],c,glass?'glass':'metal')
++  }
+   // The covered forecourt has three paired doors between the middle piers.
+   for(let i=0;i<6;i++){
+@@ -119,25 +143,29 @@
+     const doors=i>0&&i<4
+     for(const d of [-radius,0,radius*.802,-radius*.802]){
++      if(!detail&&d!==-radius)continue
+       if(!doors&&d!==0&&d!==-radius)continue
+-      box(x+d-.043,x+d+.043,.42,3.876,wall-.022,wall+.091,iron,'metal')
++      panel(x+d,.043,.42,3.876,-.022,.091,iron)
+     }
+-    box(x-.41,x+.41,3.783,3.876,-1.84,-1.27,shadow,'metal')
+-    box(x-.365,x+.365,3.758,3.79,-1.786,-1.32,0xe9e1c8,'opal')
++    if(detail){
++      box(x-.41,x+.41,3.783,3.876,-1.84,-1.27,shadow,'metal')
++      box(x-.365,x+.365,3.758,3.79,-1.786,-1.32,0xe9e1c8,'opal')
++    }
+     if(!doors){
+-      for(const y of [.73,1.27])box(x-radius,x+radius,y-.033,y+.033,wall+.06,wall+.088,steel,'metal')
++      if(detail)for(const y of [.73,1.27])box(x-radius,x+radius,y-.033,y+.033,wall+.06,wall+.088,steel,'metal')
+       continue
+     }
+-    box(x-radius*.802,x+radius*.802,.45,2.716,wall+.019,wall+.106,0x39545f,'darkGlass')
+-    for(const off of [-.802,0,.802]){
+-      const a=x+off*radius
+-      box(a-.031,a+.031,.452,2.73,wall+.098,wall+.133,steel,'metal')
+-    }
++    panel(x,radius*.802,.45,2.716,.019,.106,0x39545f,true)
++    for(const off of [-.802,0,.802])panel(x+off*radius,.031,.452,2.73,.098,.133,steel)
+     for(const y of [.506,1.443,2.674])
+-      box(x-radius*.802,x+radius*.802,y-.037,y+.037,wall+.107,wall+.126,y===1.443?0x98b2aa:steel,'metal')
++      panel(x,radius*.802,y-.037,y+.037,.107,.126,y===1.443?0x98b2aa:steel)
+     for(const u of [x-.116,x+.116]){
+-      m.cylinder(p(u,1.501,wall+.206),.019,.924,0xe6d0a0,'metal',.019,8)
++      if(!detail){
++        panel(u,.019,1.039,1.963,porch.grip,porch.grip+.015,0xe6d0a0)
++        continue
++      }
++      m.cylinder(p(u,1.501,wall+porch.grip),.019,.924,0xe6d0a0,'metal',.019,8)
+       for(const y of [1.117,1.892])box(u-.018,u+.018,y-.016,y+.016,wall+.109,wall+.222,steel,'metal')
+     }
+-    box(x-1.12,x+1.12,landing+.003,landing+.017,wall+.157,wall+.937,0x434848,'paving')
++    box(x-1.12,x+1.12,landing+.003,landing+.017,wall+.157,wall+.937,0x434848)
+   }
+ }
+--- a/src/world/qimingLight.ts
++++ b/src/world/qimingLight.ts
+@@ -1,4 +1,4 @@
+ import roof from '../../data/qiming-roof.json'
+-import {bay,clayBays,classroomShift,goldEnd,grid,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
++import {bay,clayBays,classroomShift,goldEnd,grid,midDoor,porch,notchFraction,qimingStorey,slotL,slotR,start,steppedFloors} from '../model/qimingArcade'
+ import {northEnd,southEnd,panel,returnWall,classroomEnd,waterLobby} from '../model/auditoriumPlan'
+ import {rearGlass} from './returnGlass'
+@@ -206,4 +206,12 @@
+ // In the afternoon the sloping hall shades the opposite end of the row.
+ float bayExposure(vec3 p,vec3 light){
++  // No direct sun through the rear wall or overhanging ceiling. This
++  // is used only where there is no shadow-map sample.
++  if(p.x>${fixed(porch.left)}&&p.x<${fixed(porch.right)}&&p.y<${fixed(porch.soffit)}&&
++      p.z> ${fixed(porch.wall-.24)}&&p.z<${fixed(porch.lip)}){
++    if(light.z<.0)return 0.;
++    float v=p.z+light.z*(${fixed(porch.soffit)}-p.y)/max(.02,light.y);
++    return smoothstep(${fixed(porch.lip-.06)},${fixed(porch.lip+.06)},v);
++  }
+   if(p.x<${fixed(clayBays.left-.23)}||p.x>${fixed(clayBays.right+.23)}||
+      p.y>12.88||p.z<-.46||p.z>.23)return 1.;
+@@ -324,5 +332,22 @@
+   float shelter=max(terrace,arcade);
+   float deep=smoothstep(.02,3.51,-p.z);
++  // The glazing includes light from the square, even at the back.
++  // The columns and jambs receive a weaker, warmer bounce off the steps.
+   fill*=1.-shelter*(.062+.405*deep);
++  if(arcade>.5){
++    // Match the reflected fill on the shaded horizontal treads.
++    if(p.y<.47&&p.z< ${fixed(porch.front+.03)}&&p.x>${fixed(porch.left-.01)}&&p.x<${fixed(porch.right+.01)}){
++      vec3 floorFill=moving?vec3(1.49,1.51,1.61):vec3(1.);
++      fill=mix(floorFill,fill,step(p.z,-.49)*step(-1.25,p.z)*
++        (1.-smoothstep(.327,.341,abs(mod(p.x-${fixed(start)},${fixed(bay)})-${fixed(bay*.5)}))));
++      return mix(rgb,rgb*fill,sunny);
++    }
++    if(glass<.5&&p.z> ${fixed(porch.wall+porch.grip-.021)}&&p.z< ${fixed(porch.wall+porch.grip+.021)}&&p.y>1.02&&p.y<1.98){
++      float shine=smoothstep(${fixed(porch.wall+porch.grip-.005)},${fixed(porch.wall+porch.grip+.019)},p.z);
++      return rgb+vec3(.166,.113,.044)*(.17+.83*shine)*sunny;
++    }
++    vec3 bounce=mix(vec3(.131,.117,.103),vec3(.256,.249,.229),glass);
++    fill+=bounce*(.74+.26*deep)*(1.-smoothstep(2.81,4.09,p.y)*.47);
++  }
+   vec3 soffit=mix(vec3(1.88,1.55,1.39),vec3(.48,.42,.36),smoothstep(16.57,19.66,p.y));
+   fill*=mix(vec3(1.),soffit,terrace*deep);
+@@ -647,14 +672,17 @@
+   // Front doors. Show the shaded interior and layers of the reflection
+   // in different planes so walking sideways reveals the second mullions.
+-  if(p.x>5.56&&p.x<28.44&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
+-    vec2 room=p.xy+tilt*4.76;
+-    vec2 across=p.xy-tilt*2.16;
+-    float glassWall=qimingBar((room.x-7.392)/3.489+.5,.027);
++  if(p.x>${fixed(start-.04)}&&p.x<${fixed(slotL+.04)}&&p.z< -2.72&&p.z> -3.27&&p.y<4.01){
++    // The image of each pier lies the same distance behind the pane
++    // as the real pier stands in front. Reflection reverses Z only.
++    vec2 room=p.xy+tilt*(p.z+7.78);
++    vec2 across=p.xy+tilt*(-.85-p.z);
++    float glassWall=qimingBar((room.x-${fixed(start)})/${fixed(bay)},.027);
+     float line=qimingBar((room.x-.46)*.401,.009);
+-    float doorway=1.-smoothstep(1.23,1.32,abs(mod(room.x-14.37,6.978)-3.489));
+-    float lamp=step(3.06,room.y)*qimingBar((room.x-1.8)*.29,.132);
++    float doorway=1.-smoothstep(1.23,1.32,abs(mod(room.x-${fixed(midDoor-bay)},${fixed(2*bay)})-${fixed(bay)}));
++    float lamp=step(3.06,room.y)*qimingBar((room.x-${fixed(start)})/${fixed(bay)}+.5,.132);
+     float ceiling=smoothstep(3.19,3.27,room.y);
+     float hallFloor=1.-smoothstep(.47,.54,room.y);
+-    float posts=qimingBar((across.x-7.392)/3.489+.5,.075);
++    float posts=qimingBar((across.x-${fixed(start)})/${fixed(bay)},.078)
++      *step(${fixed(start)},across.x)*step(across.x,${fixed(slotL+.5*bay)});
+     float tiles=qimingBar(room.x/.68,.014);
+     vec3 inside=mix(vec3(.34,.277,.198),vec3(.082,.121,.139),doorway);
+@@ -671,5 +699,8 @@
+     street=mix(street,mix(vec3(.018,.046,.032),vec3(.084,.141,.074),treeLine),
+                band*(.61+.39*smoothstep(.26,.52,treeLine)));
+-    street=mix(street,vec3(.234,.241,.234),posts);
++    float beam=smoothstep(3.77,3.91,across.y);
++    street=mix(street,vec3(.215,.217,.213)*(.54+.46*smoothstep(.53,.61,across.y)),posts);
++    street=mix(street,vec3(.04,.041,.042),beam);
++    street=mix(street,vec3(.297,.248,.211),1.-smoothstep(.41,.47,across.y));
+     float crossBar=qimingBar((room.y+.18)*.909,.029);
+     inside*=.976-.42*crossBar;
+--- a/tests/qiming.ts
++++ b/tests/qiming.ts
+@@ -44,4 +44,25 @@
+ // band on wider screens, before and after four metres of forward input.
+ function checkDoorView(root:T.Group,ground:Ground,data:Campus){
++  // Start between the pillars and the panes to isolate the frames.
++  // Check both sides of the three pairs at both levels of detail.
++  const normal=new T.Vector3(...hallFrame.p(0,0,-1)).sub(new T.Vector3(...hallFrame.p(0,0,0)))
++  const ray=new T.Raycaster(undefined,normal,0,1)
++  const panel=(x:number,y:number,name:string,v:number)=>{
++    ray.ray.origin.fromArray(hallFrame.p(x,y,-2.2))
++    const first=ray.intersectObject(root,true)[0]
++    const mat=first?.object.name.split('-')[0]
++    assert.ok(mat===name||name==='darkGlass'&&mat==='glass','lost '+name+' at '+x+'/'+y)
++    const [,depth]=hallFrame.local([first.point.x,first.point.z])
++    assert.ok(Math.abs(depth-v)<.003,'bad door depth '+depth)
++  }
++  for(const i of [2,3,4]){
++    const x=grid(i)
++    panel(x,1.2,'metal',-2.887)
++    for(const s of [-1,1]){
++      panel(x+s*.47,1.2,'darkGlass',-2.914)
++      panel(x+s*.47,1.443,'metal',-2.894)
++      panel(x+s*bay*.401,1.28,'metal',-2.887)
++    }
++  }
+   const place=directory(data).find(p=>p.id==='w604436540')!
+   const [x,z]=walkPoint(place),[u,v]=place.look!
+@@ -344,5 +365,12 @@
+       cylinder(xyz,r,h,...rest)
+     }
+-    model.sign=()=>{}
++    let labels=0
++    model.sign=(name,pos,w,h,angle,_colour,_family,_tilt,_lamp,_relief,shared)=>{
++      if(name!=='启明楼  A座')return
++      assert.ok(shared)
++      assert.deepEqual(pos,hallFrame.p(midDoor,3.381,.147))
++      assert.deepEqual([w,h],[3.89,.565])
++      labels++
++    }
+     model.box=(pos,size,c,...args)=>{
+       const [u,v]=local([pos[0],pos[2]])
+@@ -392,4 +420,5 @@
+     Object.assign(marks,{rearDrop,inset,corner,rear,lowInset,low})
+     assert.equal(piers.length,7)
++    assert.equal(labels,1)
+     const root=model.build(building.id)
+     root.updateMatrixWorld(true)
+@@ -472,5 +501,6 @@
+     assert.ok(deep>=24,'too many windows are blocked')
+     const down=new T.Vector3(0,-1,0)
+-    const target=root.children.filter(o=>o.name==='paving')
++    // Include the stone nosing and mats as well as the paved threshold.
++    const target=root.children.filter(o=>o.name==='paving'||o.name==='stone')
+     const physical=(u:number,v:number)=>{
+       ray.set(new T.Vector3(...p(u,1,v)),down)
+@@ -495,4 +525,16 @@
+         assert.ok(sill!==undefined&&sill>.05,'gap between plaza and stair')
+       }
++      // Probe the visible top on both sides of each nosing. Also check
++      // the tread centre, where the foot should be on a flat surface.
++      for(const k of [0,1,2]){
++        const edge=-.126-k*.46
++        for(const offset of [-.23,-.001,.001]){
++          const floor=physical(u,edge+offset),walk=ground.at(...q(u,edge+offset))
++          assert.ok(floor!==undefined&&walk!==null)
++          assert.ok(Math.abs(floor-(offset>0?(k>0?.08+.12*k:.069):.2+.12*k))<.005)
++          if(offset===-.23)assert.ok(Math.abs(walk-floor)<.005)
++          maxError=Math.max(maxError,Math.abs(walk-floor))
++        }
++      }
+       for(let j=0;j<=70;j++){
+         const v=-.159-j*.032
+@@ -507,5 +549,5 @@
+     pass(piers.at(-1)!-.7,-2.08,piers[0]+.7,-2.08)
+     pass(midDoor,6.57,midDoor,-2.35)
+-    assert.ok(maxError<.09,'stair mismatch '+maxError)
++    assert.ok(maxError<.068,'stair mismatch '+maxError)
+     const triangles=root.children.reduce((n,o)=>{
+       const g=(o as T.Mesh).geometry
+--- /dev/null
++++ b/tests/arcade.mjs
+@@ -0,0 +1,74 @@
++/** Verify the lettering in the real encoded screenshot. A local test
++ * can hold a presented frame through the same ready flag as motion-glass.
++ * The camera, inputs, projection and draw code are unmodified. */
++import {strict as assert} from 'node:assert'
++import {open,entry,viewTimeout} from './browser.mjs'
++assert.ok(!process.env.CAMPUS_URL)
++const [tag='arcade',device='desktop',root='dist']=process.argv.slice(2)
++const mobile=device==='mobile'
++const {browser,page,errors}=await open({...mobile?{width:390,height:844,mobile}:{width:1136,height:720},root})
++page.setDefaultTimeout(viewTimeout(220000))
++const release=()=>page.evaluate(()=>{document.body.dataset.ready='campus'})
++const stable=()=>page.waitForFunction(()=>{
++  const m=window.__metrics()
++  return m.frames>1&&!m.fast&&!m.drawing&&!m.loading&&m.scale===1
++})
++async function sample(label,fast){
++  const m=await page.evaluate(()=>window.__metrics())
++  assert.equal(m.mode,'walk')
++  assert.equal(m.fast,fast)
++  assert.ok(m.software)
++  if(!fast)assert.ok(m.detail.includes('w604436540'))
++  const bytes=await page.screenshot({path:'artifacts/'+tag+'-'+label+'.png',timeout:viewTimeout(60000)})
++  const counts=await page.evaluate(async data=>{
++    const image=new Image()
++    image.src='data:image/png;base64,'+data
++    await image.decode()
++    const w=image.width,h=image.height
++    const ctx=Object.assign(document.createElement('canvas'),{width:w,height:h}).getContext('2d')
++    ctx.drawImage(image,0,0)
++    const p=ctx.getImageData(0,0,w,h).data
++    const counts=[0,0]
++    // The two runs of warm characters sit on either side of the central
++    // gap. Keep the interface, step edges and ceiling lamps outside.
++    for(let y=Math.floor(h*.26);y<h*.45;y++)for(let x=Math.max(0,Math.floor(.5*w-.31*h));x<Math.min(w,.5*w+.31*h);x++){
++      const j=4*(y*w+x)
++      if(p[j]>140&&p[j+1]>108&&p[j]>p[j+2]+28)counts[+(x>=w/2)]++
++    }
++    return counts
++  },bytes.toString('base64'))
++  console.log(label,m.frames,m.camera.map(n=>+n.toFixed(3)),m.fast,counts)
++  assert.ok(counts.every(c=>c>40),'Missing gold label on '+label)
++  return m
++}
++try{
++  await page.addInitScript(()=>{
++    const observer=new MutationObserver(()=>{
++      if(document.body?.dataset.ready!=='campus')return
++      observer.disconnect()
++      document.body.dataset.ready='probe'
++    })
++    observer.observe(document,{subtree:true,attributes:true,attributeFilter:['data-ready']})
++  })
++  await page.goto(entry+'?mode=walk&place=w604436540&quality='+(mobile?'medium':'low'),{waitUntil:'domcontentloaded'})
++  await page.waitForSelector('body[data-ready=probe]')
++  await page.waitForSelector('#loader',{state:'hidden'})
++  await sample('first',true)
++  await release()
++  await stable()
++  const a=await sample('full',false)
++  await page.keyboard.down('w')
++  try{
++    await page.waitForFunction(start=>{
++      const m=window.__metrics()
++      if(!m.fast||m.frames<=start.frames||Math.hypot(m.camera[0]-start.x,m.camera[2]-start.z)<.08)return false
++      document.body.dataset.ready='probe'
++      return true
++    },{frames:a.frames,x:a.camera[0],z:a.camera[2]})
++  }finally{await page.keyboard.up('w')}
++  await sample('moving',true)
++  await release()
++  await stable()
++  await sample('after',false)
++  assert.deepEqual(errors,[])
++}finally{await browser.close()}

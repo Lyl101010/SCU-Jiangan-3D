@@ -166,7 +166,7 @@ export class MovingSurfaces {
     for(const {mesh,box} of this.small){
       if(!mesh.visible)continue
       const g=mesh.geometry
-      if(!frustum.intersectsBox(box)||!samples.touches(g.index!.array as Indices,g.attributes.position.array as Float32Array)){
+      if(!frustum.intersectsBox(box)||!samples.touchesPatch(frustum,g)){
         mesh.visible=false
         this.hidden.push(mesh)
       }

@@ -1,4 +1,4 @@
-import type { Matrix4, Sphere } from 'three'
+import type { BufferGeometry, Frustum, Matrix4, Sphere } from 'three'
 
 // Pixel centres in these shifted coordinates are integers from 1 to size.
 // Zero means "too close to a centre to decide". The two unbounded gaps
@@ -78,6 +78,26 @@ export class SampleCoverage {
         Math.abs(dx*p[i+4]+dy*p[i+5]+dz*p[i+6])+
         Math.abs(dx*p[i+8]+dy*p[i+9]+dz*p[i+10]))
       if(gap((1+centre)*(.5*size)+.5,size,guard+extent))return true
+    }
+    return false
+  }
+
+  // A long diagonal apron may straddle the eye plane in one corner.
+  // Projection then has no finite bound. In world space, three vertices
+  // outside one plane still rule out the whole triangle. Keep a 10 cm
+  // margin, as for FrustumRuns. No change to the shared index buffer.
+  touchesPatch(frustum:Frustum,g:BufferGeometry){
+    const indices=g.index!.array as Uint16Array|Uint32Array
+    const p=g.attributes.position.array as Float32Array
+    if(!this.touches(indices,p))return false
+    triangles: for(let i=0;i<indices.length;i+=3){
+      const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2]
+      for(const plane of frustum.planes){
+        const {x,y,z}=plane.normal,d=-plane.constant-.1
+        if(x*p[a]+y*p[a+1]+z*p[a+2]<d&&x*p[b]+y*p[b+1]+z*p[b+2]<d&&
+           x*p[c]+y*p[c+1]+z*p[c+2]<d)continue triangles
+      }
+      return true
     }
     return false
   }

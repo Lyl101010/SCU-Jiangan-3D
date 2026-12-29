@@ -65,6 +65,7 @@ class Boxes implements Selection {
 interface Item {
   mesh:T.Mesh
   selection?:Selection
+  patch?:boolean
 }
 
 /** Trim the fixed world-space batches of the coarse landmarks while the
@@ -85,8 +86,16 @@ export class MovingLandmarks {
         if(mesh instanceof T.InstancedMesh){
           if(!mesh.userData.fixedBoxes||mesh.count<8||!mesh.instanceColor||
             mesh.count!==mesh.instanceMatrix.count||mesh.count!==mesh.instanceColor.count)continue
-        }else if(!(mesh.userData.fixedSurface||mesh.userData.motionFronds)||!g.index||g.index.count<144||
-                 g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity)continue
+        }else{
+          if(!(mesh.userData.fixedSurface||mesh.userData.motionFronds)||!g.index||
+            g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity)continue
+          if(g.index.count<144){
+            // Small planted strips are complete meshes. Keep them out
+            // of the mutable buffer path, including when fully visible.
+            if(mesh.userData.fixedSurface&&mesh.name==='grass')items.push({mesh,patch:true})
+            continue
+          }
+        }
         if(mesh instanceof T.InstancedMesh){
           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
           mesh.instanceColor!.setUsage(T.DynamicDrawUsage)
@@ -101,6 +110,10 @@ export class MovingLandmarks {
       if(!root.visible)continue
       for(const item of items){
         const m=item.mesh
+        if(item.patch){
+          m.visible=!samples||samples.touchesPatch(frustum,m.geometry)
+          continue
+        }
         const whole=m instanceof T.InstancedMesh?m:m.geometry
         if(!whole.boundingSphere)whole.computeBoundingSphere()
         // Avoid scanning entire crowns up close. A quarter-metre

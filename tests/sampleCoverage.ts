@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {MovingLandmarks} from '../src/world/movingLandmarks'
 import {SampleCoverage} from '../src/world/sampleCoverage'
 import {IndexStream,MovingSurfaces} from '../src/world/frustumRuns'
 
@@ -66,6 +67,31 @@ export function checkCoverage(){
     else small.select(view)
     assert.ok(empty.visible&&hit.visible&&margin.visible&&untouched.visible&&!invisible.visible)
   }
+  // Two disconnected strips touch the bounding box of the viewport.
+  // Both include a vertex behind the eye. No triangle enters the view.
+  const strips=new T.Group(),patch=new T.BufferGeometry()
+  const corners=new Float32Array([-6,0,1,-6,1,-3,-5,0,-3,6,0,1,6,1,-3,5,0,-3])
+  patch.setAttribute('position',new T.BufferAttribute(corners,3))
+  patch.setIndex([0,1,2,3,4,5])
+  const lawn=new T.Mesh(patch,new T.MeshStandardMaterial())
+  lawn.name='grass';lawn.userData.fixedSurface=true
+  strips.add(lawn)
+  const clip=new MovingLandmarks([strips])
+  assert.ok(samples.touches(patch.index!.array as Uint16Array,corners))
+  assert.ok(!samples.touchesPatch(view,patch))
+  clip.select(view,samples)
+  assert.equal(lawn.visible,false)
+  clip.restore()
+  assert.ok(lawn.visible)
+  const crossed=patch.clone()
+  crossed.setIndex([0,1,5])
+  assert.ok(samples.touchesPatch(view,crossed))
+  const sideways=camera.clone()
+  sideways.lookAt(6,0,-2);sideways.updateMatrixWorld()
+  const sideView=new T.Frustum().setFromProjectionMatrix(vp.multiplyMatrices(sideways.projectionMatrix,sideways.matrixWorldInverse))
+  clip.select(sideView,samples.prepare(vp,width,height,fy))
+  assert.ok(lawn.visible)
+  assert.equal(patch.index!.version,0)
   // Independent bounding-box reference. The streaming output must contain
   // every footprint that touches a sample. Check order, changes in camera,
   // near clipping and re-use of a single cache across unrelated buffers.
