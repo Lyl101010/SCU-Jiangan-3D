@@ -168,6 +168,9 @@ export function checkMotionLights(){
         }
         if(owner==='shore-quay'){
           assert.equal(mat.defines.SURFACE_NORMAL,1)
+          assert.equal(mat.uniforms.quayRails,m.rails)
+          const frag=mat.fragmentShader,depth=frag.indexOf('#include <shadowmap_pars_fragment>')
+          assert.ok(depth>=0&&frag.indexOf('vec3 quayWalk(')>depth)
           assert.equal(mat.uniforms.quayPart.value,key==='metal'?2:key==='paving'||key==='stone'?1:0)
           assert.ok(mat.fragmentShader.includes('quayPart==2?vec3(1.):texture2D'))
           assert.equal(mat.uniforms.quayMasonry.value,key==='ashlar')

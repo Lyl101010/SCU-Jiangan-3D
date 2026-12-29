@@ -663,6 +663,7 @@ export class Materials {
   get plazaMask(){return this.archMap??=archShade(this.trees)}
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
+  readonly rails={value:new Float32Array(24)}
   readonly quayLight:string
   constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[],private projectThird?:()=>T.DataTexture){
     this.quayLight=quaysideLight(spots)
@@ -1372,9 +1373,18 @@ export class Materials {
       campusShader(shader,this.env)
       if(quay){
         shader.uniforms.quayMasonry={value:key==='ashlar'}
-        shader.fragmentShader=quaySun+shader.fragmentShader.replace('#include <lights_fragment_end>',`
+        shader.uniforms.quayPath={value:key==='paving'||key==='metal'||key==='stone'}
+        shader.uniforms.quayRails=this.rails
+        shader.fragmentShader='uniform bool quayPath;\n'+quaySun+shader.fragmentShader.replace('#include <lights_fragment_end>',`
           #include <lights_fragment_end>
           #if NUM_DIR_LIGHTS > 0
+            #if !defined(USE_SHADOWMAP) || NUM_DIR_LIGHT_SHADOWS==0
+              if(quayPath&&rain<.5){
+                float light=quaySunlight(vCampusPos,sun,false);
+                reflectedLight.directDiffuse*=light;
+                reflectedLight.directSpecular*=light;
+              }
+            #endif
             if(quayMasonry&&max(max(afternoon,golden),night)>.001){
               vec3 incident=directionalLights[0].color*max(0.,dot(normal,directionalLights[0].direction));
               vec3 lit=incident*BRDF_Lambert(material.diffuseColor);

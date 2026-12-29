@@ -83,33 +83,71 @@ vec3 stoneExposure(vec3 p,vec3 sun,float afternoonMix,float goldenMix){
   float cover=stoneScreen(p,beam);
   return (1.-cover)*warm*(1.-.28*afternoonMix);
 }
-`
-
-export const quayPath=/* glsl */`
+uniform vec4 quayRails[6];
+// Simple sun-to-railing intersection. A narrow horizontal bar casts
+// a long soft band at sunset. Soften across the projected tube radius.
+float quayRailShade(vec3 point,vec3 light){
+  for(int i=0;i<6;i++){
+    vec4 ends=quayRails[i];
+    vec2 span=ends.zw-ends.xy;
+    float width=length(span);
+    vec2 dir=span/max(.001,width);
+    vec2 axis=vec2(-dir.y,dir.x);
+    float forward=dot(light.xz,axis);
+    if(forward<.08)continue;
+    vec2 offset=point.xz-ends.xy;
+    float t=-dot(offset,axis)/forward;
+    float h=point.y+light.y*t;
+    if(t<0.||h>1.38)continue;
+    float u=dot(offset+t*light.xz,dir);
+    if(u<0.||u>width)continue;
+    float pitch=width/max(1.,floor(width/3.03+.5));
+    float reach=.1815*(1.+abs(dot(light.xz,dir))/forward);
+    float gap=abs(fract(u/pitch+.5)-.5)*pitch;
+    float post=(1.-smoothstep(reach-.135,reach+.135,gap))*(1.-smoothstep(1.13,1.36,h));
+    vec3 d=abs(h-vec3(.461,.759,1.056));
+    vec3 w=vec3(.024,.024,.0395)*length(vec2(1.,light.y/forward));
+    vec3 shade=1.-smoothstep(vec3(-.061),vec3(.092),d-w);
+    return max(post,.748*max(shade.x,max(shade.y,shade.z)));
+  }
+  return 0.;
+}
 // Walking level beside Qiming A. Use the teaching wing for the
 // south-east light. The stage and piers are on the opposite side.
 // Both bar and pavement use the same Lambert and GGX terms as stone.
+float quaySunlight(vec3 point,vec3 sunDirection,bool shadows){
+  float direct=1.;
+  vec3 light=teachingAxis(sunDirection);
+  if(light.z<-.001){
+    vec3 p=teachingPoint(point);
+    float t=-p.z/light.z;
+    vec3 hit=p+light*t;
+    float roof=hit.x<${classroomEnd}?26.08:${returnWall.head};
+    float cover=min(min(hit.x,${returnWall.outer}-hit.x),min(t,roof-hit.y));
+    // A grazing ray from the western approach can miss the front
+    // then hit the return before it escapes over the rear parapet.
+    float farEnd=min((p.z+27.24)/-light.z,(16.74-p.y)/max(.001,light.y));
+    vec3 back=p+light*farEnd;
+    float rear=min(min(178.36-back.x,back.x-120.),min(farEnd-t,-back.z));
+    direct*=1.-smoothstep(-.22,.21,max(cover,rear));
+  }else if(light.x>.001){
+    vec3 beam=sunDirection/max(.001,length(sunDirection.xz));
+    direct*=1.-stoneScreen(point,beam);
+    if(!shadows&&point.y<=.115)direct*=1.-quayRailShade(point,sunDirection);
+  }
+  return direct;
+}
+`
+
+export const quayPath=/* glsl */`
 uniform int quayPart;
 vec3 quayWalk(vec3 point,vec3 pigment,float direct,float rainMix){
-  vec3 light=teachingAxis(sunDirection);
-  if(direct>0.&&rainMix<.5){
-    if(light.z<-.001){
-      vec3 p=teachingPoint(point);
-      float t=-p.z/light.z;
-      vec3 hit=p+light*t;
-      float roof=hit.x<${classroomEnd}?26.08:${returnWall.head};
-      float cover=min(min(hit.x,${returnWall.outer}-hit.x),min(t,roof-hit.y));
-      // A grazing ray from the western approach can miss the front
-      // then hit the return before it escapes over the rear parapet.
-      float farEnd=min((p.z+27.24)/-light.z,(16.74-p.y)/max(.001,light.y));
-      vec3 back=p+light*farEnd;
-      float rear=min(min(178.36-back.x,back.x-120.),min(farEnd-t,-back.z));
-      direct*=1.-smoothstep(-.22,.21,max(cover,rear));
-    }else if(light.x>.001){
-      vec3 beam=sunDirection/max(.001,length(sunDirection.xz));
-      direct*=1.-stoneScreen(point,beam);
-    }
-  }
+  bool shadows=false;
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    vec3 uv=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;
+    shadows=receiveShadow&&validDepth>.5&&min(uv.x,uv.y)>=0.&&max(uv.x,uv.y)<=1.&&uv.z<=1.;
+  #endif
+  if(direct>0.&&rainMix<.5)direct*=quaySunlight(point,sunDirection,shadows);
   vec3 top=roughFace(point,pigment,direct);
   return quayPart==2?top*.695:top;
 }

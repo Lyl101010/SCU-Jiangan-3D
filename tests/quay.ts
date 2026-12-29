@@ -4,7 +4,7 @@ import { lakeLevel } from '../src/core/elevation'
 import { inside } from '../src/core/geometry'
 import type { Campus,Point } from '../src/core/types'
 import { Batch,release } from '../src/model/batch'
-import { quayBeds,quayLamps,quaySections } from '../src/model/quay'
+import { quayBeds,quayLamps,quayRails,quaySections } from '../src/model/quay'
 import { shoreline } from '../src/model/shore'
 import type { Ground } from '../src/navigation/ground'
 import type { Materials } from '../src/world/materials'
@@ -14,6 +14,9 @@ export function checkQuay(data:Campus,ground:Ground){
   const spans=quaySections(lake[0])
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   assert.equal(spans.length,6)
+  const axes=quayRails(data)
+  assert.equal(axes.length,spans.length*4)
+  assert.deepEqual(quayRails({...data,areas:[]}),new Float32Array(24))
   assert.ok(Math.abs(spans.reduce((s,p)=>s+p.width,0)-191.4)<.1)
   const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
   const move=(a:Point,b:Point)=>assert.ok(distance(ground.move(a,b[0]-a[0],b[1]-a[1]),b)<.008,'blocked by quay '+b)
@@ -42,6 +45,28 @@ export function checkQuay(data:Campus,ground:Ground){
     root.updateMatrixWorld(true)
     const ray=new T.Raycaster()
     const down=new T.Vector3(0,-1,0)
+    const rods=root.children.filter(o=>o.name==='metal')
+    const posts=root.children.filter(o=>o.name==='stone')
+    // Trace all three bars from the path. Check that the endpoints sent
+    // to the non-shadow tier run through the real bars and fence posts.
+    for(const [i,{p,width}] of spans.entries()){
+      const [ax,az,bx,bz]=axes.slice(i*4,i*4+4)
+      const n=Math.round(Math.hypot(bx-ax,bz-az)/3.03)
+      assert.equal(n,Math.round(width/3.03))
+      for(let j=0;j<=n;j++){
+        const t=j/n
+        ray.set(new T.Vector3(ax+t*(bx-ax),1.6,az+t*(bz-az)),down)
+        const post=ray.intersectObjects(posts,false)[0]
+        assert.ok(post&&post.point.y>1.18&&post.point.y<1.29,'missing post '+i+' / '+j)
+      }
+      for(const y of [.461,.759,1.056]){
+        const a=new T.Vector3(...p(.45,y,-.88))
+        const b=new T.Vector3(.55*ax+.45*bx,y,.55*az+.45*bz)
+        ray.set(a,b.clone().sub(a).normalize())
+        const hit=ray.intersectObjects(rods,false)[0]
+        assert.ok(hit&&hit.point.distanceTo(b)<.05,'missing bar '+i+' / '+y)
+      }
+    }
     const walls=root.children.filter(o=>o.name==='ashlar')
     assert.equal(walls.length,1)
     assert.ok(walls[0] instanceof T.Mesh)

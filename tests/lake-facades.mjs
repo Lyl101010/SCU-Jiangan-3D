@@ -34,7 +34,7 @@ const bundle=await build({
     import {Batch} from './src/model/batch'
     import {shoreline,shoreSlopes} from './src/model/shore'
     import {quayLeaves} from './src/world/quayLeaves'
-    import {quayLamps} from './src/model/quay'
+    import {quayLamps,quayRails} from './src/model/quay'
     import {conditions,Materials} from './src/world/materials'
     import {Motion,MotionTarget} from './src/world/motion'
     import {Atmosphere} from './src/world/atmosphere'
@@ -60,6 +60,7 @@ const bundle=await build({
         ()=>arenaTrees(plants,atlas),(a,b)=>lakeTrees(plants,atlas,a,b),
         ()=>foyerView(data,plants),()=>meadowShade(data),
         new HallView(data,plants),new LibraryView(data,plants),quayLamps(data))
+      if(quay)mat.rails.value=quayRails(data)
       mat.sampling(tier==='high'?4:1)
       special.anisotropy=2
       mat.setLakeAtlas(special)

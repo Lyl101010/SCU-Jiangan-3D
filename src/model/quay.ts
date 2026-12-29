@@ -5,7 +5,7 @@ import { frame,type Model,type Surface } from './api'
 type Floor=(corners:[Vec,Vec,Vec,Vec],c:number,s:Surface)=>void
 type Obstacle=(shape:Polygon)=>void
 const stone=0xaf9580,cap=0xc5b29e,iron=0xb6bab6
-const floor=.098
+const floor=.098,guardAxis=-.057
 
 /** Follow the six actual segments of the lake below the lecture theatre,
  * from the broad landing to the bend under the trees. Constant-distance
@@ -168,6 +168,14 @@ export function quayBeds(data:Campus){
   return beds.map(([i,a,b,height])=>({a,b,height,z:bedZ,i,p:sections[i].local.p}))
 }
 
+/** Endpoints of the six real handrail axes. The low tier can still
+ * project the posts even when no directional shadow texture exists. */
+export function quayRails(data:Campus){
+  const edge=data.areas.find(a=>a.id==='r9454822')?.plan[0]
+  if(!edge||edge.length<182)return new Float32Array(24)
+  return new Float32Array(quaySections(edge).flatMap(({q})=>[...q(0,guardAxis),...q(1,guardAxis)]))
+}
+
 export function quayLamps(data:Campus){
   return quayBeds(data).filter(({i})=>i!==3).map(({a,z,p})=>p(a+1.23,3.594,z))
 }
@@ -201,7 +209,7 @@ export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=f
     const count=Math.round(width/3.03)
     for(let j=i?1:0;j<=count;j++){
       const t=j/count
-      const box=(y:number,w:number,h:number,c:number)=>m.box(p(t,y,-.057),[w,h,w],c,yaw,'stone')
+      const box=(y:number,w:number,h:number,c:number)=>m.box(p(t,y,guardAxis),[w,h,w],c,yaw,'stone')
       box(.675,.363,1.05,stone)
       if(detail){
         box(.25,.396,.184,0x927964)
@@ -214,7 +222,7 @@ export function quay(ring:Ring,obstacle:Obstacle,surface:Floor,m?:Model,detail=f
       if(detail){
         const tube=(t:number,k:number)=>{
           const a=k*Math.PI/4
-          return p(t,y+Math.sin(a)*w*.5,-.057+Math.cos(a)*w*.5)
+          return p(t,y+Math.sin(a)*w*.5,guardAxis+Math.cos(a)*w*.5)
         }
         for(let k=0;k<8;k++)m.quad(tube(0,k),tube(1,k),tube(1,k+1),tube(0,k+1),iron,'metal')
       }else m.quad(p(0,y-w/2,-.06),p(1,y-w/2,-.06),p(1,y+w/2,-.06),p(0,y+w/2,-.06),iron,'metal')

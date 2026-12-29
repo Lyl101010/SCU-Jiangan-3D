@@ -655,8 +655,10 @@ export class Motion {
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const withBank=(body:string)=>{
         const choice=bank?'quayPart!=0?quayWalk(surfacePos,tint*pavingTint,sun,rain):':''
-        const source=bank?body.replace('vec3 pavingTint=texture2D','vec3 pavingTint=quayPart==2?vec3(1.):texture2D'):body
-        return (bank?quaySun+facadeLight+quayPath+quayMaterials:terraceSprigs)+source.replace('rgb*=pavingTint;',
+        // The path queries the shadow coordinates declared by shadeLight.
+        const source=bank?body.replace(shadeLight,shadeLight+quayPath)
+          .replace('vec3 pavingTint=texture2D','vec3 pavingTint=quayPart==2?vec3(1.):texture2D'):body
+        return (bank?quaySun+facadeLight+quayMaterials:terraceSprigs)+source.replace('rgb*=pavingTint;',
           'rgb='+choice+'tint*pavingTint*bankLight(surfacePos,sun,rain,night,twilight,afternoon,golden);')
       }
       if(lakeSurface)shader=withBank(shader)
@@ -734,6 +736,7 @@ export class Motion {
           item.defines.SURFACE_NORMAL=1
           item.uniforms.quayMasonry={value:name==='ashlar'}
           item.uniforms.quayPart={value:quayPart}
+          item.uniforms.quayRails=this.m.rails
         }
         item.defines.PAVING_COORDS=1
         item.defines.ACES_RESPONSE=1

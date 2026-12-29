@@ -49,7 +49,7 @@ import { hanya } from '../model/hanya'
 import { colleges } from '../model/colleges'
 import { Lake,type Arrival } from './water'
 import { Fountain } from './waterside'
-import { quayLamps } from '../model/quay'
+import { quayLamps,quayRails } from '../model/quay'
 import { StreetFurniture } from './streetFurniture'
 import { Streetlights } from './lights'
 import { northOffice } from '../model/northOffice'
@@ -216,6 +216,7 @@ export class Scenery {
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
     const m=this.mat=new Materials(this.env,ground,officeTrees(plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),new HallView(this.data,plants),new LibraryView(this.data,plants),quayside,()=>thirdView(this.data,plants))
+    m.rails.value=quayRails(this.data)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
     const lighting=new TreeLights(outdoorBulbs(this.data),this.data)
