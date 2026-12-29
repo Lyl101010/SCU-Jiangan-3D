@@ -1503,7 +1503,7 @@ export class Materials {
         if(teachingWall)campusShader(shader,this.env)
         else base(shader,renderer)
         shader.fragmentShader=(teachingWall?teachingFrame:'')+classroomShade+shader.fragmentShader.replace('#include <opaque_fragment>',`
-          outgoingLight=classroomLight(outgoingLight,teachingPoint(vCampusPos),${clearSky},${teaching?'1.':'0.'},false);
+          outgoingLight=classroomLight(outgoingLight,teachingPoint(vCampusPos),${clearSky},1.-max(max(dawn,night),twilight),${teaching?'1.':'0.'},false);
           #include <opaque_fragment>`)
       }
     }

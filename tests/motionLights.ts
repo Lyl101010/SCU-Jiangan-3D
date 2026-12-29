@@ -193,6 +193,8 @@ export function checkMotionLights(){
           assert.equal(mat.defines.TEACHING_GLASS,1,label)
           assert.equal(mat.uniforms.surface.value>1.5,window,label)
           assert.ok(mat.fragmentShader.includes('step(1.5,surface),true)'),label)
+          assert.ok(mat.fragmentShader.includes('return shadeBelowHall(rgb,p,daylight,moving)'),label)
+          assert.ok(mat.fragmentShader.includes('vec3 lobby='),label)
           assert.equal(mat.fragmentShader.includes('teachingFixture(surfacePos)'),fixture&&lit,label)
           if(!lit||!fixture){
             const glazing=walls.find(v=>v.owner===owner&&v.key==='glass')!.shader()

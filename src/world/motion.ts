@@ -424,7 +424,7 @@ void main(){
 // dawn/lighted variant with its entrance lights and underside reflection.
 function schoolLight(source:string){
   return classroomShade+source.replace('// GROUND_CONTACT',
-    'rgb=classroomLight(rgb,teachingPoint(surfacePos),'+clearSky+',step(1.5,surface),true);')
+    'rgb=classroomLight(rgb,teachingPoint(surfacePos),'+clearSky+',1.-max(max(dawn,night),twilight),step(1.5,surface),true);')
 }
 
 // These additions have no effect in daytime. Keep the other treatments

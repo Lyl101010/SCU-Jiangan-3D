@@ -177,7 +177,45 @@ vec3 rearCladding(vec3 rgb,vec3 pos,vec3 pigment,float shade,float sunny,bool mo
 // bays see cool skylight, the deep terrace sees even less. Apply in the
 // building frame so the openings do not brighten as the camera turns.
 export const classroomShade=goldFrame+/* glsl */`
-vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float glass,bool moving){
+// The slab rises towards the lake. The soffit sees very little open sky
+// at the back. The round supports receive side light from the nearest
+// unblocked bank and a warmer reflection from the brick wall behind.
+vec3 shadeBelowHall(vec3 rgb,vec3 p,float daylight,bool moving){
+  if(daylight<.001)return rgb;
+  float side=min(p.x-${fixed(panel.a)},${fixed(panel.b)}-p.x);
+  float depth=${fixed(panel.nose)}-p.z;
+  float height=${fixed(panel.low)}+${fixed(panel.deck-panel.low)}*clamp((p.z-(${fixed(panel.root)}))/${fixed(panel.bend-panel.root)},0.,1.);
+  float drop=height-p.y;
+  if(side<-.002||p.z<${fixed(panel.root)}||depth<.015||drop<.021)return rgb;
+  vec2 centre=vec2(p.x<${fixed((panel.a+panel.b)/2)}?${fixed(panel.cols[0])}:${fixed(panel.cols[1])},
+                   p.z<${fixed((panel.rows[0]+panel.rows[1])/2)}?${fixed(panel.rows[0])}:${fixed(panel.rows[1])});
+  vec2 normal=(p.xz-centre)/.68;
+  float radial=dot(normal,normal);
+  if(drop>.47&&radial>.88&&radial<1.22){
+    // At the far row the open shore lights the curved side, while
+    // the nearer row also sees the long red classroom front.
+    float lake=smoothstep(.57,4.26,drop);
+    float end=smoothstep(${fixed(panel.cols[0]+.85)},${fixed(panel.cols[1]-.85)},p.x);
+    float sideLight=dot(normal,vec2(mix(-.75,.91,end),.43));
+    float downstage=smoothstep(${fixed(panel.rows[0]-.7)},${fixed(panel.rows[1]+.7)},p.z);
+    float light=.472+.314*lake+.132*sideLight-.067*end-.164*downstage;
+    light=(light+.079*end*(1.-downstage))*(moving?1.072:1.);
+    vec3 warm=mix(vec3(1.151,.887,.545),vec3(1.108,.948,.691),end);
+    vec3 fill=warm*clamp(light,.143,1.);
+    return rgb*mix(vec3(1.),fill,daylight);
+  }
+  if(drop>.56)return rgb;
+  float openSide=1.-smoothstep(.09,5.68,min(side,depth));
+  float water=smoothstep(1.27,21.23,p.z);
+  float rim=1.-smoothstep(.047,.318,side);
+  float ambient=.174+.187*water+openSide*(.093+.109*water);
+  ambient=mix(ambient,.76,rim);
+  vec3 shade=vec3(1.035,.998,1.062)*ambient*(moving?.974:1.);
+  return rgb*mix(vec3(1.),shade,daylight);
+}
+vec3 classroomLight(vec3 rgb,vec3 p,float sunny,float daylight,float glass,bool moving){
+  if(glass<.5&&p.x>${fixed(panel.a-.1)}&&p.x<${fixed(panel.b+.1)}&&p.y<${fixed(panel.deck+.04)})
+    return shadeBelowHall(rgb,p,daylight,moving);
   if(sunny<.001)return rgb;
   if(glass>.5){
     // A gilded recess around the rear curtain reflects warm ground
@@ -296,7 +334,7 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     // the glass. Two framing layers move relative to the outer curtain.
     vec2 bay=p.xy+tilt*2.48;
     vec2 rear=p.xy+tilt*5.74;
-    float glow=texture2D(skyNoise,(vec2(floor((p.x-${fixed(panel.a+.06)})*.5),39.)+.5)/256.).g;
+    float glow=textureLod(skyNoise,(vec2(floor((p.x-${fixed(panel.a+.06)})*.5),39.)+.5)/256.,0.).g;
     float col=qimingBar((bay.x-${fixed(panel.a-.08)})*.166+.5,.025);
     float second=qimingBar((rear.x-${fixed(panel.a)})/2.02+.5,.021);
     float cap=smoothstep(${fixed(panel.top-1.345)},${fixed(panel.top-1.145)},bay.y);
@@ -342,7 +380,17 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
     reflected=mix(reflected,bank,.84*smoothstep(0.,.05,max(high.g,crown.g)));
     reflected=mix(reflected,vec3(.227,.276,.305),.63*cloud);
     float fresnel=pow(clamp(1.+d.z,0.,1.),3.);
-    vec3 day=space*(.52+.18*cap)+reflected*(.67+fresnel)*(.86+.25*glow);
+    // A downward-facing curtain reflects the water rather than a flat
+    // patch of sky. The upper row also transmits diffuse skylight. Use
+    // the glazing normal, the backing wall and the two interior frames.
+    float topLight=smoothstep(11.02,12.43,p.y);
+    float wet=smoothstep(.055,.254,-r.y);
+    vec3 tint=mix(vec3(.507,.618,.361),vec3(.39,.686,.625),topLight);
+    vec3 pane=reflected*tint*mix(.82,.63,wet)*(.986+fresnel);
+    vec3 through=space*mix(vec3(.91,.74,.315),vec3(.194,.397,.424),topLight);
+    float bayShade=(1.-.424*col)*(1.-.235*second);
+    float upper=.873+.236*topLight+.094*(1.-smoothstep(8.59,10.12,p.y));
+    vec3 day=(through*(.466+.20*cap)+pane*(.753+.34*glow))*bayShade*upper;
     if(morning>.5){
       // The sun is behind the hall. Across the lake, east-facing walls
       // are lit. The glowing clerestory is transmitted light, not a disc.
@@ -368,14 +416,14 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
   }
   // The rear lobby is visible across the pillars, through a long strip
   // below the folding slab. A second curtain and soffit sit inside it.
-  if(p.x>${fixed(classroomEnd-.08)}&&p.x<${fixed(returnWall.inner+.02)}&&p.z> -1.67&&p.z< -1.32&&p.y<5.36){
+  if(p.x>${fixed(classroomEnd-.08)}&&p.x<${fixed(returnWall.inner+.02)}&&p.z> -1.67&&p.z< -1.32&&p.y<${fixed(returnWall.rail)}){
     vec2 rear=p.xy+tilt*3.24;
     float grid=qimingBar((rear.x-${fixed(classroomEnd-.02)})/1.82+.5,.028);
     float head=smoothstep(3.46,3.57,rear.y);
     float slab=smoothstep(3.92,4.02,p.y);
     float band=smoothstep(.86,.986,cos((p.y-2.86)*5.287));
     float line=smoothstep(.923,.991,cos((rear.x+.7)*1.39));
-    float seed=texture2D(skyNoise,vec2(floor(rear.x/1.82),121.)/256.).r;
+    float seed=textureLod(skyNoise,vec2(floor(rear.x/1.82),121.)/256.,0.).r;
     vec3 room=mix(vec3(.054,.111,.112),vec3(.159,.183,.149),seed);
     room=mix(room,vec3(.293,.259,.181),head);
     vec3 lights=vec3(.651,.328,.12)*(.31+.58*seed+line*head);
@@ -390,7 +438,16 @@ vec3 teachingPane(vec3 initial,vec3 point,vec3 gaze,vec3 reflectedRay,vec3 sunVe
       room=room*vec3(.921,.364,.108)+vec3(1.94,.268,.008)*strip;
       reflected*=vec3(1.,.438,.167);
     }
-    return (.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
+    vec3 lobby=(.83*room+reflected*.54)*(1.-.588*grid)*(1.-.496*band)*(1.-.34*slab)+initial*.133;
+    float returnEdge=min(p.x-${fixed(panel.a)},${fixed(panel.b)}-p.x);
+    float openSide=1.-smoothstep(-.8,5.7,returnEdge);
+    float high=smoothstep(3.78,5.22,p.y);
+    float floorLight=1.-smoothstep(.46,2.83,p.y);
+    float ambient=.122+.049*floorLight+.236*openSide;
+    ambient=mix(ambient,.91,smoothstep(4.48,8.04,p.y));
+    float daylight=1.-max(max(morning,nights),dusk);
+    vec3 occlusion=vec3(.852,.994,.936)*ambient;
+    return mix(lobby,initial,high)*mix(vec3(1.),occlusion,daylight);
   }
   // The narrow slots nearest the lake admit more warm light.
   if(morning>.5&&p.x>${fixed(panel.a-.34)}&&p.x<${fixed(panel.b+.33)}&&p.z> -.2&&p.z<${fixed(panel.nose-.76)}&&p.y>6.32&&p.y<14.14){
