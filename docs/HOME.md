@@ -152,3 +152,11 @@ n1069view 隔离构建以原镜头、CL、CM、CB 分别拍摄 1136 × 720、844
 - 快速检查 `node tests/foyerPins.mjs` 运行 48 组重点窗口。加 `--sweep` 全量检查。需要生产包实操时分别运行 `node tests/home.mjs desktopHome desktop medium` 和 `node tests/home.mjs mobileHome mobile medium`，含 360 × 360 至 720 × 720 等比变化及漫游转屏。
 
 D692。d5ee221 在独立归档的 `node tests/foyerPins.mjs --sweep` 通过 707 个尺寸、2,121 个标注和 4,949 个桥头采样。每个标注中心均能命中相应的按钮。三组地名、两种桥面和控件都取自当前应用。该项用真实布局和相机投影，不需要把校园重复渲染 707 次。
+
+### D697　触屏与桌面实操
+
+使用 ab4cf69 的独立生产包，云端 Linux、Chromium 156、SwiftShader、均衡、DPR 1。[手机竖屏](screenshots/2026-12-29/ab4cf69-390x844.png)、[转为横屏](screenshots/2026-12-29/ab4cf69-844x390.png)与[等宽高小窗](screenshots/2026-12-29/ab4cf69-360x360.png)保留原图。这版早于图书馆两翼亮度修正。
+
+运行 [home.mjs](../tests/home.mjs)，分别为 n1078home desktop medium、n1078touch mobile medium。桌面为 1136 × 720、1440 × 900、1000 × 862、768 × 910，触控仿真为 390 × 844、320 × 897、600 × 900、844 × 390、360 × 360 和 720 × 720。每个画面里三个地名的点击位置都可达。两个等宽高取景位置差小于 2 厘米，较矮的画面垂直视场多出 10° 以上。
+
+两条路径都确认走上长桥，落点距 (−123.52, 1.82, 193.52) 不满 14 厘米。转屏后与原位相距小于 2 厘米，回鸟瞰和重置后重新取得初始相机。分别点击图书馆、长桥和明远湖，再关闭和回首页。两次测试均正常退出。

@@ -28,6 +28,7 @@ const bundle=await build({
     import {conditions,noiseTexture} from './src/world/materials'
     import {Atmosphere} from './src/world/atmosphere'
     import {lakeLens} from './tests/lakeLens'
+    import {shiftLens} from './src/core/lens'
     import {loadData,loadMap} from './src/core/assets'
     window.createStand=async(group,broken)=>{
       const [layout,plants,atlas,top]=await Promise.all([
@@ -51,7 +52,10 @@ const bundle=await build({
       if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
-      const width=group==='arch'||group==='gate'?1024:group==='west'?1080:group==='avenue'?1024:1000,height=group==='arch'||group==='gate'?682:group==='west'?810:group==='avenue'?731:667
+      const bridge=${JSON.stringify(process.argv.includes('--bridge-frame'))}
+      const wide=bridge||group==='arch'||group==='gate'
+      const width=wide?1024:group==='west'?1080:group==='avenue'?1024:1000
+      const height=wide?682:group==='west'?810:group==='avenue'?731:667
       renderer.setSize(width,height)
       renderer.toneMapping=T.ACESFilmicToneMapping
       const env=conditions()
@@ -74,6 +78,9 @@ const bundle=await build({
         camera.fov=v.fov||48
         camera.lookAt(focus)
         camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
+        // SCU 1700 is off-centre. Keep historical controls on their
+        // original lenses unless the fitted frame is requested.
+        if(bridge)shiftLens(camera,v.shift)
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
         const clip=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
