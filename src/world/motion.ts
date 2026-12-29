@@ -90,8 +90,8 @@ void main(){
     tint*=tint;
     surface=kind>3.5?-1.:kind;
   #endif
-  #if defined(USE_INSTANCING_COLOR) && (defined(READING_ROOM) || defined(TEACHING_GLASS))
-    // A negative red channel marks the original, already transformed pane.
+  #if defined(USE_INSTANCING_COLOR) && (defined(READING_ROOM) || defined(TEACHING_GLASS) || defined(PAIRED_INPUT))
+    // A negative red channel marks the original, already transformed mesh.
     // Leave its position, normal and colour exactly as on the plain path.
     if(instanceColor.r>=0.){
   #endif
@@ -102,7 +102,7 @@ void main(){
   #ifdef USE_INSTANCING_COLOR
     tint*=instanceColor;
   #endif
-  #if defined(USE_INSTANCING_COLOR) && (defined(READING_ROOM) || defined(TEACHING_GLASS))
+  #if defined(USE_INSTANCING_COLOR) && (defined(READING_ROOM) || defined(TEACHING_GLASS) || defined(PAIRED_INPUT))
     }
   #endif
   #ifdef PAVING_COORDS
@@ -429,6 +429,7 @@ const lampsOnly=new Set(['west-tower','east-shelter','courtyard','foyer-frame','
 
 export class Motion {
   private readonly regular=new WeakMap<T.Mesh,T.Material>()
+  // Also covers the opaque panels that share this input convention.
   private readonly panes=new WeakMap<T.Mesh,T.InstancedMesh>()
   private readonly materials=new Map<T.MeshStandardMaterial,T.ShaderMaterial>()
   private readonly lamps=new Map<T.ShaderMaterial,{off:string,on:string}>()
@@ -693,6 +694,9 @@ export class Motion {
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })
+      // These four families use the same fragment code for filled faces
+      // and instanced boxes. Only opt in where both batches actually exist.
+      if(granite||rail||local==='white-stone'||local==='terrace')item.defines.PAIRED_INPUT=1
       if(receiver)item.defines.FACADE_SHADOW=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
           local==='entrance'&&!granite)){
@@ -747,7 +751,7 @@ export class Motion {
         this.regular.set(el,el.material)
         const shader=el.material=this.material(el.material)
         if(el.userData.pairedBoxes&&!el.layers.isEnabled(1)&&
-          (shader.defines.READING_ROOM||shader.defines.TEACHING_GLASS))paired.push(el)
+          (shader.defines.READING_ROOM||shader.defines.TEACHING_GLASS||shader.defines.PAIRED_INPUT))paired.push(el)
       }else if(!active&&this.regular.has(el)){
         el.material=this.regular.get(el)!
         this.regular.delete(el)
