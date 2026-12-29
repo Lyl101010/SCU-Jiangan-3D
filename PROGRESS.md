@@ -5716,3 +5716,9 @@ D722。n1155 已全部完成并单独记录矮屏问题。n1160 重新构建 497
 D723。Git 命令行推送并核验 main 和 [Pages](docs/DEPLOYMENT.md)，[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) 122 个文件与 n1160 逐字节一致。恢复分支的实测脚本和记录独立保留。正在独占测正式站桌面与竖屏中档性能，随后从 n1160 复验烟测、旋转短屏、翰雅楼夜阶及移动操作。
 
 修改[林下圆冠测试](docs/LIBRARY_GROVE.md)，可测全黑像素。已执行脚本语法检查与 n1161、n1167 九组取样。继续在独立副本检查共用顶点、近景叶簇尺度、移动时光照，先跑 `node tests/lake-hedges.mjs n1169 libraryBank@afternoon,libraryBank@dawn,libraryBank@night`。网站未包含灌木试验。
+
+### 2026-12-29 07:26 UTC · 正式站首次提交、完整细节与行走
+
+D724。main 的 4973774 在云端新开 Chromium 中各完成一组[中档性能实测](docs/PERFORMANCE.md)。桌面和竖屏就绪 18.690 / 17.073 秒，包含细节稳定 77.471 / 63.755 秒，键盘前进 2.47 / 2.94 帧每秒。软件绘制仍慢。首帧面数下降，速度不作承诺。线上独立回归的日志为 n1160smoke 和 n1160touch，须收齐再记交互。
+
+n1169–71 在独立副本复核旧叶簇数量下的三种尺度与移动明暗。优先检查清晨、阴雨与午后差异和原有绿篱。随后分开校验四类特写材质的重复编译，使用 `VITE_PROFILE=1 node_modules/.bin/vite build` 和 `node tests/motion-glass.mjs n1175 dist home,library,home@sunny@move desktop`。
