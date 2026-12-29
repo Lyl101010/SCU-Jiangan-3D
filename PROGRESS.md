@@ -5946,3 +5946,7 @@ D776。n1249 真实校园广场与两处近景见[支架检查](docs/TEACHING.md
 ### 2026-12-29 12:06 UTC · 支架投影与完整候选
 
 D777。n1251 的方向转换把位置计入了向量。n1252 已修正并通过[五处中心线与八种天气对照](docs/TEACHING.md#d777--支柱落在砖面的位置)。两档启明楼、类型、逐栋记录和广场远景通过。[导览图](docs/SCENIC.md#d777--启明楼金色墙角)已更新。n1252 独立浏览器继续核对阴天、午后与夜间。正式站仍为 c4b2829。下一步在 n1256 用本提交依次执行 `npm ci --offline --no-audit --no-fund`、`npm run check:records`、`npm test`、`npm run build` 和 `node scripts/verify.mjs`。保留当前站直至完整操作通过。
+
+### 2026-12-29 12:09 UTC · 取景和切换步行共用同一方向
+
+D778。n1252 近处晴天、阴天、午后与夜间和远景均拍完，无浏览器错误。n1256 的 `npm test` 在 `Walk bearing library` 失败，旧命令链最后的 `date` 遮住了失败状态。已改为每步检查退出码，且核对具体输出。未发布。n1257 已在原标准下[修复竖屏图书馆取景](docs/SCENIC.md#d778--图书馆竖屏到步行的朝向)。n1258 从这个提交重新运行 D777 的完整命令，另拍 `node tests/views.mjs n1258p library 390 844 medium summer --bare`，运行三种本地入口操作。

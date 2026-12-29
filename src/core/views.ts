@@ -652,9 +652,9 @@ export const portraits:Record<string,View>={
   libraryNorth:{eye:views.libraryNorth.eye,aim:[-173.62,1.176,28.29],fov:21.2},
   libraryCrown:{...views.libraryCrown,fov:39},
   lawnTurn:{eye:[-195.25,2.305,127.5],aim:[-200.087,2.26,103.992],fov:85},
-  // A portrait view down the walking axis, clear of the yellow end
-  // wall of Qiming A. Fit the entire facade at aspect 0.46.
-  library:{eye:[-44.72,10.8,192.83],aim:[-120.5367,11.8,78.6201],fov:86.4},
+  // Advance along the walking bearing to clear the Qiming corner.
+  // Fit both library wings on a 0.46 viewport.
+  library:{eye:[-54.723,10.8,186.0657],aim:[-120.5367,11.8,78.6201],fov:91.4},
   bridge:{eye:[-92,36,175.7],aim:[-223,0,210],fov:58},
   lake:{eye:[-375,6,85],aim:[-142,9,64],fov:52},
   lakeSummer:{eye:views.lakeSummer.eye,aim:[-166.057,23.266,38.431],fov:68},
