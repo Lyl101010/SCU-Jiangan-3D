@@ -39,6 +39,37 @@ def span(row, centre, ratio):
     return np.array([origin + (left+right)/2, origin + peak, right-left])
 
 
+def transoms(image, markers):
+    """Window rails between two slab centres. Reduce sensitivity to the
+    camera pitch by measuring the two storeys in separate halves. The
+    leading pier of a full window is the control, the trailing one is +1.
+    """
+    # Stay clear of the edge of the terrace and the end of the wall.
+    x0 = np.array([x for i, x in markers if i+1 < 6.5 or 10.5 < i <= 36.5])
+    # Work in the original pixels, excluding both jambs and the mullion.
+    gray = np.asarray(image.crop((3500, 3040, 5400, 3210)))[..., :3] @ LUMA
+    for storey in range(2):
+        x = x0 + 22 - 13.43*storey
+        top = 3059 + (x-3634)*.006 + 52.1*storey
+        xx = x[:, None, None] + np.r_[-8:-2, 3:9][None, None, :]
+        yy = top[:, None, None] + np.arange(69)[None, :, None]
+        patch = map_coordinates(gray, np.broadcast_arrays(yy-3040, xx-3500), order=1)
+        for group in np.array_split(patch, 2):
+            profile = np.median(group, axis=0).mean(axis=1)
+
+            def crest(a, b):
+                i = a + np.argmax(profile[a:b])
+                if i == a or i == b-1:
+                    return np.nan
+                left, mid, right = profile[i-1:i+2]
+                return i + .5 * (right-left) / (2*mid-left-right)
+
+            upper, lower, sill = crest(24, 39), crest(42, 56), crest(58, 69)
+            print('Transoms', 6-storey, 'windows', len(group),
+                  'upper/lower/next slab (px)', np.round([upper, lower, sill], 2),
+                  'above slab (m)', np.round((sill - np.array([lower, upper])) * 4.2/52.1, 3))
+
+
 def across_lake(path):
     ref = json.loads((ROOT/'data/qiming-roof-study.json').read_text())['a']
     # No fifth-storey wall at the two-storey terrace. Do not fit it.
@@ -46,6 +77,7 @@ def across_lake(path):
     with Image.open(path) as image:
         if image.size != tuple(ref['size']):
             raise ValueError('Use the 8267 x 5511 original of SCU 40421')
+        transoms(image, markers)
         pixels = image.load()
 
         def sample(x, j):
