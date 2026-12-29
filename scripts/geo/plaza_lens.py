@@ -39,9 +39,27 @@ def wide_home(width, height):
     return json.loads(eye), json.loads(aim), float(fov)
 
 
+def qiming_view():
+    """Read the wide preset. Ignore the separate portrait framing."""
+    path = Path(__file__).resolve().parents[2] / "src/core/views.ts"
+    match = re.search(r"^\s*qiming:\{eye:(\[[^]]+\]),aim:(\[[^]]+\]),fov:([\d.]+)"
+                      r"(?:,roll:([-.\d]+))?(?:,shift:(\[[^]]+\]))?\},?\s*$",
+                      path.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match:
+        raise ValueError("Check the Qiming camera in src/core/views.ts")
+    eye, aim, fov, roll, shift = match.groups()
+    return json.loads(eye), json.loads(aim), float(fov), float(roll or 0), json.loads(shift or '[0,0]')
+
+
 class PlazaLens:
     def __init__(self, name, width, height):
-        eye, aim, fov, *extra = wide_home(width, height) if name == 'home' else VIEWS[name]
+        if name == 'home':
+            params = wide_home(width, height)
+        elif name == 'qiming':
+            params = qiming_view()
+        else:
+            params = VIEWS[name]
+        eye, aim, fov, *extra = params
         self.eye = np.array(eye, float)
         self.front = np.subtract(aim, self.eye)
         self.front /= np.linalg.norm(self.front)

@@ -7,27 +7,63 @@ checks use a broad range because the photographs have different exposure,
 shadow coverage, sun angles and colour balance.
 """
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from check_plaza_inlays import measure, Y
+from check_plaza_inlays import measure, ROOT, Y
+from plaza_lens import PlazaLens
 from measure_pavers import SAMPLES
 
 
-def teaching(path):
+def brick_windows():
+    """Only use rays landing on brick, with a buffer around material edges.
+
+    The road lies below the reference plane and the inlays sit above it.
+    Test each hit in its own plane. Skip mixed windows rather than silently
+    treating the asphalt and pale stone as samples of coloured brick.
+    """
+    import shapely as sh
+    areas = json.loads((ROOT / 'public/data/layout.json').read_text())['areas']
+
+    def mapped(key):
+        faces = [sh.Polygon(a['plan'][0], a['plan'][1:]) for a in areas if a['id'] == key]
+        if not faces:
+            raise ValueError(f'No {key} geometry')
+        return sh.union_all(faces)
+
+    brick = mapped('knowledge').buffer(-.04)
+    strips = mapped('zigzag').buffer(.04)
+    lens = PlazaLens('qiming', 1024, 682)
+    yy, xx = np.mgrid[-7:8, -30:30]
+    offsets = np.stack([xx, yy], axis=-1) + .5
+    pixels = np.array(SAMPLES)[:, None, None, :] + offsets
+    floor = lens.point(pixels, .056)
+    stone = lens.point(pixels, .092)
+    return (sh.contains_xy(brick, floor[..., 0], floor[..., 2]) &
+            ~sh.contains_xy(strips, stone[..., 0], stone[..., 2]))
+
+
+def teaching(path, mask=None):
     """Medians of eight 60 x 15 pixel windows. Spread is p90 minus p10."""
     with Image.open(path) as frame:
         if frame.size != (1024, 682):
             raise ValueError(f'{path} must use the wide 34851 viewpoint')
         rgb = np.asarray(frame.convert('RGB'), float)
     values = []
-    for x, y in SAMPLES:
+    for index, (x, y) in enumerate(SAMPLES):
         patch = rgb[y-7:y+8, x-30:x+30]
+        if mask is not None:
+            if mask[index].mean() < .55:
+                continue
+            patch = patch[mask[index]]
         light = patch @ Y
         p10, p90 = np.percentile(light, [10, 90])
-        values.append([np.median(light), p90-p10, *np.median(patch, axis=(0, 1))])
+        values.append([np.median(light), p90-p10, *np.median(patch.reshape(-1, 3), axis=0)])
+    if len(values) < 3:
+        raise ValueError(f'{path} fewer than three mostly brick windows')
     return np.median(values, axis=0)
 
 
@@ -61,8 +97,11 @@ def main():
                   (base, pale, 100*ratio), 'RGB', np.round(rgb, 1))
             if args.check and not (70 < base < 112 and 109 < pale < 170 and .4 < ratio < .6):
                 raise ValueError(f'{path} check daylight pavers and stone strips')
+    if args.qiming:
+        mask = brick_windows()
+        print('Qiming fraction of visible brick per window', mask.mean((1, 2)).round(2))
     for path in args.qiming or ():
-        base, spread, r, g, b = teaching(path)
+        base, spread, r, g, b = teaching(path, mask)
         print(path.name, 'brick %.1f, spread %.1f' % (base, spread),
               'RGB', np.round([r, g, b], 1))
         if args.check and not (65 < base < 113 and r > g > b and 8 < spread < 45):

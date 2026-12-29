@@ -1548,6 +1548,9 @@ export class Materials {
       // The same uniform is shared with the moving pass.
       m.userData.sunsetPavingTint={value:kind==='inlayPaving'?
         new T.Vector3(1.02,.935,.812):new T.Vector3(1.39,1.42,1.31)}
+      // Daylight range from the square in SCU 1702, 34851 and the aerial.
+      m.userData.dayPavingTint={value:kind==='inlayPaving'?
+        new T.Vector3(.557,.51,.492):new T.Vector3(.565,.603,.665)}
     }
     if(arena)m.userData.physicalArea='arena-entry'
     if(swim)m.userData.physicalArea='swim-entry'
@@ -1560,7 +1563,10 @@ export class Materials {
       if(road)s.uniforms.lawnCircle=this.island
       Object.assign(s.uniforms,this.crowns.field,this.roots.field)
       if(avenue||knowledge)Object.assign(s.uniforms,this.teachingMaps)
-      if(knowledge)s.uniforms.sunsetPavingTint=m.userData.sunsetPavingTint
+      if(knowledge){
+        s.uniforms.sunsetPavingTint=m.userData.sunsetPavingTint
+        s.uniforms.dayPavingTint=m.userData.dayPavingTint
+      }
       if(arch)s.uniforms.archMap={value:this.plazaMask}
       if(grass){
         s.uniforms.libraryBank={value:+(area==='library-bank')}
@@ -1568,10 +1574,10 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(knowledge?landingFinish+'uniform vec3 sunsetPavingTint;\n':'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(knowledge?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
-        ${knowledge?'diffuseColor.rgb=landingSlabs(diffuseColor.rgb*mix(vec3(1.),sunsetPavingTint,golden),vCampusPos,golden,noiseMap);':''}
+        ${knowledge?'diffuseColor.rgb=landingSlabs(diffuseColor.rgb,vCampusPos,golden,'+clearSky+',noiseMap);':''}
         vec2 uvWorld = vCampusPos.xz;
         vec2 groundUV = uvWorld / vec2(3072.,-2048.) + .5;
         vec3 sh = texture2D(groundMap,clamp(groundUV,.0001,.9999)).rgb;

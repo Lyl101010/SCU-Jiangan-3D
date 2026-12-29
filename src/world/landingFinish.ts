@@ -5,11 +5,16 @@ import {shoreRails,shoreRuns} from '../model/axialPlan'
  * Stay in metres along the bridge axes. Keep the small, angled bricks
  * of the square outside this short stretch of the bank. */
 export const landingFinish=/* glsl */`
+uniform vec3 sunsetPavingTint,dayPavingTint;
 vec2 landingAxes(vec2 d){return vec2(d.x-.25*d.y,d.y+.25*d.x)*.9701425;}
-vec3 landingSlabs(vec3 base,vec3 world,float golden,sampler2D grainMap){
+vec3 landingSlabs(vec3 base,vec3 world,float golden,float clear,sampler2D grainMap){
   vec2 p=landingAxes(world.xz-vec2(-121.7,184.3));
   vec2 dx=dFdx(p),dy=dFdy(p);
-  if(p.x<0.||p.x>14.11||p.y< -35.||p.y>33.12)return base;
+  if(p.x<0.||p.x>14.11||p.y< -35.||p.y>33.12){
+    // Two separate paving materials, one response in both rendering paths.
+    vec3 low=mix(vec3(1.),sunsetPavingTint,golden);
+    return base*mix(low,dayPavingTint,clear);
+  }
   const vec2 pitch=vec2(.59,.54);
   vec2 cell=p/pitch;
   vec2 width=max(abs(dx)+abs(dy),vec2(.0001));
