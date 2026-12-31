@@ -29,6 +29,7 @@ import {canalDetailDistance,canalLamps,causewayBlocks} from '../model/canalGarde
 import {canalAxis} from '../model/canalPlan'
 import {attachFrondShade} from './canalShadow'
 import {canalGarden} from '../model/canalGarden'
+import {canalDisplay,displayCentre} from '../model/canalDisplay'
 import {approachHedges} from '../model/canalApproach'
 import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
@@ -257,9 +258,9 @@ export class Scenery {
       const coarse=make(false)
       // Keep the heavy glazing program out of remote and startup draws.
       if(id===thirdId)this.streetWindow(coarse,false)
-      // A distant wall filter would strip off most of the body panels.
-      // Keep the four lightweight moving silhouettes in one draw.
-      if(id!=='island-cars')distant?.add(coarse,build)
+      // The distant wall filter loses narrow panels on the cars and the
+      // folded roof by the road. Their small coarse models stay intact.
+      if(id!=='island-cars'&&id!=='park-display')distant?.add(coarse,build)
       const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
       this.landmarks.push(item)
       stage.add(item.current)
@@ -371,6 +372,7 @@ export class Scenery {
     special('white',[-613,-34],39,(g,d)=>publicPlaces(g,this.data,d,'white'))
     special('hill',[-615,-98],27,hillGarden)
     special('riverside',[-547,10],89,(g,d)=>riverside(g,this.data,d))
+    special('park-display',displayCentre,7.8,(m,detail)=>canalDisplay({m,detail}))
     special('history-entry',canalAxis.q(-50.5,-3.8),35,(m,detail)=>approachHedges({m,detail}))
     for(const strip of causewayBlocks)special(strip.id,canalAxis.q(strip.centre,0),strip.radius,
       (m,detail)=>canalGarden({m,detail},strip))

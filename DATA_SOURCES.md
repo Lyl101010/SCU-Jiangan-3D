@@ -1268,3 +1268,5 @@ D879。水道补植和树色调整后，保存[广场全帧](docs/screenshots/20
 D880。知识广场环岛的 [WebP 卡片](public/scenery/plazaRing.webp)由本项目 c378a1f 的浏览器画面缩制。未使用校方的照片纹理。
 
 D882。取[四川大学可视化位置服务](https://gis.scu.edu.cn/)江安航拍的既有放大画面，和 [OSM 路段 484339162](https://www.openstreetmap.org/way/484339162)对照。[投影读数](scripts/geo/fit_canal_display.py)只附坐标，© OpenStreetMap 贡献者。两次放大共享拍摄点。能辨认一条分格浅顶、深色支柱及两格浅蓝色面板，树后的第三格及[结构尺寸](data/canal-display.json)为估算。无法确认现在是否还保留、用途或文字。
+
+D886。[棚顶和面板](docs/CANAL.md#d886--展板步道和树冠)由 D882 的校方航拍推算。只保留数值。位置、落水、分格、背面、立柱细节及遮挡处均有估计。板面为本站原创的[三幅校园插画](src/world/canalPrint.ts)，与原公告内容无关。三株树调整、草坪明暗与烘焙阴影沿用 D877 数据及同角度照片，均为建模估计。新增环境小品，不计入 146 个建筑面。

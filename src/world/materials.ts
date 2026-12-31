@@ -1,3 +1,4 @@
+import {canalPrint} from './canalPrint'
 import {artPrint} from './artPrint'
 import {artLeaves} from './artLeaves'
 import {artLight} from './artLight'
@@ -755,6 +756,7 @@ export class Materials {
     if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
+    if(key==='canalPrint')return canalPrint(this.samples)
     if(key==='artPrint'){
       const known=this.items.get(key)
       if(known)return known

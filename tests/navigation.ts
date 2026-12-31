@@ -27,6 +27,7 @@ import {checkQiming} from './qiming'
 import {checkWings} from './wings'
 import {canalHit} from '../src/model/canalPlan'
 import {checkCanal} from './canal'
+import {checkPanel} from './canalDisplay'
 import {checkCanalWood} from './canalWood'
 import {checkRiver} from './river'
 import {checkHill} from './hill'
@@ -186,6 +187,7 @@ checkAquatic(data,ground)
 checkWhiteBridge(data,ground)
 checkCanal(data,ground,trees)
 checkCanalWood(data,ground,trees)
+checkPanel(data,ground,trees)
 checkRiver(data,ground,trees)
 checkHill(data,ground,trees)
 checkYouth(data,ground,trees)

@@ -525,6 +525,8 @@ from geo.canal_mouth import planting as mouth_trees, shadows as mouth_shadows
 mouth_trees(canopy,hedges,lights+benches,campus,shells,water,paths)
 from geo.canal_wood import planting as thicken_wood
 thicken_wood(canopy,hedges,lights+benches,areas,campus,shells,water,paths,green)
+from geo.canal_display import planting as display_trees, shadows as display_shadows
+display_trees(canopy,hedges,lights+benches,lawn)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
@@ -660,6 +662,7 @@ garden_shadows(river_garden,s,a,n,spots,shade_tree)
 hill_shadows(a,s,n,spots,pixels,shade_tree)
 canal_shadows(a,s,n,spots,pixels,shade_tree)
 mouth_shadows(a,s,pixels)
+display_shadows(a,s,pixels)
 
 # The four triangular frames light both shoulders. Extend the pools a
 # little inwards, following the tilt of the upper row on each bracket.

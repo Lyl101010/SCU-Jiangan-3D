@@ -3,6 +3,7 @@ import type {Model} from './api'
 import {at,type Pass,type Site,type Volume} from './placeFrame'
 import {roadGarden} from './canalBridge'
 import {canalGarden} from './canalGarden'
+import {canalDisplay} from './canalDisplay'
 import {approachHedges} from './canalApproach'
 import {causewayBlocks} from './canalGardenPlan'
 import {canalSite,blocks,seatZ} from './canalPlan'
@@ -193,6 +194,7 @@ export function publicPlaces(m:Model,data:Campus,detail:boolean,zone:Zone){
 export function publicBarriers(data:Campus):Polygon[]{
   const obstacles:Polygon[]=[]
   approachHedges({detail:false,obstacles})
+  canalDisplay({detail:false,obstacles})
   for(const section of causewayBlocks)canalGarden({detail:false,obstacles},section)
   for(const draw of Object.values(places))draw({detail:false,obstacles},data)
   return obstacles

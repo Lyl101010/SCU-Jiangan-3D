@@ -244,6 +244,9 @@ export const views:Record<string,View>={
   roadEast:{eye:[-62.44,1.7,78.55],aim:[-50.3,2.65,83.25],fov:58},
   // Calibrated for the 760:438 crop in scripts/geo/fit_plaza_aerial.py.
   plazaAerial:{eye:[-167.26372,79.11069,192.19678],aim:[-88.0646,0,86.88823],fov:61.278466,roll:-1.246172,shift:[-.10789474,-.1803653]},
+  canalDisplay:{eye:[17.7456,1.66,152.6996],aim:[27.9364,1.88,146.7703],fov:57},
+  canalShade:{eye:[41.7196,1.71,110.2086],aim:[62.0282,3.5,105.4628],fov:65},
+  canalNorth:{eye:[250.9039,1.71,-50.8445],aim:[221.11,5.3,-14.1114],fov:62},
   canalEntry:{eye:[14.183,1.7,72.8521],aim:[49.1688,1.1,44.3618],fov:61},
   canalBorder:{eye:[9.3134,1.69,58.6893],aim:[-4.4275,1.24,46.7972],fov:60},
   canalOpening:{eye:[11.0029,12.7,87.2683],aim:[28.0636,1.26,58.4171],fov:64},
@@ -628,6 +631,9 @@ export const portraits:Record<string,View>={
   // phone, centre the basin and the island instead of cropping them out.
   plazaAerial:{eye:[-159.5786,151,196.1295],aim:[-75.2502,0,135.1892],fov:68},
   canalOpening:{eye:[-33.3904,39,104.3224],aim:[26.7741,1,61.1716],fov:74},
+  canalDisplay:{eye:views.canalDisplay.eye,aim:[28.0413,1.94,147.1041],fov:58},
+  canalShade:{eye:views.canalShade.eye,aim:[60.6332,3.52,98.7178],fov:69},
+  canalNorth:{eye:views.canalNorth.eye,aim:[222.2811,4.8,-25.7251],fov:65},
   canalEntry:{eye:[35.5593,2.55,56.1937],aim:[62.8355,.87,35.8895],fov:61},
   canalBorder:{eye:views.canalBorder.eye,aim:[-3.8186,1.78,47.5905],fov:67},
   canalBeds:{eye:views.canalBeds.eye,aim:[-127.26,10,80.5635],fov:54},
