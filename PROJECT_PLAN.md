@@ -1733,3 +1733,5 @@ D863。核对 main 指向 2ed7485 且无分叉再快进。跟踪 GitHub 构建�
 D864。正式网址 j1375online 先做漫游、地图和路旁机位验证，空载时再测启动和步行。j1376 在 prepare 的 west_lawns 后运行 mouth_pave，再在 landscape 的 art_trees 和 canal_shadows 后运行入口树列及光照生成。检查差异、碰撞和步行路线。
 
 D865。在 j1376 中运行 node scripts/route/build.mjs --write，核查导航差异的范围与可达性，联动检查入口路面、树池碰撞、路旁相机与航拍对应关系。
+
+D866。在同一 faacc81 生产包独立计时。j1376 导航已重新生成，待空载计时结束再做全量测试和站内截图。检验新机位能否用于目测图书馆、环岛和水道。

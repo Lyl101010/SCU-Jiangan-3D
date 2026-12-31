@@ -1252,3 +1252,5 @@ D862。沿用 D852 [学校位置服务](https://gis.scu.edu.cn/)江安航拍及 
 沿用 [CHMv2 署名、许可、获取日期和影像窗口](docs/FOOTPRINT_EVIDENCE.md#复查与署名)。Meta and World Resources Institute (WRI) – 2026. Version 2 High Resolution Canopy Height Maps (CHMv2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source imagery for CHM © 2016 Vantor. 对 2019-08-16 栅格作坐标变换和区域统计。Contains modified Copernicus Sentinel data 2019, 2026. 五期 [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) 为同一校园窗口，按 SCL 4、5、6 取 B04、B08 有效像元。无源图再发布。
 
 D864。[入口试铺](docs/CANAL.md#d864--东侧开口试铺)沿用 D862 的公开来源和现有 OSM 道路。石面、树穴、树种和绿带的具体位置与尺寸均为模型估算。
+
+D866。[航拍机位](docs/PLAZA.md#d866--用一台透视相机复查航拍构图)重用 D852 校方航拍的手工读数，未导入或重新发布照片。楼高和细部无法通过地面配准直接确认。
