@@ -101,8 +101,13 @@ export function canalSurfaces(data:Campus){
   }
   const lawns=new Triangles()
   for(const a of data.areas){
-    if(a.id==='canal-grove'){
-      tile(stone,a.plan,deckTop,0x8d7d68,5,canalAxis.local)
+    if(a.id==='canal-grove'||a.id==='canal-mouth'){
+      const opening=a.id==='canal-mouth'
+      tile(stone,a.plan,deckTop,opening?0xb6b1ab:0x8d7d68,5,canalAxis.local)
+      if(opening){
+        const outer=a.plan[0]
+        for(let j=0;j<outer.length;j++)wall(stone,outer[j],outer[(j+1)%outer.length],deckTop,-.025,0x8b867e)
+      }
       aprons.add(a)
       for(const pit of a.plan.slice(1)){
         const size=pit.length

@@ -188,7 +188,10 @@ export class BankLeaves {
     })
     for(const block of causewayBlocks){
       const bounds=new T.Box3()
-      for(const x of [block.from,block.to])for(const z of [-23,23])
+      // Include the west approach in the first group. Its tree wells
+      // sit on a crosswalk wider than the long path at the water's edge.
+      const west=block.from===0
+      for(const x of [west?-42:block.from,block.to])for(const z of west?[-33,29]:[-23,23])
         bounds.expandByPoint(new T.Vector3(...canalAxis.p(x,0,z)))
       this.reaches.push({bounds,radius:141,name:'长廊 · 树池草 '+block.id,samples:()=>wellSprays(data,block)})
     }

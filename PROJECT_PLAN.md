@@ -1731,3 +1731,5 @@ D862。j1375 继续发布验收，未通过不得替换正式站。j1376 在独�
 D863。核对 main 指向 2ed7485 且无分叉再快进。跟踪 GitHub 构建和部署，按 R26 分开做文件对比、操作与独立计时。j1376 保持隔离。
 
 D864。正式网址 j1375online 先做漫游、地图和路旁机位验证，空载时再测启动和步行。j1376 在 prepare 的 west_lawns 后运行 mouth_pave，再在 landscape 的 art_trees 和 canal_shadows 后运行入口树列及光照生成。检查差异、碰撞和步行路线。
+
+D865。在 j1376 中运行 node scripts/route/build.mjs --write，核查导航差异的范围与可达性，联动检查入口路面、树池碰撞、路旁相机与航拍对应关系。

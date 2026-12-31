@@ -39,10 +39,10 @@ export function wellSprays(data:Campus,block:CausewayBlock){
   const rows:BankPlant[]=[]
   const rnd=seeded(19203+block.centre)
   for(const a of data.areas){
-    if(a.id!=='canal-grove')continue
+    if(a.id!=='canal-grove'&&a.id!=='canal-mouth')continue
     for(const pit of a.plan.slice(1)){
       const [u,v]=canalAxis.local([(pit[0][0]+pit[2][0])*.5,(pit[0][1]+pit[2][1])*.5])
-      if(u<block.from||u>=block.to)continue
+      if(a.id==='canal-mouth'?block.from!==0:u<block.from||u>=block.to)continue
       for(let j=0;j<59;j++){
         const [x,z]=canalAxis.q(u+(rnd()-.5)*1.984,v+(rnd()-.5)*1.984)
         rows.push([x,.036,z,.094+.169*rnd(),rnd()*Math.PI,0,0,rnd()<.18?7:6,rnd(),7])
