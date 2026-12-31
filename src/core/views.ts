@@ -237,6 +237,11 @@ export const views:Record<string,View>={
   marketStudio:{eye:[-760.77,2.06,432.58],aim:[-754.92,4.98,445.66],fov:68},
   marketSign:{eye:[-748.8,1.77,429.4],aim:[-746.27,2.48,433.69],fov:50},
   roadSign:{eye:[-449.3,1.68,439.0],aim:[-454.63,2.48,440.4],fov:50},
+  // Eye-level checks across the island, towards Shuiming, the library
+  // and the opposite verge. These are scene cameras, not photo matches.
+  roadNorth:{eye:[-57.1,1.7,88.95],aim:[-50.7,2.25,77.35],fov:59},
+  roadLibrary:{eye:[-7.3,1.705,139.4],aim:[-20.24,2.83,131.48],fov:58},
+  roadEast:{eye:[-62.44,1.7,78.55],aim:[-50.3,2.65,83.25],fov:58},
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
   // Continue along the same bearing from the open brick apron, clear
   // of the path lights and triangular beds at the end of the bridge.

@@ -659,3 +659,20 @@ python scripts/geo/check_car_contact.py artifacts/contactLow --weather sunny,rai
 ```
 
 [碰撞及路径检查](../tests/islandCars.ts)逐车从四边正面走入，步行在车边 31.5 厘米外停下，轨道平移保留 52 厘米。两对车之间各走通 5.3 米。16 组跨车路线重新规划后回放 1,296 步共 172.7 米，避开了四辆车、长椅和灯座。合入 j1364 路径图，不更改 OSM 或永久停车位标注。
+
+## D860 · 从环岛看校园
+
+[三个独立机位](../src/core/views.ts)用行人眼高观察。没有把它们当成校方照片的相机参数。环岛的相册入口、默认步行落点和游客导览顺序均未变动。
+
+| 视角 | 天空 | 绘制次数 | 三角形 | 同框参照 |
+| --- | --- | ---: | ---: | --- |
+| roadLibrary | 晴天 | 405 | 987795 | 图书馆入口、东南侧车辆、草边与行人 |
+| roadNorth | 晴天 | 393 | 751165 | 水明楼、路树、西北侧车辆 |
+| roadEast | 夕照 | 348 | 770858 | 四辆车、对面树列、建筑投影 |
+
+j1372 为 39e2e2a 加以上三台相机。Chromium 156、SwiftShader、1014 × 676、DPR 1、均衡。测试含整校建筑、树和行人。夕照下近车处于图书馆一侧的大面积阴影中，蓝色车漆较暗。全景相册另用 plazaRing 视角。
+
+```sh
+node tests/views.mjs island roadLibrary,roadNorth,roadEast@golden 1014 676 medium --bare
+node scripts/route/build.mjs --check
+```
