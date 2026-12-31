@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {frameView} from '../src/core/views'
 import {span,depth,peak,fall} from '../data/canal-display.json'
-import {displayRow,canalDisplay} from '../src/model/canalDisplay'
+import {displayRow,canalDisplay,displayPictures} from '../src/model/canalDisplay'
 import {Batch,release} from '../src/model/batch'
 import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Campus} from '../src/core/types'
@@ -67,8 +67,13 @@ export function checkPanel(layout:Campus,ground:Ground,trees:Plant[]){
     const m=new Batch({use} as unknown as Materials)
     canalDisplay({m,detail})
     const group=m.build('park-display')
+    assert.equal(calls,0)
+    const graphics=new Batch({use} as unknown as Materials)
+    displayPictures(graphics)
+    const pictures=graphics.build('park-pictures')
+    group.add(pictures)
     group.updateMatrixWorld()
-    assert.equal(calls,detail?1:0)
+    assert.equal(calls,1)
     let triangles=0,shots=0
     group.traverse(mesh=>{
       if(mesh instanceof T.Mesh)triangles+=mesh.geometry.index.count/3*(mesh instanceof T.InstancedMesh?mesh.count:1)
@@ -96,7 +101,7 @@ export function checkPanel(layout:Campus,ground:Ground,trees:Plant[]){
         if(y>2)assert(!hit,'Gap above the panel has closed')
         else{
           assert(hit&&hit.distance>.78&&hit.distance<.95,'Missing panel face')
-          if(detail&&y<1.6){
+          if(y<1.6){
             assert.equal((hit.object as T.Mesh).material,print,'Printed face hidden or reversed')
             assert.equal(Math.floor(hit.uv!.x*3),i,'Wrong illustration')
           }
@@ -109,7 +114,6 @@ export function checkPanel(layout:Campus,ground:Ground,trees:Plant[]){
     console.log('Covered panels',detail?'near':'far',triangles,'triangles,',shots,'rays')
     material.dispose()
     release(group)
-    assert.equal(freed,detail?2:0)
-    if(!detail){print.map!.dispose();print.dispose()}
+    assert.equal(freed,2)
   }
 }

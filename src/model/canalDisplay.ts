@@ -1,5 +1,5 @@
 import {angle, anchor, span, depth, peak, fall, overhang, lower, upper, side, face} from '../../data/canal-display.json'
-import {frame} from './api'
+import {frame,type Model} from './api'
 import {at, type Pass} from './placeFrame'
 import {canalAxis,canalYaw} from './canalPlan'
 
@@ -9,6 +9,21 @@ const origin=canalAxis.q(anchor[0],anchor[1])
 const yaw=canalYaw-Math.PI/2-angle
 export const displayRow=frame(origin,yaw)
 export const displayCentre=displayRow.q(span/2,0)
+
+// This thin batch belongs to both levels of the visible case. It stays
+// in the normal camera layer for the first step, a turn and the full view.
+export function displayPictures(m:Model){
+  const {p}=displayRow,bay=span/3
+  const y=lower+.045,h=upper-.196,r=bay*.5-side-.042
+  for(let i=0;i<3;i++){
+    const u=bay*(i+.5)
+    for(const s of [-1,1]){
+      const x=u-s*r,b=u+s*r,z=(face+.009)*s
+      m.quad(p(x,y,z),p(b,y,z),p(b,h,z),p(x,h,z),
+        0xffffff,'canalPrint',[(i+.002)/3,.006,(i+.998)/3,.994],[1.12,1.12,.91,.91])
+    }
+  }
+}
 
 const iron=0x34414c,edge=0x637277,brass=0xaa8652
 export function canalDisplay(pass:Pass){
@@ -51,16 +66,10 @@ export function canalDisplay(pass:Pass){
       box(u,(lower+upper)*.5,(face-.02)*s,w,upper-lower,.04,[0xa9c8d0,0x9cc1c6,0xbed0cb][i])
       box(u,upper-.091,z+.009*s,w,.182,.018,0x84443b,'metal')
       if(!detail)continue
-      // A small original illustration in the virtual version. The
-      // reverse side reads in the opposite direction along the road.
       for(const sign of [-1,1]){
         box(u+w*.5*sign,(lower+upper)*.5,z,.056,upper-lower,.064,edge,'metal')
         box(u,sign<0?lower+.023:upper-.023,z,w,.046,.06,edge,'metal')
       }
-      const x=u-s*(w/2-.042),b=u+s*(w/2-.042),front=z+s*.009
-      const y=lower+.045,h=upper-.196
-      m.quad(p(x,y,front),p(b,y,front),p(b,h,front),p(x,h,front),
-        0xffffff,'canalPrint',[(i+.002)/3,.006,(i+.998)/3,.994],[1.12,1.12,.91,.91])
     }
   }
 

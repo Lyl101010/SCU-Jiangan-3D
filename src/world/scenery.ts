@@ -29,7 +29,7 @@ import {canalDetailDistance,canalLamps,causewayBlocks} from '../model/canalGarde
 import {canalAxis} from '../model/canalPlan'
 import {attachFrondShade} from './canalShadow'
 import {canalGarden} from '../model/canalGarden'
-import {canalDisplay,displayCentre} from '../model/canalDisplay'
+import {canalDisplay,displayCentre,displayPictures} from '../model/canalDisplay'
 import {approachHedges} from '../model/canalApproach'
 import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
@@ -513,7 +513,7 @@ export class Scenery {
       const d=o.id.startsWith('canal')?
         canalDetailDistance(o.id,c.x,c.y,c.z,this.camera.projectionMatrix.elements[5]):
         Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
-      const reach=o.id==='island-cars'?46:this.detailRadius*(o.id==='w599647565'?1.71:1)
+      const reach=o.id==='island-cars'?46:o.id==='park-display'?88:this.detailRadius*(o.id==='w599647565'?1.71:1)
       let high=d<reach*(o.detail&&!reset?1.2:1)
       if(high&&(!o.detail||reset)){
         this.sphere.center.set(o.center[0],10,o.center[1])
@@ -581,6 +581,28 @@ export class Scenery {
   private streetWindow(coarse:T.Group,near:boolean){
     const pane=coarse.getObjectByName('thirdGlass')
     if(pane instanceof T.Mesh)pane.material=this.mat.use(near?'thirdGlass':'darkGlass',thirdId)
+  }
+  // The poster faces also need to exist on the first low-cost walk
+  // frame. Keep them independent of the detailed roof, which can come
+  // and go as motion starts and stops. Avoid a canvas upload from home.
+  private pictures?:T.Group
+  private displayPictures(){
+    const sphere=this.sphere
+    sphere.center.set(displayCentre[0],1.2,displayCentre[1])
+    const d=this.camera.position.distanceToSquared(sphere.center)
+    if(this.pictures){
+      if(d>90*90){
+        release(this.pictures)
+        this.pictures=undefined
+      }
+    }else if(d<72*72){
+      sphere.radius=7
+      if(!this.cameraFrustum.intersectsSphere(sphere))return
+      const b=new Batch(this.mat)
+      displayPictures(b)
+      this.pictures=b.build('park-pictures')
+      this.scene.add(this.pictures)
+    }
   }
   private motionDetail(fast:boolean) {
     if(fast===this.fast)return
@@ -750,6 +772,7 @@ export class Scenery {
     if(!this.dirty&&!force&&!moved&&(this.idleFence||since<1/fps-.002))return false
     this.motionDetail(active&&this.software)
     this.cameraFrustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    this.displayPictures()
     if(!this.fast)this.detail(t)
     const ratio=this.restRatio
     const h=refine?Math.floor((this.canvas.clientHeight||innerHeight)*ratio):this.canvas.height
