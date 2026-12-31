@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 正式站的南门和商业街
+
+[从校外看南大门](screenshots/2026-12-31/1460f83-south-gate.png) · [商业街夜间](screenshots/2026-12-31/1460f83-street-night.png) · [水明楼台阶夜间](screenshots/2026-12-31/bd95a7d-shuiming-steps-night.png)
+
+[网站](https://lyl101010.github.io/SCU-Jiangan-3D/) 1460f83，Chromium 和 SwiftShader 实际截图，960 × 600，DPR 1，均衡、夏季，固定时钟 0.18，关闭行人并隐藏操作界面。前两张分别来自 [southGate 晴天](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=southGate) 和 [street 夜间](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=street&weather=night)。第三张沿用下方留档，线上同机位与原图相同。夜景为照明效果推断。
+
 ## 2026 年 12 月 31 日 · 水明楼夜间台阶
 
 [从广场看两排门扇和台阶](screenshots/2026-12-31/bd95a7d-shuiming-steps-night.png) · [灯光依据和范围](LABS.md#d962--两处玻璃门和夜景)

@@ -826,3 +826,12 @@ ce961b7，独立目录 j1441。沿用 GitHub Pages 项目子路径和本地 Chro
 2026-12-31 UTC。用 Git CLI 从 f1dd1a1 快进到 [1460f83](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/1460f835ea539ad68b49e97fccc176d89a16922e)。与 D967 受测提交间的差异为记录。用 GitHub CLI 确认[运行 53049537036](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53049537036)的 headSha 一致，22:39:14 部署成功。22:39:28 至 22:39:36 以 j1482 的本地生产包执行 `node --use-env-proxy scripts/check-site.mjs` 及 `--guide`。线上 123/123 文件相同，解码后 7029566 字节。README 和风景目录的不同入口 111/111 返回相同的应用 HTML。两次 index.html 摘要均为 `cc7d61cecec4f79d8d333595fb69c355bdb039d22fef58b775bcce195c4d8649`。链接对应的动态画面和交互另测。
 
 [水明楼夜间入口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingSteps&weather=night) · [走到不高山路口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=hillEast&mode=walk) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) · [南门外广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate)
+
+## D972 · 正式站 1460f83 首屏、交互和四个机位
+
+2026-12-31 UTC。所有请求指向 GitHub Pages，Playwright 使用 Chromium 与云端 SwiftShader，移动端采用浏览器仿真。以下项目与其他检查并行，只看结果。计时和帧率以[D970 单独实测](PERFORMANCE.md#d970--1460f83-正式站冷启动)为准。
+
+- 对照桌面 1136 × 720 流畅与竖屏 390 × 844 均衡，DPR 1。搜启明楼 A 座、传送、走出门口、按键或触摸前进和转向。桌面记录 2.083 米和 0.432 弧度，触摸 4.175 米和 −0.52 弧度。操作时长有波动，不作步速对比。切夜景、标签、画质、全图、巡游暂停和前后站、退出、复位与刷新正常。两套脚本均无未处理异常及失败请求。
+- 二维图可直接访问，庭院留空和点选、长桥和建筑轮廓通过，DPR 2 双指缩放、比例尺、横竖屏、复位均正常。二维和白模各请求 1 个版本化数据文件，完整三维场景请求 22 个。地图脚本解码后共 83,206 字节。旧链接可在二维及三维打开，建筑面 146 个。
+- 另用 tests/opening-paint.mjs 从浏览器合成帧确认长桥开场图已显示。桌面首个匹配帧在 1.796 秒，模板平均差 3.26，手机视口在 3.207 秒，平均差 6.10，均早于对应的三维就绪标记。每端仅请求一张对应开场图。两端在就绪后约 481 毫秒隐藏并清除开场图。录制与并行作业会干扰耗时。首次匹配帧表示该时刻已经看到，不推断没有采到的更早画面。
+- 以夏季、均衡、减弱运动、隐藏 UI、固定时钟对照 D967 发布前截图。[南大门晴天、商业街夜景和水明楼夜间台阶](SCREENSHOTS.md#2026-年-12-月-31-日--正式站的南门和商业街)用 960 × 600，水明楼正门阴天用 970 × 508。四张的差异像素均为 0。
