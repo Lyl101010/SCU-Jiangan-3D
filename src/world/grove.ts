@@ -27,7 +27,7 @@ import {archDistance,archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
 import {avenueTree,limeTone,walkRow} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
-import { foliageColour } from './foliage'
+import { foliageColour,woodLight } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
 import { crownScale, specimenSeed, type Plant } from './planting'
 
@@ -139,6 +139,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
 
 const vs=westTreeTest+walkRow+archLime+canalLime+hillLime+hedgeSpill+canopyLamps+`
 ${foliageColour}
+${woodLight}
 #include <fog_pars_vertex>
 varying vec2 vImage;
 varying vec3 vLight;
@@ -190,7 +191,8 @@ void main(){
     // Keep the autumn colour of species four on the right-hand row.
     if(treeKind==10.&&archAcross(origin.xz)>0.)treeTint=treePalette(origin.xz,4.,0.,false);
     if(treeKind==9.)treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.86);
-    vec3 leaf=mix(color,treeTint.rgb*color.g,treeTint.a);
+    float green=treeTint.a<0.?woodFill(color.g):color.g;
+    vec3 leaf=mix(color,treeTint.rgb*green,abs(treeTint.a));
     if(treeKind==10.)leaf*=vec3(.816,.716,.64);
     if(treeKind==9.)leaf*=1.22;
     if(treeKind==8.)leaf*=mix(.72,1.28,direct)*(.72+cap*.37);

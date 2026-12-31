@@ -6,6 +6,14 @@ uniform float autumn;
 #endif
 `
 
+// Ambient light between overlapping crowns. Share the response curve
+// between the foliage mesh and its distant representation.
+export const woodLight=/* glsl */`
+float woodFill(float green){
+  return .116+.33*sqrt(max(0.,green));
+}
+`
+
 // Per-tree colours in linear space. The distant cutouts use green as a
 // luminance channel, so leave bark and the painted bases out of the mix.
 // The tall grove is deciduous. The other conifers, darker evergreens and
@@ -13,6 +21,18 @@ uniform float autumn;
 export const foliageColour=seasonUniform+/* glsl */`
 vec4 treePalette(vec2 positionXZ,float species,float height,bool clearSun){
   if(autumn<.5){
+    if(clearSun&&species<6.&&positionXZ.x>20.&&positionXZ.x<356.){
+      // In the wood on the stadium side of the canal, crowns overlap
+      // each other. Ease the shade off at the verge and at Qiming Road.
+      float weight=canalWood(positionXZ)*smoothstep(5.,9.,height);
+      if(weight>0.){
+        float v=mod(dot(floor(positionXZ*10.+.5),vec2(29.,31.)),137.)/137.;
+        vec3 under=mix(vec3(.155,.347,.284),vec3(.234,.502,.277),v);
+        if(species==3.||species==4.)under*=mix(vec3(1.),vec3(1.82,1.23,.61),smoothstep(.32,.96,v));
+        // Negative strength selects the shared ambient light curve.
+        return vec4(under,-.94*weight);
+      }
+    }
     if(clearSun&&species<6.&&positionXZ.x< -300.){
       // The taller stands between the river and the west shore shade
       // one another. Taper into the open southern bank and the lawns.

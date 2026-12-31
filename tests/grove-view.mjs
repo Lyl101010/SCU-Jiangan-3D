@@ -10,6 +10,7 @@ import {open,entry,viewTimeout} from './browser.mjs'
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
 assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','arch','gate','row','crossing','all'].includes(group))
+if(shots.split(',').includes('plazaAerial'))assert(shots==='plazaAerial'&&group==='all','Run the fitted aerial separately with all trees')
 if(group==='row')assert(['library','sun','bridgeBeds'].includes(shots))
 const broken=process.argv.includes('--bad-map')
 if(broken)assert.equal(group,'avenue')
@@ -28,6 +29,7 @@ const bundle=await build({
     import {lakeWidth,broadWidth} from './src/world/libraryGrove'
     import {conditions,noiseTexture} from './src/world/materials'
     import {Atmosphere} from './src/world/atmosphere'
+    import {checkShade} from './tests/canalShade'
     import {lakeLens} from './tests/lakeLens'
     import {shiftLens} from './src/core/lens'
     import {loadData,loadMap} from './src/core/assets'
@@ -63,9 +65,11 @@ const bundle=await build({
       // The SCU views of the row have different native aspect ratios.
       const rowFront=group==='row'&&${JSON.stringify(shots)}==='library'
       const wide=bridge||rowFront||group==='arch'||group==='gate'
-      const width=wide?1024:group==='west'?1080:group==='avenue'?1024:1000
-      const height=wide?682:group==='west'?810:group==='avenue'?731:667
+      const aerial=${JSON.stringify(shots)}==='plazaAerial'
+      const width=aerial?1140:wide?1024:group==='west'?1080:group==='avenue'?1024:1000
+      const height=aerial?657:wide?682:group==='west'?810:group==='avenue'?731:667
       renderer.setSize(width,height)
+      if(aerial)window.canopyCounts=checkShade(renderer,layout,plants)
       renderer.toneMapping=T.ACESFilmicToneMapping
       const env=conditions()
       const mat={env,noise:noiseTexture(),setLakeAtlas(){}}
@@ -89,7 +93,7 @@ const bundle=await build({
         camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
         // SCU 1700 is off-centre. Keep historical controls on their
         // original lenses unless the fitted frame is requested.
-        if(bridge||group==='row')shiftLens(camera,v.shift)
+        if(aerial||bridge||group==='row')shiftLens(camera,v.shift)
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
         const clip=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
@@ -347,7 +351,7 @@ const bundle=await build({
         }
         const png=renderer.domElement.toDataURL().split(',')[1],calls=stats.calls,triangles=stats.triangles
         let screen
-        if((bridge||group==='row'||group==='arch'||group==='gate'||group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
+        if((aerial||bridge||group==='row'||group==='arch'||group==='gate'||group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
           motion.draw(renderer,scene,camera)
           screen=renderer.domElement.toDataURL().split(',')[1]
         }
@@ -371,6 +375,7 @@ try{
     return route.fallback()
   })
   await page.evaluate(([g,b])=>window.createStand(g,b),[group,broken])
+  if(shots==='plazaAerial')console.log('Wood shade, summer/autumn',await page.evaluate(()=>window.canopyCounts))
   if(process.argv.includes('--leaf-sweep')){
     assert.equal(shots,'canalBeds')
     assert.equal(group,'all')

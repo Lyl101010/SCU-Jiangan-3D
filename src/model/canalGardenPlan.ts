@@ -39,6 +39,16 @@ export function alleyTree(x:number,z:number){
 // Same two corridor widths in the crown shader at all distances.
 const pos=(p:Point)=>'vec2('+p.map(n=>n.toFixed(7)).join(',')+')'
 export const canalLime=/* glsl */`
+float canalWood(vec2 p){
+  vec2 d=p-${pos(canalAxis.q(0,0))};
+  vec2 along=${pos([Math.cos(canalYaw),-Math.sin(canalYaw)])};
+  float u=dot(d,along),v=dot(d,vec2(-along.y,along.x));
+  float start=-66.-clamp(v-84.,0.,22.);
+  float finish=238.+.36*clamp(v-51.,0.,59.);
+  float road=137.-clamp(u-231.,0.,7.);
+  float edge=min(min(u-start,finish-u),min(v-(48.7+.0095*(u+62.)),road-v));
+  return smoothstep(0.,8.,edge);
+}
 bool canalAvenue(vec2 p){
   vec2 d=p-${pos(canalAxis.q(0,0))};
   vec2 u=${pos([Math.cos(canalYaw),-Math.sin(canalYaw)])};

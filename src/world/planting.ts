@@ -14,7 +14,7 @@ import { canopyLamps,type TreeLights } from './treeLight'
 import {canalLime,alleyTree} from '../model/canalGardenPlan'
 import {avenueTree,ginkgos,walkRow,walkProfile,limeTone} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
-import { foliageColour } from './foliage'
+import { foliageColour,woodLight } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
 import { gradeAt } from '../core/grades'
 import { hillGround } from '../model/hillPlan'
@@ -151,7 +151,7 @@ void main(){
   shade*=canopy;
   #include <fog_vertex>
 }`
-const plantFs=walkProfile+limeTone+`
+const plantFs=walkProfile+limeTone+woodLight+`
 varying vec2 imageUv;
 varying vec3 shade;
 varying float top,footPool;
@@ -261,17 +261,22 @@ void main(){
    c.rgb=(side*c.rgb+up*other.rgb)/mass;
    if(up>0.&&side==0.)trunk=false;
  }
- // Restrict to the ordinary summer trees with a west-bank tint.
+ // Negative for the dense canal wood, positive for open stands.
+ float strength=abs(treeTint.a);
+ // Restrict to ordinary summer trees with the grove or west-bank tint.
  // Other palettes use raised crowns, plant boxes or the autumn switch.
  float bank=autumn<.5&&raised.x==0.&&raised.z==0.&&raised.w>=0.?
-   smoothstep(.0,.55,treeTint.a):0.;
- if(treeTint.a>0.&&!trunk){
+   smoothstep(.0,.55,strength):0.;
+ if(strength>0.&&!trunk){
    float leaf=raised.z>0.?smoothstep(-.001,.005,c.g-c.r):smoothstep(.0,.017,c.g-c.r);
    vec3 colour=treeTint.rgb*c.g;
    if(bank>0.){
      // Break up broad highlights with fixed, mip-filtered leaf grain.
      float fleck=texture2D(treeGrain,imageUv*vec2(.54,.27)+treeTint.rb).r;
-     colour*=1.+(fleck-.5)*1.55;
+     if(treeTint.a<0.){
+       colour=treeTint.rgb*woodFill(c.g);
+       colour*=1.+(fleck-.5)*.78;
+     }else colour*=1.+(fleck-.5)*1.55;
    }
    if(raised.z<0.){
      float luminance=.023+sqrt(max(0.,c.g))*.378;
@@ -286,7 +291,7 @@ void main(){
      colour.b+=.009*dim;
      leaf*=smoothstep(1.06,1.23,-raised.y);
    }
-   c.rgb=mix(c.rgb,colour,treeTint.a*leaf);
+   c.rgb=mix(c.rgb,colour,strength*leaf);
  }
  vec3 received=shade;
  if(footPool>.0&&!roof)received+=vec3(2.26,1.59,.94)*footPool*
