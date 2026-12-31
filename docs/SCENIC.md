@@ -345,3 +345,11 @@ D799 返回后桌面端在同一个浏览器重新载入 `?scene=hallLake&mode=w
 2026-12-29 16:26:10 至 16:27:44 UTC，523d98c 正式站，Chromium 156 SwiftShader，390 × 844、DPR 1、中画质触控仿真。`node tests/scenic.mjs n1323liveport mobile hallLake` 检查[报告厅倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake)。[竖屏原图](screenshots/2026-12-29/523d98c-hallLake-phone.png)视场 50.90°，587 次绘制、833,789 个三角形。直接打开未加载风景缩略图。桥外画面可见红色教室翼、倾斜窗墙、圆柱和水面倒影。
 
 在不开放剪贴板权限的情况下，选中链接文字和[步行链接](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake&mode=walk)均与预期一致。切步行落在 (−357.513,1.82,253.561) 并沿桥走 5.58 米，保持桥面高度。返回后相机位置、方向和视场恢复。打开风景列表，当前卡片可见、缩略图可解码、可重选。
+
+## D874 · 从环岛进入景观水道
+
+新增[长桥鸟瞰知识广场](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=plazaAerial)、[水道开口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalOpening)、[入口沿水远望](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalEntry)、[低篱外缘](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBorder)、[树下望图书馆](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBeds)、[傍晚回望广场](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalReturn&weather=golden)。这些是独立的取景链接，原有风景选择仍为 41 项。工作分支的链接在对应版本上线后才有效。现有[知识广场环岛](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=plazaRing)的 [384 × 240 风景卡](../public/scenery/plazaRing.webp)由 `node scripts/scenic-cards.mjs plazaRing` 从 960 × 600 实拍生成，从 21,890 变成 21,826 字节，中间的草地与横排树替换为开口。仍使用夏季晴天。
+
+[校方航拍构图](PLAZA.md#d866--用一台透视相机复查航拍构图)只用于宽屏。竖屏单独抬高到 151 米，使长桥尽端与环岛同框。从低空看开口时保持水道方向，视线前方可见两排方树穴。试拍一的近地入口离水约 51 米，水面窄。试拍二移到水前约 24 米，眼高 2.55 米，入口步行路径保持不变。回望取景向水面转，露出水角，图书馆方向让开广场标注。均为辅助观景位置。
+
+云端 Chromium 软件绘制，均衡画质，DPR 1。宽屏 1140 × 657 或 1000 × 667。竖屏 390 × 844 带界面实拍。独立[投影核验](../tests/canal.ts)取 0.36、0.4、390/844、0.54、0.64 和 1 的宽高比，检查岛外缘、水道开口、树行、近水的角落及按 `canalWater` −0.318 米投影的水面可见跨度。几何检查不替代实际遮挡核验。

@@ -624,6 +624,14 @@ export const portraits:Record<string,View>={
   // A small step to the right brings the lamp clear of the phone tools.
   bridgeRail:{eye:[-177.386,1.82,205.849],aim:[-221.601,11.72,283.612],fov:76},
   bridgeCycle:{eye:[-131.77,1.75,195.41],aim:[-128.78,1.21,190.99],fov:58},
+  // The oblique aerial is matched to a wide reference crop. For a
+  // phone, centre the basin and the island instead of cropping them out.
+  plazaAerial:{eye:[-159.5786,151,196.1295],aim:[-75.2502,0,135.1892],fov:68},
+  canalOpening:{eye:[-33.3904,39,104.3224],aim:[26.7741,1,61.1716],fov:74},
+  canalEntry:{eye:[35.5593,2.55,56.1937],aim:[62.8355,.87,35.8895],fov:61},
+  canalBorder:{eye:views.canalBorder.eye,aim:[-3.8186,1.78,47.5905],fov:67},
+  canalBeds:{eye:views.canalBeds.eye,aim:[-127.26,10,80.5635],fov:54},
+  canalReturn:{eye:views.canalReturn.eye,aim:[30.9035,1.17,76.4066],fov:56},
   // Keep the full island and the double stone inlays below it in frame.
   plazaRing:{eye:[-145,129,192],aim:[-48,0,115.8],fov:62},
   plazaWalk:{eye:[-104.89,1.58,130.01],aim:[-108.03,1.18,125.08],fov:59},

@@ -3,7 +3,8 @@ import * as T from 'three'
 import type {Campus,Point} from '../src/core/types'
 import {inside} from '../src/core/polygon'
 import {signedArea} from '../src/core/geometry'
-import {views} from '../src/core/views'
+import {views,frameView} from '../src/core/views'
+import {canalWater} from '../src/core/elevation'
 import {canalHit,canalSite,canalAxis,edge,opposite,run,rise,seatZ,blocks,deckTop} from '../src/model/canalPlan'
 import {canalSurfaces} from '../src/model/canalSurface'
 import approach from '../data/canal-approach.json'
@@ -18,7 +19,47 @@ import {roadGarden} from '../src/model/canalBridge'
 import {pots,hedges,canalSprays,wellSprays,potSoil} from '../src/model/canalBeds'
 import {alleyTree,avenue,canalDetailDistance,canalLamps,causewayBlocks,history} from '../src/model/canalGardenPlan'
 
+// Keep the canal opening visible below the phone header and above the
+// bottom controls. A centred start can otherwise hide both rows of trees.
+function phoneCanal(){
+  for(const ratio of [.36,.4,390/844,.54,.64,1]){
+    function project(name:string){
+      const view=frameView(name,ratio)!
+      const camera=new T.PerspectiveCamera(view.fov,ratio,.13,4700)
+      camera.position.set(...view.eye)
+      camera.lookAt(...view.aim)
+      camera.updateMatrixWorld()
+      return (u:number,v:number,y=0)=>{
+        const [x,z]=canalAxis.q(u,v)
+        const p=new T.Vector3(x,y,z).project(camera)
+        assert.ok(p.z>0&&p.z<1)
+        return [(1+p.x)/2,(1-p.y)/2]
+      }
+    }
+    const aerial=project('plazaAerial')
+    for(const [u,v] of [[-96,-45],[-96,37],[-206,-4],[-55,-18],[-55,11]]){
+      const [x,y]=aerial(u,v)
+      assert.ok(x>.06&&x<.94&&y>.105&&y<.76)
+    }
+    const opening=project('canalOpening')
+    for(const [u,v] of [[-55,-18.75],[-55,11.75],[-40,-16.1],[-40,12.96],[0,-6.4],[0,6.4]]){
+      const [x,y]=opening(u,v)
+      assert.ok(x>.018&&x<.935&&y>.26&&y<.72)
+    }
+    const eye=project('canalEntry')
+    const [left,leftY]=eye(4,-5.9,canalWater)
+    const [right,rightY]=eye(4,5.9,canalWater)
+    assert.ok(left>.005&&left<.36&&right>.64&&right<.995)
+    assert.ok(Math.max(leftY,rightY)<.68&&Math.min(leftY,rightY)-eye(54,0,canalWater)[1]>.04)
+    // Returning along the bank, the near corner of the pool lies within
+    // the view, clear of the phone's vertical tools.
+    const [x,y]=project('canalReturn')(.47,-6.69,canalWater)
+    assert.ok(x>.44&&x<.846&&y>.56&&y<.78)
+  }
+}
+
 export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
+  phoneCanal()
   const pools=canalSite(data)
   for(const pool of pools){
     for(const x of [-2,0,2])for(const z of [.1,1.13])
