@@ -1,9 +1,75 @@
+import type {Car} from '../model/islandParking'
+
+// Copy a pose and four dimensions for each stationary vehicle. The road
+// program is also used without the cars in the plaza-only diagnostics.
+const slots=4
+export class DriveLight {
+  readonly uniforms={
+    parkedCount:{value:0},
+    parkedAxes:{value:new Float32Array(slots*4)},
+    parkedSize:{value:new Float32Array(slots*4)}
+  }
+  update(cars:Car[]){
+    if(cars.length>slots)throw Error('too many cars on island drive')
+    const {parkedAxes,parkedSize,parkedCount}=this.uniforms
+    parkedCount.value=cars.length
+    cars.forEach(({centre,yaw,w,l,axle,height},i)=>{
+      parkedAxes.value.set([...centre,Math.cos(yaw),Math.sin(yaw)],i*4)
+      parkedSize.value.set([w,l,axle,height],i*4)
+    })
+  }
+}
+
 /** The bright circle belongs to the road surface. Anchor it to the
  * polygon centre, so changes in the map move both the kerb and the finish.
  * All channels come from the existing repeatable noise, with unrelated
  * phases on either side of the middle line. See docs/PLAZA.md. */
 export const islandRoad=/* glsl */`
 uniform vec3 lawnCircle;
+uniform int parkedCount;
+uniform vec4 parkedAxes[${slots}],parkedSize[${slots}];
+// Round the corners of a rectangular shadow. The first two axes are the
+// sides of the body. The third edge follows the projected sun direction.
+float driveCast(vec2 uv,vec2 size,vec2 offset){
+  vec2 p=uv+offset;
+  vec2 crossAxis=vec2(-offset.y,offset.x)/max(length(offset),.0001);
+  vec2 edge=abs(p)-size-abs(offset);
+  float across=abs(dot(p,crossAxis))-dot(size,abs(crossAxis));
+  return max(max(edge.x,edge.y),across)-.13;
+}
+vec3 underCars(vec2 point,vec3 light,float beam){
+  vec2 r=point-lawnCircle.xy;
+  float insideRing=lawnCircle.z-5.,outsideRing=lawnCircle.z+15.;
+  if(parkedCount==0||dot(r,r)>outsideRing*outsideRing||dot(r,r)<insideRing*insideRing)return vec3(1.);
+  float contact=0.,shade=0.;
+  for(int i=0;i<${slots};i++){
+    if(i>=parkedCount)break;
+    vec4 axes=parkedAxes[i];
+    vec2 d=point-axes.xy;
+    if(dot(d,d)>100.)continue;
+    mat2 frame=mat2(axes.z,axes.w,-axes.w,axes.z);
+    vec2 p=frame*d;
+    vec4 car=parkedSize[i];
+    vec2 tyre=(abs(p)-vec2(car.x-.114,car.z))*vec2(1.,.83);
+    float contactSpot=1.-smoothstep(.061,.252,length(tyre));
+    vec2 rim=abs(p)-car.xy+.24;
+    float edge=length(max(rim,vec2(0.)))+min(0.,max(rim.x,rim.y))-.185;
+    float ambient=1.-smoothstep(-.35,.38,edge);
+    contact=max(contact,.68*ambient+.78*contactSpot*(1.-.68*ambient));
+    #if defined(ROAD_PAVING) || NUM_DIR_LIGHT_SHADOWS == 0
+      // Motion and low quality do not sample the detailed shadow map.
+      // Project the lower body and a shorter cabin in the sun direction.
+      if(beam>.001){
+        vec2 shift=frame*light.xz/max(light.y,.223);
+        float body=driveCast(p+shift*.15,car.xy-vec2(.144,.214),shift*.359);
+        float roof=driveCast(p+vec2(0.,.286)+shift*.73,car.xy*vec2(.69,.521),shift*(car.w-.73)*.5);
+        float shadowEdge=min(body,roof);
+        shade=max(shade,beam*(1.-smoothstep(-.31,.36,shadowEdge)));
+      }
+    #endif
+  }
+  return (1.-contact)*mix(vec3(1.),vec3(.18,.269,.396),.77*shade);
+}
 float ringTone(vec2 point,sampler2D grain){
   vec2 delta=point-lawnCircle.xy;
   float r=length(delta);

@@ -644,3 +644,18 @@ j1363 在 a653669 重新跑 D855 近景，八种天空下的亮差为 0.17 至 0
 j1366 在 roadBlue、roadSide、roadPair、roadFace 及 roadCorner 对照晴天的静止和移动。舱顶端点与窗框一致，门槛间有底板，灯片顺着翼子板分段。低档轮胎用十二边形，保留轮辐。四车近档 11,736 个三角形，移动档 4,984 个，每档共用一次绘制。
 
 [网格检查](../tests/islandCars.ts)直接检查送入渲染的索引、顶点、法线与轮胎最低点。每辆每档取 161 个纵向截面，五个位置自上往下，两个方向从侧面投射，合计 9,016 条。靠车头的截面沿低矮的机盖下移，车角、灯片外形另以画面判断。当前隔离画面未加入路树和建筑，移动时缺少实时阳光投影，待增加贴地阴影。
+
+## D859 · 车底阴影与绕行
+
+四个车身共享一套[摆位](../src/model/islandParking.ts)。[两档渲染](../src/world/scenery.ts)、[路面](../src/world/islandRoad.ts)、步行、轨道相机和烘焙路径共用这些数据。距环岛包围圆 46 米内显示高档，退出时留有余量。较远和移动时仍保持车体闭合，跳过只保留大墙面的远处建筑过滤。道路只增加八组四维参数和数量，无额外纹理或投影网格。车底与轮胎周围的遮光随车身固定，行走或未启用实时阴影才补低矮车身和车厢的太阳投影。低角度延伸有限，树影和反光叠加仍以实景为准。
+
+j1366 晴天蓝车两轮间 122 × 8 像素的动静平均亮度差为 41.40。j1367 和 j1368 遇到着色器保留字，修订后 j1369 为 19.28。j1370 将额外投影逐渐过渡到地面，晴天为 3.75，车轮及周围 349 × 16 像素为 4.92。八时段窄带最大 7.09，宽带最大 5.10。关闭实时阴影的晴、雨、夕照三次窄带最大 0.53。该试验仍加载细节图，用于独立区分投影变化。
+
+```sh
+node tests/plazaRing.mjs contact sunny,overcast,rain,night,golden,dawn,dusk,afternoon --view=roadBlue --detail --cars
+python scripts/geo/check_car_contact.py artifacts/contact
+node tests/plazaRing.mjs contactLow sunny,rain,golden --view=roadBlue --detail --cars --low
+python scripts/geo/check_car_contact.py artifacts/contactLow --weather sunny,rain,golden
+```
+
+[碰撞及路径检查](../tests/islandCars.ts)逐车从四边正面走入，步行在车边 31.5 厘米外停下，轨道平移保留 52 厘米。两对车之间各走通 5.3 米。16 组跨车路线重新规划后回放 1,296 步共 172.7 米，避开了四辆车、长椅和灯座。合入 j1364 路径图，不更改 OSM 或永久停车位标注。

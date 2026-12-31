@@ -341,6 +341,9 @@ void main(){
         float glint=pow(1.-clamp(incidence,0.,1.),3.);
         rgb+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
       }
+    #ifdef ROAD_PAVING
+      rgb*=underCars(surfacePos.xz,sunDirection,(1.-night)*(1.-clouds)*(1.-rain));
+    #endif
     #elif defined(MAPPED_LAWN)
       rgb+=night*sh.b*(.019+groundTint*.18)*vec3(1.49,.745,.274);
     #elif defined(SHOP_PAVING)
@@ -770,7 +773,7 @@ export class Motion {
           ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
           ...(courses?{sunsetPavingTint:original.userData.sunsetPavingTint,dayPavingTint:original.userData.dayPavingTint,plazaPavers:original.userData.plazaPavers}:{}),
           ...(court||arch||road||lawn||courses?{groundNoise:{value:this.m.noise}}:{}),
-          ...(road?{lawnCircle:this.m.island,...this.m.roadMaps}:{}),
+          ...(road?{lawnCircle:this.m.island,...this.m.drive.uniforms,...this.m.roadMaps}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })

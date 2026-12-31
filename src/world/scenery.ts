@@ -77,6 +77,9 @@ import { wenxiang } from '../model/wenxiang'
 import { serviceBlock } from '../model/services'
 import { roadVerge,vergeCenter } from '../model/jingxingGarden'
 import { knowledgePlaza } from '../model/plaza'
+import { islandProfile } from '../model/plazaIsland'
+import { islandCars } from '../model/islandParking'
+import { parkedCar } from '../model/campusCar'
 import { shoreHeight,shoreSlopes,shoreline } from '../model/shore'
 import { hedgeLamp } from '../model/libraryHedges'
 import { Grove } from './grove'
@@ -253,7 +256,9 @@ export class Scenery {
       const coarse=make(false)
       // Keep the heavy glazing program out of remote and startup draws.
       if(id===thirdId)this.streetWindow(coarse,false)
-      distant?.add(coarse,build)
+      // A distant wall filter would strip off most of the body panels.
+      // Keep the four lightweight moving silhouettes in one draw.
+      if(id!=='island-cars')distant?.add(coarse,build)
       const item={id,center,radius,build:make,coarse,current:coarse,detail:false}
       this.landmarks.push(item)
       stage.add(item.current)
@@ -349,6 +354,14 @@ export class Scenery {
     stage.add(this.shorePlants.root)
     special('jingxing',vergeCenter,42,roadVerge)
     special('plaza',[-69,129],78,(g,d)=>knowledgePlaza(g,this.data,d))
+    const ring=islandProfile(this.data)
+    if(ring){
+      const cars=islandCars(this.data)
+      m.drive.update(cars)
+      special('island-cars',[ring.x,ring.z],ring.radius+8,(g,d)=>{
+        for(const car of cars)parkedCar(g,car,d)
+      })
+    }
     special('east',eastGateCenter,47,(g,d)=>{eastGate(g,d);gateGarden(g,d)})
     special('east-entrance',gateFrame.q(0,60),61,(m,detail)=>eastEntry({m,detail}))
     special('long',[-313,232],233,longBridge)
@@ -496,7 +509,8 @@ export class Scenery {
       const d=o.id.startsWith('canal')?
         canalDetailDistance(o.id,c.x,c.y,c.z,this.camera.projectionMatrix.elements[5]):
         Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
-      let high=d<this.detailRadius*(o.detail&&!reset?1.2:1)*(o.id==='w599647565'?1.71:1)
+      const reach=o.id==='island-cars'?46:this.detailRadius*(o.id==='w599647565'?1.71:1)
+      let high=d<reach*(o.detail&&!reset?1.2:1)
       if(high&&(!o.detail||reset)){
         this.sphere.center.set(o.center[0],10,o.center[1])
         this.sphere.radius=o.radius*1.23+32

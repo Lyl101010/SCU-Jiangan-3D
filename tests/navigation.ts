@@ -39,7 +39,7 @@ import {checkCycleShade} from './cycleShade'
 import {checkShuiming,checkShuimingGarden} from './shuiming'
 import {checkMingyuan,checkYiming,checkOfficeCourt} from './mingyuan'
 import {checkLibrary,checkLibraryGarden,checkApron} from './library'
-import {checkDriveSupport} from './islandCars'
+import {checkDriveSupport,checkIslandRoutes} from './islandCars'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
 import {checkRootShade} from './rootShade'
@@ -180,6 +180,7 @@ assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
 checkDriveSupport(data)
+await checkIslandRoutes(data,ground)
 checkAquatic(data,ground)
 checkWhiteBridge(data,ground)
 checkCanal(data,ground,trees)

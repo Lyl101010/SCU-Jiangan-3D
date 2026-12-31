@@ -17,6 +17,7 @@ import { arenaApron,arenaBarriers } from '../model/arenaPlan'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
 import { jingxingBarriers } from '../model/jingxingPlan'
+import { islandCars } from '../model/islandParking'
 import { hedgeBarriers } from '../model/qimingGarden'
 import {caseFeet} from '../model/qimingCasePlan'
 import {screens} from '../model/qimingReturnPlan'
@@ -235,6 +236,7 @@ export class Ground {
     for(const shape of courtBarriers(data))insert(shape,'building')
     for(const row of jingxingBarriers)insert(row,'building')
     for(const hedge of hedgeBarriers())insert(hedge,'building')
+    for(const car of islandCars(data))insert(car.footprint,'building')
     for(const a of data.areas){
       if(a.id==='west-turf'){insert(a.plan,'plaza',lawnGrade);continue}
       if(a.id==='east-rim'){insert([a.plan[0]],'building');continue}

@@ -13,7 +13,7 @@ import {officeFrame} from '../src/model/mingyuanPlaza'
 import {Guidance} from '../src/navigation/guidance'
 import {cell,count,neighbor,clearLine} from '../src/navigation/walkGrid'
 
-function landing(ground:Ground,point:Point,from?:number):Landing{
+export function landing(ground:Ground,point:Point,from?:number):Landing{
   const floor=ground.at(...point,from)
   assert.ok(floor!==null,'inaccessible endpoint '+point)
   return {point,floor}
@@ -21,7 +21,7 @@ function landing(ground:Ground,point:Point,from?:number):Landing{
 
 // Feed the polyline back into the movement controller. Any slide, stop,
 // change of deck or shortened step invalidates the path.
-function replay(ground:Ground,route:Itinerary,a:Landing,b:Landing,stride:number){
+export function replay(ground:Ground,route:Itinerary,a:Landing,b:Landing,stride:number){
   assert.deepEqual(route.points[0],a.point)
   assert.deepEqual(route.points.at(-1),b.point)
   let length=0,steps=0,floor=a.floor

@@ -1,3 +1,9 @@
+import {readFileSync} from 'node:fs'
+import {landing,replay} from './routeSteps'
+import {OrbitWalls} from '../src/navigation/orbitWalls'
+import type {Ground} from '../src/navigation/ground'
+import {Network,plan,separation} from '../src/navigation/router'
+import {furnitureObstacles} from '../src/model/streetFurniture'
 import {DoubleSide} from 'three'
 import {Batch} from '../src/model/batch'
 import type {Materials} from '../src/world/materials'
@@ -5,8 +11,8 @@ import type {Car} from '../src/model/islandParking'
 import {parkedCar} from '../src/model/campusCar'
 import {strict as assert} from 'node:assert'
 import {Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
-import type {Campus} from '../src/core/types'
-import {nearSegment,Triangles} from '../src/core/geometry'
+import type {Campus,Point} from '../src/core/types'
+import {nearSegment,Triangles,touches} from '../src/core/geometry'
 import {gradeShoulder,islandProfile,islandShoulder,roadGrade} from '../src/model/plazaIsland'
 import {islandCars} from '../src/model/islandParking'
 
@@ -121,4 +127,48 @@ function checkShell(car:Car,detail:boolean){
   g.dispose()
   material.dispose()
   return {triangles:index.count/3,rays}
+}
+
+// Test on-foot motion, orbit motion, path finding and the turn-by-turn
+// replay against the same four temporary obstacles. Do not allow orbit
+// clearance to turn the gaps between neighbouring cars into a solid wall.
+export async function checkIslandRoutes(data:Campus,ground:Ground){
+  const cars=islandCars(data),walls=new OrbitWalls(data)
+  const graph=new Network(JSON.parse(readFileSync('public/data/walk.json','utf8')))
+  const fixtures=[...furnitureObstacles()]
+  let metres=0,steps=0,paths=0
+  for(const {centre:[x,z],q,l,w,top,footprint} of cars){
+    assert.equal(ground.at(x,z),null)
+    assert.ok(!walls.clear([x,1.65,z])&&walls.clear([x,top+.53,z]))
+    for(const shape of fixtures){
+      for(const pt of shape[0])assert.ok(!touches(pt,footprint,.7),'too close to street furniture')
+      for(const pt of footprint[0])assert.ok(!touches(pt,shape,.7),'too close to seat or lamp')
+    }
+    for(const sign of [-1,1])for(const side of [true,false]){
+      const d=(side?w:l)+2
+      const a=sign*d
+      const start=landing(ground,side?q(a,0):q(0,a)),end=landing(ground,side?q(-a,0):q(0,-a))
+      const [ax,az]=start.point,[bx,bz]=end.point
+      const stop=ground.move(start.point,bx-ax,bz-az)
+      assert.ok(Math.abs(separation(stop,start.point)-(2-.315))<.002,'walked into parked car')
+      const part=walls.limit(new Vector3(ax,1.5,az),new Vector3(bx,1.5,bz))
+      assert.ok(Math.abs(part*2*d-(2-.52))<.002,'orbit crossed parked car')
+      const detour=await plan(graph,ground,start,end)
+      assert.ok(detour&&detour.length>2*d+.3&&detour.length<16)
+      paths++
+      metres+=detour.length
+      steps+=replay(ground,detour,start,end,.135)
+    }
+  }
+  const {x,z}=islandProfile(data)!
+  for(const i of [0,2]){
+    const a=cars[i].centre,b=cars[i+1].centre
+    const u=(a[0]+b[0])/2,v=(a[1]+b[1])/2
+    const d=Math.hypot(u-x,v-z)
+    const at=(k:number):Point=>[u+(u-x)*k/d,v+(v-z)*k/d]
+    const [ax,az]=at(-2.65),[bx,bz]=at(2.65)
+    assert.ok(separation(ground.move([ax,az],bx-ax,bz-az),[bx,bz])<.001)
+    assert.equal(walls.limit(new Vector3(ax,1.46,az),new Vector3(bx,1.46,bz)),1)
+  }
+  console.log('Island detours',paths,metres.toFixed(1),'m,',steps,'steps and both passages open')
 }

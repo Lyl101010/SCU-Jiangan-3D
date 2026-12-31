@@ -7,7 +7,7 @@ import {artGlass} from './artGlass'
 import * as T from 'three'
 import {toneOnEveryTarget} from './targetTone'
 import {stripPitch,stripTiles,stripWidth} from '../model/plazaStrips'
-import {islandRoad} from './islandRoad'
+import {DriveLight,islandRoad} from './islandRoad'
 import {trackSurface} from './trackSurface'
 import {CrownShade,crownOcclusion} from './crownShade'
 import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
@@ -618,6 +618,7 @@ function quaysideLight(lamps:number[][]){
 }
 export class Materials {
   readonly noise=noiseTexture()
+  readonly drive=new DriveLight()
   readonly island={value:new T.Vector3()}
   // The lightweight moving pass may be compiled before the shared CC0
   // normal map is ready. A zero scale keeps the low tier completely flat.
@@ -1637,7 +1638,7 @@ export class Materials {
       if(cycles)Object.assign(s.uniforms,this.parking(m.userData.physicalArea))
       s.uniforms.groundMap={value:this.groundMap}
       s.uniforms.noiseMap={value:this.noise}
-      if(road)s.uniforms.lawnCircle=this.island
+      if(road)Object.assign(s.uniforms,{lawnCircle:this.island},this.drive.uniforms)
       Object.assign(s.uniforms,this.crowns.field,this.roots.field)
       if(avenue||knowledge)Object.assign(s.uniforms,this.teachingMaps)
       if(knowledge){
@@ -1718,6 +1719,7 @@ export class Materials {
           vec3 cover=mix(vec3(1.),vec3(.287,.432,.652),treeShadow(vCampusPos));
           outgoingLight*=${knowledge?'landingShade(cover,vCampusPos,shadeAxes)':'cover'};
         }
+        ${road?'outgoingLight*=underCars(uvWorld,sun,(1.-night)*(1.-clouds)*(1.-rain));':''}
         ${yard?'outgoingLight*=westSeatShade(vCampusPos.xz);':''}
         outgoingLight*=groundContact(vCampusPos)*plantFoot(vCampusPos,${grass?'true':'false'},${clearSky});
         #include <opaque_fragment>`)

@@ -38,11 +38,12 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
-  window.sample=async({detail,autumn,shot,bridge,rail,drive,cars})=>{
+  window.sample=async({detail,autumn,shot,bridge,rail,drive,cars,low})=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
     const hall=new HallView(data,await loadData('canopy.json'))
     const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),hall,null,[])
+    if(cars)m.drive.update(islandCars(data))
     env.autumn.value=autumn?1:0
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
     const [width,height]=shot==='sun'?[1000,667]:drive||shot==='bridgeBeds'||shot==='treeCourse'?[1056,676]:
@@ -128,7 +129,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
       shapes[0].visible=!fast
       shapes[1].visible=fast
       air.set(weather)
-      air.tick(cam,at,cam.position.distanceTo(at),'medium',fast)
+      air.tick(cam,at,cam.position.distanceTo(at),low?'low':'medium',fast)
       // Enable the analytic silhouette without adding trees and posts.
       // Full production shots exercise its overlap with the atlas.
       if(rail)m.crowns.field.shadeAxes.value.copy(lightAxes(env.sun.value))
@@ -147,7 +148,8 @@ try{
   await page.goto(url)
   await page.addScriptTag({content:script.outputFiles[0].text})
   await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
-    shot,bridge,drive:driveViews[shot],cars:process.argv.includes('--cars'),rail:process.argv.includes('--rail-shadow'),detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
+    shot,bridge,drive:driveViews[shot],cars:process.argv.includes('--cars'),low:process.argv.includes('--low'),
+    rail:process.argv.includes('--rail-shadow'),detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
   })
   // A stationary draw would update the Three.js texture transform.
   // Draw the moving material first when checking a late detail map.
