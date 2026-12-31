@@ -12,11 +12,12 @@ const [tag='island',arg='sunny,overcast,rain,night']=process.argv.slice(2)
 const weathers=arg.split(',')
 const bridge=process.argv.includes('--bridge')
 const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun':'plazaRing')
-if(bridge)assert.ok(shot==='sun'||shot==='bridgePhoto','check the calibrated bridge cameras')
-assert.ok(['plazaRing','sun','library','qiming','qimingEnd','home','bridgePhoto','bridgeBeds'].includes(shot),'unknown paving viewpoint')
+if(bridge)assert.ok(['sun','bridgePhoto','bridgeBeds','treeCourse'].includes(shot),'check the bridge cameras')
+if(shot==='treeCourse')assert.ok(bridge,'the tree walk belongs to the bridge model')
+assert.ok(['plazaRing','sun','library','qiming','qimingEnd','home','bridgePhoto','bridgeBeds','treeCourse'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
 const sideStep=process.argv.includes('--side-step')
-if(sideStep)assert.ok(shot==='library'||shot==='qiming'||shot==='qimingEnd')
+if(sideStep)assert.ok(shot==='library'||shot==='qiming'||shot==='qimingEnd'||shot==='treeCourse')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden','dawn','afternoon','dusk'].includes(w)))
 const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
@@ -25,7 +26,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {loadData,loadMap} from './src/core/assets'
   import {Batch} from './src/model/batch'
   import {knowledgePlaza} from './src/model/plaza'
-  import {longBridge} from './src/model/axial'
+  import {bridgeFrame,longBridge} from './src/model/axial'
   import {Materials,conditions} from './src/world/materials'
   import {Atmosphere} from './src/world/atmosphere'
   import {Motion} from './src/world/motion'
@@ -40,7 +41,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),hall,null,[])
     env.autumn.value=autumn?1:0
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
-    const [width,height]=shot==='sun'?[1000,667]:shot==='bridgeBeds'?[1056,676]:
+    const [width,height]=shot==='sun'?[1000,667]:shot==='bridgeBeds'||shot==='treeCourse'?[1056,676]:
       shot==='home'?[1280,800]:shot==='library'||shot==='bridgePhoto'||shot==='qiming'||shot==='qimingEnd'?[1024,682]:[900,600]
     r.setSize(width,height)
     r.toneMapping=T.ACESFilmicToneMapping
@@ -64,7 +65,11 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
       if(map.image.width!==512||Math.abs(map.repeat.x-.27)>.00001)throw Error('grass detail missing')
     }
     scene.add(streets)
-    const view=views[shot],cam=new T.PerspectiveCamera(view.fov,width/height)
+    // Eye 1.65 m above the paving. Look along it towards the nearest ring.
+    const view=shot==='treeCourse'?{
+      eye:bridgeFrame.p(16.35,1.749,6.5),aim:bridgeFrame.p(17.04,.099,10.26),fov:62
+    }:views[shot]
+    const cam=new T.PerspectiveCamera(view.fov,width/height)
     const at=new T.Vector3(...view.aim)
     cam.position.fromArray(view.eye)
     cam.lookAt(at)
