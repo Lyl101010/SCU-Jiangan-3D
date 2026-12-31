@@ -6158,3 +6158,7 @@ D829。保存了[八段绿篱](docs/SHORE.md#d829--报告厅旁的八段绿篱)�
 ### 2026-12-31 15:09 UTC · 从第八次快照恢复
 
 D830。已检查本地工作区干净，HEAD、origin/resume/jiang-an 和 origin/pause/2026-12-29 同为 43dbdde。main 仍为 523d98c。环境中的 Node 24.22.3、Playwright 1.66.0 与 Chromium 156 可用。按[交接命令](docs/PAUSE-2026-12-29.md)从两处晨光和夜、雨、夕阳五组绿篱继续。保持 R29。
+
+### 2026-12-31 15:10 UTC · 核对湖岸绿篱余下五组画面
+
+D831。[六组叶簇对照](docs/SHORE.md#d831--完成六组绿篱对照)全部通过。2d090e9 与第八次快照的程序相同。下一步按交接顺序在工作分支运行 npm run check:records、npm test、npm run build、node scripts/verify.mjs，再做整校画面与浏览器操作。
