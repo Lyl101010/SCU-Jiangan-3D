@@ -26,12 +26,15 @@ async function sample(stage){
   console.log(stage,m.fast,m.frames,m.camera.map(n=>+n.toFixed(3)),m.draws,m.triangles)
   return {m,src:'data:image/png;base64,'+bytes.toString('base64')}
 }
-async function compare(fast,still){
+async function compare(fast,still,travel){
   checkWalkPose(fast.m,still.m)
   if(mobile)return
   // Half-open CSS pixel bounds in a 1080 × 680 frame, DPR 1. Compare
   // encoded sRGB bytes within each fixed pair, never between cameras.
-  const market=[[252,532,673,666],[817,551,1046,651]]
+  const market=[
+    [252,532,673,666],[817,551,1046,651], // bricks
+    [8,389,325,528],[14,157,301,255],[171,31,346,132],[811,342,1062,479] // doors, rail, upstairs and opposite
+  ]
   const bounds={
     // Five patches of the forecourt followed by two on the public walk.
     'shuimingRail@overcast':[
@@ -46,10 +49,12 @@ async function compare(fast,still){
     'westCycle@sunny':[[162,480,370,623],[726,490,987,632]],
     'marketLane@overcast':market,'marketLane@sunny':market,
     'marketLane@night':market,'marketLane@rain':market,
+    // White kerb stripe, broken centreline and crossing at the junction.
+    'hillEast@sunny':[[340,379,956,659],[27,277,701,363],[899,237,1043,289]],
     'lawCycles@golden':[[200,438,516,488],[674,430,889,503]]
   }[shot+'@'+weather]
   if(!bounds)return
-  const deltas=await page.evaluate(async({srcs,bounds})=>{
+  const {deltas,paint}=await page.evaluate(async({srcs,bounds,road})=>{
     const canvas=document.createElement('canvas')
     canvas.width=1080
     canvas.height=680
@@ -63,7 +68,32 @@ async function compare(fast,still){
       ctx.drawImage(image,0,0)
       images.push(ctx.getImageData(0,0,1080,680).data)
     }
-    return bounds.map(([x,y,r,b])=>{
+    // Restrict the comparison to the paint visible when stopped. The
+    // patch outside a 12 cm stripe is mostly road, which can mask a loss.
+    const paint=road?bounds.map(([x,y,r,b],n)=>{
+      const colour=(buf,i)=>{
+        const red=buf[i],green=buf[i+1],blue=buf[i+2]
+        return n===1?red>157&&red-blue>26&&green-blue>16:
+          red>172&&green>170&&blue>149&&red-blue<43
+      }
+      let still=0,found=0,fast=0
+      for(let k=x;k<r;k++){
+        // The pale paving behind the first stripe is a separate feature.
+        let end=b
+        for(let j=y;j<end;j++){
+          const i=4*(j*1080+k)
+          const moving=colour(images[0],i)
+          if(moving)fast++
+          if(colour(images[1],i)){
+            if(n===0)end=Math.min(end,j+23)
+            still++
+            if(moving)found++
+          }
+        }
+      }
+      return {still,fast,overlap:+(found/Math.max(1,still)).toFixed(3)}
+    }):[]
+    const deltas=bounds.map(([x,y,r,b])=>{
       let sum=0
       for(let j=y;j<b;j++)for(let i=x;i<r;i++)for(let c=0;c<3;c++){
         const index=4*(j*1080+i)+c
@@ -71,7 +101,20 @@ async function compare(fast,still){
       }
       return +(sum/(3*(b-y)*(r-x))).toFixed(2)
     })
-  },{srcs:[fast.src,still.src],bounds})
+    return {deltas,paint}
+  },{srcs:[fast.src,still.src],bounds,road:shot==='hillEast'&&weather==='sunny'})
+  if(paint.length){
+    console.log('Road paint overlap',paint)
+    // A long keypress may cross the kerb. Only the initial view and the
+    // first short step fit the calibrated masks. Never pass on an empty ROI.
+    if(travel<=.85){
+      const minimum=travel===0?[.85,.60,.62]:[.82,.30,.55]
+      for(const [i,p] of paint.entries()){
+        assert.ok(p.still>[2500,200,250][i],'Missing stationary paint '+i)
+        assert.ok(p.overlap>=minimum[i],'Missing road paint '+i+' in motion: '+p.overlap)
+      }
+    }else console.log('Outside calibrated paint masks',travel)
+  }
   console.log('Mean absolute RGB difference per patch',deltas)
 }
 try{
@@ -101,8 +144,9 @@ try{
   // The keypress must still enter the motion path for every weather.
   assert.equal(first.m.fast,weather!=='rain')
   assert.ok(moving.m.fast&&!full.m.fast&&!after.m.fast)
-  await compare(first,full)
-  await compare(moving,after)
-  assert.ok(Math.hypot(moving.m.camera[0]-full.m.camera[0],moving.m.camera[2]-full.m.camera[2])>.079)
+  const travel=Math.hypot(moving.m.camera[0]-full.m.camera[0],moving.m.camera[2]-full.m.camera[2])
+  assert.ok(travel>.079)
+  await compare(first,full,0)
+  await compare(moving,after,travel)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

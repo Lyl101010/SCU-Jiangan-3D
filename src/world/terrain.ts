@@ -42,9 +42,6 @@ function addMesh(group:T.Group,g:Triangles|T.BufferGeometry,m:T.Material,name:st
   if(g instanceof Triangles&&!g.indices.length)return
   const mesh=new T.Mesh(g instanceof Triangles?g.bake():g,m)
   mesh.name=name
-  // Several metres of walkway may belong to a kerb polygon. Keep it in
-  // the moving frustum stream or bare grass shows between road and door.
-  if(name==='路面标识')mesh.userData.stationary=true
   mesh.receiveShadow=true
   if(ground)mesh.layers.set(1)
   group.add(mesh)
@@ -291,6 +288,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   hump.name='不高山 · 简化地形'
   hump.layers.set(1)
   group.add(hump)
+  // Keep crossings, edge paint and dashes in the same dynamic surface
+  // stream as roads, with their existing depth bias and lamp response.
   const paint=new Triangles()
   const rect=(a:Point,b:Point,w:number,y:number,color=0xeee6d4)=>{
     const dx=b[0]-a[0],dz=b[1]-a[1],k=w/(2*Math.hypot(dx,dz))
