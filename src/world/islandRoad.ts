@@ -8,6 +8,7 @@ float ringTone(vec2 point,sampler2D grain){
   vec2 delta=point-lawnCircle.xy;
   float r=length(delta);
   float d=r-lawnCircle.z;
+  vec2 dx=dFdx(point),dy=dFdy(point);
   float pixel=max(fwidth(d),.001);
   if(lawnCircle.z<=0.||d<1.2||d>15.9)return 1.;
   vec2 axis=delta/max(.1,r);
@@ -22,11 +23,17 @@ float ringTone(vec2 point,sampler2D grain){
   float grit=mix(chips.r,chips.g,side)-.5;
   float spots=mix(specks.x,specks.y,side)-.5;
   float surface=mix(.832,.945,side)+mix(.925,1.069,side)*((.74+.48*spots)*streak+.5*grit+mix(.33,.41,side)*spots);
+  // At close range, coarse streaks soften into flecks in the pavement.
+  // Keep the grain attached to world XZ and fade before it can alias.
+  vec2 mineral=textureGrad(grain,point*.025,dx*.025,dy*.025).ra-.5;
+  float spread=max(length(dx),length(dy));
+  float fleck=dot(mineral,vec2(.191,.132))*mix(1.,mix(.28,.72,side),smoothstep(.046,.29,spread));
+  surface+=fleck;
   // The line is in the same plane as the road. Integrate its width
   // across a pixel, especially in distant and low-angle views.
   float a=clamp((d-9.21)/pixel+.5,0.,1.);
   float b=clamp((d-10.12)/pixel+.5,0.,1.);
-  float colour=mix(surface,1.388+.076*grit,a-b);
+  float colour=mix(surface,1.388+.076*grit+.49*fleck,a-b);
   return mix(colour,1.,smoothstep(14.42,15.89,d));
 }
 `

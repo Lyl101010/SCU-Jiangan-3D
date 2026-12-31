@@ -154,16 +154,34 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
   #if defined(DECK_TILES) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
     // Flat dielectric GGX term. At very low sun the diffuse term alone
     // loses the sky-facing edge of every stone when the camera moves.
-    float groundGlare(vec3 eye,vec3 light,float roughness){
+    float groundGlare(vec3 eye,vec3 light,float roughness,vec3 n){
       vec3 halfDir=normalize(light+eye);
-      float l=max(light.y,0.),v=max(eye.y,0.);
+      float l=max(dot(light,n),0.),v=max(dot(eye,n),0.);
       float a=roughness*roughness,k=a*a;
-      float d=1.-halfDir.y*halfDir.y*(1.-k);
+      float nh=max(dot(halfDir,n),0.);
+      float d=1.-nh*nh*(1.-k);
       float masking=l*sqrt(k+(1.-k)*v*v)+v*sqrt(k+(1.-k)*l*l);
       float f=1.-clamp(dot(eye,halfDir),0.,1.);
       return (.04+.96*f*f*f*f*f)*.159155*k*l/max(.000001,d*d*masking);
     }
+    float groundGlare(vec3 eye,vec3 light,float roughness){
+      return groundGlare(eye,light,roughness,vec3(0.,1.,0.));
+    }
   #endif
+#ifdef ROAD_PAVING
+  uniform sampler2D roadNormal;
+  uniform vec3 roadRelief;
+  vec3 asphaltNormal(vec2 p){
+    vec2 dx=dFdx(p),dy=dFdy(p);
+    float amount=roadRelief.z*(1.-smoothstep(.029,.19,max(length(dx),length(dy))));
+    if(amount<=.001)return vec3(0.,1.,0.);
+    // Road UVs are world XZ. On the flat surface, the normal map's
+    // green channel follows +Z and its blue channel points upwards.
+    vec2 r=roadRelief.xy;
+    vec3 n=textureGrad(roadNormal,p*r,dx*r,dy*r).xzy*2.-1.;
+    return normalize(vec3(amount*n.x,n.y,amount*n.z));
+  }
+#endif
 #ifndef READING_ROOM
   ${turfColour}
   #ifdef MAPPED_LAWN
@@ -266,6 +284,7 @@ void main(){
       vec3 eye=normalize(cameraPosition-surfacePos);
       vec3 groundTint=tint*texture2D(entryMap,(entryUV*vec3(surfacePos.xz,1.)).xy).rgb;
       float rough=.85;
+      vec3 slope=vec3(0.,1.,0.);
       #ifdef ARCH_PAVING
         float strip=archPolish(surfacePos);
         float moss=smoothstep(.27,.77,detail+.27*(texture2D(groundNoise,surfacePos.xz*.007).r-.54))*(1.-apron.b);
@@ -273,11 +292,13 @@ void main(){
         rough=mix(.85,.65+.10*detail,strip);
       #else
         groundTint*=ringTone(surfacePos.xz,groundNoise);
+        slope=asphaltNormal(surfacePos.xz);
+        sun=max(0.,sun+dot(slope-vec3(0.,1.,0.),sunDirection));
       #endif
       groundTint*=(.94+.12*detail)*(1.-rain*.24);
       rough=mix(rough,.12+.19*detail,rain);
       rgb=groundTint*(groundSky+groundBeam*sun)*.31831;
-      rgb+=groundBeam*groundGlare(eye,sunDirection,rough);
+      rgb+=groundBeam*groundGlare(eye,sunDirection,rough,slope);
       #ifdef ARCH_PAVING
         rgb+=archHaze(eye,sunDirection,strip,rain,clouds);
       #endif
@@ -312,7 +333,12 @@ void main(){
       rgb+=night*sh.b*(.143+groundTint)*vec3(1.49,.745,.274);
       if(rain>.001){
         float ripple=texture2D(groundNoise,surfacePos.xz*.08+clock*.017).r;
-        float glint=pow(1.-clamp(normalize(cameraPosition-surfacePos).y,0.,1.),3.);
+        #ifdef ROAD_PAVING
+          float incidence=dot(eye,slope);
+        #else
+          float incidence=normalize(cameraPosition-surfacePos).y;
+        #endif
+        float glint=pow(1.-clamp(incidence,0.,1.),3.);
         rgb+=rain*vec3(.24,.30,.39)*glint*(.3+ripple*.7)*(.1+detail);
       }
     #elif defined(MAPPED_LAWN)
@@ -744,7 +770,7 @@ export class Motion {
           ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
           ...(courses?{sunsetPavingTint:original.userData.sunsetPavingTint,dayPavingTint:original.userData.dayPavingTint,plazaPavers:original.userData.plazaPavers}:{}),
           ...(court||arch||road||lawn||courses?{groundNoise:{value:this.m.noise}}:{}),
-          ...(road?{lawnCircle:this.m.island}:{}),
+          ...(road?{lawnCircle:this.m.island,...this.m.roadMaps}:{}),
           ...(entry?{entryMap:{value:entry},entryUV:{value:entry.matrix}}:{}),
           surface:{value:surface},sunDirection:{value:this.sun}}
       })

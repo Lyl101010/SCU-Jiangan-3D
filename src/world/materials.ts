@@ -619,6 +619,9 @@ function quaysideLight(lamps:number[][]){
 export class Materials {
   readonly noise=noiseTexture()
   readonly island={value:new T.Vector3()}
+  // The lightweight moving pass may be compiled before the shared CC0
+  // normal map is ready. A zero scale keeps the low tier completely flat.
+  readonly roadMaps={roadNormal:{value:this.noise as T.Texture},roadRelief:{value:new T.Vector3()}}
   readonly wet=new WetPaving(this.noise)
   readonly district=new District()
   readonly crowns=new CrownShade()
@@ -694,6 +697,10 @@ export class Materials {
       mat.normalMap.repeat.set(x,z)
       // Reuse the asphalt normal, with much less relief on cast rubber.
       mat.normalScale.setScalar(mat.userData.physicalArea==='running-track'?.284:amount)
+      if(kind==='road'){
+        this.roadMaps.roadNormal.value=mat.normalMap
+        this.roadMaps.roadRelief.value.set(x,z,amount)
+      }
       mat.needsUpdate=true
     }
   }

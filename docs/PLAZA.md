@@ -593,4 +593,26 @@ node tests/plazaRing.mjs ring sunny --view=plazaRing --detail --stress
 
 在 roadClose 近景发现直线斜穿浅灰圆环。原标线生成器跳过了 w484339153 本身，但 w1445331091、w484339152、w484339161 的边线或虚线还延伸到环道里。[prepare.py](../scripts/prepare.py)现从允许标线区域扣除草坪半径加 15.90 米的圆，再进行既有的宽度退让。由[道路检查](../tests/library.ts)核对每段的中心线距离、实际半宽和最后一圈纹理范围。保留接近环道的进路标线。路面线条是辅助示意，不代表现行交通规章。
 
-j1358 用 Shapely 2.2.0 重建，原地形和布局字节一致。修改后只有 layout.json 的 paint 数组发生变化，原 3,692 段里截短 5 段、去掉 4 段，保留 3,688 段。1,210 条过街条纹和其余 3,683 段中的其它标线均与原数据一致。核验 20 个路肩顶点、720 个方向、两级铺地和原有 20 道斜线。与 j1357 同参数近景相差 1,475 像素，环岛俯视差 73 像素，首页视角差 0。移动时原本不画这批标线，三视角均逐像素一致。
+j1358 用 Shapely 2.2.0 重建，原地形和布局字节一致。修改后只有 layout.json 的 paint 数组发生变化，原 3,692 段里截短 5 段、去掉 4 段，保留 3,688 段。3,683 段与原数据一致，包括全部 1,210 条过街条纹。核验 20 个路肩顶点、720 个方向、两级铺地和原有 20 道斜线。与 j1357 同参数近景相差 1,475 像素，环岛俯视差 73 像素，首页视角差 0。移动时原本不画这批标线，三视角均逐像素一致。
+
+## D855 · 行走时的沥青细节
+
+[路面检查](../scripts/geo/check_drive_detail.py)用 [roadClose](../tests/drive-cameras.json) 中的眼位 (−30,1.69,134)，看向半径方向的明暗变化和灰圈。单独地面绘制，1056 × 676，均衡画质，DPR 1，云端 Chromium 156 SwiftShader。在行 465–632、列 80–391 观察近景，亮度绝对差取同一位置静止与移动之差的平均值。细节按减去 1.4 像素高斯平滑后的亮度计算。无整校的水面镜像和行人。开启细节时先造移动材质，等图像完成后，核实两套材质的法线图、强度和横纵比例一致。
+
+| 晴天 | 亮度绝对差 | 细节相关系数 |
+| --- | ---: | ---: |
+| j1358 原始近景 | 12.30 | 0.152 |
+| j1359 额外随机颗粒 | 13.94 | 0.069 |
+| j1360 共用 Asphalt003 | 0.60 | 0.999 |
+| j1362 环道衰减与雨光修订 | 0.59 | 0.999 |
+
+[移动材质](../src/world/motion.ts)沿用静止材质已有的法线，按像素覆盖的地面距离淡出。对雨天水膜用眼睛方向与局部斜面法线的夹角算反光，近景亮差从 j1361 的 8.65 降至 j1362 的 0.26。横移 18 厘米时，静止、移动的同地面相关系数为 0.960 和 0.962。细节图随地面接近按需加载，少一张图时仍走平面计算，无新下载和独立绘制。
+
+[环道](../src/world/islandRoad.ts)只在原来宽条纹上增加较小的地面斑点。j1361 的晴天 900 × 600 俯视，内、外侧明暗起伏 8.20、9.31，沿弧平均差 0.024、0.036，径向 0.045、0.031。灰圈横移后仍连续，晴阴雨夜与夕照的路缘和草坪通过原检查。仍是从照片估计的材料。
+
+```sh
+node tests/plazaRing.mjs close sunny,overcast,dawn,afternoon,golden,dusk,night,rain --view=roadClose --detail --side-step
+python scripts/geo/check_drive_detail.py artifacts/close --weather sunny,overcast,dawn,afternoon,golden,dusk,night,rain --check
+node tests/plazaRing.mjs drive sunny,overcast,rain,night,golden --detail --stress
+python scripts/geo/check_plaza_ring.py --series artifacts/drive --kerb artifacts/drive --lawn artifacts/drive --check
+```

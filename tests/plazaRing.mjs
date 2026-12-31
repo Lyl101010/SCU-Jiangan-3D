@@ -60,9 +60,22 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     if(detail){
       // Build the moving material first, as on a slow network. Both
       // programs must follow the later change in tile scale.
+      const road=streets.getObjectByName('road')
+      const surface=road.material
       motion.set(streets,true)
+      const fast=road.material
+      if(!fast.defines.ROAD_PAVING||fast.uniforms.roadRelief.value.z!==0)throw Error('unexpected initial asphalt')
       motion.set(streets,false)
       await m.detail(()=>{})
+      // Loading relief after the motion program exists must not leave a
+      // stale map, nor allocate another image for the moving surface.
+      const {roadNormal,roadRelief}=fast.uniforms
+      if(!surface.normalMap||roadNormal.value!==surface.normalMap||
+          !roadRelief.value.equals(new T.Vector3(surface.normalMap.repeat.x,
+            surface.normalMap.repeat.y,surface.normalScale.x)))throw Error('asphalt maps diverged')
+      motion.set(streets,true)
+      if(road.material!==fast)throw Error('asphalt program replaced')
+      motion.set(streets,false)
       const map=m.texture('grass')
       if(map.image.width!==512||Math.abs(map.repeat.x-.27)>.00001)throw Error('grass detail missing')
     }
