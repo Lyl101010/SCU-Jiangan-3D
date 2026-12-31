@@ -251,6 +251,14 @@ export function checkShuiming(data:Campus){
       const cross=strip(u,h+(j===0?2.554:2.478))
       assert.ok(Math.abs(cross.distance-(near ? .588 : .712))<.001,'upper light transom')
     }
+    for(const l of [16.86,25.06])for(let k=0;k<6;k++){
+      const u=l+(k+.5)*7.18/6
+      for(const h of [1.56,3.52]){
+        const pane=strip(u,h)
+        glassPoint(pane,u,h)
+        assert.ok(Math.abs(pane.distance-.57)<.001,'door glazing')
+      }
+    }
     const [first,step,off,y]=study.windowsFit
     const face:number[]=[],glass:number[]=[]
     for(const [j,[x0,y0]] of study.windows.entries()){

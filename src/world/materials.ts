@@ -1117,7 +1117,8 @@ export class Materials {
     const atrium=readingRoom&&key==='lit'
     const readingGlass=readingRoom&&['lit','darkGlass','glass'].includes(key)
     const granite=door&&key!=='metal'
-    const lab=owner==='w604461378'&&['stone','grass','plaster','metal'].includes(key)
+    const lab=owner==='w604461378'&&['stone','grass','plaster','metal'].includes(key)||
+      owner==='r9454823'&&['stone','paving','plaster','metal'].includes(key)
     const fixture=classroom&&(key==='stone'||key==='metal')
     const opal=key==='opal'
     const court=(owner==='west-court-8'||owner==='west-court-10')&&['mosaic','brick','metal','stone','residenceTile'].includes(key)

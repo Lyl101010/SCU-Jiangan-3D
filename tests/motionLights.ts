@@ -92,6 +92,8 @@ export function checkMotionLights(){
   const root=new T.Group()
   const cases:[string,Surface,string][]=[
     ['east-entrance','metal','entryLight'],['w604461378','stone','labLights'],
+    ['r9454823','paving','doorwayPool'],['r9454823','stone','doorwayPool'],
+    ['r9454823','plaster','doorwayPool'],['r9454823','metal','doorwayPool'],
     ['west-court-8','metal','gateLights'],['market','metal','marketSpill'],
     ['homes-west','residenceTile','laneBounce'],['homes-west','plaster','laneBounce'],
     ['homes-east','wood','entranceSpill'],

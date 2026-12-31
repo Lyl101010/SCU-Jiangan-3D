@@ -24,7 +24,7 @@ const custom={
   hanya:['艺术学院','hanya','HANYA','细塔、连廊与外阶据照片推断，[南坡](docs/HANYA.md#院名草坡)的立字与 53 级台阶为估算，[三株树](docs/HANYA.md#南坡树冠与通行)按照片布置，[美术馆](docs/HANYA.md#画廊玻璃字牌与门廊)双窗和[通道](docs/HANYA.md#楼下通道与屋顶两层步行)依校方影像重建，[十处采光孔](src/model/artSkylightPlan.ts)含两处直边，[临河廊](src/model/artLoggia.ts)楼梯按照片估算。[展板](src/model/artCourt.ts)为临时场景，图样原创。[入口绿篱](docs/HANYA.md#展廊入口绿篱)按花池弯折和相片估色。[路面嵌条](docs/HANYA.md#展廊路面嵌条定位)按全景反推。[美术馆花园](docs/HANYA.md#园林与步行)树位和石像按照片估计。开口数量和实际开放范围待核'],
   qizhi:['启智楼','labs','LABS','端塔估高与平台进深、院内树行和铺地'],
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
-  shuiming:['水明楼','labs','LABS','护栏长度、石材、绿化尺寸与树种、[窗框与反光](docs/LABS.md#d955--窗洞的暗部和受光)、内院与端窗、屋面暗格的用途均为估计或待核'],
+  shuiming:['水明楼','labs','LABS','护栏长度、石材、绿化尺寸与树种、[窗框与反光](docs/LABS.md#d955--窗洞的暗部和受光)、[门厅灯光](docs/LABS.md#d962--两处玻璃门和夜景)、内院与端窗、屋面暗格的用途均为估计或待核'],
   arena:['体育馆','arena','ARENA','近角与支墩由[两个方向](docs/ARENA.md#2026-12-22--体育馆挑檐的两个观察方向)推断，[柱面](docs/ARENA.md#2026-12-23--体育馆正面明暗)对照全景，远角、背面、环梁进深和灯位估算'],
   aquatic:['游泳馆','aquatic','ARENA','双图核对西梯、四组前阶、遮阳、灯位和[树丛](docs/ARENA.md#2026-12-23--广场花坛位置)，门扇、位置、背面与屋面估计'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
@@ -85,7 +85,7 @@ const buildings=scene.buildings.map(b=>{
     b.id==='e-east-annex'?'[两张校图及十一期影像](docs/EAST_SERVICES.md#附屋与小屋的定位复查)不能把两处小屋的旧称归给此面，[高度](docs/HEIGHTS.md)、用途和存续待核':
     b.id==='e-east-services'?'[旧网点定位](docs/EAST_SERVICE_LOCATION.md)未能确认折角楼用途，保留空名。门位和[高度](docs/HEIGHTS.md)为估计':
     b.id==='w599589114'?'楼梯间顶约 10.6 米，[转角色砖](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，室内、用途和车辆待核':
-    b.id==='w599589117'?'沿街局部三层，[橱窗和栏板](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，顶层用途待核':
+    b.id==='w599589117'?'沿街局部三层，[橱窗和栏板](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，[远近轮廓](docs/MARKET.md#d960--远处保留门框和玻璃)已比对，顶层用途待核':
     b.id==='w599589116'?'主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核':
     b.id==='w599571305'?'门厅桁架、弧窗分格、后墙及挑檐高度':
     b.id==='w604461377'?'各座分界、矮带用途、[内院](docs/MINGYUAN.md#明远楼后院的三排树)、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':['w599579631','w599579632'].includes(b.id)?'八舍门后楼角、空调列、支架和排水立管位置':

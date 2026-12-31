@@ -66,7 +66,7 @@ export default defineConfig({
         // The Arts College and laboratory blocks use the shared modelling
         // toolkit. Updating their windows or roof must not invalidate all
         // the ordinary buildings. Reuse the existing 3D-only script.
-        if(/\/src\/(?:model\/(?:labs|(?:shuiming|qizhi)(?:Plan|Garden))|world\/(?:painted|labRoof|labApron|labGlass))\.ts$/.test(id))return 'arts-labs'
+        if(/\/src\/(?:model\/(?:labs|(?:shuiming|qizhi)(?:Plan|Garden))|world\/(?:painted|labRoof|labApron|labGlass|labLight))\.ts$/.test(id))return 'arts-labs'
         if(/\/src\/(?:model\/(?:art[A-Z]\w*|hanya(?:Marker)?)|world\/art(?:Print|Light|Paving))\.ts$/.test(id))return 'arts-labs'
         // These water and surface effects depend only on the shared plans,
         // geometry and Three. In particular they don't use the model registry.

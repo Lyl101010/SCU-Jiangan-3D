@@ -88,7 +88,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [r9454823](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r9454823) | 水明楼 | 交叉核对 M·N·O·L·G | 40, -64 | OSM | 5 / 22.4 | 照片推断·估高 | [专项](src/model/labs.ts) | 护栏长度、石材、绿化尺寸与树种、[窗框与反光](docs/LABS.md#d955--窗洞的暗部和受光)、内院与端窗、屋面暗格的用途均为估计或待核 |
+| [r9454823](https://lyl101010.github.io/SCU-Jiangan-3D/?place=r9454823) | 水明楼 | 交叉核对 M·N·O·L·G | 40, -64 | OSM | 5 / 22.4 | 照片推断·估高 | [专项](src/model/labs.ts) | 护栏长度、石材、绿化尺寸与树种、[窗框与反光](docs/LABS.md#d955--窗洞的暗部和受光)、[门厅灯光](docs/LABS.md#d962--两处玻璃门和夜景)、内院与端窗、屋面暗格的用途均为估计或待核 |
 
 ### [体育馆](docs/ARENA.md) · 1 个面
 
@@ -136,7 +136,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 | [w599589114](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589114) | 商业街三段 | 仅楼群 M·N·G·EN | -758, 453 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 楼梯间顶约 10.6 米，[转角色砖](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，室内、用途和车辆待核 |
 | [w599589115](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589115) | 商业街二段 | 仅楼群 M·N·G·EN | -707, 420 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 店面布局与连廊净高 |
 | [w599589116](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589116) | 商业街一段 | 仅楼群 M·N·G·EN | -649, 382 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 主街两层，入口处另有挑廊与约 18.8 米屏幕墙，尺寸及楼层用途待核 |
-| [w599589117](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589117) | 商业街四段 | 仅楼群 M·N·G·EN | -801, 428 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 沿街局部三层，[橱窗和栏板](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，顶层用途待核 |
+| [w599589117](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599589117) | 商业街四段 | 仅楼群 M·N·G·EN | -801, 428 | OSM | 2 / 8.05 | 层高估算 | [专项](src/model/market.ts) | 沿街局部三层，[橱窗和栏板](docs/MARKET.md#四段临街橱窗与三段栏板)按图估计，[远近轮廓](docs/MARKET.md#d960--远处保留门框和玻璃)已比对，顶层用途待核 |
 
 ### [匹兹堡学院](docs/SOUTH.md) · 2 个面
 

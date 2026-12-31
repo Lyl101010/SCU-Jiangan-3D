@@ -94,10 +94,11 @@ function bays(s:Plane,w:number,h:number,n:number,type:'gallery'|'lab'|'court'|'r
 }
 
 /** Glass behind recessed public doors, including transoms, handles and lintel. */
-function doors(s:Plane,x0:number,x1:number,y:number,z:number,n:number) {
+function doors(s:Plane,x0:number,x1:number,y:number,z:number,n:number,entry=false) {
   const {box,detail} = s
   const w = (x1-x0)/n
-  box(x0,x1,y,y+3.09,z-.16,z,0x324e59,'darkGlass')
+  if(entry)labPane(s,x0,x1,y,y+3.09,z)
+  else box(x0,x1,y,y+3.09,z-.16,z,0x324e59,'darkGlass')
   box(x0-.15,x1+.15,y+3.08,y+3.39,z-.1,z+.33,dark,'metal')
   if (!detail) return
   box(x0,x1,y+2.37,y+2.49,z-.05,z+.085,metal,'metal')
@@ -620,7 +621,7 @@ function orangePorch(f:Plane,w:number,crown:number) {
   }
   // The door steps stop short of the slim service passage on either side.
   approach(f,15.7,33.5,-.05,3.8,.8,5,1.9)
-  for (const x of [16.86,25.06]) doors(f,x,x+7.18,.81,.26,3)
+  for (const x of [16.86,25.06]) doors(f,x,x+7.18,.81,.26,3,true)
   for (const x of [15.08,34.12]) {
     box(x-.57,x+.57,.04,1.03,.56,3.8,0x716c61)
     if (detail) box(x-.61,x+.61,1.02,1.13,.57,3.82,0x595853)
