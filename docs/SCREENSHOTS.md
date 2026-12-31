@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 从广场上空看水明楼
+
+[两座内院与屋面](screenshots/2026-12-31/7bad803-shuiming-aerial.png) · [手机竖屏和操作区](screenshots/2026-12-31/7bad803-shuiming-portrait.png) · [查看三维场景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial)
+
+7bad803 对应的 j1436 本地生产包，云端 Chromium、SwiftShader、晴天、均衡档、DPR 1，材质时钟固定。1065 × 624 隐藏控件，复现校方航拍的局部构图。390 × 844 保留界面，左右稍留余量。参见 [14 点对照](LABS.md#d919--用航拍构图检查屋面明暗)。
+
 ## 2026 年 12 月 31 日 · 水明楼的高窗与屋面
 
 [夕照下的正门上方](screenshots/2026-12-31/3b2ab31-shuiming-roof.png) · [手机尺寸](screenshots/2026-12-31/3b2ab31-shuiming-phone.png) · [从这里看](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingRoof&weather=golden)
