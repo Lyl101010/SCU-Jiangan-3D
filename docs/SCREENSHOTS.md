@@ -1,5 +1,13 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 环岛与长廊之间
+
+![长桥东端上空俯看图书馆、知识广场、环岛和长廊](screenshots/2026-12-31/4a5d391-plaza-aerial.png)
+
+[调整前](screenshots/2026-12-31/39e2e2a-plaza-ring.png) · [调整后，环岛正面](screenshots/2026-12-31/4a5d391-plaza-opening.png) · [站在路边看水道](screenshots/2026-12-31/4a5d391-canal-entry.png)
+
+j1376 运行 4a5d391 对应的场地与模型，另外保留四个试验机位。Chromium 156，SwiftShader，均衡，晴天，DPR 1。俯视图 1140 × 657，按[估算航拍姿态](PLAZA.md#d866--用一台透视相机复查航拍构图)拍摄。另两张 1000 × 667。后续调整了一处斜桥旁的树穴。
+
 ## 2026 年 12 月 31 日 · 环岛边看图书馆与水明楼
 
 [![从环岛东南侧看向江安图书馆](screenshots/2026-12-31/efbc4fc-road-library.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=roadLibrary)　[![从环岛西北侧看水明楼和路树](screenshots/2026-12-31/efbc4fc-road-north.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=roadNorth)

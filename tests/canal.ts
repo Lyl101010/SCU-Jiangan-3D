@@ -203,6 +203,14 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   assert.ok(range('canal-west','canalHedge')<105)
   for(const {id} of causewayBlocks)assert.ok(range(id,'home')>211)
   const allWells=[...holes,...pits]
+  // Test off-centre points as well. The trunk alone must not pass this
+  // check, and the camera must still be able to go round a pit on foot.
+  for(const ring of allWells){
+    assert.equal(ring.length,4)
+    const [x,z]=ring[0],[a,b]=ring[2]
+    const u=(x+a)*.5,v=(z+b)*.5
+    for(const [px,pz] of ring)assert.equal(ground.at(u+.63*(px-u),v+.63*(pz-v)),null)
+  }
   assert.equal(lawn.length,59*allWells.length)
   for(const [x,,z] of lawn)assert.ok(allWells.some(h=>inside([x,z],[h])))
   assert.equal(pots.length,16)

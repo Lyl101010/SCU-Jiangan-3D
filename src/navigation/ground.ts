@@ -239,6 +239,12 @@ export class Ground {
     for(const car of islandCars(data))insert(car.footprint,'building')
     for(const a of data.areas){
       if(a.id==='west-turf'){insert(a.plan,'plaza',lawnGrade);continue}
+      // The short grass in each recessed bed is ringed in stone.
+      // Like the east garden, walk around the rim rather than routing
+      // through the planting as soon as the trunk is out of the way.
+      if(a.id==='canal-grove'||a.id==='canal-mouth'){
+        for(const pit of a.plan.slice(1))insert([pit],'building')
+      }
       if(a.id==='east-rim'){insert([a.plan[0]],'building');continue}
       if(['east-setts','east-band','east-border','east-lane','eight-front','eight-edge','eight-strip'].includes(a.id)){
         insert(a.plan,'plaza',()=>.056)

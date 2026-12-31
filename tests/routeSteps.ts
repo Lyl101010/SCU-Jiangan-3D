@@ -8,6 +8,7 @@ import {Network,plan,separation,type Landing,type Itinerary} from '../src/naviga
 import {walkPoint as avenue} from '../src/model/qimingWalkPlan'
 import {gallerySurface} from '../src/model/artCourtPlan'
 import {hallBay} from '../src/model/auditoriumPlan'
+import {canalAxis} from '../src/model/canalPlan'
 import {wingArrival} from '../src/model/wings'
 import {officeFrame} from '../src/model/mingyuanPlaza'
 import {Guidance} from '../src/navigation/guidance'
@@ -151,6 +152,21 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
     ['hall-ramp',hall(12.61,1.33),hall(24.17,1.33)]
   ]
   cases.push(...qiming)
+  // The open centre and crossing are straight. The lateral trips
+  // must go round the actual low hedges and the square planted wells.
+  const aisle=(u:number,v:number)=>landing(ground,canalAxis.q(u,v))
+  const canalEntry:[string,Landing,Landing][]=[
+    ['channel-axis',aisle(-54,0),aisle(-3.6,0)],
+    ['channel-cross',aisle(-36,-39),aisle(-36,31)],
+    ['channel-opening',aisle(-51.1,-9.76),aisle(-25,-9.76)],
+    ['channel-wells-north',aisle(-51.1,-16),aisle(-2,-16)],
+    ['channel-wells-south',aisle(-53.8,14),aisle(-2,14)],
+    ['channel-beds-south',aisle(-57,24),aisle(-32,28)],
+    ['channel-beds-north',aisle(-59.4,-32),aisle(-35,-30)],
+    ['channel-beds-inner',aisle(-48,-34),aisle(-36,-18)],
+    ['channel-beds-outer',aisle(-49,25),aisle(-35,12)]
+  ]
+  for(const [id,a,b] of canalEntry)cases.push([id,a,b],[id+'-back',b,a])
   const front=(id:string)=>landing(ground,destination(places.find(p=>p.id===id)!))
   const north=front('w599535946'),south=front('w599535947')
   cases.push(['rows-south',north,south],['rows-north',south,north])
@@ -220,6 +236,17 @@ export async function checkRoutes(ground:Ground,places:Place[],all=false){
         if(name==='D-wall'||name==='hall-ramp')assert.equal(route.points.length,2)
         if(name==='C-steps'||name==='two-links')assert.ok(a.floor>.69)
         if(name==='B-steps'||name==='two-links')assert.ok(b.floor>.63)
+      }
+      if(name.startsWith('channel-')){
+        const direct=separation(a.point,b.point)
+        const beds=name.startsWith('channel-beds-'),trees=name.startsWith('channel-wells-')
+        if(beds||trees){
+          assert.ok(route.points.length>2&&route.length>direct,'cut across planting')
+          assert.ok(route.length<direct*(beds?2:1.14),'unnecessary detour '+name)
+        }else{
+          assert.equal(route.points.length,2,'obstacle on the open paving')
+          assert.ok(Math.abs(route.length-direct)<.001)
+        }
       }
       if(name==='tree-rows'){
         assert.ok(route.length>17.72&&route.length<27,'expected a local detour around three trunks')

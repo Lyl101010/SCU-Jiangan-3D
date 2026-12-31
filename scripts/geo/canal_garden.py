@@ -66,7 +66,11 @@ def wells():
                 # Leave both diagonal exits clear of trunks.
                 if (side>0 and (86<u<93 or 415<u<421) or
                         side<0 and (57<u<64 or 449<u<454)):continue
-                x,z = point(u,side*(v+rand.uniform(-.105,.105)))
+                # The first inner-row pit clipped the west diagonal's
+                # bank exit. Use the vacant outer-row bay at the same U.
+                # Keep the random sequence and every other root fixed.
+                band = spec['treeV'][1] if side<0 and not row and 56<u<57 else v
+                x,z = point(u,side*(band+rand.uniform(-.105,.105)))
                 h = rand.uniform(6.6,9.6) if row else rand.uniform(5.6,8.25)
                 if u>495:h *= .82
                 kind = rand.choice([1,1,4,5,2,2] if row else [0,4,4,5,1])
