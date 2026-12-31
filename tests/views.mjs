@@ -5,7 +5,8 @@ import {open,entry,viewTimeout} from './browser.mjs'
 // Use a per-command timeout on slow software renderers.
 const args=process.argv.slice(2)
 const bare=args.includes('--bare')
-const [series='v1',shots='home,library,bridge,qiming,mingyuan,gate,west,east,lake,overview',w='1080',h='720',quality='medium',season='summer']=args.filter(arg=>arg!=='--bare')
+const fixed=args.includes('--fixed-time')
+const [series='v1',shots='home,library,bridge,qiming,mingyuan,gate,west,east,lake,overview',w='1080',h='720',quality='medium',season='summer']=args.filter(arg=>arg!=='--bare'&&arg!=='--fixed-time')
 // Unknown shot names silently open the home scene in a visitor's browser.
 // A test should instead fail before saving a misleading capture.
 const viewModule=await build({entryPoints:['src/core/views.ts'],platform:'node',format:'esm',bundle:true,write:false})
@@ -19,6 +20,28 @@ const cases=shots.split(',').map(name=>{
 const {browser,page,errors}=await open({width:+w,height:+h,mobile:+w<600})
 page.setDefaultTimeout(viewTimeout(30000))
 try{
+  // Limit the override to the named shader uniform in this test page.
+  // This keeps foliage and water comparable across different load times.
+  // Keep the regular path untouched when testing the actual animation.
+  if(fixed)await page.addInitScript(()=>{
+    const p=WebGL2RenderingContext.prototype,loc=p.getUniformLocation,send=p.uniform1f
+    const timer=new WeakSet()
+    window.captureClocks={seen:[],touched:0}
+    p.getUniformLocation=function(prog,key){
+      const u=loc.call(this,prog,key)
+      if(key==='clock'&&u)timer.add(u)
+      return u
+    }
+    p.uniform1f=function(u,value){
+      if(timer.has(u)){
+        const study=window.captureClocks
+        if(!study.seen.includes(value))study.seen.push(value)
+        study.touched++
+        value=.18
+      }
+      return send.call(this,u,value)
+    }
+  })
   for(const {name,v,weather,expected} of cases){
     await page.goto(entry+'?shot='+v+'&quality='+quality+'&weather='+weather+'&season='+season+'&capture=1',{waitUntil:'domcontentloaded',timeout:viewTimeout(50000)})
     await page.waitForSelector('body[data-ready=campus]',{timeout:viewTimeout(50000)})
@@ -44,6 +67,11 @@ try{
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
     }
     await page.screenshot({path:'artifacts/'+series+'-'+name+'.png',timeout:viewTimeout(45000)})
+    if(fixed){
+      const study=await page.evaluate(()=>window.captureClocks)
+      assert(study.touched>0,'No animation clock in this view')
+      console.log(name,'fixed clock .18',study.touched,'writes',study.seen.slice(0,10))
+    }
     console.log(name,perf.draws,perf.triangles,perf.frames,'frames')
   }
   if(errors.length){console.error(errors);process.exitCode=1}
