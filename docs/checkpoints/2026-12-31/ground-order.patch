@@ -1,0 +1,86 @@
+--- a/tests/motion-centres.mjs
++++ b/tests/motion-centres.mjs
+@@ -9,6 +9,11 @@
+ const mobile=device==='mobile',fronds=process.argv.includes('--fronds')
+ const arrival=process.argv.includes('--arrival'),paving=process.argv.includes('--paving')
+ const patch=process.argv.includes('--patch')
++const order=process.argv.find(s=>s.startsWith('--ground='))?.slice(9)
++if(order){
++  assert(['base','grass','paving','ground','ground-base','reverse'].includes(order))
++  assert(!(fronds||paving||patch))
++}
+ if(paving||patch)assert(!fronds&&!(paving&&patch),'measure one independent option at a time')
+ if(arrival)assert(!fronds&&quality!=='high','use the low or medium aerial opening')
+ const {page,browser,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
+@@ -24,7 +29,7 @@
+   await page.waitForFunction(()=>window.measuring&&!window.profileScene.outside,null,{timeout:175000})
+   const report={}
+   for(const name of list.split(',')){
+-    const run=await page.evaluate(async({name,rounds,fronds,arrival,paving,patch})=>{
++    const run=await page.evaluate(async({name,rounds,fronds,arrival,paving,patch,order})=>{
+       const w=window.profileScene,nav=window.profileNav
+       const {camera,renderer}=w
+       if(!w.software)throw Error('Require software motion target')
+@@ -63,7 +68,26 @@
+       if(fronds&&!leaves.length)throw Error('Missing packed leaves')
+       const touchesPatch=w.coverage.touchesPatch
+       if(patch&&!touchesPatch)throw Error('No small patch test')
++      const floors=[]
++      if(order){
++        w.scene.traverse(o=>{
++          const original=w.motion.regular.get(o)
++          if(!o.isMesh||!original?.name.startsWith('floor-')||o.layers.mask!==2||o.renderOrder!==0)return
++          const grass=original.name.startsWith('floor-grass')
++          const base=original.name==='floor-grass0'&&o.name==='草坪'
++          const paving=original.name.startsWith('floor-paving')
++          const rank=order==='base'?+base:order==='grass'?+grass:
++            order==='paving'?+paving:order==='ground'?1:
++            order==='reverse'?-1:base?3:grass?2:1
++          if(rank)floors.push([o,rank])
++        })
++        if(!floors.length)throw Error('No floors for '+order)
++      }
+       const select=active=>{
++        if(order){
++          for(const [o,rank] of floors)o.renderOrder=active?rank:0
++          return
++        }
+         if(patch){
+           // Keep the original projected gap check on small paved areas.
+           // The old landmark code always kept the small planted strips.
+@@ -120,7 +144,7 @@
+           }
+         }
+         // Re-enter the ordinary static path after the last trimmed frame.
+-        select(true);paint(.014)
++        select(!order);paint(.014)
+         w.motionDetail(false)
+         if((paving||patch)&&(w.surfaces.hidden.length||small.some(p=>!p.mesh.visible)))throw Error('Pavement restoration failed')
+         let restored=0,landmarkCopies=0
+@@ -144,10 +168,10 @@
+             landmarkCopies+=s.source.byteLength+s.tints.source.byteLength+s.bounds.byteLength
+           }
+         }
+-        return {size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,
++        return {order,floors:floors.length,size:[width,height],scratch:w.coverage.codes.byteLength+w.coverage.stamps.byteLength,
+           landmarkCopies,restored,raw,times}
+-      }finally{select(true)}
+-    },{name,rounds:+rounds,fronds,arrival,paving,patch})
++      }finally{select(!order)}
++    },{name,rounds:+rounds,fronds,arrival,paving,patch,order})
+     report[name]=run
+     await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
+     const median=active=>{
+@@ -157,7 +181,11 @@
+     console.log(name,run.size.join('x'),run.raw[0].triangles.join(' / '),'differences',
+       run.raw.map(r=>r.filtered.changed+'+'+r.restored.changed).join(','),median(false),median(true))
+     for(const r of run.raw){
+-      assert.equal(r.filtered.changed,0,'motion pixels')
++      if(order){
++        if(r.filtered.changed)console.log('Changed',r.filtered.changed,'maximum',r.filtered.delta,'in',name)
++        assert.equal(r.triangles[0],r.triangles[1])
++        assert.equal(r.calls[0],r.calls[1])
++      }else assert.equal(r.filtered.changed,0,'motion pixels')
+       assert.equal(r.restored.changed,0,'restoration')
+       assert.equal(r.triangles[0],r.triangles[2])
+       if(fronds||paving||patch)assert.equal(r.far[0],r.far[1],'changed distant buildings')
