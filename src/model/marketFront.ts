@@ -5,9 +5,14 @@ type Bay={p:(x:number,y:number,z:number)=>Vec;yaw:number;outer:number;w:number;i
 const porcelain=0xf1e5d7,peach=0xd1ae97,silver=0x9c9e99,ink=0x373737
 const sans='"Noto Sans CJK SC","Microsoft YaHei",sans-serif'
 
-function panel(m:Model,e:Bay){
-  return (x:number,y:number,z:number,w:number,h:number,d:number,c:number,s:Surface='metal')=>
-    m.box(e.p(x,y,z),[w,h,d],c,e.yaw,s)
+export function panel(m:Model,e:Bay,detail=true){
+  return (x:number,y:number,z:number,w:number,h:number,d:number,c:number,s:Surface='metal')=>{
+    if(detail)m.box(e.p(x,y,z),[w,h,d],c,e.yaw,s)
+    else{
+      const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5
+      m.quad(e.p(l,b,f),e.p(r,b,f),e.p(r,t,f),e.p(l,t,f),c,s)
+    }
+  }
 }
 
 // The coloured strip projects in front of the slab. Above it is a much
@@ -20,19 +25,19 @@ export function northBand(m:Model,e:Bay,detail:boolean){
   box(x,4.185,z+.248,w+.024,.142,.041,0xdf6536)
   box(x,3.823,z+.248,w+.024,.318,.041,0x066454)
   box(x,3.508,z+.248,w+.024,.137,.041,0xc23339)
-  if(!detail)return
+  const trim=panel(m,e,detail)
   const n=Math.round(w/1.28)
-  for(let j=1;j<n;j++)box(w*j/n,3.887,z+.273,.026,.976,.021,0xc3bba9)
-  for(const y of [4.47,4.996])box(x,y,z+.06,w,.064,.032,peach,'plaster')
+  if(detail)for(let j=1;j<n;j++)box(w*j/n,3.887,z+.273,.026,.976,.021,0xc3bba9)
+  for(const y of [4.47,4.996])trim(x,y,z+.06,w,.064,.032,peach,'plaster')
   for(let j=0;j<n;j++){
     const step=w/n
-    box(.139+step*j,4.73,z+.06,.063,.496,.031,peach,'plaster')
-    box(.44+step*j,5.224,z-.027,.045,.364,.063,silver)
+    if(detail)box(.139+step*j,4.73,z+.06,.063,.496,.031,peach,'plaster')
+    trim(.44+step*j,5.224,z-.027,.045,.364,.063,silver)
   }
-  box(x,5.382,z-.026,w,.057,.068,silver)
-  box(x,3.343,z+.109,w,.067,.269,0x805446)
-  box(x,3.262,z+.101,w,.071,.193,ink)
-  if(index===20){
+  trim(x,5.382,z-.026,w,.057,.068,silver)
+  trim(x,3.343,z+.109,w,.067,.269,0x805446)
+  trim(x,3.262,z+.101,w,.071,.193,ink)
+  if(detail&&index===20){
     // A generic description. No logo, promotion or copied signage.
     box(w*.35,3.83,z+.311,3.05,.707,.078,0xf8f4e5)
     m.sign('生活超市',e.p(w*.35,3.833,z+.371),2.91,.744,e.yaw,0x12655b,sans,0,.43)
@@ -56,10 +61,11 @@ export function cloth(m:Model,e:Pick<Bay,'p'>,x0:number,x1:number,y:number,z:num
   m.beam(edge(1,0),e.p(x1,y+.098,z-.057),.019,.019,0x63534a)
 }
 
-export function casework(m:Model,e:Bay){
-  const {p,w,index,yaw}=e,box=panel(m,e)
+export function casework(m:Model,e:Bay,detail=true){
+  const {p,w,index,yaw}=e,box=panel(m,e,detail)
   const notice=(x:number,y:number,a:number,h:number,c:number,light:number)=>{
     box(x,y,.253,a,h,.09,c)
+    if(!detail)return
     box(x,y+h*.336,.311,a*.79,h*.151,.023,light)
     // Three different insets break up the large colour blocks in closeup.
     box(x-.046*a,y+.032*h,.308,.686*a,.253*h,.023,0xe5dcd0)
@@ -67,11 +73,12 @@ export function casework(m:Model,e:Bay){
   }
   if(index===20){
     const rim=0x99513a
-    cloth(m,e,.715,w-.10,3.282,e.outer+.163,.491)
+    if(detail)cloth(m,e,.715,w-.10,3.282,e.outer+.163,.491)
+    else box(.715+(w-.815)*.5,3.018,e.outer+.145,w-.815,.49,.08,0xbd3035,'plaster')
     for(const s of [-1,1]){
       const x=w*.626+s*1.112
       box(x,1.48,.258,.132,2.606,.119,rim)
-      box(x,1.48,.323,.022,2.606,.022,0xd38f5a)
+      if(detail)box(x,1.48,.323,.022,2.606,.022,0xd38f5a)
     }
     box(w*.626,2.824,.236,2.396,.107,.158,rim)
     box(w*.626,2.925,.201,2.65,.096,.183,ink)
@@ -80,18 +87,18 @@ export function casework(m:Model,e:Bay){
       box(x,1.456,.186,width,.118,.038,0x2f8075)
       box(x,.763,.191,width,.58,.056,0xd16b32)
       box(x,.961,.224,width,.044,.036,0xf2ca90)
-      for(let i=0;i<4;i++)box(a+(i+.5)*width*.25,1.448,.214,.105,.072,.027,0xd0d7b9)
+      if(detail)for(let i=0;i<4;i++)box(a+(i+.5)*width*.25,1.448,.214,.105,.072,.027,0xd0d7b9)
     }
     box(3.746,1.291,.266,.967,1.941,.081,0x902d2c)
     box(3.746,1.291,.314,.844,1.849,.049,0xcd3034)
-    m.sign('超\n市',p(3.746,1.473,.346),.53,1.098,yaw,0xfff4dc,sans,0,.5)
+    if(detail)m.sign('超\n市',p(3.746,1.473,.346),.53,1.098,yaw,0xfff4dc,sans,0,.5)
     notice(1.83,1.762,.703,.776,0xede3cf,0x855147)
     notice(w-.571,1.54,.609,1.909,0xb8362b,0xf3dda4)
-    for(let j=0;j<3;j++)box(6.813+.258*j,1.868,.178,.231,.366,.026,j===1?0xe6d8bc:0xb8cabf)
+    if(detail)for(let j=0;j<3;j++)box(6.813+.258*j,1.868,.178,.231,.366,.026,j===1?0xe6d8bc:0xb8cabf)
   }else{
     // A smaller amber fascia and different-sized displays in the next bay.
     box(w*.51,3.42,.382,w-.336,.831,.158,0xcd6330)
-    m.sign('便民服务',p(w*.51,3.427,.477),2.38,.596,yaw,0xffe8bf,sans,0,.42)
+    if(detail)m.sign('便民服务',p(w*.51,3.427,.477),2.38,.596,yaw,0xffe8bf,sans,0,.42)
     notice(.739,1.675,.695,.947,0xefeddf,0x993425)
     notice(w-1.273,1.423,.656,1.963,0x20799d,0xe7eeee)
     notice(w-.591,1.21,.54,1.655,0xe1e2db,0x296882)
@@ -102,8 +109,8 @@ export function casework(m:Model,e:Bay){
 
 // Fine vertical divisions with open lights and a high band of transoms.
 // The lower section of the open light is darker than a glazed pane.
-export function topWindows(m:Model,e:Bay){
-  const {w,outer:z,p,index}=e,box=panel(m,e)
+export function topWindows(m:Model,e:Bay,detail=true){
+  const {w,outer:z,p,index}=e,box=panel(m,e,detail)
   const n=Math.max(4,Math.round((w-.5)/.976)),span=(w-.463)/n,left=.43
   for(let j=0;j<=n;j++){
     const x=left+j*span
@@ -111,6 +118,7 @@ export function topWindows(m:Model,e:Bay){
     if(j===n||(j+index*2)%4!==1)continue
     const right=x+span-.032,a=x+.033
     box((a+right)/2,9.731,z+.167,right-a,1.417,.026,0x231e1d)
+    if(!detail)continue
     const shade=(x:number,t:number)=>p(x,10.46-.292*t,z+.261+.202*t)
     m.quad(shade(a,1),shade(right,1),shade(right,0),shade(a,0),0x61747e,'glass')
     m.beam(shade(a,1),shade(right,1),.048,.056,ink)

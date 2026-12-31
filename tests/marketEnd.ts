@@ -29,9 +29,9 @@ export function checkMarketEnd(data:Campus,ground:Ground){
   })
   assert.equal(bends,5)
   const plan=shops.find(b=>b.id==='w599589116')!.plan[0]
-  const basis=(i:number)=>{
-    const [x,z]=plan[i],dx=plan[i+1][0]-x,dz=plan[i+1][1]-z
-    return {...frame(plan[i],Math.atan2(-dz,dx)),w:Math.hypot(dx,dz)}
+  const basis=(i:number,ring=plan)=>{
+    const [x,z]=ring[i],dx=ring[i+1][0]-x,dz=ring[i+1][1]-z
+    return {...frame(ring[i],Math.atan2(-dz,dx)),w:Math.hypot(dx,dz)}
   }
   const front=basis(16),side=basis(17)
   const {p,q,w}=front
@@ -92,6 +92,25 @@ export function checkMarketEnd(data:Campus,ground:Ground){
       ray.set(eye,d.normalize())
       ray.far=distance+.03
       return {hit:ray.intersectObject(group,true)[0],distance}
+    }
+    // Follow the original four bends, including the asymmetric door in bay
+    // 420. A door jamb is forward of its pane. In both meshes the projecting
+    // rail must stay clear of the window dividers on the floor above it.
+    const north=shops.find(b=>b.id==='w599589117')!.plan[0]
+    for(let i=19;i<=22;i++){
+      const {p,w}=basis(i,north)
+      const expect=(x:number,y:number,z:number,material:string)=>{
+        const {hit,distance}=cast(p(x,y,z+.17),p(x,y,z))
+        assert.ok(hit&&Math.abs(hit.distance-distance)<.002&&hit.object.name.startsWith(material),
+          'shop '+[detail,i,x,y,z,material,hit?.object.name,hit?.distance])
+      }
+      const door=i===20?w*.626:w*.5
+      expect(door,2.385,.291,'metal')
+      expect(door+.5,2.385,.226,'darkGlass')
+      for(const fraction of [.23,.49,.74])expect(w*fraction,5.815,.202,'metal')
+      expect(w*.61,5.382,2.138,'metal')
+      const span=(w-.463)/Math.max(4,Math.round((w-.5)/.976))
+      expect(.43+span,10.089,2.3715,'metal')
     }
     for(const name of ['youthPhoto','westCafeStreet','marketEnd']){
       for(const target of coords){

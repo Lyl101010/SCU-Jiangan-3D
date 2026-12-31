@@ -2,7 +2,7 @@ import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { frame, type Model, type Surface } from './api'
 import { parking,portal,postFaces,studio,studioAxis,studioBody,thresholdHeight } from './marketStudio'
 import {scooter} from './scooter'
-import {northBand,casework,southFrieze,topWindows,cloth} from './marketFront'
+import {panel,northBand,casework,southFrieze,topWindows,cloth} from './marketFront'
 import {parkedCycle} from './arenaCycles'
 import {marketAxis as axis,marketYaw as yaw,marketSurface,marketCycles,creamBike,
   laneLights,laneLamp,marketHydrant,hydrant} from './marketLane'
@@ -280,36 +280,39 @@ function shops(m:Model,e:Edge,detail:boolean){
     box(mid,4.50,z-.062,w+.007,.753,.128,north?0xe7d8c8:tile,'plaster')
   }
   if(band)northBand(m,e,detail)
-  if(!detail)return
-  if(code===420||code===421)casework(m,e)
-  if(frieze)southFrieze(m,e)
+  // Keep the full depth of each shop door for the interior ray and the
+  // front surface of its trim in both views. Omit the tiny side faces.
+  const trim=panel(m,e,detail)
+  if(code===420||code===421)casework(m,e,detail)
+  if(detail&&frieze)southFrieze(m,e)
   const name=grid[code]
-  if(name)m.sign(name,p(unit*.53,3.50,.317),Math.min(unit-.69,name.length*.643),.68,
+  if(detail&&name)m.sign(name,p(unit*.53,3.50,.317),Math.min(unit-.69,name.length*.643),.68,
     e.yaw,0xffefcd,'"Noto Sans CJK SC","Microsoft YaHei",sans-serif',0,.59)
   // The second-floor walk has a low tiled parapet and a slim metal handrail.
   // The connection interrupts the railing in bay 210.
   if(code===210){
-    for(const [start,end] of [[0,8.36],[12.23,w]])rail(m,e,true,(start+end)/2,z-.052,end-start,4.20)
+    for(const [start,end] of [[0,8.36],[12.23,w]])rail(m,e,detail,(start+end)/2,z-.052,end-start,4.20)
   }else if(!band){
-    box(mid,5.20,z-.036,w,.069,.076,steel)
-    box(mid,4.94,z-.036,w,.037,.054,steel)
+    trim(mid,5.20,z-.036,w,.069,.076,steel)
+    trim(mid,4.94,z-.036,w,.037,.054,steel)
     const count=Math.ceil(w/1.74)
-    for(let j=0;j<count;j++)box((j+.5)*w/count,4.99,z-.061,.048,.47,.069,steel)
+    for(let j=0;j<count;j++)trim((j+.5)*w/count,4.99,z-.061,.048,.47,.069,steel)
   }
   for(let i=0;i<n;i++){
     const a=unit*i,mid=a+unit/2,x=code===420?w*.626:mid
     const door=Math.min(2.16,unit*.69)
     box(a+.12,3.77,.096,.25,7.47,.29,white,'plaster')
     box(x,1.44,.162,door,2.62,.128,0x223237,'darkGlass')
-    box(x,2.76,.17,unit-.22,.072,.13,steel)
-    for(const s of [-1,0,1])box(x+door/2*s,1.43,.241,.065,2.64,.10,steel)
+    trim(x,2.76,.17,unit-.22,.072,.13,steel)
+    for(const s of [-1,0,1])trim(x+door/2*s,1.43,.241,.065,2.64,.10,steel)
     for(const s of [-1,1]){
-      box(x+.165*s,1.46,.341,.038,.62,.098,white)
-      if(unit>4.75&&code!==420)box(mid+unit*.342*s,1.51,.136,.071,2.89,.096,ink)
+      if(detail)box(x+.165*s,1.46,.341,.038,.62,.098,white)
+      if(unit>4.75&&code!==420)trim(mid+unit*.342*s,1.51,.136,.071,2.89,.096,ink)
     }
-    if(code===420)box(1.866,1.51,.136,.071,2.89,.096,ink)
-    for(const u of [.23,.49,.74])box(a+unit*u,5.815,.146,.087,2.74,.112,north?steel:smoke)
-    box(mid,6.46,.133,unit-.18,.087,.143,ink)
+    if(code===420)trim(1.866,1.51,.136,.071,2.89,.096,ink)
+    for(const u of [.23,.49,.74])trim(a+unit*u,5.815,.146,.087,2.74,.112,north?steel:smoke)
+    trim(mid,6.46,.133,unit-.18,.087,.143,ink)
+    if(!detail)continue
     box(mid,3.82,1.20,1.49,.074,.203,0xf6da9a,'lit')
     box(mid,7.815,1.13,.61,.067,.193,0xe3ddc4,'lit')
     if(studio&&!frieze){
@@ -402,8 +405,8 @@ function upperFour(m:Model,b:Building,edges:Edge[],detail:boolean){
     box(e.w/2,10.09,e.outer+.077,e.w-.29,2.23,.143,0x395767,'glass')
     box(e.w/2,8.55,e.outer+.14,e.w-.065,.68,.308,e.index<21?0x958275:tile)
     box(e.w/2,11.79,e.outer*.46,e.w+.15,.207,e.outer+.55,0xb8b6af)
+    topWindows(m,e,detail)
     if(!detail)continue
-    topWindows(m,e)
     box(.24,9.93,e.outer+.163,.386,4.06,.462,tile,'plaster')
     if(e.index===20)m.sign('运动空间',e.p(e.w/2,8.53,e.outer+.31),3.76,.704,e.yaw,0xffffed)
   }
