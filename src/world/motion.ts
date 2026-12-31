@@ -718,12 +718,14 @@ export class Motion {
       // pass as the East Garden court. Keep the avenue and building
       // entry floors on their own light models.
       const path=!local&&(name==='floor-paving-5'||name==='floor-paving-3'||name==='floor-paving-2')
-      const court=path||name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
+      const yard=name.startsWith('floor-westYard')
+      const retreat=name.startsWith('floor-residencePaving')
+      const court=path||name.startsWith('floor-eastPaving')||name.startsWith('floor-westBlock')||yard
       const lakeSurface=bank||local==='terrace'&&name==='foliage'
       // Fittings and walls use the same program in daylight.
       // Only brick and plaster sample the original surface and its UV scale.
       const schoolWall=local==='teaching-wall'&&!!original.map
-      const entry=teaching?(schoolWall?original.map:this.m.groundMap):quayPart===2?this.m.groundMap:(lakeSurface||arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=teaching?(schoolWall?original.map:this.m.groundMap):quayPart===2?this.m.groundMap:(lakeSurface||arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const withBank=(body:string)=>{
         const choice=bank?'quayPart!=0?quayWalk(surfacePos,tint*pavingTint,sun,rain):':''
@@ -735,7 +737,6 @@ export class Motion {
       }
       if(lakeSurface)shader=withBank(shader)
       const cycles=surface<=0&&rows[local]
-      const yard=name.startsWith('floor-westYard')
       const office=surface===0&&local==='office-entry'
       const ground=(vegetation?labVerge:'')+(office?labFinish:'')+(courses?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(vegetation?districtLight:local==='market-entry'?shopFloor:'')+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight)
