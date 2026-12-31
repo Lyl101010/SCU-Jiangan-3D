@@ -6,9 +6,15 @@ import {eastHead,eastReach,isEastPole} from './eastFixtures'
 
 export type Fixture=[number,number,number]
 const decode=([x,z,angle]:number[]):Fixture=>[x/100,z/100,angle/1000]
-export const seats=layout.seats.map(decode),lamps=layout.lamps.map(decode)
+export const woodLamps=layout.wood.map(decode),woodHead=5.36
+export const avenueLamps=layout.lamps.map(decode)
+export const seats=layout.seats.map(decode),lamps=[...avenueLamps,...woodLamps]
+const byPosition=([x,z]:Fixture)=>Math.round(x*100)*1e6+Math.round(z*100)
+const inWood=new Set(woodLamps.map(byPosition))
+export const isWoodLamp=(f:Fixture)=>inWood.has(byPosition(f))
 export const roadBulb=(fixture:Fixture)=>{
   const [x,z,yaw]=fixture,{p}=frame([x,z],yaw)
+  if(isWoodLamp(fixture))return p(0,woodHead,0)
   return isEastPole(fixture)?p(eastReach,eastHead,0):p(.84,6.01,0)
 }
 export const benchHalf=.92,benchFront=.261,benchBack=-.294,lightBase=.188

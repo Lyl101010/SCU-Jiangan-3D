@@ -5,7 +5,7 @@ import {Streetlights} from '../src/world/lights'
 import {conditions,type Materials} from '../src/world/materials'
 import {frame} from '../src/model/api'
 import {eastHead,eastReach,isEastPole,isEastSeat,eastSeatHeight} from '../src/model/eastFixtures'
-import {seats,lamps,roadBulb,benchRise,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
+import {seats,lamps,avenueLamps,woodLamps,woodHead,isWoodLamp,roadBulb,benchRise,benchHalf,benchFront,benchBack,lightBase} from '../src/model/streetFurniture'
 import {Ground} from '../src/navigation/ground'
 import {inside} from '../src/core/geometry'
 import type {Campus} from '../src/core/types'
@@ -61,7 +61,22 @@ export function checkFurniture(data:Campus,trees:Plant[],ground:Ground){
   checkInstances()
   assert.equal(raised,1)
   assert.equal(seats.length,483)
-  assert.equal(lamps.length,150)
+  assert.equal(avenueLamps.length,150)
+  assert.equal(woodLamps.length,5)
+  assert.equal(lamps.length,155)
+  // The thin side of the base must also stop an oblique walker. The
+  // clear strip both along the road and behind the lamp should stay open.
+  for(const [x,z,a] of woodLamps){
+    const {q,local}=frame([x,z],a)
+    for(const side of [-1,1]){
+      const start=q(side*.88,-.85)
+      const end=ground.move(start,2*(x-start[0]),2*(z-start[1]))
+      assert.ok(Math.hypot(end[0]-x,end[1]-z)>.46)
+      const along=q(side*.82,-.92),other=q(side*.82,.92)
+      const clear=ground.move(along,other[0]-along[0],other[1]-along[1])
+      assert.ok(local(clear)[1]>.919)
+    }
+  }
   assert.equal(attempts,seats.length)
   console.log('Ground below street furniture',seats.length,'seats',lamps.length,'lamps',points,'probes, max rise',maximum.toFixed(3),attempts,'approaches')
 }
@@ -73,11 +88,12 @@ function checkInstances(){
   const pole=furniture.root.children[1] as T.InstancedMesh
   const block=furniture.root.getObjectByName('东园嵌木矮凳') as T.InstancedMesh
   const stem=furniture.root.getObjectByName('东园弧臂灯') as T.InstancedMesh
+  const park=furniture.root.getObjectByName('林缘白灯') as T.InstancedMesh
   const posts=lamps.filter(isEastPole),paired=seats.filter(isEastSeat)
   assert.equal(posts.length,3)
   assert.equal(paired.length,3)
   assert.equal(paired.filter(([x,z])=>benchRise(x,z)!==0).length,0)
-  for(const mesh of [chair,pole,block,stem]){
+  for(const mesh of [chair,pole,block,stem,park]){
     mesh.geometry.computeBoundingBox()
     assert.ok(mesh.geometry.boundingBox!.min.y<0)
     assert.ok(mesh.geometry.index!.count<3*600)
@@ -108,28 +124,43 @@ function checkInstances(){
   const emitter=new T.Box3(),pt=new T.Vector3()
   for(let i=0;i<finish.count;i++)if(finish.getW(i)>1.5)emitter.expandByPoint(pt.fromBufferAttribute(position,i))
   assert.ok(emitter.getCenter(pt).distanceTo(new T.Vector3(eastReach,eastHead,0))<1e-5)
+  const cap=new T.Box3(), finishPark=park.geometry.attributes.finish
+  for(let i=0;i<finishPark.count;i++)if(finishPark.getW(i)>1.5)
+    cap.expandByPoint(pt.fromBufferAttribute(park.geometry.attributes.position,i))
+  assert.ok(!cap.isEmpty()&&cap.getCenter(pt).distanceTo(new T.Vector3(0,woodHead,0))<1e-5)
+  const testPole=new T.Mesh(park.geometry,new T.MeshBasicMaterial())
+  for(const y of [.06,.21,.38,.6,1.71,3.12,4.71,5.24,5.36,5.54]){
+    for(let i=0;i<12;i++){
+      const x=Math.cos(i*Math.PI/6+.12),z=Math.sin(i*Math.PI/6+.12)
+      ray.set(new T.Vector3(x,y,z),new T.Vector3(-x,0,-z))
+      const hit=ray.intersectObject(testPole,false)[0]
+      assert.ok(hit&&hit.distance>.78&&hit.distance<.97,'gap in the park lamp at '+y)
+    }
+  }
   const glow=furniture.root.children[2] as T.Points
   const offsets=glow.geometry.attributes.position
   const registry=new Map(lamps.map(f=>[Math.round(f[0]*100)*1e6+Math.round(f[1]*100),f]))
   const matchLights=()=>{
     assert.equal(furniture.count.seats,chair.count+block.count)
-    assert.equal(glow.geometry.drawRange.count,pole.count+stem.count)
+    assert.equal(glow.geometry.drawRange.count,pole.count+stem.count+park.count)
     const ids=new Set<number>()
-    for(const light of [pole,stem])for(let j=0;j<light.count;j++){
+    for(const light of [pole,stem,park])for(let j=0;j<light.count;j++){
       light.getMatrixAt(j,matrix)
       const k=Math.round(matrix.elements[12]*100)*1e6+Math.round(matrix.elements[14]*100)
       const base=registry.get(k)!
       assert.ok(base&&!ids.has(k))
       ids.add(k)
       assert.equal(light===stem,isEastPole(base))
-      pt.fromBufferAttribute(offsets,(light===stem?pole.count:0)+j)
+      assert.equal(light===park,isWoodLamp(base))
+      const offset=light===pole?0:light===stem?pole.count:pole.count+stem.count
+      pt.fromBufferAttribute(offsets,offset+j)
       assert.ok(pt.distanceTo(new T.Vector3(...roadBulb(base)))<.00015,'halo offset from lamp')
     }
   }
   const camera=new T.PerspectiveCamera(63,1.5,.1,360)
   const frustum=new T.Frustum()
   const matrix=new T.Matrix4()
-  for(const [mesh,table] of [[chair,seats.filter(s=>!isEastSeat(s))],[pole,lamps.filter(s=>!isEastPole(s))],
+  for(const [mesh,table] of [[chair,seats.filter(s=>!isEastSeat(s))],[pole,avenueLamps.filter(s=>!isEastPole(s))],[park,woodLamps],
     [block,paired],[stem,posts]] as const){
     for(const [x,z,yaw] of table){
       camera.position.fromArray(frame([x,z],yaw).p(0,1.71,4))
@@ -151,6 +182,14 @@ function checkInstances(){
       matchLights()
     }
   }
+  camera.position.set(12,16,97)
+  camera.lookAt(38,1,151)
+  camera.updateMatrixWorld()
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  furniture.tick(camera,frustum,'medium',false)
+  assert.equal(park.count,5)
+  matchLights()
+  console.log('Park lamp triangles',park.geometry.index!.count/3,'vertices',finishPark.count)
   // Ordinary lamps are more than 260 m away. Use the elevated, high
   // quality tier to make both instance ranges share the same halo array.
   camera.position.set(158,215,-408)

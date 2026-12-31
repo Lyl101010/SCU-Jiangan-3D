@@ -1274,3 +1274,5 @@ D886。[棚顶和面板](docs/CANAL.md#d886--展板步道和树冠)由 D882 的�
 D889。[展板正面、手机向前走](docs/SCREENSHOTS.md) 与[环岛卡片](public/scenery/plazaRing.webp)都由 8f1d38c 的校园模型生成，未加入全景或照片。插图和场景来源见 D886。
 
 D895。[展板后弯路](docs/CANAL.md#d895--展板后的弯路与五根浅色灯杆)按[江安航拍](https://gis.scu.edu.cn/)同一全景的两个放大方向观察。[OSM 线](https://www.openstreetmap.org/way/484339162)无路宽，使用 [22 个截面及 5 根杆](scripts/geo/fit_canal_lane.py)估算。影像仅供核对，未上传。拍摄日期、实际宽度、横坡、灯具类型、灯位及灯高均未经测量。保留 OSM 署名、来源及许可。
+
+D899。[林地弯路与五盏灯](docs/CANAL.md#d899--弯路路缘和灯柱)复用 D895 读数。保留原始 OSM w484339162。弯道线型、宽度、边石、灯具外形与发光效果均为建模估算，未引入新影像、外部模型或官方灯位。

@@ -604,6 +604,11 @@ pave_west_lane(areas,ways,paint,emit,campus,water,shells)
 west_lawns(areas,emit,campus,water,buildings)
 from geo.canal_mouth import pave as mouth_pave
 mouth_pave(areas,emit,campus,shells)
+# Keep the existing seeded forest. Revise the visible and navigable
+# roadway only within the bend by the display.
+planting_areas=areas[:]
+from geo.canal_lane import pave as wood_lane
+wood_lane(areas,ways,paint,plan)
 from geo.river import river_channel
 channel=river_channel(areas)
 # Retain the mapped river boundary for field holes and plant exclusion.

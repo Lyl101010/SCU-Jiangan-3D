@@ -1,16 +1,36 @@
 import * as T from 'three'
 import {toneOnEveryTarget} from './targetTone'
 import type {Quality} from '../core/types'
-import {type Fixture,seats,lamps,roadBulb,benchRise,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
+import {type Fixture,seats,lamps,avenueLamps,woodLamps,woodHead,roadBulb,benchRise,benchHalf,benchFront,lightBase} from '../model/streetFurniture'
 import type {Conditions,Materials} from './materials'
 import {isEastSeat,isEastPole} from '../model/eastFixtures'
 import {courtBench,courtLamp} from './eastFixtures'
 import {JingxingCycles} from './jingxingCycles'
 import type {Streetlights} from './lights'
 
+// Height inferred from the tops and feet. Flanges, diffuser and rain cap
+// are approximations. The emitter and night halo share the same centre.
+function parkLight(add:(g:T.BufferGeometry,colour:number,kind?:number)=>void){
+  const ring=(bottom:number,top:number,lo:number,hi:number,col:number,finish=0)=>{
+    const mesh=new T.CylinderGeometry(top,bottom,hi-lo,12)
+    add(mesh.translate(0,(lo+hi)/2,0),col,finish)
+  }
+  ring(lightBase,.163,-.042,.145,0x737a78)
+  ring(.16,.093,.145,.227,0xb2b6b2)
+  ring(.09,.071,.227,.58,0xbfc5c1)
+  ring(.079,.079,.54,.60,0x899795)
+  ring(.072,.044,.6,woodHead-.224,0xe2e7e4)
+  ring(.047,.078,woodHead-.224,woodHead-.155,0x9aa5a8)
+  ring(.078,.157,woodHead-.155,woodHead-.089,0x586865)
+  ring(.147,.175,woodHead-.089,woodHead+.089,0xfff8e8,2)
+  ring(.213,.214,woodHead+.089,woodHead+.121,0x71817e)
+  ring(.215,.061,woodHead+.121,woodHead+.19,0x9ca6a2)
+}
+
 // The same small indexed templates are used at all walking speeds. Their
 // coordinate frame is the one used for the collision hulls in Ground.
-function template(lamp:boolean,east:boolean){
+type Style='regular'|'east'|'wood'
+function template(lamp:boolean,style:Style){
   const xyz:number[]=[],normals:number[]=[],finish:number[]=[],idx:number[]=[]
   function add(g:T.BufferGeometry,hex:number,kind=0){
     const offset=xyz.length/3,c=new T.Color(hex)
@@ -24,7 +44,8 @@ function template(lamp:boolean,east:boolean){
   const box=(w:number,h:number,d:number)=>new T.BoxGeometry(w,h,d)
   const post=(r:number,top:number,lo:number,hi:number,color:number)=>
     add(new T.CylinderGeometry(top,r,hi-lo,12).translate(0,(lo+hi)/2,0),color)
-  if(east)(lamp?courtLamp:courtBench)(add)
+  if(style==='wood')parkLight(add)
+  else if(style==='east')(lamp?courtLamp:courtBench)(add)
   else if(lamp){
     post(.086,.06,.38,5.92,steel)
     post(lightBase,.151,-.04,.46,0x545d5c)
@@ -132,9 +153,9 @@ void main(){
   #include <fog_fragment>
 }`
 
-function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean,east=false){
-  const mesh=new T.InstancedMesh(template(lamp,east),material,table.length)
-  mesh.name=east?(lamp?'东园弧臂灯':'东园嵌木矮凳'):lamp?'沿路灯杆':'靠背长椅'
+function group(table:Fixture[],material:T.ShaderMaterial,lamp:boolean,style:Style='regular'){
+  const mesh=new T.InstancedMesh(template(lamp,style),material,table.length)
+  mesh.name=style==='wood'?'林缘白灯':style==='east'?(lamp?'东园弧臂灯':'东园嵌木矮凳'):lamp?'沿路灯杆':'靠背长椅'
   mesh.layers.set(1)
   mesh.frustumCulled=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -176,6 +197,7 @@ export class StreetFurniture{
   private readonly chairs
   private readonly poles
   private readonly eastSeats
+  private readonly parkLamps
   private readonly eastLamps
   private readonly glow
   private readonly cycles:JingxingCycles
@@ -187,14 +209,15 @@ export class StreetFurniture{
       uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...m.env,groundMap:{value:m.groundMap}}})
     this.env=m.env
     this.chairs=group(seats.filter(s=>!isEastSeat(s)),mat,false)
-    this.poles=group(lamps.filter(s=>!isEastPole(s)),mat,true)
-    this.eastSeats=group(seats.filter(isEastSeat),mat,false,true)
-    this.eastLamps=group(lamps.filter(isEastPole),mat,true,true)
-    this.fixtures=[...this.chairs.entries,...this.poles.entries,...this.eastSeats.entries,...this.eastLamps.entries]
+    this.poles=group(avenueLamps.filter(s=>!isEastPole(s)),mat,true)
+    this.eastSeats=group(seats.filter(isEastSeat),mat,false,'east')
+    this.eastLamps=group(avenueLamps.filter(isEastPole),mat,true,'east')
+    this.parkLamps=group(woodLamps,mat,true,'wood')
+    this.fixtures=[...this.chairs.entries,...this.poles.entries,...this.eastSeats.entries,...this.eastLamps.entries,...this.parkLamps.entries]
     this.glow=lights.cluster(lamps.map(()=>[0,0,0]))
     this.glow.layers.set(1)
     this.glow.frustumCulled=false
-    this.root.add(this.chairs.mesh,this.poles.mesh,this.glow,this.eastSeats.mesh,this.eastLamps.mesh)
+    this.root.add(this.chairs.mesh,this.poles.mesh,this.glow,this.eastSeats.mesh,this.eastLamps.mesh,this.parkLamps.mesh)
     this.cycles=new JingxingCycles(this.root,mat)
   }
   tick(camera:T.PerspectiveCamera,frustum:T.Frustum,q:Quality,fast:boolean){
@@ -205,6 +228,7 @@ export class StreetFurniture{
     const lampRange=fast?104:r*1.64
     this.poles.select(camera.position,frustum,lampRange,this.glow)
     this.eastLamps.select(camera.position,frustum,lampRange,this.glow,this.poles.mesh.count)
+    this.parkLamps.select(camera.position,frustum,lampRange,this.glow,this.poles.mesh.count+this.eastLamps.mesh.count)
     const {mounts,mountCount}=this.env
     this.near.length=0
     if(camera.position.y<19)for(const item of this.fixtures){
@@ -219,6 +243,6 @@ export class StreetFurniture{
   // Chairs and poles use the same shader and instancing layout.
   get motionMesh(){return this.poles.mesh}
   get count(){
-    return {seats:this.chairs.mesh.count+this.eastSeats.mesh.count,lamps:this.poles.mesh.count+this.eastLamps.mesh.count}
+    return {seats:this.chairs.mesh.count+this.eastSeats.mesh.count,lamps:this.poles.mesh.count+this.eastLamps.mesh.count+this.parkLamps.mesh.count}
   }
 }

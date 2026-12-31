@@ -1,4 +1,5 @@
 import {layStrip,layStripJoints} from '../model/plazaStrips'
+import {parkEdging} from '../model/parkEdging'
 import {gradeShoulder,islandProfile,islandShoulder,roadGrade} from '../model/plazaIsland'
 import {eightWall} from '../model/eastCourtPlan'
 import {thirdId} from '../core/eastThirdPlan'
@@ -187,6 +188,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const g=mats.get(a.layer)!
     if(apron&&a===apron.curb){
       g.face([apron.front],y,c)
+      continue
+    }
+    if(a.id==='canal-edging'){
+      parkEdging(g,a.plan)
       continue
     }
     if(a.id==='west-turf'){

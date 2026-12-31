@@ -1,0 +1,22 @@
+{
+  "source": "Estimated from the SCU GIS Jiang'an aerial panorama near the ring and west canal. Only the rendered path rounds two bends, using the archived centreline. Road width and lamp spacing are approximate. See docs/CANAL.md.",
+  "way": "w484339162",
+  "width": 5.8,
+  "border": 0.46,
+  "first": 7.15,
+  "last": 9.7,
+  "flare": 1.64,
+  "ease": 5.4,
+  "stations": [
+    9.22,
+    23.14,
+    42,
+    61.72,
+    81.08
+  ],
+  "verge": 0.35,
+  "bend": [
+    5.9,
+    4.7
+  ]
+}

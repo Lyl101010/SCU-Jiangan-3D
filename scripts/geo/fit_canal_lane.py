@@ -42,8 +42,14 @@ def backproject(q, uv):
 
 
 def axis():
-    layout = json.loads((root/'public/data/layout.json').read_text())
-    return LineString(next(w['path'] for w in layout['ways'] if w['id']==road))
+    # The public layout rounds two bends. Keep the original reference
+    # line for all width and lamp estimates.
+    source = json.loads((root/'data/geo/campus.geojson').read_text())
+    f = next(f for f in source['features'] if f['id']==road)
+    c = source['local']
+    return LineString([(round((lon-c['lon0'])*c['xk'], 2),
+                        round((c['lat0']-lat)*c['zk'], 2))
+                       for lon,lat in f['geometry']['coordinates']])
 
 
 def cross_section(line, p):

@@ -12,7 +12,7 @@ from west_gardens import garden_planting
 from geo.library_walk import path as garden_row, point as library_point, east as east_layout
 from geo.streets import MARKET, surface_spec
 from geo.arena_shadow import arena_shadow
-from prepare import (ROOT,areas,planting_hall,planting_lake,wing_terrace,law,wen,arena_roof,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
+from prepare import (ROOT,areas,planting_areas,planting_hall,planting_lake,wing_terrace,law,wen,arena_roof,west_courts,sh,OUT,encode,xy,ids,geoms,tags,campus,shells,water,visible_water,stream,planting_ways,bridgeRect,
                      buildings,asphalt,plaza,office_front,library_garden,east_garden,base_walks,court_walks,paved,deck,disk,rect)
 # Linear, north-up Copernicus-derived vegetation weights, 10 metres per cell.
 # A high reading may be grass or shrubs. It is only a probability modifier.
@@ -524,15 +524,18 @@ art_trees(canopy,lights+benches,campus,shells,water,areas)
 from geo.canal_mouth import planting as mouth_trees, shadows as mouth_shadows
 mouth_trees(canopy,hedges,lights+benches,campus,shells,water,paths)
 from geo.canal_wood import planting as thicken_wood
-thicken_wood(canopy,hedges,lights+benches,areas,campus,shells,water,paths,green)
+thicken_wood(canopy,hedges,lights+benches,planting_areas,campus,shells,water,paths,green)
 from geo.canal_display import planting as display_trees, shadows as display_shadows
 display_trees(canopy,hedges,lights+benches,lawn)
 (OUT/'canopy.json').write_text(encode(canopy))
+from geo.canal_lane import lamp_row
+from prepare import ways
+wood_lights=lamp_row(ways,areas,canopy,lights+benches+hedges)
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
 def placement(items):
     return [[round(x*100),round(z*100),round(yaw*1000)] for x,z,yaw in items]
-(ROOT/'data/street-furniture.json').write_text(encode(dict(seats=placement(benches),lamps=placement(lights))))
+(ROOT/'data/street-furniture.json').write_text(encode(dict(seats=placement(benches),lamps=placement(lights),wood=placement(wood_lights))))
 cells=defaultdict(lambda:{'plants':[]})
 for obj in hedges:
     cells[f'{math.floor(obj[0]/320)}_{math.floor(obj[1]/320)}']['plants'].append(obj)
@@ -541,7 +544,7 @@ for k,v in sorted(cells.items()):(OUT/f'tiles/{k}.json').write_text(encode(v))
 for f in (OUT/'tiles').glob('*_*.json'):
     if f.stem not in cells and all(n.lstrip('-').isdigit() for n in f.stem.split('_')):f.unlink()
 (OUT/'cells.json').write_text(encode(sorted(cells)))
-print('canopy, shrubs, lamps, benches, tiles',len(canopy),len(hedges),len(lights),len(benches),len(cells))
+print('canopy, shrubs, lamps, benches, tiles',len(canopy),len(hedges),len(lights)+len(wood_lights),len(benches),len(cells))
 
 # Pack grayscale contact occlusion, projected sunlight and night light pools.
 W,H=3072,2048
@@ -648,7 +651,7 @@ from geo.east_court import four as east_frame,study as east_court
 fixtures=east_court['fixtures']
 east_poles={east_frame(u,v) for u,v,_ in fixtures['lamps']}
 assert len(east_poles)==3
-for x,z,yaw in lights:
+for x,z,yaw in lights+wood_lights:
     if (x,z) in east_poles:
         reach=fixtures['bulb'][0]
         x,z=x+reach*math.cos(yaw),z-reach*math.sin(yaw)

@@ -28,6 +28,7 @@ import {checkWings} from './wings'
 import {canalHit} from '../src/model/canalPlan'
 import {checkCanal} from './canal'
 import {checkPanel} from './canalDisplay'
+import {checkCanalLane} from './canalLane'
 import {checkCanalWood} from './canalWood'
 import {checkRiver} from './river'
 import {checkHill} from './hill'
@@ -188,6 +189,7 @@ checkWhiteBridge(data,ground)
 checkCanal(data,ground,trees)
 checkCanalWood(data,ground,trees)
 checkPanel(data,ground,trees)
+checkCanalLane(data,ground)
 checkRiver(data,ground,trees)
 checkHill(data,ground,trees)
 checkYouth(data,ground,trees)
