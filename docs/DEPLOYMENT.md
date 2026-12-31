@@ -789,3 +789,11 @@ ce961b7，独立目录 j1441。沿用 GitHub Pages 项目子路径和本地 Chro
 ## D929 · 水明楼与景行路上线
 
 2026-12-31 UTC。由 13e47fa 快进至 [f1dd1a1](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/f1dd1a1f0627e262195389c4455a4897171345da)。[GitHub Actions 53033734347](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53033734347) 于 20:33:08 标记成功。核实工作流的 headSha 与 main 相同。20:33:21 至 20:33:28 运行 `node --use-env-proxy scripts/check-site.mjs` 及带 `--guide` 的同一命令。[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) 123 / 123 个文件与 j1441 的构建内容一致，解码合计 7,002,650 字节。109 / 109 个不同导览网址返回本次的入口 HTML，入口 SHA-256 为 `7df173d28bb47a2495da02333c2a6879ced6b56f7de10dbf599a11d1155a9e65`。这里核对的是响应内容，路线和场景交互另外抽测。
+
+## D931 · 线上三幅固定视角
+
+2026-12-31 UTC，f1dd1a1。用 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/` 在云端软件渲染，Chromium 156，均衡档 DPR 1。均固定时钟，对照 D925、D926 的 j1441 构建。
+
+- [水明楼两院](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial) 1065 × 624 无界面图，两份 PNG 字节相同。390 × 844 带界面图，逐像素最大颜色通道差仅 1，均值约 .0001。
+- [景行路傍晚](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingPark&weather=golden) 960 × 600，隐藏界面，减少动态，两份 PNG 字节相同。正常游览时仍保留行人。
+- [交互检查](../tests/smoke.mjs)桌面 1136 × 720，流畅档，启用 `--doorway`。搜索、抵达入口、向前 2.041 米、转向 .432 弧度、夜景、地图和刷新通过。
