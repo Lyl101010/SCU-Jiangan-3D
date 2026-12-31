@@ -170,13 +170,19 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
       vec3 hall=officeHall(p,gaze,nights);
       float clarity=.69+.19*doors+.22*doors*bay;
       // The sky in the lobby glass is distinctly bluer than the passage.
-      // Limit the coating to sky reflections. Leave the planting, warm
-      // sunset, room and the opening doors in their own light.
+      // Restrict the clear-day tint to panes reflecting the sky. Leave
+      // the planting, warm sunset and open doorway in their own light.
       float blue=smoothstep(.026,.145,r.y)*(1.-doors*bay)
         *(1.-max(max(dawnMix,amber),max(dusk,cloud)));
-      day*=mix(vec3(1.),vec3(.262,.758,1.199),blue);
       #ifdef OFFICE_GLASS
-        day*=mix(vec3(1.),vec3(1.34,1.159,1.233),blue);
+        // The motion film curve treats each RGB channel independently.
+        day*=mix(vec3(1.),vec3(.262,.758,1.199),blue);
+        day*=mix(vec3(1.),vec3(1.760,1.293,1.233),blue);
+      #else
+        // On the full film curve, filter the warm interior only on the
+        // panels reflecting clear daylight. Leave lamp light at night.
+        hall.r*=1.-.713*blue*(1.-nights);
+        day*=mix(vec3(1.),vec3(.149,.758,1.199),blue);
       #endif
       vec3 cover=mix(day*.944,rgb*.151+sky*.062,nights);
       return cover+hall*clarity;

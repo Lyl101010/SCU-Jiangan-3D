@@ -22,6 +22,7 @@ def summarise(path, index, reference):
         raise ValueError('Match the framing of the two SCU views')
     view = camera(study['views'][index])
     print(Path(path).name)
+    swatches = {}
     # Sample the same vertical strips within each panel, including the
     # window behind the front one. Adjacent subpixel samples can share a
     # colour. Only use the median to compare broad trends, not materials.
@@ -44,7 +45,23 @@ def summarise(path, index, reference):
             raise ValueError('Region outside the supplied view')
         values = rgb[y, x].astype(float)
         med = np.median(values, axis=0)
+        swatches[label] = med
         print(label, 'RGB', *med.round().astype(int), 'G-B', int(np.median(values[:, 1] - values[:, 2])))
+
+    return swatches
+
+
+def check_foyer(paths, index):
+    """Static and moving readbacks from tests/link-views.mjs in clear daylight."""
+    ref = np.array([[57, 157, 218], [57, 156, 217]])[index]
+    full, moving = [summarise(path, index, False)['hall'] for path in paths]
+    shift = np.abs(full-moving)
+    errors = np.abs([full-ref, moving-ref])
+    print('hall absolute change', shift, 'reference max error', errors.max())
+    # Allow for subpixel changes in the mullions at 511 x 342 and for
+    # the 14 mm test movement. The old red channel jump exceeded 30.
+    if shift.max() > 9 or errors.max() > 12:
+        raise ValueError('Check the sky-facing panes and their clear-day balance')
 
 
 if __name__ == '__main__':
@@ -52,8 +69,12 @@ if __name__ == '__main__':
     parser.add_argument('screens', nargs='*')
     parser.add_argument('--study', type=Path)
     parser.add_argument('--plaza', action='store_true')
+    parser.add_argument('--pair', nargs=2, type=Path, metavar=('FULL', 'MOTION'),
+                        help='check two clear-day link-views readbacks')
     args = parser.parse_args()
-    if not args.screens and not args.study:
+    if args.pair:
+        check_foyer(args.pair, int(args.plaza))
+    if not args.screens and not args.study and not args.pair:
         parser.error('supply a screenshot')
     if args.study:
         summarise(args.study, int(args.plaza), True)

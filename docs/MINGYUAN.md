@@ -176,3 +176,23 @@ python3 scripts/geo/study_mingyuan_rail.py --plaza artifacts/office-mingyuanPlaz
 初版过暗，阈值低估了面积。将末端收回 14.5 厘米，在柱下露出更多金属，再提高颜色。最终轮廓框左、上、右、下相对参考的差值为 (0,8,0,7) 和 (3,2,−1,1) 像素。保留同一套构造，不为单一画幅改变楼梯。j1484 同时试验了门厅反光，单独留在测试目录。正面门厅 RGB 从 84 158 219 到 79 158 219，离校方参考仍有差距。
 
 [实际几何检查](../tests/mingyuan.ts)从远近档取顶点，八条水平射线确认台阶内侧的遮盖连续，确认五个投影标记离最近顶点不超过 9 像素（近远两档、两个方向）。原 39 个建筑控制点最大偏差为 11.04 像素。各档 30 处廊下净空至少 4.095 米。远近档共 4,348 / 37,576 个三角形，比之前各多 22 / 244。原有道路、地面和楼梯碰撞边界未调整。
+
+## D974 · 门厅颜色连续性
+
+晴天、夏季、均衡、减弱运动，开发诊断版，云端 Chromium 和 SwiftShader。用 970 × 650 的静止画面，随后相机横移 1.4 厘米，取实际 511 × 342 的移动画布。沿用上文相同的三维门厅取色区。列出各通道的中位数。
+
+| 朝向 | 全景 | 1460f83 静止 / 走动 | j1486 静止 / 走动 | 走停最大差 |
+| --- | --- | --- | --- | --- |
+| 正面 | 57 157 218 | 83 157 219 / 50 150 218 | 58 157 219 / 56 157 218 | 33 → 2 |
+| 斜面 | 57 156 217 | 85 158 219 / 49 149 217 | 58 158 219 / 54 156 217 | 36 → 4 |
+
+局部试验只对看到晴天天空的窗格改变红光。正面静止时，原红色分量为 83。保留室内而去掉该处红色反光降至 70，保留天空而关闭该处室内红色降至 54，同时去掉后为 35。完整画面用了带色彩混合的色调映射，移动路径各通道独立。按此分别配平，避免对着树冠、敞开的右门、晚霞和灯光全部套用同一系数。这里只核对曝光和色调。天气和走近时真正的玻璃反光还取决于环境。
+
+[连廊透景开关](../tests/link-views.mjs)在两版检测到 1,098、1,051 个受影响像素，开关复原和重复绘制差异均为零。底色和灯效的适用范围不变。[取色检查](../scripts/geo/link_colours.py)以两个角度分别验收，走停通道差超过 9 或距各自全景超过 12 会提示复查。容差包括像素覆盖和视点的细微移动。旧静止和运动图触发报错，j1486 两组通过。
+
+```sh
+VITE_PROFILE=1 node_modules/.bin/vite build --outDir diagnostic
+node tests/link-views.mjs pairs mingyuanPhoto,mingyuanPlaza
+python3 scripts/geo/link_colours.py --pair artifacts/pairs-mingyuanPhoto-full.png artifacts/pairs-mingyuanPhoto-motion.png
+python3 scripts/geo/link_colours.py --plaza --pair artifacts/pairs-mingyuanPlaza-full.png artifacts/pairs-mingyuanPlaza-motion.png
+```
