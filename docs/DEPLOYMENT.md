@@ -714,3 +714,11 @@ j1401 由 b20e02c 独立解包，通过 npm run check:records、npm run build、
 均衡档分别打开宽屏 plazaAerial、canalOpening 和 390 × 844 的 canalEntry、canalReturn@golden、canalBeds、canalBorder。晴天[水道开口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalOpening)的 1000 × 667 画面与发布前文件逐字节一致。1140 × 657 的[广场航拍](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=plazaAerial)与[发布前画面](screenshots/2026-12-31/c378a1f-plaza-wood.png)存在微小边缘差别。j1399、j1401online 两张原图中，灰度差超过 15 级的有 698 像素，其中 98.85% 距 Canny 边缘不超过一像素。用 800 个角点、27 × 27 窗口、三层金字塔的 Lucas–Kanade 光流，位移中位数 0.006 像素、P90 为 0.057 像素。
 
 补充位姿断言后，用 j1407 的 `node tests/views.mjs j1407local plazaAerial 1140 657 medium --bare` 读取 j1401 生产包，设 CAMPUS_URL 后再测线上。两者都为 −1.246172°、中心偏移 (−.10789474, −.1803653)，均有 506 次绘制、961,388 个三角形。再次得到各自的原截图 SHA-256（本地 c7f88014，线上 c717b872）。可以排除这两项参数偏差，目前不确定微小像素差的具体原因。
+
+## D890 · 林边展板
+
+j1411 从 8f1d38c 重新展开，2026-12-31 18:28:50 至 18:31:40 UTC 通过 npm run check:records 和 npm test。81 个着色器模块，3,570 个视角，7,156 处导航采样，146 个建筑面，9,095 棵树。j1410 的相同应用经过 tests/smoke.mjs --doorway。1136 × 720 流畅档，390 × 844 均衡档触屏仿真，均为云端 Chromium、SwiftShader、DPR 1。自启明楼 A 门前 (−79.313, 1.71, 191.853) 分别移动 2.048、3.413 米，转 0.432 和 −0.520 弧度。搜索、地图、夜间、巡游和刷新通过。测试与构建并行，仅用来核对功能。
+
+j1412 从 6de6f43 独立构建。记录检查、构建、node scripts/verify.mjs、导览和二维回退通过。110 个关联文件和 144 个页面标识。导览含 338 个站点链接、256 个不同目标和 678 个本地引用。123 个文件共 6,990,033 字节。相较 j1410 仅有环岛预览内容和首页引用的版本号从 339db94586e1 变为 e83ddba2602a。新版首页 SHA-256 为 `34a0c16a7bcc3989bcc3352cdc2ddf86723415c096febec1864e0e04c6616af9`。
+
+`node tests/scenic.mjs j1412ring mobile plaza` 通过。测试图书馆与环岛、缩略图、分享、搜索、鸟瞰和重载，在环岛自 (−105, 1.71, 160.3564) 走至 (−103.16, 1.71, 158.92)。
