@@ -3,10 +3,10 @@ import type {Point} from '../core/types'
 import type {frame, Model} from './api'
 
 type Basis=ReturnType<typeof frame>
-const {u,width,gap,stations,centralLimit,lampU,lampV,top,trees,treeU}=layout
+const {u,width,gap,stations,centralLimit,lampU,lampV,top,trees}=layout
 const radius=width/2,cut=gap/Math.SQRT2
 // Finish after the last tree ring, before the Qiming lake facade.
-const strip=[15.38,18.87,-63.11,trees[trees.length-1]+1.58]
+const strip=[15.38,18.87,-63.11,trees[trees.length-1][1]+1.58]
 const bands=[14.18,14.65,15.12]
 const courseHeight=.099
 
@@ -54,7 +54,7 @@ export function gardenBlocked(x:number,z:number){
 export function gardenLevel(x:number,z:number){
   if(x<14||x>strip[1]||z<strip[2]||z>strip[3])return 0
   if(x<strip[0])return bands.some(a=>Math.abs(x-a)<.07)?.089:0
-  for(const v of trees){
+  for(const [treeU,v] of trees){
     const r=(treeU-x)**2+(v-z)**2
     if(r<1.058**2)return r<.914**2?.139:.156
   }
@@ -89,7 +89,7 @@ export function gardenStructure(m:Pick<Model,'box'|'prism'|'cylinder'>,f:Basis,y
   for(const x of bands){
     m.box(p(x,.063,mid),[.14,.052,end-start],0x756653,yaw,'stone')
   }
-  for(const v of trees){
+  for(const [treeU,v] of trees){
     // The shared tree system places each trunk at the same x and z.
     const rings=detail?24:12
     const loop=(w:number)=>Array.from({length:rings},(_,i)=>{
@@ -97,7 +97,11 @@ export function gardenStructure(m:Pick<Model,'box'|'prism'|'cylinder'>,f:Basis,y
       return q(treeU+w*Math.cos(angle),v+w*Math.sin(angle))
     })
     m.prism([loop(1.058),loop(.914)],.078,.078,0xc2ab8c,'stone')
-    m.cylinder(p(treeU,.116,v),.915,.046,0x5f4936,'plaster',.915,rings)
+    // A low green disc surrounds a smaller patch of soil. Use the
+    // same local frame as the rim, including in the distant mesh.
+    const soil=loop(.27)
+    m.prism([loop(.914),soil],.139,0,0x88924e,'grass')
+    m.prism([soil],.139,0,0x5f4936,'plaster')
   }
   for(const bed of plots){
     const tri=(inset:number)=>[corners(bed,inset).map(([x,z])=>q(x,z))]

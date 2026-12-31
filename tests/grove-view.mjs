@@ -9,7 +9,8 @@ import {open,entry,viewTimeout} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','arch','gate','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','arch','gate','row','all'].includes(group))
+if(group==='row')assert(['library','sun','bridgeBeds'].includes(shots))
 const broken=process.argv.includes('--bad-map')
 if(broken)assert.equal(group,'avenue')
 const bundle=await build({
@@ -18,7 +19,7 @@ const bundle=await build({
     import {Planting,plantRoots} from './src/world/planting'
     import {eastTree,courtWall,sixWall,eightWall} from './src/model/eastCourtPlan'
     import {archTree,archDistance} from './src/model/archGardenPlan'
-    import {gateFrame} from './src/model/axialPlan'
+    import {bridgeFrame,gateFrame} from './src/model/axialPlan'
     import {lanePoint,laneTree} from './src/model/westLanePlan'
     import {avenueTree,walkPoint} from './src/model/qimingWalkPlan'
     import {outdoorBulbs,TreeLights} from './src/world/treeLight'
@@ -38,8 +39,12 @@ const bundle=await build({
       // Isolate the peninsula and the island on the near side of the
       // Qiming facade. Ignore unrelated trees behind its walls.
       const banks=([x,z])=>x>=-303&&x< -140&&z>=31&&z<=202
+      const row=([x,z])=>{
+        const [u,v]=bridgeFrame.local([x,z])
+        return u>=15.38&&u<=18.87&&v>=-63.11&&v<31.08
+      }
       const gate=([x,z])=>!!archTree(x,z)?.tall
-      const selected=plants.filter(p=>group==='gate'||(group==='arch'?gate(p):group==='transfer'?gate(p)||laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1])||!!eastTree(p[0],p[1]):
+      const selected=plants.filter(p=>group==='row'?row(p):group==='gate'||(group==='arch'?gate(p):group==='transfer'?gate(p)||laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1])||!!eastTree(p[0],p[1]):
         group==='east'||group==='six'||group==='eight'?eastTree(p[0],p[1])?.site===group:
         group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
         group==='banks'?banks(p):group==='all'||special(p)===(group==='grove')))
@@ -47,13 +52,16 @@ const bundle=await build({
       if(group==='six'&&selected.length!==9)throw Error('Unexpected East Six sapling count')
       if(group==='eight'&&selected.length!==10)throw Error('Unexpected East Eight sapling count')
       if(group==='transfer'&&selected.length!==60)throw Error('Unexpected walking tree counts')
+      if(group==='row'&&selected.length!==8)throw Error('Unexpected bridge row count: '+selected.length)
       if(group==='arch'&&selected.length!==6)throw Error('Expected six framing trees')
       if(group==='west'&&selected.length!==2)throw Error('Unexpected number of West courtyard trees')
       if(group==='avenue'&&selected.length!==20)throw Error('Unexpected number of ginkgos')
       if(group==='banks'&&selected.length!==60)throw Error('Unexpected number of trees along the lake')
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
       const bridge=${JSON.stringify(process.argv.includes('--bridge-frame'))}
-      const wide=bridge||group==='arch'||group==='gate'
+      // The SCU views of the row have different native aspect ratios.
+      const rowFront=group==='row'&&${JSON.stringify(shots)}==='library'
+      const wide=bridge||rowFront||group==='arch'||group==='gate'
       const width=wide?1024:group==='west'?1080:group==='avenue'?1024:1000
       const height=wide?682:group==='west'?810:group==='avenue'?731:667
       renderer.setSize(width,height)
@@ -80,7 +88,7 @@ const bundle=await build({
         camera.rotateZ(T.MathUtils.degToRad(v.roll||0))
         // SCU 1700 is off-centre. Keep historical controls on their
         // original lenses unless the fitted frame is requested.
-        if(bridge)shiftLens(camera,v.shift)
+        if(bridge||group==='row')shiftLens(camera,v.shift)
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
         const clip=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
@@ -268,7 +276,7 @@ const bundle=await build({
         const stats=renderer.info.render
         const png=renderer.domElement.toDataURL().split(',')[1],calls=stats.calls,triangles=stats.triangles
         let screen
-        if((bridge||group==='arch'||group==='gate'||group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
+        if((bridge||group==='row'||group==='arch'||group==='gate'||group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
           motion.draw(renderer,scene,camera)
           screen=renderer.domElement.toDataURL().split(',')[1]
         }

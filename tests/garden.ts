@@ -63,6 +63,17 @@ export function checkGarden(ground:Ground){
   checkRails(ground)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   assert.equal(plots.length,14)
+  // Tree and paving data are generated separately. Check all eight
+  // trunks, the two rings and the walkable paving in the same frame.
+  const canopy=JSON.parse(readFileSync('public/data/canopy.json','utf8')) as number[][]
+  assert.equal(profile.trees.length,8)
+  for(const [u,v,h] of profile.trees){
+    const [x,z]=q(u,v)
+    assert.deepEqual(canopy.filter(([a,b])=>Math.hypot(a-x,b-z)<.08).map(t=>t.slice(2)),[[h,0]])
+    assert.equal(ground.at(x,z),null,'bridge tree collision '+v)
+    for(const sign of [-1,1])for(const [d,y] of [[.67,.139],[.98,.156],[1.17,.099]])
+      assert.equal(ground.at(...q(u,v+sign*d)),y,'foot height at tree '+v+' offset '+d*sign)
+  }
   let samples=0
   for(const plot of plots){
     const t=plot.leg/3
@@ -110,6 +121,16 @@ export function checkGarden(ground:Ground){
     }
     const root=b.build('garden')
     root.updateMatrixWorld()
+    // Test the real mesh after tessellation at both detail levels.
+    // Stay away from chord sag on the inscribed 12-sided stone ring.
+    for(const [u,v] of profile.trees)for(const sign of [-1,1]){
+      for(const [d,y] of [[.18,.139],[.67,.139],[.98,.156],[1.17,.099]]){
+        const point=p(u,1,v+d*sign)
+        const ray=new T.Raycaster(new T.Vector3(...point),new T.Vector3(0,-1,0),0,1)
+        const hit=ray.intersectObject(root,true)[0]
+        assert.ok(hit&&Math.abs(hit.point.y-y)<.001,'tree surface at '+v+' offset '+d*sign)
+      }
+    }
     let rays=0
     for(let i=0;i<7;i++)for(const y of [.14,.459,.547,.75,1.67]){
       for(const shift of [-.46,0,.46]){

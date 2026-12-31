@@ -98,9 +98,11 @@ for i in ids('sport'):
 # Trees in individual stone beds along the east end of the bridge.
 from prepare import bridgePoint
 forecourt=json.loads((ROOT/'data/forecourt.json').read_text())
-for v in forecourt['trees']:
-    x,z=bridgePoint(forecourt['treeU'],v)
-    place(x,z,uni(3.5,5.3),0,2,True)
+for u,v,h in forecourt['trees']:
+    x,z=bridgePoint(u,v)
+    # Preserve the former height draw so unrelated planting stays fixed.
+    uni(3.5,5.3)
+    place(x,z,h,0,2,True)
 # The tall parallel rows facing the West No.1 dining hall are visible in
 # the university panorama. Keep the paths across Youth Square open.
 for u in [-16.1,16.1]:

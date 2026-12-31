@@ -625,3 +625,7 @@ D816 的干净构建、D818 的两端主操作，以及[新增景点和分享步
 2026-12-31 15:20 UTC。Git 检查 7d355b4 之后的应用源码、入口、构建脚本、公开资源、数据、测试、锁文件和工作流没有变化。旧 main 523d98c 为当前提交的祖先。Git CLI 快进并从远端读回 main 和 resume/jiang-an，均为 `25c64d76fbb87d11052a2968ec9d688d5992694c`。GitHub CLI 核对 [Actions 52989599091](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52989599091) 的提交与结果。清单、测试、构建、产物验收、上传和部署通过，15:23:20 UTC 完成。
 
 15:23:24 至 15:23:32，`node --use-env-proxy scripts/check-site.mjs` 验证 123/123 个[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)文件，解码后 6,956,086 字节。再加 `--guide` 检查 92/92 条导览 URL，合计解码后 5,824,244 字节。二者包含重复读取，不能相加作为首次传输量。入口 SHA-256 为 `09472a0d9300155d5e93bd8f91040b66006e7e1101d56e7998f558b0a15efd80`。可直接看[启明楼 A 座](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436540&mode=walk)和[午后湖边](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=quay&weather=afternoon)。
+
+## D837 · 25c64d7 地图与按需加载
+
+2026-12-31 15:27:38 至 15:29 UTC，直接访问正式网址。Chromium 156 SwiftShader。通过 `smoke.mjs flat`、`mapDetail.mjs`、`mapPhone.mjs`、`loading.mjs`。屋顶、内院和长桥的岸边、两幅桥面、中间水域可区分。触屏仿真 DPR 2 可双指缩放、切换横竖屏、显示比例尺、复位。平面 4 个脚本 83,201 字节。检查版本化数据与材质，平面和白模各 1 个，三维 22 个，旧地址在两种模式可打开，建筑面 146。线上功能测试与树列试算有重叠，性能计时只取 D836。
