@@ -137,7 +137,7 @@ void main(){
 const fragment=/* glsl */`
 #include <fog_pars_fragment>
 ${shadeLight}
-#if (defined(ACES_RESPONSE) || defined(TEACHING_GLASS)) && !defined(TONE_MAPPING)
+#if (defined(ACES_RESPONSE) || defined(TEACHING_GLASS) || defined(DECK_TILES)) && !defined(TONE_MAPPING)
   #include <tonemapping_pars_fragment>
 #endif
 varying vec3 tint;
@@ -151,7 +151,7 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
 #if defined(DECK_TILES) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
   uniform vec3 sunDirection;
 #endif
-  #if defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
+  #if defined(DECK_TILES) || defined(ARCH_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
     // Flat dielectric GGX term. At very low sun the diffuse term alone
     // loses the sky-facing edge of every stone when the camera moves.
     float groundGlare(vec3 eye,vec3 light,float roughness){
@@ -175,7 +175,7 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
 #else
   uniform float surface;
 #endif
-#if defined(AVENUE_LIGHTS) || defined(EAST_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
+#if defined(DECK_TILES) || defined(AVENUE_LIGHTS) || defined(EAST_PAVING) || defined(ROAD_PAVING) || defined(MAPPED_LAWN) || defined(PLAZA_COURSES)
   uniform vec3 groundSky,groundBeam;
 #endif
 uniform sampler2D ground;
@@ -191,7 +191,7 @@ uniform sampler2D ground;
   uniform mat3 entryUV;
 #endif
 #ifdef DECK_TILES
-  uniform sampler2D mosaicTiles;
+  uniform sampler2D mosaicTiles,courseNoise;
   // Same 118 columns by three rows per deck, including the granite bands.
   // Filter the edge at screen scale before individual fields disappear.
   vec3 deckPattern(vec3 p){
@@ -337,6 +337,12 @@ void main(){
   #endif
   #ifdef DECK_TILES
     rgb*=deckPattern(surfacePos);
+    float treeBed=treeCourse(surfacePos,courseNoise,golden);
+    if(treeBed>=0.){
+      // Match the stationary MeshStandardMaterial only on the tree walk.
+      rgb=tint*treeBed*(groundSky+groundBeam*sun)*.31354;
+      rgb+=groundBeam*groundGlare(normalize(cameraPosition-surfacePos),sunDirection,.85)*mix(1.,.29,golden);
+    }
     rgb=deckDay(rgb,surfacePos,${clearSky},true);
     float shade=deckShade(surfacePos,1.-smoothstep(.0,.8,max(clouds,max(night,twilight))),dawn,golden,afternoon);
     if(surfacePos.y<.17&&max(afternoon,max(dawn,golden))>.5)shade=max(shade,treeShadow(surfacePos));
@@ -415,6 +421,10 @@ void main(){
   #ifdef ACES_RESPONSE
     rgb=ACESFilmicToneMapping(rgb);
   #else
+    #ifdef DECK_TILES
+      if(treeBed>=0.)rgb=ACESFilmicToneMapping(rgb);
+      else
+    #endif
     #ifdef TEACHING_GLASS
       if(schoolWall)rgb=ACESFilmicToneMapping(rgb);
       else
@@ -502,7 +512,7 @@ export class Motion {
       // The untextured rail binds the existing map without sampling it.
       const bank=local==='quay'
       const quayPart=bank?(name==='metal'?2:name==='paving'||name==='stone'?1:0):0
-      const lampTint=bank?'(quayMasonry||quayPart!=0?.063+tint*pavingTint:.026+1.16*tint*pavingTint)':'(.063+tint)'
+      const lampTint=bank?'(quayMasonry||quayPart!=0?.063+tint*pavingTint:.026+1.16*tint*pavingTint)':local==='deck'&&name==='paving'?'(.063+tint*(treeBed<0.?1.:treeBed))':'(.063+tint)'
       const spill=local==='quay'?this.m.quayLight:knowledge?(fixture?'':teachingFrame)+teachingSpill+(fixture?fixtureLights:''):local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
@@ -717,7 +727,7 @@ export class Motion {
           ...(grass?{knollNoise:{value:this.m.noise},meadow:{value:this.m.meadow}}:{}),
           ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),
           ...(local==='hill-paving'?{hillNoise:{value:this.m.noise},hillShade:{value:this.m.groundMap}}:{}),
-          ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')}}:{}),
+          ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')},courseNoise:{value:this.m.noise}}:{}),
           ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting},libraryView:this.m.libraryView.texture}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),

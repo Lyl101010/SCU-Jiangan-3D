@@ -7,9 +7,9 @@ type Basis=ReturnType<typeof frame>
 const {u,width,gap,stations,centralLimit,lampU,lampV,top,trees}=layout
 const radius=width/2,cut=gap/Math.SQRT2
 // Finish after the last tree ring, before the Qiming lake facade.
-const strip=[15.38,18.87,-63.11,trees[trees.length-1][1]+1.58]
+export const treeStrip=[15.38,18.87,-63.11,trees[trees.length-1][1]+1.58]
 const bands=[14.18,14.65,15.12]
-const courseHeight=.099
+export const courseHeight=.099
 
 // Match the rounded, decimetre-precision roots in canopy.json. Other
 // plantings beside the library must keep their own distance rules.
@@ -62,8 +62,8 @@ export function gardenBlocked(x:number,z:number){
 /** Rendered elevation of the flush tree grates and dark stone strip.
  * Trunk and wall collisions have priority over this small correction. */
 export function gardenLevel(x:number,z:number){
-  if(x<14||x>strip[1]||z<strip[2]||z>strip[3])return 0
-  if(x<strip[0])return bands.some(a=>Math.abs(x-a)<.07)?.089:0
+  if(x<14||x>treeStrip[1]||z<treeStrip[2]||z>treeStrip[3])return 0
+  if(x<treeStrip[0])return bands.some(a=>Math.abs(x-a)<.07)?.089:0
   for(const [treeU,v] of trees){
     const r=(treeU-x)**2+(v-z)**2
     if(r<1.058**2)return r<.914**2?.139:.156
@@ -94,8 +94,8 @@ export function gardenStructure(m:Pick<Model,'box'|'prism'|'cylinder'>,f:Basis,y
   const {p,q}=f
   // The paired white lines in the plaza end at u=18.9. Under the trees
   // the stone is darker, with long narrow courses towards the beds.
-  const [l,r,start,end]=strip,mid=(start+end)*.5
-  m.box(p((l+r)*.5,.066,mid),[r-l,2*(courseHeight-.066),end-start],0x655c53,yaw,'paving')
+  const [l,r,start,end]=treeStrip,mid=(start+end)*.5
+  m.box(p((l+r)*.5,.066,mid),[r-l,2*(courseHeight-.066),end-start],0x837a70,yaw,'paving')
   for(const x of bands){
     m.box(p(x,.063,mid),[.14,.052,end-start],0x756653,yaw,'stone')
   }

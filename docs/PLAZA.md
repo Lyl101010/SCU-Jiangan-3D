@@ -537,3 +537,20 @@ python scripts/geo/check_forecourt_finish.py --series artifacts/row
 [测量脚本](../scripts/geo/check_forecourt_finish.py)也可直接接收一张或多张 1000 × 667 的图。比较版本时在两份相同测试、不同运行代码的副本中换用前缀，传入 --series 和 --baseline。逐个检查差异像素射线是否穿过长 94.19 米、宽 3.49 米的地面长条，留 2 毫米数值容差。手势和横移检查另取树池前一块固定地面，投影回屏幕后再比较亮度和分布。
 
 j1354 比较六张独立图，夕照静止 12,371 个、移动 12,409 个改变像素，近景晴天和夕照各有静止 298,763 个、移动 299,232 个改变像素。射线均经过铺地盒体。晴天近景动静平均亮度绝对差 9.28，夕照 3.57。相机沿世界 X 平移 18 厘米后按地面坐标对应，静止和移动的亮度相关系数分别为 0.9595 和 0.9584。
+
+## D851 · 树池之间的铺地
+
+树池和花池的几何、地面高度和三道窄带保持原位。仅在树池之间的深色地带，用已有噪声纹理和世界坐标生成小块石材。近处约十厘米一级的分块、形状、接缝与石色均为估计。照片能反映深浅和斑驳程度，无法辨认品种及铺砌方法。按屏幕上的覆盖面积逐渐淡出石缝，与斜照、夜灯共用固定位置。无新增纹理文件和绘制批次。
+
+沿用 D848 设备及独立绘制方法。j1355 夕照静止和移动时树下与广场的亮度比分别为 0.676、0.716，局部明暗差中位数 6.35、6.36。与 j1352base 逐像素比较，夕照全景改变 12,371 和 12,409 像素，晴天和夕照近景各改变 298,763 和 299,232 像素。午后花池视角各改变 41,816 像素。八个比较中，改变的像素均对准同一铺地范围。
+
+在同一地面样区测静止和移动两种画面的平均亮度绝对差，晴天 1.06，阴天 0.35，清晨 1.51，午后 1.17，夕照 2.28，暮色 0.91，夜间 0.05，雨天 0.26。相关系数最低为清晨 0.9389。晴天镜头沿世界 X 方向横移 18 厘米，按地面坐标对应后，静止与移动模式相关系数分别为 0.9606、0.9600。
+
+```sh
+node tests/plazaRing.mjs rowWide golden --bridge --view=sun --detail --rail-shadow
+node tests/plazaRing.mjs rowEye sunny,overcast,dawn,afternoon,golden,dusk,night,rain --bridge --view=treeCourse --detail --rail-shadow --side-step
+node tests/plazaRing.mjs rowBeds afternoon --bridge --view=bridgeBeds --detail --rail-shadow
+python scripts/geo/check_forecourt_finish.py --series artifacts/row --weather sunny,overcast,dawn,afternoon,golden,dusk,night,rain --check
+```
+
+若用此前运行代码按同一方法另存一组图，可加 `--baseline artifacts/before --beds` 核对变动范围。

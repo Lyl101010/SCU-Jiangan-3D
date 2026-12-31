@@ -1422,7 +1422,10 @@ export class Materials {
         Object.assign(shader.uniforms,this.crowns.field)
         shader.fragmentShader=crownOcclusion+shader.fragmentShader
       }
-      if(deckTop)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
+      if(deckTop)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        float treeBed=treeCourse(vCampusPos,wetNoise,golden);
+        if(treeBed>=0.)diffuseColor.rgb=vColor.rgb*treeBed;`).replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
           // Clamp the sun's unoccluded diffuse contribution. The large

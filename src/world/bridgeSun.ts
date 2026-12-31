@@ -1,6 +1,7 @@
 import {lakeGate,bridgeYaw,bridgeLinks,crossingHalfSpan,bridgeSill} from '../model/axialPlan'
 import {casePoint,forePosts,gripY,mast,railAxis,railBars} from '../model/bridgeHardware'
 import {daylight,sunrise,afternoonSun,westSun} from './twilight'
+import {courseHeight,treeStrip as strip} from '../model/bridgeBeds'
 import type {Vec} from '../core/types'
 
 // Orthographic projection in bridge metres. Use the real along/across
@@ -42,6 +43,52 @@ const slope=(p:typeof base)=>vec([p.along,p.across])
 const projected=(point:Vec)=>'(afternoon>.5?'+vec(afternoon.project(point))+':late>.5?'+vec(west.project(point))+':mix('+vec(base.project(point))+','+vec(rise.project(point))+',morning))'
 
 export const bridgeSun=/* glsl */`
+// Only the flat band through the eight tree wells. The bridge deck shares
+// the program, so use the same bounds and elevation as the solid itself.
+// Sample fixed world distances. The mip levels follow projected metres,
+// including at grazing angles and when detail is switched on or off.
+float treeCourse(vec3 p,sampler2D grains,float lowSun){
+  vec2 uv=bridgeUV(p);
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  if(abs(p.y-${f(courseHeight)})>.0008||
+     uv.x<${f(strip[0]-.002)}||uv.x>${f(strip[1]+.002)}||
+     uv.y<${f(strip[2]-.002)}||uv.y>${f(strip[3]+.002)})return -1.;
+  vec3 bed=textureGrad(grains,uv*.005,dx*.005,dy*.005).rgb-.5;
+  vec4 stone=textureGrad(grains,uv*.026,dx*.026,dy*.026)-.5;
+  vec4 chip=textureGrad(grains,uv*.055,dx*.055,dy*.055)-.5;
+  vec2 grit=textureGrad(grains,uv*.183,dx*.183,dy*.183).rg-.5;
+  // Reference views show broken tones, with no clear rectangular grid.
+  // Give the close path small irregular pieces. Blend their projected
+  // edges out before they would flash between single-pixel samples.
+  vec2 pixel=abs(dx)+abs(dy);
+  float footprint=max(pixel.x,pixel.y);
+  float detail=1.-smoothstep(.019,.082,footprint);
+  float group=.18*bed.x+.13*bed.y+.31*stone.b+.21*stone.a;
+  float tone=1.21*chip.x+.83*chip.y+.81*stone.r;
+  if(detail>.001){
+    vec2 cell=uv/vec2(.108,.098)+.12*stone.gb+.068*chip.yz;
+    vec2 origin=floor(cell);
+    vec2 dist=vec2(8.);
+    float grey=0.;
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+      vec2 key=origin+vec2(float(i),float(j));
+      vec3 h=fract(key.xyx*vec3(.1133,.1079,.1577));
+      h+=dot(h,h.zyx+27.31);
+      h=fract((h.xxy+h.yzz)*h.zyx);
+      vec2 delta=cell-key-.5-.797*(h.xy-.5);
+      float d=dot(delta,delta);
+      if(d<dist.x){dist=vec2(d,dist.x);grey=h.z;}
+      else dist.y=min(d,dist.y);
+    }
+    float blur=clamp(footprint*7.5,.016,.24);
+    float edge=sqrt(dist.y)-sqrt(dist.x);
+    float joint=1.-smoothstep(.057-blur,.057+blur,edge+.031*grit.y);
+    float tint=.51*(grey-.5)+.19*chip.z-.405*joint+.038;
+    tone=mix(tone,tint,detail);
+  }
+  float finish=clamp(1.+group+tone+.37*grit.y,.26,2.47);
+  return finish*mix(.396,.917,lowSun);
+}
 float thinBar(float d,float radius,float blur){
   float extent=radius+blur;
   return (1.-smoothstep(max(0.,radius-blur),extent,d))*min(1.,radius/blur);

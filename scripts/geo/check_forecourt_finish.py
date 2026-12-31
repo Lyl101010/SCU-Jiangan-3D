@@ -116,13 +116,18 @@ def compare(a, b, *, slide=False, check=False):
             raise AssertionError('tone mismatch')
 
 
-def study(series, baseline, check, weather):
+def study(series, baseline, check, weather, beds=False):
     coords = ground()
     for mode in ('still', 'moving'):
         label = f'Wide-golden-{mode}.png'
         path = Path(series+label)
         if baseline:
             bounds(path, Path(baseline+label), PlazaLens('sun', *SIZE), SIZE)
+            if beds:
+                nearby = f'Beds-afternoon-{mode}.png'
+                size = (1056, 676)
+                bounds(Path(series+nearby), Path(baseline+nearby),
+                       PlazaLens('bridgeBeds', *size), size)
         ratio, detail = np.median(list(stats(path, coords)), axis=0)[[2, 3]]
         print(mode, 'relative brightness %.3f, local detail %.2f' % (ratio, detail))
         if check and not (.53 < ratio < .85 and 3. < detail < 12.):
@@ -150,11 +155,15 @@ def main():
     parser.add_argument('--baseline', help='previous release with the same cameras')
     parser.add_argument('--weather', default='sunny,golden')
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--beds', action='store_true',
+                        help='check the afternoon bridgeBeds view against the baseline')
     args = parser.parse_args()
     if not args.series and (not args.images or args.baseline or args.check):
         parser.error('Supply photographic inputs, or --series for render checks')
+    if args.beds and not (args.series and args.baseline):
+        parser.error('--beds requires both --series and --baseline')
     if args.series:
-        study(args.series, args.baseline, args.check, args.weather.split(','))
+        study(args.series, args.baseline, args.check, args.weather.split(','), args.beds)
     coords = ground()
     for file in args.images:
         values = list(stats(file, coords))
