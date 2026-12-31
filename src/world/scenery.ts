@@ -774,7 +774,7 @@ export class Scenery {
       const wet=this.weather==='rain'&&this.quality!=='low'&&y<=70&&y>=.32
       this.startup=new Startup(this.renderer,this.scene,camera,level,wet,this.water.mesh,!!shared,this.stationary)
       if(this.presentedFast&&this.surfaces){
-        const adjacent=this.motion.nearbyGround(this.surfaces.group,camera,this.renderer,dist)
+        const adjacent=this.motion.nearbyGround(this.surfaces.group,camera,this.renderer,dist,this.landmarks)
         this.startup.preparePan(this.water.motionMesh(this.quality),this.furniture.motionMesh,
           this.atmosphere.motionSky(),adjacent,this.skyline?.mesh)
       }

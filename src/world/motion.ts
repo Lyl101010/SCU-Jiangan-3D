@@ -773,23 +773,39 @@ export class Motion {
   /** The pan keys translate both eye and focus across the XZ plane.
    * Enclose the frusta for the first few steps, regardless of direction.
    * Only reuse materials already created during the opening. */
-  nearbyGround(land:T.Group,camera:T.PerspectiveCamera,renderer:T.WebGLRenderer,distance:number){
+  nearbyGround(land:T.Group,camera:T.PerspectiveCamera,renderer:T.WebGLRenderer,distance:number,
+               landmarks:readonly {coarse:T.Group}[]){
     const turn=new T.Frustum().setFromProjectionMatrix(
       new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     // About eight of the controller's longest steps (0.53 * 0.16).
     const reach=T.MathUtils.clamp(distance*.68,12,195)
     for(const plane of turn.planes)plane.constant+=reach*Math.hypot(plane.normal.x,plane.normal.z)
-    const meshes:T.Mesh[]=[],seen=new Set<T.ShaderMaterial>()
-    land.traverseVisible(node=>{
+    const meshes:T.Mesh[]=[],seen=new Set<T.Material>()
+    const gather=(building:boolean)=>(node:T.Object3D)=>{
       if(!(node instanceof T.Mesh)||node instanceof T.InstancedMesh||node.userData.stationary)return
-      const m=this.materials.get(node.material)
+      const src=node.material
+      if(!(src instanceof T.MeshStandardMaterial))return
+      // The apron, grass under the avenue and link are attached to
+      // landmark groups. Only their existing materials are eligible.
+      const area=src.userData.physicalArea
+      const glass=building&&src.name==='linkGlass'
+      if(building&&!glass&&src.name!=='linkFinish'&&area!=='plaza-stone'&&area!=='avenue-lawn')return
+      // Transparent glass keeps its normal material during gestures.
+      const m=glass?src:this.materials.get(src)
       if(!m||seen.has(m)||renderer.properties.has(m))return
       if(node.frustumCulled&&!turn.intersectsObject(node))return
       seen.add(m)
       const proxy=new T.Mesh(node.geometry,m)
-      proxy.name=node.name
+      proxy.name=building?area||src.name:node.name
       meshes.push(proxy)
-    })
+    }
+    land.traverseVisible(gather(false))
+    // Only the narrow side of the phone-to-tablet lens transition
+    // misses these programs. Leave the wide layout's budget untouched.
+    if(camera.aspect<.94){
+      const attached=gather(true)
+      for(const {coarse} of landmarks)coarse.traverseVisible(attached)
+    }
     return meshes
   }
   set(root:T.Object3D,active:boolean){

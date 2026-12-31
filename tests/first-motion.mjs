@@ -7,6 +7,9 @@ assert(!process.env.CAMPUS_URL)
 const [tag='first-motion',root='diagnostic',device='desktop',shot='home',quality='medium',seconds='10',prelink='none']=process.argv.slice(2)
 const mobile=device==='mobile',walk=process.argv.includes('--walk')
 const observeFinish=process.argv.includes('--observe-finish')
+const checkPlaza=process.argv.includes('--check-plaza')
+if(checkPlaza)assert(shot==='home'&&quality==='medium'&&!walk&&prelink==='none',
+  'Use the medium home view for the plaza prelink check')
 const deviceScaleFactor=Number(process.argv.find(arg=>arg.startsWith('--dpr='))?.slice(6)??1)
 assert.ok(Number.isFinite(deviceScaleFactor)&&deviceScaleFactor>0)
 if(walk)assert.ok(shot==='home'&&['none','skip'].includes(prelink))
@@ -215,6 +218,18 @@ try{
   const frames=timeline.frames.filter(t=>t.drawn&&t.fastAfter)
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({initial,timeline,errors,approach},null,2))
   assert(frames.length>0)
+  if(checkPlaza){
+    // Test the work list, not absolute times on a shared CPU. Capture the
+    // first pan after settling, when no earlier input cancelled the queue.
+    const {ready,turnLog}=initial,prepared=turnLog.flatMap(t=>t.jobs)
+    assert(turnLog.length<=2&&turnLog.every(t=>t.at>=ready&&t.jobs.length<=8))
+    const added=frames.flatMap(f=>f.newMaterials.map(m=>m.role||m.source||m.mesh))
+    for(const id of ['plaza-stone','linkFinish','linkGlass','avenue-lawn']){
+      assert.equal(prepared.filter(key=>key===id).length,+mobile,'Unexpected representative count for '+id)
+      if(mobile)assert(!added.includes(id),'Linked during the first pan: '+id)
+    }
+    console.log('Verified plaza prelinks',prepared.length,'jobs in',turnLog.length,'batches')
+  }
   assert.ok(timeline.changed>=timeline.input,'No first camera displacement observed')
   console.log(key,'first displacement',Math.round(timeline.changed-timeline.input),'ms')
   if(observeFinish){
