@@ -1,0 +1,13 @@
+{
+  "description": "Image positions read by eye (x and y of trunk foot, y at top, left and right extent of crown). Pixel origin at top left, see docs/PLAZA.md. Dates, tree age and identity may differ. Null means out of frame.",
+  "baseline": "25c64d7",
+  "before": [[17.65,-57,4.3],[17.65,-45,4.0],[17.65,-34,4.8],[17.65,-22,4.2],[17.65,-11,4.1],[17.65,11,4.6],[17.65,22,4.6],[17.65,29.5,4.2]],
+  "sun": {
+    "photo": "35705", "size": [1000,667],
+    "marks": [[715,440,414,705,725],[699,450,427,685,708],[669,468,435,655,685],[623,493,457,607,642],[570,525,481,552,585],[362,641,559,325,393],null,null]
+  },
+  "front": {
+    "photo": "1702", "size": [1024,682],
+    "marks": [[83,550,399,37,137],null,null,null,null,null,null,null]
+  }
+}
