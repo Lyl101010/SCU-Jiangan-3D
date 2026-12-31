@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 长桥东头和图书馆
+
+[![从桥头朝图书馆看，近处是树池和花池](screenshots/2026-12-31/2851410-home-phone.png)](https://lyl101010.github.io/SCU-Jiangan-3D/)　[![正对图书馆双曲面玻璃和门廊](screenshots/2026-12-31/2851410-library-court.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library)
+
+云端生产包 2851410，Chromium 156，SwiftShader。触控仿真 390 × 844，正面横屏 1024 × 682，均衡画质 DPR 1。另可对照[树列夕照](screenshots/2026-12-31/d310774-plaza-sun.png)和[校图测点](PLAZA.md#d837--树圈高度与实绘树冠)。
+
 ## 2026 年 12 月 31 日 · 湖岸绿篱与一教门前
 
 [![午后的湖岸步道与两侧绿篱](screenshots/2026-12-31/7d355b4-quay-afternoon.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=quay&weather=afternoon)　[![竖屏从一教入口前望向门牌](screenshots/2026-12-31/25c64d7-entry-phone.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436540&mode=walk)
