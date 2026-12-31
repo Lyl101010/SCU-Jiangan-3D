@@ -660,3 +660,7 @@ D816 的干净构建、D818 的两端主操作，以及[新增景点和分享步
 2026-12-31 16:04 UTC。再次核对 j1350 的 2851410 至 2ed7485 仅文档和留图变化。检查 main 的前一提交 25c64d7 是当前祖先。Git CLI 正常快进，远端 main 和 resume/jiang-an 读回均为 `2ed7485e014ca221ddc7e99773e0d9b23f3785ff`。GitHub CLI 核对 [Actions 52996013307](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52996013307) 的代码版本及构建、部署两项结果，16:05:57 UTC 完成。
 
 16:06:11 至 16:06:19 UTC，使用 j1350 的实测构建，依次运行 `node --use-env-proxy scripts/check-site.mjs` 及加 `--guide` 的检查。实际读回 [Pages 正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) 123/123 文件逐字节一致，解码后 6,957,885 字节。README 和风景目录中 92/92 个不同地址与入口文件相符，合计解码后 5,824,244 字节。此处按地址重复请求，不代表浏览器访问一次的流量。入口 SHA-256 为 `de436c72d6328cd316daa09f8bd010fad1d33a5325d8301ee06f37cbf8039a48`。
+
+## D850 · 2ed7485 地图和按需加载
+
+16:10:24 至 16:12:44 UTC。在正式网址运行 smoke.mjs flat、mapDetail.mjs、mapPhone.mjs、loading.mjs，使用云端 Chromium 156。二维地图四个脚本解码后 83,201 字节。平面点选可分辨长桥两幅桥面、横向连接、水面和岸边，教学楼翼部与两处院子均能对应。触控仿真 DPR 2 双指缩放、比例尺、竖横屏和复位通过。版本化数据和材质请求在二维、白模各为 1 个，目标三维步行 22 个。旧地址 e-south-dorm-a 在地图上显示南区学生宿舍，三维实际走到 e-south-dorm-b 的入口，建筑面数 146。功能检查有其他页面运行，加载速度单看 [D849](PERFORMANCE.md#d849--2ed7485-正式站的两端冷启动)。
