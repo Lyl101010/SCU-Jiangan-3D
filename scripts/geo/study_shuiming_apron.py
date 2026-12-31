@@ -62,6 +62,16 @@ def screen(points):
     return size*.5 + focal * np.stack((q @ right, q @ down), axis=1) / (q @ forward)[:, None]
 
 
+def sample_colours(rgb, regions):
+    errors = []
+    for x, y, u, v, *reference in regions:
+        patch = rgb[y:v, x:u].reshape(-1, 3)
+        tone = patch @ [.2126, .7152, .0722]
+        values = np.r_[np.percentile(tone, [15, 50, 85]), patch.mean(axis=0)]
+        errors.append(abs(np.rint(values) - reference))
+    return np.array(errors)
+
+
 def contour(path, check=False):
     with Image.open(path) as image:
         if image.size != tuple(size):
@@ -83,14 +93,11 @@ def contour(path, check=False):
     # Descriptive values in screenshot space, not physical illuminance.
     # Keep the three less accurate samples (low leaves and trunks) in
     # the same fixed nine-region set so later work cannot drop them.
-    errors = []
     rgb = np.stack((r, g, b), axis=-1)
-    for x, y, u, v, *reference in plate["leafRegions"]:
-        patch = rgb[y:v, x:u].reshape(-1, 3)
-        tone = patch @ [.2126, .7152, .0722]
-        values = np.r_[np.percentile(tone, [15, 50, 85]), patch.mean(axis=0)]
-        errors.append(abs(np.rint(values) - reference))
-    error = np.array(errors)
+    low = sample_colours(rgb, plate["underRegions"])
+    print("Understorey and lawn errors per region, overall mean",
+          np.round(low.mean(axis=1), 2).tolist(), round(low.mean(), 2))
+    error = sample_colours(rgb, plate["leafRegions"])
     print("Leaf tone and RGB mean errors", np.round(error.mean(axis=0), 2).tolist())
     print("Leaf sample mean absolute error", round(error.mean(), 2))
     if check:

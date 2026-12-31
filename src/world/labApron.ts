@@ -11,7 +11,7 @@ const {joint:[u0,v0],repeat:[width,depth],paint:[line,band,begin,end]}=stone
 // columns and three courses. Leave other plazas' metre UVs intact.
 export function paveLab(g:Triangles,plan:Polygon,y:number){
   const first=g.uvs.length
-  g.face(plan,y,0xf9dcca)
+  g.face(plan,y,0xffdec2)
   for(let i=first;i<g.uvs.length;i+=2){
     const [u,v]=shuimingFront.local([g.uvs[i],g.uvs[i+1]])
     const [x,z]=officeFrame.q(.45+(u-u0)*1.30/width,.20+(v-v0)*1.95/depth)
@@ -49,6 +49,10 @@ vec4 labPavers(vec3 stone,vec3 point,sampler2D grain,vec3 light,float sunlit,flo
   vec2 repeatSize=${xy(width,depth)};
   vec2 cell=(q-${xy(u0,v0)})/repeatSize;
   vec2 gap=abs(fract(cell+.5)-.5)*repeatSize;
+  // Slight differences in mineral colour between batches of stone.
+  vec2 slab=cell*vec2(2.,3.);
+  vec2 batch=textureLod(grain,(floor(slab)+.5)/256.,0.).gb-.5;
+  float localColour=1.-smoothstep(.24,.93,max(pixel.x,pixel.y));
   float w=.004+.002*grit.b;
   float seam=max(labStripe(gap.x,w,pixel.x),labStripe(gap.y,w,pixel.y));
   float edge=1.-smoothstep(0.,.065,min(gap.x,gap.y));
@@ -56,15 +60,20 @@ vec4 labPavers(vec3 stone,vec3 point,sampler2D grain,vec3 light,float sunlit,flo
   scale*=1.-.49*seam-.052*edge;
   float speck=smoothstep(.72,.95,grit.r*.48+fine.g*.52);
   scale*=1.-.41*speck;
+  scale*=1.+.34*batch.r*localColour;
+  // Use the approach to the parked row for a broad, irregular worn area.
+  // Leave the transient dark patches to the rain film.
+  float wearPath=1.-smoothstep(.24,1.19,length((q-vec2(18.,28.))/vec2(8.,11.))+.48*(wash.a-.5));
+  scale*=1.-wearPath*(.235+.25*(grit.b-.5)+.27*(wash.g-.5));
 
   // Broken white paint along the bike stands. Only the three near
   // intervals are visible in the reference. Soften the uncertain end.
   float paint=labStripe(q.x-${f(line)}+(grit.a-.5)*.025,${f(band*.5)},pixel.x);
   float v=q.y+.085*(grit.b-.5);
   float reach=smoothstep(${f(begin)},${f(begin+.1)},v)*(1.-smoothstep(${f(end-.04)},${f(end+.01)},v));
-  float chip=max(labStripe(v-36.10,.061,pixel.y),labStripe(v-37.15,.181,pixel.y));
-  float wear=mix(.47,.985,smoothstep(34.81,35.27,v))*(1.-.77*smoothstep(.61,.91,grit.b*.67+fine.r*.33));
-  vec3 tone=mix(vec3(scale),vec3(1.32,1.31,1.25)/max(stone,vec3(.11)),paint*reach*(1.-chip)*wear);
+  float chip=max(labStripe(v-36.09,.103,pixel.y),labStripe(v-37.16,.202,pixel.y));
+  float wear=mix(.254,.989,smoothstep(34.83,35.16,v))*(1.-.77*smoothstep(.61,.91,grit.b*.67+fine.r*.33));
+  vec3 tone=mix(scale*(1.+vec3(.08,.035,-.076)*batch.g*localColour),vec3(1.275,1.26,1.16)/max(stone,vec3(.11)),paint*reach*(1.-chip)*wear);
 
   // Soft contact at the raised beds and the rail bases. The two narrow
   // directional shadows use the actual posts' local frame and elevations.
