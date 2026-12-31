@@ -1,0 +1,14 @@
+{
+  "source": "SCU GIS Jiang'an aerial panorama, beside OSM way 484339162. Estimated from one viewpoint, including the obscured third bay. No text or function inferred. See docs/CANAL.md.",
+  "anchor": [-83, 61],
+  "angle": 0.35,
+  "span": 13.5,
+  "depth": 1.84,
+  "peak": 4,
+  "fall": 0.56,
+  "overhang": 0.21,
+  "lower": 0.53,
+  "upper": 1.87,
+  "side": 0.43,
+  "face": 0.125
+}

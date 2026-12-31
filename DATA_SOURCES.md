@@ -1266,3 +1266,5 @@ D877。沿用 [D866 的校方航拍相机](docs/PLAZA.md#d866--用一台透视�
 D879。水道补植和树色调整后，保存[广场全帧](docs/screenshots/2026-12-31/c378a1f-plaza-wood.png)与[水道入口手机视口](docs/screenshots/2026-12-31/c378a1f-opening-phone.png)。两张图均来自本项目 c378a1f。继续沿用 D877 的校方镜头和 OSM 范围作[分区比较](docs/VEGETATION.md#d879--带地面和建筑的完整画面)。
 
 D880。知识广场环岛的 [WebP 卡片](public/scenery/plazaRing.webp)由本项目 c378a1f 的浏览器画面缩制。未使用校方的照片纹理。
+
+D882。取[四川大学可视化位置服务](https://gis.scu.edu.cn/)江安航拍的既有放大画面，和 [OSM 路段 484339162](https://www.openstreetmap.org/way/484339162)对照。[投影读数](scripts/geo/fit_canal_display.py)只附坐标，© OpenStreetMap 贡献者。两次放大共享拍摄点。能辨认一条分格浅顶、深色支柱及两格浅蓝色面板，树后的第三格及[结构尺寸](data/canal-display.json)为估算。无法确认现在是否还保留、用途或文字。
