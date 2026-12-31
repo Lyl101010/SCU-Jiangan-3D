@@ -629,3 +629,11 @@ D816 的干净构建、D818 的两端主操作，以及[新增景点和分享步
 ## D837 · 25c64d7 地图与按需加载
 
 2026-12-31 15:27:38 至 15:29 UTC，直接访问正式网址。Chromium 156 SwiftShader。通过 `smoke.mjs flat`、`mapDetail.mjs`、`mapPhone.mjs`、`loading.mjs`。屋顶、内院和长桥的岸边、两幅桥面、中间水域可区分。触屏仿真 DPR 2 可双指缩放、切换横竖屏、显示比例尺、复位。平面 4 个脚本 83,201 字节。检查版本化数据与材质，平面和白模各 1 个，三维 22 个，旧地址在两种模式可打开，建筑面 146。线上功能测试与树列试算有重叠，性能计时只取 D836。
+
+## D838 · 25c64d7 两端操作
+
+2026-12-31 15:29:10 至 15:34:58 UTC。用 Chromium 156 SwiftShader 打开 [GitHub Pages](https://lyl101010.github.io/SCU-Jiangan-3D/)。`CAMPUS_URL` 指向正式网址，使用 D833 的 [smoke.mjs](../tests/smoke.mjs) 与 `--doorway`，分别执行 desktop j1344deskUI 和 mobile j1344mobUI。桌面 1136 × 720 低画质，转向 0.432 弧度、走 2.034 米。触控仿真 390 × 844 中画质，转向 −0.52 弧度、走 4.119 米。两者 DPR 1。搜索第一教学楼、进入步行、移动、转向、夜间、地图、巡游和刷新通过。[门前竖屏截图](screenshots/2026-12-31/25c64d7-entry-phone.png)可见入口门牌和台阶。刷新后分别回到宽屏和竖屏初始机位。与 D834、D836、D837 合并作为正式站 R26 记录。
+
+### j1345retry
+
+独立副本从 4628036 取运行代码、文档和工作流，应用 D837 文件。首次全校检查缺 README，补齐后于 15:31 至 15:35 UTC 重跑。npm run build、node scripts/verify.mjs 和 npm test 均通过，110 项链接、144 个 DOM 标识、6,956,159 字节。该构建用于 d310774 的视觉检查。

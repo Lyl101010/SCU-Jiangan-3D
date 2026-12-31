@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 湖岸绿篱与一教门前
+
+[![午后的湖岸步道与两侧绿篱](screenshots/2026-12-31/7d355b4-quay-afternoon.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=quay&weather=afternoon)　[![竖屏从一教入口前望向门牌](screenshots/2026-12-31/25c64d7-entry-phone.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436540&mode=walk)
+
+[晨光](screenshots/2026-12-31/7d355b4-quay-under.png) · [夜色](screenshots/2026-12-31/7d355b4-quay-night.png)。湖岸三张为云端生产构建 7d355b4，1000 × 667。门前取自相同运行代码的正式站 25c64d7，触屏仿真 390 × 844。均衡画质，Chromium 156 软件渲染，DPR 1。
+
 ## 2026 年 12 月 29 日 · 报告厅倒影与一教入口
 
 [![从桥外看水上报告厅、圆柱和倒影](screenshots/2026-12-29/523d98c-hallLake-phone.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hallLake)　[![步行到达启明楼 A 座门前](screenshots/2026-12-29/523d98c-doorway-phone.png)](TEACHING.md#d824--入口的固定机位)
