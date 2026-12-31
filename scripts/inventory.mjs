@@ -157,7 +157,8 @@ if(process.argv.includes('--check')){
   assert((await read(article))===inventory,'Building index changed. Run npm run inventory.')
   const requirements=await read('PROJECT_REQUIREMENTS.md')
   for(let i=1;i<=29;i++)assert(requirements.includes('**R'+String(i).padStart(2,'0')+'　'),'missing requirement '+i)
-  for(const file of ['AGENTS.md','PROJECT_REQUIREMENTS.md','PROJECT_PLAN.md','PROGRESS.md','DATA_SOURCES.md','BUILDING_STATUS.md','DECISIONS.md']){
+  for(const file of ['AGENTS.md','PROJECT_REQUIREMENTS.md','PROJECT_PLAN.md','PROGRESS.md',
+    'PROGRESS-2026-12-14-20.md','PROGRESS-2026-12-22-29.md','DATA_SOURCES.md','BUILDING_STATUS.md','DECISIONS.md']){
     const md=await read(file)
     assert(md.length>300,file+' is incomplete')
     for(const [,target] of md.matchAll(/\]\(([^)\s]+)\)/g)){
