@@ -726,3 +726,13 @@ j1412 从 6de6f43 独立构建。记录检查、构建、node scripts/verify.mjs
 ## D891 · 正式站 6f722fc
 
 [工作流 53018033307](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53018033307) 于 2026-12-31 18:37:21 UTC 完成，提交 6f722fc03de61001a594e549419f6e7c832bfe36。18:37:25 至 18:37:31 在 j1412 构建目录执行 `node --use-env-proxy scripts/check-site.mjs`，逐个比较 [Pages](https://lyl101010.github.io/SCU-Jiangan-3D/) 的 123 个文件，解码共 6,990,033 字节，与 D890 一致。再加 `--guide` 访问 README 和 SCENIC 指向的 104 个不同地址，均返回当前首页。已包括 [林地一侧](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalShade)、[北岸](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalNorth)和[展板](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalDisplay)。以上核对资源和地址，未执行页面脚本。
+
+## D896 · 实际操作及展板画面
+
+2026-12-31 18:41:35 至 18:46:40 UTC，云端 Chromium、SwiftShader、[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) 6f722fc，功能测试同时打开多个页面。tests/smoke.mjs --doorway 测到启明楼 A 门前，1136 × 720 流畅档前进 2.060 米，转 0.432 弧度。390 × 844 均衡档触屏仿真前进 2.465 米，转 −0.52 弧度。两端的搜索、地图、巡游、切夜间及刷新通过。
+
+另测二维回退、桥面水体、教学楼和两个天井的点选、DPR 2 双指缩放、比例尺、横竖屏及复位。地图脚本四个共 83,201 字节。二维、白模和步行的版本化数据用量分别为 1、1、22 份。旧版宿舍位置链接成功转到现有位置。
+
+[展板前步行](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalDisplay&mode=walk)在仿真手机上以 tests/canal-walk.mjs 测得中格图案的亮度低、中、高分位。第一帧 58、113、153，站定 40、119、167，行进时 66、114、152，再次站定 40、119、167。均保留图案。tests/views.mjs 以 390 × 844 拍摄 canalShade、canalNorth，1140 × 657 隐藏界面拍摄 canalDisplay，全部通过相机断言。
+
+最后比较展板照片时 cmp 报告差异，故这组命令最终退出码为 1。此前浏览器操作全部成功。j1410wide、j1412web 的展板各 422 次绘制、829,507 个三角形。灰度差超过 15 的有 6,695 像素，其中 99.12% 距局部边缘最多 1 像素。沿用 D885 的角点光流方法，全图 800 点位移中位数 0.096 像素。图案区域 x 为 296 到 984，y 为 300 到 401，共 101 点，中位位移小于 0.001 像素。上方 180 行的树木等有 289 点，中位位移 0.208 像素。
