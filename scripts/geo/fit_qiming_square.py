@@ -65,7 +65,7 @@ def project(matrix, points):
     return a[:, :2] / a[:, 2, None]
 
 
-def fit(indices):
+def fit(indices, *, report=True):
     source = np.array(marks)[:, :2]
     image = np.array(marks)[:, 2:]
 
@@ -80,6 +80,8 @@ def fit(indices):
     )
     assert sol.success
     h = matrix(sol.x)
+    if not report:
+        return h
     residual = np.linalg.norm(project(h, source) - image, axis=1)
     inv = np.linalg.inv(h)
     print(
