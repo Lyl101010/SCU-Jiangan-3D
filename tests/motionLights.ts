@@ -83,6 +83,9 @@ export function checkMotionLights(){
   const m=new Materials(env,blank,blank,blank,empty,empty,empty,empty,
     {} as Materials['hall'],{} as Materials['libraryView'])
   m.texture=()=>blank
+  // The software browser checks the painted parking map. These unit
+  // checks compare the active inputs and do not create an HTML canvas.
+  m.parking=()=>({cycleMask:{value:blank},cycleUV:{value:new T.Vector4()}}) as ReturnType<Materials['parking']>
   Object.defineProperty(m,'plazaMask',{value:blank})
   const motion=new Motion(m,env.sun.value)
   glassInputs(m,motion)
@@ -134,6 +137,8 @@ export function checkMotionLights(){
   const basic=item(m.use('metal',''))
   const paving=item(m.floor('southPaving',-2))
   const court=item(m.floor('eastPaving',-5))
+  const shared=[-5,-3,-2].map(n=>item(m.floor('paving',n)))
+  const lab=item(m.floor('officePaving',-2))
   const porch=item(m.floor('residencePaving',-5))
   let transitions=0
   for(const from of skies){
@@ -153,12 +158,24 @@ export function checkMotionLights(){
       assert.ok(apron.fragmentShader.includes('rgb=southFinish('))
       assert.equal(apron.uniforms.gateGrain,undefined)
       assert.equal(apron.uniforms.entryMap.value,paving.original.map)
-      for(const t of [court,porch]){
+      for(const t of [court,porch,lab,...shared]){
         const stone=t.shader()
         assert.equal(stone.uniforms.entryMap.value,t.original.map)
         assert.equal(stone.uniforms.entryUV.value,t.original.map!.matrix)
         assert.equal(stone.defines?.PAVING_COORDS,1)
         assert.ok(stone.vertexShader.includes('pavingUV=uv;'))
+      }
+      const floor=lab.shader()
+      assert.equal(floor.defines?.OFFICE_PAVING,1)
+      assert.equal(floor.defines?.ACES_RESPONSE,1)
+      assert.ok(floor.fragmentShader.includes('vec4 labPavers('))
+      assert.equal(floor.uniforms.groundNoise.value,m.noise)
+      for(const tile of shared){
+        const material=tile.shader()
+        assert.deepEqual(material.defines,court.shader().defines)
+        assert.equal(material.fragmentShader,court.shader().fragmentShader)
+        assert.equal(material.vertexShader,court.shader().vertexShader)
+        assert.equal(material.uniforms.groundNoise.value,m.noise)
       }
       assert.equal(court.shader().defines?.EAST_PAVING,1)
       assert.equal(court.shader().defines?.ACES_RESPONSE,1)
@@ -268,7 +285,7 @@ export function checkMotionLights(){
       transitions++
     }
     motion.set(root,false)
-    for(const {mesh,original} of [...walls,basic,paving,court,porch])assert.equal(mesh.material,original)
+    for(const {mesh,original} of [...walls,basic,paving,court,porch,lab,...shared])assert.equal(mesh.material,original)
   }
   geo.dispose()
   console.log('Movement lighting',cases.length,'lamp variants,',always.length,'daytime treatments,',transitions,'states')

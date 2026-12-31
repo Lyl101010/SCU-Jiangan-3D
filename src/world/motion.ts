@@ -714,7 +714,11 @@ export class Motion {
       const surface=reading&&name==='darkGlass'?2.25:vegetation?-1:name.startsWith('floor-')?0:name==='lit'?3:name.toLowerCase().endsWith('glass')?2:1
       const tiles=local==='deck'&&name==='paving'
       const arch=name.startsWith('floor-archPaving'),road=local==='road',lawn=local==='mapped-lawn'
-      const court=name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
+      // Shared sidewalks, kerbs and plazas use the same mapped stone
+      // pass as the East Garden court. Keep the avenue and building
+      // entry floors on their own light models.
+      const path=!local&&(name==='floor-paving-5'||name==='floor-paving-3'||name==='floor-paving-2')
+      const court=path||name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
       const lakeSurface=bank||local==='terrace'&&name==='foliage'
       // Fittings and walls use the same program in daylight.
       // Only brick and plaster sample the original surface and its UV scale.
