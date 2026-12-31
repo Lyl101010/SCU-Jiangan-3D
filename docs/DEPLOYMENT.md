@@ -820,3 +820,9 @@ ce961b7，独立目录 j1441。沿用 GitHub Pages 项目子路径和本地 Chro
 - 1136 × 720，桌面流畅档和 390 × 844，手机均衡档，DPR 1。搜索“一教”选择启明楼 A 座，步行落点 (−79.313, 1.710, 191.853)，朝向 2.51625 弧度。键盘前进 2.040 米，转动 0.432 弧度。触控仿真前进 2.468 米，转动 −0.520 弧度。夜间设置、地图、巡游、回到初始视角和刷新均通过。单独进入二维地图也通过。
 - 960 × 600、均衡、夏季、固定时钟 0.18，隐藏界面并使用减少动态效果。shuimingSteps 夜间 280 批、692577 三角，与 bd95a7d 的存档图逐像素相同。street 夜间 832 批、1181381 三角。southGate 晴天 708 批、1000392 三角。另以 970 × 508 重拍 shuimingFront 阴天，426 批、939180 三角。与 j1477 的局部改动构建逐像素相同。按 D950 的 12 区计算平均差仍为 9.35。
 - 在同源场景的 j1481 上用修正后的取帧方式测景行路、长廊和商业街。竖屏景行路移动 57 批，停稳 196 批。长廊移动 72 批，停稳 354 批。商业街阴天 1080 × 680，移动 178 批，停稳 840 批，店门区域的走停平均通道差 20.22。
+
+## D969 · 玻璃门、标线和导览上线
+
+2026-12-31 UTC。用 Git CLI 从 f1dd1a1 快进到 [1460f83](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/1460f835ea539ad68b49e97fccc176d89a16922e)。与 D967 受测提交间的差异为记录。用 GitHub CLI 确认[运行 53049537036](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53049537036)的 headSha 一致，22:39:14 部署成功。22:39:28 至 22:39:36 以 j1482 的本地生产包执行 `node --use-env-proxy scripts/check-site.mjs` 及 `--guide`。线上 123/123 文件相同，解码后 7029566 字节。README 和风景目录的不同入口 111/111 返回相同的应用 HTML。两次 index.html 摘要均为 `cc7d61cecec4f79d8d333595fb69c355bdb039d22fef58b775bcce195c4d8649`。链接对应的动态画面和交互另测。
+
+[水明楼夜间入口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingSteps&weather=night) · [走到不高山路口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=hillEast&mode=walk) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) · [南门外广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate)
