@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 景行路的自行车
+
+[人行道上的车排](screenshots/2026-12-31/cd4ba20-jingxing-line.png) · [透过矮篱看启明楼](screenshots/2026-12-31/cd4ba20-jingxing-park-golden.png) · [从这里起步](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingLine&mode=walk)
+
+cd4ba20 对应的 j1429 本地生产包。云端 Chromium、SwiftShader、960 × 600、均衡档、DPR 1，隐藏控件并固定材质时钟。晴天和傍晚各一张。地面车辆布局为校方照片推断，颜色与具体车架为近似。
+
 ## 2026 年 12 月 31 日 · 从正式网站走进弯路
 
 [平板雨景](screenshots/2026-12-31/13e47fa-bend-rain.png) · [手机摇杆前进以后](screenshots/2026-12-31/13e47fa-bend-walk-night.png) · [自行试走](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night)
