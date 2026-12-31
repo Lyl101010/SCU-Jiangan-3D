@@ -6450,3 +6450,7 @@ D902。ad0b04a 全校测试和七幅取景通过，桌面操作已核。新增[�
 ### 2026-12-31 19:12 UTC · 弯路版通过全校、两端交互和七幅日夜雨景检查
 
 D903。[发布前检查](docs/DEPLOYMENT.md#d903--弯路版发布前检查)通过。1140 × 657、390 × 844 各三张固定时钟截图与各自候选文件相同。880 × 800 平板雨景通过。普通交互桌面、触屏、二维通过。手机夜间摇杆、桌面日间 W 直达后分别前进 1.93、1.45 米。已保存的[弯路日夜实拍](docs/SCREENSHOTS.md)属于本版，尚待公网站点复测。
+
+### 2026-12-31 19:16 UTC · 五盏灯、弯路和步行入口已部署，核对全部文件与 107 个网址
+
+D904。[GitHub Pages 成功](docs/DEPLOYMENT.md#d904--弯路与五盏灯上线)。main 为 13e47faa32b12c7ecbd49929ad0ed1cc57d67136。123 项站点文件与 107 个导览网址完整匹配。正式站可打开[弯道日景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend)与[走在灯下](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night)。景行路与运动试验仍在独立目录。
