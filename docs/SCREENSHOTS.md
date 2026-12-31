@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 明远楼与广场
+
+[晴天对照](screenshots/2026-12-31/e72b3e5-mingyuan-photo.png) · [雨天广场](screenshots/2026-12-31/e72b3e5-mingyuan-rain.png) · [步行起点](screenshots/2026-12-31/e72b3e5-mingyuan-walk.png) · [取色和通行检查](MINGYUAN.md#d975--明远楼前场的石粒与接缝)
+
+e72b3e5 的模型，云端归档生产包，Chromium、SwiftShader、均衡、DPR 1。前两张用校方全景拟合机位 mingyuanPhoto，1288 × 864 和 970 × 650，固定时钟并隐藏操作界面。第三张是 1072 × 710 实际按键测试的起点。左扶手遮盖和石板颗粒来自晴天图像对照，雨水和反光为模拟。
+
 ## 2026 年 12 月 31 日 · 正式站的南门和商业街
 
 [从校外看南大门](screenshots/2026-12-31/1460f83-south-gate.png) · [商业街夜间](screenshots/2026-12-31/1460f83-street-night.png) · [水明楼台阶夜间](screenshots/2026-12-31/bd95a7d-shuiming-steps-night.png)
