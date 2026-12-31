@@ -5,6 +5,7 @@ import {artLight} from './artLight'
 import {artPaving} from './artPaving'
 import {artStone} from './artStone'
 import {artGlass} from './artGlass'
+import {labGlass} from './labGlass'
 import * as T from 'three'
 import {toneOnEveryTarget} from './targetTone'
 import {stripPitch,stripTiles,stripWidth} from '../model/plazaStrips'
@@ -858,6 +859,24 @@ export class Materials {
       }
       this.items.set(key,skin)
       return skin
+    }
+    if(key==='labGlass'){
+      const known=this.items.get(key)
+      if(known)return known
+      const pane=new T.MeshBasicMaterial({name:key,side:T.FrontSide})
+      pane.customProgramCacheKey=()=>key
+      pane.onBeforeCompile=s=>{
+        campusShader(s,this.env)
+        s.vertexShader='varying vec2 labUV;\n'+s.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nlabUV=uv;')
+        s.fragmentShader='#ifndef TONE_MAPPING\n#include <tonemapping_pars_fragment>\n#endif\n'+labGlass+
+          s.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 eye=normalize(vCampusPos-cameraPosition);
+          outgoingLight=labWindow(eye,sun,clouds,rain,night,max(dawn,max(golden,twilight)));
+          #include <opaque_fragment>`).replace('#include <tonemapping_fragment>',toneOnEveryTarget)
+      }
+      this.items.set(key,pane)
+      return pane
     }
     if(key==='artGlass'){
       const known=this.items.get(key)

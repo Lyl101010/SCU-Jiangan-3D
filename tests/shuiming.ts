@@ -231,11 +231,32 @@ export function checkShuiming(data:Campus){
       assert.ok(hit,'missing surface at '+[u,y])
       return hit
     }
+    const glassPoint=(hit:T.Intersection,u:number,h:number)=>{
+      assert.equal(hit.object.name,'labGlass')
+      assert.ok(hit.uv&&Math.hypot(hit.uv.x-u,hit.uv.y-h)<.0001,'window coordinates')
+    }
+    const strip=(u:number,h:number)=>{
+      const at=(v:number)=>new T.Vector3(...p(u,h,v))
+      const start=at(.83)
+      const hit=new T.Raycaster(start,at(0).sub(start).normalize(),0,.82).intersectObject(root,true)[0]
+      assert.ok(hit,'gap in window strip')
+      return hit
+    }
+    for(let j=0;j<3;j++)for(let k=0;k<24;k++){
+      const u=8.16+(k+.5)*32.8/24,h=4.23+j*3.54
+      const centre=strip(u,h+2.03)
+      assert.ok(Math.abs(centre.distance-.712)<.001,'window plane')
+      glassPoint(centre,u,h+2.03)
+      if(j===2)continue
+      const cross=strip(u,h+(j===0?2.554:2.478))
+      assert.ok(Math.abs(cross.distance-(near ? .588 : .712))<.001,'upper light transom')
+    }
     const [first,step,off,y]=study.windowsFit
     const face:number[]=[],glass:number[]=[]
     for(const [j,[x0,y0]] of study.windows.entries()){
       const u=first+Math.floor(j/2)*step+(j%2?off:-off)
       const pane=portal(u,y)
+      glassPoint(pane,u,y)
       assert.ok(Math.abs(pane.distance-.73)<.001,'recessed pane')
       assert.ok(portal(u,y-.94).distance<=.591,'sill panel')
       if(j%2===0)assert.ok(portal(u+off,y).distance<=.591,'between windows')
