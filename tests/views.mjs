@@ -6,7 +6,8 @@ import {open,entry,viewTimeout} from './browser.mjs'
 const args=process.argv.slice(2)
 const bare=args.includes('--bare')
 const fixed=args.includes('--fixed-time')
-const [series='v1',shots='home,library,bridge,qiming,mingyuan,gate,west,east,lake,overview',w='1080',h='720',quality='medium',season='summer']=args.filter(arg=>arg!=='--bare'&&arg!=='--fixed-time')
+const reduced=args.includes('--reduced-motion')
+const [series='v1',shots='home,library,bridge,qiming,mingyuan,gate,west,east,lake,overview',w='1080',h='720',quality='medium',season='summer']=args.filter(arg=>arg!=='--bare'&&arg!=='--fixed-time'&&arg!=='--reduced-motion')
 // Unknown shot names silently open the home scene in a visitor's browser.
 // A test should instead fail before saving a misleading capture.
 const viewModule=await build({entryPoints:['src/core/views.ts'],platform:'node',format:'esm',bundle:true,write:false})
@@ -20,6 +21,10 @@ const cases=shots.split(',').map(name=>{
 const {browser,page,errors}=await open({width:+w,height:+h,mobile:+w<600})
 page.setDefaultTimeout(viewTimeout(30000))
 try{
+  // The material clock does not control the pedestrian animation.
+  // Use the application's accessibility preference to exclude the walkers
+  // and their shadows when checking the static parts of the view.
+  if(reduced)await page.emulateMedia({reducedMotion:'reduce'})
   // Limit the override to the named shader uniform in this test page.
   // This keeps foliage and water comparable across different load times.
   // Keep the regular path untouched when testing the actual animation.
@@ -53,6 +58,7 @@ try{
       name+' canvas does not fill the viewport '+JSON.stringify({box,errors}))
     const perf=await page.evaluate(()=>window.__metrics())
     if(!(perf.draws>0&&perf.triangles>0))throw Error('No completed geometry for '+name)
+    if(reduced)assert.equal(perf.visitors,false,name+' pedestrian motion')
     assert.equal(perf.presentedWeather,weather,name+' sky')
     assert.equal(perf.presentedSeason,season,name+' foliage')
     assert.equal(perf.quality,quality,name+' resolution tier')
