@@ -6454,3 +6454,7 @@ D903。[发布前检查](docs/DEPLOYMENT.md#d903--弯路版发布前检查)通�
 ### 2026-12-31 19:16 UTC · 五盏灯、弯路和步行入口已部署，核对全部文件与 107 个网址
 
 D904。[GitHub Pages 成功](docs/DEPLOYMENT.md#d904--弯路与五盏灯上线)。main 为 13e47faa32b12c7ecbd49929ad0ed1cc57d67136。123 项站点文件与 107 个导览网址完整匹配。正式站可打开[弯道日景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend)与[走在灯下](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night)。景行路与运动试验仍在独立目录。
+
+### 2026-12-31 19:19 UTC · 记录弯路版公网冷启动与启明楼横移对照
+
+D905。[公网计时表](docs/PERFORMANCE.md#d905--13e47fa-正式站冷启动)与[横移分项对照](docs/PERFORMANCE.md#d905--启明楼运动材质分开测量)已记录。正式站 13e47fa，桌面和手机模拟 9.97、9.16 秒可操作，35.53、29.63 秒稳定，横移 5.18、3.89 帧每秒。没有脚本或资源错误。分开材质仍是试验。
