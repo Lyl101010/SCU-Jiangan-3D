@@ -2537,3 +2537,31 @@ node tests/pan-path.mjs j1410split diagnostic mobile 8 full,landmarks,ground,dis
 | 主画面全部 | 13 | 11 | 12 |
 
 [诊断脚本](../tests/pan-path.mjs)的 id 选择单组模型。area 对应源材质的 physicalArea，material 选择其名称。这些集合有交叉。跳过模型会改变深度遮挡，正逆序的同一组也会有波动。结果只用于筛选后续调查范围，不能将差值直接相加。实际站点不加载这份脚本。
+
+## D897 · 启明楼旁的八个位置
+
+j1410focus，2026-12-31 18:46:46 至 18:48:22 UTC。与 D894 相同环境、相同八处位置和按顺序测完再逆序的方式。首次均值 426 毫秒，一次链接。以下为重放时每个位置的平均耗时，单位毫秒。每组均未出现新链接。
+
+| 暂时跳过 | 正序 | 逆序 |
+| --- | ---: | ---: |
+| 完整 | 292 | 265 |
+| 启明楼 A | 141 | 135 |
+| 启明楼 D | 269 | 276 |
+| 长桥 | 275 | 259 |
+| 图书馆岸线 | 281 | 272 |
+| teaching-wall | 218 | 203 |
+| teaching-glass | 256 | 248 |
+| reading-room | 263 | 264 |
+| entrance | 268 | 266 |
+| knowledge-entry | 198 | 199 |
+| road | 272 | 276 |
+| floor-grass0 材质 | 256 | 251 |
+| deck | 262 | 265 |
+| avenue | 271 | 290 |
+| library-bank | 273 | 283 |
+
+```sh
+node tests/pan-path.mjs j1410focus diagnostic mobile 8 full,id:w604436540,id:w604436541,id:long,id:shore-library,area:teaching-wall,area:teaching-glass,area:reading-room,area:entrance,area:knowledge-entry,area:road,material:floor-grass0,area:deck,area:avenue,area:library-bank
+```
+
+最明显的是启明楼 A。这组包含建筑、门前场地等，不能归成一种材料。接下来要检查实际可见范围和前后遮挡，分开测立面与广场。
