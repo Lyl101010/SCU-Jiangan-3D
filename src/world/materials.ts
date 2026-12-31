@@ -1123,7 +1123,7 @@ export class Materials {
     const palms=owner==='palms'&&key==='foliage',rind=(owner==='hill'||owner==='canal')&&key==='wood'
     const beds=owner==='homes-east'&&key==='foliage'
     const variant=teachingWall?'teaching-wall':beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
-    const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east')
+    const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east'||owner==='r9454823')
     const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
     const artSolid=owner==='w604434193'&&(key==='stone'||key==='plaster')
     const plazaStone=owner==='plaza'&&key==='stone'

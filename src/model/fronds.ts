@@ -71,18 +71,21 @@ export function fanLeaf(variant:number){
   return g.bake()
 }
 
-export function featherLeaf(){
+// Broader leaflets retain the silhouette in a shaded group of low
+// plants. Keep the finer profile for the tall palms and isolated pots.
+export function featherLeaf(broad=false){
   const g=new Blade(),rand=seeded(750)
   const axis=(t:number):Vec=>[.023*Math.sin(t*4),t*(1.27-1.351*t),.969*t]
-  g.shaft(axis,.014,.0026,8,1)
-  for(let i=0;i<23;i++)for(const sign of [-1,1]){
-    const t=.113+i*.0372+rand()*.007
+  g.shaft(axis,.014,.0026,broad?6:8,1)
+  const count=broad?17:23
+  for(let i=0;i<count;i++)for(const sign of [-1,1]){
+    const t=.113+i*(broad?.051:.0372)+rand()*.007
     const [x,y,z]=axis(t)
     const size=.092+.086*Math.sin(Math.PI*t)+.026*rand()-.126*t**7
     const light=.766+.397*rand()
     const curl=.056+.136*rand()
     let last:number[]=[]
-    for(const [k,w] of [[0,.0122],[.51,.0136],[1,0]]){
+    for(const [k,w] of [[0,broad?.022:.0122],[.51,broad?.026:.0136],[1,0]]){
       const row:number[]=[]
       for(const s of w?[-w,w]:[0]){
         const f=k*size

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {shuimingFront,understorey} from '../model/shuimingPlan'
 import {archTree} from '../model/archGardenPlan'
 import type {Plant} from './planting'
 import {daylight} from './twilight'
@@ -8,6 +9,7 @@ import {daylight} from './twilight'
 // finer sampling only in its immediate surroundings.
 const span=48, step=8, density=8, size=span*density
 const pad=3
+const labStems:Plant[]=understorey.fans.map(([u,v,h])=>[...shuimingFront.q(u,v),h,0])
 const dx=daylight.x/Math.hypot(daylight.x,daylight.z)
 const dz=daylight.z/Math.hypot(daylight.x,daylight.z)
 
@@ -49,7 +51,7 @@ export class RootShade{
     pixels.fill(0)
     const {trees,tiles,base,scale}=this.source
     const half=span/2+pad
-    const stamp=(group:Plant[]|undefined,bush:boolean)=>{
+    const stamp=(group:Plant[]|undefined,bush:boolean,stem=0)=>{
       if(!group)return
       for(const [a,b,h] of group){
         if(Math.abs(a-x)>half||Math.abs(b-z)>half||Math.abs(base(a,b))>.145)continue
@@ -59,7 +61,7 @@ export class RootShade{
         // Positions are in the campus frame. Remapping the camera changes
         // the texel indices by whole numbers and leaves the samples fixed.
         const u=(a-x)*density+size/2-.5,v=(b-z)*density+size/2-.5
-        const trunk=Math.min(.29,Math.max(.074,h*scale(a,b)*.011))
+        const trunk=stem||Math.min(.29,Math.max(.074,h*scale(a,b)*.011))
         const width=Math.max(.39,Math.min(1.75,bush?h*.76:trunk*4.8+.29))
         const side=bush?width:Math.max(width,2.41)
         const phase=a*5.13+b*3.47
@@ -82,7 +84,7 @@ export class RootShade{
             // Only the first part of the sunny projection is thin enough
             // to need this. The campus light map supplies the crown.
             const along=-s*dx-t*dz,across=Math.abs(t*dx-s*dz)
-            if(along<=0||along>2.22||across>trunk+.29)continue
+            if(along<=0||along>(stem?h*.83:2.22)||across>trunk+.29)continue
             const shadow=fall((across-.52*trunk)/(.13+.083*along))*
               fall(Math.max(0,(along-.62)/1.6))
             pixels[k+2]=Math.max(pixels[k+2],Math.round(210*shadow))
@@ -96,6 +98,7 @@ export class RootShade{
         stamp(trees.get(key),false)
         stamp(tiles.get(key)?.shrubs,true)
       }
+    stamp(labStems,false,.16)
     this.dirty=false
     texture.needsUpdate=true
   }

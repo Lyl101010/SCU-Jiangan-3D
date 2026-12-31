@@ -5,6 +5,7 @@ import {release} from '../src/model/batch'
 import {crownScale,plantCell,plantRoots,Planting,type Plant} from '../src/world/planting'
 import type {Campus} from '../src/core/types'
 import {archTree} from '../src/model/archGardenPlan'
+import {shuimingFront,understorey} from '../src/model/shuimingPlan'
 import {RootShade} from '../src/world/rootShade'
 
 export function checkRootShade(campus:Campus,canopy:Plant[]){
@@ -64,6 +65,13 @@ export function checkRootShade(campus:Campus,canopy:Plant[]){
   canopy.forEach(add)
   const base=plantRoots(campus)
   map.configure({trees:bins,tiles,base,scale:crownScale})
+  for(const [u,v] of understorey.fans){
+    const [x,z]=shuimingFront.q(u,v)
+    eye.set(x,1.71,z-3)
+    map.update(eye,true)
+    const [contact,soil]=pixel(x,z)
+    assert.ok(contact>215&&soil>230,'no soil or contact at a lab stem')
+  }
   const raised=canopy.filter(([x,z])=>archTree(x,z))
   assert.equal(raised.length,24)
   for(const [x,z] of raised){

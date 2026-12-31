@@ -469,7 +469,7 @@ for u,v,h,k in dining['trees']:
 
 from geo.east_court import planting as east_planting, garden_shade as east_garden_shade
 spread.update(east_planting(canopy,benches,lights,campus,paths,shells))
-from geo.lab_courts import planting as labs_planting, qizhi_trees, qizhi_shade
+from geo.lab_courts import planting as labs_planting, qizhi_trees, qizhi_shade, shuiming_shade
 labs_planting(canopy,benches,lights,campus,paths,shells)
 qizhi_trees(canopy,benches,lights,campus,paths,shells)
 from geo.south_gate import trees as move_gate_trees
@@ -661,6 +661,7 @@ spots=ImageDraw.Draw(strip)
 for x,z in ginkgo_lamps():
     shade_tree(spots,x,z,1.47,1.47,156)
 qizhi_shade(a,s,n,spots,pixels,shade_tree)
+shuiming_shade(a,s,pixels,shade_tree)
 garden_shadows(river_garden,s,a,n,spots,shade_tree)
 hill_shadows(a,s,n,spots,pixels,shade_tree)
 canal_shadows(a,s,n,spots,pixels,shade_tree)

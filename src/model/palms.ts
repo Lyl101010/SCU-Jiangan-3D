@@ -77,7 +77,7 @@ function frondOutline(m:Model,{mat,color}:Spray,feather:boolean){
   m.quad(right,peak,tip,b,color,'foliage')
 }
 
-export function palms(pass:Pass,sites:Palm[]){
+export function palms(pass:Pass,sites:Palm[],understorey=false){
   const {m,detail}=pass
   const sets:Spray[][]=[[],[],[],[]]
   for(const plant of sites){
@@ -109,6 +109,7 @@ export function palms(pass:Pass,sites:Palm[]){
       const colours=feather?leaves:y<.143&&Math.sin(seed*3+j*5.416)>.05?old:frond
       const tint=new T.Color(colours[Math.floor(rand()*colours.length)])
       tint.multiplyScalar((.45+.636*y)*(.772+.582*rand()))
+      if(understorey)tint.multiplyScalar(.49+.32*y)
       const variant=feather?3:Math.floor(rand()*3)
       if(!detail&&j%2)continue
       const leaf=spray(origin,azimuth,pitch,twist,size,width,tint.getHex())
@@ -126,7 +127,7 @@ export function palms(pass:Pass,sites:Palm[]){
   }
   if(m instanceof Batch)for(const [i,items] of sets.entries()){
     if(!items.length)continue
-    const shape=detail?i===3?featherLeaf():fanLeaf(i):distantFrond(i===3)
+    const shape=detail?i===3?featherLeaf(understorey):fanLeaf(i):distantFrond(i===3)
     const label=i===3?'羽状叶':'扇状叶 '+i
     if(detail)m.instances(shape,'foliage','palms',items,label)
     else{

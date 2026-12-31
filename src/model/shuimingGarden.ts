@@ -1,11 +1,50 @@
+import {seeded} from '../core/geometry'
 import type {Model} from './api'
 import {parkedCycle} from './arenaCycles'
-import {entranceRail,labBikes,shuimingFront,shuimingSlab,shuimingYaw,treeWells} from './shuimingPlan'
+import {palms} from './palms'
+import {cutHedge} from './cutHedge'
+import {entranceRail,understorey,labBikes,shuimingFront,shuimingSlab,shuimingYaw,treeWells} from './shuimingPlan'
 
 const {p}=shuimingFront
 const yaw=shuimingYaw
 
+// The trunks emerge through short, darker basal leaves. Keep these
+// in the same foliage mesh as the hedge so the shoots need no draw.
+function shoots(m:Model,u:number,v:number,seed:number){
+  const rand=seeded(seed)
+  const offset=rand()*Math.PI*2
+  for(let i=0;i<4;i++){
+    const a=offset+i*2.4,r=.21+rand()*.21
+    const x=u+r*Math.cos(a),z=v+r*Math.sin(a)
+    const size=.234+rand()*.32
+    for(let j=0;j<8;j++){
+      const t=a+j*2.401,angle=rand()
+      const w=.024+.038*rand(),h=size*(1.12-.47*angle)
+      const dx=Math.cos(t),dz=Math.sin(t)
+      const pt=(s:number,k:number,y:number)=>{
+        const l=k*size*(.4+.58*angle)
+        return p(x+l*dx+s*w*dz,y*h,z+l*dz-s*w*dx)
+      }
+      const colour=[0x39693c,0x557e35,0x3c6629,0x235622][(i+j)%4]
+      const a1=pt(-1,.57,.8),b1=pt(1,.56,.79)
+      m.quad(pt(-.57,0,-.036),pt(.57,0,-.036),b1,a1,colour,'foliage',
+        [0,0,.12,.28],[.37,.39,.96,.89])
+      m.quad(a1,b1,pt(.094,1,1-.51*angle),pt(.002,1,1-.51*angle),colour,'foliage',
+        [0,.28,.12,.47],[.89,.96,1.21,1.05])
+    }
+  }
+}
+
 export function shuimingGarden(m:Model,detail:boolean){
+  // Three groups beneath the left canopy and one just behind the lamp.
+  // The panorama does not identify the species or individual stems.
+  palms({m,detail},understorey.fans.map(([u,v,h,r,seed])=>({
+    root:p(u,0,v),h,r,seed,feather:true,raised:h<1.1?.23:.15
+  })),true)
+  if(detail)for(const [u,v,,,seed] of understorey.fans)shoots(m,u,v,seed)
+  const [hu,hv,hw,hd,hh]=understorey.hedge
+  // Shift the standard bed shoulder down so the cut foliage meets turf.
+  cutHedge(m,hu,hv,hw,hd,hh+.184,0xc37c6d,323,detail?'bed':'far',(u,y,v)=>p(u,y-.184,v))
   for(const [u,v,w,d] of treeWells){
     m.box(p(u,.122,v),[w,.16,d],0xc3bfb7,yaw,'stone')
     m.box(p(u,.203,v),[w-.28,.052,d-.28],0x6c983d,yaw,'grass')

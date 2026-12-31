@@ -120,6 +120,27 @@ def planting(canopy,benches,lights,campus,paths,shells):
         sapling(u,v,h,k)
     for tree in garden['grove']:
         sapling(*tree)
+    for u,v,_,r,_ in garden['understorey']['fans']:
+        p=Point(wall(u,v))
+        assert campus.contains(p) and p.distance(paths)>1.38*r and p.distance(shells)>1.38*r,(u,v)
+        dist=min(hypot(p.x-a[0],p.y-a[1]) for a in canopy+benches+lights)
+        assert dist>r+.63,(u,v,dist)
+    u,v,w,d,h=garden['understorey']['hedge']
+    hedge=wall.rect(u-w*.5,u+w*.5,v-d*.5,v+d*.5)
+    assert campus.covers(hedge) and min(hedge.distance(ob) for ob in (paths,shells))>1
+    assert all(hedge.distance(Point(x,z))>.48 for x,z,*_ in canopy+lights+benches)
+
+
+def shuiming_shade(ao,sun,pixels,shade_tree):
+    for u,v,h,r,_ in garden['understorey']['fans']:
+        x,z=wall(u,v)
+        shade_tree(ao,x,z,r*.85,r*.85,70)
+        shade_tree(sun,x-.452*h,z-.127*h,r*1.11,r*1.11,96)
+    u,v,w,d,h=garden['understorey']['hedge']
+    hedge=wall.rect(u-w*.5,u+w*.5,v-d*.5,v+d*.5)
+    ao.polygon(pixels(hedge.exterior.coords),fill=67)
+    sun.polygon(pixels(hedge.exterior.coords,-.52*h,-.12*h),fill=87)
+
 
 study=json.loads((data/'qizhi-study.json').read_text())
 court=json.loads((data/'qizhi-garden.json').read_text())

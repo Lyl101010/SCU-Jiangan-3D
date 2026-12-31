@@ -14,6 +14,7 @@ export const shuimingYaw=Math.atan2(-dz,dx)
 export const shuimingFront=frame(garden.origin as Point,shuimingYaw)
 export const shuimingSlab=pavingLevel.plaza
 export const treeWells=garden.wells
+export const understorey=garden.understorey
 // Keep the complete clear lane in front of the paired doors. The photo
 // constrains the slope. Its measured left tip falls inside that lane.
 function entranceBarrier(){
@@ -43,6 +44,14 @@ export function* shuimingBarriers():Generator<Polygon>{
   const rect=(u:number,v:number,w:number,d:number):Polygon=>
     [[q(u-w/2,v-d/2),q(u+w/2,v-d/2),q(u+w/2,v+d/2),q(u-w/2,v+d/2)]]
   for(const [u,v,w,d] of treeWells)yield rect(u,v,w,d)
+  // Use the close-set lower growth around each stem. The spreading
+  // tips of the fronds leave a softer outer boundary.
+  for(const [u,v,,r] of understorey.fans){
+    const radius=r*.64
+    yield [Array.from({length:10},(_,i)=>q(u+radius*Math.cos(i*Math.PI/5),v+radius*Math.sin(i*Math.PI/5)))]
+  }
+  const [hu,hv,hw,hd]=understorey.hedge
+  yield rect(hu,hv,hw,hd)
   for(const bike of labBikes){
     const at=frame(bike.origin,bike.yaw).q
     yield [[at(-.28,-.88),at(.28,-.88),at(.28,.88),at(-.28,.88)]]

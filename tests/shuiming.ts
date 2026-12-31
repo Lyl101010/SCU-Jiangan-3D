@@ -222,6 +222,7 @@ export function checkShuiming(data:Campus){
     checkRoof(root,b.height,near)
     checkWingRooms(root,b,near)
     checkRail(root,apron,near)
+    checkFronds(root,near)
     const portal=(u:number,y:number)=>{
       const at=(z:number)=>new T.Vector3(...p(u,y,z))
       const src=at(2.75)
@@ -260,6 +261,35 @@ export function checkShuiming(data:Campus){
     release(root)
   }
   mat.dispose()
+}
+
+function checkFronds(root:T.Object3D,near:boolean){
+  const fans=garden.understorey.fans
+  const leaves=root.getObjectByName('羽状叶')
+  assert.ok(leaves instanceof T.Mesh)
+  assert.equal(leaves instanceof T.InstancedMesh,near)
+  const count=leaves instanceof T.InstancedMesh?leaves.count:1
+  const vertices=leaves.geometry.getAttribute('position')
+  const triangles=leaves.geometry.index!.count*count/3
+  const seen=new Uint32Array(fans.length)
+  const a=new T.Vector3(),matrix=new T.Matrix4()
+  for(let j=0;j<count;j++){
+    if(leaves instanceof T.InstancedMesh)leaves.getMatrixAt(j,matrix)
+    for(let i=0;i<vertices.count;i++){
+      a.fromBufferAttribute(vertices,i).applyMatrix4(matrix).applyMatrix4(leaves.matrixWorld)
+      const [x,z]=shuimingFront.local([a.x,a.z])
+      assert.ok(a.y>.25&&a.y<3.4,'leaf tip out of height bounds')
+      // Even the lowest blades stay on grass. The cross path occupies
+      // V 13.08 to 16.57 on the left side of the entrance.
+      assert.ok(x>40||x<9&&(z<12.8||z>16.8),'palm reaches the path')
+      const k=fans.findIndex(([u,v,,r])=>(u-x)**2+(v-z)**2<(r*1.6)**2)
+      assert.notEqual(k,-1,'blade outside its bed')
+      seen[k]++
+    }
+  }
+  assert.ok(seen.every(n=>n>4))
+  assert.ok(triangles<=(near?36000:3200))
+  console.log('Shuiming feather leaves',near?'near':'far',triangles,'triangles,',vertices.count*count,'vertices')
 }
 
 function checkApron(plan:Campus['areas'][number]['plan']){
@@ -326,6 +356,22 @@ export function checkShuimingGarden(data:Campus,ground:Ground,trees:Plant[]){
   console.log('Shuiming entrance paving',surfaces,'samples')
   assert.equal(treeWells.length,3)
   assert.equal(labBikes.length,8)
+  const {fans,hedge}=garden.understorey
+  assert.equal(fans.length,8)
+  for(const [u,v] of fans)assert.equal(ground.at(...q(u,v)),null,'unblocked low crown')
+  const [hu,hv,hw,hd]=hedge
+  for(let i=0;i<=36;i++){
+    const z=hv+hd*(i/36-.5)
+    for(const edge of [-.46,0,.46])assert.equal(ground.at(...q(hu+hw*edge,z)),null,'hedge gap')
+    assert.notEqual(ground.at(...q(hu-hw/2-.61,z)),null,'blocked edge of lawn')
+  }
+  // The planted strips are on opposite sides of the current path.
+  for(let j=0;j<=124;j++){
+    for(const z of [14.1,14.8,15.43]){
+      const y=ground.at(...q(-10+.18*j,z))
+      assert.ok(y!==null&&y>.06,'lost the lab cross path')
+    }
+  }
   // Only the two rows outside the plaza should get the deeper leaf tone.
   // Test the compact bounds in the leaf shader against all stored trees.
   const expected=[garden.corner,...garden.grove]
