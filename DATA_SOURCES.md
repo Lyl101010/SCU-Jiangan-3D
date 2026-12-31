@@ -1244,3 +1244,9 @@ D857。沿用 D852。轿车和掀背车外形、配色、轮毂、玻璃及车�
 D859。沿用 D852 的位置估计及 D858 的自建车形。步行图由现有开放地图衍生地物与估计摆位重新生成。车是场景陈设，不表达停车许可。在道路着色器内计算轮胎接地暗部和移动时的近似投影。
 
 D861。更新的环岛预览图、俯视及两处路边截图均由本项目的网站自行渲染。校方原图只用于估计布局，未加入网页。
+
+### 水道西端的开口
+
+D862。沿用 D852 [学校位置服务](https://gis.scu.edu.cn/)江安航拍及 © OpenStreetMap 贡献者的 w484339152、w484339161、w484339153、w953475817、w953475819。[水道西端读数与偏差](docs/CANAL.md#d862--环岛与水道西端的开口)只保留数值及方向关系。
+
+沿用 [CHMv2 署名、许可、获取日期和影像窗口](docs/FOOTPRINT_EVIDENCE.md#复查与署名)。Meta and World Resources Institute (WRI) – 2026. Version 2 High Resolution Canopy Height Maps (CHMv2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source imagery for CHM © 2016 Vantor. 对 2019-08-16 栅格作坐标变换和区域统计。Contains modified Copernicus Sentinel data 2019, 2026. 五期 [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) 为同一校园窗口，按 SCL 4、5、6 取 B04、B08 有效像元。无源图再发布。

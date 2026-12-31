@@ -1,0 +1,23 @@
+{
+  "source": "https://gis.scu.edu.cn/",
+  "view": "Jiang'an oblique from the Long Bridge. Same crop as island-drive.json. Estimated pixel readings, not surveys.",
+  "crop": [507, 400, 760, 438],
+  "lightEnd": [[395, 49], [435, 51]],
+  "strips": [
+    [[343,71],[388,74]],
+    [[342,75],[373,77]],
+    [[341,80],[359,81]],
+    [[443,78],[492,82]],
+    [[455,83],[494,86]],
+    [[474,90],[496,91]]
+  ],
+  "slices": {
+    "mouth": [-55,-24,-11,11],
+    "upper": [-35,-6,-23,23],
+    "left": [-78,-41,-38,-21],
+    "right": [-78,-41,16,32],
+    "lawn": [-114,-79,-21,13],
+    "square": [-176,-142,-20,20],
+    "park": [-38,10,56,91]
+  }
+}
