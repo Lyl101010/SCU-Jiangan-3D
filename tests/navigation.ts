@@ -27,6 +27,7 @@ import {checkQiming} from './qiming'
 import {checkWings} from './wings'
 import {canalHit} from '../src/model/canalPlan'
 import {checkCanal} from './canal'
+import {checkCanalWood} from './canalWood'
 import {checkRiver} from './river'
 import {checkHill} from './hill'
 import {checkWhiteBridge} from './whiteBridge'
@@ -184,6 +185,7 @@ await checkIslandRoutes(data,ground)
 checkAquatic(data,ground)
 checkWhiteBridge(data,ground)
 checkCanal(data,ground,trees)
+checkCanalWood(data,ground,trees)
 checkRiver(data,ground,trees)
 checkHill(data,ground,trees)
 checkYouth(data,ground,trees)

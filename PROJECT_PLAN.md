@@ -1755,3 +1755,5 @@ D874。待四次首步测试结束，以新机位和候选树林重建导航、�
 D875。j1388 在 0e6c8f8 末尾的 mouth_trees 之后调用 canal_wood.planting。先运行 scripts/landscape.py、scripts/geo/check_canal_wood.py 并与 j1386 的树木和阴影比较。再运行 node scripts/route/build.mjs --write 和 tests/routes.mjs --all。对照实拍后复查亮度和步道。
 
 D876。在 j1388 先观察林地与广场、比较完整树冠和手机控制区。确认 180 个地点、358 条导航。全量构建时采用新 walk.json，检查原版人物、照明、标注、镜面和切换。
+
+D877。以 9,095 株版本和最新路网对照 j1396 的密林阴影。重新拍摄知识广场、开口、树下和手机操作界面，检查动静变化及秋季。更新风景卡。以确切发布包复查构建、页面和导览。
