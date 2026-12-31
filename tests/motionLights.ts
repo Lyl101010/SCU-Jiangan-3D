@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Motion} from '../src/world/motion'
+import {roadPaint} from '../src/world/roadPaint'
+import {MovingFaces} from '../src/world/frustumRuns'
+import {SampleCoverage} from '../src/world/sampleCoverage'
 import {Materials,conditions} from '../src/world/materials'
 import {thirdId} from '../src/core/eastThirdPlan'
 import {seasonUniform} from '../src/world/foliage'
@@ -89,6 +92,38 @@ export function checkMotionLights(){
   Object.defineProperty(m,'plazaMask',{value:blank})
   const motion=new Motion(m,env.sun.value)
   glassInputs(m,motion)
+  {
+    // The original stripe is just outside the view. Its guard band
+    // reaches the right edge, and must not be culled by a centre test.
+    const {stripes,marking}=roadPaint([[1.30,-.7,1.30,.7,0]])
+    const mesh=new T.Mesh(stripes,marking),vp=new T.Matrix4()
+    const clip=new MovingFaces(stripes),samples=new SampleCoverage()
+    samples.prepare(vp,200,200,1)
+    const view=new T.Frustum().setFromProjectionMatrix(vp)
+    assert.ok(clip.select(view,samples))
+    assert.equal(stripes.drawRange.count,6)
+    clip.restore()
+    assert.equal(stripes.drawRange.count,Infinity)
+    let quick:T.Material|undefined,released=0
+    for(let i=0;i<3;i++){
+      motion.set(mesh,true)
+      assert.notEqual(mesh.material,marking)
+      assert.ok(mesh.material.transparent&&!mesh.material.depthWrite&&mesh.material.forceSinglePass)
+      assert.equal(mesh.material.polygonOffsetFactor,marking.polygonOffsetFactor)
+      if(!quick){
+        quick=mesh.material
+        quick.addEventListener('dispose',()=>released++)
+      }
+      motion.set(mesh,true)
+      assert.equal(mesh.material,quick)
+      motion.set(mesh,false)
+      assert.equal(mesh.material,marking)
+      assert.ok(!marking.transparent&&marking.depthWrite)
+    }
+    stripes.dispose()
+    marking.dispose()
+    assert.equal(released,1)
+  }
   const root=new T.Group()
   const cases:[string,Surface,string][]=[
     ['east-entrance','metal','entryLight'],['w604461378','stone','labLights'],

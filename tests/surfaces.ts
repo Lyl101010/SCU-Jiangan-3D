@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {roadPaint} from '../src/world/roadPaint'
 import {readFileSync} from 'node:fs'
 import type {Campus,Point,Polygon} from '../src/core/types'
 import {riverCut} from '../src/world/riverCut'
@@ -7,6 +8,23 @@ import {Triangles,signedArea,inside} from '../src/core/geometry'
 /** Check actual indices. Valid GIS rings alone do not guarantee that
  * triangulation leaves the courtyard open or covers the entire verge. */
 export function checkSurfaces(data:Campus){
+  const {stripes,marking}=roadPaint(data.paint)
+  const {position,uv}=stripes.attributes
+  assert.equal(position.count,4*data.paint.length)
+  for(const [i,[x,z,u,v,kind]] of data.paint.entries()){
+    const width=[.12,.143,.49][kind%3]
+    for(let c=0;c<4;c++){
+      const k=4*i+c,end=c===1||c===2
+      // Subtracting the shader's offset must find the original axis.
+      assert.ok(Math.abs(2*Math.hypot(uv.getX(k),uv.getY(k))-width)<1e-6)
+      assert.ok(Math.abs(position.getX(k)-uv.getX(k)-(end?u:x))<.0001)
+      assert.ok(Math.abs(position.getZ(k)-uv.getY(k)-(end?v:z))<.0001)
+      assert.ok(Math.abs(position.getY(k)-(kind>=3?.144:.061))<1e-6)
+    }
+  }
+  console.log('Road paint widths, centres and heights',position.count,'vertices')
+  stripes.dispose()
+  marking.dispose()
   const earth:Polygon[]=JSON.parse(readFileSync('public/data/earth.json','utf8'))
   let triangles=0,covered=0,holed=0,maxError=0
   const test=(plan:Polygon,id:string)=>{

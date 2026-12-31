@@ -1,3 +1,4 @@
+import {softPaint} from './roadPaint'
 import {labFinish} from './labApron'
 import {artLight} from './artLight'
 import {artPaving} from './artPaving'
@@ -879,7 +880,10 @@ export class Motion {
     root.traverse(el=>{
       if(el.userData.stationary)el.visible=!active
       if(!(el instanceof T.Mesh))return
-      if(active&&el.material instanceof T.MeshStandardMaterial&&!el.material.transparent&&el.material.name!=='hall'&&el.material.name!=='foyerGlass'){
+      if(active&&el.material instanceof T.MeshLambertMaterial&&el.material.name==='roadPaint'&&!el.material.transparent){
+        this.regular.set(el,el.material)
+        el.material=softPaint(el.material,el.geometry.userData.lateralMargin)
+      }else if(active&&el.material instanceof T.MeshStandardMaterial&&!el.material.transparent&&el.material.name!=='hall'&&el.material.name!=='foyerGlass'){
         this.regular.set(el,el.material)
         const shader=el.material=this.material(el.material)
         // The teaching wing's brick faces have no brick boxes of their

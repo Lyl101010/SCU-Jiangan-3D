@@ -1,3 +1,4 @@
+import {roadPaint} from './roadPaint'
 import {paveLab} from './labApron'
 import {layStrip,layStripJoints} from '../model/plazaStrips'
 import {parkEdging} from '../model/parkEdging'
@@ -288,21 +289,10 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
   hump.name='不高山 · 简化地形'
   hump.layers.set(1)
   group.add(hump)
-  // Keep crossings, edge paint and dashes in the same dynamic surface
-  // stream as roads, with their existing depth bias and lamp response.
-  const paint=new Triangles()
-  const rect=(a:Point,b:Point,w:number,y:number,color=0xeee6d4)=>{
-    const dx=b[0]-a[0],dz=b[1]-a[1],k=w/(2*Math.hypot(dx,dz))
-    if(!Number.isFinite(k))return
-    const x=dz*k,z=-dx*k
-    paint.quad([a[0]-x,y,a[1]-z],[b[0]-x,y,b[1]-z],[b[0]+x,y,b[1]+z],[a[0]+x,y,a[1]+z],color)
+  if(data.paint.length){
+    const {stripes,marking}=roadPaint(data.paint)
+    addMesh(group,stripes,marking,'路面标识',true)
   }
-  for(const [x,z,u,v,style] of data.paint){
-    const kind=style%3
-    rect([x,z],[u,v],kind===2?.49:kind===1?.143:.12,style>=3?.144:.061,kind===1?0xf3ce72:0xeee6d4)
-  }
-  const marking=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-7})
-  addMesh(group,paint,marking,'路面标识',true)
   const facilities=new Batch(m)
   courts(facilities,data)
   const sports=facilities.build('运动场地与设备')

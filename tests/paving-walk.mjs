@@ -54,7 +54,7 @@ async function compare(fast,still,travel){
     'lawCycles@golden':[[200,438,516,488],[674,430,889,503]]
   }[shot+'@'+weather]
   if(!bounds)return
-  const {deltas,paint}=await page.evaluate(async({srcs,bounds,road})=>{
+  const {deltas,paint,edge}=await page.evaluate(async({srcs,bounds,road})=>{
     const canvas=document.createElement('canvas')
     canvas.width=1080
     canvas.height=680
@@ -101,9 +101,31 @@ async function compare(fast,still,travel){
       }
       return +(sum/(3*(b-y)*(r-x))).toFixed(2)
     })
-    return {deltas,paint}
+    // The opposite side line is almost horizontal, less than one
+    // moving pixel thick. Check a three-pixel corridor along its axis.
+    const edge=road?images.map(image=>{
+      const luma=(x,y)=>{
+        const i=4*(y*1080+x)
+        return .2126*image[i]+.7152*image[i+1]+.0722*image[i+2]
+      }
+      let visible=0,maxGap=0,gap=0
+      for(let x=36;x<665;x++){
+        const y=Math.round(282.25-.03818*x)
+        const peak=Math.max(luma(x,y-1),luma(x,y),luma(x,y+1))
+        let paving=0
+        for(let i=4;i<=8;i++)paving+=luma(x,y+i)*.2
+        if(peak-paving>25){visible++;gap=0}
+        else maxGap=Math.max(maxGap,++gap)
+      }
+      return {visible,maxGap}
+    }):[]
+    return {deltas,paint,edge}
   },{srcs:[fast.src,still.src],bounds,road:shot==='hillEast'&&weather==='sunny'})
   if(paint.length){
+    if(travel===0){
+      console.log('Opposite stripe, moving and stationary',edge)
+      for(const e of edge)assert.ok(e.visible>535&&e.maxGap<14,'opposite edge broken '+JSON.stringify(e))
+    }
     console.log('Road paint overlap',paint)
     // A long keypress may cross the kerb. Only the initial view and the
     // first short step fit the calibrated masks. Never pass on an empty ROI.

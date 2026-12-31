@@ -58,7 +58,7 @@ export class IndexStream {
  * at a frustum edge. */
 export class FrustumRuns {
   private bounds:Float32Array
-  constructor(source:Indices,pos:Float32Array,private start=0,private end=source.length){
+  constructor(source:Indices,pos:Float32Array,private start=0,private end=source.length,pad=.1){
     this.bounds=new Float32Array(6*Math.ceil((end-start)/stride))
     let slot=0
     for(let i=start;i<end;i+=stride){
@@ -71,8 +71,8 @@ export class FrustumRuns {
         z=Math.min(z,c);w=Math.max(w,c)
       }
       const bb=this.bounds
-      bb[slot++]=x-.1;bb[slot++]=y-.1;bb[slot++]=z-.1
-      bb[slot++]=u+.1;bb[slot++]=v+.1;bb[slot++]=w+.1
+      bb[slot++]=x-pad;bb[slot++]=y-.1;bb[slot++]=z-pad
+      bb[slot++]=u+pad;bb[slot++]=v+.1;bb[slot++]=w+pad
     }
   }
   write(frustum:T.Frustum,stream:IndexStream){
@@ -108,12 +108,14 @@ export class MovingFaces {
   constructor(readonly geometry:T.BufferGeometry){
     const g=this.geometry,index=g.index!,full=index.array.slice() as Uint16Array|Uint32Array
     this.stream=new IndexStream(full,index)
-    this.runs=new FrustumRuns(full,g.attributes.position.array as Float32Array)
+    this.runs=new FrustumRuns(full,g.attributes.position.array as Float32Array,0,full.length,.1+(g.userData.lateralMargin||0))
   }
   select(frustum:T.Frustum,samples?:SampleCoverage){
     this.stream.begin()
     this.runs.write(frustum,this.stream)
-    const n=this.stream.finish(samples,this.geometry.attributes.position.array as Float32Array)
+    // Screen coverage for an expanded stripe can extend beyond its source.
+    const g=this.geometry
+    const n=this.stream.finish(g.userData.lateralMargin?undefined:samples,g.attributes.position.array as Float32Array)
     this.geometry.setDrawRange(0,n)
     return n>0
   }
