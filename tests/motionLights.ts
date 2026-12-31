@@ -180,6 +180,12 @@ export function checkMotionLights(){
   const yard=item(m.floor('westYard',-5))
   const lane=item(m.floor('marketPaving'))
   const porch=item(m.floor('residencePaving',-5))
+  const turf=[item(m.floor('grass')),item(m.floor('grass',-1,'mapped-lawn'))]
+  const hard=[paving,court,porch,lab,yard,lane,...shared,item(m.floor('road',-4)),item(m.floor('knowledgePaving',-2))]
+  const distant=motion.distant()
+  assert.equal(distant.defines.DISTANT_BUILDINGS,1)
+  assert.equal(distant.defines.GROUND_SURFACE,undefined)
+  distant.dispose()
   let transitions=0
   for(const from of skies){
     const set=(weather:typeof skies[number])=>{
@@ -192,6 +198,11 @@ export function checkMotionLights(){
       set(to)
       motion.lighting()
       const lit=to==='dusk'||to==='night'||to==='dawn'
+      // Zero is a valid preprocessor value for paving. It must not
+      // take the same path as an absent define on walls or glazing.
+      for(const t of hard)assert.equal(t.shader().defines.GROUND_SURFACE,0)
+      for(const t of turf)assert.equal(t.shader().defines.GROUND_SURFACE,-1)
+      for(const t of [basic,...walls])assert.equal(t.shader().defines.GROUND_SURFACE,undefined)
       const generic=basic.shader()
       const apron=paving.shader()
       assert.ok(apron.fragmentShader.includes('rgb=southApron('))
@@ -337,7 +348,7 @@ export function checkMotionLights(){
       transitions++
     }
     motion.set(root,false)
-    for(const {mesh,original} of [...walls,basic,paving,court,porch,lab,yard,lane,...shared])assert.equal(mesh.material,original)
+    for(const {mesh,original} of [...walls,basic,...hard,...turf])assert.equal(mesh.material,original)
   }
   geo.dispose()
   console.log('Movement lighting',cases.length,'lamp variants,',always.length,'daytime treatments,',transitions,'states')

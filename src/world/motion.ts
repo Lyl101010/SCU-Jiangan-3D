@@ -192,6 +192,8 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
 #endif
 #ifdef DISTANT_BUILDINGS
   varying float surface;
+#elif defined(GROUND_SURFACE)
+  const float surface=float(GROUND_SURFACE);
 #elif defined(TEACHING_SOLID)
   const float surface=1.;
 #else
@@ -248,6 +250,9 @@ void main(){
   if(golden>.5)rgb=tint*(vec3(.248,.263,.303)+sun*vec3(1.539,.894,.33));
   if(dawn>.5)rgb=tint*(vec3(.201,.229,.286)+sun*vec3(1.257,.579,.162));
   if(twilight>.5)rgb=tint*(vec3(.145,.159,.222)+sun*vec3(.437,.168,.058));
+  // Distant meshes can contain both grass and glass. A regular local
+  // draw already has a fixed role, even if its phase or texture changes.
+  #if defined(DISTANT_BUILDINGS) || defined(GROUND_SURFACE)
   #if !defined(READING_ROOM) && !defined(MAPPED_LAWN)
     if(surface<-.5)rgb=turf(rgb,.5);
   #endif
@@ -371,6 +376,7 @@ void main(){
       rgb+=night*sh.b*(.143+tint)*vec3(1.49,.745,.274)*(surface<-.5?.114:1.);
     #endif
   }
+  #endif
   #if defined(ENTRY_PAVING) && !defined(AVENUE_LIGHTS) && !defined(EAST_PAVING) && !defined(OFFICE_PAVING) && !defined(ARCH_PAVING) && !defined(ROAD_PAVING) && !defined(MAPPED_LAWN)
     #ifdef PAVING_COORDS
       vec2 surfaceUV=pavingUV;
@@ -402,6 +408,7 @@ void main(){
       rgb+=pavedGlint(surfacePos,sunDirection,1.-shade,tint);
     }
   #endif
+  #ifndef GROUND_SURFACE
   #ifndef TEACHING_SOLID
   if(surface>1.5){
     // Closely match the darker ground and blue sky bands on angled glazing.
@@ -461,6 +468,7 @@ void main(){
       #endif
     #endif
   }
+  #endif
   #endif
   // LANDMARK_SPILL
   // GROUND_CONTACT
@@ -806,6 +814,9 @@ export class Motion {
       // These families use the same fragment code for filled faces
       // and instanced boxes. Only opt in where both batches actually exist.
       if(granite||rail||local==='white-stone'||local==='terrace'||rear)item.defines.PAIRED_INPUT=1
+      // The floor already has a separate program for contact shadows,
+      // with a different plantFoot argument for lawns and paving.
+      if(surface<.5)item.defines.GROUND_SURFACE=surface
       if(teaching&&surface===1)item.defines.TEACHING_SOLID=1
       if(receiver)item.defines.FACADE_SHADOW=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
