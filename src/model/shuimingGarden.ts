@@ -35,6 +35,55 @@ function shoots(m:Model,u:number,v:number,seed:number){
   }
 }
 
+// The standard clipped profile starts at the rim of a raised bed. Lower
+// it into the grass, then use the same gentle waves on the shoots and
+// the crown. Vertex shading keeps the sides continuous up to the top.
+function leafHedge(m:Model,detail:boolean){
+  const [u,v,width,length,top]=understorey.hedge
+  const rnd=seeded(3342),half=width*.5
+  const point=(x:number,y:number,z:number)=>{
+    const side=Math.sign(x-u)
+    const bulge=.024*Math.sin(z*4.76+side)+.021*Math.sin(13*z+y*7)
+    const crest=.027*Math.sin(z*3.8+x*2.1)+.022*Math.sin(x*5+z*8.6)
+    return p(x+(detail?side*bulge:0),y+(detail?y*crest:0),z)
+  }
+  const fade=(y:number)=>{
+    const t=Math.max(0,y/top)
+    return .185+.21*t+.72*t**4
+  }
+  cutHedge({quad:(a,b,c,d,tint,surface,uv)=>{
+    // Small projecting leaves retain their own colour. On the shared
+    // profile use a single base colour instead of a flat tone per face.
+    const tip=Math.hypot(a[0]-c[0],a[1]-c[1],a[2]-c[2])<.089
+    m.quad(a,b,c,d,tip?tint:0xc19772,surface,uv,[fade(a[1]),fade(b[1]),fade(c[1]),fade(d[1])])
+  }},u,v,width,length,top+.184,0xe0a483,323,detail?'bed':'far',(x,y,z)=>point(x,y-.184,z))
+  if(!detail)return
+  // Sparse red shoots form small sprays at different angles along the
+  // outer face. Every spray starts a little inside the clipped profile.
+  for(let j=0;j<235;j++){
+    const side=j%2?1:-1
+    const upper=rnd()>.62
+    const z=v+(rnd()-.5)*(length-.37)
+    const x=u+side*(upper?half-.29*rnd()-.113:half-.065)
+    const y=upper?top-.055:.15+rnd()*(top-.335)
+    const leaf=(s:number,w:number,h:number)=>point(x+s*side,y+h,z+w)
+    const phase=rnd()*Math.PI*2
+    for(let k=0;k<4;k++){
+      const angle=phase+k*1.76
+      const tip=upper?.115*Math.sin(angle):.119+rnd()*.069
+      const rise=upper?.089+.066*rnd():.084*Math.sin(angle)+.017
+      const turn=.108*Math.cos(angle)
+      const tint=(upper?[0xc16151,0xffb07b,0xc18264,0xe87d55]:
+        [0x737239,0xb07256,0x826342,0x975644])[Math.floor(4*rnd())]
+      const w=.012+rnd()*.014
+      const blade=(i:number)=>leaf(tip*.55+(upper?Math.cos(angle)*w*i:0),
+        turn*.51-Math.sin(angle)*w*i,rise*.57+(upper?0:Math.cos(angle)*w*i))
+      m.quad(leaf(0,0,0),blade(-1),leaf(tip,turn,rise),blade(1),tint,'foliage',
+        [0,0,.053,.088],[.46,1.05,1.42,1.22])
+    }
+  }
+}
+
 export function shuimingGarden(m:Model,detail:boolean){
   // Three groups beneath the left canopy and one just behind the lamp.
   // The panorama does not identify the species or individual stems.
@@ -42,9 +91,7 @@ export function shuimingGarden(m:Model,detail:boolean){
     root:p(u,0,v),h,r,seed,feather:true,raised:h<1.1?.23:.15
   })),true)
   if(detail)for(const [u,v,,,seed] of understorey.fans)shoots(m,u,v,seed)
-  const [hu,hv,hw,hd,hh]=understorey.hedge
-  // Shift the standard bed shoulder down so the cut foliage meets turf.
-  cutHedge(m,hu,hv,hw,hd,hh+.184,0xc37c6d,323,detail?'bed':'far',(u,y,v)=>p(u,y-.184,v))
+  leafHedge(m,detail)
   for(const [u,v,w,d] of treeWells){
     m.box(p(u,.122,v),[w,.16,d],0xc3bfb7,yaw,'stone')
     m.box(p(u,.203,v),[w-.28,.052,d-.28],0x6c983d,yaw,'grass')

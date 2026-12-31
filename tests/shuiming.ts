@@ -223,6 +223,7 @@ export function checkShuiming(data:Campus){
     checkWingRooms(root,b,near)
     checkRail(root,apron,near)
     checkFronds(root,near)
+    checkHedge(root,near)
     const portal=(u:number,y:number)=>{
       const at=(z:number)=>new T.Vector3(...p(u,y,z))
       const src=at(2.75)
@@ -261,6 +262,39 @@ export function checkShuiming(data:Campus){
     release(root)
   }
   mat.dispose()
+}
+
+function checkHedge(root:T.Object3D,near:boolean){
+  const leaves=root.getObjectByName('foliage')
+  assert.ok(leaves instanceof T.Mesh)
+  const [u,v,width,length,top]=garden.understorey.hedge
+  const {p,local}=shuimingFront
+  const pos=leaves.geometry.getAttribute('position'),point=new T.Vector3()
+  let count=0,overhang=0,shoots=0
+  for(let i=0;i<pos.count;i++){
+    point.fromBufferAttribute(pos,i).applyMatrix4(leaves.matrixWorld)
+    const [x,z]=local([point.x,point.z])
+    if(x<u-1.45||x>u+1.45||Math.abs(z-v)>length*.5+.5)continue
+    overhang=Math.max(overhang,Math.abs(x-u)-width*.5,Math.abs(z-v)-length*.5)
+    assert.ok(point.y>-.018&&point.y<top+.19)
+    if(point.y>top+.035)shoots++
+    count++
+  }
+  assert.ok(overhang<.183)
+  assert.ok(count>=24&&count<(near?7000:96))
+  if(near)assert.ok(shoots>100)
+  // The low edge and the shoulder must be continuous even in the far mesh.
+  const ray=new T.Raycaster()
+  ray.far=2
+  for(let i=0;i<31;i++){
+    const z=v+length*(i/30-.5)*.982
+    for(const y of [.049,.447,top-.21]){
+      const start=new T.Vector3(...p(u-1.15,y,z))
+      ray.set(start,new T.Vector3(...p(u+1,y,z)).sub(start).normalize())
+      assert.ok(ray.intersectObject(leaves,false).length,'hole in hedge side')
+    }
+  }
+  console.log('Shuiming hedge',near?'near':'far',count,'vertices,',shoots,'high tips,',overhang.toFixed(3),'m overhang')
 }
 
 function checkFronds(root:T.Object3D,near:boolean){
