@@ -58,9 +58,7 @@ export function shuimingGarden(m:Model,detail:boolean){
     }
   }
   if(!detail)return
-  // Transverse white separators beside parked cycles on the left.
-  for(let i=0;i<9;i++)
-    m.box(p(16.36,.061,18.23+2.94*i),[.12,.01,1.89],0xe6e4d8,yaw,'plaster')
+  // The broken white line is painted in labApron on both detail levels.
   m.box(p(12.72,.101,27.96),[.15,.119,22.84],0xb9b4a9,yaw)
   m.box(p(39.24,.101,29.97),[.18,.119,29.27],0xacaaa1,yaw)
 }

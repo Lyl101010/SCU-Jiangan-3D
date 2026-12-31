@@ -6,7 +6,9 @@ import study from '../data/shuiming-front.json'
 import roof from '../data/shuiming-roof.json'
 import wings from '../data/shuiming-wing-roofs.json'
 import {orient} from '../src/model/qizhiPlan'
-import {inside} from '../src/core/geometry'
+import {Triangles,inside} from '../src/core/geometry'
+import {paveLab} from '../src/world/labApron'
+import {officeFrame} from '../src/model/mingyuanPlaza'
 import type {Point} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import type {Plant} from '../src/world/planting'
@@ -260,10 +262,40 @@ export function checkShuiming(data:Campus){
   mat.dispose()
 }
 
+function checkApron(plan:Campus['areas'][number]['plan']){
+  const g=new Triangles(),original=new Triangles()
+  // Verify the shared map is transformed only on this face.
+  const patch:Point[]=[[2,3],[4,3],[4,5],[2,5]]
+  for(const group of [g,original])group.face([patch],.061,0xaaaabb)
+  const head=g.uvs.slice()
+  paveLab(g,plan,shuimingSlab)
+  original.face(plan,shuimingSlab,0xffffff)
+  assert.deepEqual(g.positions,original.positions)
+  assert.deepEqual(g.indices,original.indices)
+  assert.deepEqual(g.uvs.slice(0,head.length),head)
+  const {joint:[u0,v0],repeat:[w,d],paint:[line,band,start,end],rain}=garden.stone
+  for(let i=head.length;i<g.uvs.length;i+=2){
+    const [u,v]=shuimingFront.local([original.uvs[i],original.uvs[i+1]])
+    const [x,z]=officeFrame.local([g.uvs[i],g.uvs[i+1]])
+    assert.ok(Math.abs((x-.45)/.65-(u-u0)*2/w)<1e-9)
+    assert.ok(Math.abs((z-.2)/.65-(v-v0)*3/d)<1e-9)
+  }
+  for(let v=start;v<=end;v+=.04)
+    for(const edge of [-.5,.5])assert.ok(inside(shuimingFront.q(line+edge*band,v),plan))
+  for(const [u,v,w,d] of rain){
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI/12
+      assert.ok(inside(shuimingFront.q(u+Math.cos(a)*w,v+Math.sin(a)*d),plan))
+    }
+  }
+  console.log('Shuiming paving',g.uvs.length/2-head.length/2,'vertices,',rain.length,'rain zones')
+}
+
 export function checkShuimingGarden(data:Campus,ground:Ground,trees:Plant[]){
   const {q}=shuimingFront
   const pad=data.areas.filter(a=>a.id==='shuiming-apron')
   assert.equal(pad.length,1)
+  checkApron(pad[0].plan)
   const kerbs=data.areas.filter(a=>a.id==='shuiming-kerb')
   const links=data.areas.filter(a=>a.id==='shuiming-threshold')
   assert.equal(kerbs.length,2)

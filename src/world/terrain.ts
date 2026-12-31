@@ -1,3 +1,4 @@
+import {paveLab} from './labApron'
 import {layStrip,layStripJoints} from '../model/plazaStrips'
 import {parkEdging} from '../model/parkEdging'
 import {gradeShoulder,islandProfile,islandShoulder,roadGrade} from '../model/plazaIsland'
@@ -174,7 +175,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
     if(a.id==='shuiming-apron'){
       const apron=new Triangles()
-      apron.face(a.plan,y,0xd7cdc9)
+      paveLab(apron,a.plan,y)
       addMesh(group,apron,m.floor('officePaving',-2),'水明楼 · 正门广场',true)
       continue
     }

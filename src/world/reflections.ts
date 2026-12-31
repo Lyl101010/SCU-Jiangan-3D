@@ -51,7 +51,7 @@ uniform sampler2D wetScene,wetNoise,wetPeople;
 uniform float hasPeople;
 uniform mat4 wetProjection,peopleProjection;
 uniform float wetStrength;
-vec3 rainFilm(vec3 base,vec3 point,vec3 normalWorld,float clockTime){
+vec3 rainFilm(vec3 base,vec3 point,vec3 normalWorld,float clockTime,float poolBias){
   if(wetStrength<.001||cameraPosition.y<.3||point.y<.025||point.y>.33||normalWorld.y<.78)
     return base;
   vec3 delta=cameraPosition-point;
@@ -66,7 +66,7 @@ vec3 rainFilm(vec3 base,vec3 point,vec3 normalWorld,float clockTime){
   vec4 grain=texture2D(wetNoise,ground*.018);
   float patchiness=broad.r*.51+texture2D(wetNoise,ground*.00412).b*.32+
                    grain.r*.17;
-  float pool=smoothstep(.40,.68,patchiness);
+  float pool=smoothstep(.40,.68,patchiness+poolBias);
   vec2 jitter=texture2D(wetNoise,ground*.083+vec2(.011,-.019)*clockTime).ga-.5;
   vec2 shift=(broad.gb-.5)*.009+(grain.ba-.5)*.018+jitter*.009;
   vec2 coord=clamp(uv+shift*(1.32-.81*pool),.001,.999);
@@ -108,7 +108,7 @@ export class WetPaving {
   private dirty=true
   passes=0
   constructor(private readonly noise:T.Texture){this.cam.layers.enable(2)}
-  attach(shader:T.WebGLProgramParametersWithUniforms) {
+  attach(shader:T.WebGLProgramParametersWithUniforms,poolBias='0.') {
     Object.assign(shader.uniforms,{
       wetPeople:this.moving,hasPeople:this.hasMoving,peopleProjection:{value:this.movingMatrix},
       wetScene:this.sceneTexture,wetNoise:{value:this.noise},
@@ -116,7 +116,7 @@ export class WetPaving {
     })
     shader.fragmentShader=wetShader+shader.fragmentShader.replace('#include <opaque_fragment>',`
       if(rain>.001&&wetStrength>0.){
-        outgoingLight=rainFilm(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),clock);
+        outgoingLight=rainFilm(outgoingLight,vCampusPos,inverseTransformDirection(normal,viewMatrix),clock,${poolBias});
       }
       #include <opaque_fragment>`)
   }

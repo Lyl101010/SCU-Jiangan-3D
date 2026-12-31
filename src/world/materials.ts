@@ -25,6 +25,7 @@ import { drawBricks,repeatSpan } from './labPaving'
 import { qizhiYaw } from '../model/qizhiPlan'
 import {alignWest,squarePavers,yardShade} from './westPaving'
 import { painted } from './painted'
+import {labFinish} from './labApron'
 import {labRoof} from './labRoof'
 import type {Polygon} from '../core/types'
 import { plazaTexture } from './youthPaving'
@@ -1672,9 +1673,10 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(knowledge?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(square?labFinish:'')+(knowledge?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
+        ${square?'vec4 labStone=labPavers(diffuseColor.rgb,vCampusPos,noiseMap,sun,(1.-night)*(1.-clouds),rain);diffuseColor.rgb*=labStone.rgb;':''}
         ${knowledge?'diffuseColor.rgb=landingSlabs(diffuseColor.rgb,vCampusPos,golden,'+clearSky+',noiseMap);':''}
         vec2 uvWorld = vCampusPos.xz;
         vec2 groundUV = uvWorld / vec2(3072.,-2048.) + .5;
@@ -1742,7 +1744,7 @@ export class Materials {
         ${yard?'outgoingLight*=westSeatShade(vCampusPos.xz);':''}
         outgoingLight*=groundContact(vCampusPos)*plantFoot(vCampusPos,${grass?'true':'false'},${clearSky});
         #include <opaque_fragment>`)
-      if(!grass)this.wet.attach(s)
+      if(!grass)this.wet.attach(s,square?'labStone.a':'0.')
     }
     this.items.set(cache,m)
     return m
