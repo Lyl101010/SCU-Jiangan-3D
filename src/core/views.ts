@@ -588,6 +588,7 @@ export const views:Record<string,View>={
   shuimingSteps:{eye:[-42.235,1.71,-5.372],aim:[-27.495,2.48,-6.565],fov:63},
   shuimingPanel:{eye:[-53.411,8.5,10.875],aim:[-25.347,16.76,-10.106],fov:31},
   shuimingWindows:{eye:[-40.332,13.2,-10.877],aim:[-29.449,16.48,-15.592],fov:30},
+  shuimingRail:{eye:[-60.441,1.71,18.64],aim:[-50.568,1.18,15.179],fov:60},
   shuimingFront:{eye:[-65.05,2.294,18.311],aim:[-19.321,17.748,-5.897],fov:65.968},
   shuimingEntry:{eye:[-67.7,3,14.8],aim:[-20.7,9,-9.2],fov:44},
   qizhi:{eye:[338,87,366.3],aim:[299.6,8,187.5],fov:47.5},

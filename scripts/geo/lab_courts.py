@@ -47,6 +47,15 @@ def planting(canopy,benches,lights,campus,paths,shells):
     # Move the seeded roadside tree back into the verge exactly once.
     corner,=[p for p in canopy if p[:2]==[-62.2,7.2]]
     corner[:2]=[round(n,1) for n in wall(10.44,38.76)]
+    # The tapered extension of the apron covers a second seeded trunk.
+    # Retain its height and species on the adjacent grassy shoulder.
+    verge,=[p for p in canopy if p[:2]==[-51.7,26.7]]
+    x,z=[round(n,1) for n in wall(*garden['verge'])]
+    pt=Point(x,z)
+    assert campus.contains(pt) and pt.distance(paths)>2 and pt.distance(shells)>6
+    assert pt.distance(wall.region(*garden['paving']))>2.5
+    assert min(hypot(x-a[0],z-a[1]) for a in canopy+lights+benches)>5.5
+    verge[:2]=[x,z]
     lights.append([*wall(*garden['lamp']),wall.yaw])
     def sapling(u,v,h,k):
         x,z=[round(n,1) for n in wall(u,v)]

@@ -80,6 +80,27 @@ def contour(path):
           np.round([delta.mean(), abs(delta).mean(), abs(delta).max()], 2).tolist())
 
 
+def check_rail(p, q):
+    """Compare only the shared portion. The path opening moves the end."""
+    rail = garden["rail"]
+    a, b = np.array([rail["start"], rail["end"]])
+    t = np.clip((a-p) @ (q-p) / ((q-p) @ (q-p)), 0, 1)
+    # Reserve half of the mapped 3.2 m width, even at a base corner.
+    edge = np.linalg.norm(a-p-(q-p)*t) - np.hypot(.19, .17)
+    assert edge > 1.6
+    print("Left foot to path axis, conservative minimum, m", round(edge, 3))
+    for name in ("upper", "lower"):
+        h = rail[name]
+        left, right = screen([[a[0], h, a[1]], [b[0], h, b[1]]])
+        x, y = np.array(plate[name]).T
+        visible = (x >= left[0]) & (x <= right[0])
+        assert visible.sum() >= 3
+        error = np.abs(y[visible] - np.interp(x[visible], [left[0], right[0]], [left[1], right[1]]))
+        assert max(error) < 1
+        print(name, "endpoint shift in X, Y errors on overlap, px",
+              round(left[0]-x[0], 2), error.round(2).tolist())
+
+
 def report():
     assert view["viewport"] == plate["size"]
     wells = np.array(garden["wells"])
@@ -116,6 +137,8 @@ def report():
         assert .19 < np.min(low) < h and np.ptp(low) < .035
         print("Assumed height, left U/V, slope, intercept, path gap, lower height",
               np.round([h, *left, slope, z, gap, np.median(low)], 3).tolist())
+
+    check_rail(p, q)
 
 
 if __name__ == "__main__":

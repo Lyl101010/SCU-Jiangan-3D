@@ -18,6 +18,44 @@ import {shuiming} from '../src/model/labs'
 import type {Campus} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
 
+// Check both LODs on the actual world geometry, including the lower bar,
+// the air gap, the open face of each support and the stepped plinth.
+function checkRail(root:T.Object3D,apron:Campus['areas'][number]['plan'],near:boolean){
+  const {p,q,length,feet,upper,lower}=entranceRail
+  const ray=new T.Raycaster()
+  const hit=(x:number,y:number)=>{
+    const from=new T.Vector3(...p(x,y,-.44))
+    ray.set(from,new T.Vector3(...p(x,y,.44)).sub(from).normalize())
+    ray.far=.88
+    return ray.intersectObject(root,true)[0]
+  }
+  const [a,b]=[q(0,0),q(length,0)].map(shuimingFront.local)
+  assert.ok(Math.abs((b[1]-a[1])/(b[0]-a[0])-.252)<.002)
+  assert.ok(a[0]>26.45&&length>12&&length<13)
+  let count=0
+  for(const u of feet){
+    for(const z of [-.17,.17])for(const x of [-.19,.19])assert.ok(inside(q(u+x,z),apron))
+    assert.ok(Math.abs(hit(u,shuimingSlab+.032).distance-.27)<.001)
+    assert.ok(!hit(u,.42),'filled support')
+    assert.ok(hit(u+.117,.42)&&hit(u-.117,.42))
+    assert.equal(hit(u,shuimingSlab-.008),undefined,'floating or buried foot')
+    assert.ok(hit(u,shuimingSlab+.001),'foot not on paving')
+  }
+  for(let i=0;i<=54;i++){
+    const u=length*i/54
+    if(feet.some(x=>Math.abs(x-u)<.24))continue
+    for(const y of [upper,lower]){
+      assert.ok(Math.abs(hit(u,y).distance-.4025)<.001)
+      assert.ok(!hit(u,y-.05)&&!hit(u,y+.05))
+      count+=3
+    }
+    assert.equal(hit(u,(upper+lower)*.5),undefined,'rail opening')
+    count++
+  }
+  assert.ok(count>=300)
+  console.log('Shuiming rail',near?'near':'far',count,'bar samples,',feet.length,'clear supports')
+}
+
 function checkAerial(b:Campus['buildings'][number]){
   const [w,h]=plate.size
   assert.deepEqual(views.shuimingAerial,plate.pose)
@@ -180,6 +218,7 @@ export function checkShuiming(data:Campus){
     root.updateMatrixWorld()
     checkRoof(root,b.height,near)
     checkWingRooms(root,b,near)
+    checkRail(root,apron,near)
     const portal=(u:number,y:number)=>{
       const at=(z:number)=>new T.Vector3(...p(u,y,z))
       const src=at(2.75)
@@ -239,8 +278,31 @@ export function checkShuimingGarden(data:Campus,ground:Ground,trees:Plant[]){
     const at=frame(origin,yaw)
     for(const z of [-.79,0,.79])assert.equal(ground.at(...at.q(0,z)),null)
   }
-  const [a,b,v]=entranceRail
-  for(let u=a;u<=b;u+=.23)assert.equal(ground.at(...q(u,v)),null)
+  const {q:bar,length,feet}=entranceRail
+  for(let i=0;i<=64;i++){
+    const u=length*i/64
+    assert.equal(ground.at(...bar(u,0)),null)
+    if(!i||i===64)continue
+    for(const side of [-1,1]){
+      const a=bar(u,side*.93), b=bar(u,-side*.93)
+      assert.notEqual(ground.at(...a),null)
+      const stop=ground.move(a,b[0]-a[0],b[1]-a[1])
+      assert.ok(Math.hypot(stop[0]-b[0],stop[1]-b[1])>.84,'crossed the two bars')
+    }
+  }
+  for(const u of feet)for(const v of [-.15,.15])assert.equal(ground.at(...bar(u,v)),null)
+  // No trees through the rail or the paving. Only the three open beds
+  // receive trunks. The hard surface and the grass verge are distinct.
+  for(const [x,z] of trees){
+    const [u,v]=shuimingFront.local([x,z])
+    if(u<0||u>52||v<0||v>55)continue
+    if(inside([x,z],pad[0].plan))
+      assert.ok(treeWells.some(([a,b])=>Math.hypot(a-u,b-v)<.08),'trunk through paving')
+    const d=entranceRail.local([x,z])
+    assert.ok(Math.hypot(d[1],Math.max(0,-d[0],d[0]-length))>2,'tree next to barrier')
+  }
+  const [rx,,rz]=views.shuimingRail.eye
+  assert.notEqual(ground.at(rx,rz),null)
   for(const u of [15.08,16.36,24.56,32.76,34.12])assert.equal(ground.at(...q(u,.83)),null)
   assert.equal(ground.at(-36,1),.07,'entry teleport')
   let probes=0,walks=0

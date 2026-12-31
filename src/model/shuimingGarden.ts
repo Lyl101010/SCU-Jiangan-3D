@@ -33,16 +33,30 @@ export function shuimingGarden(m:Model,detail:boolean){
     }
   }
   for(const {origin,yaw,color} of labBikes)parkedCycle(m,detail,origin,shuimingSlab,yaw,color)
-  const [a,b,v]=entranceRail
-  for(let i=0;i<=4;i++){
-    const u=a+(b-a)*i/4
-    m.cylinder(p(u,.472,v),.064,.858,0x277299,'metal',.061,10)
-    if(!detail)continue
-    m.cylinder(p(u,.879,v),.066,.07,0x388db7,'metal',.053,10)
-    m.cylinder(p(u,.093,v),.106,.093,0x54575a,'metal',.093,10)
-    for(const y of [.37,.794])m.cylinder(p(u,y,v),.073,.108,0x428eba,'metal',.073,10)
+  const {p:bar,yaw:direction,length,feet,upper,lower}=entranceRail
+  const blue=0x318fb2
+  for(const y of [lower,upper]){
+    m.box(bar(length/2,y,0),[length,.076,.075],0xe4e2d9,direction,'metal')
+    if(detail){
+      m.box(bar(length/2,y+.031,.035),[length,.011,.012],0xfffefa,direction,'metal')
+      m.box(bar(length/2,y-.029,.037),[length,.013,.009],0xaaa9a4,direction,'metal')
+    }
   }
-  for(const y of [.37,.794])m.beam(p(a,y,v),p(b,y,v),.075,.074,0xd8d9d2,'metal')
+  for(const u of feet){
+    // The blue foot is wider than the open uprights. Its full base and
+    // both horizontal bars use the same frame as the walk barriers.
+    m.box(bar(u,shuimingSlab+.036,0),[.38,.072,.34],0x196586,direction,'metal')
+    m.box(bar(u,shuimingSlab+.088,0),[.288,.044,.24],blue,direction,'metal')
+    for(const d of [-.117,.117])
+      m.box(bar(u+d,.407,0),[.025,.51,.097],0x477f99,direction,'metal')
+    for(const y of [lower,upper]){
+      m.box(bar(u,y,0),[.216,.133,.155],blue,direction,'metal')
+      if(detail){
+        m.box(bar(u,y+.047,.063),[.19,.021,.036],0x58bdea,direction,'metal')
+        m.box(bar(u,y-.046,.065),[.188,.02,.034],0x1b658f,direction,'metal')
+      }
+    }
+  }
   if(!detail)return
   // Transverse white separators beside parked cycles on the left.
   for(let i=0;i<9;i++)

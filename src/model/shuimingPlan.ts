@@ -14,7 +14,17 @@ export const shuimingYaw=Math.atan2(-dz,dx)
 export const shuimingFront=frame(garden.origin as Point,shuimingYaw)
 export const shuimingSlab=pavingLevel.plaza
 export const treeWells=garden.wells
-export const entranceRail=garden.rail
+// Keep the complete clear lane in front of the paired doors. The photo
+// constrains the slope. Its measured left tip falls inside that lane.
+function entranceBarrier(){
+  const {start:[u,v],end:[x,z],upper,lower}=garden.rail
+  const yaw=shuimingYaw-Math.atan2(z-v,x-u)
+  const {p,q,local}=frame(shuimingFront.q(u,v),yaw)
+  const length=Math.hypot(x-u,z-v)
+  const feet=[0,length*.564,length]
+  return {p,q,local,yaw,length,feet,upper,lower}
+}
+export const entranceRail=entranceBarrier()
 const {q}=shuimingFront
 
 // A single row at a staggered angle, with a larger gap next to the crossing.
@@ -31,8 +41,9 @@ export function* shuimingBarriers():Generator<Polygon>{
     const at=frame(bike.origin,bike.yaw).q
     yield [[at(-.28,-.88),at(.28,-.88),at(.28,.88),at(-.28,.88)]]
   }
-  const [a,b,v]=entranceRail
-  yield rect((a+b)/2,v,b-a+.14,.14)
+  const {q:bar,length,feet}=entranceRail
+  yield [[bar(-.07,-.066),bar(length+.07,-.066),bar(length+.07,.066),bar(-.07,.066)]]
+  for(const u of feet)yield [[bar(u-.19,-.17),bar(u+.19,-.17),bar(u+.19,.17),bar(u-.19,.17)]]
   // The five column bases project beyond the ground footprint. Make
   // the two pairs of glass doors accessible on either side of the pier.
   for(let i=0;i<5;i++)yield rect(8.16+8.2*i,.66,.8,1.32)

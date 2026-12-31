@@ -24,7 +24,7 @@ const custom={
   hanya:['艺术学院','hanya','HANYA','细塔、连廊与外阶据照片推断，[南坡](docs/HANYA.md#院名草坡)的立字与 53 级台阶为估算，[三株树](docs/HANYA.md#南坡树冠与通行)按照片布置，[美术馆](docs/HANYA.md#画廊玻璃字牌与门廊)双窗和[通道](docs/HANYA.md#楼下通道与屋顶两层步行)依校方影像重建，[十处采光孔](src/model/artSkylightPlan.ts)含两处直边，[临河廊](src/model/artLoggia.ts)楼梯按照片估算。[展板](src/model/artCourt.ts)为临时场景，图样原创。[入口绿篱](docs/HANYA.md#展廊入口绿篱)按花池弯折和相片估色。[路面嵌条](docs/HANYA.md#展廊路面嵌条定位)按全景反推。[美术馆花园](docs/HANYA.md#园林与步行)树位和石像按照片估计。开口数量和实际开放范围待核'],
   qizhi:['启智楼','labs','LABS','端塔估高与平台进深、院内树行和铺地'],
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
-  shuiming:['水明楼','labs','LABS','前场边界与树高、前檐、内院与端窗、六处屋面尺寸及暗格用途'],
+  shuiming:['水明楼','labs','LABS','前场护栏长度与树高、前檐、内院与端窗、六处屋面尺寸及暗格用途'],
   arena:['体育馆','arena','ARENA','近角与支墩由[两个方向](docs/ARENA.md#2026-12-22--体育馆挑檐的两个观察方向)推断，[柱面](docs/ARENA.md#2026-12-23--体育馆正面明暗)对照全景，远角、背面、环梁进深和灯位估算'],
   aquatic:['游泳馆','aquatic','ARENA','双图核对西梯、四组前阶、遮阳、灯位和[树丛](docs/ARENA.md#2026-12-23--广场花坛位置)，门扇、位置、背面与屋面估计'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
