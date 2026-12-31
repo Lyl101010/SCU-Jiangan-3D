@@ -74,6 +74,9 @@ export default defineConfig({
         // The single-sample surface selections and independent tree
         // crowns use triangle utilities and Three only. Keep the UI,
         // navigation and scene assembly separate without another request.
+        // Stationary draw lists, their input buffers and the warm-up
+        // pass use the same view-independent helpers. Reuse this bundle.
+        if(/\/src\/world\/(?:staticBuildings|surfaceInputs|startup|motionResolution)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:frustumRuns|sampleCoverage|movingLandmarks|distance|(?:arch|east|west|thin)Crown)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:water|foliage|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return

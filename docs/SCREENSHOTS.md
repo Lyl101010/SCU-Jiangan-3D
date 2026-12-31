@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 环岛边看图书馆与水明楼
+
+[![从环岛东南侧看向江安图书馆](screenshots/2026-12-31/efbc4fc-road-library.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=roadLibrary)　[![从环岛西北侧看水明楼和路树](screenshots/2026-12-31/efbc4fc-road-north.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=roadNorth)
+
+[从广场上空看环岛与景观水道](screenshots/2026-12-31/39e2e2a-plaza-ring.png)。云端 Chromium 156、SwiftShader、DPR 1、均衡画质。近景为 efbc4fc 采用 D861 绘制文件分组的 1014 × 676 画面，鸟瞰为 39e2e2a 的 1000 × 667 画面。车辆按[校方航拍的可见轮廓](PLAZA.md#d852--环岛旁的两组车辆)估计。这里的停放位置会随时间变化。
+
 ## 2026 年 12 月 31 日 · 长桥东头和图书馆
 
 [![从桥头朝图书馆看，近处是树池和花池](screenshots/2026-12-31/2851410-home-phone.png)](https://lyl101010.github.io/SCU-Jiangan-3D/)　[![正对图书馆双曲面玻璃和门廊](screenshots/2026-12-31/2851410-library-court.png)](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library)
