@@ -553,7 +553,14 @@ emit('grass-circle','grass',geoms['w920925179'])
 from markings import strokes
 from geo.east_court import paint_cut, resurface
 from geo.south_gate import crossing, south_forecourt, resurface as south_stone
-paint=strokes(ways,asphalt.difference(office_road).difference(paint_cut).difference(crossing),deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus,tags)
+# The straight approach markings stop before the circular finish. Merely
+# skipping the roundabout's centreline leaves the other roads' edge lines
+# cutting across it. Share the grass centroid and mean radius with plazaIsland.
+pole=square_lawn.centroid
+radii=[math.hypot(x-pole.x,z-pole.y) for x,z in square_lawn.exterior.coords[:-1]]
+circle=pole.buffer(sum(radii)/len(radii)+15.90,quad_segs=48)
+striped=asphalt.difference(office_road).difference(paint_cut).difference(crossing).difference(circle)
+paint=strokes(ways,striped,deck,unary_union([geoms[i] for i in ids('sport')]),shells,water,campus,tags)
 from geo.banks import banks,polygon
 profiles,slope_cut=banks(areas)
 # The replacement mesh spans this cut from the original water line to

@@ -22,7 +22,7 @@ import {libraryCrop} from './libraryPortrait'
 import {frame} from '../src/model/api'
 import {layStrip,layStripJoints,stripPitch,stripWidth,stripTiles} from '../src/model/plazaStrips'
 import {gradeShoulder,islandProfile,islandShoulder} from '../src/model/plazaIsland'
-import {signedArea,inside,insideRing,Triangles} from '../src/core/geometry'
+import {signedArea,inside,insideRing,nearSegment,Triangles} from '../src/core/geometry'
 import {knowledgePlaza} from '../src/model/plaza'
 import {Batch,release} from '../src/model/batch'
 import {library,librarySteps,libraryLights} from '../src/model/library'
@@ -674,6 +674,15 @@ function checkIsland(data:Campus){
   assert.ok(profile)
   const {x,z,radius}=profile
   assert.ok(Math.hypot(x+24.05,z-97)<.01&&Math.abs(radius-29.42)<.01)
+  // Both edges of every approach line must end outside the circular
+  // surface, even where the vector centreline penetrates its perimeter.
+  let approaches=0
+  for(const [a,b,c,d,kind] of data.paint){
+    const half=[.06,.0715,.245][kind%3]
+    assert.ok(!nearSegment(x,z,[a,b],[c,d],radius+15.89+half),'stripe crossing lawn drive')
+    if(nearSegment(x,z,[a,b],[c,d],radius+16.5))approaches++
+  }
+  assert.ok(approaches>=4,'missing lane edges on approaches')
   const shoulder=islandShoulder(data,profile)
   assert.ok(shoulder)
   assert.equal(shoulder[0].length,20)
