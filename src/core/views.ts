@@ -242,6 +242,9 @@ export const views:Record<string,View>={
   roadNorth:{eye:[-57.1,1.7,88.95],aim:[-50.7,2.25,77.35],fov:59},
   roadLibrary:{eye:[-7.3,1.705,139.4],aim:[-20.24,2.83,131.48],fov:58},
   roadEast:{eye:[-62.44,1.7,78.55],aim:[-50.3,2.65,83.25],fov:58},
+  // Calibrated for the 760:438 crop in scripts/geo/fit_plaza_aerial.py.
+  plazaAerial:{eye:[-167.26372,79.11069,192.19678],aim:[-88.0646,0,86.88823],fov:61.278466,roll:-1.246172,shift:[-.10789474,-.1803653]},
+  canalEntry:{eye:[14.183,1.7,72.8521],aim:[49.1688,1.1,44.3618],fov:61},
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
   // Continue along the same bearing from the open brick apron, clear
   // of the path lights and triangular beds at the end of the bridge.

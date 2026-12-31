@@ -521,6 +521,8 @@ from geo.east_third_walk import planting as third_trees
 third_trees(canopy,hedges,lights+benches,buildings,areas)
 from geo.art_garden import planting as art_trees
 art_trees(canopy,lights+benches,campus,shells,water,areas)
+from geo.canal_mouth import planting as mouth_trees, shadows as mouth_shadows
+mouth_trees(canopy,hedges,lights+benches,campus,shells,water,paths)
 (OUT/'canopy.json').write_text(encode(canopy))
 # Hard obstructions use a single compact centimetre/milliradian table.
 # The renderer and Ground import it together, without fetching a tile.
@@ -655,6 +657,7 @@ qizhi_shade(a,s,n,spots,pixels,shade_tree)
 garden_shadows(river_garden,s,a,n,spots,shade_tree)
 hill_shadows(a,s,n,spots,pixels,shade_tree)
 canal_shadows(a,s,n,spots,pixels,shade_tree)
+mouth_shadows(a,s,pixels)
 
 # The four triangular frames light both shoulders. Extend the pools a
 # little inwards, following the tilt of the upper row on each bracket.

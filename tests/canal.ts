@@ -6,6 +6,8 @@ import {signedArea} from '../src/core/geometry'
 import {views} from '../src/core/views'
 import {canalHit,canalSite,canalAxis,edge,opposite,run,rise,seatZ,blocks,deckTop} from '../src/model/canalPlan'
 import {canalSurfaces} from '../src/model/canalSurface'
+import approach from '../data/canal-approach.json'
+import {OrbitWalls} from '../src/navigation/orbitWalls'
 import type {Ground} from '../src/navigation/ground'
 import type {Plant} from '../src/world/planting'
 import type {Materials} from '../src/world/materials'
@@ -27,7 +29,7 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
     assert.equal(canalHit(data,avenue.q(x,r)),'corridor-bridge')
   assert.equal(canalHit(data,canalAxis.q(390,18)),undefined)
   const {stone,benches,aprons}=canalSurfaces(data)
-  assert.equal(aprons.size,4)
+  assert.equal(aprons.size,5)
   assert.equal([...aprons].filter(a=>a.id==='canal-grove').length,2)
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide})
   const base=new T.Mesh(stone.bake(),mat),seats=new T.Mesh(benches.bake(),mat)
@@ -104,6 +106,47 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
     }
     for(const u of pool.weirs)assert.equal(ground.at(...canalAxis.q(u+.11,0)),null)
   }
+  const entrance=[...aprons].find(a=>a.id==='canal-mouth')!
+  const pits=entrance.plan.slice(1)
+  assert.equal(pits.length,16)
+  for(const hole of pits){
+    assert.equal(hole.length,4)
+    const inPit=trees.filter(([x,z])=>inside([x,z],[hole]))
+    assert.equal(inPit.length,1)
+    const [[x,z]]=inPit
+    assert.equal(ground.at(x,z),null)
+    for(const [a,b] of hole)
+      assert.ok(Math.abs(Math.hypot(a-x,b-z)-Math.SQRT2*approach.pitRadius)<.011)
+  }
+  // Follow both old/new seams. Probe actual stone triangles as well as
+  // Ground so a gap in either representation fails independently.
+  for(const v of [-10,-8,-4,0,5,8,10]){
+    const a=canalAxis.q(-52,v),b=canalAxis.q(-3.8,v)
+    through(a,b)
+    through(b,a)
+    for(let u=-48;u< -3.85;u+=2.1)height(canalAxis.q(u,v),deckTop)
+  }
+  for(const u of [-37,-34,-32]){
+    const a=canalAxis.q(u,-39.5),b=canalAxis.q(u,31.9)
+    through(a,b)
+    through(b,a)
+    for(let v=-39;v<32;v+=2.43)height(canalAxis.q(u,v),deckTop)
+  }
+  const walls=new OrbitWalls(data)
+  assert.equal(approach.beds.length,6)
+  for(const [u,start,end,width,h] of approach.beds){
+    const v=(start+end)*.5
+    const p=canalAxis.q(u,v)
+    assert.equal(ground.at(...p),null)
+    assert.equal(walls.clear(canalAxis.p(u,h-.04,v)),false)
+    assert.ok(walls.clear(canalAxis.p(u,h+.68,v)))
+    for(const sign of [-1,1]){
+      const a=canalAxis.q(u+sign*(width*.5+.61),v)
+      assert.notEqual(ground.at(...a),null)
+      const stop=canalAxis.local(step(a,p))
+      assert.ok((stop[0]-u)*sign>width*.5)
+    }
+  }
   const holes=[...aprons].filter(a=>a.id==='canal-grove').flatMap(a=>a.plan.slice(1))
   const roots=trees.filter(([x,z])=>alleyTree(x,z))
   assert.equal(holes.length,220)
@@ -159,8 +202,9 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   assert.ok(range('canal-gym','canalHedge')>211*1.2)
   assert.ok(range('canal-west','canalHedge')<105)
   for(const {id} of causewayBlocks)assert.ok(range(id,'home')>211)
-  assert.equal(lawn.length,59*holes.length)
-  for(const [x,,z] of lawn)assert.ok(holes.some(h=>inside([x,z],[h])))
+  const allWells=[...holes,...pits]
+  assert.equal(lawn.length,59*allWells.length)
+  for(const [x,,z] of lawn)assert.ok(allWells.some(h=>inside([x,z],[h])))
   assert.equal(pots.length,16)
   assert.equal(hedges.length,14)
   for(const {x,r} of [...pots,...hedges])assert.equal(ground.at(...avenue.q(x,r)),null)
@@ -222,6 +266,6 @@ export function checkCanal(data:Campus,ground:Ground,trees:Plant[]){
   base.geometry.dispose()
   seats.geometry.dispose()
   mat.dispose()
-  console.log('Promenade',pages,'pages,',rings,'rings,',lights,'lamps,',roots.length,'tree wells')
+  console.log('Promenade',pages,'pages,',rings,'rings,',lights,'lamps,',allWells.length,'tree wells,',approach.beds.length,'low hedges')
   console.log('Canal',pools.length,'crossings,',checks,'height probes,',runs,'walks')
 }

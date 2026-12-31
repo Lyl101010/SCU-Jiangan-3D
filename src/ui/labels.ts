@@ -15,7 +15,7 @@ import {panel} from '../model/auditoriumPlan'
 import {qimingFrame} from '../model/qimingArcade'
 import type { Point } from '../core/types'
 const aliases:Record<string,string>={plaza:'w920925179',canal:'corridor-bridge',white:'w953612114',youth:'w925856181',
-  'canal-west':'culture-west','canal-law':'culture-walk','canal-gym':'culture-walk','canal-arch':'culture-walk',
+  'history-entry':'w920925179','canal-west':'culture-west','canal-law':'culture-walk','canal-gym':'culture-walk','canal-arch':'culture-walk',
   'shore-library':'r9454822','shore-island':'r9454822','shore-canal':'r9454822','shore-quay':'r9454822'}
 
 

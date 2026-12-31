@@ -29,6 +29,7 @@ import {canalDetailDistance,canalLamps,causewayBlocks} from '../model/canalGarde
 import {canalAxis} from '../model/canalPlan'
 import {attachFrondShade} from './canalShadow'
 import {canalGarden} from '../model/canalGarden'
+import {approachHedges} from '../model/canalApproach'
 import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
 import { qizhi, shuiming, shuimingArc } from '../model/labs'
@@ -370,6 +371,7 @@ export class Scenery {
     special('white',[-613,-34],39,(g,d)=>publicPlaces(g,this.data,d,'white'))
     special('hill',[-615,-98],27,hillGarden)
     special('riverside',[-547,10],89,(g,d)=>riverside(g,this.data,d))
+    special('history-entry',canalAxis.q(-50.5,-3.8),35,(m,detail)=>approachHedges({m,detail}))
     for(const strip of causewayBlocks)special(strip.id,canalAxis.q(strip.centre,0),strip.radius,
       (m,detail)=>canalGarden({m,detail},strip))
     special('canal',canalAxis.q(240,0),52,(g,d)=>{

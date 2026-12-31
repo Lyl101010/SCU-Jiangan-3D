@@ -602,6 +602,8 @@ end_paving(buildings,areas,emit,campus,water)
 from geo.west_lane import pave as pave_west_lane, lawns as west_lawns
 pave_west_lane(areas,ways,paint,emit,campus,water,shells)
 west_lawns(areas,emit,campus,water,buildings)
+from geo.canal_mouth import pave as mouth_pave
+mouth_pave(areas,emit,campus,shells)
 from geo.river import river_channel
 channel=river_channel(areas)
 # Retain the mapped river boundary for field holes and plant exclusion.

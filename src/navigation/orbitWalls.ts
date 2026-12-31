@@ -18,6 +18,7 @@ import { terrace } from '../model/wingPaving'
 import { serviceRun } from '../model/wingService'
 import {caseBase,casePosts,caseHead,caseSill,cases} from '../model/qimingCasePlan'
 import {islandCars} from '../model/islandParking'
+import {approachHedges} from '../model/canalApproach'
 import {screens} from '../model/qimingReturnPlan'
 import {walkPosts} from '../model/qimingWalkPlan'
 import { qimingBarriers } from '../model/qimingArcade'
@@ -138,6 +139,7 @@ export class OrbitWalls {
     for(const part of Object.values(gardenFixtures))add(part.shape,part.base,part.top)
     for(const part of westBikeParts)add(part.shape,0,part.top)
     for(const car of islandCars(data))add(car.footprint,0,car.top)
+    approachHedges({detail:false,volume:add})
     for(const arm of panelBoxes)add(arm.shape,arm.low,arm.high)
     for(const bed of laneBeds)add(bed.shape,0,bed.top)
     for(const {plinth,shade,top} of laneLamps){
