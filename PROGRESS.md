@@ -415,3 +415,7 @@ D928。[校方全景复核](docs/LABS.md#d928--入口前的两道横杆)已保�
 ### 2026-12-31 20:33 UTC · 水明楼屋顶与景行路单车更新已部署至 GitHub Pages
 
 D929。[Pages 已上线](docs/DEPLOYMENT.md#d929--水明楼与景行路上线)，main 为 f1dd1a1f0627e262195389c4455a4897171345da。[水明楼两院](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial)和[景行路](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingLine&mode=walk)可直接打开。123 个文件、109 个导览网址与生产包相符。正在补充默认画质性能和实际交互。
+
+### 2026-12-31 20:37 UTC · 测量新版正式站的冷启动、平移和长桥步行
+
+D930。[性能](docs/PERFORMANCE.md#d930--f1dd1a1-正式站冷启动)已记录。两次各 29 项请求，传输约 2.87、2.84 MB，均衡画质。桌面和手机仿真分别 10.341、7.103 秒就绪，步行提交 4.89、7.08 帧每秒。无网络或脚本报错。限云端软件渲染。
