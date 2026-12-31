@@ -1,6 +1,7 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import plate from '../data/shuiming-aerial.json'
+import garden from '../data/shuiming-garden.json'
 import study from '../data/shuiming-front.json'
 import roof from '../data/shuiming-roof.json'
 import wings from '../data/shuiming-wing-roofs.json'
@@ -9,7 +10,7 @@ import {inside} from '../src/core/geometry'
 import type {Point} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import type {Plant} from '../src/world/planting'
-import {entranceRail,labBikes,shuimingDetailScale,shuimingFront,shuimingSlab,treeWells} from '../src/model/shuimingPlan'
+import {cornerAngle,entranceRail,labBikes,shuimingDetailScale,shuimingFront,shuimingSlab,treeWells} from '../src/model/shuimingPlan'
 import {frameView,views} from '../src/core/views'
 import {shiftLens} from '../src/core/lens'
 import {frame} from '../src/model/api'
@@ -265,6 +266,24 @@ export function checkShuimingGarden(data:Campus,ground:Ground,trees:Plant[]){
   assert.equal(pad.length,1)
   assert.equal(treeWells.length,3)
   assert.equal(labBikes.length,8)
+  // Only the two rows outside the plaza should get the deeper leaf tone.
+  // Test the compact bounds in the leaf shader against all stored trees.
+  const expected=[garden.corner,...garden.grove]
+  const row=trees.filter(([x,z,h,k])=>{
+    if(x< -63||x> -28||z< -10||z>27||h<=8||k>=2)return false
+    const [u]=shuimingFront.local([x,z])
+    return Math.abs(u-10.45)<.65||Math.abs(u-41.6)<.65
+  })
+  assert.equal(row.length,expected.length)
+  for(const tree of expected){
+    const [u,v,h,k]=tree,[a,b]=q(u,v)
+    const stems=row.filter(([x,z])=>Math.hypot(x-a,z-b)<.08)
+    assert.equal(stems.length,1)
+    const [x,z,height,kind]=stems[0]
+    assert.equal(height,h)
+    assert.equal(kind,k)
+    assert.equal(cornerAngle(x,z),tree===garden.corner?garden.cornerAngle:undefined)
+  }
   for(const [u,v,w,d,h,k] of treeWells){
     const [x,z]=q(u,v)
     assert.equal(trees.filter(t=>Math.hypot(t[0]-x,t[1]-z)<.08&&t[2]===h&&t[3]===k).length,1)

@@ -19,8 +19,23 @@ float woodFill(float green){
 // The tall grove is deciduous. The other conifers, darker evergreens and
 // clipped shrubs stay green in both palettes.
 export const foliageColour=seasonUniform+/* glsl */`
+// Shuiming. Both near branches and distant leaf cutouts use the same
+// pair of planted strips beside the entrance. Skip the central beds.
+float labRow(vec2 p){
+  if(p.x< -63.||p.x> -28.||p.y< -10.||p.y>27.)return 0.;
+  vec2 delta=p+vec2(37.06,29.38);
+  float u=dot(delta,vec2(.59877946,.80091395));
+  return abs(u-10.45)<.65?1.:abs(u-41.6)<.65?2.:0.;
+}
 vec4 treePalette(vec2 positionXZ,float species,float height,bool clearSun){
   if(autumn<.5){
+    if(species<2.&&height>8.){
+      float strip=labRow(positionXZ);
+      if(strip>0.){
+        vec3 inner=vec3(.668,.938,.377),outer=vec3(.561,.952,.568);
+        return vec4(strip<1.5?inner:outer,.94);
+      }
+    }
     if(clearSun&&species<6.&&positionXZ.x>20.&&positionXZ.x<356.){
       // In the wood on the stadium side of the canal, crowns overlap
       // each other. Ease the shade off at the verge and at Qiming Road.

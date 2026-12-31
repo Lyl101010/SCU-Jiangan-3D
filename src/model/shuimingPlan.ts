@@ -27,6 +27,12 @@ function entranceBarrier(){
 export const entranceRail=entranceBarrier()
 const {q}=shuimingFront
 
+// Turn the exposed branch of the nearest tree back towards the verge.
+const [cx,cz]=q(garden.corner[0],garden.corner[1])
+export function cornerAngle(x:number,z:number){
+  return Math.abs(x-cx)<.051&&Math.abs(z-cz)<.051?garden.cornerAngle:undefined
+}
+
 // A single row at a staggered angle, with a larger gap next to the crossing.
 const bikes=[0xe8ab24,0xe78213,0xeeb222,0xd64f17,0xe39c17,0xd5361c,0xcf311d,0xe1451d]
 export const labBikes=garden.cycleRow.map(([u,v,a],i)=>({

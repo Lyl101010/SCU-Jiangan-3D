@@ -46,7 +46,8 @@ def resurface(areas,emit,clear,campus):
 def planting(canopy,benches,lights,campus,paths,shells):
     # Move the seeded roadside tree back into the verge exactly once.
     corner,=[p for p in canopy if p[:2]==[-62.2,7.2]]
-    corner[:2]=[round(n,1) for n in wall(10.44,38.76)]
+    u,v,h,k=garden['corner']
+    corner[:]=[round(n,1) for n in wall(u,v)]+[h,k]
     # The tapered extension of the apron covers a second seeded trunk.
     # Retain its height and species on the adjacent grassy shoulder.
     verge,=[p for p in canopy if p[:2]==[-51.7,26.7]]

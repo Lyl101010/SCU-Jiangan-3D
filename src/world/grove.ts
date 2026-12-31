@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {cornerAngle} from '../model/shuimingPlan'
 import {toneOnEveryTarget} from './targetTone'
 import { seeded } from '../core/geometry'
 import { loadData, loadMap } from '../core/assets'
@@ -193,6 +194,17 @@ void main(){
     if(treeKind==9.)treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.86);
     float green=treeTint.a<0.?woodFill(color.g):color.g;
     vec3 leaf=mix(color,treeTint.rgb*green,abs(treeTint.a));
+    // Skylight catches the tips. Keep deep overlapping branches in
+    // shade, without recolouring the wood below the canopy.
+    if(autumn<.5&&treeKind<2.){
+      float strip=labRow(origin.xz);
+      if(strip>0.){
+        float exposed=smoothstep(.091,.249,color.g);
+        // Thicker canopy at the road end of the western row.
+        float sky=strip<1.5?mix(.54,1.04,smoothstep(-61.,-53.,origin.x)):1.0;
+        leaf*=mix(.21,2.1,exposed)*(.51+.85*cap)*sky;
+      }
+    }
     if(treeKind==10.)leaf*=vec3(.816,.716,.64);
     if(treeKind==9.)leaf*=1.22;
     if(treeKind==8.)leaf*=mix(.72,1.28,direct)*(.72+cap*.37);
@@ -301,7 +313,7 @@ export function specimenAt(p:Plant,height:number):Specimen{
   const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
   const well=archTree(x,z)
   const angle=well?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
-  return {p,height,angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):angle,
+  return {p,height,angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):cornerAngle(x,z)??angle,
     shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,
     weight:well?.tall?archDistance:eastTree(x,z)?.distance??0,arch:!!well?.tall}
 }

@@ -62,7 +62,7 @@ def screen(points):
     return size*.5 + focal * np.stack((q @ right, q @ down), axis=1) / (q @ forward)[:, None]
 
 
-def contour(path):
+def contour(path, check=False):
     with Image.open(path) as image:
         if image.size != tuple(size):
             raise ValueError(f"expected {tuple(size)}, got {image.size}")
@@ -79,6 +79,25 @@ def contour(path):
     print("Mean signed, mean absolute, max absolute, px",
           np.round([delta.mean(), abs(delta).mean(), abs(delta).max()], 2).tolist())
 
+
+    # Descriptive values in screenshot space, not physical illuminance.
+    # Keep the three less accurate samples (low leaves and trunks) in
+    # the same fixed nine-region set so later work cannot drop them.
+    errors = []
+    rgb = np.stack((r, g, b), axis=-1)
+    for x, y, u, v, *reference in plate["leafRegions"]:
+        patch = rgb[y:v, x:u].reshape(-1, 3)
+        tone = patch @ [.2126, .7152, .0722]
+        values = np.r_[np.percentile(tone, [15, 50, 85]), patch.mean(axis=0)]
+        errors.append(abs(np.rint(values) - reference))
+    error = np.array(errors)
+    print("Leaf tone and RGB mean errors", np.round(error.mean(axis=0), 2).tolist())
+    print("Leaf sample mean absolute error", round(error.mean(), 2))
+    if check:
+        if abs(delta).mean() > 8 or abs(delta).max() > 17:
+            raise ValueError("check the silhouette against the SCU entrance")
+        if error.mean() > 12:
+            raise ValueError("check canopy contrast, lower branches and colour")
 
 def check_rail(p, q):
     """Compare only the shared portion. The path opening moves the end."""
@@ -144,7 +163,10 @@ def report():
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("render", type=Path, nargs="?")
+    parser.add_argument("--check", action="store_true", help="check the fixed overcast frame")
     args = parser.parse_args()
+    if args.check and not args.render:
+        parser.error("--check requires a 970 x 508 shuimingFront capture")
     report()
     if args.render:
-        contour(args.render)
+        contour(args.render, args.check)
