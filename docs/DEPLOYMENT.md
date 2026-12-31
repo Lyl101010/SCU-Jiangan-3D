@@ -619,3 +619,9 @@ D816 的干净构建、D818 的两端主操作，以及[新增景点和分享步
 ## D833 · 7d355b4 发布前操作复查
 
 2026-12-31 15:15–15:19 UTC。云端用 Chromium 156 和 SwiftShader 载入同一构建的 `/SCU-Jiangan-3D/` 路径。`node tests/smoke.mjs desktop j1343desktop --doorway` 与 `node tests/smoke.mjs mobile j1343mobile --doorway` 均通过。桌面 1136 × 720 低画质，移动 2.031 米并转向 0.432 弧度。竖屏触控仿真 390 × 844 中画质，移动 3.837 米并转向 −0.52 弧度。两者 DPR 1。检查了搜索第一教学楼、进步行、走近正门、夜间、切换地图、巡游和刷新。桌面近看可读门牌，竖屏走近门前可见把手与台阶，门牌两端超出窄视野。D832 的直接进入另测了门牌全貌。正式站要复测。
+
+## D834 · 25c64d7 上线
+
+2026-12-31 15:20 UTC。Git 检查 7d355b4 之后的应用源码、入口、构建脚本、公开资源、数据、测试、锁文件和工作流没有变化。旧 main 523d98c 为当前提交的祖先。Git CLI 快进并从远端读回 main 和 resume/jiang-an，均为 `25c64d76fbb87d11052a2968ec9d688d5992694c`。GitHub CLI 核对 [Actions 52989599091](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/52989599091) 的提交与结果。清单、测试、构建、产物验收、上传和部署通过，15:23:20 UTC 完成。
+
+15:23:24 至 15:23:32，`node --use-env-proxy scripts/check-site.mjs` 验证 123/123 个[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)文件，解码后 6,956,086 字节。再加 `--guide` 检查 92/92 条导览 URL，合计解码后 5,824,244 字节。二者包含重复读取，不能相加作为首次传输量。入口 SHA-256 为 `09472a0d9300155d5e93bd8f91040b66006e7e1101d56e7998f558b0a15efd80`。可直接看[启明楼 A 座](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604436540&mode=walk)和[午后湖边](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=quay&weather=afternoon)。
