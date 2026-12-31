@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 环岛旁的展板
+
+[草地正面看展板](screenshots/2026-12-31/8f1d38c-canal-display.png) · [手机向前走时](screenshots/2026-12-31/8f1d38c-canal-walk.png)
+
+8f1d38c 的应用与数据。云端 Chromium、SwiftShader、均衡、夏季晴天，DPR 1。宽屏 1140 × 657 隐藏界面，竖屏 390 × 844 带界面。第二张是按 W 前进时实际绘制的简化帧，画面在按键松开前已固定。[展板轴线和顶棚](CANAL.md#d882--林地西侧的浅色顶棚)参照校方航拍估计。板面内容为虚拟校园专门绘制。
+
 ## 2026 年 12 月 31 日 · 水道口与运动场一侧的林地
 
 [从长桥上空看广场与树林](screenshots/2026-12-31/c378a1f-plaza-wood.png) · [手机上的水道开口](screenshots/2026-12-31/c378a1f-opening-phone.png) · [增加 314 株前的同向画面](screenshots/2026-12-31/4a5d391-plaza-aerial.png)
