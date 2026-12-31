@@ -93,8 +93,23 @@ vec3 marketSpill(vec3 tint,vec3 pos,float lamp) {
 /** The brick apron ends at an oblique pale strip. Keep both kinds of
  * paving in the same surface so the wet reflection has no depth seam. */
 export const shopFloor=/* glsl */`
+// Four edges of the third arcade at y=8.31 projected along the daytime
+// sun onto the street. Use only before the first shadow map exists.
+vec2 marketST(vec2 xz){
+  return mat2(.822502,.568762,-.568762,.822502)*(xz-vec2(-739.53,423.75));
+}
+#ifdef SHOP_PAVING
+float arcadeSun(vec2 xz){
+  vec2 p=marketST(xz);
+  float edge=p.x< -25.906?.582+(p.x+28.577)*.1883:
+    p.x< -19.994?1.085+(p.x+25.906)*.0318:
+    p.x< -13.148?1.273+(p.x+19.994)*.14476:2.264-(p.x+13.148)*.21114;
+  float span=min(p.x+28.577,-6.901-p.x);
+  return 1.-smoothstep(-.13,.15,p.y-edge)*smoothstep(-.1,.38,span);
+}
+#endif
 vec3 marketStone(vec3 brick,vec2 positionXZ){
-  vec2 st=mat2(.822502,.568762,-.568762,.822502)*(positionXZ-vec2(-739.53,423.75));
+  vec2 st=marketST(positionXZ);
   vec2 fw=max(fwidth(st),vec2(.0005));
   float front=st.x+8.49-.078*st.y;
   float taper=smoothstep(.0,17.,st.x);

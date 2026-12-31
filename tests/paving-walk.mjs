@@ -30,6 +30,7 @@ async function compare(fast,still){
   if(mobile)return
   // Half-open CSS pixel bounds in a 1080 × 680 frame, DPR 1. Compare
   // encoded sRGB bytes within each fixed pair, never between cameras.
+  const market=[[252,532,673,666],[817,551,1046,651]]
   const bounds={
     // Five patches of the forecourt followed by two on the public walk.
     'shuimingRail@overcast':[
@@ -42,7 +43,8 @@ async function compare(fast,still){
     ],
     // West dorm entry with an independent brick lane as a control.
     'westCycle@sunny':[[162,480,370,623],[726,490,987,632]],
-    'marketLane@overcast':[[252,532,673,666],[817,551,1046,651]],
+    'marketLane@overcast':market,'marketLane@sunny':market,
+    'marketLane@night':market,'marketLane@rain':market,
     'lawCycles@golden':[[200,438,516,488],[674,430,889,503]]
   }[shot+'@'+weather]
   if(!bounds)return

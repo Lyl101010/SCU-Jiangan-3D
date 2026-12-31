@@ -7,12 +7,27 @@ import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {parking,portal,postFaces,studioAxis,threshold} from '../src/model/marketStudio'
 import {marketAxis,marketSurface,marketCycles,creamBike,hydrant,laneLights} from '../src/model/marketLane'
-import {market,marketBarriers,marketHeight,treeWells} from '../src/model/market'
+import {daylight} from '../src/world/twilight'
+import {market,marketVolumes,marketBarriers,marketHeight,treeWells} from '../src/model/market'
 import type {Ground} from '../src/navigation/ground'
 import type {Materials} from '../src/world/materials'
 
 export function checkMarketEnd(data:Campus,ground:Ground){
   const shops=data.buildings.filter(b=>/^w59958911[4567]$/.test(b.id))
+  const third=shops.find(b=>b.id==='w599589114')!
+  let bends=0
+  marketVolumes([third],([rim],_,y)=>{
+    if(y!==8.31)return
+    const expected=[[-6.901,.945],[-13.148,2.264],[-19.994,1.273],[-25.906,1.085],[-28.577,.582]]
+    const d=(y-marketSurface)/daylight.y
+    for(const [i,[u,v]] of expected.entries()){
+      const [x,z]=rim[i]
+      const [a,b]=marketAxis.local([x-daylight.x*d,z-daylight.z*d])
+      assert.ok(Math.hypot(u-a,v-b)<.002,'market noon eave')
+      bends++
+    }
+  })
+  assert.equal(bends,5)
   const plan=shops.find(b=>b.id==='w599589116')!.plan[0]
   const basis=(i:number)=>{
     const [x,z]=plan[i],dx=plan[i+1][0]-x,dz=plan[i+1][1]-z
