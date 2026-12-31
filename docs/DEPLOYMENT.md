@@ -615,3 +615,7 @@ D816 的干净构建、D818 的两端主操作，以及[新增景点和分享步
 在 2026-12-29 16:14:17 至 16:27:44 UTC 继续 D822。Chromium 156 SwiftShader，桌面 1136 × 720 低画质、竖屏触控仿真 390 × 844 中画质，DPR 1。`CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`，依次执行 `node tests/smoke.mjs desktop n1323liveds --opening --doorway`、`node tests/smoke.mjs mobile n1323livemo --opening --doorway` 和 [报告厅倒影检查](SCENIC.md#d824--正式站的桥面与竖屏取景)。均通过，未收集到页面、资源或着色器错误。
 
 桌面和手机模拟均搜索第一教学楼、切步行、移动转向、夜间切换、低画质地图、巡游和刷新。竖屏起点 (−79.313,1.71,191.853)，移动 7.291 米到 (−75.689,1.902,198.176)，转向 −0.52 弧度。[门前截图](TEACHING.md#d824--入口的固定机位)与桌面绘制细节存在差异，保留问题记录。这一轮页面操作用于核对功能，独立计时见 [D821](PERFORMANCE.md)。
+
+## D833 · 7d355b4 发布前操作复查
+
+2026-12-31 15:15–15:19 UTC。云端用 Chromium 156 和 SwiftShader 载入同一构建的 `/SCU-Jiangan-3D/` 路径。`node tests/smoke.mjs desktop j1343desktop --doorway` 与 `node tests/smoke.mjs mobile j1343mobile --doorway` 均通过。桌面 1136 × 720 低画质，移动 2.031 米并转向 0.432 弧度。竖屏触控仿真 390 × 844 中画质，移动 3.837 米并转向 −0.52 弧度。两者 DPR 1。检查了搜索第一教学楼、进步行、走近正门、夜间、切换地图、巡游和刷新。桌面近看可读门牌，竖屏走近门前可见把手与台阶，门牌两端超出窄视野。D832 的直接进入另测了门牌全貌。正式站要复测。
