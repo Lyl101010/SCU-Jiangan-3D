@@ -1789,3 +1789,5 @@ D891。两端单独运行 tests/performance.mjs。再分组检查漫游、二维
 D892。单独运行 node tests/pan-path.mjs j1410split diagnostic mobile 8 full,landmarks,ground,distant,water,crowns,sky,id:w599647565,id:plaza,all。另核对 w484339162 航拍估宽及灯杆，保留原始数据和植被种子。
 
 D893。在 j1410split 结束后执行 j1412 的两端 --doorway、地图、加载、展板步行和林地广角。
+
+D894。主站操作通过后空载时跑 j1410focus。继续比对地面和启明楼组各自的开销。先记录林缘路宽的像素识读误差。
