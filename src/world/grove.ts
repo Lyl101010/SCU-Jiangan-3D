@@ -78,13 +78,16 @@ function barkGeometry(limbs:number[]){
 }
 
 function sprays(clusters:number[],species:number,raised=false,kind=raised?6:species){
-  const xyz:number[]=[],uv:number[]=[],idx:number[]=[],rgb:number[]=[]
+  const xyz:number[]=[],uv:number[]=[],idx:number[]=[],rgb:number[]=[],faces:number[]=[]
+  const direction=new T.Vector3()
   const centre=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),pos=new T.Vector3()
   const rnd=seeded(2578+species),color=new T.Color(kind===9?0x69804c:kind===8?0x4c5540:raised?0x6f9048:foliage[species])
   function fan(cell:number,spin:number,pitch:number,w:number,h:number,hang=0){
     const origin=xyz.length/3
     u.set(Math.cos(spin),0,Math.sin(spin))
     v.set(Math.sin(spin)*Math.sin(pitch),Math.cos(pitch),-Math.cos(spin)*Math.sin(pitch))
+    direction.crossVectors(u,v)
+    const nx=Math.round(direction.x*127),ny=Math.round(direction.y*127),nz=Math.round(direction.z*127)
     // Occlusion by higher shoots on this branch. The light direction on
     // the rotating instance is evaluated separately in the vertex shader.
     const radial=Math.sqrt(centre.x**2+centre.z**2)
@@ -97,6 +100,7 @@ function sprays(clusters:number[],species:number,raised=false,kind=raised?6:spec
       uv.push((cell%4+.012+.976*a)/4,(1-Math.floor(cell/4)+.012+.976*b)/2)
       const lum=(.77+b*.42)*tint
       rgb.push(color.r*lum,color.g*lum,color.b*lum)
+      faces.push(nx,ny,nz)
     }
     idx.push(origin,origin+1,origin+2,origin,origin+2,origin+3)
   }
@@ -117,6 +121,7 @@ function sprays(clusters:number[],species:number,raised=false,kind=raised?6:spec
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  g.setAttribute('normal',new T.Int8BufferAttribute(faces,3,true))
   g.setAttribute('treeKind',new T.BufferAttribute(new Uint8Array(xyz.length/3).fill(kind),1))
   g.setIndex(idx)
   return g
@@ -140,6 +145,7 @@ varying vec3 vLight;
 varying vec3 coord;
 #ifdef LEAF
  attribute float treeKind;
+ varying float incidence;
 #else
  varying float whiteFoot;
  varying vec2 trunkLight;
@@ -161,6 +167,17 @@ void main(){
   vec3 local=origin+relative;
   vec3 toSun=sun;
   #ifdef LEAF
+    // A broad spray viewed edge-on at eye level looks like a long
+    // needle. Leave its complementary fan visible. Correct the normal
+    // for the different vertical and horizontal scales of a pruned tree.
+    mat3 axes=mat3(instanceMatrix);
+    vec3 facing=normalize(axes*(normal/vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]))));
+    vec3 viewRay=cameraPosition-local;
+    float d=length(viewRay);
+    float panel=abs(dot(facing,viewRay))/max(d,.001);
+    // Two rows in the atlas. Vary the cutoff from base to tip so
+    // the card does not switch off along its whole length in one step.
+    incidence=mix(panel+.56*(fract(2.*uv.y)-.33),1.,smoothstep(4.,8.,d));
     float swing=sin(clock*1.39+origin.x*1.71+origin.z+relative.y*.73);
     local.x+=(.052+.08*rain)*swing*position.y*position.y;
     local.z+=.025*sin(relative.x+relative.z+clock*2.3)*position.y;
@@ -229,7 +246,9 @@ uniform sampler2D atlas;
 varying vec2 vImage;
 varying vec3 vLight;
 varying vec3 coord;
-#ifndef LEAF
+#ifdef LEAF
+ varying float incidence;
+#else
  varying float whiteFoot;
  varying vec2 trunkLight;
  ${limeTone}
@@ -238,7 +257,7 @@ void main(){
   #ifdef LEAF
     vec4 texel=texture2D(atlas,vImage);
     // Fade the nearest leaf fragments before they cover the whole lens.
-    if(texel.a*smoothstep(.32,1.36,vFogDepth)<.49) discard;
+    if(texel.a*smoothstep(.32,1.36,vFogDepth)*smoothstep(.067,.226,incidence)<.49) discard;
     vec3 base=vLight*(.22+1.56*texel.rgb);
   #else
     vec2 cell=vec2(coord.x+coord.z*.66,coord.y);

@@ -388,6 +388,8 @@ try{
     await writeFile('artifacts/'+tag+'-leaf-sweep.json',JSON.stringify(track))
     const peak=k=>Math.max(...track.slice(1).map((r,i)=>Math.abs(r[k]-track[i][k])))
     console.log('Crown edge, centre, max coverage change and tip jump',track[20],peak(1),peak(3))
+    assert.ok(track[20][2]<16,'visible streak under the leaf fan')
+    assert.ok(peak(3)<=6,'leaf tip changes abruptly along the sweep')
   }
   assert.equal(downloads,group==='avenue'?1:0)
   if(group==='avenue'){
