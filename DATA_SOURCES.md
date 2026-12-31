@@ -1258,3 +1258,5 @@ D866。[航拍机位](docs/PLAZA.md#d866--用一台透视相机复查航拍构�
 D869。西段斜桥岸上的[单株纠偏](docs/CANAL.md#d869--树池避让)依据模型的通行净距及相邻估算树列。校方影像不能确认该树的实际位置。新增截图均为本项目客户端绘制。
 
 D873。[水道以南的树林和草地](docs/VEGETATION.md#d873--水道和体育场之间的树林)按 © OpenStreetMap 贡献者的 [w953475816](https://www.openstreetmap.org/way/953475816) 和 [w953475815](https://www.openstreetmap.org/way/953475815) 分界，沿用 D862 的[影像和署名](docs/FOOTPRINT_EVIDENCE.md#复查与署名)。Meta and World Resources Institute (WRI) – 2026. Version 2 High Resolution Canopy Height Maps (CHMv2), CC BY 4.0. Source imagery for CHM © 2016 Vantor. 仅取统计。Contains modified Copernicus Sentinel data 2019, 2026. 比较区域的树量、树种和单株位置都是估算。
+
+D875。[林地试验脚本](scripts/geo/canal_wood.py)沿用 D873 资料、已存的[植被权重图](docs/VEGETATION.md)和 OSM 林地边界。拟补种的 314 个点完全由程序生成。未从影像提取单株树种或树干坐标。相邻草地只用于对照。

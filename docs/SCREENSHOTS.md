@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 竖屏从水道远望和回看
+
+[沿水道向东望](screenshots/2026-12-31/0e6c8f8-canal-phone.png) · [夕照时回望广场](screenshots/2026-12-31/0e6c8f8-canal-return.png) · [绿篱后的图书馆](screenshots/2026-12-31/0e6c8f8-canal-library.png) · [同位置宽屏](screenshots/2026-12-31/a8f22ac-canal-beds.png)
+
+云端 Chromium、SwiftShader、均衡档、DPR 1。竖屏 390 × 844 保留控件。j1385 与 0e6c8f8 的应用源文件一致，公开资源只差未用到的环岛缩略图。桌面版取 a8f22ac 的 1000 × 667 画面，隐藏界面以检查[近树的叶尖](VEGETATION.md#d871--从树池旁横移)。均为工作版生成的画面。
+
 ## 2026 年 12 月 31 日 · 环岛与长廊之间
 
 ![长桥东端上空俯看图书馆、知识广场、环岛和长廊](screenshots/2026-12-31/4a5d391-plaza-aerial.png)

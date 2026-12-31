@@ -198,3 +198,23 @@ CHMv2 沿用[整校配准与许可](FOOTPRINT_EVIDENCE.md#复查与署名)，统
 五期相对顺序稳定。绿度可支持空间对比，不能单独区分树和草。林内按成片遮盖调整，靠路、广场和环岛的过渡带保留透景。树种、树数、位置和高度均为估算。
 
 用[场景依赖](../scripts/requirements.txt)运行 `python scripts/geo/check_canal_wood.py`。若复查历史资料，再装[高度依赖](../scripts/geo/requirements-height.txt)和[照片依赖](../scripts/geo/requirements-photo.txt)，添加 `--cache artifacts/footprint-canopy --fetch`。已有完整窗口时省去 `--fetch`。数据的摘要、检查及署名沿用 [D862](CANAL.md#d862--环岛与水道西端的开口)。
+
+## D875 · 树冠空隙与林缘
+
+[候选生成器](../scripts/geo/canal_wood.py)使用独立的种子 953475816。按布局中林地内退 2.65 米，扣掉道路、路缘、水面、建筑及其周围 2.25 米的缓冲。保留既有树和灌木，给座椅和路灯各留至少 4.2 米。原有树干之间的距离不变。新树与原树、新树与新树的最小间距随树势、冠层波动和区域绿度而变。量化到 0.1 米后才检查。坐标、估高和树形均为估计。
+
+复查 j1386 时，在 `scripts/landscape.py` 的 `mouth_trees(...)` 之后、写出 canopy 之前加入以下两行。以 j1388 的显式树干标志取代 j1386 通过间距区别树木与设施的试验写法，后续比较产物是否一致。
+
+```python
+from geo.canal_wood import planting as thicken_wood
+thicken_wood(canopy,hedges,lights+benches,areas,campus,shells,water,paths,green)
+```
+
+| 取样范围 | 现有树 | 试排后 | 现有俯视覆盖 | 试排后 |
+| --- | ---: | ---: | ---: | ---: |
+| 整片林地 | 179 | 493 | 33.84% | 84.72% |
+| 核心 | 117 | 405 | 30.45% | 87.81% |
+| 西段 | 37 | 121 | 35.50% | 90.43% |
+| 对照草地 | 27 | 27 | 19.30% | 19.30% |
+
+旧树表作为前缀完全相同。全项目树表由 188,735 变为 195,077 字节，地面阴影由 635,302 变为 633,448 字节。其余 public 文件尚未变更。路线表未重建，结果尚不能用于正式站。
