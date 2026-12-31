@@ -1,3 +1,8 @@
+import {DoubleSide} from 'three'
+import {Batch} from '../src/model/batch'
+import type {Materials} from '../src/world/materials'
+import type {Car} from '../src/model/islandParking'
+import {parkedCar} from '../src/model/campusCar'
 import {strict as assert} from 'node:assert'
 import {Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import type {Campus} from '../src/core/types'
@@ -16,8 +21,14 @@ export function checkDriveSupport(data:Campus){
   const cast=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,2)
   const cars=islandCars(data)
   assert.equal(cars.length,4)
-  let probes=0
+  let probes=0,rays=0,near=0,far=0
   for(const car of cars){
+    for(const detail of [true,false]){
+      const shape=checkShell(car,detail)
+      rays+=shape.rays
+      if(detail)near+=shape.triangles
+      else far+=shape.triangles
+    }
     const ring=car.footprint[0]
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length]
@@ -41,5 +52,73 @@ export function checkDriveSupport(data:Campus){
   }
   surface.geometry.dispose()
   surface.material.dispose()
-  console.log('Island drive',cars.length,'cars,',probes,'wheel contact rays')
+  assert.ok(near<12500&&far<5300)
+  console.log('Island drive',cars.length,'cars,',probes,'wheel supports,',rays,'body rays,',near,far,'triangles')
+}
+
+// Inspect the same indexed buffers as the renderer, including the low
+// model used while walking on a software renderer. Ray tests go through
+// the bonnet, roof, window pillars, boot and both sides below the windows.
+function checkShell(car:Car,detail:boolean){
+  const material=new MeshBasicMaterial({side:DoubleSide})
+  const batch=new Batch({use:()=>material} as unknown as Materials)
+  parkedCar(batch,car,detail)
+  const group=batch.build('island-cars')
+  assert.equal(group.children.length,1)
+  const mesh=group.children[0] as Mesh
+  const g=mesh.geometry,index=g.index!,{position,normal}=g.attributes
+  const a=new Vector3(),b=new Vector3(),c=new Vector3()
+  let low=Infinity,high=-Infinity,bad=0,minArea=Infinity
+  for(let i=0;i<position.count;i++){
+    a.fromBufferAttribute(position,i)
+    b.fromBufferAttribute(normal,i)
+    assert.ok(Number.isFinite(a.lengthSq()+b.lengthSq()))
+    if(b.lengthSq()<.99)bad++
+    const [u,v]=car.local([a.x,a.z])
+    assert.ok(Math.abs(u)<car.w+.19&&Math.abs(v)<car.l+.041)
+    low=Math.min(low,a.y);high=Math.max(high,a.y)
+  }
+  for(let i=0;i<index.count;i+=3){
+    a.fromBufferAttribute(position,index.getX(i))
+    b.fromBufferAttribute(position,index.getX(i+1)).sub(a)
+    c.fromBufferAttribute(position,index.getX(i+2)).sub(a)
+    minArea=Math.min(minArea,b.cross(c).length()*.5)
+  }
+  const down=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,2.99)
+  let gaps=0,rays=0
+  for(let j=-80;j<=80;j++){
+    const v=car.l*j/81
+    for(const u of [-.69,-.47,.013,.533,.69]){
+      const [x,z]=car.q(u,v)
+      down.ray.origin.set(x,3,z)
+      const [hit]=down.intersectObject(mesh)
+      if(!hit||hit.point.y<.5)gaps++
+      rays++
+    }
+    for(const side of [-1,1]){
+      // The bonnet drops below the upper body line at the nose.
+      const y=v>.84*car.l?.575:.714
+      const ray=new Raycaster(new Vector3(...car.body(side*2,y,v)),new Vector3(...car.body(0,y,v)),0,1.4)
+      ray.ray.direction.sub(ray.ray.origin).normalize()
+      if(!ray.intersectObject(mesh).length)gaps++
+      rays++
+    }
+  }
+  assert.equal(bad,0,'invalid vertex normals')
+  assert.ok(minArea>1e-8,'collapsed face')
+  assert.ok(Math.abs(low-roadGrade.drive)<1e-5&&high>car.height&&high<car.top)
+  for(const wheel of car.wheels){
+    const point=wheel.point(0,0,0)
+    let nearest=Infinity
+    for(let i=0;i<position.count;i++){
+      a.fromBufferAttribute(position,i)
+      if(Math.abs(a.y-point[1])<1e-5)
+        nearest=Math.min(nearest,Math.hypot(a.x-point[0],a.z-point[2]))
+    }
+    assert.ok(nearest<.1,'missing tyre contact')
+  }
+  assert.equal(gaps,0,'visible gap in body')
+  g.dispose()
+  material.dispose()
+  return {triangles:index.count/3,rays}
 }

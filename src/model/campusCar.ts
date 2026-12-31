@@ -26,67 +26,86 @@ export function parkedCar(m:Pick<Model,'quad'>,car:Car,detail:boolean){
   const belt=(z:number)=>h*(.607-.033*z/l)-.18*ease((z-front)/(l-front))**1.7-.054*ease((rear-z)/(rear+l))**2
   const width=(z:number)=>w-.175*ease((Math.abs(z)-l+.342)/.342)**2
   const flank=(s:number,y:number,z:number,inset=0)=>p(s*(width(z)-inset),y,z)
-  const rim=(s:number,z:number)=>flank(s,belt(z),z,.027)
-  const arch=tyre+.048
-  for(const side of [-1,1]){
-    const section=(z:number,y:number,lip:boolean)=>{
-      const high=belt(z)
-      return [flank(side,y,z,lip?.002:.039),flank(side,high-.104,z),rim(side,z)]
+  // Keep the top of the wing continuous with the bottom window rail
+  // and the outer edges of the bonnet and boot. The wheel wells have
+  // extra sections, but they use the very same piecewise linear edge.
+  const back=-(hatch?.689:.445)*l,brow=(hatch?.21:.165)*l
+  const rail=(s:number,t:number)=>s>0?mix(front,brow,t):mix(rear,back,t)
+  const windowCuts=(t:number)=>{
+    const lo=rail(-1,t),hi=rail(1,t),middle=-.072-.073*t
+    return detail?[lo,lo+.093,lo+.139,mix(lo,middle,.46),middle-.068,middle+.063,
+      mix(middle,hi,.59),hi-.123,hi-.076,hi]:[lo,lo+.094,middle-.076,middle+.067,hi-.093,hi]
+  }
+  const ends=(s:number)=>[s<0?rear:front,...[.45,.307,.183,.095,0]
+    .filter(d=>d<(s<0?l+rear:l-front)-.016).map(d=>s*(l-d))]
+  const cuts=[...ends(-1).slice(1).reverse(),...windowCuts(0),...ends(1).slice(1)]
+  const edge=(s:number,z:number)=>flank(s,belt(z),z,.027)
+  const rim=(s:number,z:number):Vec=>{
+    const i=cuts.findIndex(v=>v>=z)
+    if(i<=0||z===cuts[i])return edge(s,z)
+    const a=cuts[i-1],b=cuts[i],t=(z-a)/(b-a),end=edge(s,b)
+    return edge(s,a).map((x,k)=>mix(x,end[k],t)) as Vec
+  }
+  const arch=tyre+.048,base=w-.270
+  const sections=[{z:-l,y:.164}]
+  const floor=(z:number)=>sections.push({z,y:.164})
+  for(const z of [-axle,axle]){
+    const n=detail?12:5
+    floor(z-arch-.025)
+    for(let i=0;i<=n;i++){
+      const a=i*Math.PI/n
+      sections.push({z:z-arch*Math.cos(a),y:tyre+arch*Math.sin(a)})
     }
+    floor(z+arch+.025)
+  }
+  floor(l)
+  for(const z of cuts.slice(1,-1)){
+    const i=sections.findIndex(item=>item.z>=z)
+    const a=sections[i-1],b=sections[i]
+    if(z-a.z>1e-6&&b.z-z>1e-6)
+      sections.splice(i,0,{z,y:mix(a.y,b.y,(z-a.z)/(b.z-a.z))})
+  }
+  for(const side of [-1,1]){
     let last:Vec[]|undefined
-    const visit=(z:number,y=.164,lip=false)=>{
-      const next=section(z,y,lip)
+    for(const {z,y} of sections){
+      const high=belt(z),low=p(side*base,.164,z)
+      const next=[flank(side,y,z,.039-.037*ease((y-.164)/(tyre-.164))),
+        flank(side,high-.104,z),rim(side,z),y===.164?low:p(side*base,y,z),low]
       if(last){
         face(last[0],last[1],next[1],next[0],paint,side,.61,1,true)
         face(last[1],last[2],next[2],next[1],paint,side,1,1.07,true)
+        face(last[0],next[0],next[3],last[3],black,side,.82)
+        if(last[3]!==last[4]||next[3]!==next[4])
+          face(last[4],last[3],next[3],next[4],black,side,.66)
       }
       last=next
     }
-    visit(-l)
-    if(detail){visit(-l+.105);visit(-l+.245)}
-    for(const z of [-axle,axle]){
-      const n=detail?12:4
-      visit(z-arch-.025)
-      let prev:Vec[]|undefined
-      for(let i=0;i<=n;i++){
-        const a=i*Math.PI/n, v=z-arch*Math.cos(a),y=tyre+arch*Math.sin(a)
-        visit(v,y,true)
-        const edge=last![0],back=flank(side,y,v,.26)
-        if(prev)face(prev[0],edge,back,prev[1],black,side,.82,.82)
-        prev=[edge,back]
-      }
-      visit(z+arch+.025)
-    }
-    if(detail){visit(l-.245);visit(l-.105)}
-    visit(l)
-    const a=-axle+arch,b=axle-arch
+    const a=-axle+arch+.025,b=axle-arch-.025
     const sill=(y:number,z:number,offset:number)=>flank(side,y,z,offset)
-    face(sill(.14,a,.046),sill(.217,a,.025),sill(.217,b,.025),sill(.14,b,.046),black,side)
-    if(detail){
-      // Thin joint and pull at each door. Interpolate on the folded
-      // side panel so the joint neither floats nor sinks into a door.
-      const door=(y:number,z:number,extra=0)=>{
-        const k=ease((y-.164)/(belt(z)-.268))
-        return flank(side,y,z,.039*(1-k)-.0025-extra)
-      }
-      for(const z of [-axle+arch+.043,-.088,axle-arch-.027]){
-        const y=belt(z)-.105
-        face(door(.209,z),door(y,z),door(y,z+.009),door(.209,z+.009),0x45494d,side)
-      }
-      for(const z of [-axle+arch+.157,.037]){
-        const y=belt(z)-.157
-        face(door(y,z,.014),door(y+.032,z,.014),door(y+.032,z+.163,.014),door(y,z+.163,.014),alloy,side,.4,1.12)
-      }
+    face(sill(.131,a,.042),sill(.207,a,.029),sill(.207,b,.029),sill(.131,b,.042),black,side)
+    const door=(y:number,z:number,extra=0)=>{
+      const k=ease((y-.164)/(belt(z)-.268))
+      return flank(side,y,z,.039*(1-k)-.005-extra)
+    }
+    for(const z of [a+.035,-.088,b-.021]){
+      const y=belt(z)-.104,colour=paint===0x2e5464?black:0x56595a
+      face(door(.204,z),door(y,z),door(y,z+.012),door(.204,z+.012),colour,side)
+      if(detail)face(door(y,z),flank(side,y+.102,z,.021),
+        flank(side,y+.102,z+.012,.021),door(y,z+.012),colour,side)
+    }
+    for(const z of [a+.127,.037]){
+      const y=belt(z)-.157
+      face(door(y,z,.014),door(y+.032,z,.014),door(y+.032,z+.163,.014),door(y,z+.163,.014),alloy,side,.4,1.12)
     }
   }
-  face(p(-w+.198,.158,-l),p(w-.198,.158,-l),p(w-.198,.158,l),p(-w+.198,.158,l),black)
+  face(p(-base,.164,-l),p(base,.164,-l),p(base,.164,l),p(-base,.164,l),black)
 
   // Crown the bonnet and boot. Each windscreen starts on a matching bow.
   const span=detail?[-1,-.938,-.866,-.53,0,.53,.866,.938,1]:[-1,-.86,0,.86,1]
   const deck=(u:number,z:number)=>p(u*(width(z)-.027),belt(z)+.053*(1-u*u),z)
   for(const s of [-1,1]){
     const at=s<0?rear:front
-    const stops=detail?[at,mix(at,s*l,.48),s*l]:[at,s*l]
+    const stops=ends(s)
     let last=span.map(u=>deck(u,at))
     for(const v of stops.slice(1)){
       const row=span.map(u=>deck(u,v))
@@ -95,35 +114,27 @@ export function parkedCar(m:Pick<Model,'quad'>,car:Car,detail:boolean){
     }
   }
 
-
   // Four door windows, slanting A and C posts and a narrow centre mullion.
-  const back=-(hatch?.689:.445)*l,brow=(hatch?.21:.165)*l
   const roofY=(z:number)=>h-.069-.047*((z-(brow+back)/2)/((brow-back)/2))**2
   const topWidth=(z:number)=>w*(.805-.028*((z-(brow+back)/2)/((brow-back)/2))**2)
   const roof=(u:number,z:number)=>p(u*topWidth(z),roofY(z)+.069*(1-u*u),z)
-  const pillar=(s:number,upper:boolean)=>upper?(s>0?brow:back):(s>0?front:rear)
-  const rail=(s:number,t:number)=>mix(pillar(s,false),pillar(s,true),t)
-  const glassSide=(side:number,z:number,t:number,extra=0)=>{
+  const glassSide=(side:number,z:number,t:number)=>{
     const z0=Math.max(back,Math.min(brow,z))
-    const x=mix(width(z)-.027,topWidth(z0),t)+extra+.021*t*(1-t)
+    const x=mix(width(z)-.027,topWidth(z0),t)+.021*t*(1-t)
     return p(side*x,mix(belt(z),roofY(z0),t),z)
   }
+  const steps=detail?[0,.051,.088,.515,.867,.919,1]:[0,.08,.911,1]
   for(const side of [-1,1]){
-    const rows=detail?[0,.052,.094,.87,.916,1]:[0,.89,1]
-    const row=(t:number)=>{
-      const lo=rail(-1,t),hi=rail(1,t),middle=-.072-.073*t
-      const u=detail?[lo,lo+.093,lo+.139,mix(lo,middle,.46),middle-.068,middle+.063,
-        mix(middle,hi,.59),hi-.123,hi-.076,hi]:[lo,lo+.094,middle-.076,middle+.067,hi-.093,hi]
-      return u.map(z=>glassSide(side,z,t))
-    }
+    const row=(t:number)=>windowCuts(t).map(z=>glassSide(side,z,t))
     let prev=row(0)
-    for(let j=1;j<rows.length;j++){
-      const line=row(rows[j]),end=line.length-1
+    for(let j=1;j<steps.length;j++){
+      const line=row(steps[j]),end=line.length-1
       for(let i=1;i<=end;i++){
-        const frame=i===1||i===end||j===rows.length-1
-        const trim=i===(detail?5:3)||detail&&(i===2||i===end-1||j===2||j===4)
-        const c=frame?paint:trim?black:detail&&j===1?alloy:tint
-        face(prev[i-1],line[i-1],line[i],prev[i],c,side,c===tint?.57:.96,c===tint?1.54:1)
+        const frame=i===1||i===end||j===steps.length-1
+        const trim=i===(detail?5:3)||detail&&(i===2||i===end-1||j===2||j===5)
+        const c=frame?paint:trim?black:j===1?alloy:tint
+        const tone=(t:number)=>c===tint?.54+1.3*t:c===alloy?.88:1
+        face(prev[i-1],line[i-1],line[i],prev[i],c,side,tone(steps[j-1]),tone(steps[j]),c===tint)
       }
       prev=line
     }
@@ -131,33 +142,29 @@ export function parkedCar(m:Pick<Model,'quad'>,car:Car,detail:boolean){
   for(const s of [-1,1]){
     const a=rail(s,0),b=rail(s,1)
     const screen=(u:number,t:number)=>{
+      if(Math.abs(u)===1)return glassSide(u,rail(s,t),t)
       const from=deck(u,a),to=roof(u,b)
-      // Meet the outside posts exactly, even along the more vertical hatch.
-      const edge=glassSide(u<0?-1:1,rail(s,t),t)
-      if(Math.abs(u)===1)return edge
       return from.map((x,i)=>mix(x,to[i],t)) as Vec
     }
-    const steps=detail?[0,.062,.47,.936,1]:[0,1]
     let prev=span.map(u=>screen(u,0))
-    for(const t of steps.slice(1)){
-      const next=span.map(u=>screen(u,t))
+    for(let j=1;j<steps.length;j++){
+      const next=span.map(u=>screen(u,steps[j]))
       for(let i=1;i<span.length;i++){
         const cap=i===1||i===span.length-1
-        const border=detail&&(i===2||i===span.length-2||t===1||t===.062)
-        face(prev[i-1],next[i-1],next[i],prev[i],cap?paint:border?black:glass,s,
-          cap||border?1:.51+.69*(t-.45),cap||border?1:.51+.69*t)
+        const border=j===1||j===steps.length-1||detail&&(i===2||i===span.length-2)
+        const tone=(t:number)=>cap||border?1:.333+.94*t
+        face(prev[i-1],next[i-1],next[i],prev[i],cap?paint:border?black:glass,-s,
+          tone(steps[j-1]),tone(steps[j]),!cap&&!border)
       }
       prev=next
     }
   }
-  const rails=detail?6:2
   let row=span.map(u=>roof(u,back))
-  for(let k=1;k<=rails;k++){
-    const top=span.map(u=>roof(u,mix(back,brow,k/rails)))
+  for(const z of windowCuts(1).slice(1)){
+    const top=span.map(u=>roof(u,z))
     for(let i=1;i<span.length;i++)face(row[i-1],top[i-1],top[i],row[i],paint,1,1,1,true)
     row=top
   }
-
 
   // Bumpers, lamps, intake and a blank registration recess. The lights
   // are off. No plate, badge or registration number is reproduced.
@@ -169,7 +176,7 @@ export function parkedCar(m:Pick<Model,'quad'>,car:Car,detail:boolean){
       if(t===0)return p(u*(width(z)-.039),.164,z)
       return p(u*width(z),base,z)
     }
-    const slices=detail?[0,.74,1]:[0,1]
+    const slices=[0,.74,1]
     for(let i=1;i<span.length;i++)for(let j=1;j<slices.length;j++){
       const a=span[i-1],b=span[i],low=slices[j-1],top=slices[j]
       face(bumper(a,low),bumper(a,top),bumper(b,top),bumper(b,low),paint,-s,low?.92:.56,top===1?1.04:.92)
@@ -178,36 +185,48 @@ export function parkedCar(m:Pick<Model,'quad'>,car:Car,detail:boolean){
       const at=(x:number,y:number)=>p(x,y,s*(l+out))
       face(at(x1+pull,y1),at(x2-pull,y1),at(x2,y2),at(x1,y2),c,s)
     }
-    const spanX=width(z)-.048
     const hi=belt(z)-.015
+    const spanX=width(z)+.012
     if(s>0){
-      shape(-.424,.424,.217,.367,black,.009,.073)
-      shape(-.333,.333,.428,hi-.042,0x293039,.009,.047)
-      if(detail)for(const y of [.248,.293,.337])shape(-.346,.346,y,y+.012,0x555761,.013)
+      shape(-.463,.463,.211,.360,black,.009,.069)
+      shape(-.333,.333,.434,hi-.045,0x293039,.009,.047)
+      if(detail)for(const y of [.241,.287,.330,hi-.084])shape(-.308,.308,y,y+.012,0x555761,.013)
+      shape(-.354,.354,hi-.045,hi-.031,alloy,.015,.021)
     }else{
-      shape(-spanX,spanX,.165,.246,black,.006,.050)
-      if(detail)shape(-.38,.38,hi-.192,hi-.167,alloy)
+      shape(-spanX+.056,spanX-.056,.164,.258,black,.006,.064)
+      shape(-.38,.38,hi-.180,hi-.160,alloy)
+      if(detail)shape(-.411,.411,.333,.344,0x595f64,.007,.02)
     }
-    shape(-.215,.215,.391,.509,0x293341,.019)
-    if(detail)shape(-.187,.187,.406,.494,0x294e6e,.023)
+    shape(-.217,.217,.391,.509,0x1d272f,.019)
+    shape(-.195,.195,.403,.497,0x315374,.023)
     for(const f of [-1,1]){
       const c=s>0?0xcbdcec:red,low=hi-(s>0?.119:.146)
-      shape(f*.339,f*spanX,low,hi-.023,c,.014)
-      if(detail)shape(f*.373,f*(spanX-.022),low+.024,low+.043,s>0?0xe2edef:0xf19269,.019)
-      const wing=(d:number,t:number)=>{
-        const z=s*(l-d)
-        return flank(f,mix(low+.039*d,belt(z)-.043,t),z,-.007)
+      const lens=(x:number,y:number,out=.014)=>p(f*x,y,s*(l+out))
+      const a=lens(spanX,low),b=lens(spanX,hi-.023)
+      face(lens(.371,low+.022),a,b,lens(.321,hi-.015),c,s*f,.77,1.13)
+      if(detail){
+        const line=s>0?0xf2f6f7:0xf49a78
+        face(lens(.383,low+.044,.019),lens(spanX-.029,low+.029,.019),
+          lens(spanX-.023,low+.049,.019),lens(.377,low+.062,.019),line,s*f)
+        if(s<0)shape(f*.388,f*(spanX-.043),.264,.294,red,.012)
       }
-      // Continue the lenses around both corners.
-      const a=p(f*spanX,low,s*(l+.014)),b=p(f*spanX,hi-.023,s*(l+.014))
-      face(a,b,wing(.096,1),wing(.096,0),c,-s*f)
-      face(wing(.096,0),wing(.096,1),wing(.385,.74),wing(.385,.43),c,-s*f)
+      // Follow the fender sections around the corner. A single long
+      // chord would slice right through the bulge of the wing.
+      const wing=(d:number,t:number)=>{
+        const z=s*(l-d),k=ease(d/.37)
+        return flank(f,mix(low+.037*k,Math.max(low+.06,belt(z)-.038-.102*k*k),t),z,-.012)
+      }
+      let u=a,v=b
+      for(const d of [0,.095,.183,.307,.37]){
+        const h=wing(d,1),j=wing(d,0)
+        face(u,v,h,j,c,-s*f,.83,1.1)
+        u=j;v=h
+      }
     }
   }
 
-
   for(const {point,side} of car.wheels){
-    const n=detail?24:8
+    const n=detail?24:12
     const ring=(depth:number,r:number)=>Array.from({length:n},(_,i)=>{
       const a=i*2*Math.PI/n
       return point(depth,tyre+r*Math.cos(a),r*Math.sin(a))
@@ -225,34 +244,32 @@ export function parkedCar(m:Pick<Model,'quad'>,car:Car,detail:boolean){
     const tread=ring(.071,tyre)
     const inner=ring(-.093,tyre)
     band(inner,tread,rubber)
-    fill(inner,-.093,black,-side)
+    if(detail)fill(inner,-.093,black,-side)
     const radius=tyre*.67
     const lip=ring(.102,radius)
-    if(!detail){
-      band(tread,lip,rubber)
-      fill(lip,.102,alloy)
-      continue
-    }
-    const bulge=ring(.106,tyre*.89)
-    band(tread,bulge,rubber,true)
-    band(bulge,lip,rubber,true)
+    if(detail){
+      const bulge=ring(.106,tyre*.89)
+      band(tread,bulge,rubber,true)
+      band(bulge,lip,rubber,true)
+    }else band(tread,lip,rubber)
     const rim=ring(.109,radius-.019)
     band(lip,rim,alloy)
     const well=ring(.061,radius-.035)
-    band(rim,well,0x50545a)
-    fill(well,.061,0x3f4345)
+    if(detail){
+      band(rim,well,0x50545a)
+      fill(well,.061,0x3f4345)
+    }else fill(rim,.097,0x343c44)
     const axleNut=ring(.114,.064)
     fill(axleNut,.114,alloy)
     const spokes=hatch?6:5
     for(let i=0;i<spokes;i++){
       const theta=2*Math.PI*(i+.07)/spokes
       const hub=(r:number,t:number,d:number)=>point(d,tyre+r*Math.cos(theta+t),r*Math.sin(theta+t))
-      face(hub(.054,-.33,.112),hub(radius-.016,-.191,.104),
-        hub(radius-.016,.066,.104),hub(.054,.33,.112),alloy,side,.79,1.07)
+      face(hub(.054,-.33,.117),hub(radius-.016,-.191,.114),
+        hub(radius-.016,.066,.114),hub(.054,.33,.117),alloy,side,.79,1.07)
     }
   }
 
-  if(!detail)return
   // Folded mirror stalks and compact, painted caps.
   for(const side of [-1,1]){
     const y=belt(front-.22)+.088,z=front-.178
