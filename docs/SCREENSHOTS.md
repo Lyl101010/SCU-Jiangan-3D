@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 雨中明远楼的手机取景
+
+[竖屏 390 × 844](screenshots/2026-12-31/a3d1098-mingyuan-portrait.png) · [横屏 844 × 390](screenshots/2026-12-31/a3d1098-mingyuan-landscape.png) · [风景链接](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [转屏检查](MINGYUAN.md#d985--避开横屏按钮和手机系统边距)
+
+触控仿真、Chromium、SwiftShader、DPR 1、夏季、均衡，保留操作栏。两张均为 [短屏测试](../tests/short-frame.mjs) 的原始截图。竖屏模拟底部 34 像素、横屏模拟底部 21 像素和左右各 44 像素的系统预留区域。j1491 本地生产包，经文件对照与 a3d1098 干净归档的 123 个文件逐个相同。
+
 ## 2026 年 12 月 31 日 · 明远楼与广场
 
 [晴天对照](screenshots/2026-12-31/e72b3e5-mingyuan-photo.png) · [雨天广场](screenshots/2026-12-31/e72b3e5-mingyuan-rain.png) · [步行起点](screenshots/2026-12-31/e72b3e5-mingyuan-walk.png) · [取色和通行检查](MINGYUAN.md#d975--明远楼前场的石粒与接缝)
