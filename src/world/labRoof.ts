@@ -57,7 +57,7 @@ export function labWeather(ctx:CanvasRenderingContext2D,n:number){
     const joint=Math.max(0,1-Math.abs(stripe-Math.round(stripe))*10)
     const end=Math.max(0,1-Math.abs(along-Math.round(along))*24)
     const wear=Math.max(0,.62*broad+wash+.67*grain+.41*fine-.23)
-    const lum=213+29*broad+46*wash+50*grain+46*fine+54*wear+42*patch+11*line-27*joint-14*end
+    const lum=211+32*broad+54*wash+54*grain+51*fine+61*wear+58*patch+13*line-31*joint-19*end
     im.data[k++]=lum+9*wash
     im.data[k++]=lum-3*wash
     im.data[k++]=lum-9*wash-19*wear

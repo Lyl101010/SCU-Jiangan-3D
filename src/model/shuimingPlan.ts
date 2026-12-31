@@ -3,6 +3,12 @@ import garden from '../../data/shuiming-garden.json'
 import type {Point,Polygon} from '../core/types'
 import {frame} from './api'
 
+// A narrow horizontal or vertical field can fill the screen with the
+// façade even from across the square. Bound the extra window detail.
+export function shuimingDetailScale(fx:number,fy:number){
+  return Math.min(1.25,Math.max(1,Math.max(fx,fy)/4))
+}
+
 const [dx,dz]=garden.edge
 export const shuimingYaw=Math.atan2(-dz,dx)
 export const shuimingFront=frame(garden.origin as Point,shuimingYaw)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
+import plate from '../data/shuiming-aerial.json'
 import study from '../data/shuiming-front.json'
 import roof from '../data/shuiming-roof.json'
 import wings from '../data/shuiming-wing-roofs.json'
@@ -8,7 +9,7 @@ import {inside} from '../src/core/geometry'
 import type {Point} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import type {Plant} from '../src/world/planting'
-import {entranceRail,labBikes,shuimingFront,shuimingSlab,treeWells} from '../src/model/shuimingPlan'
+import {entranceRail,labBikes,shuimingDetailScale,shuimingFront,shuimingSlab,treeWells} from '../src/model/shuimingPlan'
 import {frameView,views} from '../src/core/views'
 import {shiftLens} from '../src/core/lens'
 import {frame} from '../src/model/api'
@@ -16,6 +17,38 @@ import {Batch,release} from '../src/model/batch'
 import {shuiming} from '../src/model/labs'
 import type {Campus} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
+
+function checkAerial(b:Campus['buildings'][number]){
+  const [w,h]=plate.size
+  assert.deepEqual(views.shuimingAerial,plate.pose)
+  const sizes=[[w,h],[320,920],[360,800],[390,844],[768,1024],[900,850],[880,800],[960,600],[1140,657],[1920,810]]
+  let points=0
+  for(const [width,height] of sizes){
+    const ratio=width/height
+    const {eye,aim,fov,roll,shift}=frameView('shuimingAerial',ratio,height)!
+    const cam=new T.PerspectiveCamera(fov,ratio,.1,4800)
+    cam.position.fromArray(eye)
+    cam.lookAt(...aim)
+    cam.rotateZ(T.MathUtils.degToRad(roll??0))
+    cam.updateMatrixWorld()
+    shiftLens(cam,shift)
+    const p=cam.projectionMatrix.elements
+    const scale=shuimingDetailScale(p[0],p[5])
+    const d=Math.hypot(eye[0]-b.center[0],eye[1]*.8,eye[2]-b.center[1])-103
+    assert.ok(d>211&&d<211*scale&&d>105*scale&&scale<=1.25,'aerial detail range')
+    const pad=ratio<1.55?.04:.005
+    for(const [x,z] of b.plan[0])for(const y of [0,b.height]){
+      const point=new T.Vector3(x,y,z).project(cam)
+      const u=(1+point.x)/2,v=(1-point.y)/2
+      assert.ok(u>=pad&&u<=1-pad&&v>.15&&v<.95&&point.z>0&&point.z<1,'off-screen wing')
+      points++
+    }
+  }
+  const wide=new T.PerspectiveCamera(views.plazaAerial.fov,1140/657,.1,4800)
+  const p=wide.projectionMatrix.elements
+  assert.equal(shuimingDetailScale(p[0],p[5]),1)
+  console.log('Shuiming aerial',points,'corners in',sizes.length,'frames')
+}
 
 // Inspect the stepped tops on the generated mesh, not just the six
 // rectangles used by the photo study. The main prism and the two stair
@@ -128,6 +161,7 @@ function checkRoof(root:T.Object3D,h:number,near:boolean){
  * recessed while each separating panel should reach the front plane. */
 export function checkShuiming(data:Campus){
   const b=data.buildings.find(o=>o.id==='r9454823')!
+  checkAerial(b)
   const [width,height]=study.viewport
   const {eye,aim,fov}=views.shuimingFront
   assert.deepEqual([eye,aim,fov],[study.eye,study.aim,study.fov])

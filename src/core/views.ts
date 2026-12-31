@@ -783,7 +783,8 @@ export function frameView(name:string,ratio:number,height=Infinity,dock?:number)
     // shorter side wings breathing room on phones and tablets.
     const v=views.shuimingAerial, width=355/208
     if(ratio>=width)return v
-    const half=Math.tan(v.fov!*Math.PI/360)*width/Math.max(.30,ratio)
+    const span=Math.min(width*1.08,2*width-ratio)
+    const half=Math.tan(v.fov!*Math.PI/360)*span/Math.max(.30,ratio)
     return {...v,fov:Math.atan(half)*360/Math.PI}
   }
   if(name==='library'&&ratio<1.5){

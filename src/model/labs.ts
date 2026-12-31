@@ -717,7 +717,7 @@ function walkway(f:Plane,w:number) {
 // Only the nearer two faces have an identifiable narrow dark mark.
 // Locations are in the normalized outer ring frame, see docs/LABS.md.
 function wingRoofRoom({box,detail}:Plane,w:number,d:number,h:number,mark?:number){
-  const top=h+wingRoofs.height, deck=top-.46, colour=0xeee6d5
+  const top=h+wingRoofs.height, deck=top-.46, colour=0xf6efdd
   if(mark===undefined){
     box(0,w,h,deck-.09,0,d,colour)
   }else{
@@ -788,7 +788,7 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
   const upperPlan = [upper,...b.plan.slice(1)]
   m.prism(b.plan,0,18.64,0xb9b2a8)
   m.prism(upperPlan,18.64,h-18.94,stone)
-  m.prism(upperPlan,h-.3,.3,0x978e80,'labRoof')
+  m.prism(upperPlan,h-.3,.3,0x8e8579,'labRoof')
   orangePorch(f,f.w,h)
   shuimingGarden(m,detail)
 

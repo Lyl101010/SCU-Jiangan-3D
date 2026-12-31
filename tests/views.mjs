@@ -56,6 +56,7 @@ try{
     assert.equal(perf.presentedWeather,weather,name+' sky')
     assert.equal(perf.presentedSeason,season,name+' foliage')
     assert.equal(perf.quality,quality,name+' resolution tier')
+    if(v==='shuimingAerial')assert.equal(perf.detail.includes('r9454823'),quality!=='low',name+' window frames')
     const delta=Math.hypot(...perf.camera.map((x,i)=>x-expected.eye[i]),...perf.focus.map((x,i)=>x-expected.aim[i]))
     assert(delta<.002&&Math.abs(perf.fov-(expected.fov||48))<.001,name+' unexpected viewpoint '+perf.camera)
     const [x,y]=expected.shift??[0,0]

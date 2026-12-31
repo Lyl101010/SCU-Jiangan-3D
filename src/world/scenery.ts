@@ -33,6 +33,7 @@ import {canalDisplay,displayCentre,displayPictures} from '../model/canalDisplay'
 import {approachHedges} from '../model/canalApproach'
 import { outdoorBulbs,TreeLights } from './treeLight'
 import { qizhiLamps } from '../model/qizhiGarden'
+import {shuimingDetailScale} from '../model/shuimingPlan'
 import { qizhi, shuiming, shuimingArc } from '../model/labs'
 import { sportsMasts } from '../model/sportsLamp'
 import { arena } from '../model/arena'
@@ -509,11 +510,13 @@ export class Scenery {
     this.mat.libraryView.detail(this.camera,this.cameraFrustum,()=>this.changed(),this.weather==='golden')
     this.mat.district.detail(c.y,()=>this.changed())
     if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
+    const lens=this.camera.projectionMatrix.elements
     for(const o of this.landmarks) {
       const d=o.id.startsWith('canal')?
         canalDetailDistance(o.id,c.x,c.y,c.z,this.camera.projectionMatrix.elements[5]):
         Math.hypot(c.x-o.center[0],c.y*.8,c.z-o.center[1])-o.radius
-      const reach=o.id==='island-cars'?46:o.id==='park-display'?88:this.detailRadius*(o.id==='w599647565'?1.71:1)
+      const factor=o.id==='w599647565'?1.71:o.id==='r9454823'?shuimingDetailScale(lens[0],lens[5]):1
+      const reach=o.id==='island-cars'?46:o.id==='park-display'?88:this.detailRadius*factor
       let high=d<reach*(o.detail&&!reset?1.2:1)
       if(high&&(!o.detail||reset)){
         this.sphere.center.set(o.center[0],10,o.center[1])
