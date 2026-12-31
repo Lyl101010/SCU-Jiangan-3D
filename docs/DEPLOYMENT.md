@@ -785,3 +785,7 @@ ce961b7，独立目录 j1441。沿用 GitHub Pages 项目子路径和本地 Chro
 `node tests/views.mjs still jingxingPark@golden 960 600 medium --bare --fixed-time --reduced-motion`。在 j1429 和 j1441 两个完整生产包使用同一版测试脚本。确认两者都关闭了行人，各 662 次绘制、1,215,239 个三角形，PNG 文件完全相同。把两包各自开启行人的图与减少动态效果后的图相减，任一通道变化至少两级的像素取并集，覆盖了 D925 中全部 1,769 个至少变化四级的像素。保留网站原有默认显示。
 
 `node tests/shuiming-roof.mjs` 与 `node tests/jingxing-walk.mjs j1441rack mobile diagnostic jingxingLine` 在 j1441 诊断包也通过。D922 的纹理画布、顶面顶点和切换结果一致。景行路模拟手机视口，按 W 到坐标变化后松开。第一帧、原位稳定帧、移动帧、停稳帧分别为 6、14、6、15 辆精细车，总数均为 22。普通包和诊断包分开保存，仅部署普通包。
+
+## D929 · 水明楼与景行路上线
+
+2026-12-31 UTC。由 13e47fa 快进至 [f1dd1a1](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/f1dd1a1f0627e262195389c4455a4897171345da)。[GitHub Actions 53033734347](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53033734347) 于 20:33:08 标记成功。核实工作流的 headSha 与 main 相同。20:33:21 至 20:33:28 运行 `node --use-env-proxy scripts/check-site.mjs` 及带 `--guide` 的同一命令。[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) 123 / 123 个文件与 j1441 的构建内容一致，解码合计 7,002,650 字节。109 / 109 个不同导览网址返回本次的入口 HTML，入口 SHA-256 为 `7df173d28bb47a2495da02333c2a6879ced6b56f7de10dbf599a11d1155a9e65`。这里核对的是响应内容，路线和场景交互另外抽测。

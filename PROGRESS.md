@@ -411,3 +411,7 @@ D927。从 [14–20 日](PROGRESS-2026-12-14-20.md)、[22–29 日](PROGRESS-202
 ### 2026-12-31 20:32 UTC · 用校方全景定位水明楼门前的白线、双横杆和树带
 
 D928。[校方全景复核](docs/LABS.md#d928--入口前的两道横杆)已保存 14 列树冠边界、两处横杆的各 5 个读数、白线与深色铺地坐标。三座树池投影偏差 2.45、.70、.16 像素。尝试四种高度，护栏左端均侵入预留步行带。尚未改动网站中的栏杆或树木。
+
+### 2026-12-31 20:33 UTC · 水明楼屋顶与景行路单车更新已部署至 GitHub Pages
+
+D929。[Pages 已上线](docs/DEPLOYMENT.md#d929--水明楼与景行路上线)，main 为 f1dd1a1f0627e262195389c4455a4897171345da。[水明楼两院](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial)和[景行路](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingLine&mode=walk)可直接打开。123 个文件、109 个导览网址与生产包相符。正在补充默认画质性能和实际交互。
