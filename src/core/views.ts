@@ -581,7 +581,7 @@ export const views:Record<string,View>={
   shuimingAerial:{eye:[-167.26372,79.11069,192.19678],aim:[53.19221,0,-105.97006],fov:13.353354,roll:-2.626506},
   shuimingRoof:{eye:[-58.07,37.3,33.75],aim:[-20.3,17.4,-17.08],fov:38},
   shuimingUnderleaf:{eye:[-54.692,1.71,-10.829],aim:[-51.231,1.36,-15.552],fov:59},
-  shuimingHedge:{eye:[-35.037,1.71,23.995],aim:[-28.825,1.13,23.721],fov:56},
+  shuimingHedge:{eye:[-33.788,1.71,20.539],aim:[-30.201,1.24,24.737],fov:57},
   shuimingCycles:{eye:[-44.27,1.71,1.25],aim:[-46.59,.492,-3.64],fov:48},
   gymCycles:{eye:[383,1.71,-132],aim:[387.97,.52,-128.81],fov:51},
   streetCycles:{eye:[-630.1,1.74,338.3],aim:[-634.2,.52,340.46],fov:46},

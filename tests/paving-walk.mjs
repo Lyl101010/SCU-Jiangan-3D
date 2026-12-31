@@ -27,10 +27,26 @@ async function sample(stage){
 }
 async function compare(fast,still){
   assert.deepEqual(fast.m.camera,still.m.camera)
-  if(mobile||shot!=='shuimingRail'||weather!=='overcast')return
-  // Compare screenshots in sRGB byte space, not uncalibrated scene light.
-  // Exclude the bar, the grass and the short path at the bottom.
-  const deltas=await page.evaluate(async srcs=>{
+  if(mobile)return
+  // Half-open CSS pixel bounds in a 1080 × 680 frame, DPR 1. Compare
+  // encoded sRGB bytes within each fixed pair, never between cameras.
+  const bounds={
+    // Five patches of the forecourt followed by two on the public walk.
+    'shuimingRail@overcast':[
+      [40,423,428,536],[9,480,358,550],[56,407,266,459],
+      [704,435,1056,495],[687,390,839,429],[185,577,593,660],[765,534,991,627]
+    ],
+    // Pale path (two samples), red band and grass.
+    'libraryPath@overcast':[
+      [710,536,814,621],[734,639,927,678],[455,514,540,601],[105,478,320,557]
+    ],
+    // West dorm entry with an independent brick lane as a control.
+    'westCycle@sunny':[[162,480,370,623],[726,490,987,632]],
+    'marketLane@overcast':[[252,532,673,666],[817,551,1046,651]],
+    'lawCycles@golden':[[200,438,516,488],[674,430,889,503]]
+  }[shot+'@'+weather]
+  if(!bounds)return
+  const deltas=await page.evaluate(async({srcs,bounds})=>{
     const canvas=document.createElement('canvas')
     canvas.width=1080
     canvas.height=680
@@ -40,11 +56,11 @@ async function compare(fast,still){
       const image=new Image()
       image.src=src
       await image.decode()
+      if(image.width!==1080||image.height!==680)throw Error('Unexpected walk screenshot size')
       ctx.drawImage(image,0,0)
       images.push(ctx.getImageData(0,0,1080,680).data)
     }
-    return [[40,423,428,536],[9,480,358,550],[56,407,266,459],
-      [704,435,1056,495],[687,390,839,429]].map(([x,y,r,b])=>{
+    return bounds.map(([x,y,r,b])=>{
       let sum=0
       for(let j=y;j<b;j++)for(let i=x;i<r;i++)for(let c=0;c<3;c++){
         const index=4*(j*1080+i)+c
@@ -52,7 +68,7 @@ async function compare(fast,still){
       }
       return +(sum/(3*(b-y)*(r-x))).toFixed(2)
     })
-  },[fast.src,still.src])
+  },{srcs:[fast.src,still.src],bounds})
   console.log('Mean absolute RGB difference per patch',deltas)
 }
 try{

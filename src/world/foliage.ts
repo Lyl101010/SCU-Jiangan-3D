@@ -98,6 +98,23 @@ vec3 turf(vec3 colour,float moisture){
   return mix(colour,dry,autumn*clamp(.926-.75*moisture,.18,.872));
 }`
 
+// The shaded lawn beside the yellow wing is darker than the open
+// strip between the trees and the hedge. Blend back into ordinary grass
+// before the next junction. The seasonal palette still sets the autumn hue.
+export const labVerge=/* glsl */`
+vec3 labGrass(vec3 point,float autumn,float cover){
+  vec2 d=point.xz+vec2(37.06,29.38);
+  if(abs(point.y)>.026||abs(d.x+6.)>42.||abs(d.y-26.)>48.)return vec3(1.);
+  vec2 q=mat2(.59877946,-.80091395,.80091395,.59877946)*d;
+  float left=1.-smoothstep(4.,11.,abs(q.x-5.));
+  float right=1.-smoothstep(4.4,10.,abs(q.x-45.8));
+  float row=smoothstep(8.,18.,q.y)*(1.-smoothstep(36.,43.5,q.y));
+  vec3 summer=mix(vec3(1.),vec3(.935,.849,.392),left);
+  summer=mix(summer,mix(vec3(1.41,1.365,.61),vec3(1.986,1.817,.363),cover),right);
+  return mix(vec3(1.),summer,row*(1.-.79*autumn));
+}
+`
+
 // Same broad wet and dry patches and fine blade flecks in both passes.
 // Only the separate mapped lawns need this detail during movement.
 export const lawnColour=/* glsl */`

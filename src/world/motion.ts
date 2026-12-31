@@ -32,7 +32,7 @@ import {landingFinish} from './landingFinish'
 import { arenaFrame,arenaGlazing,arenaMetal,arenaGround } from './arenaLight'
 import { poolFrame,poolGlazing,poolMaterials,poolApron } from './swimLight'
 import { yimingCoverage,yimingLight } from './yimingLight'
-import { lawnColour, turfColour } from './foliage'
+import { labVerge, lawnColour, turfColour } from './foliage'
 import { contactLight } from './contact'
 import {rootLight} from './rootShade'
 import { cycleShade,rows } from './cycleShade'
@@ -733,9 +733,9 @@ export class Motion {
       const cycles=surface<=0&&rows[local]
       const yard=name.startsWith('floor-westYard')
       const office=surface===0&&local==='office-entry'
-      const ground=(office?labFinish:'')+(courses?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(vegetation?districtLight:local==='market-entry'?shopFloor:'')+contactLight:
+      const ground=(vegetation?labVerge:'')+(office?labFinish:'')+(courses?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(aisle?(local==='avenue'?teachingFrame:'')+avenueStone:'')+(arch?archGround+contactLight:cycles?cycleShade(local)+(vegetation?districtLight:local==='market-entry'?shopFloor:'')+contactLight:
         (vegetation?districtLight:'')+(grass?meadowMotion:'')+contactLight)
-      const district=vegetation?`rgb*=districtScale(surfacePos.xz,${districtSun},1.);rgb+=${lawn?'.33':'.74'}*cityGlow(surfacePos.xz,night);`:''
+      const district=vegetation?`rgb*=labGrass(surfacePos,autumn,clouds)*districtScale(surfacePos.xz,${districtSun},1.);rgb+=${lawn?'.33':'.74'}*cityGlow(surfacePos.xz,night);`:''
       const shade=yard?'rgb*=westSeatShade(surfacePos.xz);':cycles?'rgb*=parkedShade(surfacePos,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-clouds));':grass?`
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''

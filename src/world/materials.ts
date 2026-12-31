@@ -58,7 +58,7 @@ import { foyerGlass,foyerSpill } from './foyerLight'
 import { gateLight,laneWalls,laneFloor } from './westLight'
 import { portalFrame,portalSurface } from './gateMasonry'
 import {gateTreeLight} from './archCanopy'
-import { lawnColour, turfColour } from './foliage'
+import { labVerge, lawnColour, turfColour } from './foliage'
 import { hedgeLeaf } from './hedgeLeaf'
 import { contactLight,contactLimit } from './contact'
 import {RootShade,rootLight} from './rootShade'
@@ -1673,7 +1673,7 @@ export class Materials {
         s.uniforms.districtMap=this.district.field
         s.uniforms.districtLamps=this.district.streets.map
       }
-      s.fragmentShader=(square?labFinish:'')+(knowledge?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
+      s.fragmentShader=(square?labFinish:'')+(knowledge?landingFinish:'')+(road?islandRoad:'')+(yard?yardShade:'')+(avenue?teachingFrame+avenueStone:knowledge?avenueStone:'')+crownOcclusion+contactLight+rootLight+laneFloor+(track?trackSurface:'')+(market?shopFloor:'')+(arch?archGround:'')+(cycles?cycleShade(m.userData.physicalArea):'')+(grass?turfColour+labVerge+lawnColour+meadowLight+districtLight:'')+(gate?southLight:youth?diningAxes+diningSpill:arena?arenaFrame+arenaGround:swim?poolFrame+poolApron:knowledge?teachingFrame+teachingSpill:court?gateLight:square?officeLocal+officeSpill:'')+'uniform sampler2D groundMap, noiseMap;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         ${square?'vec4 labStone=labPavers(diffuseColor.rgb,vCampusPos,noiseMap,sun,(1.-night)*(1.-clouds),rain);diffuseColor.rgb*=labStone.rgb;':''}
@@ -1690,7 +1690,7 @@ export class Materials {
         ${grass?`
         diffuseColor.rgb=lawnPaint(diffuseColor.rgb,vCampusPos,noiseMap,detail);
         diffuseColor.rgb=knollGrass(diffuseColor.rgb,uvWorld,noiseMap);
-        diffuseColor.rgb*=districtScale(uvWorld,${districtSun},1.);
+        diffuseColor.rgb*=labGrass(vCampusPos,autumn,clouds)*districtScale(uvWorld,${districtSun},1.);
         diffuseColor.rgb*=grassShade(uvWorld,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds),afternoon);`:`
         diffuseColor.rgb *= (1.-rain*.24)*(.94+.12*detail);`}
       `)
