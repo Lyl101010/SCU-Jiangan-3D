@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 水明楼夜间台阶
+
+[从广场看两排门扇和台阶](screenshots/2026-12-31/bd95a7d-shuiming-steps-night.png) · [灯光依据和范围](LABS.md#d962--两处玻璃门和夜景)
+
+bd95a7d 的本地生产包，Chromium 与 SwiftShader，960 × 600，DPR 1，均衡档，shuimingSteps 夜景，固定时钟 0.18 并隐藏操作界面。门内透光随视角变化。照明和亮窗为估计。
+
 ## 2026 年 12 月 31 日 · 水明楼正门与路边
 
 [阴天看正门](screenshots/2026-12-31/60b6779-shuiming-front-overcast.png) · [同角度记录](LABS.md#d955--窗洞的暗部和受光)
