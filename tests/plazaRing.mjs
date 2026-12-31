@@ -27,6 +27,8 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {shiftLens} from './src/core/lens'
   import {loadData,loadMap} from './src/core/assets'
   import {Batch} from './src/model/batch'
+  import {parkedCar} from './src/model/campusCar'
+  import {islandCars} from './src/model/islandParking'
   import {knowledgePlaza} from './src/model/plaza'
   import {bridgeFrame,longBridge} from './src/model/axial'
   import {Materials,conditions} from './src/world/materials'
@@ -36,7 +38,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
-  window.sample=async({detail,autumn,shot,bridge,rail,drive})=>{
+  window.sample=async({detail,autumn,shot,bridge,rail,drive,cars})=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
     const hall=new HallView(data,await loadData('canopy.json'))
@@ -102,6 +104,11 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
       const b=new Batch(m)
       knowledgePlaza(b,data,!fast)
       const obj=b.build('plaza')
+      if(cars){
+        const vehicles=new Batch(m)
+        for(const car of islandCars(data))parkedCar(vehicles,car,!fast)
+        obj.add(vehicles.build('island-cars'))
+      }
       if(bridge){
         const crossing=new Batch(m)
         longBridge(crossing,!fast)
@@ -140,7 +147,7 @@ try{
   await page.goto(url)
   await page.addScriptTag({content:script.outputFiles[0].text})
   await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
-    shot,bridge,drive:driveViews[shot],rail:process.argv.includes('--rail-shadow'),detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
+    shot,bridge,drive:driveViews[shot],cars:process.argv.includes('--cars'),rail:process.argv.includes('--rail-shadow'),detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
   })
   // A stationary draw would update the Three.js texture transform.
   // Draw the moving material first when checking a late detail map.
