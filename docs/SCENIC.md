@@ -369,3 +369,7 @@ D889。用 8f1d38c 的应用和数据在 960 × 600 拍摄环岛，命令为 `no
 ## D900 · 从弯道两端出发
 
 [林边望向广场](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend) · [沿灯光散步](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night) · [从广场走进林间](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalVerge&mode=walk)。沿路走，两边可以看到展板、长椅和浅色灯杆。反向从路口出发时，树林在左手边。链接在对应版本上线后生效。风景菜单保持 41 幅。
+
+## D923 · 实验楼与环岛
+
+`node scripts/scenic-cards.mjs plazaRing,shuimingFront`。7bad803，晴天夏季，均衡档、960 × 600，云端 Chromium 和 SwiftShader。环岛左边可见两道内院与深色屋面，水明楼正面使用当前的夏季积云。分别由 21,110、13,180 字节更新至 21,260、15,292 字节。41 张 384 × 240 缩略图合计从 561,004 增至 563,266 字节。长焦机位通过 [独立链接](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial) 打开，保留菜单里的正面视角。
