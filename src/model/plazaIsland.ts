@@ -1,6 +1,8 @@
 import type {Campus,Polygon,Ring} from '../core/types'
 import type {Triangles} from '../core/geometry'
 
+export const roadGrade={drive:.045,shoulder:.075} as const
+
 /** The lawn is a mapped polygon. Use its area centroid and mean radius
  * both for the low stone edge and for the profile across the drive. */
 export function islandProfile(data:Campus) {
@@ -47,9 +49,9 @@ export function gradeShoulder(mesh:Triangles,plan:Polygon,profile:NonNullable<Re
     return [a+(a-x)*k,b+(b-z)*k]
   })
   mesh.face(plan.map(r=>r===edge?foot:r),height,colour)
-  mesh.face(shoulder,.075,colour)
+  mesh.face(shoulder,roadGrade.shoulder,colour)
   const start=mesh.positions.length
   // Triangles.face keeps the original ring order and world-space UVs.
   mesh.face([foot,edge],height,colour)
-  for(let i=start+3*foot.length+1;i<mesh.positions.length;i+=3)mesh.positions[i]=.075
+  for(let i=start+3*foot.length+1;i<mesh.positions.length;i+=3)mesh.positions[i]=roadGrade.shoulder
 }

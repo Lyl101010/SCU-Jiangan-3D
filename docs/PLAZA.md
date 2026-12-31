@@ -616,3 +616,11 @@ python scripts/geo/check_drive_detail.py artifacts/close --weather sunny,overcas
 node tests/plazaRing.mjs drive sunny,overcast,rain,night,golden --detail --stress
 python scripts/geo/check_plaza_ring.py --series artifacts/drive --kerb artifacts/drive --lawn artifacts/drive --check
 ```
+
+## D856 · 车辆的位置和高度
+
+在 D854 的草坪外缘，车道面高 0.045 米，路肩 0.075 米，两者之间由原有的 48 厘米坡面连接。[车辆布局](../src/model/islandParking.ts)沿用[航拍估计](#d852--环岛旁的两组车辆)，前后轴相应落在斜坡两侧的平坦部分。车身顺着两轴高度差微倾。每个轮胎在胎宽方向取中心和两侧，沿地面向前后各取 52 毫米，用真实路面三角形核验地面高度。[测试](../tests/islandCars.ts)共 144 次。控制车身参考边界距石缘 63 厘米以上，距浅色圈 1.7 米以上，实际灯、后视镜和轮廓交给网格检查。
+
+j1364 在独立副本试加四个倒角碰撞轮廓。旧有路径网格在西北角两车和东南两车范围分别有 2、3、2、3 个点会与新碰撞冲突。须与两档模型同时更新碰撞与路径。此提交未在网页上启用车辆。
+
+j1363 在 a653669 重新跑 D855 近景，八种天空下的亮差为 0.17 至 0.59，细节相关系数最小 0.973。材质准备前和准备后都跑原环岛、草坪、近裁剪、横移与路缘检查。导航、整套检查和构建产物通过。

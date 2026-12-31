@@ -1,5 +1,5 @@
 import {layStrip,layStripJoints} from '../model/plazaStrips'
-import {gradeShoulder,islandProfile,islandShoulder} from '../model/plazaIsland'
+import {gradeShoulder,islandProfile,islandShoulder,roadGrade} from '../model/plazaIsland'
 import {eightWall} from '../model/eastCourtPlan'
 import {thirdId} from '../core/eastThirdPlan'
 import {eastSlabs,eightLips,sixSlabs,thirdSlabs} from './eastSlabs'
@@ -31,7 +31,7 @@ import {paving as entryLevel} from '../../data/east-entrance.json'
 import {hillLawn,hillPavers} from '../model/hillSurface'
 
 const roadStyle:Partial<Record<Layer,[number,number,'paving'|'grass'|'road'|'stone'|'plaster'|'asphalt',number]>>={
-  road:[.045,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[pavingLevel.curb,0xd5cebd,'paving',-3],
+  road:[roadGrade.drive,0x686e75,'road',-4],path:[.074,0xccb59e,'paving',-5],curb:[pavingLevel.curb,0xd5cebd,'paving',-3],
   paving:[.092,0xe7ddd0,'stone',-7],plaza:[pavingLevel.plaza,0xb5a99b,'paving',-2],wood:[.014,turfBase.wood,'grass',-1],
   grass:[.011,turfBase.grass,'grass',-1],sport:[.086,0xb86753,'plaster',0],
   bridge:[.125,0xb7b7b4,'stone',-2]

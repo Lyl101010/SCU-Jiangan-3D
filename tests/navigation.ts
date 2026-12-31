@@ -39,6 +39,7 @@ import {checkCycleShade} from './cycleShade'
 import {checkShuiming,checkShuimingGarden} from './shuiming'
 import {checkMingyuan,checkYiming,checkOfficeCourt} from './mingyuan'
 import {checkLibrary,checkLibraryGarden,checkApron} from './library'
+import {checkDriveSupport} from './islandCars'
 import {checkRoofShapes} from './roofShapes'
 import {checkDistance} from './distance'
 import {checkRootShade} from './rootShade'
@@ -178,6 +179,7 @@ const buildingIds=new Set(data.buildings.map(b=>b.id))
 assert.equal(data.buildings.length,146)
 checkRoofShapes(data.buildings)
 checkApron(data)
+checkDriveSupport(data)
 checkAquatic(data,ground)
 checkWhiteBridge(data,ground)
 checkCanal(data,ground,trees)
