@@ -255,7 +255,15 @@ export function checkBanks(data:Campus,ground:Ground,trees:Plant[]){
     const [a,b]=shuimingFront.q(u,v)
     assert.equal(reflected.filter(s=>Math.hypot(s.x-a,s.z-b)<.08).length,1)
   }
-  assert.equal(reflected.length,225+forecourt.length)
+  // The former roundabout row lost three trees from the outer band
+  // when replanted beside the canal. Check every source coordinate, not
+  // just the count, without using the renderer's rectangular prefilter.
+  const [cx,cz]=terraceFrame.q(centre[0],centre[1])
+  const expected=trees.filter(([x,z,,k])=>{
+    const d=Math.hypot(x-cx,z-cz)
+    return d>=34&&d<=155&&k<6
+  }).map(([x,z])=>[x,z])
+  assert.deepEqual(reflected.map(({x,z})=>[x,z]).sort(),expected.sort())
   assert.equal(reflected.filter(s=>s.special).length,44)
   for(const s of reflected){
     const [u,v]=terraceFrame.local([s.x,s.z])
