@@ -56,13 +56,15 @@ function fitLens(view:View,scale:number){
   return {...view,fov:Math.atan(Math.tan(view.fov!*Math.PI/360)*scale)*360/Math.PI}
 }
 export function scenicFrame(name:string,ratio:number,height=800,dock=height<=560?21:28):View|undefined{
-  if(name==='mingyuanPhoto'&&ratio<1.1){
-    // The measured lens is for the wide panorama. In portrait the
-    // parapet reaches .60 focal lengths above centre and the last
+  if(name==='mingyuanPhoto'&&(ratio<1.1||height<=560)){
+    // The calibrated panorama is wide. The parapet reaches .60
+    // focal lengths above centre and the last
     // riser reaches .20 below. Leave both control rows clear.
-    const top=Math.min(.19,Math.max(.105,(height<=560?64:84)/height))
-    const base=Math.min(.74,Math.max(.55,1-(dock+(height<=560?134:144))/height))
-    const width=.82/Math.max(.32,ratio)
+    // On a wide phone the roof fits in the gap between the headers.
+    const short=height<=560
+    const top=ratio>=1.6 ? .054 : Math.min(.19,Math.max(.105,(short?64:84)/height))
+    const base=Math.min(.74,Math.max(.46,1-(dock+(short?124:144))/height))
+    const width=.835/Math.max(.32,ratio)
     const half=Math.max(width,.81/(base-top))
     // Retain the camera's station and heading for the walk. The red
     // railing and the recessed corner are not symmetric about the doors.

@@ -19,6 +19,11 @@ export const uplights=[-4.16,14.43,20.45,25.54]
 const rimV=7.42,rimU=-17.56
 const railMetal=0xbac9ce,railShadow=0x78868d,steel=0x2d424e
 
+/** Lower edge used by the screen-space check against the gallery controls. */
+export function officeStepCorners(){
+  return [officeFrame.p(l,0,end),officeFrame.p(r,0,end)]
+}
+
 /** Match the centre of each tread. Smooth motion avoids eleven camera jolts. */
 export function mingyuanHeight(x:number,z:number) {
   if(x<105||z<342||x>124||z>361)return 0

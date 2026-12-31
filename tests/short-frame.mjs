@@ -7,12 +7,13 @@ import * as T from 'three'
 import {open,entry,viewTimeout} from './browser.mjs'
 
 const [tag='short',quality='medium',group='both']=process.argv.slice(2)
-assert(['home','stairs','both'].includes(group))
+assert(['home','stairs','both','office'].includes(group))
 const bundled=await build({stdin:{resolveDir:process.cwd(),contents:`
   export {bridgeFrame,bridgeSill,bridgeSlab} from './src/model/axialPlan'
   export {courtStep} from './src/model/artStepPlan'
+  export {officeStepCorners} from './src/model/mingyuanPlaza'
 `},platform:'node',format:'esm',bundle:true,write:false})
-const {bridgeFrame,bridgeSill,bridgeSlab,courtStep}=await import(
+const {bridgeFrame,bridgeSill,bridgeSlab,courtStep,officeStepCorners}=await import(
   'data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].contents).toString('base64'))
 const tiny=[568,320,0,0],landscape=[844,390,21,44],portrait=[390,844,34,0]
 const {page,browser,errors}=await open({mobile:true,width:tiny[0],height:tiny[1]})
@@ -51,11 +52,17 @@ async function inspect(name,size,scene=''){
   cam.rotateZ(roll*Math.PI/180)
   cam.updateMatrixWorld()
   const {west,width:span,base,foot}=courtStep
-  const edgePoints=scene?[west,west+span].map(x=>[x,base,foot]):
+  const office=scene==='mingyuanPhoto'
+  const edgePoints=office?officeStepCorners():scene?[west,west+span].map(x=>[x,base,foot]):
     [-bridgeSlab.outer,bridgeSlab.outer].map(z=>bridgeFrame.p(-4,bridgeSill,z))
-  const y=edgePoints.map(p=>{
+  const y=edgePoints.map((p,i)=>{
     const v=new T.Vector3(...p).project(cam)
-    assert(Math.abs(v.x+shift[0]*2)<1&&Math.abs(v.z)<1)
+    // The left end of the office steps continues out of a narrow
+    // frame. Its height still bounds the visible part of the edge.
+    const x=v.x+shift[0]*2
+    assert(Math.abs(v.z)<1)
+    if(office&&i===0&&width/height<1.1)assert(x<0&&x>-1.4)
+    else assert(Math.abs(x)<1)
     return (.5-.5*v.y+shift[1])*height
   })
   const gap=bar-Math.max(...y)
@@ -75,7 +82,22 @@ async function visit(scene=''){
   await page.waitForSelector('#loader',{state:'hidden'})
 }
 try{
-  if(group!=='stairs'){
+  if(group==='office'){
+    const office='mingyuanPhoto'
+    await visit(office)
+    const from=await inspect('office-short',tiny,office)
+    await inspect('office-wide',landscape,office)
+    await inspect('office-tall',portrait,office)
+    const again=await inspect('office-return',tiny,office)
+    assert.deepEqual(again,from)
+    await page.tap('#walk')
+    await page.waitForFunction(()=>window.__metrics().mode==='walk')
+    const foot=await page.evaluate(()=>window.__metrics())
+    assert(Math.abs(foot.fov-69)<.001)
+    assert(foot.shift.every(v=>Math.abs(v)<.00001))
+    assert(Math.hypot(...[0,2].map(i=>foot.camera[i]-from.camera[i]))<.015)
+  }
+  if(group==='home'||group==='both'){
     await visit()
     const short=await inspect('home-short',tiny)
     assert(short.shift[1]<0)
@@ -93,7 +115,7 @@ try{
     const reset=await inspect('home-reset',tiny)
     assert(Math.abs(reset.shift[1]-short.shift[1])<.00001)
   }
-  if(group!=='home'){
+  if(group==='stairs'||group==='both'){
     const stairs='artStairPhoto'
     await visit(stairs)
     await inspect('steps-short',tiny,stairs)

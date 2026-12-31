@@ -5,6 +5,7 @@ import survey from '../data/mingyuan-link.json'
 import study from '../data/mingyuan.json'
 import {heights,signedWidths} from '../data/mingyuan-court.json'
 import {officeCourt,officeProfile} from '../src/model/officeCourt'
+import {officeStepCorners} from '../src/model/mingyuanPlaza'
 import {Triangles,inside,signedArea} from '../src/core/geometry'
 import type {Campus,Point,Vec} from '../src/core/types'
 import {frameView,views} from '../src/core/views'
@@ -44,6 +45,7 @@ function galleryFrame(width:number,height:number,dock:number){
 const gallerySizes=[
   [320,1000,23],[320,897,23],[390,844,23],[390,844,57],[412,915,23],
   [360,480,21],[320,568,23],[375,667,23],[768,1024,28],[1024,992,28],
+  [568,320,21],[640,360,21],[844,390,42],[740,511,42],[480,390,21],[960,540,44],
 ]
 
 /** Collect the actual front corners of the generated walls, stair blocks and
@@ -78,13 +80,16 @@ function reprojection(parts:Part[]){
     doorOneLeft:head(doors[0])[0],doorOneRight:head(doors[0])[1],
     doorTwoLeft:head(doors[1])[0],doorTwoRight:head(doors[1])[1],
   }
+  const corners=officeStepCorners()
+  assert.ok(vector(corners[0]).distanceTo(vector(measured.stairFootLeft))<.001)
+  assert.ok(vector(corners[1]).distanceTo(vector(measured.stairFootRight))<.001)
   for(const [w,h,dock] of gallerySizes){
     const project=galleryFrame(w,h,dock)
     for(const key of ['topLeft','topRight','cutTopOuter','cutBaseOuter','canopyLeft','canopyRight',
       'stairHeadLeft','stairHeadRight','stairFootRight','doorOneLeft','doorTwoRight'] as const){
       const [x,y]=project(vector(measured[key]))
-      const top=h<=560?55:72
-      assert.ok(x>.01*w&&x<w-1&&y>top&&y<h-dock-114,'Mingyuan on screen '+[key,w,h,x,y])
+      const top=h<=560?(w/h>=1.6?15:55):72
+      assert.ok(x>.01*w&&x<.99*w&&y>top&&y<h-dock-114,'Mingyuan on screen '+[key,w,h,x,y])
     }
   }
   assert.equal(scenicFrame('mingyuanPhoto',1.6,600),undefined)
