@@ -8,6 +8,8 @@ import {officeCourt,officeProfile} from '../src/model/officeCourt'
 import {Triangles,inside,signedArea} from '../src/core/geometry'
 import type {Campus,Point,Vec} from '../src/core/types'
 import {frameView,views} from '../src/core/views'
+import {shiftLens} from '../src/core/lens'
+import {scenicFrame} from '../src/navigation/scenic'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {colleges} from '../src/model/colleges'
@@ -19,6 +21,30 @@ type Part={a:number,b:number,lo:number,hi:number,v:number,w:number,key:string}
 const f=frame([113.62,343.66],Math.atan2(-24.45,18.58))
 const {q,p}=f
 const vector=(xyz:Vec)=>new T.Vector3(...xyz)
+
+// A gallery crop can be adjusted for the UI. The measured photo,
+// station and direction of the walk must stay unchanged.
+function galleryFrame(width:number,height:number,dock:number){
+  const ratio=width/height
+  const ref=views.mingyuanPhoto
+  const v=scenicFrame('mingyuanPhoto',ratio,height,dock)??ref
+  assert.deepEqual(v.eye,ref.eye)
+  assert.deepEqual(v.aim,ref.aim)
+  const camera=new T.PerspectiveCamera(v.fov,ratio,.13,4700)
+  camera.position.fromArray(v.eye)
+  camera.lookAt(...v.aim)
+  shiftLens(camera,v.shift)
+  camera.updateMatrixWorld()
+  return (pt:T.Vector3)=>{
+    const v=pt.clone().project(camera)
+    assert.ok(Math.abs(v.z)<1)
+    return [(1+v.x)*width/2,(1-v.y)*height/2]
+  }
+}
+const gallerySizes=[
+  [320,1000,23],[320,897,23],[390,844,23],[390,844,57],[412,915,23],
+  [360,480,21],[320,568,23],[375,667,23],[768,1024,28],[1024,992,28],
+]
 
 /** Collect the actual front corners of the generated walls, stair blocks and
  * fasciae. No optimizer or Python runtime is used by the regression test. */
@@ -52,6 +78,16 @@ function reprojection(parts:Part[]){
     doorOneLeft:head(doors[0])[0],doorOneRight:head(doors[0])[1],
     doorTwoLeft:head(doors[1])[0],doorTwoRight:head(doors[1])[1],
   }
+  for(const [w,h,dock] of gallerySizes){
+    const project=galleryFrame(w,h,dock)
+    for(const key of ['topLeft','topRight','cutTopOuter','cutBaseOuter','canopyLeft','canopyRight',
+      'stairHeadLeft','stairHeadRight','stairFootRight','doorOneLeft','doorTwoRight'] as const){
+      const [x,y]=project(vector(measured[key]))
+      const top=h<=560?55:72
+      assert.ok(x>.01*w&&x<w-1&&y>top&&y<h-dock-114,'Mingyuan on screen '+[key,w,h,x,y])
+    }
+  }
+  assert.equal(scenicFrame('mingyuanPhoto',1.6,600),undefined)
   return study.views.map((name,i)=>{
     const v=views[name],[w,h]=study.viewport
     const camera=new T.PerspectiveCamera(v.fov,w/h,.1,800)
@@ -154,6 +190,13 @@ function coveredRail(root:T.Group){
     pts.push(v)
   }
   assert.ok(pts.length>=40)
+  for(const [w,h,dock] of gallerySizes){
+    const project=galleryFrame(w,h,dock)
+    for(const pt of pts){
+      const [x,y]=project(pt)
+      assert.ok(x>.018*w&&x<.49*w&&y<h-dock-115,'Hidden red cover '+[w,h,x,y])
+    }
+  }
   const ray=new T.Raycaster()
   for(const z of [.41,1.22,2.14,3.57])for(const y of [2.32,2.86]){
     const a=vector(p(-.3,y,z)),end=vector(p(-.797,y,z))
