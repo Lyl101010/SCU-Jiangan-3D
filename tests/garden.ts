@@ -5,7 +5,8 @@ import profile from '../data/forecourt.json'
 import {shiftLens} from '../src/core/lens'
 import {views} from '../src/core/views'
 import type {Point,Vec} from '../src/core/types'
-import {plots,gardenLamps,gardenStructure} from '../src/model/bridgeBeds'
+import {specimenParts} from '../src/world/grove'
+import {bridgeTree,plots,gardenLamps,gardenStructure} from '../src/model/bridgeBeds'
 import {bridgeFrame,bridgeLamps,eastForecourt} from '../src/model/axial'
 import {BridgeShrubs} from '../src/world/bridgeLeaves'
 import {bedShoots} from '../src/model/bedShoots'
@@ -67,8 +68,22 @@ export function checkGarden(ground:Ground){
   // trunks, the two rings and the walkable paving in the same frame.
   const canopy=JSON.parse(readFileSync('public/data/canopy.json','utf8')) as number[][]
   assert.equal(profile.trees.length,8)
+  assert.equal(canopy.filter(([x,z])=>bridgeTree(x,z)).length,8)
+  // Rotation does not change the distance to the vertical midpoint.
+  // Bound the vertex positions and the largest displacement in rain.
+  const [bark,leaf]=specimenParts(JSON.parse(readFileSync('public/data/boughs.json','utf8'))[0],0)
+  for(const geometry of [bark,leaf]){
+    const coords=geometry.getAttribute('position')
+    for(let i=0;i<coords.count;i++){
+      const y=coords.getY(i)
+      assert.ok(Math.hypot(coords.getX(i),y-.5,coords.getZ(i))<.71)
+      if(geometry===leaf)assert.ok(Math.hypot(.132*y*y,.025*y)<.2)
+    }
+    geometry.dispose()
+  }
   for(const [u,v,h] of profile.trees){
     const [x,z]=q(u,v)
+    assert.ok(bridgeTree(x,z))
     assert.deepEqual(canopy.filter(([a,b])=>Math.hypot(a-x,b-z)<.08).map(t=>t.slice(2)),[[h,0]])
     assert.equal(ground.at(x,z),null,'bridge tree collision '+v)
     for(const sign of [-1,1])for(const [d,y] of [[.67,.139],[.98,.156],[1.17,.099]])

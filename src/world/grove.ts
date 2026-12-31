@@ -295,6 +295,8 @@ export class Grove {
   private readonly square:Specimen[]=[]
   private readonly squareFront:T.InstancedMesh[]=[]
   private walkingCount=0
+  private squareMask=-1
+  private readonly squareBounds=new T.Sphere()
   private readonly courtyard:Specimen[]=[]
   private readonly courtyardFront:T.InstancedMesh[]=[]
   private makeCourtyard?:()=>void
@@ -419,7 +421,7 @@ export class Grove {
   }
   // The last two square trees can be close to the ginkgos. Pack both
   // sets when crossing the plaza. The other walks are disjoint.
-  private alongWalk(cam:T.PerspectiveCamera,level:Quality){
+  private alongWalk(cam:T.PerspectiveCamera,level:Quality,frustum?:T.Frustum){
     const {x,y,z}=cam.position,c=this.region.value
     this.walking.visible=false
     const west=x< -781&&x> -866&&z>553&&z<651
@@ -439,17 +441,36 @@ export class Grove {
     }
     const tier=level==='low'?0:1
     const radius=arch||east?nearRadius(level):west?(tier?32:19):walkRange.avenue[tier]
-    if(c.w===-radius*radius&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6){
-      this.walking.visible=this.walkingCount>0
-      return
+    if(c.w!==-radius*radius||Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)>=1.6){
+      c.set(x,y,z,-radius*radius)
+      this.packWalk(trees,parts,radius)
+      this.squareMask=-1
     }
-    c.set(x,y,z,-radius*radius)
-    this.walkingCount=this.packWalk(trees,parts,radius)
-    if(square)this.walkingCount+=this.packWalk(this.square,this.squareFront,walkRange.square[tier])
+    if(square)this.showSquare(walkRange.square[tier],frustum)
+    this.walkingCount=(parts[0]?.count??0)+(square?this.squareFront[0].count:0)
     this.walking.visible=this.walkingCount>0
   }
+  // The range centre stays still between small steps. The camera may
+  // still turn. Update the eight bits every frame and reuse unchanged
+  // instances. The sphere includes the maximum wind excursion.
+  private showSquare(radius:number,frustum?:T.Frustum){
+    const c=this.region.value,s=this.squareBounds
+    let mask=0
+    for(let i=0;i<this.square.length;i++){
+      const tree=this.square[i],[x,z,h]=tree.p
+      if((x-c.x)**2+(tree.height+h*.47-c.y)**2+(z-c.z)**2>=radius*radius)continue
+      s.center.set(x,tree.height+h*.5,z)
+      s.radius=h*.71+.2
+      if(!frustum||frustum.intersectsSphere(s))mask|=1<<i
+    }
+    if(mask===this.squareMask)return
+    this.squareMask=mask
+    for(const m of this.squareFront)m.count=0
+    for(let i=0;i<this.square.length;i++)if(mask&(1<<i))this.place(this.square[i],this.squareFront)
+    this.changedParts(this.squareFront)
+  }
   private packWalk(trees:Specimen[],parts:T.InstancedMesh[],radius:number){
-    if(!parts.length)return 0
+    if(!parts.length)return
     const {x,y,z}=this.region.value
     for(const m of parts)m.count=0
     for(const tree of trees){
@@ -458,7 +479,6 @@ export class Grove {
       if(sq*(tree.weight||1)<radius*radius)this.place(tree,parts)
     }
     this.changedParts(parts)
-    return parts[0].count
   }
   private place(tree:Specimen,parts:T.InstancedMesh[]){
     const [a,b,h]=tree.p,w=h*crownScale(a,b)
@@ -490,7 +510,7 @@ export class Grove {
   }
   /** The card shader and CPU use a common clipping sphere. It is moved
    * only after walking 1.6 m, and never during a mirrored pass. */
-  tick(cam:T.PerspectiveCamera,level:Quality,fast:boolean,changed:()=>void){
+  tick(cam:T.PerspectiveCamera,level:Quality,fast:boolean,changed:()=>void,frustum?:T.Frustum){
     const {x,y,z}=cam.position,c=this.region.value
     if(this.makeCourtyard&&y<74&&x> -902&&x< -748&&z>524&&z<680)this.makeCourtyard()
     if(this.makeEast&&y<74&&nearEast(x,z))this.makeEast()
@@ -498,7 +518,7 @@ export class Grove {
     const radius=nearRadius(level)
     if(fast){
       this.root.visible=false
-      this.alongWalk(cam,level)
+      this.alongWalk(cam,level,frustum)
       return
     }
     this.walking.visible=false

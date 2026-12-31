@@ -759,7 +759,7 @@ export class Scenery {
     this.lastProject.copy(camera.projectionMatrix)
     this.lastRender=t
     this.atmosphere.tick(camera,focus,dist,this.quality,this.fast)
-    this.grove.tick(camera,this.quality,this.fast,()=>this.changed())
+    this.grove.tick(camera,this.quality,this.fast,()=>this.changed(),this.cameraFrustum)
     this.shorePlants.update(camera,this.cameraFrustum,this.grove.root.visible,this.fast)
     this.mat.roots.update(camera.position,!this.fast||this.details.groundCover.visible)
     this.furniture.tick(camera,this.cameraFrustum,this.quality,this.fast)

@@ -85,7 +85,7 @@ void main(){
   bool bed=k==4.&&westBed(stem.xy);
   float limit=(avenue||bed||east||portal)?abs(region.w):region.w;
   if(square&&region.w<0.)
-    limit=region.w==-${walkRange.avenue[0]**2}.?${walkRange.square[0]**2}.:${walkRange.square[1]**2}.;
+    limit=region.w==-${walkRange.avenue[0]**2}.0 ? ${walkRange.square[0]**2}.0 : ${walkRange.square[1]**2}.0;
   if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*weight<limit){
     gl_Position=vec4(-2.,-2.,-2.,1.);
     return;

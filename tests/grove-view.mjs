@@ -307,13 +307,18 @@ const bundle=await build({
         return visits
       }
       const motion=new MotionTarget()
-      window.drawStand=({id,autumn,fast,weather,far,tier='medium'})=>{
+      window.drawStand=({id,autumn,fast,weather,far,tier='medium',turn=0,uncut=false})=>{
         const focus=setLens(id)
+        if(turn){
+          camera.rotateY(turn)
+          camera.updateMatrixWorld()
+          frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+        }
         env.autumn.value=+autumn
         air.set(weather)
         env.clock.value=.36
         air.tick(camera,focus,camera.position.distanceTo(focus),tier,fast)
-        close.tick(camera,tier,fast,()=>{})
+        close.tick(camera,tier,fast,()=>{},uncut?undefined:frustum)
         if(far){
           close.root.visible=close.walking.visible=false
           close.region.value.w=0
@@ -393,12 +398,38 @@ try{
       console.log('East tier',tier,id,a.close,a.triangles)
     }
   }
+  if(group==='row'&&shots==='bridgeBeds'){
+    const stats=await page.evaluate(weather=>{
+      let peak=0,skip=0,total=0,saved=0
+      for(const tier of ['low','medium','high'])for(let i=0;i<12;i++){
+        const item={id:'bridgeBeds',fast:true,weather,tier,autumn:i%2===1,turn:Math.PI*i/6}
+        // Leave the clipped formation active for the following turn.
+        const b=window.drawStand(item)
+        const a=window.drawStand({...item,uncut:true})
+        if(b.png!==a.png||a.screen!==b.screen)throw Error('Clipped tree visible '+tier+' '+i)
+        if(b.close>a.close||b.triangles>a.triangles)throw Error('Increased submission count')
+        if(window.drawStand(item).png!==a.png)throw Error('Tree list was not restored')
+        if(a.close>b.close)skip++
+        peak=Math.max(peak,b.close)
+        total+=a.triangles
+        saved+=a.triangles-b.triangles
+      }
+      return {peak,skip,total,saved}
+    },weather)
+    assert(stats.skip>0&&stats.saved>0)
+    console.log('36 plaza headings',stats)
+  }
   const still=new Map()
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
     const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
     if(group==='row'){
       assert.equal(info.count,8)
+      if(fast){
+        const a=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather,uncut:true})
+        assert.equal(a.png===png&&a.screen===screen,true,'Plaza culling changed the frame')
+        assert(info.triangles<=a.triangles)
+      }
       const key=id+'-'+autumn
       if(!fast)still.set(key,bytes)
       else if(id==='bridgeBeds')assert(still.get(key).equals(bytes),'Tree discontinuity at the bridge')
