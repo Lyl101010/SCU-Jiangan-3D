@@ -34,6 +34,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
         const t=performance.now()
         const result=method.apply(this,args)
         if(eager&&name==='texture')void result.image
+        if(eager&&name==='appearance'&&args[0]==='labRoof')void result.map.image
         const elapsed=performance.now()-t
         const row=totals[name]??={calls:0,ms:0,max:0}
         row.calls++
@@ -62,7 +63,10 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
     const round=n=>Math.round(n*10)/10
     for(const row of Object.values(totals)){row.ms=round(row.ms);row.max=round(row.max)}
     const memory=performance.memory?.usedJSHeapSize
-    const ready=textures.filter(t=>painted.has(world.mat.maps.get(t.name).source.data)).map(t=>t.name)
+    // The lab roof enters the cache through Materials.use rather than
+    // Materials.texture. Check its actual canvas without forcing a read.
+    const ready=[...textures.map(t=>t.name),'labRoof'].filter(name=>
+      painted.has(world.mat.maps.get(name).source.data))
     // Outside the timed interval, also visit the surfaces exclusive to
     // closer views. Visit the shared western copy before its original.
     for(const key of ['westBlock','courtVent','fanPanel','eastPanel','towerScreen','galleryTile'])
@@ -103,8 +107,21 @@ try{
   await writeFile('artifacts/'+tag+'.json',JSON.stringify(results,null,2))
   const {items,software,phases,totals,textures,memory}=results
   const {ready,pixels}=results
-  assert.equal(Object.keys(pixels).length,34)
-  assert.equal(ready.length,eager?textures.length:0)
+  const groups={
+    '128x128':'eastPanel',
+    '256x256':'asphalt brick courtPaving fanPanel hedge inlayPaving mosaic paving plaster road roof stone towerScreen wood',
+    '512x512':'archPaving artStone ashlar courtVent eastPaving facingPanel galleryTile gateAshlar grass knowledgePaving labPaving '+
+      'marketPaving officePaving quayStone residencePaving residenceTile southPaving swimPaving westBlock westYard youthPaving',
+    '512x256':'labRoof',
+    '768x512':'artLeaf',
+    '1024x1024':'arenaPaving',
+    '2048x512':'artPrint'
+  }
+  const expected=Object.fromEntries(Object.entries(groups).flatMap(([size,names])=>
+    names.split(' ').map(name=>[name,size])))
+  const sizes=Object.fromEntries(Object.entries(pixels).map(([name,[,w,h]])=>[name,w+'x'+h]))
+  assert.deepEqual(sizes,expected)
+  assert.deepEqual(ready.sort(),eager?[...textures.map(t=>t.name),'labRoof'].sort():[])
   if(baseline)assert.deepEqual(pixels,JSON.parse(await readFile('artifacts/'+baseline+'.json','utf8')).pixels)
   console.log({items,software,phases,totals,memory,initial:ready.length,checked:Object.keys(pixels).length})
   console.table(textures.sort((a,b)=>b.ms-a.ms).slice(0,10))
