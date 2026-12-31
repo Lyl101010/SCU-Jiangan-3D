@@ -307,9 +307,14 @@ const bundle=await build({
         return visits
       }
       const motion=new MotionTarget()
-      window.drawStand=({id,autumn,fast,weather,far,tier='medium',turn=0,uncut=false})=>{
+      // Move the lens across a nearly edge-on leaf at the canal entrance.
+      // Keep the grounded tree, camera heading, wind and exposure fixed.
+      const patch=renderer.getContext()
+      const rgba=new Uint8Array(480*213*4)
+      window.drawStand=({id,autumn,fast,weather,far,tier='medium',turn=0,uncut=false,side})=>{
         const focus=setLens(id)
-        if(turn){
+        if(turn||side){
+          if(side)camera.translateX(side)
           camera.rotateY(turn)
           camera.updateMatrixWorld()
           frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -326,6 +331,20 @@ const bundle=await build({
         trees.cull(camera,frustum,height,fast)
         renderer.render(scene,camera)
         const stats=renderer.info.render
+        if(side!==undefined){
+          patch.readPixels(0,height-213,480,213,patch.RGBA,patch.UNSIGNED_BYTE,rgba)
+          let total=0,tail=0,bottom=-1
+          // Track the edge of the left crown at roughly three metres.
+          const centre=207-Math.round(183*side)
+          for(let i=3;i<rgba.length;i+=4){
+            if(rgba[i]<=127)continue
+            const x=(i>>2)%480,y=212-Math.floor((i>>2)/480)
+            total++
+            if(Math.abs(x-centre)<48)bottom=Math.max(bottom,y)
+            if(x>=188&&x<224&&y>=140&&y<168)tail++
+          }
+          return [total,tail,bottom,stats.calls,stats.triangles]
+        }
         const png=renderer.domElement.toDataURL().split(',')[1],calls=stats.calls,triangles=stats.triangles
         let screen
         if((bridge||group==='row'||group==='arch'||group==='gate'||group==='avenue'||group==='west'||group==='east'||group==='six'||group==='eight')&&fast){
@@ -352,6 +371,24 @@ try{
     return route.fallback()
   })
   await page.evaluate(([g,b])=>window.createStand(g,b),[group,broken])
+  if(process.argv.includes('--leaf-sweep')){
+    assert.equal(shots,'canalBeds')
+    assert.equal(group,'all')
+    const track=await page.evaluate(weather=>{
+      const rows=[]
+      for(let i=-20;i<=20;i++){
+        const side=i*.024
+        const values=window.drawStand({id:'canalBeds',side,autumn:false,fast:false,weather})
+        rows.push([i,...values])
+      }
+      return rows
+    },weather)
+    assert.equal(track.length,41)
+    assert.ok(track.every(([,n,,,calls,tris])=>n>16000&&calls>0&&tris>0))
+    await writeFile('artifacts/'+tag+'-leaf-sweep.json',JSON.stringify(track))
+    const peak=k=>Math.max(...track.slice(1).map((r,i)=>Math.abs(r[k]-track[i][k])))
+    console.log('Crown edge, centre, max coverage change and tip jump',track[20],peak(1),peak(3))
+  }
   assert.equal(downloads,group==='avenue'?1:0)
   if(group==='avenue'){
     const route=await page.evaluate(()=>window.crossAvenue())

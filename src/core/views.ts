@@ -245,6 +245,10 @@ export const views:Record<string,View>={
   // Calibrated for the 760:438 crop in scripts/geo/fit_plaza_aerial.py.
   plazaAerial:{eye:[-167.26372,79.11069,192.19678],aim:[-88.0646,0,86.88823],fov:61.278466,roll:-1.246172,shift:[-.10789474,-.1803653]},
   canalEntry:{eye:[14.183,1.7,72.8521],aim:[49.1688,1.1,44.3618],fov:61},
+  canalBorder:{eye:[9.3134,1.69,58.6893],aim:[-4.4275,1.24,46.7972],fov:60},
+  canalOpening:{eye:[11.0029,12.7,87.2683],aim:[28.0636,1.26,58.4171],fov:64},
+  canalBeds:{eye:[35.8362,1.71,79.6801],aim:[24.5186,1.1,83.198],fov:63},
+  canalReturn:{eye:[55.9043,1.71,29.1581],aim:[36.7759,1.8,53.18],fov:63},
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
   // Continue along the same bearing from the open brick apron, clear
   // of the path lights and triangular beds at the end of the bridge.
