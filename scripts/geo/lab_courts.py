@@ -40,7 +40,56 @@ def resurface(areas,emit,clear,campus):
         areas.remove(a)
         emit(a['id'],a['layer'],geom(a).difference(apron,grid_size=.01))
     emit('shuiming-apron','plaza',apron)
+    join_path(areas)
     print('Shuiming plaza',round(original.area,2),'->',round(apron.area,2),'m²')
+
+
+def join_path(areas):
+    """Stitch the 22 mm clipping gap at the entrance to the short path."""
+    def at(name,u,v):
+        pt=Point(wall(u,v))
+        a,=[a for a in areas if a['id']==name and Polygon(a['plan'][0],a['plan'][1:]).covers(pt)]
+        assert len(a['plan'])==1
+        return a
+    def get(ring,u,v,reach=.14):
+        x,z=wall(u,v)
+        hit,=[q for q in ring if hypot(x-q[0],z-q[1])<reach]
+        return hit
+
+    section=at('path',24.56,44.5)
+    path=section['plan'][0]
+    pad=at('shuiming-apron',24.56,42.2)['plan'][0]
+    old_area=Polygon(path).area
+    assert len(path)==5
+    for u,v,edge in [(22.96,43.69,22.4),(26.18,43.94,26.7)]:
+        side=at('curb',edge,44.5)
+        curb=side['plan'][0]
+        side['id']='shuiming-kerb'
+        old=Polygon(curb)
+        front=get(pad,u,v)
+        back=get(path,u,v+1.82)
+        cut=get(curb,u,v-.28)
+        foot=get(curb,u,v+1.82)
+        assert cut in pad
+        assert 0<hypot(foot[0]-back[0],foot[1]-back[1])<.036
+        path[path.index(get(path,u,v))]=front
+        i,j=curb.index(cut),curb.index(foot)
+        # Preserve the outer kerb corner and the long edge beyond it.
+        # Only insert the two path endpoints, in the ring's own order.
+        if (i-j)%len(curb)==1:
+            curb[i:i]=[back,front]
+        else:
+            assert (j-i)%len(curb)==1
+            curb[j:j]=[front,back]
+        assert Polygon(curb).is_valid and Polygon(path).is_valid
+        joined=Polygon(curb)
+        assert 0<joined.area-old.area<.03
+        shared=joined.intersection(Polygon(path))
+        assert shared.area<1e-8 and 1.8<shared.length<1.86
+    assert 0<Polygon(path).area-old_area<.05
+    shared=Polygon(path).intersection(Polygon(pad))
+    assert shared.area<1e-8 and 3.23<shared.length<3.26
+    section['id']='shuiming-threshold'
 
 
 def planting(canopy,benches,lights,campus,paths,shells):

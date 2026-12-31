@@ -186,6 +186,18 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
     if(!mats.has(a.layer))mats.set(a.layer,new Triangles())
     const g=mats.get(a.layer)!
+    if(a.id==='shuiming-kerb'){
+      g.face(a.plan,y,c)
+      g.sides(a.plan,.008,y,0xafa595)
+      continue
+    }
+    if(a.id==='shuiming-threshold'){
+      // A single flush strip between the kerbs. Cap the small steps
+      // down to the street and entrance paving on the other two edges.
+      g.face(a.plan,pavingLevel.curb,c)
+      g.sides(a.plan,.033,pavingLevel.curb,0x998e7a)
+      continue
+    }
     if(apron&&a===apron.curb){
       g.face([apron.front],y,c)
       continue

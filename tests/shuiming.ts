@@ -264,6 +264,34 @@ export function checkShuimingGarden(data:Campus,ground:Ground,trees:Plant[]){
   const {q}=shuimingFront
   const pad=data.areas.filter(a=>a.id==='shuiming-apron')
   assert.equal(pad.length,1)
+  const kerbs=data.areas.filter(a=>a.id==='shuiming-kerb')
+  const links=data.areas.filter(a=>a.id==='shuiming-threshold')
+  assert.equal(kerbs.length,2)
+  assert.equal(links.length,1)
+  assert.equal(links[0].layer,'path')
+  const cut=links[0].plan[0]
+  for(const area of [...kerbs,pad[0]]){
+    const common=cut.filter(([x,z])=>area.plan[0].some(([a,b])=>a===x&&b===z))
+    assert.equal(common.length,2,'missing shared paving corners')
+    const [a,b]=common
+    const joined=Math.hypot(a[0]-b[0],a[1]-b[1])
+    assert.ok(area===pad[0]?joined>3.2&&joined<3.26:joined>1.8&&joined<1.86)
+  }
+  // Cross both former gaps and the join to the plaza at 5 mm pitch.
+  let surfaces=0
+  for(const line of [44.04,44.5,45.18]){
+    for(let i=0;i<=760;i++){
+      const y=ground.at(...q(22.7+i*.005,line))
+      assert.ok(y!==null&&y>=.07&&y<=.081,'grass visible through entrance')
+      surfaces++
+    }
+  }
+  for(const u of [23.15,24.56,25.99])for(let i=0;i<=240;i++){
+    const y=ground.at(...q(u,43.2+i*.005))
+    assert.ok(y!==null&&y>=.07&&y<=.081,'grass along crossing')
+    surfaces++
+  }
+  console.log('Shuiming entrance paving',surfaces,'samples')
   assert.equal(treeWells.length,3)
   assert.equal(labBikes.length,8)
   // Only the two rows outside the plaza should get the deeper leaf tone.
