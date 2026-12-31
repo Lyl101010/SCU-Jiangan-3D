@@ -3,6 +3,8 @@
  * submits frames at a time. Readback timings include the driver queue.
  * node tests/pair-path.mjs ../old/diagnostic sample desktop 8 6 home
  * Optional --walk uses W and starts in first person instead of aerial.
+ * Use --control only to measure variability between two independent
+ * launches of the very same local bundle. No RGB tolerances are added.
  */
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
@@ -14,7 +16,9 @@ const root=process.argv.find(s=>s.startsWith('--root='))?.slice(7)||'dist'
 const walk=process.argv.includes('--walk'),mobile=device==='mobile'
 const [shot,weather='sunny']=view.split('@')
 const n=Number(length),pairs=Number(blocks)
-assert(base&&resolve(base)!==resolve(root)&&!process.env.CAMPUS_URL)
+const control=process.argv.includes('--control')
+assert(base&&!process.env.CAMPUS_URL)
+assert.equal(resolve(base)===resolve(root),control,'Use --control only when both roots are the same')
 assert.ok(['desktop','mobile'].includes(device)&&/^[\w-]+$/.test(name))
 assert.ok(Number.isInteger(n)&&n%4===0&&n>=4&&n<=48)
 assert.ok(Number.isInteger(pairs)&&pairs%2===0&&pairs>=2&&pairs<=20)
@@ -106,7 +110,7 @@ try{
     assert.ok(paths.at(-1).distance>n*(walk ? .025 : 4),'Stationary or blocked route')
     const cold=await page.evaluate(()=>window.follow())
     first.push(cold)
-    console.log(dir===base?'old':'new',paths.at(-1).distance.toFixed(1),'m',cold.size,
+    console.log(control?'control '+clients.length:dir===base?'old':'new',paths.at(-1).distance.toFixed(1),'m',cold.size,
       cold.ms.toFixed(1),'ms, first links',cold.links,'programs',cold.programs)
   }
   const [a,b]=paths
@@ -133,16 +137,30 @@ try{
     assert.equal(ref.length,width*height*4)
     assert.equal(ref.length,test.length)
     let changed=0,visible=0,peak=0,sum=0,nonzero=0
+    // The GPU returns rows from the bottom. Report the changed area
+    // from the top left so it can be located in a normal screenshot.
+    const samples=[]
+    let x0=width,x1=-1,y0=height,y1=-1
     for(let j=0;j<ref.length;j+=4){
       const d=Math.max(Math.abs(ref[j]-test[j]),Math.abs(ref[j+1]-test[j+1]),Math.abs(ref[j+2]-test[j+2]))
       if(ref[j]+ref[j+1]+ref[j+2]>16)nonzero++
-      if(d)changed++
+      if(d){
+        changed++
+        const x=j/4%width,y=height-1-Math.floor(j/4/width)
+        x0=Math.min(x0,x);x1=Math.max(x1,x)
+        y0=Math.min(y0,y);y1=Math.max(y1,y)
+        if(samples.length<8||d>peak){
+          if(samples.length===8)samples.pop()
+          samples.push([x,y,...ref.subarray(j,j+3),...test.subarray(j,j+3)])
+        }
+      }
       if(d>3)visible++
       peak=Math.max(peak,d)
       sum+=d
     }
     assert.ok(nonzero>width*height*.1,'Empty reference buffer')
-    pixels.push({i,changed,visible,peak,sum})
+    const bounds=changed?[x0,y0,x1,y1]:undefined
+    pixels.push({i,changed,visible,peak,sum,bounds,samples})
   }
   const series=timings.map(rows=>rows.map(row=>row.ms))
   const medians=series.map(values=>{
@@ -150,7 +168,7 @@ try{
     return (sorted[pairs/2-1]+sorted[pairs/2])/2
   })
   const wins=series[1].filter((v,i)=>v<series[0][i]).length
-  const report={viewport,shot,weather,walk,pairs,n,path:a,originalTimes:paths.map(p=>p.before),first,timings,medians,wins,pixels}
+  const report={control,viewport,shot,weather,walk,pairs,n,path:a,originalTimes:paths.map(p=>p.before),first,timings,medians,wins,pixels}
   await writeFile('artifacts/'+name+'.json',JSON.stringify(report,null,2))
   console.log('Median ms',...medians.map(v=>v.toFixed(1)),wins,'of',pairs,'faster')
   console.log('Pixels changed',pixels.map(r=>r.changed),'above 3',pixels.map(r=>r.visible),'peak',Math.max(...pixels.map(r=>r.peak)))
