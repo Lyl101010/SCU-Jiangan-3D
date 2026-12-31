@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 水明楼正门与路边
+
+[阴天看正门](screenshots/2026-12-31/60b6779-shuiming-front-overcast.png) · [同角度记录](LABS.md#d955--窗洞的暗部和受光)
+
+60b6779 的本地生产包，Chromium 与 SwiftShader，970 × 508、DPR 1，均衡档。校准机位 shuimingFront，阴天、减少动态效果，固定时钟并隐藏操作界面。可对照 12 扇高窗、三层黄带下的两排横框、护栏、单车和树下矮篱。
+
 ## 2026 年 12 月 31 日 · 正式站水明楼雨景
 
 [横屏看入口与屋面](screenshots/2026-12-31/f1dd1a1-shuiming-rain.png) · [在网站上看](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingRoof&weather=rain)
