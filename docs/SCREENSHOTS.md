@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 水道口与运动场一侧的林地
+
+[从长桥上空看广场与树林](screenshots/2026-12-31/c378a1f-plaza-wood.png) · [手机上的水道开口](screenshots/2026-12-31/c378a1f-opening-phone.png) · [增加 314 株前的同向画面](screenshots/2026-12-31/4a5d391-plaza-aerial.png)
+
+c378a1f 的网站，云端 Chromium、SwiftShader、均衡、夏季晴天，DPR 1。按 [校方航拍镜头估计](PLAZA.md#d866--用一台透视相机复查航拍构图)拍摄 1140 × 657 的宽屏，隐藏界面。竖屏为 390 × 844，保留标注、地图、方向和底栏。树位和树色都是区域估计，见[树林核验](VEGETATION.md#d878--只改变连片林地的夏日树冠)。
+
 ## 2026 年 12 月 31 日 · 竖屏从水道远望和回看
 
 [沿水道向东望](screenshots/2026-12-31/0e6c8f8-canal-phone.png) · [夕照时回望广场](screenshots/2026-12-31/0e6c8f8-canal-return.png) · [绿篱后的图书馆](screenshots/2026-12-31/0e6c8f8-canal-library.png) · [同位置宽屏](screenshots/2026-12-31/a8f22ac-canal-beds.png)

@@ -1262,3 +1262,5 @@ D873。[水道以南的树林和草地](docs/VEGETATION.md#d873--水道和体育
 D875。[林地试验脚本](scripts/geo/canal_wood.py)沿用 D873 资料、已存的[植被权重图](docs/VEGETATION.md)和 OSM 林地边界。拟补种的 314 个点完全由程序生成。未从影像提取单株树种或树干坐标。相邻草地只用于对照。
 
 D877。沿用 [D866 的校方航拍相机](docs/PLAZA.md#d866--用一台透视相机复查航拍构图)和 D873 的公开林地、树高与植被来源。[比色](docs/VEGETATION.md#d877--沿航拍方向核对树色)只记录投影窗口和明暗统计。新增 314 个树位、接触阴影和导航避让为估计。
+
+D879。水道补植和树色调整后，保存[广场全帧](docs/screenshots/2026-12-31/c378a1f-plaza-wood.png)与[水道入口手机视口](docs/screenshots/2026-12-31/c378a1f-opening-phone.png)。两张图均来自本项目 c378a1f。继续沿用 D877 的校方镜头和 OSM 范围作[分区比较](docs/VEGETATION.md#d879--带地面和建筑的完整画面)。
