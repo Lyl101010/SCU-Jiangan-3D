@@ -1328,3 +1328,5 @@ D965。路面标线沿用 layout.json 的 3682 条记录，含 12 厘米白线�
 D966。13 张新版风景预览由[项目本身](docs/SCENIC.md#d966--复核早期风景图)的 Chromium 画面生成，门外广场与路面分道依据沿用已有南门记录。未收录校方或全景网站图像。
 
 D968。复用[四川大学可视化位置服务平台](https://gis.scu.edu.cn/)的江安校区「教学之旅 → 明远楼（行政楼）」正面及转向左侧的两个视角。记录[人工边界与统计](data/mingyuan-rail.json)、[对照方法](scripts/geo/study_mingyuan_rail.py)。对应平台左扶手的红色遮挡可能是临时设施，未推断文字、用途或安装时间。两视角共用一处相机。
+
+D971。沿用 D968 明远楼原全景与 [mingyuan-link.json](data/mingyuan-link.json) 第二方向。新增[铺地统计程序](scripts/geo/study_mingyuan_paving.py)，复用原机位、已估广场标高和三个井盖中心，未引入第三方图像。只记录不同位置的屏幕颜色和接缝统计，不能由此确认材料种类、准确尺寸或拍摄时间。
