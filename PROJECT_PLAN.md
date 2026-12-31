@@ -1785,3 +1785,5 @@ D889。独立构建并核查差异。完成桌面、手机、地图及风景操�
 D890。把当前检查点快速前进到 main，核对 Pages 构建、123 个文件和导览。实测冷启动、连续横移、步行、二维、天气、刷新与展板。
 
 D891。两端单独运行 tests/performance.mjs。再分组检查漫游、二维地图及手机上展板首帧、静止和前进。并记录横移固定步长结果。
+
+D892。单独运行 node tests/pan-path.mjs j1410split diagnostic mobile 8 full,landmarks,ground,distant,water,crowns,sky,id:w599647565,id:plaza,all。另核对 w484339162 航拍估宽及灯杆，保留原始数据和植被种子。
