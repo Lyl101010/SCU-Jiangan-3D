@@ -1,4 +1,5 @@
 import { frame } from './api'
+import wingRoofs from '../../data/shuiming-wing-roofs.json'
 import { qizhiGarden } from './qizhiGarden'
 import { orient, qizhiPlan } from './qizhiPlan'
 import { shuimingGarden } from './shuimingGarden'
@@ -672,8 +673,8 @@ function stairEnd(f:Plane,w:number,h:number,left:boolean) {
 /** Pale stair cores interrupt the long terracotta ranges on the canal side. */
 function serviceCore(s:Plane,w:number,h:number) {
   const {box,detail} = s
-  box(0,w,.02,h+1.37,-.4,1.19,stone)
-  box(-.14,w+.14,h+1.37,h+1.61,-.61,1.36,ivory,'roof')
+  box(0,w,.02,h-.08,-.4,1.19,stone)
+  box(0,w,h-.08,h,0,1.19,sill,'roof')
   for (let i=0;i<5;i++) {
     const y = h*i/5+1.91
     for (const x of [w*.32,w*.68]) {
@@ -710,6 +711,37 @@ function walkway(f:Plane,w:number) {
       round(x,3.24,3.29,3.43,.197,0xe0d2b3,'lit',12)
     }
   }
+}
+
+// The campus axonometric shows a dark inset top on six light volumes.
+// Only the nearer two faces have an identifiable narrow dark mark.
+// Locations are in the normalized outer ring frame, see docs/LABS.md.
+function wingRoofRoom({box,detail}:Plane,w:number,d:number,h:number,mark?:number){
+  const top=h+wingRoofs.height, deck=top-.46, colour=0xd1cabc
+  if(mark===undefined){
+    box(0,w,h,deck-.09,0,d,colour)
+  }else{
+    const k=d*mark,a=k-.47,b=k+.47
+    box(.19,w,h,deck-.09,0,d,colour)
+    box(0,.19,h,deck-.09,0,a,colour)
+    box(0,.19,h,deck-.09,b,d,colour)
+    box(0,.19,h+1.84,deck-.09,a,b,colour)
+    box(0,.19,h,h+.084,a,b,sill)
+    box(.14,.19,h+.084,h+1.84,a,b,0x454545,'metal')
+    if(detail){
+      for(const z of [a,b-.055])box(.058,.14,h+.084,h+1.84,z,z+.055,metal,'metal')
+      box(.058,.14,h+1.77,h+1.84,a+.055,b-.055,metal,'metal')
+      box(-.12,0,h,h+.084,a-.05,b+.05,sill)
+    }
+  }
+  box(0,w,deck-.09,deck,0,d,0x8c8986,'roof')
+  // The rim meets at the corners, leaving the recessed top in shadow.
+  const rim=(low:number,high:number,o:number,t:number,c:number)=>{
+    for(const x of [-o,w-t])box(x,x+t+o,low,high,-o,d+o,c)
+    for(const z of [-o,d-t])box(t,w-t,low,high,z,z+t+o,c)
+  }
+  rim(deck,detail?top-.085:top,0,.23,colour)
+  if(detail)rim(top-.085,top,.045,.27,ivory)
 }
 
 // The eight dark openings are visible above the orange band in the
@@ -810,7 +842,11 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
       if (touches(-23.18,-41.82) && face.w>45) walkway(face,face.w)
     }
   }
-  // Short, independently modelled equipment rooms sit on the solid strips only.
+  for(const {edge:i,x,z,w,d,mark} of wingRoofs.rooms){
+    const f=i===19?s:wall(i)
+    wingRoofRoom(offset(f,x<0?f.w+x:x,z),w,d,h,mark)
+  }
+  // Keep the previous estimates on the two interior crossbars.
   porchRoofRoom(s,h)
   for (const [x,z,d] of [[76.21,28.49,12.05],[170.39,43.08,9.61]]) {
     const {box} = s

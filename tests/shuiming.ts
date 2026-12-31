@@ -2,6 +2,8 @@ import * as T from 'three'
 import assert from 'node:assert/strict'
 import study from '../data/shuiming-front.json'
 import roof from '../data/shuiming-roof.json'
+import wings from '../data/shuiming-wing-roofs.json'
+import {orient} from '../src/model/qizhiPlan'
 import {inside} from '../src/core/geometry'
 import type {Point} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
@@ -14,6 +16,53 @@ import {Batch,release} from '../src/model/batch'
 import {shuiming} from '../src/model/labs'
 import type {Campus} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
+
+// Inspect the stepped tops on the generated mesh, not just the six
+// rectangles used by the photo study. The main prism and the two stair
+// cores must support them, independently of their downward-facing bases.
+function checkWingRooms(root:T.Object3D,b:Campus['buildings'][number],near:boolean){
+  const ring=orient(b.plan[0],[-6.43,11.59],[-3.46,10.3])
+  let supports=0,tops=0,marks=0
+  const ray=new T.Raycaster()
+  const down=new T.Vector3(0,-1,0)
+  assert.equal(wings.rooms.length,6)
+  for(const {edge,x,z,w,d,mark} of wings.rooms){
+    const [x0,z0]=ring[edge], [x1,z1]=ring[edge===19?18:edge+1]
+    const {p}=frame([x0,z0],Math.atan2(z0-z1,x1-x0))
+    const a=x<0?Math.hypot(x1-x0,z1-z0)+x:x
+    const at=(u:number,h:number,v:number)=>new T.Vector3(...p(a+u,b.height+h,z+v))
+    const cast=(u:number,y:number,v:number)=>{
+      ray.set(at(u,y,v),down)
+      ray.far=y+.08
+      return ray.intersectObject(root,true).find(h=>h.face!.normal.y>.9)
+    }
+    for(const u of [.06,w*.5,w-.06])for(const v of [.06,d*.33,d*.64,d-.06]){
+      const base=cast(u,.04,v)
+      assert.ok(base&&Math.abs(base.distance-.04)<.001,'unsupported roof '+[edge,x,u,v])
+      supports++
+    }
+    for(const u of [.08,.64,w/2,w-.64,w-.08])for(const v of [.08,.64,d/2,d-.64,d-.08]){
+      const top=cast(u,3.2,v)
+      const rim=Math.min(u,v,w-u,d-v)<.22
+      const expected=wings.height-(rim?0:.46)
+      assert.ok(top&&Math.abs(top.point.y-b.height-expected)<.001,'wrong height '+[edge,x,u,v])
+      tops++
+    }
+    if(mark!==undefined){
+      for(const v of [-.53,0,.53])for(const h of [.48,1.5,1.95]){
+        const pos=at(-1,h,d*mark+v)
+        ray.set(pos,at(0,h,d*mark+v).sub(pos).normalize())
+        ray.far=1.35
+        const hit=ray.intersectObject(root,true)[0]
+        const recess=!v&&h<1.84
+        assert.ok(hit&&Math.abs(hit.distance-(recess?1.14:1))<.001,'mark '+[edge,v,h])
+        marks++
+      }
+    }
+  }
+  assert.equal(marks,18)
+  console.log('Shuiming wing caps',near?'near':'far',supports,'supports',tops,'top points',marks,'side rays')
+}
 
 // Shoot the built mesh, including the view through the shadow of the
 // cap. Verify each opening against the edges as well as its centre.
@@ -96,6 +145,7 @@ export function checkShuiming(data:Campus){
     const root=m.build(b.id)
     root.updateMatrixWorld()
     checkRoof(root,b.height,near)
+    checkWingRooms(root,b,near)
     const portal=(u:number,y:number)=>{
       const at=(z:number)=>new T.Vector3(...p(u,y,z))
       const src=at(2.75)
