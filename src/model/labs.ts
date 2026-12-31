@@ -712,6 +712,40 @@ function walkway(f:Plane,w:number) {
   }
 }
 
+// The eight dark openings are visible above the orange band in the
+// university's aerial view. Their use and interior are uncertain.
+// See data/shuiming-roof.json for the measured spacing and limitations.
+function porchRoofRoom({box,detail}:Plane,h:number) {
+  const x = 14.52, start = 33, end = start+20.41
+  const finish = 0xd7d2c3
+  const base = h+.54, head = h+2.1
+  box(x+.21,x+5.8,h,h+2.61,start,end,finish)
+  box(x,x+.21,h,base,start,end,finish)
+  box(x,x+.21,head,h+2.61,start,end,finish)
+  // One continuous backing, with actual recessed returns on each side.
+  box(x+.16,x+.21,base,head,start+.08,end-.08,0x35424a,'metal')
+  for(const u of [start,end-.08])box(x+.16,x+.21,base,head,u,u+.08,finish)
+  let last = start
+  for(let i=0;i<8;i++) {
+    const z = 35.05+2.15*i
+    const a = z-.4, b = z+.4
+    box(x,x+.16,base,head,last,a,finish)
+    last = b
+    if(detail) {
+      box(x-.072,x+.16,base-.072,base+.021,a-.068,b+.068,0xbab6a9)
+      box(x+.099,x+.16,head-.048,head,a,b,dark,'metal')
+      for(const u of [a,b-.046])
+        box(x+.099,x+.16,base+.021,head-.048,u,u+.046,metal,'metal')
+    }
+  }
+  box(x,x+.16,base,head,last,end,finish)
+  box(x-.17,x+5.97,h+2.61,h+2.88,start-.17,end+.17,sill,'roof')
+  if(detail) {
+    box(x-.045,x+.06,h+2.45,h+2.61,start-.045,end+.045,stone)
+    box(x-.19,x-.13,h+2.82,h+2.89,start-.17,end+.17,metal,'metal')
+  }
+}
+
 /** Shuiming, OSM r9454823. Both inner rings are retained through all floors. */
 export function shuiming(m:Model,b:Building,detail:boolean) {
   const r = orient(b.plan[0],[-6.43,11.59],[-3.46,10.3])
@@ -777,7 +811,8 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
     }
   }
   // Short, independently modelled equipment rooms sit on the solid strips only.
-  for (const [x,z,d] of [[14.52,34.17,20.41],[76.21,28.49,12.05],[170.39,43.08,9.61]]) {
+  porchRoofRoom(s,h)
+  for (const [x,z,d] of [[76.21,28.49,12.05],[170.39,43.08,9.61]]) {
     const {box} = s
     box(x,x+5.8,h,h+2.61,z,z+d,0xc9c6ba)
     box(x-.17,x+5.97,h+2.61,h+2.88,z-.17,z+d+.17,sill,'roof')

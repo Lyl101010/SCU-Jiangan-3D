@@ -578,6 +578,7 @@ export const views:Record<string,View>={
   qizhiGallery:{eye:[236.61,1.71,242.81],aim:[246.94,9.1,249.74],fov:72},
   qizhiEntry:{eye:[326.7,17,281.5],aim:[322.8,10,218.8],fov:39},
   qizhiCourt:{eye:[178.2,22,261],aim:[244.8,13,242.4],fov:53},
+  shuimingRoof:{eye:[-58.07,37.3,33.75],aim:[-20.3,17.4,-17.08],fov:38},
   shuimingCycles:{eye:[-44.27,1.71,1.25],aim:[-46.59,.492,-3.64],fov:48},
   gymCycles:{eye:[383,1.71,-132],aim:[387.97,.52,-128.81],fov:51},
   streetCycles:{eye:[-630.1,1.74,338.3],aim:[-634.2,.52,340.46],fov:46},
@@ -675,6 +676,7 @@ export const portraits:Record<string,View>={
   east:{eye:[138,47,-421],aim:[196,26,-515],fov:55},
   shuiming:{eye:[-52.2,4.45,12.78],aim:[-22.45,10.3,-9.54],fov:64},
   // Keep the foot of the portal and a strip of water in a narrow frame.
+  shuimingRoof:{eye:[-58.07,37.3,33.75],aim:[-20.3,19.45,-17.08],fov:57},
   shuimingFront:{eye:views.shuimingFront.eye,aim:[-23.972,11.2,-8.45],fov:53.5},
   cultureWalk:{eye:views.cultureWalk.eye,aim:[410.4503,-1.325,-235.754],fov:75},
   canalWest:{eye:views.canalWest.eye,aim:[96.121,-1.292,-5.59],fov:74},

@@ -1,17 +1,79 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import study from '../data/shuiming-front.json'
+import roof from '../data/shuiming-roof.json'
 import {inside} from '../src/core/geometry'
 import type {Point} from '../src/core/types'
 import type {Ground} from '../src/navigation/ground'
 import type {Plant} from '../src/world/planting'
 import {entranceRail,labBikes,shuimingFront,shuimingSlab,treeWells} from '../src/model/shuimingPlan'
-import {views} from '../src/core/views'
+import {frameView,views} from '../src/core/views'
+import {shiftLens} from '../src/core/lens'
 import {frame} from '../src/model/api'
 import {Batch,release} from '../src/model/batch'
 import {shuiming} from '../src/model/labs'
 import type {Campus} from '../src/core/types'
 import type {Materials} from '../src/world/materials'
+
+// Shoot the built mesh, including the view through the shadow of the
+// cap. Verify each opening against the edges as well as its centre.
+function checkRoof(root:T.Object3D,h:number,near:boolean){
+  const {p}=frame([-57.72,-42.47],Math.atan2(55.02,70.90))
+  const r=roof.model
+  const at=(x:number,y:number,z:number)=>new T.Vector3(...p(x,h+y,z))
+  const front=(z:number,y:number)=>{
+    const origin=at(13.52,y,z)
+    const hit=new T.Raycaster(origin,at(15.52,y,z).sub(origin).normalize(),0,1.35).intersectObject(root,true)[0]
+    assert.ok(hit,'missing Shuiming roof face at '+[z,y])
+    return hit.distance
+  }
+  const down=(x:number,z:number)=>{
+    const hit=new T.Raycaster(at(x,4,z),new T.Vector3(0,-1,0),0,4.1).intersectObject(root,true)[0]
+    assert.ok(hit,'unsupported Shuiming cap at '+[x,z])
+    return hit.point.y-h
+  }
+  for(const obs of roof.observations)assert.equal(obs.slots.length,8)
+  for(let i=0;i<8;i++){
+    const z=r.first+i*r.step
+    for(const a of [-.29,0,.29])for(const y of [-.60,0,.60]){
+      assert.ok(Math.abs(front(z+a,r.height+y)-1.16)<.001,'lost recess at '+i)
+    }
+    for(const side of [-1,1]){
+      assert.ok(Math.abs(front(z+.47*side,r.height)-1)<.001,'missing jamb')
+      assert.ok(Math.abs(front(z,r.height+.93*side)-1)<.001,'missing sill or head')
+    }
+  }
+  for(let i=0;i<=24;i++){
+    const z=r.start+r.width*i/24
+    for(const x of [14.57,17.42,20.25])assert.ok(Math.abs(down(x,z)-2.88)<.001)
+    for(const x of [14.02,20.86])assert.ok(Math.abs(down(x,z))<.001,'base roof clearance')
+  }
+  for(const z of [r.start-.36,r.start+r.width+.36]){
+    assert.ok(Math.abs(down(17.42,z))<.001,'roof room spans too far')
+  }
+  for(const [width,height] of [[320,920],[360,800],[390,844],[768,1024],[900,850],[880,800],[960,600],[1140,657],[1920,810]]){
+    const {eye,aim,fov,roll,shift}=frameView('shuimingRoof',width/height,height)??views.shuimingRoof
+    const lens=new T.PerspectiveCamera(fov,width/height,.1,4800)
+    lens.position.fromArray(eye)
+    lens.lookAt(...aim)
+    lens.rotateZ(roll??0)
+    lens.updateMatrixWorld()
+    shiftLens(lens,shift)
+    let previous=0
+    for(let i=0;i<8;i++){
+      const centre=at(14.68,r.height,r.first+i*r.step)
+      const delta=centre.clone().sub(lens.position)
+      const hit=new T.Raycaster(lens.position,delta.clone().normalize()).intersectObject(root,true)[0]
+      assert.ok(hit&&Math.abs(hit.distance-delta.length())<.002,'blocked Shuiming opening '+i)
+      const screen=centre.project(lens)
+      const ux=(screen.x+1)/2, uy=(1-screen.y)/2
+      assert.ok(ux>.12&&ux<.88&&uy>.23&&uy<.64&&screen.z>0&&screen.z<1)
+      assert.ok((ux-previous)*width>13,'roof slots merge on screen')
+      previous=ux
+    }
+  }
+  console.log('Shuiming roof',near?'near':'far','8 recesses, 104 front, 127 vertical and 72 camera rays')
+}
 
 /** Test the built mesh. The first surface behind each hole should be
  * recessed while each separating panel should reach the front plane. */
@@ -33,6 +95,7 @@ export function checkShuiming(data:Campus){
     shuiming(m,b,near)
     const root=m.build(b.id)
     root.updateMatrixWorld()
+    checkRoof(root,b.height,near)
     const portal=(u:number,y:number)=>{
       const at=(z:number)=>new T.Vector3(...p(u,y,z))
       const src=at(2.75)
