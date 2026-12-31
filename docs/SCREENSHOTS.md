@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 正式站水明楼雨景
+
+[横屏看入口与屋面](screenshots/2026-12-31/f1dd1a1-shuiming-rain.png) · [在网站上看](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingRoof&weather=rain)
+
+GitHub Pages f1dd1a1。云端 Chromium 与 SwiftShader，844 × 390，DPR 1，均衡画质，保留按钮和小地图。固定材质时钟，只记录一个时刻。当前视口使用桌面浏览器缩窄窗口，没有启用触屏仿真。
+
 ## 2026 年 12 月 31 日 · 从广场上空看水明楼
 
 [两座内院与屋面](screenshots/2026-12-31/7bad803-shuiming-aerial.png) · [手机竖屏和操作区](screenshots/2026-12-31/7bad803-shuiming-portrait.png) · [查看三维场景](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial)

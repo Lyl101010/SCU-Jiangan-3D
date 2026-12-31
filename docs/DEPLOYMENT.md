@@ -797,3 +797,9 @@ ce961b7，独立目录 j1441。沿用 GitHub Pages 项目子路径和本地 Chro
 - [水明楼两院](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial) 1065 × 624 无界面图，两份 PNG 字节相同。390 × 844 带界面图，逐像素最大颜色通道差仅 1，均值约 .0001。
 - [景行路傍晚](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingPark&weather=golden) 960 × 600，隐藏界面，减少动态，两份 PNG 字节相同。正常游览时仍保留行人。
 - [交互检查](../tests/smoke.mjs)桌面 1136 × 720，流畅档，启用 `--doorway`。搜索、抵达入口、向前 2.041 米、转向 .432 弧度、夜景、地图和刷新通过。
+
+## D932 · 触屏仿真与雨天横屏
+
+2026-12-31 UTC，正式网址 f1dd1a1。与 D931 同一云端环境。390 × 844，DPR 1，均衡档，模拟手机触屏。用 `tests/smoke.mjs mobile j1441onlinemobUI --doorway`。搜索、抵达入口、前进 3.755 米、转向 −.520 弧度、夜景、地图和刷新通过。
+
+[雨天画面](screenshots/2026-12-31/f1dd1a1-shuiming-rain.png)另用桌面 844 × 390 窗口，`?shot=shuimingRoof&weather=rain`，天气、场景、按钮和已加载的画面均核对过。未据此推断真机帧率。
