@@ -35,6 +35,10 @@ try{
     assert.equal(perf.quality,quality,name+' resolution tier')
     const delta=Math.hypot(...perf.camera.map((x,i)=>x-expected.eye[i]),...perf.focus.map((x,i)=>x-expected.aim[i]))
     assert(delta<.002&&Math.abs(perf.fov-(expected.fov||48))<.001,name+' unexpected viewpoint '+perf.camera)
+    const [x,y]=expected.shift??[0,0]
+    const error=Math.hypot(perf.roll-(expected.roll??0),perf.shift[0]-x,perf.shift[1]-y)
+    assert(error<.00001,name+' unexpected horizon or optical centre '+[perf.roll,...perf.shift])
+    if(x||y||expected.roll)console.log(name,'roll and shift',perf.roll,perf.shift)
     if(bare){
       await page.addStyleTag({content:'#ui,#labels,#loader{display:none!important}'})
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))

@@ -706,3 +706,11 @@ j1401 由 b20e02c 独立解包，通过 npm run check:records、npm run build、
 ## D883 · 正式站 d06b058
 
 [GitHub Pages 53013407512](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53013407512) 于 2026-12-31 18:04:55 UTC 部署 d06b058610f1a46afe18bebad943e5c05e750169。18:05:03 至 18:05:09 在 j1401 生产包以 `node --use-env-proxy scripts/check-site.mjs` 核验[网站](https://lyl101010.github.io/SCU-Jiangan-3D/)。123 个文件解码共 6,983,650 字节，每个文件均匹配。加 `--guide` 检查 README 和 SCENIC 共 101 个不同的导览地址，均返回相同首页。首页 SHA-256 符合 D881。页面参数的实际效果另以浏览器验证。
+
+## D885 · 线上行走、地图和取景
+
+2026-12-31 18:08–18:16 UTC，云端 Chromium 打开 [d06b058 正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)。`tests/smoke.mjs --doorway` 从启明楼 A 座门口前进，桌面 1136 × 720 流畅档 2.137 米、转 0.432 弧度，手机仿真 390 × 844 均衡档 5.181 米、转 −0.52 弧度。搜索、夜景、地图、巡游和刷新通过。二维地图另测长桥桥面、水岸、两处天井和教学翼，DPR 2 触屏缩放、比例尺、转屏和复位通过。四个二维脚本解码 83,201 字节。回退、白模、三维分别用 1、1、22 个版本化数据文件，旧宿舍地址在二维和三维仍可用。多页同时运行，仅作功能检查。
+
+均衡档分别打开宽屏 plazaAerial、canalOpening 和 390 × 844 的 canalEntry、canalReturn@golden、canalBeds、canalBorder。晴天[水道开口](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalOpening)的 1000 × 667 画面与发布前文件逐字节一致。1140 × 657 的[广场航拍](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=plazaAerial)与[发布前画面](screenshots/2026-12-31/c378a1f-plaza-wood.png)存在微小边缘差别。j1399、j1401online 两张原图中，灰度差超过 15 级的有 698 像素，其中 98.85% 距 Canny 边缘不超过一像素。用 800 个角点、27 × 27 窗口、三层金字塔的 Lucas–Kanade 光流，位移中位数 0.006 像素、P90 为 0.057 像素。
+
+补充位姿断言后，用 j1407 的 `node tests/views.mjs j1407local plazaAerial 1140 657 medium --bare` 读取 j1401 生产包，设 CAMPUS_URL 后再测线上。两者都为 −1.246172°、中心偏移 (−.10789474, −.1803653)，均有 506 次绘制、961,388 个三角形。再次得到各自的原截图 SHA-256（本地 c7f88014，线上 c717b872）。可以排除这两项参数偏差，目前不确定微小像素差的具体原因。
