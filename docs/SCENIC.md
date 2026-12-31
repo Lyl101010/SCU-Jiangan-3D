@@ -373,3 +373,17 @@ D889。用 8f1d38c 的应用和数据在 960 × 600 拍摄环岛，命令为 `no
 ## D923 · 实验楼与环岛
 
 `node scripts/scenic-cards.mjs plazaRing,shuimingFront`。7bad803，晴天夏季，均衡档、960 × 600，云端 Chromium 和 SwiftShader。环岛左边可见两道内院与深色屋面，水明楼正面使用当前的夏季积云。分别由 21,110、13,180 字节更新至 21,260、15,292 字节。41 张 384 × 240 缩略图合计从 561,004 增至 563,266 字节。长焦机位通过 [独立链接](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingAerial) 打开，保留菜单里的正面视角。
+
+## D966 · 复核早期风景图
+
+以 bd95a7d 的本地生产包为准。先查每张图最近的提交，选取在 12 月 20 日至 22 日生成的 20 张。均衡档、960 × 600、默认显示行人。第一站用风景链接，其余在菜单中滚到卡片、解码原图并点击。每站等到新的一帧绘制完成，核对机位中心、天气、季节、标题、场景名称，再隐藏界面截图。脚本仍保留逐站打开页面和试拍新机位的用法。仅在现有菜单用 `--gallery`。
+
+```sh
+node scripts/scenic-cards.mjs southGate,hillWalk,westCafe,street,libraryNorth,canalWalk,mingyuanPhoto,fountain,libraryNeedles,youthWalk,eastPorch,westEightGate,swimming,gymPhoto,riverEntry,whiteWalk,qizhiPath,cultureWalk,lawBank,wenGlass --gallery
+```
+
+- 南门旧图为 fac35ac，校名石前的斜线和川大路旧标线已经失效。新图为通铺石材和分道虚线。
+- 按当前积云、树木、路面、玻璃和岸线更新景观水道、明远广场、青春广场、东园一舍、江安河畔、长廊斜桥、法学院、文襄楼、不高山和西园一餐厅。启智楼夜径和商业街夜景换为现在的门窗及灯光。
+- 明远湖秋色、雨中明远楼、杉林仰望、西园八舍、未来游泳馆、江安体育馆和白石桥暮色主要是局部颜色、倒影和取帧差异，保留原图。
+
+20 幅新拍文件共 288188 字节。只替换上述 13 幅，41 幅总计由 565476 增到 570312 字节。图片 384 × 240，列表按需加载。未把全幅文件放进网站。
