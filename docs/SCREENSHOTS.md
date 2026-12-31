@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 景观水道旁的两处转弯
+
+[弯路日景](screenshots/2026-12-31/ad0b04a-canal-bend.png) · [同一角度的夜景](screenshots/2026-12-31/ad0b04a-canal-bend-night.png) · [从这里开始走](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night)
+
+ad0b04a 云端 Chromium、SwiftShader、1140 × 657、DPR 1、均衡、夏季，隐藏界面，固定着色器时钟。展板在左，浅色灯柱沿树林向路口排列。左右路边有带立面的浅色边石。[宽度、灯高与位置的估算](CANAL.md#d895--展板后的弯路与五根浅色灯杆)。
+
 ## 2026 年 12 月 31 日 · 环岛旁的展板
 
 [草地正面看展板](screenshots/2026-12-31/8f1d38c-canal-display.png) · [手机向前走时](screenshots/2026-12-31/8f1d38c-canal-walk.png)
