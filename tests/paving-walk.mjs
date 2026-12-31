@@ -2,6 +2,7 @@
  * camera, scene, graphics layers, normal loading or input handlers. */
 import {strict as assert} from 'node:assert'
 import {open,entry,viewTimeout} from './browser.mjs'
+import {holdWalkFrame,checkWalkPose} from './hold-walk.mjs'
 const [tag='lab',device='desktop',root='dist',shot='shuimingRail',weather='overcast']=process.argv.slice(2)
 assert(!process.env.CAMPUS_URL,'Use the local build')
 assert.match(tag,/^[\w-]+$/)
@@ -26,7 +27,7 @@ async function sample(stage){
   return {m,src:'data:image/png;base64,'+bytes.toString('base64')}
 }
 async function compare(fast,still){
-  assert.deepEqual(fast.m.camera,still.m.camera)
+  checkWalkPose(fast.m,still.m)
   if(mobile)return
   // Half-open CSS pixel bounds in a 1080 × 680 frame, DPR 1. Compare
   // encoded sRGB bytes within each fixed pair, never between cameras.
@@ -91,15 +92,7 @@ try{
   await release()
   await settle()
   const full=await sample('full')
-  await page.keyboard.down('w')
-  try{
-    await page.waitForFunction(start=>{
-      const m=window.__metrics()
-      if(!m.fast||m.frames<=start.frames||Math.hypot(m.camera[0]-start.x,m.camera[2]-start.z)<.08)return false
-      document.body.dataset.ready='probe'
-      return true
-    },{frames:full.m.frames,x:full.m.camera[0],z:full.m.camera[2]})
-  }finally{await page.keyboard.up('w')}
+  await holdWalkFrame(page,full.m)
   const moving=await sample('moving')
   await release()
   await settle()
