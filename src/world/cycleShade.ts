@@ -114,7 +114,7 @@ vec3 parkedShade(vec3 p,float sun){
   vec2 uv=(packedPos-cycleUV.xy)*cycleUV.zw;
   if(any(greaterThan(abs(uv-.5),vec2(.5)))||p.y>.13)return vec3(1.);
   vec2 shade=${park?'textureGrad(cycleMask,uv,dx,dy)':'texture2D(cycleMask,uv)'}.rg;
-  float fade=1.-smoothstep(42.,84.,distance(cameraPosition,p));
+  float fade=1.-smoothstep(${park?'165.,182.':'42.,84.'},distance(cameraPosition,p));
   return mix(vec3(1.),(1.-.745*shade.r)*(1.-sun*vec3(.53,.477,.414)*shade.g),fade);
 }
 `
