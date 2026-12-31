@@ -1,3 +1,4 @@
+import {bridgeFrame} from './axialPlan'
 import layout from '../../data/forecourt.json'
 import type {Point} from '../core/types'
 import type {frame, Model} from './api'
@@ -9,6 +10,15 @@ const radius=width/2,cut=gap/Math.SQRT2
 const strip=[15.38,18.87,-63.11,trees[trees.length-1][1]+1.58]
 const bands=[14.18,14.65,15.12]
 const courseHeight=.099
+
+// Match the rounded, decimetre-precision roots in canopy.json. Other
+// plantings beside the library must keep their own distance rules.
+const rootKey=(x:number,z:number)=>Math.round(x*10)*32768+Math.round(z*10)
+const rootKeys=new Set(trees.map(([x,z])=>rootKey(...bridgeFrame.q(x,z))))
+export const bridgeTree=(x:number,z:number)=>x< -90&&x> -130&&z>110&&z<222&&rootKeys.has(rootKey(x,z))
+// Negative clip spheres for walking overlap here. Keep the avenue's
+// small radius and extend only the eight trees on the plaza.
+export const walkRange={avenue:[17,23],square:[19,35]}
 
 /** Each planter's right angle is (a,b) in bridge coordinates. Local x
  * and z increase inward from that corner. Offsetting an edge moves the

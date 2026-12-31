@@ -9,6 +9,7 @@ import {gateFrame} from '../model/axialPlan'
 import { youthLeaves } from './youthLeaves'
 import { swimLeaves } from './swimLeaves'
 import { QuaySprays } from './quayLeaves'
+import {bridgeTree,walkRange} from '../model/bridgeBeds'
 import {BridgeShrubs} from './bridgeLeaves'
 import {BankLeaves} from './bankLeaves'
 import { marsh } from './marsh'
@@ -291,6 +292,9 @@ export class Grove {
   private readonly transform=new T.Matrix4()
   private readonly scale=new T.Vector3()
   private readonly row:Specimen[]=[]
+  private readonly square:Specimen[]=[]
+  private readonly squareFront:T.InstancedMesh[]=[]
+  private walkingCount=0
   private readonly courtyard:Specimen[]=[]
   private readonly courtyardFront:T.InstancedMesh[]=[]
   private makeCourtyard?:()=>void
@@ -317,9 +321,9 @@ export class Grove {
   private youth?:ReturnType<typeof youthLeaves>
   get plazaLeaves(){return !!this.youth}
   get pending(){return this.state==='loading'}
-  get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):this.walking.visible?this.activeFront[0].count:0}
+  get count(){return this.root.visible?this.meshes.reduce((n,m)=>n+m[0].count,0):this.walking.visible?this.walkingCount:0}
   constructor(private mat:Materials,private plants:Plant[],private hill:(x:number,z:number)=>number,private data?:Campus,private lamps?:TreeLights){
-    this.walking.name='银杏步道、东西园与仿古校门近树'
+    this.walking.name='知识广场、银杏步道、东西园与仿古校门近树'
     this.walking.visible=false
     this.root.name='近处枝叶'
     this.root.visible=false
@@ -371,6 +375,7 @@ export class Grove {
       for(const item of this.items){
         const [x,z]=item.p
         if(avenueTree(x,z))this.row.push(item)
+        if(item.p[3]===0&&bridgeTree(x,z))this.square.push(item)
         if(laneTree(x,z)?.raised)this.courtyard.push(item)
         if(item.arch)this.archRow.push(item)
         else if(item.weight)this.saplings.push(item)
@@ -388,6 +393,7 @@ export class Grove {
         }
       }
       if(this.row.length)share(4,this.front,this.row.length)
+      if(this.square.length)share(0,this.squareFront,this.square.length)
       // Defer this branch graph until the first visit to this part of West.
       if(this.courtyard.length)this.makeCourtyard=()=>{
         pair(9,westCrown())
@@ -411,8 +417,8 @@ export class Grove {
       window.dispatchEvent(new Event('tileerror'))
     }
   }
-  // Keep the nearest avenue, arch and residence branches through gestures.
-  // A negative radius clips only these spatially separate groups.
+  // The last two square trees can be close to the ginkgos. Pack both
+  // sets when crossing the plaza. The other walks are disjoint.
   private alongWalk(cam:T.PerspectiveCamera,level:Quality){
     const {x,y,z}=cam.position,c=this.region.value
     this.walking.visible=false
@@ -421,26 +427,38 @@ export class Grove {
     const arch=nearArch(x,z)
     const trees=arch?this.archRow:east?this.saplings:west?this.courtyard:this.row
     const parts=arch?this.archFront:east?this.eastFront:west?this.courtyardFront:this.front
-    if(!this.walking.parent||!parts.length||y>27||(!arch&&!east&&!west&&(x< -218||x> -18||z<188||z>356))){c.w=0;return}
+    const central=parts===this.front
+    const square=central&&this.square.length>0
+    if(!this.walking.parent||(!parts.length&&!square)||y>27||
+       (central&&(x< -218||x> -18||z<(square?91:188)||z>356))){c.w=0;return}
     if(this.activeFront!==parts){
       for(const m of this.activeFront)m.visible=false
+      for(const m of this.squareFront)m.visible=false
       this.activeFront=parts
       c.w=0
     }
-    const radius=arch||east?nearRadius(level):west?(level==='low'?19:32):level==='low'?17:23
+    const tier=level==='low'?0:1
+    const radius=arch||east?nearRadius(level):west?(tier?32:19):walkRange.avenue[tier]
     if(c.w===-radius*radius&&Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)<1.6){
-      this.walking.visible=parts[0].count>0
+      this.walking.visible=this.walkingCount>0
       return
     }
     c.set(x,y,z,-radius*radius)
+    this.walkingCount=this.packWalk(trees,parts,radius)
+    if(square)this.walkingCount+=this.packWalk(this.square,this.squareFront,walkRange.square[tier])
+    this.walking.visible=this.walkingCount>0
+  }
+  private packWalk(trees:Specimen[],parts:T.InstancedMesh[],radius:number){
+    if(!parts.length)return 0
+    const {x,y,z}=this.region.value
     for(const m of parts)m.count=0
     for(const tree of trees){
       const [a,b,h]=tree.p
       const sq=(a-x)**2+(tree.height+h*.47-y)**2+(b-z)**2
-      if(sq*(tree.weight||1)< -c.w)this.place(tree,parts)
+      if(sq*(tree.weight||1)<radius*radius)this.place(tree,parts)
     }
-    this.walking.visible=parts[0].count>0
     this.changedParts(parts)
+    return parts[0].count
   }
   private place(tree:Specimen,parts:T.InstancedMesh[]){
     const [a,b,h]=tree.p,w=h*crownScale(a,b)

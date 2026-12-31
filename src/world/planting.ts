@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Materials } from './materials'
 import type { Campus, Point } from '../core/types'
+import {bridgeTree,walkRange} from '../model/bridgeBeds'
 import { officeProfile } from '../model/officeCourt'
 import { wayfinding } from '../model/wayfinding'
 import { seeded } from '../core/geometry'
@@ -69,19 +70,23 @@ uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
+  bool square=stem.w<0.;
   bool portal=stem.w>=20.;
   bool east=stem.w>=16.&&!portal;
   float weight=portal?${archDistance}:!east?1.:stem.w==16.?${eastDistance[0]}:stem.w==17.?${eastDistance[1]}:${eastDistance[2]};
   bool broad=stem.w>=12.&&stem.w<16.;
   bool tower=stem.w>=8.&&stem.w<12.;
-  float k=portal?stem.w-20.:east?4.:broad?1.:tower?2.:stem.w;
+  float k=portal?stem.w-20.:east?4.:broad?1.:tower?2.:max(0.,stem.w);
   float h=stem.z;
   vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   bool avenue=k==4.&&ginkgoRow(stem.xy);
   bool bed=k==4.&&westBed(stem.xy);
-  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*weight<((avenue||bed||east||portal)?abs(region.w):region.w)){
+  float limit=(avenue||bed||east||portal)?abs(region.w):region.w;
+  if(square&&region.w<0.)
+    limit=region.w==-${walkRange.avenue[0]**2}.?${walkRange.square[0]**2}.:${walkRange.square[1]**2}.;
+  if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*weight<limit){
     gl_Position=vec4(-2.,-2.,-2.,1.);
     return;
   }
@@ -413,7 +418,8 @@ export class Planting {
       if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
       const bed=k===4?eastTree(x,z):undefined
-      const slot=archTree(x,z)?.tall?20+k:bed?16+bed.band:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
+      // A negative slot identifies plaza broadleaves. They use species zero.
+      const slot=k===0&&bridgeTree(x,z)?-1:archTree(x,z)?.tall?20+k:bed?16+bed.band:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
       stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),canopyProfile(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48

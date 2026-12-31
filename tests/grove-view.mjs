@@ -9,7 +9,7 @@ import {open,entry,viewTimeout} from './browser.mjs'
 
 const [tag='stand',shots='lakeSummer,libraryNorth,libraryBroad,libraryGrove',group='grove',weather='sunny']=process.argv.slice(2)
 assert(['dawn','afternoon','golden','sunny','overcast','rain','dusk','night'].includes(weather))
-assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','arch','gate','row','all'].includes(group))
+assert(!process.env.CAMPUS_URL&&['grove','others','banks','avenue','west','east','six','eight','transfer','arch','gate','row','crossing','all'].includes(group))
 if(group==='row')assert(['library','sun','bridgeBeds'].includes(shots))
 const broken=process.argv.includes('--bad-map')
 if(broken)assert.equal(group,'avenue')
@@ -44,7 +44,7 @@ const bundle=await build({
         return u>=15.38&&u<=18.87&&v>=-63.11&&v<31.08
       }
       const gate=([x,z])=>!!archTree(x,z)?.tall
-      const selected=plants.filter(p=>group==='row'?row(p):group==='gate'||(group==='arch'?gate(p):group==='transfer'?gate(p)||laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1])||!!eastTree(p[0],p[1]):
+      const selected=plants.filter(p=>group==='crossing'?row(p)||!!avenueTree(p[0],p[1]):group==='row'?row(p):group==='gate'||(group==='arch'?gate(p):group==='transfer'?gate(p)||laneTree(p[0],p[1])?.raised||!!avenueTree(p[0],p[1])||!!eastTree(p[0],p[1]):
         group==='east'||group==='six'||group==='eight'?eastTree(p[0],p[1])?.site===group:
         group==='west'?laneTree(p[0],p[1])?.raised:group==='avenue'?!!avenueTree(p[0],p[1]):
         group==='banks'?banks(p):group==='all'||special(p)===(group==='grove')))
@@ -52,6 +52,7 @@ const bundle=await build({
       if(group==='six'&&selected.length!==9)throw Error('Unexpected East Six sapling count')
       if(group==='eight'&&selected.length!==10)throw Error('Unexpected East Eight sapling count')
       if(group==='transfer'&&selected.length!==60)throw Error('Unexpected walking tree counts')
+      if(group==='crossing'&&selected.length!==28)throw Error('Expected 8 trees and 20 ginkgos')
       if(group==='row'&&selected.length!==8)throw Error('Unexpected bridge row count: '+selected.length)
       if(group==='arch'&&selected.length!==6)throw Error('Expected six framing trees')
       if(group==='west'&&selected.length!==2)throw Error('Unexpected number of West courtyard trees')
@@ -151,6 +152,52 @@ const bundle=await build({
           n++
         }
         return {n,green:green/Math.max(n,1),light:light/Math.max(n,1)}
+      }
+      window.crossSquare=()=>{
+        const matrix=new T.Matrix4()
+        let visits=0,both=0,peak=0,maxSquare=0
+        for(const tier of ['low','medium','high']){
+          const near=tier==='low'?19:35,avenue=tier==='low'?17:23
+          function sample(x,y,z){
+            camera.position.set(x,y,z)
+            close.tick(camera,tier,true,()=>{})
+            const c=close.region.value
+            const want=selected.filter(([a,b,h])=>{
+              const r=row([a,b])?near:avenue
+              return (a-c.x)**2+(base(a,b)+h*.47-c.y)**2+(b-c.z)**2<r*r
+            })
+            if(c.w!==-(avenue**2)||close.root.visible||close.walking.visible!==!!want.length||close.count!==want.length)
+              throw Error('Bad plaza activation '+[tier,x,z,c.w,want.length,close.count])
+            const counts=want.map(()=>0)
+            for(const m of close.walking.children){
+              if(!close.walking.visible||!m.visible)continue
+              const flag=m.material.defines.LEAF?2:1
+              for(let j=0;j<m.count;j++){
+                m.getMatrixAt(j,matrix)
+                const p=matrix.elements
+                const i=want.findIndex(([a,b])=>Math.hypot(a-p[12],b-p[14],base(a,b)-p[13])<.0001)
+                if(i<0||counts[i]&flag)throw Error('Wrong or duplicated plaza tree')
+                counts[i]|=flag
+              }
+            }
+            if(counts.some(value=>value!==3))throw Error('Unpaired trunk and crown in plaza')
+            const n=want.filter(row).length
+            if(n&&n<want.length)both++
+            maxSquare=Math.max(maxSquare,n)
+            peak=Math.max(peak,want.length)
+            visits++
+          }
+          for(const offset of [-2.2,3.1])for(let i=-66;i<=58;i++){
+            const [x,z]=bridgeFrame.q(17.65+offset,i)
+            sample(x,1.73,z)
+          }
+          for(let i=0;i<=86;i++)sample(-115+i*.82,1.72,189+i*.56)
+          for(let i=0;i<=86;i++)sample(-45-i*.82,21,237-i*.56)
+          camera.position.set(-84,80,178)
+          close.tick(camera,tier,true,()=>{})
+          if(close.walking.visible||close.count||close.region.value.w!==0)throw Error('Plaza trees retained at altitude')
+        }
+        return {visits,both,peak,maxSquare}
       }
       window.crossAvenue=()=>{
         let visits=0,peak=0
@@ -306,6 +353,12 @@ try{
     console.log('Walk past the avenue',route)
     assert(route.peak>=6&&route.peak<=8)
   }
+  if(group==='crossing'){
+    const route=await page.evaluate(()=>window.crossSquare())
+    console.log('Plaza and avenue',route)
+    assert.equal(route.visits,3*(2*125+2*87))
+    assert(route.maxSquare>=5&&route.maxSquare<=8&&route.both>0)
+  }
   if(group==='transfer'){
     const results=await page.evaluate(()=>[window.walkBeds(true),window.walkBeds(true,false,true),window.walkBeds(true,false,false,true),window.crossGate(),window.walkBeds(),
       window.crossAvenue().visits,window.walkBeds(false,false),window.crossGate(false),window.walkBeds(true,false)])
@@ -344,6 +397,12 @@ try{
   for(const id of shots.split(','))for(const fast of [false,true])for(const autumn of [false,true]){
     const {png,screen,...info}=await page.evaluate(p=>window.drawStand(p),{id,fast,autumn,weather})
     const bytes=Buffer.from(png,'base64')
+    if(group==='row'){
+      assert.equal(info.count,8)
+      const key=id+'-'+autumn
+      if(!fast)still.set(key,bytes)
+      else if(id==='bridgeBeds')assert(still.get(key).equals(bytes),'Tree discontinuity at the bridge')
+    }
     if(group==='arch'&&id==='gate'){
       assert.equal(info.close,6)
       assert(info.calls<=4&&info.triangles<32000)
