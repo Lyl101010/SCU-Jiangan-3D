@@ -702,3 +702,7 @@ j1373、j1374 均取 efbc4fc，后者只变更 [Vite](../vite.config.ts) 中四�
 j1401 由 b20e02c 独立解包，通过 npm run check:records、npm run build、node scripts/verify.mjs 和导览检查。110 个关联文件，144 个页面标识。41 张风景卡 560,848 字节。123 个文件共 6,983,650 字节。首次目录比较仅排除了 WebP，发现 dist/index.html 也变化。再从两版图片计算 SHA-256，校验版本从 1049494956ff 变为 339db94586e1。置换首页这个字段后，除图片本身外全部字节相同。新版首页 SHA-256 为 `358fddf92dd107c4fd4035ba7e730097d7cd825c4db618092b73f6be4c53dcfe`。
 
 `node tests/scenic.mjs j1401ring mobile plaza` 检查图书馆和环岛两个入口、缩略图按需加载、复制链接、站到广场上、恢复鸟瞰、搜索和刷新。自 (−105, 1.71, 160.3564) 步行至 (−103.28, 1.71, 159.01)。操作通过。
+
+## D883 · 正式站 d06b058
+
+[GitHub Pages 53013407512](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53013407512) 于 2026-12-31 18:04:55 UTC 部署 d06b058610f1a46afe18bebad943e5c05e750169。18:05:03 至 18:05:09 在 j1401 生产包以 `node --use-env-proxy scripts/check-site.mjs` 核验[网站](https://lyl101010.github.io/SCU-Jiangan-3D/)。123 个文件解码共 6,983,650 字节，每个文件均匹配。加 `--guide` 检查 README 和 SCENIC 共 101 个不同的导览地址，均返回相同首页。首页 SHA-256 符合 D881。页面参数的实际效果另以浏览器验证。
