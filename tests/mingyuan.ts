@@ -291,6 +291,15 @@ function checkOfficeGround(data:Campus,ground:Ground) {
   assert.equal(drive.layer,'road')
   assert.equal(apron.layer,'plaza')
   assert.equal(lane.width,8.8)
+  // The shader uses positive local v for the warm flecks and finer
+  // joints. Only the plaza and its shared drive may enter that branch.
+  for(const id of ['mingyuan-court','qizhi-joint','shuiming-apron']){
+    const plots=data.areas.filter(a=>a.id===id)
+    assert.ok(plots.length>0,id)
+    for(const a of plots)for(const ring of a.plan)for(const pt of ring)
+      assert.ok(f.local(pt)[1]<0,id+' inside Mingyuan front finish')
+  }
+  for(const pt of drive.plan[0])assert.ok(f.local(pt)[1]>5,'partial front finish across drive')
   const shared=apron.plan[0].filter(a=>drive.plan[0].some(b=>a[0]===b[0]&&a[1]===b[1]))
   assert.equal(shared.length,2)
   assert.ok(Math.hypot(shared[1][0]-shared[0][0],shared[1][1]-shared[0][1])>44)

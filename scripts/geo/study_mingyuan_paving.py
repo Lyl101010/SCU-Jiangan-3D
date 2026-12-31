@@ -62,6 +62,19 @@ def measure(path, reference, grid):
         band = good & (v>a) & (v<b)
         print(a,b,'U',joints(u[band],residual[band]),'V',joints(v[band],residual[band]))
 
+    # Separate fine speckling from broader cloudy marks. In this crop the
+    # lowest sample in a narrow search strip traces a near-vertical joint.
+    near = good & (v>16)
+    print('near detail sigma 1', round(np.median(np.abs((gaussian_filter(value, 1)-value)[near])), 2))
+    ox, oy = study['offset']
+    window = value[593-oy:726-oy, 900-ox:1045-ox]
+    lines = []
+    for i, row in enumerate(window):
+        left = int(75-i*.14)-18
+        k = left + np.argmin(row[left:left+36])
+        lines.append(row[k-6:k+7])
+    print('joint profile', np.median(lines, axis=0).round().astype(int))
+
 
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)

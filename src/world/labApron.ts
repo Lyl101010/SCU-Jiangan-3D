@@ -1,6 +1,6 @@
 import type {Triangles} from '../core/geometry'
 import type {Polygon} from '../core/types'
-import {officeFrame} from '../model/mingyuanPlaza'
+import {officeFrame,officeOrigin,officeYaw} from '../model/mingyuanPlaza'
 import {entranceRail,shuimingFront,shuimingSlab,shuimingYaw,treeWells} from '../model/shuimingPlan'
 import garden from '../../data/shuiming-garden.json'
 
@@ -39,6 +39,24 @@ float labStripe(float centreDistance,float radius,float span){
   return clamp((radius+halfPx-abs(centreDistance))/(2.*halfPx),0.,min(1.,radius/halfPx));
 }
 vec4 labPavers(vec3 stone,vec3 point,sampler2D grain,vec3 light,float sunlit,float wet){
+  // At Mingyuan the apron and the drive form one continuous field of
+  // dressed stone. Reuse the base slab map. Near the camera its baked
+  // mortar line spans several pixels. Replace the broad centre with
+  // a finer, coverage-filtered joint along the same .65 m module.
+  vec2 tile=${axes(officeYaw)}*(point.xz-${xy(...officeOrigin)});
+  vec2 tileSpan=fwidth(tile);
+  if(tile.y>0.){
+    float reach=smoothstep(0.,5.,tile.y);
+    vec2 gap=abs(fract((tile-vec2(.45,.20))/.65+.5)-.5)*.65;
+    vec2 close=1.-smoothstep(vec2(.008),vec2(.025),tileSpan);
+    vec2 mortar=vec2(labStripe(gap.x,.00245,tileSpan.x),labStripe(gap.y,.00245,tileSpan.y))*close;
+    vec2 soft=(1.-smoothstep(vec2(.002),vec2(.019),gap))*close;
+    vec2 speck=texture2D(grain,point.xz*.31).rg-.5;
+    float grainScale=1.+.49*speck.x+.18*speck.y;
+    float joint=(1.+.43*max(soft.x,soft.y))*(1.-.74*max(mortar.x,mortar.y));
+    vec3 tint=vec3(1.16,1.08,1.043)*grainScale*joint;
+    return vec4(mix(vec3(1.),tint,reach),0.);
+  }
   mat2 axes=${axes(shuimingYaw)};
   vec2 q=axes*(point.xz-${xy(garden.origin[0],garden.origin[1])});
   if(any(greaterThan(abs(q-vec2(25.,24.)),vec2(27.,25.))))return vec4(1.,1.,1.,0.);
