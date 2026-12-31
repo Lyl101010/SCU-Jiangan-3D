@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 水明楼的高窗与屋面
+
+[夕照下的正门上方](screenshots/2026-12-31/3b2ab31-shuiming-roof.png) · [手机尺寸](screenshots/2026-12-31/3b2ab31-shuiming-phone.png) · [从这里看](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=shuimingRoof&weather=golden)
+
+3b2ab31 对应的 j1431 本地生产包，均衡档、云端 Chromium 和 SwiftShader，DPR 1，固定材质时钟。左图 960 × 600 隐藏界面，右图 390 × 844 保留界面。橙色窗带上方是八个独立的暗格。两翼和更远的屋顶仍需核对。
+
 ## 2026 年 12 月 31 日 · 景行路的自行车
 
 [人行道上的车排](screenshots/2026-12-31/cd4ba20-jingxing-line.png) · [透过矮篱看启明楼](screenshots/2026-12-31/cd4ba20-jingxing-park-golden.png) · [从这里起步](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=jingxingLine&mode=walk)

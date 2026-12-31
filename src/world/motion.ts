@@ -390,6 +390,7 @@ void main(){
       rgb+=pavedGlint(surfacePos,sunDirection,1.-shade,tint);
     }
   #endif
+  #ifndef TEACHING_SOLID
   if(surface>1.5){
     // Closely match the darker ground and blue sky bands on angled glazing.
     vec3 view=cameraPosition-surfacePos;
@@ -448,6 +449,7 @@ void main(){
       #endif
     #endif
   }
+  #endif
   // LANDMARK_SPILL
   // GROUND_CONTACT
   // A light-weight fit of the same filmic response used while at rest.
@@ -559,7 +561,7 @@ export class Motion {
       const glass=shop||reading||tower||teaching||pool||arena?`
         uniform sampler2D skyNoise;
         ${teaching?facadeLight:'uniform vec3 sunDirection; varying vec3 paneNormal;'}
-      `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+teachingGlass:tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
+      `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+'\n#ifndef TEACHING_SOLID\n'+teachingGlass+'\n#endif\n':tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const rear=local==='knowledge-entry'&&name==='facingPanel'
       const courses=local==='knowledge-entry'&&name.startsWith('floor-')
       const aisle=local==='avenue'||courses

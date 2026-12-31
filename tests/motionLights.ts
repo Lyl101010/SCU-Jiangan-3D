@@ -35,6 +35,9 @@ function glassInputs(m:Materials,motion:Motion){
       if(classroom){
         assert.equal(brick.children[0].layers.mask,1<<layer)
         assert.equal(brick.material.fragmentShader,surface.material.fragmentShader)
+        const fragment=brick.material.fragmentShader
+        assert.match(fragment,/#ifndef TEACHING_SOLID\s*float classroomShiftAt/)
+        assert.match(fragment,/#ifndef TEACHING_SOLID\s*if\(surface>1\.5\)/)
         assert.equal(surface.material.defines.TEACHING_SOLID,undefined)
         assert.deepEqual(brick.material.defines,{...surface.material.defines,TEACHING_SOLID:1})
         assert.equal(brick.material.uniforms.surface.value,1)

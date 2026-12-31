@@ -16,6 +16,8 @@ export function independentInput(code){
  * Match the source before or after the project's GLSL whitespace pass. */
 export function combinedTeaching(source){
   const merged=source
+    .replace(/#ifndef TEACHING_SOLID\s*(float classroomShiftAt[\s\S]*?return initial;\s*})\s*#endif/,'$1')
+    .replace(/#ifndef TEACHING_SOLID\s*(if\(surface>1\.5\)\s*\{[\s\S]*?#endif\s*}\s*)#endif/,'$1')
     .replace(/#elif defined\(TEACHING_SOLID\)\s*const float surface=1\.;\s*/,'')
     .replace(/#ifdef TEACHING_SOLID\s*uniform bool schoolWall;\s*#elif defined\(TEACHING_GLASS\)\s*const bool schoolWall=false;/,
       '#ifdef TEACHING_GLASS\nuniform bool schoolWall;')
