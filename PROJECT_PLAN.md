@@ -1967,3 +1967,5 @@ D980。用新脚本重放同一版本的手机横移。重拍风景菜单的雨�
 D981。在单独的归档 j1489 运行 npm run check:records、npm test、npm run build、node scripts/verify.mjs、VITE_PROFILE 构建并检查测试脚本。通过后比对明远楼晴、雨、夜、台阶及水明楼阴天，运行 smoke 和 scenic.mjs entrances，检查走动与链接再发布。
 
 D982。继续 j1489 已启动的 scenic.mjs entrances 两方向操作，检查两端截图。完成明远楼 5 个固定取景、真实上楼和退回、两种视口的 smoke 测试及独立二维地图后决定发布。
+
+D983。用明远楼远、近两档的立面角点试算视场和光心，试拍多种窄屏。对比风景、原照片镜头、起步和旋转恢复。确认变更后重做干净构建及发布回归，不将 j1489 直接上线。
