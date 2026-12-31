@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2026 年 12 月 31 日 · 从正式网站走进弯路
+
+[平板雨景](screenshots/2026-12-31/13e47fa-bend-rain.png) · [手机摇杆前进以后](screenshots/2026-12-31/13e47fa-bend-walk-night.png) · [自行试走](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night)
+
+GitHub Pages 13e47fa，云端 Chromium 与 SwiftShader，均衡档，DPR 1。前者 880 × 800 固定材质时钟，后者 390 × 844 模拟触屏向前走 3.05 米，松开后等细节稳定。两张都保留了真实界面。
+
 ## 2026 年 12 月 31 日 · 景观水道旁的两处转弯
 
 [弯路日景](screenshots/2026-12-31/ad0b04a-canal-bend.png) · [同一角度的夜景](screenshots/2026-12-31/ad0b04a-canal-bend-night.png) · [从这里开始走](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night)

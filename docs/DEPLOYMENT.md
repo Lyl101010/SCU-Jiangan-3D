@@ -755,3 +755,11 @@ j1412 从 6de6f43 独立构建。记录检查、构建、node scripts/verify.mjs
 ## D904 · 弯路与五盏灯上线
 
 2026-12-31 UTC。由 6f722fc 快进到 [13e47fa](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/13e47faa32b12c7ecbd49929ad0ed1cc57d67136)。[构建及部署 53023320069](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53023320069) 19:15:29 更新为成功。CLI 核对 headSha 和 main。19:15:41 至 19:15:49，以 D903 同一产物执行 `node --use-env-proxy scripts/check-site.mjs`，全站 123 项、解码后 6,994,100 字节逐一一致。以更新后的 README 和风景清单追加 `--guide`，107 个查询返回相同入口。首页 SHA-256 为 `4807ed875ba8a7d5e009cccd90a5d23f398702feeb1f9b30f0498d0c2a89f9b5`。查询网址响应不单独证明浏览器已进入指定地点。
+
+## D906 · 两个线上步行入口与画面复核
+
+2026-12-31 19:19 至 19:24 UTC，GitHub Pages 13e47fa。云端 Chromium + SwiftShader，`CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`。所有手机、平板为视口与输入仿真。
+
+- [弯路步行](../tests/bend-walk.mjs)的两个入口直开都通过。390 × 844 夏夜，手指推摇杆，从 (41.05, 1.69, 178.88) 沿道路前进 3.05 米。1140 × 657 晴天，按 W 从 (24.62, 1.69, 125.56) 前进 3.08 米。均衡档，DPR 1，核对身高、朝向、天气、当前模式、灯光与报错。未固定时间的实走图存在树叶等动态差异。
+- [浏览器取景](../tests/views.mjs)使用 `--fixed-time`、均衡档、DPR 1。与 D903 同视口同天气的 7 张构建截图比较 PNG。1140 × 657 隐藏界面、390 × 844 保留界面，两端的 canalBend 日景和夜景、canalVerge 日景共 6 张字节一致。880 × 800 平板雨天保留界面，解码 RGB 仅 (441,436) 一点不同，单通道最大差 10/255。[原尺寸图](SCREENSHOTS.md)。
+- [完整交互](../tests/smoke.mjs)启用 `--doorway`。桌面 1136 × 720 流畅档前进 2.027 米并转向 .432 弧度。手机 390 × 844 均衡档前进 5.15 米并转向 −.52 弧度。均走完搜索、门洞通过、漫游、天气、地图、画质、巡游、重置和刷新，错误列表为空。另开二维回退通过。
