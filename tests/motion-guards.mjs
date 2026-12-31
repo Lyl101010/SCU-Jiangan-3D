@@ -10,3 +10,19 @@ export function independentInput(code){
   if(count!==2)throw Error('Expected two input guards, found '+count)
   return unpaired
 }
+
+/** Restore the old single shader for an A/B comparison on the same GL
+ * context. Both shaders use identical lights, temperatures and materials.
+ * Match the source before or after the project's GLSL whitespace pass. */
+export function combinedTeaching(source){
+  const merged=source
+    .replace(/#elif defined\(TEACHING_SOLID\)\s*const float surface=1\.;\s*/,'')
+    .replace(/#ifdef TEACHING_SOLID\s*uniform bool schoolWall;\s*#elif defined\(TEACHING_GLASS\)\s*const bool schoolWall=false;/,
+      '#ifdef TEACHING_GLASS\nuniform bool schoolWall;')
+    .replace(/}\s*rgb=classroomLight\((rgb,teachingPoint\(surfacePos\),[^;]+,)step\(1\.5,surface\),!schoolWall\);/,
+      (_,args)=>'rgb=classroomLight('+args+'0.,false);\n}else rgb=classroomLight('+args+'step(1.5,surface),true);')
+  if(merged.includes('TEACHING_SOLID')||!merged.includes('uniform bool schoolWall;')||
+    !merged.includes('uniform float surface;')||merged.split('rgb=classroomLight(').length!==3)
+    throw Error('Did not restore the combined teaching shader')
+  return merged
+}

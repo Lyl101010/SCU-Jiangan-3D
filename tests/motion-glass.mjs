@@ -6,10 +6,13 @@
  */
 import {strict as assert} from 'node:assert'
 import {writeFile} from 'node:fs/promises'
-import {independentInput} from './motion-guards.mjs'
+import {independentInput,combinedTeaching} from './motion-guards.mjs'
 import {open,entry,viewTimeout} from './browser.mjs'
 assert(!process.env.CAMPUS_URL,'Local builds only')
 const [tag='glass',root='dist',views='home,library,sun@golden,wingFoyer@night,overview,home@sunny@move',mode='mobile']=process.argv.slice(2)
+// With --school keep the paired inputs and compare the opaque/glass
+// programs against the previous combined fragment program instead.
+const school=process.argv.includes('--school')
 const mobile=mode==='mobile',viewport=mobile?{width:390,height:844,mobile}:{width:960,height:640}
 const {browser,page,errors}=await open({root,...viewport})
 page.setDefaultTimeout(viewTimeout(240000))
@@ -34,6 +37,7 @@ async function load(){
 async function compare(){
   const rows=[]
   await page.addInitScript('window.independentInput='+independentInput.toString())
+  if(school)await page.addInitScript('window.combinedTeaching='+combinedTeaching.toString())
   await load()
   await page.evaluate(()=>{
     const w=window.profileScene,{renderer:r}=w,gl=r.getContext()
@@ -76,8 +80,13 @@ async function compare(){
         if(!w.render(t,nav.focus,true)||!w.fast)throw Error('Missing motion view')
       }
       const before=r.info.programs.length
-      const surfaces=[],originals=new Map()
+      const surfaces=[],originals=new Map(),teachers=new Map()
       scene.traverse(m=>{
+        if(window.combinedTeaching&&m.material?.defines?.TEACHING_GLASS){
+          const mat=m.material
+          if(!teachers.has(mat))teachers.set(mat,{defines:mat.defines,code:mat.fragmentShader,
+            previous:window.combinedTeaching(mat.fragmentShader)})
+        }
         const pane=motion.panes.get(m)
         if(!pane||pane.parent!==m)return
         surfaces.push([m,pane,pane.layers.mask])
@@ -85,6 +94,15 @@ async function compare(){
       })
       if(!surfaces.length)throw Error('No paired glass')
       function toggle(on){
+        if(window.combinedTeaching){
+          for(const [mat,{defines,code,previous}] of teachers){
+            mat.defines=on?defines:{...defines}
+            if(!on)delete mat.defines.TEACHING_SOLID
+            mat.fragmentShader=on?code:previous
+            mat.needsUpdate=true
+          }
+          return
+        }
         for(const [parent,pane,mask] of surfaces){
           parent.layers.mask=on?0:mask
           if(on)parent.add(pane)
@@ -98,13 +116,16 @@ async function compare(){
       }
       const draw=()=>{
         const pixels={},programs=new Set(),mirrorPrograms=new Set(),direct=r.renderBufferDirect
-        const finishes=new Set(),mirrorFinishes=new Set(),inputs=new Set()
+        const finishes=new Set(),mirrorFinishes=new Set(),inputs=new Set(),wing=new Set()
         r.info.reset()
         r.renderBufferDirect=function(...args){
           const answer=direct.apply(this,args),m=args[3]
-          // Opaque teaching walls share the glazing program. Keep the
-          // physical pane count separate from the finish comparison.
+          // Count physical glass separately from opaque teaching surfaces.
           const classroom=m.defines?.TEACHING_GLASS
+          if(classroom&&window.combinedTeaching){
+            if(!teachers.has(m))throw Error('Untracked teaching draw')
+            if(args[0]===camera)wing.add(r.properties.get(m).currentProgram.id)
+          }
           const glass=classroom&&m.uniforms.surface.value>1.5
           if(m.defines?.READING_ROOM||glass){
             const set=args[0]===camera?programs:mirrorPrograms
@@ -134,7 +155,7 @@ async function compare(){
           pixels.display=window.glassRead(null)
           pixels.raw=window.glassRead(w.target.buffer)
         }finally{r.renderBufferDirect=direct}
-        return {pixels,inputs:[...inputs].sort(),programs:programs.size,mirror:mirrorPrograms.size,
+        return {pixels,wing:wing.size,inputs:[...inputs].sort(),programs:programs.size,mirror:mirrorPrograms.size,
           finishes:finishes.size,mirrorFinishes:mirrorFinishes.size,calls:r.info.render.calls,triangles:r.info.render.triangles}
       }
       const advance=water.advanceCrests
@@ -148,7 +169,7 @@ async function compare(){
       toggle(true)
       const c=draw()
       water.advanceCrests=advance
-      return {place,before,size:[w.canvas.width,w.canvas.height],programs:[a.programs,b.programs,c.programs],mirror:[a.mirror,b.mirror,c.mirror],
+      return {place,before,wing:[a.wing,b.wing,c.wing],size:[w.canvas.width,w.canvas.height],programs:[a.programs,b.programs,c.programs],mirror:[a.mirror,b.mirror,c.mirror],
         inputs:[a,b,c].map(v=>v.inputs),finishes:[a,b,c].map(v=>v.finishes),mirrorFinishes:[a,b,c].map(v=>v.mirrorFinishes),
         geometry:[a,b,c].map(v=>[v.calls,v.triangles]),delta:window.glassDiff(a.pixels,b.pixels),repeat:window.glassDiff(a.pixels,c.pixels)}
     },{place,i})
@@ -188,9 +209,11 @@ async function compare(){
   console.log('still',JSON.stringify(still))
   await writeFile('artifacts/'+tag+'.json',JSON.stringify({viewport,rows,still},null,2))
   assert.deepEqual(errors,[])
+  if(school)assert.ok(rows.some(r=>r.wing[0]>r.wing[1]),'No program split to compare')
   assert.ok(still.checked>0)
   assert.ok(still.delta.mirror,'Missing library reflection')
   for(const row of rows){
+    if(school)assert.equal(row.wing[0],row.wing[2])
     assert.deepEqual(row.geometry[0],row.geometry[1])
     assert.deepEqual(row.geometry[0],row.geometry[2])
     assert.ok(row.programs[0]<=row.programs[1])
@@ -210,7 +233,7 @@ async function compare(){
       const visible=row.inputs[1]
       assert.ok(visible.includes('library-boxes')&&visible.includes('library-pane'))
       assert.ok(visible.includes('qiming-boxes')||visible.includes('qiming-pane'))
-      assert.deepEqual(row.programs,[2,visible.length,2])
+      assert.deepEqual(row.programs,[2,school?2:visible.length,2])
     }
   }
   for(const row of [...rows,still])for(const key of ['delta','repeat'])

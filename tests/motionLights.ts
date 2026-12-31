@@ -15,8 +15,8 @@ function glassInputs(m:Materials,motion:Motion){
     b.quad([0,0,0],[5,0,0],[5,4,0],[0,4,0],0x3a6c7b,'glass')
     b.box([4,2,-.2],[1,3,.05],0x4e6976,.42,'glass')
     b.quad([1,0,1],[2,0,1],[2,1,1],[1,1,1],0x385f70,'lit')
-    // Qiming's brick faces share the classroom program even though
-    // there is no separate set of brick boxes in that building.
+    // Qiming's brick faces use the paired vertex input with the
+    // solid fragment variant, even without separate brick boxes.
     b.quad([1,0,2],[2,0,2],[2,1,2],[1,1,2],0x734532,'brick')
     const root=b.build(id),surface=root.getObjectByName('glass') as T.Mesh
     const boxes=root.getObjectByName('glass-instances') as T.InstancedMesh
@@ -35,7 +35,8 @@ function glassInputs(m:Materials,motion:Motion){
       if(classroom){
         assert.equal(brick.children[0].layers.mask,1<<layer)
         assert.equal(brick.material.fragmentShader,surface.material.fragmentShader)
-        assert.deepEqual(brick.material.defines,surface.material.defines)
+        assert.equal(surface.material.defines.TEACHING_SOLID,undefined)
+        assert.deepEqual(brick.material.defines,{...surface.material.defines,TEACHING_SOLID:1})
         assert.equal(brick.material.uniforms.surface.value,1)
         assert.equal(surface.material.uniforms.surface.value,2)
       }
@@ -217,7 +218,12 @@ export function checkMotionLights(){
             assert.equal(mat.uniforms.entryUV.value,mat.uniforms.entryMap.value.matrix,label)
           }
           assert.equal(mat.uniforms.surface.value>1.5,window,label)
-          assert.ok(mat.fragmentShader.includes('step(1.5,surface),true)'),label)
+          assert.equal(mat.defines.TEACHING_SOLID,window?undefined:1,label)
+          if(!window)assert.equal(mat.uniforms.surface.value,1,label)
+          assert.ok(mat.fragmentShader.includes('const float surface=1.;'),label)
+          assert.ok(mat.fragmentShader.includes('const bool schoolWall=false;'),label)
+          assert.equal(mat.fragmentShader.split('rgb=classroomLight(').length,2,label)
+          assert.ok(mat.fragmentShader.includes('step(1.5,surface),!schoolWall)'),label)
           assert.ok(mat.fragmentShader.includes('return shadeBelowHall(rgb,p,daylight,morning,toBank,moving)'),label)
           assert.ok(mat.fragmentShader.includes('shelteredSupport(teachingPoint(surfacePos)))sun=0.'),label)
           assert.ok(mat.fragmentShader.includes('return dawnSupport('),label)
@@ -230,7 +236,8 @@ export function checkMotionLights(){
             const glazing=walls.find(v=>v.owner===owner&&v.key==='glass')!.shader()
             assert.equal(mat.fragmentShader,glazing.fragmentShader,label)
             assert.equal(mat.vertexShader,glazing.vertexShader,label)
-            assert.deepEqual(mat.defines,glazing.defines,label)
+            const expected=window?glazing.defines:{...glazing.defines,TEACHING_SOLID:1}
+            assert.deepEqual(mat.defines,expected,label)
           }
         }
         if(owner==='w604436540'&&key==='facingPanel'){

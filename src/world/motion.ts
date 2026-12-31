@@ -190,6 +190,8 @@ uniform float night,clouds,rain,twilight,dawn,afternoon,golden;
 #endif
 #ifdef DISTANT_BUILDINGS
   varying float surface;
+#elif defined(TEACHING_SOLID)
+  const float surface=1.;
 #else
   uniform float surface;
 #endif
@@ -201,8 +203,10 @@ uniform sampler2D ground;
   uniform sampler2D groundNoise;
   uniform float clock;
 #endif
-#ifdef TEACHING_GLASS
+#ifdef TEACHING_SOLID
   uniform bool schoolWall;
+#elif defined(TEACHING_GLASS)
+  const bool schoolWall=false;
 #endif
 #if defined(ENTRY_PAVING) || defined(TEACHING_GLASS)
   uniform sampler2D entryMap;
@@ -468,9 +472,10 @@ void main(){
   #include <fog_fragment>
 }`
 
-// Share the program across the teaching wing. Only glazing enters
-// the existing surface > 1.5 branch. Stone and metal keep the separate
-// dawn/lighted variant with its entrance lights and underside reflection.
+// Both programs use the same classroom lighting. Only the opaque one
+// can sample brick or plaster. Glass keeps its original surface number
+// for dark spandrels and lit classrooms. Dawn and lit fixtures retain
+// their extra entrance lights and reflection under the hall.
 function schoolLight(source:string){
   return classroomShade+source.replace('// GATE_TREES',
     `if(dawn>.5&&sun>.0&&surface<1.5&&shelteredSupport(teachingPoint(surfacePos)))sun=0.;
@@ -479,8 +484,8 @@ function schoolLight(source:string){
     `if(schoolWall){
       vec3 base=tint*texture2D(entryMap,(entryUV*vec3(pavingUV,1.)).xy).rgb;
       rgb=roughFace(surfacePos,base,sun);
-      rgb=classroomLight(rgb,teachingPoint(surfacePos),${clearSky},1.-max(max(dawn,night),twilight),dawn,-teachingAxis(sunDirection).xz,0.,false);
-    }else rgb=classroomLight(rgb,teachingPoint(surfacePos),${clearSky},1.-max(max(dawn,night),twilight),dawn,-teachingAxis(sunDirection).xz,step(1.5,surface),true);`)
+    }
+    rgb=classroomLight(rgb,teachingPoint(surfacePos),${clearSky},1.-max(max(dawn,night),twilight),dawn,-teachingAxis(sunDirection).xz,step(1.5,surface),!schoolWall);`)
 }
 
 // These additions have no effect in daytime. Keep the other treatments
@@ -703,7 +708,7 @@ export class Motion {
       const arch=name.startsWith('floor-archPaving'),road=local==='road',lawn=local==='mapped-lawn'
       const court=name.startsWith('floor-eastPaving'),retreat=name.startsWith('floor-residencePaving')
       const lakeSurface=bank||local==='terrace'&&name==='foliage'
-      // Share the program between Qiming's glazing, fittings and walls.
+      // Fittings and walls use the same program in daylight.
       // Only brick and plaster sample the original surface and its UV scale.
       const schoolWall=local==='teaching-wall'&&!!original.map
       const entry=teaching?(schoolWall?original.map:this.m.groundMap):quayPart===2?this.m.groundMap:(lakeSurface||arts||court||retreat||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||name.startsWith('floor-marketPaving')||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-westBlock')||name.startsWith('floor-westYard')||name.startsWith('floor-officePaving'))&&original.map
@@ -780,6 +785,7 @@ export class Motion {
       // These families use the same fragment code for filled faces
       // and instanced boxes. Only opt in where both batches actually exist.
       if(granite||rail||local==='white-stone'||local==='terrace'||rear)item.defines.PAIRED_INPUT=1
+      if(teaching&&surface===1)item.defines.TEACHING_SOLID=1
       if(receiver)item.defines.FACADE_SHADOW=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
           local==='entrance'&&!granite)){
