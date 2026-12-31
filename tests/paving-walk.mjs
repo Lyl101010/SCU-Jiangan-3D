@@ -104,7 +104,10 @@ try{
   await release()
   await settle()
   const after=await sample('after')
-  assert.ok(first.m.fast&&moving.m.fast&&!full.m.fast&&!after.m.fast)
+  // Street-level rain starts at full detail to prepare wet reflections.
+  // The keypress must still enter the motion path for every weather.
+  assert.equal(first.m.fast,weather!=='rain')
+  assert.ok(moving.m.fast&&!full.m.fast&&!after.m.fast)
   await compare(first,full)
   await compare(moving,after)
   assert.ok(Math.hypot(moving.m.camera[0]-full.m.camera[0],moving.m.camera[2]-full.m.camera[2])>.079)

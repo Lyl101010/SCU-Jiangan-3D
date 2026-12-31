@@ -17,7 +17,6 @@ const dark = 0x414950
 const glass = 0x45606a
 const roof = 0xabadac
 const mustard = 0xefd057
-const yellow = 0xf3dc89
 
 /** Local +Z points out from a facade. Use the same metric frame for both LODs. */
 function plane(m: Model, detail: boolean, origin: Point, yaw: number) {
@@ -486,22 +485,42 @@ export function qizhi(m:Model,b:Building,detail:boolean) {
   box(215.3,220.47,h+1.68,h+3.44,63.01,70.99,sill)
 }
 
+// A single solid with a lit front, darker soffit and shaded reveals.
+// The return under the upper floor shades the head of the lower panels.
+// Vertex weights share the existing wall finish in every weather and LOD.
+function enamel({m,p}:Plane,a:number,b:number,y:number,h:number,back:number,front:number,
+                colour:number,low:number,high:number){
+  const face=(x:number,k:number)=>p(x,k,front)
+  const base=(x:number,k:number)=>p(x,k,back)
+  const width=b-a,height=h-y,depth=front-back
+  const A=face(a,y),B=face(b,y),C=face(b,h),D=face(a,h)
+  const E=base(a,y),F=base(b,y),G=base(b,h),H=base(a,h)
+  m.quad(A,B,C,D,colour,'plaster',[a,y,b,h],[low,low,high,high])
+  m.quad(F,E,H,G,colour,'plaster',[0,0,width,height])
+  const side:[number,number,number,number]=[.68,.68,.89,.89]
+  m.quad(E,A,D,H,colour,'plaster',[0,0,depth,height],side)
+  m.quad(B,F,G,C,colour,'plaster',[0,0,depth,height],side)
+  m.quad(D,C,G,H,colour,'plaster',[0,0,width,depth])
+  m.quad(E,F,B,A,colour,'plaster',[0,0,width,depth],[.52,.52,.71,.71])
+}
+
 /** The six pairs in the orange fascia do not span the full
  * column grid. Both levels of detail have cut-outs with glass behind
  * the front plane. In the close view the aluminium returns frame them. */
-function upperWindows({box,detail}:Plane) {
+function upperWindows(f:Plane) {
+  const {box,detail}=f
   const left=6.84,right=38.1,bottom=14.75,top=18.64
   const sillY=16.21,headY=17.45
   const first=11.52,step=4.4,offset=.94
   box(left-.035,right+.035,bottom-.212,bottom,-.13,2.24,0x776055)
-  box(left,right,bottom,sillY,-.07,2.16,0xe68a4a,'plaster')
-  box(left,right,headY,top,-.07,2.16,0xe38544,'plaster')
+  enamel(f,left,right,bottom,sillY,-.07,2.16,0xff9d64,2.13,1.55)
+  enamel(f,left,right,headY,top,-.07,2.16,0xfe925b,1.63,.83)
   const darkEdge=0x8a492e
   let edge=left
   for(let i=0;i<6;i++)for(const side of [-1,1]){
     const x=first+step*i+offset*side
     const a=x-.632,b=x+.632
-    box(edge,a,sillY,headY,-.07,2.16,i%2?0xdf7f40:0xe98d49,'plaster')
+    enamel(f,edge,a,sillY,headY,-.07,2.16,i%2?0xf49260:0xfe9962,1.56,1.38)
     edge=b
     box(a,b,sillY,headY,1.84,2.02,0x393a3f,i===4?'lit':'darkGlass')
     if(!detail)continue
@@ -511,7 +530,7 @@ function upperWindows({box,detail}:Plane) {
     box(a,b,headY-.057,headY,2.017,2.225,0x773e2c,'metal')
     box(a+.051,b-.051,sillY+.226,sillY+.249,2.011,2.064,0x817678,'metal')
   }
-  box(edge,right,sillY,headY,-.07,2.16,0xe68a4a,'plaster')
+  enamel(f,edge,right,sillY,headY,-.07,2.16,0xfe9e62,1.53,1.38)
   if(!detail)return
   // Alternate wide and narrow panels at the sides of each pair. Keep
   // the middle course entirely clear of the recessed glazing.
@@ -534,21 +553,24 @@ function orangePorch(f:Plane,w:number,crown:number) {
   const l = 8.16, r = 40.96
   const module = (r-l)/4
   const slot = 14.85, top = 18.64
-  box(.04,w-.04,.3,top,-.09,.061,glass,'glass')
+  box(.04,w-.04,.3,top,-.09,.061,0x324754,'glass')
   // The three bands of yellow enamel are interrupted at each white column.
   for (let j=0;j<3;j++) {
     const y = 4.23+j*3.54
-    box(.02,w-.02,y-.15,y+1.47,-.05,.48,ivory,'plaster')
-    box(l,r,y+.43,y+1.38,.46,.55,yellow,'metal')
-    box(.02,w-.02,y+3.15,y+3.52,-.04,.42,sill)
+    const upper=j===2
+    enamel(f,.02,w-.02,y-.15,y+1.47,-.05,.48,0xf0efea,1.54,upper ? .86 : 1.8)
+    enamel(f,l,r,y+.43,y+1.38,.46,.55,0xffe982,upper ? .98 : 1.54,upper ? .54 : 1.96)
+    if(upper)box(.02,w-.02,y+3.15,y+3.52,-.04,.42,0x6f706d)
+    else enamel(f,.02,w-.02,y+2.85,y+3.52,-.04,.42,0xf0f2f2,1.21,2.05)
     if (!detail) continue
     box(l,r,y+.43,y+.49,.54,.576,0xbfaf76,'metal')
-    box(.06,w-.06,y+2.89,y+2.98,.05,.177,metal,'metal')
+    box(.06,w-.06,y+2.68,y+2.79,.05,.213,0x303638,'metal')
+    if(!upper)box(.06,w-.06,y+2.82,y+2.91,.34,.48,0xa7afb1,'metal')
     for (let k=0;k<24;k++) {
       const x = l+(k+.5)*(r-l)/24
       if ((k*5+7*j)%13<4)
-        box(x-.59,x+.59,y+1.47,y+3.15,.04,.118,0x5f808a,'lit')
-      box(x+.638,x+.721,y+1.35,y+3.15,.045,.217,0x798489,'metal')
+        box(x-.59,x+.59,y+1.47,y+2.68,.04,.118,upper?0x4d729d:0x456988,'lit')
+      box(x+.622,x+.739,y+1.44,y+2.92,.045,.217,upper?0x768182:0xc2c9c9,'metal')
       if (k%2) box(x+.655,x+.689,y-.12,y+1.38,.463,.57,0xb2aa8b,'metal')
     }
   }
@@ -556,13 +578,13 @@ function orangePorch(f:Plane,w:number,crown:number) {
   for (let i=0;i<=8;i++) {
     const x = l+i*module*.5
     if (i%2===0) {
-      box(x-.34,x+.34,.02,slot,-.08,1.26,chalk,'plaster')
+      enamel(f,x-.34,x+.34,.02,slot,-.08,1.26,0xfffef4,2.24,1.28)
       if (detail) {
         box(x-.4,x+.4,0,1.17,.02,1.32,0x665d54)
         box(x+.34,x+.39,1.23,slot,.014,1.25,0xb6b8b2,'metal')
       }
     } else {
-      box(x-.23,x+.23,4.22,slot,-.09,.81,stone)
+      enamel(f,x-.23,x+.23,4.22,slot,-.09,.81,0xeae9e2,1.69,.82)
     }
   }
   for (const [a,b] of [[.24,l],[r,w-.24]]) {
