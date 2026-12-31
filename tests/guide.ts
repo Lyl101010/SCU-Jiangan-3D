@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
 import {views} from '../src/core/views'
-import {placeId,type Place} from '../src/navigation/directory'
+import {placeId,search,stops,type Place} from '../src/navigation/directory'
 import {sceneSettings,scenes} from '../src/navigation/scenic'
 
 export function checkGuide(places:readonly Place[]){
@@ -17,6 +17,14 @@ export function checkGuide(places:readonly Place[]){
   let checked=0,files=0
   for(const page of ['README.md','docs/SCREENSHOTS.md','docs/SCENIC.md','BUILDING_STATUS.md']){
     const source=readFileSync(page,'utf8')
+    if(page==='README.md'){
+      // Use the same blank query and duplicate-name rule as the map.
+      const summary=source.match(/\[(\d+) 个导览地点\].*?有 (\d+) 项带名称.*?可搜到 (\d+) 项.*?\[(\d+) 站巡游\].*?\[(\d+) 张风景卡\]/)
+      assert.ok(summary,'Check the README directory totals')
+      assert.deepEqual(summary.slice(1).map(Number),[
+        places.length,places.filter(p=>p.rank>0).length,search([...places],'').length,stops.length,scenes.length
+      ],'Update guide, name, search, route and scene counts in README.md')
+    }
     // Only the opening table represents today's complete menu. Ignore
     // later examples from older releases for the coverage requirement.
     const indexEnd=page==='docs/SCENIC.md'?source.indexOf('\n## '):-1
