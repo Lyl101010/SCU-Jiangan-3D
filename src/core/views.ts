@@ -252,6 +252,8 @@ export const views:Record<string,View>={
   canalOpening:{eye:[11.0029,12.7,87.2683],aim:[28.0636,1.26,58.4171],fov:64},
   canalBeds:{eye:[35.8362,1.71,79.6801],aim:[24.5186,1.1,83.198],fov:63},
   canalReturn:{eye:[55.9043,1.71,29.1581],aim:[36.7759,1.8,53.18],fov:63},
+  canalBend:{eye:[39.8,1.69,165.2],aim:[35.72,2.84,137.24],fov:58},
+  canalVerge:{eye:[24.62,1.69,125.56],aim:[37.95,2.68,147.5],fov:59},
   plazaRing:{eye:[-125,74,176],aim:[-24,0,97],fov:48},
   // Continue along the same bearing from the open brick apron, clear
   // of the path lights and triangular beds at the end of the bridge.
@@ -631,6 +633,8 @@ export const portraits:Record<string,View>={
   // phone, centre the basin and the island instead of cropping them out.
   plazaAerial:{eye:[-159.5786,151,196.1295],aim:[-75.2502,0,135.1892],fov:68},
   canalOpening:{eye:[-33.3904,39,104.3224],aim:[26.7741,1,61.1716],fov:74},
+  canalBend:{eye:[41.05,1.69,178.88],aim:[33.71,3.94,139.2],fov:75},
+  canalVerge:{eye:[20.6,1.69,119.45],aim:[34,3.25,144.8],fov:75},
   canalDisplay:{eye:views.canalDisplay.eye,aim:[28.0413,1.94,147.1041],fov:58},
   canalShade:{eye:views.canalShade.eye,aim:[60.6332,3.52,98.7178],fov:69},
   canalNorth:{eye:views.canalNorth.eye,aim:[222.2811,4.8,-25.7251],fov:65},
@@ -778,6 +782,12 @@ export function frameView(name:string,ratio:number,height=Infinity,dock?:number)
     const half=Math.tan(v.fov!*Math.PI/360)*(phone?.46:1.5)/Math.max(.32,ratio)
     const fov=Math.atan(half)*360/Math.PI
     return {...v,fov:phone?Math.max(45,fov):fov}
+  }
+  // Keep the near end of the shelter in view on squarer tablets.
+  if(name==='canalBend'&&ratio>=1.1&&ratio<1.4){
+    const view=views.canalBend
+    const half=Math.tan(view.fov!*Math.PI/360)*1.4/ratio
+    return {...view,fov:Math.atan(half)*360/Math.PI}
   }
   if(ratio>=1.1)return views[name]
   const narrow=portraits[name]

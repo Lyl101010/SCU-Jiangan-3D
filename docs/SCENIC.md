@@ -365,3 +365,7 @@ D799 返回后桌面端在同一个浏览器重新载入 `?scene=hallLake&mode=w
 [棚顶和支柱](CANAL.md)参照校方航拍。看不清现场的文字与画面，展板两面采用为三维校园单独绘制的长桥、图书馆、东门插画。保留现有的 41 张风景卡和 22 站巡游。
 
 D889。用 8f1d38c 的应用和数据在 960 × 600 拍摄环岛，命令为 `node scripts/scenic-cards.mjs plazaRing`。夏季晴天、均衡，右侧的草地和棚顶随模型更新。384 × 240 文件为 21,110 字节，41 张合计 561,004 字节，按需加载。
+
+## D900 · 从弯道两端出发
+
+[林边望向广场](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend) · [沿灯光散步](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalBend&mode=walk&weather=night) · [从广场走进林间](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalVerge&mode=walk)。沿路走，两边可以看到展板、长椅和浅色灯杆。反向从路口出发时，树林在左手边。链接在对应版本上线后生效。风景菜单保持 41 幅。
