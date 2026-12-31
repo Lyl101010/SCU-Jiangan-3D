@@ -387,3 +387,15 @@ node scripts/scenic-cards.mjs southGate,hillWalk,westCafe,street,libraryNorth,ca
 - 明远湖秋色、雨中明远楼、杉林仰望、西园八舍、未来游泳馆、江安体育馆和白石桥暮色主要是局部颜色、倒影和取帧差异，保留原图。
 
 20 幅新拍文件共 288188 字节。只替换上述 13 幅，41 幅总计由 565476 增到 570312 字节。图片 384 × 240，列表按需加载。未把全幅文件放进网站。
+
+### D981 · 雨中明远楼
+
+D966 复拍时明远楼外观尚未更新。D973–D975 新增台阶左侧红色遮盖，校准了广场石板和门厅玻璃。现用 D975 同一镜头的雨天网页替换原缩略图。原始网页 960 × 600，夏季、均衡，隐藏按钮和标签，在 Chromium 内生成 [384 × 240 卡片](../public/scenery/mingyuanPhoto.webp)。文件 12590 → 13008 字节。41 张共 570730 字节，继续在打开风景菜单后按需载入。
+
+```sh
+node scripts/scenic-cards.mjs mingyuanPhoto --gallery
+node tests/scenic.mjs doorsDesktop desktop entrances
+node tests/scenic.mjs doorsMobile mobile entrances
+```
+
+后两条新增操作检查。桌面从江安体育馆切到雨中明远楼，手机反向切换。验证直达时不载入预览图、选择时能解码图片、天气和季节随场景变更，进入步行、保存步行网址、向前移动、返回、刷新和重开。实际结果随版本验收记录。

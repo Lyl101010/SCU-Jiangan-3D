@@ -7,11 +7,12 @@ import {readFile} from 'node:fs/promises'
 const [tag='scenic',device='desktop',survey='']=process.argv.slice(2)
 const cards=JSON.parse(await readFile('data/scenic.json','utf8'))
 const art=survey==='art'||survey==='artSteps'
+const entrances=survey==='entrances'
 const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(art||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='hallLake'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(art||entrances||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='hallLake'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -118,7 +119,10 @@ async function artSwitch(){
 // both direct links, the gallery, walking and re-opening the original URL.
 async function venues(){
   const plaza=survey==='plaza'
-  const pair=survey==='art'?['artGallery','artPassage']:survey==='artSteps'?['artSlope','artStairPhoto']:plaza?['plazaRing','library']:['gymPhoto','swimming']
+  const pair=survey==='art'?['artGallery','artPassage']:
+    survey==='artSteps'?['artSlope','artStairPhoto']:
+    entrances?['gymPhoto','mingyuanPhoto']:
+    plaza?['plazaRing','library']:['gymPhoto','swimming']
   if(mobile)pair.reverse()
   const [first,second]=pair
   const check=async id=>{
@@ -187,6 +191,11 @@ async function venues(){
     walkUrl=await copyLink(true)
     assert.equal(walkUrl,entry+'?scene='+second+'&mode=walk')
   }else for(const k of [0,2])near(foot.camera[k],view.camera[k])
+  if(entrances){
+    assert.equal(foot.weather,view.weather)
+    walkUrl=await copyLink(true)
+    assert.equal(walkUrl,entry+'?scene='+second+'&mode=walk')
+  }
   if(!art)near(foot.heading,view.heading,plaza?.003:.015)
   const {drive}=walkInput(page,mobile,tag)
   // The night landing has over four metres of level paving. Releasing
@@ -231,7 +240,7 @@ async function venues(){
     near(restored.heading,foot.heading,.003)
     assert.equal(restored.weather,view.weather)
     assert.equal(restored.season,view.season)
-    await snap('art-start')
+    await snap(entrances?'entrance-start':'art-start')
   }
   console.log('PASS',survey,device,first,'reload',second,'walk',foot.camera,moved.camera)
 }
@@ -838,7 +847,7 @@ async function gallery(){
 
 try{
   if(survey==='artSwitch')await artSwitch()
-  else if(art||survey==='venues'||survey==='plaza')await venues()
+  else if(art||entrances||survey==='venues'||survey==='plaza')await venues()
   else if(survey==='summer')await summer()
   else if(survey==='hallLake')await hallLake()
   else if(survey==='qiming')await qiming()
