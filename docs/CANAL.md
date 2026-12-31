@@ -88,3 +88,9 @@ python scripts/geo/check_canal_mouth.py --cache artifacts/footprint-canopy --fet
 ```
 
 第一条仅需已有量取数据。第二条使用[高度检查环境](../scripts/geo/requirements-height.txt)和[照片检查环境](../scripts/geo/requirements-photo.txt)核验公开栅格小窗的尺寸及内容摘要。已有缓存可省略 --fetch，三期 2026 年文件在其他位置时可加 --later 指定目录。资料许可和署名见[来源表](../DATA_SOURCES.md#水道西端的开口)。
+
+## D864 · 东侧开口试铺
+
+[候选数据](../data/canal-approach.json)中的 entry、cross、walk 依次是环岛开口、横向宽道及沿水道延伸的铺地，四列为 U 起止、V 起止。trees 每行表示原程序树的 X、Z 与更正后的 U、V、估算高度、树冠类型。beds 为 U、V 起止、宽、高。单位米。除第一对是模型中的旧坐标外，新尺寸、树位、绿篱和铺石均按 D862 估算。
+
+[离线生成器](../scripts/geo/canal_mouth.py)先保留环岛弧形石边、既有车道、两侧路缘及水道步道。另有三小片路缘是环道缓冲生成的余角，与铺地重叠的部分合入新铺地，免在交接处留出两厘米的草缝。扣掉 16 个树池后约 2,295 平方米。开口从 V −18.75 至 +11.75。沿 U 轴缩进约 4.6 米一排，再向两边缩短绿篱。后续需复查最终输出、近看树冠和步行。

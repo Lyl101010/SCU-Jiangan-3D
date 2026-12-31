@@ -684,3 +684,7 @@ j1373、j1374 均取 efbc4fc，后者只变更 [Vite](../vite.config.ts) 中四�
 2026-12-31 16:56 至 17:01 UTC。隔离目录 j1375 对应 aaff6eb。其后 2420ec1 只增补水道入口的证据与校验工具，网页输入文件无变化。通过 npm run check:records、npm test、npm run build 和 node scripts/verify.mjs。110 个关联文件，144 个页面标识，共 6,972,459 字节。其中 41 张按需取景卡共 561,784 字节。相机检查覆盖 3,525 个视点。
 
 本地生产包在云端 Chromium 实测。tests/smoke.mjs 以 desktop 和 mobile 加 --doorway，启明楼 A 入口处分别前进 2.032 和 4.058 米，转动 0.432 和 −0.520 弧度，两次夜景地图及重载都通过。另跑 flat 和 tests/scenic.mjs j1375plaza mobile plaza，取景库能从图书馆切到环岛、刷新恢复 plazaRing，从 (−105, 1.71, 160.36) 步行至 (−102.61, 1.71, 158.49)。以上为操作验证，未用并行运行的时间推断帧率。
+
+## D864 · 核验 faacc81
+
+[GitHub Actions 53004667128](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53004667128) 于 2026-12-31 17:04:49 UTC 成功构建和部署 faacc81074ccf16fce2b6472f40631d567b8afb7。17:05:17 至 17:05:25 从[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)获取 123/123 个文件，解码后共 6,972,459 字节，和 j1375 生产包逐字节相同。再以 --guide 核对 95/95 个不同的导览地址，均正确返回同一入口。首页 SHA-256 为 `c67ff4ceac5006cfb9021e4d1c8e5858a82514074faf24640000d7b125633e36`。地址返回相同页面仅证明入口可用，场景选择另用浏览器检查。

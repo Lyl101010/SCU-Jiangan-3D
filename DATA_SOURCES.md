@@ -1250,3 +1250,5 @@ D861。更新的环岛预览图、俯视及两处路边截图均由本项目的�
 D862。沿用 D852 [学校位置服务](https://gis.scu.edu.cn/)江安航拍及 © OpenStreetMap 贡献者的 w484339152、w484339161、w484339153、w953475817、w953475819。[水道西端读数与偏差](docs/CANAL.md#d862--环岛与水道西端的开口)只保留数值及方向关系。
 
 沿用 [CHMv2 署名、许可、获取日期和影像窗口](docs/FOOTPRINT_EVIDENCE.md#复查与署名)。Meta and World Resources Institute (WRI) – 2026. Version 2 High Resolution Canopy Height Maps (CHMv2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source imagery for CHM © 2016 Vantor. 对 2019-08-16 栅格作坐标变换和区域统计。Contains modified Copernicus Sentinel data 2019, 2026. 五期 [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) 为同一校园窗口，按 SCL 4、5、6 取 B04、B08 有效像元。无源图再发布。
+
+D864。[入口试铺](docs/CANAL.md#d864--东侧开口试铺)沿用 D862 的公开来源和现有 OSM 道路。石面、树穴、树种和绿带的具体位置与尺寸均为模型估算。
