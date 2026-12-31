@@ -722,3 +722,7 @@ j1411 从 8f1d38c 重新展开，2026-12-31 18:28:50 至 18:31:40 UTC 通过 npm
 j1412 从 6de6f43 独立构建。记录检查、构建、node scripts/verify.mjs、导览和二维回退通过。110 个关联文件和 144 个页面标识。导览含 338 个站点链接、256 个不同目标和 678 个本地引用。123 个文件共 6,990,033 字节。相较 j1410 仅有环岛预览内容和首页引用的版本号从 339db94586e1 变为 e83ddba2602a。新版首页 SHA-256 为 `34a0c16a7bcc3989bcc3352cdc2ddf86723415c096febec1864e0e04c6616af9`。
 
 `node tests/scenic.mjs j1412ring mobile plaza` 通过。测试图书馆与环岛、缩略图、分享、搜索、鸟瞰和重载，在环岛自 (−105, 1.71, 160.3564) 走至 (−103.16, 1.71, 158.92)。
+
+## D891 · 正式站 6f722fc
+
+[工作流 53018033307](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53018033307) 于 2026-12-31 18:37:21 UTC 完成，提交 6f722fc03de61001a594e549419f6e7c832bfe36。18:37:25 至 18:37:31 在 j1412 构建目录执行 `node --use-env-proxy scripts/check-site.mjs`，逐个比较 [Pages](https://lyl101010.github.io/SCU-Jiangan-3D/) 的 123 个文件，解码共 6,990,033 字节，与 D890 一致。再加 `--guide` 访问 README 和 SCENIC 指向的 104 个不同地址，均返回当前首页。已包括 [林地一侧](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalShade)、[北岸](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalNorth)和[展板](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=canalDisplay)。以上核对资源和地址，未执行页面脚本。
