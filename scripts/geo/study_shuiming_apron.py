@@ -120,6 +120,51 @@ def check_rail(p, q):
               round(left[0]-x[0], 2), error.round(2).tolist())
 
 
+def pavement(path):
+    """Measure descriptive colour values and the white paint's visible runs."""
+    with Image.open(path) as image:
+        if image.size != tuple(size):
+            raise ValueError(f"expected {tuple(size)}, got {image.size}")
+        rgb = np.asarray(image.convert("RGB"), dtype=float)
+    Y = rgb @ [.2126, .7152, .0722]
+    errors, std = [], []
+    for x, y, u, v, *ref in plate["floorRegions"]:
+        region = Y[y:v, x:u]
+        mean = rgb[y:v, x:u].mean(axis=(0, 1))
+        actual = np.r_[np.percentile(region, [5, 50, 95]), mean, region.std()]
+        errors.append(abs(actual - ref))
+        std.append(round(float(region.std()), 2))
+    deltas = np.array(errors)
+    print("Ground RGB and P5/50/95 mean absolute errors, std per region",
+          np.round([deltas[:, 3:6].mean(), deltas[:, :3].mean()], 2).tolist(), std)
+
+    # Calibrated front camera. Sample bilinearly on the surface at 1 cm
+    # across the line and 2.5 cm along it. Compare the peak against the
+    # darker flank, to retain worn paint near the pavement shadows.
+    U = np.arange(15.91, 16.59, .01)
+    V = np.arange(26., 41.6, .025)
+    u, v = np.meshgrid(U, V)
+    xyz = np.stack((u, np.full_like(u, floor), v), axis=-1)
+    x, y = screen(xyz.reshape(-1, 3)).T
+    i, j = np.floor([x, y]).astype(int)
+    assert min(i) >= 0 and min(j) >= 0 and max(i)+1 < size[0] and max(j)+1 < size[1]
+    dx, dy = x-i, y-j
+    values = ((1-dy)*((1-dx)*Y[j, i] + dx*Y[j, i+1]) +
+              dy*((1-dx)*Y[j+1, i] + dx*Y[j+1, i+1])).reshape(u.shape)
+    flank = np.minimum(np.median(values[:, :11], 1), np.median(values[:, -11:], 1))
+    peak = values[:, (U > 16.13) & (U < 16.48)].max(1)
+    bright = (peak > 195) & (peak-flank > 23)
+    edges = np.diff(np.r_[0, bright, 0])
+    intervals = [(V[a], V[b-1]) for a, b in zip(np.where(edges > 0)[0],
+                                                  np.where(edges < 0)[0]) if b-a > 6]
+    print("Visible white paint runs V, m", np.round(intervals, 2).tolist())
+    expected = np.zeros_like(bright)
+    for lo, hi in plate["visibleStripe"]:
+        expected |= (V >= lo-.01) & (V <= hi+.01)
+    print("Paint recall and precision", np.round([(bright & expected).mean()/expected.mean(),
+          (bright & expected).sum()/max(1, bright.sum())], 3).tolist())
+
+
 def report():
     assert view["viewport"] == plate["size"]
     wells = np.array(garden["wells"])
@@ -170,3 +215,4 @@ if __name__ == "__main__":
     report()
     if args.render:
         contour(args.render, args.check)
+        pavement(args.render)
