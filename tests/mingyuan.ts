@@ -1,5 +1,6 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
+import rail from '../data/mingyuan-rail.json'
 import survey from '../data/mingyuan-link.json'
 import study from '../data/mingyuan.json'
 import {heights,signedWidths} from '../data/mingyuan-court.json'
@@ -135,6 +136,50 @@ function skywayOpening(root:T.Group){
     checked++
   }
   console.log('Skyway to Yiming, clear of fins and shelves',checked)
+}
+
+function coveredRail(root:T.Group){
+  const [w,h]=survey.viewport,[left,top]=survey.offset
+  const cloth=root.getObjectByName('plaster') as T.Mesh
+  assert.ok(cloth&&!('isInstancedMesh' in cloth))
+  const {position,color}=cloth.geometry.attributes
+  const pts:T.Vector3[]=[]
+  for(let i=0;i<position.count;i++){
+    if(color.getX(i)<.04||color.getX(i)<8*Math.max(color.getY(i),color.getZ(i)))continue
+    const v=new T.Vector3().fromBufferAttribute(position,i)
+    const [u,z]=f.local([v.x,v.z])
+    if(u< -1||u>.3||z< -.2||z>4.1)continue
+    assert.ok(v.y>1.91&&v.y<3.04&&u>=-.89&&u<=.08&&z>0&&z<3.71)
+    assert.ok(u<-.696||z<.222,'rail trim encroaches on landing')
+    pts.push(v)
+  }
+  assert.ok(pts.length>=40)
+  const ray=new T.Raycaster()
+  for(const z of [.41,1.22,2.14,3.57])for(const y of [2.32,2.86]){
+    const a=vector(p(-.3,y,z)),end=vector(p(-.797,y,z))
+    ray.set(a,end.sub(a).normalize())
+    ray.far=.50
+    const hit=ray.intersectObject(cloth,false)[0]
+    assert.ok(hit&&hit.distance>.40&&hit.distance<.45,'rail cover at '+z)
+  }
+  for(const ref of rail.views){
+    const shot=views[ref.name]
+    const eye=new T.PerspectiveCamera(shot.fov,w/h,.1,800)
+    eye.position.fromArray(shot.eye)
+    eye.lookAt(...shot.aim)
+    eye.updateMatrixWorld()
+    const screen=pts.map(v=>{
+      const pos=v.clone().project(eye)
+      return [left+(1+pos.x)*w/2,top+(1-pos.y)*h/2]
+    })
+    const gaps=ref.corners.map(([x,y])=>Math.min(...screen.map(([u,v])=>Math.hypot(x-u,y-v))))
+    const x=screen.map(p=>p[0]),y=screen.map(p=>p[1])
+    const bounds=[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]
+    const delta=bounds.map((v,i)=>v-ref.extent[i])
+    console.log(ref.name,'cover bounds shift',delta.map(d=>+d.toFixed(1)),'max corner gap',Math.max(...gaps).toFixed(2))
+    assert.ok(delta.every(d=>Math.abs(d)<11))
+    assert.ok(Math.max(...gaps)<12)
+  }
 }
 
 function walk(ground:Ground,scene:T.Group) {
@@ -296,6 +341,7 @@ export function checkMingyuan(data:Campus,ground:Ground){
       const n=geo.attributes.normal
       for(let i=0;i<n.count;i++)assert.ok(new T.Vector3().fromBufferAttribute(n,i).lengthSq()>.98,obj.name)
     }
+    coveredRail(root)
     skywayStudy(front,root,ground)
     const errors=reprojection(front)
     const off=walk(ground,root)

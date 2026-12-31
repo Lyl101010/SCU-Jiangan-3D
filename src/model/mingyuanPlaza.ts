@@ -69,6 +69,44 @@ function stairRails(s:Site) {
   }
 }
 
+/** The panorama shows a red silhouette over the left rail and its short
+ * return. Keep a few post feet visible. The folds are an approximation.
+ * The rail beneath it and the walkable limits of the stair are unchanged. */
+function railCover({m,p}:Site,detail:boolean){
+  const front=start-.046,top=lobbyHeight+1.118,w=.067,tint=0xbf1b18
+  // Both sides and the top follow a mitred strip. Openings at the feet
+  // are kept below the bottom rail.
+  const levels=detail?32:2,tail=detail?8:1
+  function row(i:number){
+    const around=i>levels,t=around?(i-levels)/tail:i/levels
+    const z=around?rear:front+(rear-front)*t
+    const u=around?left+(-.119-left)*t:left
+    const pleat=detail?Math.sin(i*1.71+.35)*.6+Math.cos(i*2.09)*.4:0
+    const slit=(v:number)=>Math.max(0,1-Math.abs(z-v)/.186)
+    const hem=lobbyHeight+.041+.431*slit(1.85)+.208*slit(.98)+.022*pleat
+    const h=top+.004*pleat
+    const side=(k:number,y:number,edge:number)=>{
+      const d=k*(w+edge)
+      return p(u+(i<=levels?d:0),y,z+(i>=levels?d:0))
+    }
+    const ext=.013+.008*pleat
+    return {
+      back:side(-1,hem,ext),a:side(-1,h,0),b:side(1,h,0),
+      face:side(1,hem,ext),light:.871+.15*pleat
+    }
+  }
+  let a=row(0)
+  m.quad(a.back,a.face,a.b,a.a,tint,'plaster')
+  for(let i=1;i<=levels+tail;i++){
+    const b=row(i),x=a.light,y=b.light
+    m.quad(a.back,a.a,b.a,b.back,tint,'plaster',undefined,[x*.56,x,y,y*.56])
+    m.quad(a.a,a.b,b.b,b.a,tint,'plaster')
+    m.quad(a.b,a.face,b.face,b.b,tint,'plaster',undefined,[x,x*.64,y*.64,y])
+    a=b
+  }
+  m.quad(a.face,a.back,a.a,a.b,tint,'plaster')
+}
+
 function steps(s:Site,detail:boolean) {
   const {box,quad}=s
   box(l,wing,0,lobbyHeight,-.17,start,0xbab8b2,'paving')
@@ -176,6 +214,7 @@ function lobby(s:Site,detail:boolean,top:number){
 
 export function towerLobby(s:Site,detail:boolean,level:(i:number)=>number) {
   steps(s,detail)
+  railCover(s,detail)
   lobby(s,detail,level(2))
   canopy(s,detail,level(2)+1.86)
   border(s,detail)

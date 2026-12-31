@@ -56,7 +56,7 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w604461376](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461376) | 明远楼 | 交叉核对 M·N·EN·O·G | 135, 347 | OSM | 11 / 37.6 | 照片推断·估高 | [专项](src/model/teaching.ts) | 踏步数、门厅高差、[后院树列](docs/MINGYUAN.md#明远楼后院的三排树)、前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影) |
+| [w604461376](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461376) | 明远楼 | 交叉核对 M·N·EN·O·G | 135, 347 | OSM | 11 / 37.6 | 照片推断·估高 | [专项](src/model/teaching.ts) | 踏步数、门厅高差、[平台红色遮挡](docs/MINGYUAN.md#d973--平台左扶手)是否长期保留、[后院树列](docs/MINGYUAN.md#明远楼后院的三排树)、前场边界、[连廊进深](docs/MINGYUAN.md#2026-12-22-utc--连廊主框反投影) |
 
 ### [学院楼及综合楼](docs/COLLEGES.md) · 3 个面
 
