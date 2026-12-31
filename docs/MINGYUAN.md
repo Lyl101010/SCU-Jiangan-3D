@@ -127,3 +127,22 @@
 - `683a272` 生产构建的[院内俯视](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanCourt)与[站在侧门附近](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanTrees)同角度核对。树干的左右分叉和冠幅出现变化。另查[秋色](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanRows&season=autumn)和[秋季夕照](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanCourt&season=autumn&weather=golden)，外侧两排变黄，中排保持深绿。前排石框未被遮成连续一条，立面投影横贯院内地面。检查环境为 Chromium 156、SwiftShader、均衡，1068 × 712。四张画面分别约 78.7、87.2、86.3、86.3 万个三角形，包含其它场景物体。
 - `5b40261` [易明楼细纹调整](COLLEGES.md#易明楼远处的波纹)后，970 × 650 同方向再次读取玻璃。正面三段与门厅的绿减蓝为 +22、0、−17、−56，斜看台阶为 +23、+1、−17、−56。运动时分别为 +27、0、−17、−64 和 +28、+1、−17、−64。停下前的玻璃略偏绿，门厅更蓝。
 - 同一版本关掉后层透景再重复绘制，在明远楼正面、斜面及易明楼入口分别有 1,105、1,060、2,392 个像素变化。三处恢复到原样，又绘制一次。恢复和重复的逐通道差异都为 0。
+
+## D968 · 平台左边的轮廓
+
+在原始 1610 × 1080 的[全景窗口](../data/mingyuan-link.json)内重读[两组局部区域](../data/mingyuan-rail.json)。平台左边的一段红色区域紧挨扶手的转角，底边有缺口，能看到几处浅色金属。画面能确定其大致范围，无法判断遮挡物的用途、材质和设置日期。两图只是一次拍摄时转动镜头，不能用立体三角测量判断深度。
+
+| 视角 | 左上与右下极值，含边界 | 颜色筛选所得面积 | RGB 中位数 | 门厅 RGB 中位数 |
+|---|---|---:|---|---|
+| 正面 | (552,583)–(615,612) | 1432 px | 80,2,2 | 57,157,218 |
+| 斜对台阶 | (767,317)–(822,348) | 1325 px | 79,2,2 | 57,156,217 |
+
+[脚本](../scripts/geo/study_mingyuan_rail.py)内的红色判断仅在标出的矩形内使用。固定模型现有左侧扶手和靠墙转角的轴线，向原正面投影，其上沿由 (558.1,593.4) 到 (600.9,599.5) 再到 (619.6,599.5)。斜面为 (771.8,321.7) 到 (808.8,326.9) 再到 (825.7,326.4)。上沿有数个像素偏差，先保留扶手和平台高程。原有楼梯、雨棚、玻璃连廊的控制点继续检查。
+
+```sh
+node tests/views.mjs office mingyuanPhoto,mingyuanPlaza 1288 864 medium --bare --fixed-time --reduced-motion
+python3 scripts/geo/study_mingyuan_rail.py artifacts/office-mingyuanPhoto.png
+python3 scripts/geo/study_mingyuan_rail.py --plaza artifacts/office-mingyuanPlaza.png
+```
+
+复查校方图可在具备原始截图的情况下另加 `--study` 和本地路径。脚本只输出数字。
