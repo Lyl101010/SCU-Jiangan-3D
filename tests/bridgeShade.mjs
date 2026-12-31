@@ -11,12 +11,13 @@ const [tag='bridgeSun',quality='medium',skies='sunny,dawn,overcast,rain,dusk,nig
 await mkdir('artifacts',{recursive:true})
 await build({
   stdin:{contents:`export {bridgeFrame,bridgeSill,bridgeYaw} from './src/model/axialPlan'
+    export {shiftLens} from './src/core/lens'
     export {gardenLamps} from './src/model/bridgeBeds'
     export {mast,mastU,railAxis,gripY} from './src/model/bridgeHardware'
     export {daylight,sunrise,afternoonSun,westSun} from './src/world/twilight'`,resolveDir:process.cwd(),loader:'ts'},
   external:['three'],bundle:true,platform:'node',format:'esm',outfile:'artifacts/bridge-sun.mjs'
 })
-const {bridgeFrame,bridgeSill,bridgeYaw,gardenLamps,mast,mastU,railAxis,gripY,daylight,sunrise,afternoonSun,westSun}=await import('../artifacts/bridge-sun.mjs')
+const {bridgeFrame,bridgeSill,bridgeYaw,shiftLens,gardenLamps,mast,mastU,railAxis,gripY,daylight,sunrise,afternoonSun,westSun}=await import('../artifacts/bridge-sun.mjs')
 const garden=side==='garden',north=side==='north'
 const width=garden?1000:1040,height=garden?667:668
 assert.ok(north||garden||side==='south')
@@ -26,11 +27,15 @@ function samples(s,sky){
   c.position.set(...s.camera)
   c.lookAt(...s.focus)
   c.rotateZ((s.roll||0)*Math.PI/180)
+  // A fitted photograph can be off-centre. Read the actual projection
+  // through __metrics() for both fitted and symmetric lenses.
+  assert.ok(s.shift.length===2&&s.shift.every(Number.isFinite))
+  shiftLens(c,s.shift)
   c.updateMatrixWorld()
   if(garden){
     // Project three shafts to the paving beyond the raised planters,
     // away from the first lamp that is already in building shade.
-    return [-.48,0,.48].map(side=>[1,2,3].flatMap(index=>{
+    return [1,2,3].flatMap(index=>[-.48,0,.48].map(side=>{
       const [u,v]=gardenLamps[index]
       return Array.from({length:60},(_,i)=>{
         const h=2.22+2.32*i/59
@@ -105,8 +110,10 @@ try{
       }
     }
     if(garden){
-      if(sky==='golden')assert.ok(gap>7,'garden lamps are not casting onto the plaza')
-      else assert.ok(Math.abs(gap)<10,'unexpected western shadow in '+sky)
+      const gaps=[0,3,6].map(i=>(avg[i]+avg[i+2])*.5-avg[i+1])
+      console.log('Lamp contrast',gaps.map(v=>+v.toFixed(2)))
+      if(sky==='golden')assert.ok(gaps.every(x=>x>7),'missing lamp shadow on the plaza')
+      else assert.ok(Math.abs(gaps.reduce((a,b)=>a+b)/3)<10,'unexpected western shadow in '+sky)
     }
     else if(north&&(sky==='afternoon'||sky==='golden'))assert.ok(gap>5,'western pole shadow missing under '+sky)
     else if(north)assert.ok(Math.abs(gap)<13,'western shadow left in '+sky)

@@ -4,7 +4,7 @@
  * check_bridge_day.py or measure_landing.py. */
 import {strict as assert} from 'node:assert'
 import {build} from 'esbuild'
-import {writeFile} from 'node:fs/promises'
+import {writeFile,readFile} from 'node:fs/promises'
 import {open,entry,viewTimeout} from './browser.mjs'
 
 assert.ok(!process.env.CAMPUS_URL,'local ring diagnostic only')
@@ -12,12 +12,14 @@ const [tag='island',arg='sunny,overcast,rain,night']=process.argv.slice(2)
 const weathers=arg.split(',')
 const bridge=process.argv.includes('--bridge')
 const shot=process.argv.find(s=>s.startsWith('--view='))?.slice(7)||(bridge?'sun':'plazaRing')
+const driveViews=JSON.parse(await readFile('tests/drive-cameras.json','utf8'))
+const road=Object.hasOwn(driveViews,shot)
 if(bridge)assert.ok(['sun','bridgePhoto','bridgeBeds','treeCourse'].includes(shot),'check the bridge cameras')
 if(shot==='treeCourse')assert.ok(bridge,'the tree walk belongs to the bridge model')
-assert.ok(['plazaRing','sun','library','qiming','qimingEnd','home','bridgePhoto','bridgeBeds','treeCourse'].includes(shot),'unknown paving viewpoint')
+assert.ok(road||['plazaRing','sun','library','qiming','qimingEnd','home','bridgePhoto','bridgeBeds','treeCourse'].includes(shot),'unknown paving viewpoint')
 if(process.argv.includes('--stress'))assert.equal(shot,'plazaRing')
 const sideStep=process.argv.includes('--side-step')
-if(sideStep)assert.ok(shot==='library'||shot==='qiming'||shot==='qimingEnd'||shot==='treeCourse')
+if(sideStep)assert.ok(road||shot==='library'||shot==='qiming'||shot==='qimingEnd'||shot==='treeCourse')
 assert.ok(weathers.every(w=>['sunny','overcast','rain','night','golden','dawn','afternoon','dusk'].includes(w)))
 const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import * as T from 'three'
@@ -34,14 +36,14 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {HallView} from './src/world/hallView'
   import {terrain} from './src/world/terrain'
   import {meadowShade} from './src/world/meadowLight'
-  window.sample=async({detail,autumn,shot,bridge,rail})=>{
+  window.sample=async({detail,autumn,shot,bridge,rail,drive})=>{
     const [data,earth,ground,trees]=await Promise.all([
       loadData('layout.json'),loadData('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true)])
     const hall=new HallView(data,await loadData('canopy.json'))
     const env=conditions(),m=new Materials(env,ground,trees,trees,null,null,null,()=>meadowShade(data),hall,null,[])
     env.autumn.value=autumn?1:0
     const scene=new T.Scene(),r=new T.WebGLRenderer({preserveDrawingBuffer:true})
-    const [width,height]=shot==='sun'?[1000,667]:shot==='bridgeBeds'||shot==='treeCourse'?[1056,676]:
+    const [width,height]=shot==='sun'?[1000,667]:drive||shot==='bridgeBeds'||shot==='treeCourse'?[1056,676]:
       shot==='home'?[1280,800]:shot==='library'||shot==='bridgePhoto'||shot==='qiming'||shot==='qimingEnd'?[1024,682]:[900,600]
     r.setSize(width,height)
     r.toneMapping=T.ACESFilmicToneMapping
@@ -68,7 +70,7 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
     // Eye 1.65 m above the paving. Look along it towards the nearest ring.
     const view=shot==='treeCourse'?{
       eye:bridgeFrame.p(16.35,1.749,6.5),aim:bridgeFrame.p(17.04,.099,10.26),fov:62
-    }:views[shot]
+    }:drive||views[shot]
     const cam=new T.PerspectiveCamera(view.fov,width/height)
     const at=new T.Vector3(...view.aim)
     cam.position.fromArray(view.eye)
@@ -125,7 +127,7 @@ try{
   await page.goto(url)
   await page.addScriptTag({content:script.outputFiles[0].text})
   await page.evaluate(async settings=>{window.capture=await window.sample(settings)},{
-    shot,bridge,rail:process.argv.includes('--rail-shadow'),detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
+    shot,bridge,drive:driveViews[shot],rail:process.argv.includes('--rail-shadow'),detail:process.argv.includes('--detail'),autumn:process.argv.includes('--autumn')
   })
   // A stationary draw would update the Three.js texture transform.
   // Draw the moving material first when checking a late detail map.
