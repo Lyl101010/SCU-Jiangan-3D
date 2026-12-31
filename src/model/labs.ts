@@ -568,7 +568,7 @@ function orangePorch(f:Plane,w:number,crown:number) {
   for (const [a,b] of [[.24,l],[r,w-.24]]) {
     box(a,b,14.62,15.27,.05,.52,ivory)
     box(a,b,18.25,top,.02,.41,stone)
-    box(a,b,crown-.28,crown-.04,-5.36,1.25,stone,'roof')
+    box(a,b,crown-.28,crown-.04,-5.36,1.25,stone)
     if (!detail) continue
     for (let i=0;i<=6;i++) {
       const x = a+i*(b-a)/6
@@ -595,7 +595,7 @@ function orangePorch(f:Plane,w:number,crown:number) {
   sign('水明楼',24.54,4.04,1.768,2.55,.39,0x734531)
   upperWindows(f)
   // Open strip of roof behind the projecting parapet.
-  box(.12,w-.12,top,top+.13,-5.37,2.2,0xafa89c,'roof')
+  box(.12,w-.12,top,top+.13,-5.37,2.2,0xafa89c)
   box(1.14,w-1.14,top+.11,crown-.4,-5.43,-5.16,0x415564,'glass')
   box(-.24,w+.22,crown-1.63,crown-.42,1.17,2.31,0xb7b8b4,'metal')
   box(-.43,w+.41,crown-.43,crown,-.44,2.51,0xc0c4bf,'metal')
@@ -674,7 +674,7 @@ function stairEnd(f:Plane,w:number,h:number,left:boolean) {
 function serviceCore(s:Plane,w:number,h:number) {
   const {box,detail} = s
   box(0,w,.02,h-.08,-.4,1.19,stone)
-  box(0,w,h-.08,h,0,1.19,sill,'roof')
+  box(0,w,h-.08,h,0,1.19,sill)
   for (let i=0;i<5;i++) {
     const y = h*i/5+1.91
     for (const x of [w*.32,w*.68]) {
@@ -717,7 +717,7 @@ function walkway(f:Plane,w:number) {
 // Only the nearer two faces have an identifiable narrow dark mark.
 // Locations are in the normalized outer ring frame, see docs/LABS.md.
 function wingRoofRoom({box,detail}:Plane,w:number,d:number,h:number,mark?:number){
-  const top=h+wingRoofs.height, deck=top-.46, colour=0xd1cabc
+  const top=h+wingRoofs.height, deck=top-.46, colour=0xeee6d5
   if(mark===undefined){
     box(0,w,h,deck-.09,0,d,colour)
   }else{
@@ -734,7 +734,7 @@ function wingRoofRoom({box,detail}:Plane,w:number,d:number,h:number,mark?:number
       box(-.12,0,h,h+.084,a-.05,b+.05,sill)
     }
   }
-  box(0,w,deck-.09,deck,0,d,0x8c8986,'roof')
+  box(0,w,deck-.09,deck,0,d,0x8c8986)
   // The rim meets at the corners, leaving the recessed top in shadow.
   const rim=(low:number,high:number,o:number,t:number,c:number)=>{
     for(const x of [-o,w-t])box(x,x+t+o,low,high,-o,d+o,c)
@@ -771,7 +771,7 @@ function porchRoofRoom({box,detail}:Plane,h:number) {
     }
   }
   box(x,x+.16,base,head,last,end,finish)
-  box(x-.17,x+5.97,h+2.61,h+2.88,start-.17,end+.17,sill,'roof')
+  box(x-.17,x+5.97,h+2.61,h+2.88,start-.17,end+.17,sill)
   if(detail) {
     box(x-.045,x+.06,h+2.45,h+2.61,start-.045,end+.045,stone)
     box(x-.19,x-.13,h+2.82,h+2.89,start-.17,end+.17,metal,'metal')
@@ -788,7 +788,7 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
   const upperPlan = [upper,...b.plan.slice(1)]
   m.prism(b.plan,0,18.64,0xb9b2a8)
   m.prism(upperPlan,18.64,h-18.94,stone)
-  m.prism(upperPlan,h-.3,.3,roof,'roof')
+  m.prism(upperPlan,h-.3,.3,0x978e80,'labRoof')
   orangePorch(f,f.w,h)
   shuimingGarden(m,detail)
 
@@ -821,7 +821,7 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
   // Additional yellow wall returns at the far end of the two wings.
   for (const [x,z] of [[179.11,73.83],[180.45,2.19]]) {
     s.box(x-.64,x+.64,.01,h+1.05,z,z+6.76,0xf0cf69,'plaster')
-    s.box(x-.78,x+.78,h+1.05,h+1.29,z-.11,z+6.87,stone,'roof')
+    s.box(x-.78,x+.78,h+1.05,h+1.29,z-.11,z+6.87,stone)
   }
   for (const hole of b.plan.slice(1)) {
     const area = hole.reduce((v,[x,z],i) => {
@@ -851,7 +851,7 @@ export function shuiming(m:Model,b:Building,detail:boolean) {
   for (const [x,z,d] of [[76.21,28.49,12.05],[170.39,43.08,9.61]]) {
     const {box} = s
     box(x,x+5.8,h,h+2.61,z,z+d,0xc9c6ba)
-    box(x-.17,x+5.97,h+2.61,h+2.88,z-.17,z+d+.17,sill,'roof')
+    box(x-.17,x+5.97,h+2.61,h+2.88,z-.17,z+d+.17,sill)
     if (detail) {
       const count = Math.round(d/2.29)
       for (let j=0;j<count;j++) {

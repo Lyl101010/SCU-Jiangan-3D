@@ -578,6 +578,7 @@ export const views:Record<string,View>={
   qizhiGallery:{eye:[236.61,1.71,242.81],aim:[246.94,9.1,249.74],fov:72},
   qizhiEntry:{eye:[326.7,17,281.5],aim:[322.8,10,218.8],fov:39},
   qizhiCourt:{eye:[178.2,22,261],aim:[244.8,13,242.4],fov:53},
+  shuimingAerial:{eye:[-167.26372,79.11069,192.19678],aim:[53.19221,0,-105.97006],fov:13.353354,roll:-2.626506},
   shuimingRoof:{eye:[-58.07,37.3,33.75],aim:[-20.3,17.4,-17.08],fov:38},
   shuimingCycles:{eye:[-44.27,1.71,1.25],aim:[-46.59,.492,-3.64],fov:48},
   gymCycles:{eye:[383,1.71,-132],aim:[387.97,.52,-128.81],fov:51},
@@ -777,6 +778,14 @@ export function frameView(name:string,ratio:number,height=Infinity,dock?:number)
   if(!Object.hasOwn(views,name))return
   if(name==='home')return homeView(ratio,height,dock)
   if(name==='overview')return overview(ratio)
+  if(name==='shuimingAerial'){
+    // Keep the photograph's aspect intact for measurement. Give the
+    // shorter side wings breathing room on phones and tablets.
+    const v=views.shuimingAerial, width=355/208
+    if(ratio>=width)return v
+    const half=Math.tan(v.fov!*Math.PI/360)*width/Math.max(.30,ratio)
+    return {...v,fov:Math.atan(half)*360/Math.PI}
+  }
   if(name==='library'&&ratio<1.5){
     // Preserve the horizontal coverage of each lens when the viewport
     // narrows. Keep the calibrated 1024 x 682 camera unchanged.

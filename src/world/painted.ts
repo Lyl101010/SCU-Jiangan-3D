@@ -19,9 +19,9 @@ class PaintedMap extends CanvasTexture {
   override set image(canvas:HTMLCanvasElement){super.image=canvas}
 }
 
-export function painted(size:number,draw:Brush){
+export function painted(size:number,draw:Brush,height=size){
   const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=size
+  canvas.width=size;canvas.height=height
   brushes.set(canvas,draw)
   return new PaintedMap(canvas)
 }

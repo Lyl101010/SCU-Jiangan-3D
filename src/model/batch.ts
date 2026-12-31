@@ -56,6 +56,7 @@ export class Batch implements Model {
   readonly root=new T.Group()
   private tris=new Map<Surface,Triangles>()
   private boxes=new Map<Surface,Item[]>()
+  private slab?:Polygon
   private guards?:T.Matrix4[]
   constructor(private finish:Materials,private readonly retainGuards=false,private readonly hasCoarse=false){}
   private bucket(key:Surface) {
@@ -96,6 +97,7 @@ export class Batch implements Model {
     this.bucket('plaster').upright(profile,front,depth,color,edge,faceLight,west)
   }
   prism(plan:Polygon,base:number,height:number,color:number,surface:Surface='stone'){
+    if(surface==='labRoof')this.slab=plan
     const g=this.bucket(surface),start=g.uvs.length
     g.solid(plan,base,base+height,color)
     // Keep the distance along each face. The second channel tells the
@@ -290,7 +292,7 @@ export class Batch implements Model {
       const bed=floor==='grass'&&name==='w604436540'
       const material=bed?this.finish.floor('grass',0,'avenue-lawn'):
         floor==='grass'&&name==='w604434193'?this.finish.floor('grass',0,'mapped-lawn'):
-        floor?this.finish.floor(floor):this.finish.use(key,name)
+        floor?this.finish.floor(floor):this.finish.use(key,name,this.slab)
       const mesh=new T.Mesh(geo,material)
       mesh.name=key
       mesh.userData.fixedSurface=true

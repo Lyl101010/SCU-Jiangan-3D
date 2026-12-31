@@ -25,6 +25,8 @@ import { drawBricks,repeatSpan } from './labPaving'
 import { qizhiYaw } from '../model/qizhiPlan'
 import {alignWest,squarePavers,yardShade} from './westPaving'
 import { painted } from './painted'
+import {labRoof} from './labRoof'
+import type {Polygon} from '../core/types'
 import { plazaTexture } from './youthPaving'
 import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './diningLight'
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
@@ -752,7 +754,22 @@ export class Materials {
     }
     return map
   }
-  use(key:Surface,owner='') {
+  use(key:Surface,owner='',slab?:Polygon) {
+    if(key==='labRoof'){
+      const known=this.items.get(key)
+      if(known)return known
+      if(!slab)throw Error('Missing laboratory roof outline')
+      const map=labRoof(slab)
+      map.anisotropy=this.samples
+      this.maps.set(key,map)
+      const material=new T.MeshStandardMaterial({
+        name:'roof',map,side:T.DoubleSide,vertexColors:true,roughness:.85,metalness:.015
+      })
+      this.layer(material,'roof')
+      material.customProgramCacheKey=()=>'solid'
+      this.items.set(key,material)
+      return material
+    }
     if(owner==='w573621755'&&key==='paving')return this.floor('arenaPaving',-2)
     // The landmark batches have constant lamp positions. Their
     // lighting functions stay out of the rest of the material cache.
