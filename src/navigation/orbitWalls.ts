@@ -1,4 +1,5 @@
-import {lenses as gallery} from '../../data/art-gallery.json'
+import {views} from '../core/views'
+import {researchVolumes} from '../model/research'
 import {entranceSteps} from '../model/wingEntry'
 import { Vector3 } from 'three'
 import type { Campus, Polygon, Vec } from '../core/types'
@@ -59,10 +60,10 @@ export function orbitMinimum(eye:Vector3,data:Campus){
   // Low trackside tripod. Raise the orbit floor smoothly again when the
   // camera leaves the lanes. Walking still uses the regular eye height.
   if(eye.y<1.45){
-    // Both low viewpoints at the gallery sit on the lawn just outside
-    // the west corner. Blend to the standard floor over two metres.
+    // Low photo tripods at the gallery and research porch. Blend
+    // back to the normal floor outside each individual viewpoint.
     let minimum=1.44
-    for(const {eye:[u,h,v]} of [gallery.galleryPath,gallery.galleryPane]){
+    for(const {eye:[u,h,v]} of [views.galleryPath,views.galleryPane,views.researchPorch,views.researchPlaque]){
       const distance=Math.hypot(eye.x-u,eye.z-v)
       const floor=h-.046
       if(distance<2.1)minimum=Math.min(minimum,floor+(1.44-floor)*distance/2.1)
@@ -221,6 +222,7 @@ export class OrbitWalls {
         }
       }
     }
+    researchVolumes(buildings,add)
     marketVolumes(buildings,add)
     eastGateVolumes(add)
     eastEntry({detail:false,volume:add})

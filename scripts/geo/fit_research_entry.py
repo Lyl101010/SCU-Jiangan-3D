@@ -149,6 +149,13 @@ def check():
             r = lens.direction(pixels)
             return lens.eye + (height-lens.eye[1])*r/r[:, 1:2]
 
+        # The reflected leading edge extends beyond the doorway.
+        # These bearings give a lower bound on its width, not the ends.
+        r = lens.direction(photo['sky'])
+        lip = lens.eye - r*(lens.eye[2]+plan['depth'])/r[:, 2:3]
+        print('reflected eave span, x', lip[:, 0].round(3))
+        assert np.max(abs(lip[:, 0])) < plan['canopyHalfWidth']
+        assert np.max(abs(lip[:, 0])) > plan['halfSpan']
         if photo['lamps']:
             lamps = at_height(photo['lamps'], plan['height'])
             print('lamp positions, x and z', lamps[:, [0, 2]].round(3).tolist())

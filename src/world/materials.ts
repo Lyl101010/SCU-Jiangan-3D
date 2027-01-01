@@ -72,7 +72,7 @@ import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
 import {District,districtLight,districtSun} from './district'
 import type {LibraryView} from './libraryView'
-import {researchGlass,type ResearchViews} from './researchGlass'
+import {entryFinish,researchGlass,type ResearchViews} from './researchGlass'
 import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
 import {landingFinish,smallPitch,plazaAngle} from './landingFinish'
@@ -1117,6 +1117,7 @@ export class Materials {
     const office=owner==='w604461376'
     const forecourt=office&&['paving','stone','metal'].includes(key)
     const survey=owner==='e-nw-research'?this.research?.tower:owner==='w914372357'?this.research?.west:undefined
+    const researchDoor=owner==='e-nw-research'&&key==='ashlar'&&survey
     const researchPane=survey&&['glass','lit','darkGlass'].includes(key)
     const towerGlass=office&&['glass','lit','darkGlass'].includes(key)
     const readingRoom=owner==='w599647565'
@@ -1150,7 +1151,7 @@ export class Materials {
     const outcrop=owner==='hill'&&key==='plaster'
     const palms=owner==='palms'&&key==='foliage',rind=(owner==='hill'||owner==='canal')&&key==='wood'
     const beds=owner==='homes-east'&&key==='foliage'
-    const variant=teachingWall?'teaching-wall':beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':researchPane?'research-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const variant=researchDoor?'research-entry':teachingWall?'teaching-wall':beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':researchPane?'research-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east'||owner==='r9454823')
     const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
     const artSolid=owner==='w604434193'&&(key==='stone'||key==='plaster')
@@ -1159,13 +1160,13 @@ export class Materials {
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
-    const textured=!gl&&!opal&&key!=='metal'&&!palms&&!rind
+    const textured=!researchDoor&&!gl&&!opal&&key!=='metal'&&!palms&&!rind
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
       map:textured?this.texture(stepStone?'stairStone':quay&&key==='ashlar'?'quayStone':key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen||(terrace||quay)&&key==='foliage'?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
-    if(teachingWall||beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
+    if(researchDoor||teachingWall||beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(researchPane)m.userData.physicalArea=owner
     if(plazaStone)m.userData.physicalArea='plaza-stone'
@@ -1363,6 +1364,13 @@ export class Materials {
       s.fragmentShader='uniform sampler2D galleryField;\n'+galleryLight+s.fragmentShader.replace('#include <opaque_fragment>',`
         float lamp=night>.001?texture2D(galleryField,vCampusPos.xz/vec2(3072.,-2048.)+.5).b:0.;
         outgoingLight=galleryFinish(outgoingLight,vCampusPos,diffuseColor.rgb,clouds,rain,night,lamp);
+        #include <opaque_fragment>`)
+    }
+    if(researchDoor)m.onBeforeCompile=s=>{
+      campusShader(s,this.env)
+      s.uniforms.researchAxis=researchDoor.uniforms.researchAxis
+      s.fragmentShader=entryFinish+s.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight=researchFinish(outgoingLight,diffuseColor.rgb,vCampusPos,night,twilight,rain);
         #include <opaque_fragment>`)
     }
     if(laneWall)m.onBeforeCompile=s=>{

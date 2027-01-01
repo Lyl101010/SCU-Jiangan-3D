@@ -10,6 +10,7 @@ const phone=device==='mobile'
 const {browser,page,errors}=await open(phone?{width:390,height:844,mobile:true}:{width:1024,height:668})
 if(limit)page.setDefaultTimeout(limit)
 const cases=phone?[
+  ['researchEntry',195,542,'e-nw-research'],
   ['westEightPortrait',103,465,'w599579631'],
   ['yimingWalk',149,498,'w604461377']
 ]:[
@@ -62,7 +63,7 @@ try{
     const after=await page.evaluate(()=>window.__metrics())
     assert.equal(after.place,expected,view+' selected '+after.place)
     await page.waitForSelector('#info:not([hidden])')
-    if(view==='westCafe'||view==='westEightGate'||view==='westTenGate'||view==='mingyuanPhoto'||view==='qimingDoor'){
+    if(view==='researchEntry'||view==='westCafe'||view==='westEightGate'||view==='westTenGate'||view==='mingyuanPhoto'||view==='qimingDoor'){
       // Exercise the moving shader and its return to stationary materials.
       await page.keyboard.press('Escape')
       const frames=await page.evaluate(()=>window.__metrics().frames)

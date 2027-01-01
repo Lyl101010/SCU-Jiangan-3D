@@ -1,4 +1,5 @@
 import * as T from 'three'
+import entry from '../../data/research-entry.json'
 import type {Campus,Point} from '../core/types'
 import type {Plant} from './planting'
 import {frame} from '../model/api'
@@ -58,9 +59,94 @@ export class ResearchViews {
   }
 }
 
+// Metres from the centre of the lake doors. The same six strip
+// positions drive their reflections and the spill on the landing.
+const ceiling=/* glsl */`
+float entryStrip(vec2 p,vec3 row,float z){
+  vec3 d=abs(p.x-row);
+  float x=min(min(d.x,d.y),d.z);
+  return length(vec2(max(0.,x-.426),p.y-z));
+}
+float entryLights(vec2 p){
+  float a=entryStrip(p,vec3(${entry.frontRow.join(',')}),${entry.frontDepth});
+  float b=entryStrip(p,vec3(${entry.backRow.join(',')}),${entry.backDepth});
+  float c=entryStrip(p,vec3(${entry.reflectedRow.join(',')},${entry.reflectedRow[1]}),${entry.frontDepth});
+  return min(min(a,b),c);
+}
+float entryRibs(float z,float span){
+  return .53+.47*cos(z*119.)*(1.-smoothstep(.013,.049,span));
+}
+`
+
+export const entryFinish=/* glsl */`
+uniform vec4 researchAxis;
+${ceiling}
+float mineral(vec2 p){
+  vec3 a=fract(p.xyx*vec3(.1791,.1283,.1977));
+  a+=dot(a,a.zxy+22.36);
+  return fract((a.x+a.y)*a.z);
+}
+float banding(vec2 p){
+  vec2 u=fract(p),c=floor(p);
+  u=u*u*(3.-2.*u);
+  float a=mix(mineral(c),mineral(c+vec2(1.,0.)),u.x);
+  float b=mix(mineral(c+vec2(0.,1.)),mineral(c+1.),u.x);
+  return mix(a,b,u.y);
+}
+vec3 researchFinish(vec3 rgb,vec3 tint,vec3 pos,float dark,float dusk,float wet){
+  vec2 v=pos.xz-researchAxis.xy;
+  vec2 p=vec2(dot(v,researchAxis.zw*vec2(1.,-1.)),dot(v,researchAxis.wz));
+  p-=vec2(${entry.centre},${entry.glass});
+  float h=pos.y-${entry.step};
+  float a=abs(p.x);
+  float z=p.y;
+  vec2 grad=fwidth(p);
+  float size=max(grad.x,max(grad.y,fwidth(pos.y)));
+  float lamp=max(dark,.43*dusk);
+  float radius=entryLights(p);
+  float level=1./(1.+radius*radius);
+  float course=step(.002,h)*step(h,3.558)*step(a,.434)*step(.75,z)*step(z,1.587);
+  float signFace=course*step(1.564,z);
+  vec3 color=rgb;
+  if(course>.0){
+    // Fine mineral grains and a softly lit metal plate, without lettering.
+    vec2 cell=floor(vec2(p.x+z*1.7,h)*363.);
+    vec3 j=fract(cell.xyx*vec3(.14369,.26117,.10749));
+    j+=dot(j,j.yzx+19.19);
+    float grain=(fract((j.x+j.y)*j.z)-.5)*(1.-smoothstep(.004,.016,size));
+    vec3 stone=vec3(.217,.216,.181)*(1.+grain*1.49);
+    vec3 plate=vec3(.669,.566,.438)*(.92+.085*cos(h*3.2)+grain*.08);
+    vec3 body=mix(stone,plate,signFace);
+    float capShade=smoothstep(.0,.47,3.56-h);
+    color=mix(rgb,body*(.69+.22*capShade),.81);
+    color=mix(color,body*vec3(.55,.41,.275)*(.66+.23*capShade+.15*level),lamp);
+  }else if(h>3.54){
+    float rib=entryRibs(z,grad.y);
+    float pale=smoothstep(.23,.41,tint.r);
+    color=mix(vec3(.022,.031,.036)*(.35+.94*rib),vec3(.498,.46,.375),pale);
+    color=mix(color,color*vec3(.39,.31,.274)*(.7+level),lamp);
+    color+=lamp*vec3(.165,.081,.026)*exp(-radius*4.3);
+  }else{
+    vec2 slab=vec2(p.x+.817,z-3.73)/vec2(1.52,1.06);
+    vec2 edge=abs(fract(slab+.5)-.5)/max(vec2(.0001),fwidth(slab));
+    float joint=1.-smoothstep(.0,1.,min(edge.x,edge.y));
+    vec2 st=p+8.*floor(slab);
+    float drift=banding(st*2.7)+.52*banding(st*8.7)+.31*banding(st*28.7);
+    float vein=1.-smoothstep(.004,.032+min(.063,size),abs(drift-.93));
+    vein*=1.-smoothstep(.012,.033,size);
+    float mineralGlow=mineral(floor(p*236.))-.5;
+    vec3 floorLight=vec3(1.,.693,.438)*(.034+.13*level);
+    color+=mix(tint*.3, floorLight*(.35+tint*2.),lamp);
+    color*=(1.-.34*joint)*(.87+vein*(.36+.22*wet)+drift*.132+mineralGlow*.108);
+  }
+  return color;
+}
+`
+
 // Vertical glazing. Reflection direction and the crown and roof profiles
 // are shared by the normal pass and the lightweight motion pass.
 export const researchGlass=/* glsl */`
+${ceiling}
 uniform sampler2D researchLine;
 uniform sampler2D researchTrees;
 uniform vec4 researchRow[${rowCapacity}];
@@ -164,12 +250,24 @@ vec3 researchWindow(vec3 base,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 ray,
   vec3 screen=mix(vec3(.028,.053,.071),vec3(.135,.161,.173),fall);
   screen*=1.+.21*cos(y*94.)*louvre*fall;
   float recess=front*(1.-wing)*step(19.,p.x)*step(p.y,-1.)*step(y,18.6);
-  // The canopy can only be reflected in the glazed strip just inside
-  // the entrance. Intersect the reflected ray with its ribbed soffit.
-  float edge=y+slope*(3.02-p.y)/max(.13,r.y);
-  float door=front*(1.-smoothstep(4.05,4.5,abs(p.x-23.55)))*(1.-wing)*(1.-step(4.23,y));
-  float underside=door*smoothstep(4.09,4.16,edge);
-  exterior=mix(exterior,vec3(.017,.021,.025)*(1.+.36*louvre*cos(edge*62.)),underside);
+  // Hit the ceiling along the reflected ray. Its front edge reveals
+  // sky outside, with a crossing beam and the strip lights in front.
+  float door=front*(1.-wing)*step(abs(p.x-${entry.centre}),${entry.halfSpan})*step(y,4.12);
+  float forward=max(.006,slope);
+  float dz=(4.12-y)*r.y/(forward*max(.001,length(r)));
+  vec2 hit=p-vec2(${entry.centre},${entry.glass})+r*(dz/max(.01,r.y));
+  float softness=clamp(fwidth(hit.y),.008,.19);
+  float cover=door*smoothstep(.002,.009,slope)*(1.-smoothstep(${entry.depth}-.04,${entry.depth}+.04,hit.y))*
+    (1.-smoothstep(${entry.canopyHalfWidth}-.11,${entry.canopyHalfWidth},abs(hit.x)));
+  float light=0.;
+  if(cover>.0){
+    float crossBeam=abs(hit.y-${entry.offset}+.09);
+    float beam=1.-smoothstep(.081,.111+softness*.6,crossBeam);
+    light=1.-smoothstep(.032,.066+softness*.45,entryLights(hit));
+    vec3 shade=vec3(.009,.011,.012)*(.225+entryRibs(hit.y,softness));
+    shade=mix(shade,vec3(.041,.044,.043),beam);
+    exterior=mix(exterior,mix(shade,vec3(.004,.006,.007),light),cover);
+  }
   float spandrel=1.-smoothstep(.03,.142,abs(row-.908));
   float floorEdge=1.-smoothstep(.015,.135,abs(row-.10));
   float shadow=1.-.27*spandrel-.06*floorEdge-.21*recess;
@@ -178,6 +276,11 @@ vec3 researchWindow(vec3 base,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 ray,
   float evening=timeOfDay.w;
   vec3 day=mix(base,reflection,.87-.19*fall);
   day=mix(day,reflection*.18+base*.71,evening);
-  return mix(day,base,max(darkness,smoothstep(.1,.6,abs(normalWorld.y))));
+  day=mix(day,exterior*.73+vec3(.011,.012,.012),cover*.89);
+  vec3 inside=vec3(.037,.034,.03)+vec3(.151,.089,.032)*smoothstep(.07,.93,rnd);
+  inside*=.64+.27*cos(.74*p.x)+.21*clamp(y*.52,0.,1.);
+  vec3 mirror=mix(inside,vec3(.022,.023,.025)+vec3(.67,.465,.23)*light,cover);
+  vec3 unlit=mix(base,mirror,door*.925);
+  return mix(day,unlit,max(darkness,smoothstep(.1,.6,abs(normalWorld.y))));
 }
 `

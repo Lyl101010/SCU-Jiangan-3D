@@ -12,6 +12,7 @@ import {checkDistrict} from './district'
 import {checkHallView} from './hallView'
 import {checkLibraryView,compareWindows} from './libraryView'
 import {checkResearchView} from './researchView'
+import {checkResearchPorch} from './researchPorch'
 import {checkFootSlide} from './footSlide'
 import {checkRoutes} from './routeSteps'
 import {checkOrbitWalls} from './orbitWalls'
@@ -378,7 +379,8 @@ assert.ok(researchMain.rank>places.find(p=>p.id==='w914372357')!.rank)
 for(const p of [[559.51,-285.16],[563.12,-280.37],[566.25,-276.22]] as Point[])sample(p,true,'arts court',.07)
 sample([566.73,-275.58],false,'arts door')
 sample([-874.42,-392.91],true,'research link underpass')
-sample([-842.97,-394.52],true,'research main landing',.56)
+sample([-842.97,-394.52],false,'research front pillar')
+checkResearchPorch(data,ground)
 sample([-882.03,-398.22],true,'research side landing',.56)
 for(const p of places){
   const loc=walkPoint(p)

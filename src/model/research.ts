@@ -1,4 +1,5 @@
 import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
+import entry from '../../data/research-entry.json'
 import { frame, type Model, type Surface } from './api'
 
 // The lake-facing elevation is anchored to the existing georeferenced
@@ -19,7 +20,7 @@ function axis(a:Point,b:Point) {
 function gate(a:Point,b:Point,x:number,width:number,landing:number){
   return {...axis(a,b),a,b,x,width,landing}
 }
-const main=gate([-866.48,-391.7],[-820.87,-400.38],23.55,8.28,2.58)
+const main=gate([-866.48,-391.7],[-820.87,-400.38],entry.centre,entry.halfSpan*2,entry.landing)
 const side=gate([-877.73,-370.05],[-888.65,-425.93],28.46,5.6,1.64)
 const rise=.14,run=.38
 // Select an edge by position, independently of ring start or winding.
@@ -39,15 +40,31 @@ export function researchHeight(x:number,z:number):number {
   }
   return 0
 }
-export function researchBarriers(blocks:Building[]):Polygon[] {
-  const out:Polygon[]=[]
+const columnBack=entry.glass+entry.offset-.787
+type Register=(shape:Polygon,base:number,top:number)=>void
+export function researchVolumes(blocks:Building[],add:Register){
   for(const b of blocks)if(isResearch(b)){
-    const f=b.id===east?main:side,d=f.landing+3*run
+    const f=b.id===east?main:side,edge=f.landing+3*run
+    const A=f.x-f.width/2,B=f.x+f.width/2
+    const span=(a:number,b:number,z:number,Z:number,y:number,Y:number)=>
+      add([[f.q(a,z),f.q(b,z),f.q(b,Z),f.q(a,Z)]],y,Y)
+    if(f===main){
+      span(f.x-entry.pillar/2,f.x+entry.pillar/2,columnBack,entry.glass+entry.offset+.025,0,4.12)
+      span(A,B,0,entry.glass+.14,0,4.12)
+      span(f.x-entry.canopyHalfWidth,f.x+entry.canopyHalfWidth,-.067,entry.glass+entry.depth,4.11,4.512)
+    }else{
+      span(A-.46,B+.46,-.07,f.landing+.45,4.12,4.54)
+      span(19.58,24.35,-.08,15.59,4.38,10.46)
+    }
     for(const sign of [-1,1]){
       const u=f.x+sign*(f.width/2-.12)
-      out.push([[f.q(u-.12,0),f.q(u-.12,d),f.q(u+.12,d),f.q(u+.12,0)]])
+      span(u-.12,u+.12,0,edge,0,1.52)
     }
   }
+}
+export function researchBarriers(blocks:Building[]):Polygon[] {
+  const out:Polygon[]=[]
+  researchVolumes(blocks,(shape,base)=>{if(!base)out.push(shape)})
   return out
 }
 function wall(m:Model,detail:boolean,a:Point,b:Point){
@@ -134,9 +151,89 @@ function windows(f:Face,n:number,bottom:number,rows:number,pitch:number,seed:num
   }
 }
 
-function porch(f:Face,e:typeof main) {
-  const {m,detail,p,yaw,panel,box,rod}=f
-  const {x,width,landing}=e,a=x-width/2,b=x+width/2
+// The pillar stands proud of the doors. Measurements are relative to
+// the top step and to the front surface of the glass, not the wall.
+function lakePorch(f:Face){
+  const {panel,box,detail,p,m,yaw}=f
+  const {x,width,landing}=main
+  const {step,glass:g,offset,pillar,plaque,drop,depth,course,pitch,shift}=entry
+  const A=x-width/2,B=x+width/2,H=step+entry.height
+  const face=g+offset,cap=g+depth,left=x-pillar/2,right=x+pillar/2
+  const darkStone=0x695f57,black=0x23292e,trim=0xe3dfd1
+  const stone=(a:number,b:number,y:number,Y:number,z:number,Z:number,c:number)=>
+    box(a,b,y,Y,z,Z,c,'ashlar')
+  // The slight projections keep the glass, handle and joint planes distinct.
+  panel(A,B,step-.01,H+.081,g,slate,'darkGlass')
+  for(let i=-4;i<=4;i++){
+    const u=x+shift+i*pitch
+    box(u-.029,u+.029,step,H+.016,g-.033,g+.011,black,'metal')
+  }
+  for(const u of [A,B])box(u-.036,u+.036,step,H+.046,g-.033,g+.011,steel,'metal')
+  box(A,B,H-.018,H+.093,g-.042,g+.05,black,'metal')
+  for(const t of [step+.034,step+entry.sill,step+entry.transom]){
+    const v=t===step+.034?.034:.014
+    box(A,B,t-v,t+v,g-.016,g+.008,black,'metal')
+  }
+  if(detail)for(const i of [-2,2]){
+    const post=x+shift+i*pitch
+    for(const s of [-1,1]){
+      const u=post+s*.091
+      box(u-.014,u+.014,step+.72,step+1.31,g+.106,g+.14,edge,'metal')
+      for(const h of [step+.764,step+1.27])
+        box(u-.011,u+.011,h-.012,h+.012,g,g+.121,steel,'metal')
+    }
+  }
+  // Grey speckled cladding with horizontal joints, and plain text only.
+  stone(left,right,step-.005,H+.04,columnBack,face,0xadaaa0)
+  if(detail)for(let i=1;i*course<entry.height;i++){
+    const h=H-i*course
+    panel(left,right,h-.004,h+.004,face+.003,0x363332)
+  }
+  const top=H-drop,bottom=top-2.165
+  stone(x-plaque/2,x+plaque/2,bottom,top,face,face+.025,0xfff5db)
+  m.sign('网络空间安全学院'.split('').join('\n'),p(x,top-1.212,face+.029),.296,1.656,yaw,
+    0x302d2b,'serif',0,.17,false,true)
+
+  // A broad return and pale crossing members frame the dark ribbed soffit.
+  const e=entry.canopyHalfWidth
+  box(x-e,x+e,H+.111,H+.392,-.067,cap,chalk)
+  stone(x-e+.04,x+e-.04,H+.045,H+.115,.09,cap-.028,0x333b3d)
+  const cross=face-.09
+  stone(x-e+.04,x+e-.04,H-.008,H+.12,cross-.097,cross+.097,trim)
+  for(const u of [A-.046,x,B+.046]){
+    stone(u-.143,u+.143,H,H+.126,cross+.078,cap-.036,trim)
+  }
+  const line=[...entry.frontRow,...entry.reflectedRow]
+  for(const [row,z,w] of [[line,g+entry.frontDepth,.854],[entry.backRow,g+entry.backDepth,.886]] as const){
+    for(const dx of row){
+      const u=x+dx
+      if(detail)box(u-w*.55,u+w*.55,H+.001,H+.061,z-.089,z+.089,black,'metal')
+      box(u-w*.5,u+w*.5,H-.007,H+.003,z-.056,z+.056,porcelain,'lit')
+    }
+  }
+  for(let i=0;i<4;i++){
+    const z=landing+(3-i)*run,y=i*rise
+    stone(A,B,y,y+rise,-.022,z,darkStone)
+    if(detail)stone(A,B,y+rise-.022,y+rise,z-.069,z+.004,0x968777)
+  }
+  for(const sign of [-1,1]){
+    const u=x+sign*(width/2-.12)
+    const a=landing-.16,b=landing+run*3
+    for(const v of [.24,a]){
+      box(u-.027,u+.027,step,step+.953,v-.03,v+.03,edge,'metal')
+    }
+    f.rod([u,step+.953,.24],[u,step+.953,landing],.067,steel)
+    f.rod([u,step+.953,landing],[u,rise+.953,b],.067,steel)
+    for(let j=1;j<=3;j++){
+      const v=landing+j*run-.041
+      box(u-.024,u+.024,(4-j)*rise,(4-j)*rise+.974,v-.026,v+.026,edge,'metal')
+    }
+  }
+}
+
+function wingPorch(f:Face) {
+  const {detail,panel,box,rod}=f
+  const {x,width,landing}=side,a=x-width/2,b=x+width/2
   const cap=landing+.45
   for(let i=0;i<4;i++) {
     const z=landing+(3-i)*run,y=i*rise
@@ -144,7 +241,7 @@ function porch(f:Face,e:typeof main) {
     if(detail)box(a,b,y+rise-.04,y+rise,z-.072,z+.012,granite)
   }
   panel(a,b,.56,4.19,.121,dark)
-  const n=e===main?6:4
+  const n=4
   for(let i=0;i<n;i++){
     const offset=i<n/2?-.245:.245
     const left=a+.39+(width-.78)*i/n+offset,right=left+(width-.78)/n
@@ -168,8 +265,6 @@ function porch(f:Face,e:typeof main) {
   box(a-.46,b+.46,4.25,4.54,-.07,cap,chalk)
   box(a-.41,b+.41,4.192,4.26,.065,cap-.09,dark,'metal')
   if(!detail)return
-  // A ribbed soffit, recessed light bars and the pale centre mullion are
-  // visible in the college's 2025 and 2026 group photos.
   for(let j=0;j<28;j++){
     const z=.11+(cap-.21)*j/28
     box(a-.38,b+.38,4.166,4.2,z-.015,z+.015,steel,'metal')
@@ -177,11 +272,6 @@ function porch(f:Face,e:typeof main) {
   for(const u of [a+.66,x,b-.66])box(u-.071,u+.071,4.12,4.25,.12,cap-.06,chalk)
   for(const u of [x-width*.22,x+width*.22])for(const z of [.62,cap-.47])
     box(u-.54,u+.54,4.123,4.17,z-.066,z+.066,porcelain,'lit')
-  if(e===main){
-    box(x-.53,x+.53,.55,4.25,.055,.241,granite)
-    box(x-.277,x+.277,1.06,3.76,.242,.282,porcelain,'metal')
-    m.sign('网络空间安全学院'.split('').join('\n'),p(x,2.42,.301),.37,2.45,yaw,dark)
-  }
 }
 
 function parapet(f:Face,h:number) {
@@ -229,7 +319,7 @@ function tower(m:Model,b:Building,r:Ring,detail:boolean) {
   windows(south,9,soffit,6,pitch,3)
   windows(face(r[0],q(left,0)),4,first,3,pitch,3,true)
   windows(north,9,first,9,pitch,19)
-  porch(south,main)
+  lakePorch(south)
 
   // Ledge over the covered entrance and the lower band of vertical fins.
   curtain(south,left+.11,right,first+.14,balcony-.31,.062,6,2,blue)
@@ -329,7 +419,7 @@ function lowWing(m:Model,b:Building,r:Ring,detail:boolean) {
     const south=i===3,n=south?12:Math.round(w/4)
     parapet(f,h)
     glassBase(f,w,step)
-    if(i===0)porch(f,side)
+    if(i===0)wingPorch(f)
     panel(.74,w-.74,step-.26,h-.78,.036,slate)
     const pitch=(w-1.59)/n
     for(let j=0;j<n;j++){
