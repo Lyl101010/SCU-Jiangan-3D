@@ -2,7 +2,7 @@ import * as T from 'three'
 import { FrustumRuns, IndexStream } from './frustumRuns'
 import type { SampleCoverage } from './sampleCoverage'
 import { Triangles } from '../core/geometry'
-import type { Polygon, Vec } from '../core/types'
+import type { Polygon, Vec, LetterPlane } from '../core/types'
 import type { Model, Surface } from '../model/api'
 
 interface Range {
@@ -43,9 +43,9 @@ export class DistantBuildings implements Model {
     const n=this.shapes.positions.length/3
     while(this.kind.length<n)this.kind.push(type)
   }
-  upright(profile:Polygon,front:number,depth:number,color:number,edge:number,_faceLight?:Vec,west=false){
+  upright(profile:Polygon,front:number,depth:number,color:number,edge:number,_faceLight?:Vec,plane:LetterPlane=false){
     // The same outline survives a change to very distant software motion.
-    this.shapes.upright(profile,front,0,color,edge,undefined,west)
+    this.shapes.upright(profile,front,0,color,edge,undefined,plane)
     this.paint('plaster')
   }
   prism(plan:Polygon,y:number,h:number,c:number,key?:Surface){

@@ -223,6 +223,21 @@ ${rootShadows}
     finish=mix(finish,base,red*day);
     finish+=rgb*red*.117*openSide*day*rimLight;
   }
+  // Near the west sign the rail shades the blades and the cool
+  // outside edges still catch ambient light. Use the same occlusion
+  // while walking. The illuminated faces only turn on after sunset.
+  if(p.x<-33.97&&p.y>12.38&&p.y<15.66&&abs(p.z-19.75)<5.){
+    float cover=1.-smoothstep(4.04,4.99,abs(p.z-19.75));
+    cover*=smoothstep(12.38,13.05,p.y)*(1.-smoothstep(15.08,15.66,p.y));
+    if(p.x>-34.77)finish*=1.-.87*cover;
+    else{
+      float face=smoothstep(.24,.72,paint.g);
+      vec3 sky=mix(vec3(.224,.497,.74),vec3(.579,.807,1.103),cloud);
+      vec3 letters=sky*day+vec3(.477,.439,.392)*nights+vec3(.128,.097,.08)*dusk;
+      float lower=1.-smoothstep(13.46,13.59,p.y);
+      finish+=paint*letters*face*(.86+.356*lower);
+    }
+  }
   return finish+nights*frameLight+spill*(.039+paint)*(.76+.16*stone);
 }
 `

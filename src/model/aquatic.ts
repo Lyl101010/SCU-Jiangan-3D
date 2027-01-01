@@ -6,6 +6,7 @@ import {parkedCycle} from './arenaCycles'
 import {sportsMast,sportsMasts} from './sportsLamp'
 import { westStair } from './swimStair'
 import {westKerbs} from './swimDrive'
+import {swimName} from './swimName'
 import { swimGarden } from './swimGarden'
 
 const pearl=0xf1f1eb, chalk=0xdfe3e0, blue=0x739bad, steel=0xb5c3c3, vent=0x46575d
@@ -353,17 +354,5 @@ export function aquatic(m:Model,b:Building,detail:boolean){
   const {u:bx,v:bz,turn,color}=poolCycle
   parkedCycle(m,detail,q(bx,bz),entranceTop,swimYaw+turn,color)
   sportsMast(m,sportsMasts.aquatic,detail)
-  const yaw=swimYaw-Math.PI/2
-  const centre=roof.z-6.5,outset=.9
-  const sign=frame(q(-roof.x-outset,centre),yaw)
-  for(const [text,y,h] of [['未来游泳馆',top-3.84,2.22],['FUTURE SWIMMING CENTER',top-5.072,.602]] as const){
-    // Each rail is held back to the west wall, through four blade axes.
-    // Retain the support on the simplified mesh as well.
-    m.box(sign.p(0,y,-.071),[8.78,.119,.14],0x4b332e,yaw,'metal')
-    for(const i of [48,51,54,56]){
-      const v=-roof.z+2*roof.z*(i+.65)/fins.returnCount
-      m.box(sign.p(v-centre,y,-(outset+.09)/2),[.082,.093,outset-.09],0x453d39,yaw,'metal')
-    }
-    m.sign(text,sign.p(0,y,0),8.77,h,yaw,0xfffdf9,'sans-serif',0,.49)
-  }
+  swimName(m,detail)
 }

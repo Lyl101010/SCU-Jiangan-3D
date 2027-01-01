@@ -1,4 +1,4 @@
-import type { Polygon, QuadUV, Vec, Point } from '../core/types'
+import type { Polygon, QuadUV, Vec, Point, LetterPlane } from '../core/types'
 export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone'|'artTile'|'artGlass'|'labGlass'|'skylight'|'foyerGlass'|'atriumGlass'|'linkGlass'|'linkFinish'|'linkSleeve'|'cafeGlass'|'hall'|'marketPaving'|'youthPaving'|'glass'|'metal'|'metalLouvre'|'lit'|'plaster'|'labRoof'|'roof'|'paving'|'opal'|'courtVent'|'courtGlass'|'westGlass'|'eastGlass'|'thirdGlass'|'fanPanel'|'eastPanel'|'towerScreen'|'residenceTile'|'facingPanel'|'mosaic'|'brick'|'wood'|'darkGlass'|'grass'|'artPrint'|'canalPrint'|'artLeaf'|'foliage'|'tile'|'asphalt'
 /**
  * All inputs use absolute metres X east, Y up, Z south.
@@ -14,8 +14,8 @@ export type Surface = 'stone'|'folio'|'cutStone'|'gateAshlar'|'ashlar'|'artStone
  */
 export interface Model {
   box(pos:Vec, size:Vec, color:number, yaw?:number, surface?:Surface):void
-  /** Profile in XY with front at Z. With west=true, use ZY and front at X. */
-  upright?(profile:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec,west?:boolean):void
+  /** Profile in XY with front at Z. Pass true for ZY facing west or supply a local frame. */
+  upright?(profile:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec,plane?:LetterPlane):void
   prism(plan:Polygon, base:number, height:number, color:number, surface?:Surface):void
   /** With smooth=true, neighbours share the same point objects, UVs and tint. */
   quad(a:Vec,b:Vec,c:Vec,d:Vec,color:number,surface?:Surface,uv?:QuadUV,shade?:[number,number,number,number],smooth?:boolean):void

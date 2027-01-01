@@ -5,6 +5,8 @@ export type QuadUV = [number,number,number,number] | [number,number,number,numbe
 export type Ring = Point[]
 export type Polygon = Ring[]
 export type Vec = [number,number,number]
+/** Upright lettering in XY (false), facing west (true), or in a rigid local frame. */
+export type LetterPlane = boolean | ((u:number,y:number,v:number)=>Vec)
 export type Layer = 'campus'|'grass'|'water'|'wood'|'paving'|'sport'|'curb'|'road'|'path'|'bridge'|'plaza'|'pool'|'track'|'bank'
 export type Category = '教学科研'|'图书文博'|'生活服务'|'体育运动'|'校园风光'|'行政办公'
 export interface Building {

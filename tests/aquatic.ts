@@ -8,6 +8,7 @@ import approaches from '../data/aquatic-entry.json'
 import stair from '../data/aquatic-stair.json'
 import {checkSwimStreet,checkSwimKerbs} from './swimDrive'
 import {checkSwimWindows} from './swimWindows'
+import {checkSwimName} from './swimName'
 import {views} from '../src/core/views'
 import {aquatic} from '../src/model/aquatic'
 import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,entrances,entranceTop,poolCycle,parked,swimHeight,lower,piers,swimBeds,approachBeds,swimApproach} from '../src/model/swimPlan'
@@ -347,14 +348,7 @@ export function checkAquatic(data:Campus,ground:Ground){
       if(s==='glass'&&close(x,entry.x)&&z>28)marks.arch=d
       quad(a,b,c,d,t,s)
     }
-    batch.sign=(text,xyz,w,h)=>{
-      const [u,v]=local([xyz[0],xyz[2]])
-      if(text==='未来游泳馆'){
-        marks.signL=p(u,xyz[1]+h/2,v-w/2)
-        marks.signR=p(u,xyz[1]+h/2,v+w/2)
-      }
-      if(text.startsWith('FUTURE'))marks.signB=p(u,xyz[1]-h/2,v+w/2)
-    }
+    batch.sign=()=>{}
     aquatic(batch,block,detail)
     const root=batch.build(block.id)
     root.updateMatrixWorld(true)
@@ -376,6 +370,7 @@ export function checkAquatic(data:Campus,ground:Ground){
       assert.ok(upper[i]&&notches[i]&&close(upper[i][1],notches[i][1]))
       cuts.push({root:notches[i],tip:upper[i]})
     }
+    Object.assign(marks,checkSwimName(root,detail))
     marks.glassF=front[79].tip
     marks.glassW=west[0].tip
     const report=(detail?compare(marks)+' ':'')+compareEdges(front,west,cuts)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Point, Polygon, QuadUV, Ring, Vec } from './types'
+import type { Point, Polygon, QuadUV, Ring, Vec, LetterPlane } from './types'
 import { inside } from './polygon'
 export { inside, insideRing } from './polygon'
 
@@ -108,8 +108,8 @@ export class Triangles {
   /** Turn the triangulated stroke upright before computing normals.
    * XY faces point south. ZY faces point west, with depth to the east.
    * A zero depth keeps the front (including counters) in distant views. */
-  upright(plan:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec,west=false){
-    if(west)front=-front
+  upright(plan:Polygon,front:number,depth:number,color:number,edge:number,faceLight?:Vec,plane:LetterPlane=false){
+    if(plane===true)front=-front
     const start=this.positions.length
     this.face(plan,-front,color,true)
     if(depth>0)this.face(plan,depth-front,color)
@@ -125,7 +125,12 @@ export class Triangles {
     for(let i=start+1;i<p.length;i+=3){
       const z=-p[i]
       p[i]=p[i+1]
-      if(west){
+      if(typeof plane==='function'){
+        const [x,y,v]=plane(p[i-1],p[i],z)
+        p[i-1]=x
+        p[i]=y
+        p[i+1]=v
+      }else if(plane){
         // Map (u,y,front) onto (-front,y,u), with a -X front normal.
         p[i+1]=p[i-1]
         p[i-1]=-z
