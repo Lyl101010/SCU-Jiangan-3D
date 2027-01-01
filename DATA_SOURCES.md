@@ -1384,3 +1384,5 @@ D1044。沿用 D1032、D1038 和 D1039 的[后勤保障部 8757](https://hqbzb.s
 D1054。2027-01-01 UTC 复查[网络空间安全学院](https://ccs.scu.edu.cn/)校舍横幅（1920 × 600，SHA-256 `958f912fbffeef44f40f4cca50dea2684ed314a500f73d3f7e6dee25cf9d3115`）、[迎新](https://ccs.scu.edu.cn/info/1012/1798.htm)、[夏令营](https://ccs.scu.edu.cn/info/1012/2276.htm)、[十楼文字记录](https://ccs.scu.edu.cn/info/1012/1974.htm)及[会议室公告](https://ccs.scu.edu.cn/info/1014/2445.htm)。复用校方 1700、35705 既有原图做[桥上远景对照](docs/RESEARCH.md#d1054--从长桥远景回到学院外墙)。只保存建筑观察、几何参数和自渲染对照。照片不随项目分发。
 
 D1058。沿用 D1054 校方横幅，仅保存[窗角及轮廓坐标](data/research-elevation.json)。以[同日成对观测](docs/ROOF_EVIDENCE.md#一原始资料和取样)的 Sentinel-2 L2A 48RVU，2026-05-05 与 07-24，各两景，B04、B08 与观测角元数据作[屋高灵敏度交叉检查](docs/RESEARCH.md#两次同日反向观测)。Contains modified Copernicus Sentinel data 2026. 影像不进入网站和仓库。
+
+D1061。复用 D1054 网络空间安全学院横幅和 D1058 窗角。计算[六组采样统计](docs/RESEARCH.md#d1061--比较朝湖面的窗墙与腰线)。只记录颜色统计与取样方法，不用校方照片生成纹理。
