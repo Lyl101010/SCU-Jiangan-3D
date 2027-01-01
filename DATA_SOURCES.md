@@ -1346,3 +1346,5 @@ D987。[未来游泳馆两张校方照片与艺术教育中心投影](docs/ARENA
 D991。[两馆屋面相对位置](docs/ARENA.md#d991--游泳馆屋顶亮区及体育馆对照)使用已记录的 2026 年 5 月 5 日、7 月 24 日各两景和 2 月 19 日一景 Sentinel-2 L2A 真彩、B04、B08 及 XML 角度，见[场景 ID](docs/ROOF_EVIDENCE.md)。对比 OSM 运动用地 w1174250744、体育馆 w573621755 和现模型。亮区与估计屋顶有差异，尚不足以确定檐口线。仅收录[复算脚本](scripts/geo/check_sports_roofs.py)和读数。Contains modified Copernicus Sentinel data 2026. [条款](https://dataspace.copernicus.eu/terms-and-conditions)。
 
 D992。复查[川大 2023 年暑期安全检查](https://www.scu.edu.cn/info/1207/25536.htm)和[体育学院采购公告](https://pe.scu.edu.cn/info/1061/4731.htm)。前者涉及未来游泳馆，后者将江安与其他校区分列为送货地点。两处均缺外檐长度和总平尺寸。未采用采购规格作为建筑尺度。
+
+D993。[明远楼门口截图](docs/screenshots/2027-01-01/bb45439-mingyuan-doors.png)是自有线上模型的实走画面，来自 2027-01-01 UTC 发布核验，未使用校方照片或全景作纹理。

@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 明远楼门厅的倒影
+
+[正式站走上台阶的原始画面](screenshots/2027-01-01/bb45439-mingyuan-doors.png) · [从门前出发](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461376&mode=walk)
+
+bb45439，云端 Chromium 156、SwiftShader，晴天、均衡，1072 × 710，DPR 1。按键从广场走到最上一级，视点高 3.55 米。左侧玻璃倒影中，远树和草地之间还有一条浅蓝缝。此图用作近距离复查基准。
+
 ## 2026 年 12 月 31 日 · 雨中明远楼的手机取景
 
 [竖屏 390 × 844](screenshots/2026-12-31/a3d1098-mingyuan-portrait.png) · [横屏 844 × 390](screenshots/2026-12-31/a3d1098-mingyuan-landscape.png) · [风景链接](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [转屏检查](MINGYUAN.md#d985--避开横屏按钮和手机系统边距)
