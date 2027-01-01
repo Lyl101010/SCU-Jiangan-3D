@@ -992,3 +992,9 @@ node tests/views.mjs confirm overview,library,bridge,qiming,westEightGate,gate,s
 | 同一测试，390 × 844 均衡触屏仿真 | 02:21:41 至 02:24:37 | 摇杆移动 3.750 米，滑动转向 −0.520 弧度 |
 
 两种界面都检查“一教”搜索、启明楼 A 座的步行、夜景、标签开关、全校地图、巡游暂停与前后切换、退出、重置和刷新。无网页或着色器报错。并行测试用于核对行为，速度另用单独的浏览器访问正式站测量。
+
+### D1027 · 图书馆石阶与泳馆门前上网
+
+2027-01-01 UTC。Git 推送后，main 和 resume/jiang-an 均指向 [8b8b122](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/8b8b1222c2bd09141dd111e0250315408c491e6f)。[GitHub Actions 53075561347](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53075561347) 从 02:24:54 到 02:27:21 完成检查、测试、生产构建和发布。
+
+02:27:27 至 02:27:34 用 [check-site.mjs](../scripts/check-site.mjs) 先后检查[正式网址](https://lyl101010.github.io/SCU-Jiangan-3D/)和 `--guide`。与 D1026 的干净产物逐字节比较，123/123 个文件一致，解码后 7052880 字节。README 和 [导览](SCENIC.md) 中 116/116 个不同站内地址都取回预期文件，入口 HTML 的 SHA-256 为 `d8eea5629bd6870db0379ba43e61e277f65ca587773c4ded9d5529d1293cc30a`。此处核实网络资源，链接能否进入正确位置、视角和天气另用浏览器复查。
