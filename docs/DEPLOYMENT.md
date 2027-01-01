@@ -1080,3 +1080,11 @@ README 把原来的生活区一行分为三行，新增八舍步行和近景入�
 | 桌面 1152 × 756 | 03:57:54–04:03:57 | 10.32 米 | 18.38 米 |
 
 03:52:33–04:03:57 的两组固定截图和两端穿门均通过，无浏览器报错。耗时包含并行测试，不作为用户端加载速度。发布后另做空缓存计时。
+
+## D1052 · 八舍入口随 e22dffc 上线
+
+[提交 e22dffc](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/e22dffc0dea7b27de1d5bb08e1f4f36d282c2dd2) 与 3b84203 之间只有文档变化。2027-01-01 04:04:23 UTC 从 8b8b122 正常快进 main，复读远端与本地提交一致。[Pages 53085996773](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53085996773) 04:06:50 构建成功，04:07:01 部署成功，04:07:02 工作流成功结束。
+
+- 04:07:05–04:07:12，`node --use-env-proxy scripts/check-site.mjs` 读取[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)。123 个文件全部返回 200，类型与解码后 SHA-256 均通过，合计 7,060,589 字节。
+- 04:07:12–04:07:15，同一命令加 `--guide`，118 个带参数的入口全部返回与本地相同的 HTML。含[夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)和[直接步行](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631&mode=walk&weather=overcast)。本项检查的是响应内容，交互与实际场景另用浏览器检查。
+- 首页 SHA-256 `0d79739a5035ea7fc2881ae93dcb6e252391d682d02d4ec38f958bef87f3f083`。
