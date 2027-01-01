@@ -803,7 +803,7 @@ export class Motion {
           ...(vent||plate?{grating:{value:original.map}}:{}),
           ...(teaching?{schoolWall:{value:schoolWall}}:{}),
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
-          ...(tower?{squareTrees:{value:this.m.squareTrees}}:{}),
+          ...(tower?this.m.squareMaps:{}),
           ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
           ...(courses?{sunsetPavingTint:original.userData.sunsetPavingTint,dayPavingTint:original.userData.dayPavingTint,plazaPavers:original.userData.plazaPavers}:{}),
           ...(court||arch||road||lawn||courses||office?{groundNoise:{value:this.m.noise}}:{}),

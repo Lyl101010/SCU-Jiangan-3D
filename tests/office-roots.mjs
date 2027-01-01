@@ -23,12 +23,18 @@ try{
       return s?.mode==='walk'&&s.frames&&!s.drawing&&!s.loading&&!s.fast&&!s.flight&&s.scale===1
     })
     await page.waitForSelector('#loader',{state:'hidden'})
-    const frames=await page.evaluate(({eyes,height})=>{
+    const {samples:frames,colours}=await page.evaluate(({eyes,height})=>{
       const w=window.profileScene,nav=window.profileNav
       if(!w?.software||nav.mode!=='walk')throw Error('A software diagnostic build is required')
       document.body.dataset.ready='probe'
       const {renderer,scene,camera,canvas}=w
       const gl=renderer.getContext()
+      // A transect at u=20.5 m crosses dressed stone, the lawn,
+      // the ring road and the mapped pond. All points are clear of trees.
+      const field=w.mat.squareMaps.squareField.value.image
+      const ctx=field.getContext('2d')
+      const strip=ctx.getImageData(field.width/2+20,0,1,field.height).data
+      const colours=[6,16,39,66,74,87,96].map(v=>Array.from(strip.subarray(v*4,v*4+3)))
       const samples=[]
       const direction=camera.quaternion.clone()
       const draw=(point,index,fast)=>{
@@ -71,8 +77,10 @@ try{
       w.lastActive=t
       if(!w.render(t,nav.focus,true)||!w.fast)throw Error('Did not enter motion')
       eyes.forEach((p,i)=>draw(p,i,true))
-      return samples
+      return {samples,colours}
     },{eyes,height:lobbyHeight})
+    const stone=[97,108,119],grass=[46,81,70],road=[58,67,73],water=[52,92,104]
+    assert.deepEqual(colours,[stone,stone,grass,stone,road,water,stone])
     for(const {png,...sample} of frames){
       const file=tag+'-'+weather+(sample.fast?'-motion-':'-full-')+sample.index
       await writeFile('artifacts/'+file+'.png',Buffer.from(png,'base64'))

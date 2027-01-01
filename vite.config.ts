@@ -77,6 +77,9 @@ export default defineConfig({
         // navigation and scene assembly separate without another request.
         // Stationary draw lists, their input buffers and the warm-up
         // pass use the same view-independent helpers. Reuse this bundle.
+        // Keep glass shading and reflection helpers independent of the
+        // site models. Both rendering modes use the same source.
+        if(/\/src\/world\/(?:officeGlass|lakeSnapshot|mirrorPrograms)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:staticBuildings|surfaceInputs|startup|motionResolution)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:roadPaint|frustumRuns|sampleCoverage|movingLandmarks|distance|(?:arch|east|west|thin)Crown)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:water|foliage|canalPrint|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'

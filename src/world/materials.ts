@@ -34,7 +34,7 @@ import { diningAxes,diningFresnel,diningPane,diningRoom,diningSpill } from './di
 import { officeOrigin,officeYaw } from '../model/mingyuanPlaza'
 import {southGlass,southLight,basinStone,gateMineral} from './southLight'
 import { southOrigin,southYaw } from '../model/southGatePlan'
-import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import { officeGlass,officeLocal,officeSpill,type officeMaps } from './mingyuanLight'
 import {foldVarying,louvreFinish} from './louvreFinish'
 import {bridgeFinish,finishVarying} from './linkFinish'
 import {serviceGlass,serviceGrille,serviceVarying} from './serviceGlass'
@@ -670,11 +670,13 @@ export class Materials {
     return {hallView:this.hall.texture,...this.avenueMaps}
   }
   get plazaMask(){return this.archMap??=archShade(this.trees)}
+  private officeTable?:ReturnType<typeof officeMaps>
+  get squareMaps(){return this.officeTable??=this.projectSquare()}
   private arenaMap?:T.Texture
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly rails={value:new Float32Array(24)}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,readonly squareTrees:T.Texture,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[],private projectThird?:()=>T.DataTexture){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,private projectSquare:()=>ReturnType<typeof officeMaps>,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[],private projectThird?:()=>T.DataTexture){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -1516,7 +1518,7 @@ export class Materials {
           '#include <begin_vertex>','#include <begin_vertex>\nlakePane=uv;')
       }
       if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
-      if(towerGlass)shader.uniforms.squareTrees={value:this.squareTrees}
+      if(towerGlass)Object.assign(shader.uniforms,this.squareMaps)
       if(teaching)Object.assign(shader.uniforms,this.teachingMaps)
       shader.fragmentShader='uniform sampler2D skyNoise;\n'+(gatePane?southGlass:shop?shopWindow:arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes

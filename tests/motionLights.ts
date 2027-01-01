@@ -46,6 +46,10 @@ function glassInputs(m:Materials,motion:Motion){
         assert.equal(brick.material.uniforms.surface.value,1)
         assert.equal(surface.material.uniforms.surface.value,2)
       }
+      if(id==='w604461376'&&layer!==1){
+        assert.equal(surface.material.uniforms.squareTrees.value,m.squareMaps.squareTrees.value)
+        assert.equal(surface.material.uniforms.squareField.value,m.squareMaps.squareField.value)
+      }
       if(joined){
         const pane=surface.children[0]
         assert(pane instanceof T.InstancedMesh)
@@ -83,7 +87,8 @@ function glassInputs(m:Materials,motion:Motion){
 export function checkMotionLights(){
   const env=conditions()
   const blank=new T.Texture(),empty=()=>new T.DataTexture()
-  const m=new Materials(env,blank,blank,blank,empty,empty,empty,empty,
+  const field=()=>({squareTrees:{value:new T.CanvasTexture(null!)},squareField:{value:new T.CanvasTexture(null!)}})
+  const m=new Materials(env,blank,field,blank,empty,empty,empty,empty,
     {} as Materials['hall'],{} as Materials['libraryView'])
   m.texture=()=>blank
   // The software browser checks the painted parking map. These unit

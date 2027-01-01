@@ -43,7 +43,7 @@ const bundle=await build({
     import {HallView} from './src/world/hallView'
     import {LibraryView} from './src/world/libraryView'
     import {meadowShade} from './src/world/meadowLight'
-    import {officeTrees} from './src/world/mingyuanLight'
+    import {officeMaps} from './src/world/mingyuanLight'
     import {lakeTrees} from './src/world/libraryLandscape'
     import {arenaTrees} from './src/world/arenaLight'
     import {foyerView} from './src/world/foyerView'
@@ -58,7 +58,7 @@ const bundle=await build({
       renderer.setSize(width,height)
       const scene=new T.Scene(),shootGroup=new T.Group()
       const env=conditions()
-      const mat=new Materials(env,ground,officeTrees(plants,atlas),atlas,
+      const mat=new Materials(env,ground,()=>officeMaps(data,plants,atlas),atlas,
         ()=>arenaTrees(plants,atlas),(a,b)=>lakeTrees(plants,atlas,a,b),
         ()=>foyerView(data,plants),()=>meadowShade(data),
         new HallView(data,plants),new LibraryView(data,plants),quayLamps(data))
