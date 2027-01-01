@@ -254,6 +254,11 @@ export function checkOrbitWalls(data:Campus){
   pass(swimFrame.q(-32.67,28.6),swimFrame.q(-32.67,-30.76),1.75)
   for(const {x,foot,rails,half} of entrances){
     const portal=swimFrame.q(x,30.71)
+    // Keep the free camera's existing 52 cm margin in front of the
+    // projecting fixtures as well as the recessed glazing.
+    const stop=x===entrances[0].x?30.41:30.322
+    assert(!walls.clear(swimFrame.p(x+.83,2.198,stop-.003)))
+    assert(walls.clear(swimFrame.p(x+.83,2.198,stop+.003)))
     for(const sign of [-1,1]){
       const u=x+sign*half*.54
       const near=swimFrame.q(u,30.71),far=swimFrame.q(u,39)

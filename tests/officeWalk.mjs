@@ -25,9 +25,9 @@ const entries={
   swim:{place:'w1174250744',basis:[507.2,-178.39,Math.cos(-.938),-Math.sin(-.938)],height:2.198,tolerance:.012,
     ascend:()=>{
       const [x,y,z]=window.__metrics().camera
-      return y>2.19&&(x-507.2)*Math.sin(-.938)+(z+178.39)*Math.cos(-.938)<30.74
+      return y>2.19&&(x-507.2)*Math.sin(-.938)+(z+178.39)*Math.cos(-.938)<30.207
     },
-    arrived:(u,v)=>Math.abs(u+.28)<.05&&v>30&&v<=30.75},
+    arrived:(u,v)=>Math.abs(u+.28)<.05&&v>30.204&&v<=30.207},
   library:{place:'w599647565',basis:[-107.5,88.225,62.72,-60.63],height:3.14,tolerance:.016,
     ascend:()=>window.__metrics().camera[1]>3.123,
     arrived:(u,v)=>Math.abs(u)<1.1&&v>.30&&v<=2.65}

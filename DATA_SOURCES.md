@@ -1370,3 +1370,5 @@ D1011。沿用 D994 和 D1001 的两图车道估计与 OSM 前坪范围，把[�
 D1017。重新核对[校方 1702](https://xcb.scu.edu.cn/info/1029/1702.htm)、[设计方正面 026](https://amanatarchitect.com/wp-content/uploads/2005/04/026-copy-1.jpg)和 [Hossein Amanat 的 2006 年入口近照](https://commons.wikimedia.org/wiki/File:Sichuan_University_Jiangan_Library.jpg)（[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）。[八级及分块](docs/LIBRARY_STAIRS.md)有历史照片支持，现状与各段米制尺寸未实测。仅保留读数与独立渲染。
 
 D1020。沿用 D1017 [三幅入口照片](docs/LIBRARY_STAIRS.md)与原广场坐标，补读斜视台阶边距。设计方 [027](https://amanatarchitect.com/wp-content/uploads/2005/04/027-copy.jpg)和 Commons 近照角度重合，不重复计数。块宽、倒角、颜色及高程为模型估值，使用自绘程序纹理。
+
+D1023。沿用 D1001 的两张泳馆照片和 [入口模型](docs/ARENA.md#d1023-四组门前的净距)。阻挡和净空均按本站虚拟构件计算，未更改地理资料或新增真实尺寸。

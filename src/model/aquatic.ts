@@ -208,7 +208,7 @@ function groundFloor(m:Model,side:number,detail:boolean) {
 function swimDoors(m:Model,detail:boolean){
   const {panel}=elevation(m,0)
   const {x}=entry
-  const door=lower.front+.25,lintel=floor+3.63
+  const {pane:door,lintel}=entry
   const arch=(u:number,z:number)=>p(x+12.17*u,floor+8.29-1.59*u*u,z)
   const parts=detail?28:10,plane=lower.front-1.1
   for(let i=0;i<parts;i++){
@@ -230,11 +230,8 @@ function swimDoors(m:Model,detail:boolean){
     }
   }
   for(const flight of entrances){
-    const {x,half,foot,rise,run,count,rails}=flight
+    const {x,half,foot,rise,run,count,rails,pane,width,lintel:top}=flight
     const main=flight===entry
-    const pane=main?door:door-.088
-    const width=main?8.16:8.09
-    const top=main?lintel:floor+3.56
     const columns=main?4:2,span=main?1.081:1.168
     const edge=span*columns/2,y=2.853
     const head=(entranceTop+top)/2

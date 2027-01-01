@@ -201,6 +201,44 @@ function checkLanding(root:T.Group,ground:Ground,detail:boolean){
   }
 }
 
+// March from the stairs right up to the doors, then cast from the
+// stopping point into the drawn faces. Sampling along the real walk
+// link alone misses both the handles and the broad stone returns.
+function checkDoorSpace(root:T.Group,ground:Ground,detail:boolean){
+  const front=new T.Vector3(...p(0,0,0)),inward=new T.Vector3(...p(0,0,-1)).sub(front)
+  const ray=new T.Raycaster()
+  ray.far=.6
+  let rays=0,nearest=1
+  for(const flight of entrances){
+    const {x,rails}=flight
+    // The second flight's middle handrail stops pedestrians before the handles.
+    const handle=detail?.333:.52
+    const targets=flight===entry?
+      [[-2.05,.52],[-1.081,.431],[-.938,handle],[0,.431],[.938,handle],[1.224,handle],[2.84,.3395],[3.18,.3395]]:
+      [[-1.168,.431],[-.44,.52],[.44,.52],[1.168,.431]]
+    if(flight!==entry&&rails.length===2)targets.push([-.143,handle],[.143,handle])
+    for(const [du,gap] of targets){
+      const a=q(x+du,31.35),b=q(x+du,29)
+      assert.notEqual(ground.at(...a),null)
+      const at=ground.move(a,b[0]-a[0],b[1]-a[1])
+      const [u,v]=local(at)
+      assert.ok(Math.abs(u-x-du)<.0001&&Math.abs(v-(flight===entry?30.205:30.117))<.0001)
+      assert.equal(ground.at(...at),entranceTop)
+      const back=ground.move(at,a[0]-at[0],a[1]-at[1])
+      assert.ok(Math.hypot(back[0]-a[0],back[1]-a[1])<.001)
+      for(const h of [1.821,1.985,2.198]){
+        ray.set(new T.Vector3(...p(u,h,v)),inward)
+        const hit=ray.intersectObject(root,true)[0]
+        assert.ok(hit&&hit.distance>=.315,'pool clearance '+[u,v,h,hit?.distance])
+        if(h===1.821)assert.ok(Math.abs(hit.distance-gap)<.0001,'pool stop '+[u,v,h,hit.distance,gap])
+        nearest=Math.min(nearest,hit.distance)
+        rays++
+      }
+    }
+  }
+  console.log('Pool entrances',detail?'near':'far',rays,'rays, minimum clearance',nearest.toFixed(4),'m')
+}
+
 type Post={u:number;v:number;bottom:Vec;top:Vec}
 function compareApproaches(posts:Post[]){
   const lines=entrances.flatMap(({x,rails})=>rails.map(offset=>x+offset))
@@ -377,6 +415,7 @@ export function checkAquatic(data:Campus,ground:Ground){
     console.log('Pool west stair max px',compareStair(corners),stairRays(root,detail))
     compareApproaches(posts)
     checkLanding(root,ground,detail)
+    checkDoorSpace(root,ground,detail)
     checkSwimKerbs(root,ground)
     checkSwimWindows(root,detail,poolPixel)
     const targets=root.children.filter(o=>o.name==='stone'||o.name==='paving')

@@ -27,9 +27,10 @@ export const sideSlots=[
 // divider, the other flights have two outer handrails. Distances in m.
 export const entrances=[
   [31.98,7.42], [32.09,5.90], [33.23,6.04], [33.91,6.68]
-].map(([foot,width],i)=>({
-  x:doorAxis(i),half:width/2+.108,foot,
-  rails:i===1?[-width/2,0,width/2]:[-width/2,width/2],
+].map(([foot,railSpan],i)=>({
+  x:doorAxis(i),half:railSpan/2+.108,foot,
+  pane:lower.front+.25-(i?.088:0),width:i?8.09:8.16,lintel:floor+(i?3.56:3.63),
+  rails:i===1?[-railSpan/2,0,railSpan/2]:[-railSpan/2,railSpan/2],
   count:4,run:.31,rise:.116
 }))
 export const entry=entrances[0]
@@ -118,12 +119,19 @@ const rect=([a,b,c,d]:Bed):Polygon=>{
   return [[q(a,c),q(b,c),q(b,d),q(a,d)]]
 }
 
+// A handle projects 242 mm beyond its pane and the wider main jamb
+// 235.5 mm. Reserve a narrow strip only across each group of doors.
+// Keep the same clearance when moving, even if handles are hidden.
+const doorFronts=entrances.map(({x,pane,width,lintel})=>({
+  plan:rect([x-width*.5,x+width*.5,lower.front,pane+.26]),lintel
+}))
+
 export function swimBarriers():Polygon[]{
   const {left,right,front,rear}=lower
   return [
     rect([left-.35,right+.35,rear-.35,front+.35]),
     ...piers.map(z=>rect([pierEdge,pierEdge+pierWidth,z-pierWidth,z])),
-    ...swimBeds.map(rect),cycleFootprint,
+    ...doorFronts.map(d=>d.plan),...swimBeds.map(rect),cycleFootprint,
     rect([sideStair[0],sideStair[1],sideStair[2],stairBed[2]]),
     rect([stairToe[0],stairToe[1],stairToe[2],stairHead[3]]),
     ...entrances.flatMap(({x,foot,rails})=>rails.map(offset=>
@@ -136,6 +144,7 @@ export function swimBarriers():Polygon[]{
 export function swimVolumes(height:number,add:(shape:Polygon,bottom:number,top:number)=>void){
   const {base,u}=terrace
   for(const shape of swimBarriers().slice(0,1+piers.length))add(shape,0,base)
+  for(const d of doorFronts)add(d.plan,entranceTop,d.lintel)
   add(terraceOutline(0),base,height)
   add(rect([-roof.u,roof.u,-roof.v,roof.v]),height-1.76,height)
   add(rect([entry.x-5.1,entry.x+5.1,lower.front,lower.front+3]),floor+3.43,floor+3.7)

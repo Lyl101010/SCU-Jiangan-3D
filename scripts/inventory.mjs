@@ -26,7 +26,7 @@ const custom={
   'shuiming-arc':['水明楼东院低翼','labs','LABS','独立名称、层数和弧翼窗格'],
   shuiming:['水明楼','labs','LABS','护栏长度、石材、绿化尺寸与树种、[窗框与反光](docs/LABS.md#d955--窗洞的暗部和受光)、[门厅灯光](docs/LABS.md#d962--两处玻璃门和夜景)、内院与端窗、屋面暗格的用途均为估计或待核'],
   arena:['体育馆','arena','ARENA','近角与支墩由[两个方向](docs/ARENA.md#2026-12-22--体育馆挑檐的两个观察方向)推断，[柱面](docs/ARENA.md#2026-12-23--体育馆正面明暗)对照全景，远角、背面、环梁进深和灯位估算'],
-  aquatic:['游泳馆','aquatic','ARENA','双图核对西梯、四组前阶、遮阳、灯位、[花坛](docs/ARENA.md#2026-12-23--广场花坛位置)和[馆名](docs/ARENA.md#d1007-西侧立体馆名)，[西路树列](docs/ARENA.md#d1009-西路树列与通行)、门扇、位置、背面与屋面估计'],
+  aquatic:['游泳馆','aquatic','ARENA','双图核对西梯、四组前阶、遮阳、灯位、[花坛](docs/ARENA.md#2026-12-23--广场花坛位置)和[馆名](docs/ARENA.md#d1007-西侧立体馆名)，[西路树列](docs/ARENA.md#d1009-西路树列与通行)、[门前通行](docs/ARENA.md#d1023-四组门前的净距)已核。门扇、位置、背面与屋面估计'],
   commons:['餐厅','commons','COMMONS','餐厅背立面与遮棚'],
   'homes-east':['东园高层宿舍','residence','RESIDENCE','侧翼、设备与背立面推断'],
   'homes-west':['西园宿舍','residence','RESIDENCE','端墙、古树与院门'],
