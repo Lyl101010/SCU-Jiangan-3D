@@ -1412,6 +1412,7 @@ export class Materials {
           outgoingLight+=night*vec3(2.81,1.91,.98)*(.61+.39*edge);
         `:`
           if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);
+          outgoingLight+=gateBounce(vCampusPos,clouds,rain,${clearSky})*diffuseColor.rgb;
         `}
         #include <opaque_fragment>`)
     }
@@ -1625,7 +1626,7 @@ export class Materials {
     this.items.set(cache,m)
     return m
   }
-  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'|'mapped-lawn'|'west-park'|'library-bank'='') {
+  floor(kind:Fabric,offset=0,area:''|'hill-lawn'|'running-track'|'avenue'|'avenue-lawn'|'mapped-lawn'|'west-park'|'library-bank'|'west-entry-8'='') {
     const cache='floor-'+kind+offset+area
     const existing=this.items.get(cache)
     if(existing)return existing
@@ -1660,7 +1661,7 @@ export class Materials {
     if(road)m.userData.physicalArea='road'
     if(gate)m.userData.physicalArea='south-stone'
     if(youth)m.userData.physicalArea='cafe-entry'
-    if(court)m.userData.physicalArea='courtyard'
+    if(court)m.userData.physicalArea=area||'courtyard'
     if(square)m.userData.physicalArea='office-entry'
     if(market)m.userData.physicalArea='market-entry'
     if(knowledge){
@@ -1740,7 +1741,9 @@ export class Materials {
         ${swim?'outgoingLight=poolGround(outgoingLight,vCampusPos,night);':''}
         ${knowledge?'if(night>.001)outgoingLight+=night*teachingLights(vCampusPos)*(.09+diffuseColor.rgb);':''}
         ${square?'if(night>.001)outgoingLight+=night*officeLights(vCampusPos)*(.035+diffuseColor.rgb);':''}
-        ${court?'if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);':''}
+        ${court?`
+          outgoingLight+=apronSky(clouds,rain,${clearSky})*eightSky(eighthPoint(vCampusPos))*diffuseColor.rgb;
+          if(night>.001)outgoingLight+=night*gateLights(vCampusPos)*(.027+diffuseColor.rgb);`:''}
         ${avenue||knowledge?'if(night>.001)sh.b=avenueNight(teachingPoint(vCampusPos),sh.b);':''}
         if(night>.001)sh.b=courtyardPool(vCampusPos,sh.b,${grass?'true':'false'});
         // Light falls on the walk. Lawns along the abutments catch only a muted spill.

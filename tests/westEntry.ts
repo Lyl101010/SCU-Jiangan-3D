@@ -1,7 +1,9 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import type { Campus,Point,Vec } from '../src/core/types'
-import { inside, signedArea } from '../src/core/geometry'
+import {residenceGrid} from '../src/world/eastSlabs'
+import {paveWestEight} from '../src/world/westPaving'
+import { inside, signedArea, Triangles } from '../src/core/geometry'
 import { views } from '../src/core/views'
 import { frame } from '../src/model/api'
 import { Batch,release } from '../src/model/batch'
@@ -22,6 +24,46 @@ const sites=[
   [10,'w599573411',[-892.05,390.98],104]
 ] as const
 
+// The 18 corners on alternate bricks and six offset joints in HQ 8757
+// were marked by hand. Test after both interpolation and map rotation.
+function checkWestPavers(data:Campus,camera:T.PerspectiveCamera){
+  const areas=data.areas.filter(a=>a.id==='west-entry-8')
+  const faces=new Triangles()
+  for(const {plan} of areas)paveWestEight(faces,plan,.074)
+  assert(faces.indices.length>0)
+  const mat=new T.MeshBasicMaterial(),mesh=new T.Mesh(faces.bake(),mat)
+  const {span,columns,rows,rotation}=residenceGrid
+  const m=new T.Matrix3().setUvTransform(0,0,1/span,1/span,rotation,0,0)
+  const ray=new T.Raycaster()
+  const joint=([x,y]:Point)=>{
+    ray.setFromCamera(new T.Vector2(x/540-1,1-y/405),camera)
+    const hit=ray.intersectObject(mesh)[0]
+    assert.ok(hit?.uv)
+    const uv=hit.uv.applyMatrix3(m)
+    return [uv.x*columns,uv.y*rows]
+  }
+  const corners:Point[][]=[
+    [[499.5,723],[538,722.5],[575,722.5],[612,722],[649.5,720.5],[688,720]],
+    [[501.5,757],[544.5,757.5],[585,758.5],[626.5,758],[670,755],[710,755.5]],
+    [[504,798],[549.5,797.5],[594,799],[640,799],[686,796.5],[729.5,795.5]]
+  ]
+  const error:number[]=[]
+  for(const [j,row] of corners.entries())for(const [i,point] of row.entries()){
+    const [u,v]=joint(point)
+    error.push(Math.hypot((u-i)*.155,(v-j)*.31))
+    assert(Math.abs(u-i)<.10&&Math.abs(v-j)<.10,'west 8 paver corner')
+  }
+  const bonds:Point[]=[[558.5,741],[639.5,739],[729.5,738.5],[564.5,777],[653.5,775.5],[744.5,775.5]]
+  for(const [i,point] of bonds.entries()){
+    const [u,v]=joint(point)
+    assert.equal(Math.floor(u),1+i%3*2)
+    assert(Math.abs(v-.5-Math.floor(i/3))<.14,'staggered horizontal joint')
+  }
+  mat.dispose();mesh.geometry.dispose()
+  console.log('West 8 paving, corners, offset joints, mean and max fit (mm)',error.length,bonds.length,
+    Math.round(error.reduce((sum,n)=>sum+n,0)*1000/error.length),Math.round(Math.max(...error)*1000))
+}
+
 /** The reference uses one hand-marked frame. Residuals are a regression
  * for the model, not an estimate of the real campus survey accuracy. */
 export function checkWestEntries(data:Campus){
@@ -30,6 +72,7 @@ export function checkWestEntries(data:Campus){
   camera.position.fromArray(views.westEightPhoto.eye)
   camera.lookAt(...views.westEightPhoto.aim)
   camera.updateMatrixWorld()
+  checkWestPavers(data,camera)
   function project(v:Vec):Point{
     const xy=new T.Vector3(...v).project(camera)
     return [540*(xy.x+1),405*(1-xy.y)]
@@ -133,8 +176,15 @@ export function checkWestEntries(data:Campus){
       // Both levels of detail must clear the centre and retain the
       // hinge-side vertical bar up to the raised top rail.
       const far=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
-      far.sign=()=>{}
+      const retained=new Map<string,Vec>()
+      far.sign=(text,p,_w,_h,_yaw,_colour,_font,_tilt,_lamp,_relief,shared)=>{
+        if(shared)retained.set(text,p)
+      }
       westCourt(far,data.buildings.find(a=>a.id===id)!,false)
+      for(const text of ['西园八舍','出口','学生社区']){
+        assert.ok(retained.has(text))
+        assert.deepEqual(retained.get(text),signs.get(text),'same position for '+text)
+      }
       const simple=far.build(id)
       simple.updateMatrixWorld(true)
       const hits=(mesh:T.Group,a:Vec,b:Vec)=>{
@@ -142,6 +192,11 @@ export function checkWestEntries(data:Campus){
         return new T.Raycaster(pos,d.clone().normalize(),0,d.length()).intersectObject(mesh).length
       }
       for(const mesh of [root,simple]){
+        for(const offset of [0,.26,.4]){
+          const x=-1.63+offset
+          assert.ok(hits(mesh,f.p(x,.15,2.3),f.p(x,.08,2.3)),'cover in both views')
+        }
+        assert.equal(hits(mesh,f.p(-1.17,.15,2.3),f.p(-1.17,.08,2.3)),0,'outside cover')
         for(let i=-14;i<=14;i++)for(const y of [.21,1.16,1.71,2.02])
           assert.equal(hits(mesh,f.p(i/10,y,3.9),f.p(i/10,y,-4)),0,'open entry')
         for(let i=0;i<10;i++){

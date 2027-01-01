@@ -12,7 +12,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(art||entrances||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='hallLake'||survey==='avenue'||survey==='west'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(art||entrances||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='hallLake'||survey==='avenue'||survey==='west'||survey==='eight'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -460,6 +460,52 @@ async function avenue(){
   console.log('PASS',device,'Qiming avenue',start.fov,'walk',end.camera,'moved',Math.hypot(dx,dz))
 }
 
+// Night preset and named daytime destination have different starts.
+// Cross the same opening with the real joystick or keyboard in both.
+async function westEight(){
+  const id='westEightGate',place='w599579631'
+  const {drive}=walkInput(page,mobile,tag)
+  const along=([x,,z])=>[(x+758.43)*.241922+(z-531.33)*.970296,
+    -(x+758.43)*.970296+(z-531.33)*.241922]
+  const enter=async (foot,name)=>{
+    const [u0,v0]=along(foot.camera)
+    assert(Math.abs(u0)<.45&&v0>4)
+    near(foot.fov,69)
+    await snap(name+'-start')
+    await drive(true,()=>page.waitForFunction(()=>{
+      const [x,,z]=window.__metrics().camera
+      return -(x+758.43)*.970296+(z-531.33)*.241922< -2.85
+    }))
+    const end=await settled('','walk')
+    const [u,v]=along(end.camera)
+    assert(Math.abs(u)<.65&&v< -2.81&&v> -8,'through the open gate')
+    assert.equal(end.weather,foot.weather)
+    await snap(name+'-court')
+    console.log('Gate',device,name,foot.camera,end.camera,'crossed',(v0-v).toFixed(2),'m')
+  }
+  await goto(entry+'?scene='+id)
+  const first=await settled(id)
+  assert.equal(first.weather,'night')
+  assert.equal(await page.textContent('#sceneTitle'),'西园八舍')
+  const [x,z]=size===portrait?[-774.6,535.34]:[-763.74,532.77]
+  near(first.camera[0],x)
+  near(first.camera[2],z)
+  await snap('gate')
+  await press('#walk')
+  const foot=await settled('','walk')
+  near(foot.camera[0],x)
+  near(foot.camera[2],z)
+  assert.equal(foot.weather,'night')
+  await enter(foot,'night')
+  await goto(entry+'?place='+place+'&mode=walk&weather=overcast')
+  const door=await settled('','walk')
+  near(door.camera[0],-772.22)
+  near(door.camera[2],534.76)
+  assert.equal(door.weather,'overcast')
+  await enter(door,'day')
+  console.log('PASS West 8',device,'scene, destination and two walks')
+}
+
 async function west(){
   const id='westLane',link=entry+'?scene='+id
   const hint='从六舍与七舍之间起步'
@@ -854,6 +900,7 @@ try{
   else if(survey==='qiming')await qiming()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()
+  else if(survey==='eight')await westEight()
   else if(survey==='east')await east()
   else await gallery()
   assert.deepEqual(errors,[])

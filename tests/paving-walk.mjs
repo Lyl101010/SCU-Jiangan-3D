@@ -7,7 +7,7 @@ const [tag='lab',device='desktop',root='dist',shot='shuimingRail',weather='overc
 assert(!process.env.CAMPUS_URL,'Use the local build')
 assert.match(tag,/^[\w-]+$/)
 assert.ok(['desktop','mobile'].includes(device))
-assert.ok(['shuimingFront','shuimingRail','shuimingBikes','mingyuanPlaza','qizhiLane','libraryPath','marketLane','westCycle','lawCycles','wenDoor','street','hillEast'].includes(shot))
+assert.ok(['shuimingFront','shuimingRail','shuimingBikes','mingyuanPlaza','qizhiLane','libraryPath','marketLane','westCycle','lawCycles','wenDoor','street','hillEast','westEightPhoto'].includes(shot))
 assert.ok(['overcast','sunny','night','rain','golden','afternoon','dawn','dusk'].includes(weather))
 const mobile=device==='mobile'
 const {browser,page,errors}=await open({...mobile?{width:390,height:844,mobile}:{width:1080,height:680},root})
@@ -36,6 +36,9 @@ async function compare(fast,still,travel){
     [8,389,325,528],[14,157,301,255],[171,31,346,132],[811,342,1062,479] // doors, rail, upstairs and opposite
   ]
   const bounds={
+    // West 8. Two pale areas facing the gate, one near the wall
+    // and one between the leaves of the open portal.
+    'westEightPhoto@overcast':[[476,522,653,611],[677,525,876,634],[205,566,344,658],[457,422,650,508]],
     // Five patches of the forecourt followed by two on the public walk.
     'shuimingRail@overcast':[
       [40,423,428,536],[9,480,358,550],[56,407,266,459],

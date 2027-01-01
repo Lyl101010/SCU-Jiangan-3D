@@ -1,6 +1,24 @@
 import type {Texture} from 'three'
-import {seeded} from '../core/geometry'
+import {seeded,type Triangles} from '../core/geometry'
+import type {Polygon} from '../core/types'
+import {eightApron} from '../model/westCourts'
+import {residenceGrid} from './eastSlabs'
 import {lanePoint,westLane,westLaneYaw} from '../model/westLanePlan'
+
+/** SCU Logistics 8757. The three rows beside the cover suggest 155 ×
+ * 310 mm blocks. Use a different origin and repeat on this apron only.
+ * Its gate already shares the 76° rotation of the residence texture. */
+export function paveWestEight(out:Triangles,plan:Polygon,y:number){
+  const {columns,span}=residenceGrid
+  const scale=span/columns/.155
+  const [x0,z0]=eightApron.joint
+  const start=out.uvs.length
+  out.face(plan,y,0xffffff)
+  for(let i=start;i<out.uvs.length;i+=2){
+    out.uvs[i]=(out.uvs[i]-x0)*scale
+    out.uvs[i+1]=(out.uvs[i+1]-z0)*scale
+  }
+}
 
 /** Course direction from w484351210. Offset each patch independently so
  * the fine running bonds end against a joint in the square forecourt. */

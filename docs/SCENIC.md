@@ -399,3 +399,7 @@ node tests/scenic.mjs doorsMobile mobile entrances
 ```
 
 后两条新增操作检查。桌面从江安体育馆切到雨中明远楼，手机反向切换。验证直达时不载入预览图、选择时能解码图片、天气和季节随场景变更，进入步行、保存步行网址、向前移动、返回、刷新和重开。实际结果随版本验收记录。
+
+### D1044 · 西园八舍
+
+重拍[西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)一张。2027-01-01 夏季夜景、均衡档，`node scripts/scenic-cards.mjs westEightGate` 在本地建成的网页拍摄 960 × 600，缩至 384 × 240。替换后的[风景图](../public/scenery/westEightGate.webp)含院内的树、打开的门、值班窗和铺砖，从 10594 字节变为 11278 字节。其余 40 张保留，41 张共 573534 字节，打开风景菜单时按需载入。详见[天气对照](WEST_COURTS.md#d1044--从球灯下看地砖)。

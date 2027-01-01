@@ -134,7 +134,7 @@ export function checkMotionLights(){
     ['east-entrance','metal','entryLight'],['w604461378','stone','labLights'],
     ['r9454823','paving','doorwayPool'],['r9454823','stone','doorwayPool'],
     ['r9454823','plaster','doorwayPool'],['r9454823','metal','doorwayPool'],
-    ['west-court-8','metal','gateLights'],['market','metal','marketSpill'],
+    ['market','metal','marketSpill'],
     ['homes-west','residenceTile','laneBounce'],['homes-west','plaster','laneBounce'],
     ['homes-east','wood','entranceSpill'],
     ['homes-west','metal','entranceSpill'],['homes-east','stone','entranceSpill'],
@@ -146,6 +146,7 @@ export function checkMotionLights(){
   // These also have a daylight treatment. Sharing the generic program
   // would drop the paving, metal glint, pier shadows or library courses.
   const always:[string,Surface,string][]=[
+    ['west-court-8','metal','gateLights'],['west-court-8','mosaic','gateBounce(surfacePos,clouds,rain,'],
     ['w604436540','brick','rgb=classroomLight('],['w604436540','plaster','rgb=classroomLight('],
     ['w604436540','metal','rgb=classroomLight('],['w604436540','stone','rgb=classroomLight('],
     ['w604436540','glass','rgb=classroomLight('],['w604436540','facingPanel','return goldSheet('],
@@ -185,8 +186,9 @@ export function checkMotionLights(){
   const yard=item(m.floor('westYard',-5))
   const lane=item(m.floor('marketPaving'))
   const porch=item(m.floor('residencePaving',-5))
+  const eight=item(m.floor('residencePaving',-5,'west-entry-8'))
   const turf=[item(m.floor('grass')),item(m.floor('grass',-1,'mapped-lawn'))]
-  const hard=[paving,court,porch,lab,yard,lane,...shared,item(m.floor('road',-4)),item(m.floor('knowledgePaving',-2))]
+  const hard=[paving,court,porch,eight,lab,yard,lane,...shared,item(m.floor('road',-4)),item(m.floor('knowledgePaving',-2))]
   const distant=motion.distant()
   assert.equal(distant.defines.DISTANT_BUILDINGS,1)
   assert.equal(distant.defines.GROUND_SURFACE,undefined)
@@ -214,14 +216,21 @@ export function checkMotionLights(){
       assert.ok(apron.fragmentShader.includes('rgb=southFinish('))
       assert.equal(apron.uniforms.gateGrain,undefined)
       assert.equal(apron.uniforms.entryMap.value,paving.original.map)
-      for(const t of [court,porch,lab,yard,lane,...shared]){
+      for(const t of [court,porch,eight,lab,yard,lane,...shared]){
         const stone=t.shader()
         assert.equal(stone.uniforms.entryMap.value,t.original.map)
         assert.equal(stone.uniforms.entryUV.value,t.original.map!.matrix)
         assert.equal(stone.defines?.PAVING_COORDS,1)
         assert.ok(stone.vertexShader.includes('pavingUV=uv;'))
       }
-      for(const t of [yard,lane]){
+      assert.notEqual(eight.original,porch.original)
+      assert.equal(eight.original.map,porch.original.map)
+      const pavingShader=eight.shader().fragmentShader
+      const entry=pavingShader.indexOf('eightSky(eighthPoint(surfacePos))*groundTint')
+      // groundTint is local to the horizontal-surface branch.
+      assert.ok(entry>pavingShader.indexOf('vec3 groundTint=')&&entry<pavingShader.indexOf('vec2 surfaceUV=pavingUV;'))
+      assert.ok(!porch.shader().fragmentShader.includes('eightSky(eighthPoint(surfacePos))'))
+      for(const t of [yard,lane,eight]){
         assert.equal(t.shader().defines.EAST_PAVING,1)
         assert.equal(t.shader().defines.ACES_RESPONSE,1)
         assert.equal(t.shader().uniforms.groundNoise.value,m.noise)

@@ -1,5 +1,13 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 西园八舍院门
+
+| [阴天近看门柱](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westEightPhoto&weather=overcast) | [夜间从门口起步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) |
+| --- | --- |
+| [![八舍出口、井盖和院内树冠](screenshots/2027-01-01/westEight-overcast.webp)](screenshots/2027-01-01/westEight-overcast.webp) | [![夏夜八舍入口的球形灯和门扇](screenshots/2027-01-01/westEight-night.webp)](screenshots/2027-01-01/westEight-night.webp) |
+
+[晴天的楼影](screenshots/2027-01-01/westEight-sunny.webp) · [雨地倒影](screenshots/2027-01-01/westEight-rain.webp) · [查看改动前的院门](WEST_COURTS.md#d1041--保持原树列和院内通道) · [砖缝与光照依据](WEST_COURTS.md#d1044--从球灯下看地砖)。均为网站渲染截图。
+
 ## 2027 年 1 月 1 日 · 图书馆八级石阶
 
 [![图书馆八级石阶](screenshots/2027-01-01/8fb41db-libraryStairs.webp)](screenshots/2027-01-01/8fb41db-libraryStairs.webp)

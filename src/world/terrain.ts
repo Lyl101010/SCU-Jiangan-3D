@@ -7,6 +7,7 @@ import {gradeShoulder,islandProfile,islandShoulder,roadGrade} from '../model/pla
 import {eightWall} from '../model/eastCourtPlan'
 import {thirdId} from '../core/eastThirdPlan'
 import {eastSlabs,eightLips,sixSlabs,thirdSlabs} from './eastSlabs'
+import {paveWestEight} from './westPaving'
 import {westBike} from '../model/westBike'
 import {westTurf} from '../model/westTurf'
 import {turfBase} from '../core/groundCover'
@@ -165,8 +166,9 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     }
     if(a.id==='west-entry-8'||a.id==='west-entry-10'){
       const paving=new Triangles()
-      paving.face(a.plan,y,0xffffff)
-      addMesh(group,paving,m.floor('residencePaving',-5),a.id,true)
+      if(a.id==='west-entry-8')paveWestEight(paving,a.plan,y)
+      else paving.face(a.plan,y,0xffffff)
+      addMesh(group,paving,m.floor('residencePaving',-5,a.id==='west-entry-8'?a.id:''),a.id,true)
       continue
     }
     if(a.id==='qizhi-lane'||a.id==='qizhi-clay'){

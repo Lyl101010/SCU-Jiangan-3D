@@ -60,6 +60,9 @@ export default defineConfig({
         // site frame. Keep their modelling code in a separate cacheable
         // chunk, with the same startup order and 2D dependency boundary.
         if(/\/src\/model\/(?:wing\w+|hall(?:Access|Entry|Room|Roof)|qiming(?:Hall|Roof|Return\w*|Walk\w*))\.ts$/.test(id))return 'qiming'
+        // The light falloff reads the lamp positions, wall returns
+        // and recessed court directly from the West Garden model.
+        if(id.endsWith('/src/world/westLight.ts'))return 'buildings'
         // Keep the residence facades and their registry with the 3D entry.
         // Edits to a dormitory no longer invalidate every other building.
         if(/\/src\/model\/(?:residence|residenceFace|east(?:Residences|Screens|Six|TowerFace)|sixEntry|registry)\.ts$/.test(id))return

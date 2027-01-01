@@ -1,6 +1,6 @@
 import {laneBulbs} from '../model/westLamps'
 import {westLane,westLaneYaw} from '../model/westLanePlan'
-import { westCourtLamps } from '../model/westCourts'
+import {eightApron,eightCover,westCourtLamps} from '../model/westCourts'
 
 // Both entrances use a pool on the stone post and a wider pool on the
 // pavers. Derive the centres directly from the code which places the lamps.
@@ -8,6 +8,39 @@ import { westCourtLamps } from '../model/westCourts'
 const centres=[...westCourtLamps(8),...westCourtLamps(10)].map(v=>
   'vec3('+v.map(n=>n.toFixed(4)).join(',')+')')
 export const gateLight=/* glsl */`
+// The pale entrance in HQ 8757 is lit by an overcast sky. Estimate
+// indirect light from the pale apron on the adjacent walls. Follow the
+// gate in world space, with separate falloff under the roof and pillars.
+vec2 eighthPoint(vec3 p){
+  vec2 d=p.xz-vec2(${eightApron.origin.join(',')});
+  vec2 across=vec2(${eightApron.axis.map(n=>n.toFixed(7)).join(',')});
+  return vec2(dot(across,d),dot(vec2(-across.y,across.x),d));
+}
+// The daytime shadow map already places the entire opening in deep
+// shade. Keep a cool diffuse component there even in clear weather.
+vec3 apronSky(float clouds,float rain,float daylight){
+  return clouds*mix(vec3(1.),vec3(.132,.171,.217),rain)+daylight*vec3(.356,.457,.616);
+}
+vec3 eightSky(vec2 q){
+  float u=q.x,v=q.y;
+  float side=1.-smoothstep(2.21,3.62,abs(u+.22));
+  float open=smoothstep(-8.65,1.55,v)*(1.-smoothstep(4.19,9.78,v));
+  vec2 gap=max(abs(vec2(u-(u<0.?${eightApron.posts[0]}:${eightApron.posts[1]}),v))-vec2(.40,.39),vec2(0.));
+  float contact=.09+.91*smoothstep(.012,.62,length(gap));
+  // The short run of wall and railing on the left has a masonry base.
+  contact*=1.-smoothstep(2.69,2.95,-u)*(1.-smoothstep(.12,.79,abs(v)));
+  return side*open*contact*vec3(.712,.553,.427);
+}
+vec3 gateBounce(vec3 p,float clouds,float rain,float daylight){
+  if(max(clouds,daylight)<.01)return vec3(0.);
+  vec2 q=eighthPoint(p);
+  vec3 gain=apronSky(clouds,rain,daylight);
+  vec2 d=q-vec2(${eightCover.x},${eightCover.z});
+  if(p.y<.103&&p.y>.065&&dot(d,d)<${(eightCover.r**2+.001).toFixed(5)})
+    return gain*eightSky(q)*vec3(1.15,1.30,1.55);
+  float nearGate=1.-smoothstep(784.,2025.,dot(q,q));
+  return nearGate*gain*vec3(.205,.184,.151);
+}
 float gateFalloff(vec3 r){
   float dist=dot(r,r);
   return (1.-smoothstep(12.,35.,dist))*(1.28/(1.57+dist)+.103*exp(-.2*dist));

@@ -10,6 +10,7 @@ const phone=device==='mobile'
 const {browser,page,errors}=await open(phone?{width:390,height:844,mobile:true}:{width:1024,height:668})
 if(limit)page.setDefaultTimeout(limit)
 const cases=phone?[
+  ['westEightPortrait',103,465,'w599579631'],
   ['yimingWalk',149,498,'w604461377']
 ]:[
   ['mingyuanPhoto',534,377,'w604461376'],
@@ -70,15 +71,15 @@ try{
         await page.waitForFunction(f=>{
           const m=window.__metrics()
           return m.frames>f+1&&(!m.software||m.fast)
-        },frames,{timeout:30000})
+        },frames,{timeout:limit||30000})
       }finally{await page.keyboard.up('ArrowRight')}
       await page.waitForFunction(()=>{
         const m=window.__metrics()
         return !m.loading&&!m.fast&&!m.drawing&&m.scale===1
-      },null,{timeout:65000})
+      },null,{timeout:limit||65000})
       const last=await page.evaluate(()=>window.__metrics())
       assert.ok(last.camera.some((c,i)=>Math.abs(c-before.camera[i])>.001))
-      await page.screenshot({path:'artifacts/'+name+'-'+view+'-turn.png',timeout:62000})
+      await page.screenshot({path:'artifacts/'+name+'-'+view+'-turn.png',timeout:limit||62000})
     }
     console.log('PASS',view,before.camera.map(x=>x.toFixed(2)).join(','),expected)
   }

@@ -343,6 +343,7 @@ void main(){
     #else
       rgb*=(.26+.74*sh.r*sh.r)*(.99-.72*direct);
     #endif
+    // ENTRY_REFLECTION
     #ifdef ARCH_PAVING
       if(night>.001)rgb+=night*(.08+groundTint)*entryLight(archLocal(surfacePos),surfacePos.y);
     #endif
@@ -512,7 +513,7 @@ function schoolLight(source:string){
 
 // These additions have no effect in daytime. Keep the other treatments
 // (glass, wet stone, paving, rails and piers) on their own programs.
-const lampsOnly=new Set(['west-tower','east-shelter','courtyard','foyer-frame','shop-walk','cafe-entry','lab-court',
+const lampsOnly=new Set(['west-tower','east-shelter','foyer-frame','shop-walk','cafe-entry','lab-court',
   'bridge-lamp','globe','knowledge-entry','office-entry','quay'])
 
 export class Motion {
@@ -677,8 +678,12 @@ export class Motion {
           'rgb=southFinish(rgb,surfacePos,tint,night);'):
         local==='south-pane'?southGlass+fragment.replace('// LANDMARK_SPILL',
         'rgb=gatePane(rgb,surfacePos,night);'):
+        local==='west-entry-8'?gateLight+fragment.replace('// ENTRY_REFLECTION',`
+          rgb+=apronSky(clouds,rain,${clearSky})*eightSky(eighthPoint(surfacePos))*groundTint;
+          if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+groundTint);`):
         local==='courtyard'?gateLight+fragment.replace('// LANDMARK_SPILL',
-        'if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);'):
+        `rgb+=gateBounce(surfacePos,clouds,rain,${clearSky})*tint;
+          if(night>.001)rgb+=night*gateLights(surfacePos)*(.027+tint);`):
         local==='west-tower'?laneWalls+fragment.replace('// LANDMARK_SPILL',
         'if(night>.001)rgb+=night*laneBounce(surfacePos,tint);'):
         plazaStone?block:
@@ -736,7 +741,7 @@ export class Motion {
       const path=!local&&(name==='floor-paving-5'||name==='floor-paving-3'||name==='floor-paving-2')
       const retreat=name.startsWith('floor-residencePaving')
       const yard=name.startsWith('floor-westYard')
-      const court=path||name.startsWith('floor-eastPaving')||name.startsWith('floor-westBlock')||yard||shopWalk
+      const court=path||local==='west-entry-8'||name.startsWith('floor-eastPaving')||name.startsWith('floor-westBlock')||yard||shopWalk
       const lakeSurface=bank||local==='terrace'&&name==='foliage'
       // Fittings and walls use the same program in daylight.
       // Only brick and plaster sample the original surface and its UV scale.

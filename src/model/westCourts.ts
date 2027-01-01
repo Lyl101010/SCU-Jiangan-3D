@@ -459,7 +459,21 @@ function riser(f:Wall,s:Storeys,x:number,double=false){
 function greenReturn(f:Wall,s:Storeys,near:boolean){
   const {w,face,box,detail,model,p}=f,{step}=s
   if(near)windows(f,s,.65,w-.65,2,true)
-  if(!detail)return
+  if(!detail){
+    // Keep the main slab and edges of the grilles while walking.
+    if(near){
+      f.slab(0,w,step+.061,0,.618,0x9d9d94)
+      face(w/2,step+.095,.618,w,.094,0xc5c3b8)
+      for(const k of sides){
+        const x=w/2+k*(w-1.3)/4
+        for(const j of [-1,1])face(x+.289*j,step*.56,.175,.035,1.769,steel)
+        face(x,step*.56+.886,.176,1.54,.075,ivory)
+        face(x,step*.56-.886,.176,1.54,.075,ivory)
+      }
+    }else face(w/2,step+.06,.093,w,.16,0xb5ad9e)
+    face(w-.39,step*1.5,.115,.117,step*3,ivory)
+    return
+  }
   const pipe=w-1.69
   for(const x of near?[.31,pipe,w-.39]:[w-.38,.24])riser(f,s,x,x>w*.5)
   if(!near){
@@ -616,6 +630,16 @@ const entries=new Map(Object.entries(gates).map(([id,gate])=>{
   return [n,{id,...gateLayout(gate,n)}] as const
 }))
 
+// Keep HQ 8757 estimates with the model. The rendering passes and
+// the low-detail contact geometry must agree on the feet of both posts.
+const eighth=entries.get(8)!
+export const eightCover={x:-1.63,z:2.30,r:.421}
+export const eightApron={
+  joint:eighth.q(-1.09,2.027),origin:eighth.q(0,0),
+  axis:[Math.cos(eighth.yaw),-Math.sin(eighth.yaw)],
+  posts:eighth.posts.map(post=>post.x)
+}
+
 // The gateway sits in the gap between footprints. Picking by nearest
 // centre there can lead to the other wing and a different walk-in point.
 export function westCourtGateOwner(id:string,p:Point):string{
@@ -696,6 +720,7 @@ function screen(f:Wall,door:boolean,close:boolean,eighth=false){
       if(!door)face(w/2,bottom/2,0,w,bottom,gateBrick)
       const n=Math.ceil(w/(door?.28:.22))
       for(const y of [bottom,top])face(w/2,y,0,w,.071,black,'metal')
+      if(eighth)face(w/2,1.01,.025,w,.046,iron)
       const high=eighth?top:h
       for(let i=0;i<=n;i++)face(w*i/n,(high+bottom)/2,.015,.046,high-bottom+(eighth?.024:.28),black,'metal')
       return
@@ -736,10 +761,23 @@ function screen(f:Wall,door:boolean,close:boolean,eighth=false){
 
 /** A round patterned cover visible in the foreground of the No. 8 gate
  * photograph. It has no collision or assumed underground connection. */
-function cover(m:Model,lane:ReturnType<typeof gateLayout>){
-  const x=-1.63,z=2.30
+function cover(m:Model,lane:ReturnType<typeof gateLayout>,detail:boolean){
+  const {x,z,r}=eightCover
+  if(!detail){
+    // Three flat bands keep the landmark through a turn. The low rim
+    // meets the paving. All three share the wall batch, with no decal.
+    const ring=(radius:number,n:number)=>Array.from({length:n},(_,i)=>{
+      const a=Math.PI*2*i/n
+      return lane.q(x+radius*Math.cos(a),z+radius*Math.sin(a))
+    })
+    const rim=ring(r,20),disk=ring(.391,20),centre=ring(.156,12)
+    m.prism([rim,disk],.074,.016,0x64635d,'mosaic')
+    m.prism([disk,centre],.09,0,0x858380,'mosaic')
+    m.prism([centre],.09,0,0x75736e,'mosaic')
+    return
+  }
   const p=(u:number,y:number,v:number)=>lane.p(x+u,y,z+v)
-  m.cylinder(p(0,.078,0),.421,.024,0x64635d,'metal',.421,36)
+  m.cylinder(p(0,.078,0),r,.024,0x64635d,'metal',r,36)
   m.cylinder(p(0,.092,0),.391,.009,0x898780,'metal',.391,36)
   m.cylinder(p(0,.096,0),.156,.006,0x777672,'metal',.156,24)
   m.cylinder(p(0,.0995,0),.138,.005,0x85847c,'metal',.138,24)
@@ -784,7 +822,7 @@ function gatehouse(m:Model,id:string,detail:boolean){
     screen(facade(m,a,b,true),true,!!booth,n===8)
   }
   for(const {a,b} of returns)screen(facade(m,a,b,detail),false,!!booth)
-  if(n===8&&detail)cover(m,entry)
+  if(n===8)cover(m,entry,detail)
   if(booth===eighthDesk)eighthService(m,entry,detail)
   else if(booth){
     const {x,w,d}=booth,sgn=Math.sign(x),z=booth.front-d/2
@@ -827,14 +865,16 @@ function gatehouse(m:Model,id:string,detail:boolean){
   if(detail||booth){
     block(-2.49,1.997,.423,.763,.5,.074,0xf3efeb)
     block(-2.49,1.809,.47,.763,.117,.026,0x792f30)
-    m.sign('西园'+numerals[n]+'舍',p(-2.49,2.065,.471),.702,.197,yaw,0x762e32,'serif',0,booth?.39:0)
+    m.sign('西园'+numerals[n]+'舍',p(-2.49,2.065,.471),.702,.197,yaw,0x762e32,'serif',0,booth?.39:0,false,n===8)
+    if(n===8&&!detail)block(-2.49,1.127,.442,.423,.308,.021,0x146a95)
+    if(booth&&(n===8||detail))
+      m.sign('出口',p(-2.49,1.127,.466),.355,.199,yaw,ivory,'sans-serif',0,.64,false,n===8)
     if(booth&&detail){
       if(n===8)m.sign('邮政编码 610207',p(-2.49,1.809,.489),.58,.065,yaw,0xffefe0,'sans-serif',0,.42)
       // The numbered gates in the photo set both carry a small blue
       // exit plaque. Avoid inventing postal or unit numbers elsewhere.
       block(-2.49,1.127,.412,.451,.335,.041,steel,'metal')
       block(-2.49,1.127,.442,.423,.308,.021,0x146a95,'metal')
-      m.sign('出口',p(-2.49,1.127,.466),.355,.199,yaw,ivory,'sans-serif',0,.64)
       for(const i of sides)for(const j of sides)
         block(-2.49+.188*i,1.127+.125*j,.461,.018,.018,.008,steel,'metal')
       block(-2.893,1.21,.379,.041,2.42,.05,steel,'metal')

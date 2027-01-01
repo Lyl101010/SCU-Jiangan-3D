@@ -22,10 +22,20 @@ export function eighthService(m:Model,entry:ReturnType<typeof frame>&{yaw:number
   const box=(a:number,b:number,lo:number,hi:number,l:number,h:number,color:number,s:Surface='metal')=>
     m.box(p((a+b)/2,(lo+hi)/2,(l+h)/2),[b-a,hi-lo,h-l],color,yaw,detail?s:'mosaic')
   const apron=ledges[0].l
+  const board=()=>{
+    box(3.45,3.5,3.02,3.82,-4.78,-.91,0xf4efec)
+    m.sign('学生社区',p(3.44,3.396,-2.13),2.04,.428,yaw-Math.PI/2,0xbc4643,'sans-serif',0,0,false,true)
+  }
   if(!detail){
     box(u,r,0,2.70,back,front,tile)
     box(left,right,2.765,3.02,end,lip,steel)
     box(u-.013,u,1.16,2.42,far,near,0x49616a)
+    box(apron,u+.164,1.083,1.169,far-.025,near+.017,0xdbd8cb)
+    for(let i=1;i<4;i++){
+      const z=far+(near-far)*i/4
+      m.quad(p(u-.023,1.16,z-.022),p(u-.023,1.16,z+.022),p(u-.023,2.42,z+.022),p(u-.023,2.42,z-.022),steel,'mosaic')
+    }
+    board()
     return
   }
   // Recess the sliding service window between two ceramic cheeks.
@@ -80,10 +90,9 @@ export function eighthService(m:Model,entry:ReturnType<typeof frame>&{yaw:number
   box(left+.107,left+.22,2.703,2.765,end+.015,lip-.035,rail)
   box(u-.42,u-.326,2.718,2.756,far+.27,near-.28,0xffefd5,'lit')
   // Reproduce only the readable service designation, not the emblem.
-  box(3.45,3.5,3.02,3.82,-4.78,-.91,0xf4efec)
+  board()
   for(const z of [-4.47,-2.78,-1.17]){
     box(3.5,3.55,3.02,3.82,z-.025,z+.025,rail)
     m.beam(p(3.53,3.74,z),p(4.15,3.04,z),.035,.034,rail)
   }
-  m.sign('学生社区',p(3.44,3.396,-2.13),2.04,.428,yaw-Math.PI/2,0xbc4643,'sans-serif')
 }

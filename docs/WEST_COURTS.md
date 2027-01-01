@@ -212,3 +212,28 @@
 | j1525，同一套天光、日照和色调曲线 | 8.28 / 6.26 / 5.58 / 6.42 | 7.09 / 7.11 / 8.96 / 7.12 |
 
 中间一次 j1524 的快图在地面程序外读取 groundTint，TypeScript 构建通过但 WebGL 编译失败。没有合入。j1525 在地面作用域中计算，03:17:16 已通过浏览器检查。阴天照片机位右侧地砖 RGB 中位数 194,185,177，左侧 186,174,163，井盖 145,140,131，砖柱 69,66,60，灯罩 181,173,150。遮蔽考虑了左右门柱和左侧墙脚。走动时的井盖仍深，门窗和管线仍会简化。入口脚本 681.39 kB 出现体积警告，待检查。
+
+## D1044 · 从球灯下看地砖
+
+2027-01-01 UTC。采用 D1039 估算的 0.155 × 0.310 米砖，复用宿舍区砖纹，只有 `west-entry-8` 改变贴图坐标。保持原有高度、井盖圆心和撞墙范围。柱脚和矮墙基座旁保留窄阴影，浅色铺地给邻墙少量反光。光照随门柱方向和天气变化，离开门口后衰减。八舍与十舍的夜灯仍从各自灯球中心计算。走动时保留井盖三圈轮廓以及西园八舍、出口、学生社区三处字牌，停稳后恢复细刻纹、邮编等小字。
+
+沿用 D1039 的四块区域，在网页原始 RGB 图中取中位数。曝光和灯球单独检查，避免把整张画面一起提亮。校方照片有自己的曝光、天气与压缩偏差。晴、雨、夜的亮度与反光均为模拟。
+
+| 局部 | 参考照片 | j1528 阴 | j1528 晴 | j1528 雨 |
+| --- | --- | --- | --- | --- |
+| 井盖右侧铺地 | 211,202,194 | 194,185,177 | 137,139,144 | 109,116,121 |
+| 左侧铺地 | 208,199,188 | 186,174,163 | 126,127,131 | 90,97,102 |
+| 井盖 | 163,157,155 | 145,140,131 | 103,109,112 | 73,81,82 |
+| 左灯 | 191.5,184,168 | 181,173,150 | 166,159,137 | 153,146,119 |
+
+云端 Chromium、SwiftShader、均衡、1080 × 810。前三张用 `westEightPhoto`，夜景用 `westEightGate`。运行 `node tests/views.mjs westCheck westEightPhoto@sunny,westEightPhoto@rain,westEightPhoto@overcast,westEightGate@night 1080 810 medium --bare --fixed-time --reduced-motion`。四张按上述命令的顺序分别有 735 / 902 / 734 / 810 次绘制。较 j1525，晴天图楼影内右侧地砖的编码亮度中位数从 74.2 升到 138.9，雨天从 98.7 到 114.8，按 0.2126 R + 0.7152 G + 0.0722 B 计算。阴天整幅 874800 个像素中有 11 个不同，夜景像素完全相同。阴天仍比参考照偏暗，尤其左侧贴墙部分，未按照片整体提亮天空。
+
+| [阴天](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westEightPhoto&weather=overcast) | [晴天](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westEightPhoto&weather=sunny) |
+| --- | --- |
+| [![阴天](screenshots/2027-01-01/westEight-overcast.webp)](screenshots/2027-01-01/westEight-overcast.webp) | [![晴天](screenshots/2027-01-01/westEight-sunny.webp)](screenshots/2027-01-01/westEight-sunny.webp) |
+| [雨天](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westEightPhoto&weather=rain) | [夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) |
+| [![雨天](screenshots/2027-01-01/westEight-rain.webp)](screenshots/2027-01-01/westEight-rain.webp) | [![夜景](screenshots/2027-01-01/westEight-night.webp)](screenshots/2027-01-01/westEight-night.webp) |
+
+03:20:48 至 03:24:48，j1527 桌面 1152 × 756。键盘从夜景卡切入步行，穿过门洞前行 10.06 米，阴天用[地点步行直达](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631&mode=walk&weather=overcast)前行 17.59 米。j1528 再加晴雨补光，构建、资源、清单和 `npm test` 通过。D1034 的 12 处标记投影偏差均值 5.72、最大 12.29 像素，24 处砖缝在模型平面上的偏差均值 12、最大 28 毫米。后者是用同一批标记拟合和回代的残差，不能据此宣称现场达到厘米级精度。
+
+03:27:09 至 03:29:05，`node tests/entrances.mjs westPick medium westEightGate,westTenGate overcast`，1024 × 668。点击两处院门分别选中 w599579631 和 w599573411，随后转头与停稳通过。另在 390 × 844 触屏仿真以 `node tests/entrances.mjs westTap medium westEightPortrait night mobile` 轻触 (103,465) 的八舍牌面，打开 w599579631 的详情。使用 `CAMPUS_VIEW_TIMEOUT_MS=570000` 仅延长测试工具等待上限。没有改网站的超时设置。
