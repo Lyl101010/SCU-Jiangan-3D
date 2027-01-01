@@ -87,8 +87,29 @@ function interpolate(values:number[],t:number){
   const u=t*(values.length-1),i=Math.min(values.length-2,Math.floor(u))
   return values[i]+(values[i+1]-values[i])*(u-i)
 }
+// Top-hung transoms in the SCU photograph. Only the two nearest
+// openings are distinct. The six distant glints suggest a smaller swing.
+function transom(m:Model,x:number,pitch:number,a:number){
+  const h=floor+11.35,length=.9,base=h-length,z=roof.z+.055
+  const y=h-length*Math.cos(a),out=z+length*Math.sin(a)
+  const u=x+.098,v=x+pitch-.098,centre=(u+v)/2
+  const width=v-u,frame=0xb4b8a9
+  // Back of the dark opening and recessed fixed frame. Both stay
+  // ahead of the continuous glazing and within the gap between blades.
+  m.box(p(centre,(h+base)/2,z-.032),[width,length,.015],0x40504c,swimYaw,'metal')
+  for(const edge of [u,v]){
+    m.box(p(edge,(h+base)/2,z-.016),[.04,length+.04,.034],frame,swimYaw,'metal')
+    m.beam(p(edge,base+.047,z),p(edge,y,out),.023,.028,0xd9d7c7)
+  }
+  for(const level of [base,h])
+    m.box(p(centre,level,z-.017),[width,.037,.032],frame,swimYaw,'metal')
+  const corners=[p(u,y,out),p(v,y,out),p(v,h,z),p(u,h,z)]
+  m.quad(corners[0],corners[1],corners[2],corners[3],0x315969,'glass')
+  for(let j=0;j<4;j++)m.beam(corners[j],corners[(j+1)%4],.036,.036,0xd4d7cc)
+}
+
 function blades(m:Model,side:number,h:number,detail:boolean){
-  const {panel,p}=elevation(m,side)
+  const {panel}=elevation(m,side)
   const [w,d]=side%2?[roof.z,roof.x]:[roof.x,roof.z]
   const n=side%2?fins.returnCount:fins.count,spacing=2*w/n
   const depth=side%2?fins.side:fins.front
@@ -122,14 +143,9 @@ function blades(m:Model,side:number,h:number,detail:boolean){
     piece(x,bottom,top,depth,color)
     piece(x,top,eave,.165,pearl,.069)
     panel(x,(eave+deck)/2,d+.012,.068,eave-deck,.055,0x293c46)
-    // Tilted transom windows behind the screen. Frame and projecting
-    // pane share their hinge line. Leave the return corners clear.
-    if((side===0&&[4,5,29,30,31,32,33,34,35].includes(i))||(side===3&&i===19)){
-      const a=x+.08,b=x+spacing-.08
-      const corners=[p(a,11.31,d+.633),p(b,11.31,d+.633),
-        p(b,11.91,d+.06),p(a,11.91,d+.06)]
-      m.quad(corners[0],corners[1],corners[2],corners[3],0x315969,'glass')
-      for(let j=0;j<4;j++)m.beam(corners[j],corners[(j+1)%4],.038,.05,steel)
+    if(side===0){
+      if(i===3||i===4)transom(m,x,spacing,.925)
+      else if(i>=32&&i<=42&&i%2===0)transom(m,x,spacing,.353)
     }
     if(i%11===8)panel(x-spacing/2,(deck+11.82)/2,d+.004,spacing-.14,11.78-deck,.018,0x86a6b6,'lit')
   }

@@ -7,6 +7,7 @@ import {swimCrowns,stems,topiary} from '../src/model/swimGarden'
 import approaches from '../data/aquatic-entry.json'
 import stair from '../data/aquatic-stair.json'
 import {checkSwimStreet,checkSwimKerbs} from './swimDrive'
+import {checkSwimWindows} from './swimWindows'
 import {views} from '../src/core/views'
 import {aquatic} from '../src/model/aquatic'
 import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,entrances,entranceTop,poolCycle,parked,swimHeight,lower,piers,swimBeds,approachBeds,swimApproach} from '../src/model/swimPlan'
@@ -382,6 +383,7 @@ export function checkAquatic(data:Campus,ground:Ground){
     compareApproaches(posts)
     checkLanding(root,ground,detail)
     checkSwimKerbs(root,ground)
+    checkSwimWindows(root,detail,poolPixel)
     const targets=root.children.filter(o=>o.name==='stone'||o.name==='paving')
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
     let max=0,n=0

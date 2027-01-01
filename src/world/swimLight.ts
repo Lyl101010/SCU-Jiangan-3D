@@ -337,6 +337,15 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
       reflected*=1.+.16*border;
       shade=mix(flank,reflected,daylight)*optical*(1.-(.12+.32*cloud)*(1.-shelter));
       rgb*=.149+.747*daylight+.172*border*(1.-.64*cover);
+      // Projecting glass below the high transoms can see a narrow
+      // strip of bright sky at a grazing angle. Keep the hidden
+      // underside dark when the reflected ray heads back into the hall.
+      if(p.z>${roof.z}+.045&&p.y<11.56&&p.y>10.46){
+        float rim=smoothstep(.211,.376,push)*(1.-smoothstep(.48,.83,abs(d.z)));
+        float sky=smoothstep(.018,.137,r.z)*smoothstep(.057,.24,r.y);
+        shade=mix(shade,reflected*(.78+.23*optical),rim*sky);
+        shade*=.42+.58*smoothstep(-.23,.075,r.z);
+      }
     }
     return rgb*.65+shade*day+nights*glow;
   }

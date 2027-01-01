@@ -5,12 +5,13 @@ The mask spans the whole region, including vanes, frames and glass. It
 does not identify individual pixels in the photograph as glazing.
 """
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-from fit_aquatic import project, references
+from fit_aquatic import ROOT, project, references
 from measure_sports import pool_samples
 
 
@@ -68,6 +69,15 @@ def report(ref, path):
         y = rgb @ [.2126, .7152, .0722]
         print(name, len(y), np.percentile(y, [10, 50, 90]).round(1),
               round(100 * (y > 192).mean(), 2), np.median(rgb, axis=0).round(1))
+    if ref is references['summer']:
+        # Small patches just inside the six candidate sash corners.
+        # Use a blue/neutral threshold to exclude warm oxide highlights.
+        data = json.loads((ROOT / 'data/aquatic-windows.json').read_text())
+        tips = np.asarray(data['distant']) * dims / data['size']
+        yy, xx = np.indices(im.shape[:2])
+        high = (im @ [.2126, .7152, .0722] > 190) & (im[:, :, 2] - im[:, :, 0] > -12)
+        print('distant glints', [int(np.count_nonzero(
+            high & (abs(xx - x + 3) < 6) & (abs(yy - y + 3) < 6))) for x, y in tips])
 
 
 if __name__ == '__main__':
