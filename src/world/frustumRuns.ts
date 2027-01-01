@@ -125,10 +125,14 @@ export class MovingFaces {
   }
 }
 
+class SurfaceFaces extends MovingFaces {
+  constructor(readonly mesh:T.Mesh,geometry:T.BufferGeometry){super(geometry)}
+}
+
 /** Temporary compact index lists for static surfaces in the moving pass.
  * These are built only for large, world-space, non-instanced meshes. */
 export class MovingSurfaces {
-  private pieces:MovingFaces[]=[]
+  private pieces:SurfaceFaces[]=[]
   private small:{mesh:T.Mesh;box:T.Box3}[]=[]
   private hidden:T.Mesh[]=[]
   constructor(readonly group:T.Group){
@@ -146,24 +150,33 @@ export class MovingSurfaces {
         const box=new T.Box3().setFromBufferAttribute(g.attributes.position).expandByScalar(.1)
         this.small.push({mesh:m,box})
       }
-      this.add(g)
+      this.add(m,g)
     })
   }
-  private add(geometry:T.BufferGeometry){
+  private add(mesh:T.Mesh,geometry:T.BufferGeometry){
     const index=geometry.index
     if(!index||index.count<540||geometry.groups.length||geometry.drawRange.count!==Infinity)return
     index.setUsage(T.DynamicDrawUsage)
-    this.pieces.push(new MovingFaces(geometry))
+    this.pieces.push(new SurfaceFaces(mesh,geometry))
   }
-  replace(old:T.BufferGeometry,geometry:T.BufferGeometry){
+  replace(mesh:T.Mesh,geometry:T.BufferGeometry){
     this.showHidden()
-    this.small=this.small.filter(p=>p.mesh.geometry!==old)
-    this.pieces=this.pieces.filter(p=>p.geometry!==old)
-    this.add(geometry)
+    this.small=this.small.filter(p=>p.mesh!==mesh)
+    this.pieces=this.pieces.filter(p=>p.mesh!==mesh)
+    this.add(mesh,geometry)
   }
   select(frustum:T.Frustum,samples?:SampleCoverage){
-    for(const p of this.pieces)p.select(frustum,samples)
     this.showHidden()
+    for(const p of this.pieces){
+      // Three still binds a material and submits a draw for a zero
+      // drawRange. Skip only this pass's empty, independently visible
+      // leaves. A culled parent can have children inside the viewport.
+      const m=p.mesh
+      if(!p.select(frustum,samples)&&m.visible&&!m.children.length&&m.geometry===p.geometry){
+        m.visible=false
+        this.hidden.push(m)
+      }
+    }
     if(!samples)return
     for(const {mesh,box} of this.small){
       if(!mesh.visible)continue

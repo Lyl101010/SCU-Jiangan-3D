@@ -5,6 +5,8 @@
  * Optional --walk uses W and starts in first person instead of aerial.
  * Use --control only to measure variability between two independent
  * launches of the very same local bundle. No RGB tolerances are added.
+ * --cull-empty checks every changed draw count against observed zero-index
+ * calls during readback. Keep --exact for identical submission counts.
  */
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
@@ -17,6 +19,7 @@ const walk=process.argv.includes('--walk'),mobile=device==='mobile'
 const [shot,weather='sunny']=view.split('@')
 const n=Number(length),pairs=Number(blocks)
 const control=process.argv.includes('--control')
+const cull=process.argv.includes('--cull-empty')
 assert(base&&!process.env.CAMPUS_URL)
 assert.equal(resolve(base)===resolve(root),control,'Use --control only when both roots are the same')
 assert.ok(['desktop','mobile'].includes(device)&&/^[\w-]+$/.test(name))
@@ -71,8 +74,18 @@ try{
       }
       nav.keys.delete(key)
       let t=inputStart+n*.16
-      window.follow=(read=false)=>{
-        const times=[],frames=[],shots=[],mirror=[]
+      window.follow=(read=false,audit=false)=>{
+        const times=[],frames=[],shots=[],mirror=[],empty=[]
+        const direct=r.renderBufferDirect
+        let zero=0
+        // Installed only for the final untimed readback block. Measure
+        // actual calls, not every visit to renderBufferDirect.
+        if(audit)r.renderBufferDirect=function(camera,scene,geo,mat,obj,group){
+          const before=r.info.render.calls
+          const result=direct.call(this,camera,scene,geo,mat,obj,group)
+          if(geo.drawRange.count===0)zero+=r.info.render.calls-before
+          return result
+        }
         const initial=r.info.programs.length
         w.clock=w.env.clock.value=2
         w.actorAt=w.lastRender=w.stageAt=water.lastCrest=t
@@ -86,11 +99,13 @@ try{
             camera.position.copy(pose.eye)
             camera.quaternion.copy(pose.q)
             nav.focus.copy(pose.focus)
+            zero=0
             if(!w.render(t+=.16,nav.focus,true)||!w.fast)throw Error('Expected moving submission')
             const {calls,triangles}=r.info.render
             frames.push([calls,triangles])
             mirror.push(water.reflectAmt.value)
             if(read){
+              if(audit)empty.push(zero)
               const buf=new Uint8Array(canvas.width*canvas.height*4)
               gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,buf)
               shots.push(buf.toBase64())
@@ -102,7 +117,8 @@ try{
         if(gl.getError()!==gl.NO_ERROR)throw Error('Invalid GL state')
         const programs=r.info.programs.length,links=programs-initial
         const ms=times.reduce((x,y)=>x+y)/n
-        return {ms,times,frames,mirror,programs,links,size:[canvas.width,canvas.height],shots}
+        if(audit)r.renderBufferDirect=direct
+        return {ms,times,frames,mirror,programs,links,size:[canvas.width,canvas.height],shots,empty}
       }
       return {before,distance:start.distanceTo(poses.at(-1).eye),
         poses:poses.map(p=>[...p.eye.toArray(),...p.focus.toArray(),...p.q.toArray()])}
@@ -128,7 +144,7 @@ try{
   // draws all poses in order so that water and mirrors keep their history.
   const frames=[]
   for(const {page,errors} of clients){
-    frames.push(await page.evaluate(()=>window.follow(true)))
+    frames.push(await page.evaluate(audit=>window.follow(true,audit),cull))
     assert.deepEqual(errors,[])
   }
   const [width,height]=first[0].size
@@ -168,10 +184,30 @@ try{
     return (sorted[pairs/2-1]+sorted[pairs/2])/2
   })
   const wins=series[1].filter((v,i)=>v<series[0][i]).length
-  const report={control,viewport,shot,weather,walk,pairs,n,path:a,originalTimes:paths.map(p=>p.before),first,timings,medians,wins,pixels}
+  const report={control,viewport,shot,weather,walk,pairs,n,path:a,originalTimes:paths.map(p=>p.before),first,timings,medians,wins,pixels,
+    ...(cull?{audit:frames.map(({frames,empty})=>({frames,empty}))}:{})}
   await writeFile('artifacts/'+name+'.json',JSON.stringify(report,null,2))
   console.log('Median ms',...medians.map(v=>v.toFixed(1)),wins,'of',pairs,'faster')
   console.log('Pixels changed',pixels.map(r=>r.changed),'above 3',pixels.map(r=>r.visible),'peak',Math.max(...pixels.map(r=>r.peak)))
+  if(cull){
+    const [old,now]=report.audit
+    console.log('Zero-index calls',old.empty,now.empty)
+    assert.ok(pixels.every(row=>!row.changed),'Rendered pixels differ')
+    assert.equal(old.empty.length,n)
+    assert.equal(now.empty.length,n)
+    assert.ok(old.empty.some((v,i)=>v>now.empty[i]),'No empty draw was culled')
+    for(let i=0;i<n;i++){
+      const delta=old.empty[i]-now.empty[i]
+      assert.ok(delta>=0)
+      assert.equal(old.frames[i][0]-now.frames[i][0],delta,'Unexpected draw count')
+      assert.equal(old.frames[i][1],now.frames[i][1],'Triangle count changed')
+    }
+    for(const [a,b] of [[first[0],first[1]],[frames[0],frames[1]],...timings[0].map((a,i)=>[a,timings[1][i]])]){
+      assert.deepEqual(a.mirror,b.mirror)
+      assert.deepEqual(a.frames.map(f=>f[1]),b.frames.map(f=>f[1]))
+      assert.ok(a.frames.every((f,i)=>f[0]>=b.frames[i][0]))
+    }
+  }
   if(process.argv.includes('--exact')){
     assert.ok(pixels.every(row=>!row.changed),'Rendered pixels differ')
     for(let i=0;i<pairs;i++){

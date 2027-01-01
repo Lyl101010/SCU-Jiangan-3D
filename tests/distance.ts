@@ -172,7 +172,10 @@ function frustumCheck(){
   geo.setAttribute('position',new T.BufferAttribute(points,3))
   geo.setIndex(Array.from({length:p.length/3},(_,i)=>i))
   const group=new T.Group(),mesh=new T.Mesh(geo,new T.MeshBasicMaterial())
-  group.add(mesh)
+  const parent=new T.Mesh(geo.clone()),inactive=new T.Mesh(geo.clone())
+  parent.add(new T.Mesh())
+  inactive.visible=false
+  group.add(mesh,parent,inactive)
   const full=geo.index!.array.slice() as Uint16Array
   const fast=new MovingSurfaces(group)
   const big=new Uint32Array(full)
@@ -186,6 +189,9 @@ function frustumCheck(){
     const count=geo.drawRange.count
     assert(Number.isFinite(count)&&count<full.length&&count%3===0)
     assert.equal(count===0,Math.abs(x)>=300)
+    assert.equal(mesh.visible,count!==0)
+    assert.equal(parent.geometry.drawRange.count,count)
+    assert.ok(parent.visible&&!inactive.visible)
     const data=Array.from(geo.index!.array.slice(0,count))
     assert(data.every((k,i)=>i===0||k>data[i-1]))
     for(let i=0;i<full.length;i++){
@@ -208,7 +214,12 @@ function frustumCheck(){
     const n=writer.finish()
     assert.deepEqual([...target.array.slice(0,n)],spans.flatMap(([a,b])=>[...big.slice(a,b)]))
   }
+  camera.position.x=500
+  camera.updateMatrixWorld()
+  fast.select(view.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)))
+  assert.ok(!mesh.visible)
   fast.restore()
+  assert.ok(mesh.visible&&parent.visible&&!inactive.visible)
   assert.equal(geo.drawRange.count,Infinity)
   assert.deepEqual(geo.index!.array,full)
   console.log('Ground clipping: edge, empty, order, partial range and full restoration')

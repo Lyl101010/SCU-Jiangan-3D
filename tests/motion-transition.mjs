@@ -6,6 +6,7 @@ import {open,entry} from './browser.mjs'
 assert(!process.env.CAMPUS_URL)
 const [tag='transition',root='diagnostic',device='desktop',weather='sunny',views='home,walk,library,bridgePhoto,qimingGarden,gymPass,swimPorch,trackTurn,gate,street,southGate',quality='medium']=process.argv.slice(2)
 const mobile=device==='mobile'
+const audit=process.argv.includes('--check-empty')
 const {browser,page,errors}=await open({root,...(mobile?{width:390,height:844,mobile}:{width:1280,height:800})})
 page.setDefaultTimeout(340000)
 try{
@@ -17,7 +18,7 @@ try{
   })
   await page.goto(entry+'?quality='+quality+'&weather='+weather,{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>window.measuring&&!window.profileScene.outside)
-  const report=await page.evaluate(list=>{
+  const report=await page.evaluate(({list,audit})=>{
     const w=window.profileScene,nav=window.profileNav
     const {camera,scene,atmosphere:{sun},renderer:r}=w
     const gl=r.getContext(),render=r.render,runs=[]
@@ -71,22 +72,66 @@ try{
         const c=read()
         let remaining=0
         scene.traverseVisible(o=>{if(o.receiveShadow)remaining++})
-        runs.push({name,prepare,lights,remaining,delta:difference(a,b),restored:difference(a,c)})
+        const run={name,prepare,lights,remaining,delta:difference(a,b),restored:difference(a,c)}
+        runs.push(run)
+        // Additional checks below use new draws. Keep the three main
+        // receiver counts above independent of temporary visibility.
+        lights=[]
+        const again=shadow=>{
+          w.target.draw(r,scene,camera,shadow?sun:undefined)
+          return read()
+        }
+        if(audit){
+          const empty=w.surfaces.hidden.filter(m=>m.geometry.drawRange.count===0)
+          try{
+            for(const m of empty)m.visible=true
+            run.empty={n:empty.length,delta:difference(a,again(prepare))}
+          }finally{for(const m of empty)m.visible=false}
+        }
+        // Under the daytime sun the West 8 forecourt is in shade before
+        // a shadow map exists. Check the change only on pixels where its
+        // surface is drawn. Removing it must restore the exact control.
+        if(prepare&&['sunny','overcast'].includes(w.weather)&&run.delta[0]){
+          const apron=[]
+          scene.traverseVisible(o=>{if(o.material?.defines?.WEST_APRON)apron.push(o)})
+          if(apron.length){
+            try{
+              for(const m of apron)m.visible=false
+              const d=again(true),e=again(false)
+              const outside=difference(d,e)
+              let missed=0
+              for(let i=0;i<a.length;i+=4){
+                let changed=false,covered=false
+                for(let c=0;c<4;c++){
+                  changed||=a[i+c]!==b[i+c]
+                  covered||=a[i+c]!==d[i+c]||b[i+c]!==e[i+c]
+                }
+                if(changed&&!covered)missed++
+              }
+              run.apron={n:apron.length,outside,missed}
+            }finally{for(const m of apron)m.visible=true}
+          }
+        }
       }
     }finally{r.render=render}
     return {size:[w.target.buffer.width,w.target.buffer.height],weather:w.weather,quality:w.quality,runs}
-  },views)
+  },{list:views,audit})
   await writeFile('artifacts/'+tag+'.json',JSON.stringify(report,null,2))
   console.log('size',report.size,report.quality,report.weather)
   for(const s of report.runs)console.log(s.name,'delta',s.delta,s.restored,'light and receivers',s.lights)
   assert.equal(report.weather,weather)
   assert.equal(report.quality,quality)
   for(const s of report.runs){
-    assert.deepEqual(s.delta,[0,0],s.name)
+    if(audit)assert.deepEqual(s.empty.delta,[0,0],s.name+' with empty draws')
+    if(s.apron&&['westEightGate','westEightPhoto','westEightPortrait'].includes(s.name)){
+      assert.deepEqual(s.apron.outside,[0,0],s.name+' without the apron')
+      assert.equal(s.apron.missed,0,s.name+' pixels changed outside the apron')
+    }else assert.deepEqual(s.delta,[0,0],s.name)
     assert.deepEqual(s.restored,[0,0],s.name)
     const original=[false,s.remaining],arrival=s.prepare?[true,0]:original
     assert.deepEqual(s.lights,[arrival,original,arrival],s.name)
   }
+  if(audit)assert.ok(report.runs.some(s=>s.empty.n>0),'Missing empty surface sample')
   assert.equal(report.runs.some(x=>x.prepare),quality!=='low'&&weather!=='rain')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

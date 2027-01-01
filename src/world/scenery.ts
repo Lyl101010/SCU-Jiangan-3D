@@ -419,7 +419,7 @@ export class Scenery {
       if(this.fast)neighbors.visible=false
       const {ground,river}=outsideRiver(earth,json.water)
       const original=field.geometry
-      this.surfaces?.replace(original,ground)
+      this.surfaces?.replace(field,ground)
       field.geometry=ground
       original.dispose()
       stage.add(neighbors,river)

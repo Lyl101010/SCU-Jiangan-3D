@@ -887,13 +887,14 @@ export class Motion {
       proxy.name=building?area||src.name:node.name
       meshes.push(proxy)
     }
-    land.traverseVisible(gather(false))
-    // Only the narrow side of the phone-to-tablet lens transition
-    // misses these programs. Leave the wide layout's budget untouched.
+    // A culled ground mesh no longer links its material on first paint.
+    // On narrow screens reserve the four plaza programs first, before
+    // distant ground can exhaust the two batches for the first pan.
     if(camera.aspect<.94){
       const attached=gather(true)
       for(const {coarse} of landmarks)coarse.traverseVisible(attached)
     }
+    land.traverseVisible(gather(false))
     return meshes
   }
   set(root:T.Object3D,active:boolean){
