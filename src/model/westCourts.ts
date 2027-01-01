@@ -2,6 +2,7 @@ import type { Building, Point, Polygon, Ring, Vec } from '../core/types'
 import { inside } from '../core/geometry'
 import { frame, type Model, type Surface } from './api'
 import { gates, type Gate } from './westGatePlan'
+import { eighthDesk, eighthDeskHit, eighthService, ledges } from './westService'
 export { hasCourtGate } from './westGatePlan'
 
 /** The source has separate footprints for opposite wings. The first wing
@@ -459,7 +460,8 @@ function greenReturn(f:Wall,s:Storeys,near:boolean){
   const {w,face,box,detail,model,p}=f,{step}=s
   if(near)windows(f,s,.65,w-.65,2,true)
   if(!detail)return
-  for(const x of near?[.31,w/2,w-.39]:[w-.38,.24])riser(f,s,x,x>w*.5)
+  const pipe=w-1.69
+  for(const x of near?[.31,pipe,w-.39]:[w-.38,.24])riser(f,s,x,x>w*.5)
   if(!near){
     // Wrap the ledges around the blind return to meet the bands on the
     // adjoining long wall. Avoid adding windows on the unverified end.
@@ -474,13 +476,20 @@ function greenReturn(f:Wall,s:Storeys,near:boolean){
   }
   // The downpipe jogs under the lip of the canopy.
   for(const k of sides){
-    const a=k<0?w*.5:w-.39
+    const a=k<0?pipe:w-.39
     model.beam(p(a,step-.36,.19),p(a,step-.36,.665),.073,.072,ivory)
     model.beam(p(a,step-.353,.659),p(a,step+.354,.659),.073,.072,ivory)
     model.beam(p(a,step+.35,.659),p(a,step+.35,.189),.073,.072,ivory)
     const x=w/2+k*(w-1.3)/4,y=.56*step
-    for(let j=-5;j<=5;j++)face(x+.14*j,y,.18,.023,1.77,steel,'metal')
-    for(let j=-4;j<=4;j++)face(x,y+.181*j,.183,1.51,.027,steel,'metal')
+    // The two directions of the wire net stop at the window frame.
+    // Short, flat strips avoid adding cylinders to the distant building.
+    for(const direction of sides)for(let j=-7;j<=7;j++){
+      const offset=.204*j,v=.172+direction*.008
+      const a=Math.max(-.75,-.876-offset),b=Math.min(.75,.876-offset)
+      const q=(t:number,h:number)=>p(x+direction*t,y+t+offset+h,v)
+      model.quad(q(a,-.009),q(b,-.009),q(b,.009),q(a,.009),steel,'metal')
+    }
+    for(const j of [-1,1])face(x+.289*j,y,.196,.027,1.769,steel,'metal')
     for(const sign of sides)box(x+sign*.752,y,.154,.033,1.768,.086,0xd4d0c8,'metal')
   }
 }
@@ -576,16 +585,30 @@ function gateLayout(gate:Gate,n:number){
   const [origin,side,left,right,l=0,r=0]=gate
   const yaw=14*Math.PI/180+side*Math.PI/2
   const {q,p,local}=frame(origin,yaw)
-  const returns=sides.map(sign=>{
-    const a=q(sign*2.82,0),tie=sign<0?q(-left,l):q(right,r)
+  // The right post in the No. 8 photograph shows its inner side. The
+  // near and far corners project about 70 pixels apart. Leave the two
+  // dormitory footprints fixed and widen just this opening.
+  const posts=sides.map(sign=>{
+    const x=n===8&&sign>0?2.94:sign*2.49
+    const hinge=n===8?(sign>0?2.49:-2.04):sign*2.13
+    const depth=n===8?-.31:-.06
+    // A fully swung right door would cut through the service ledge.
+    const angle=n===8&&sign>0?.235:0
+    const w=n===8?2.24:2.17
+    const a=q(hinge,depth),b=q(hinge-w*Math.sin(angle),depth-w*Math.cos(angle))
+    const leaf=frame(a,Math.atan2(a[1]-b[1],b[0]-a[0]))
+    return {x,sign,hinge,a,b,w,leaf}
+  })
+  const returns=posts.map(({x,sign})=>{
+    const a=q(x+sign*.33,0),tie=sign<0?q(-left,l):q(right,r)
     const f=frame(a,Math.atan2(a[1]-tie[1],tie[0]-a[0]))
     // The last upright bridges the 12 mm joint at the wall. Keep the
     // wider brick footing clear of the slightly skewed building edge.
     const w=Math.hypot(tie[0]-a[0],tie[1]-a[1])-.012
     return {a,b:f.q(w,0),...f,w}
   })
-  const booth=n===8?{x:4.72,w:4.28,d:4.79}:n===10?{x:-3.81,w:2.61,d:3.56}:undefined
-  return {yaw,p,q,local,returns,booth}
+  const booth=n===8?eighthDesk:n===10?{x:-3.81,w:2.61,d:3.56,front:-.5}:undefined
+  return {yaw,p,q,local,posts,returns,booth}
 }
 
 const entries=new Map(Object.entries(gates).map(([id,gate])=>{
@@ -599,8 +622,9 @@ export function westCourtGateOwner(id:string,p:Point):string{
   const entry=entries.get(westCourtNumber(id))
   if(!entry)return ''
   const [x,z]=entry.local(p),booth=entry.booth
-  if(Math.abs(x)<=2.97&&z>=-2.31&&z<=.52)return entry.id
-  if(booth&&Math.abs(x-booth.x)<=booth.w/2+.4&&z>=-booth.d-.82&&z<=-.13)return entry.id
+  if(x>=-2.97&&x<=entry.posts[1].x+.48&&z>=(booth===eighthDesk?-2.63:-2.31)&&z<=.52)return entry.id
+  if(booth&&(booth===eighthDesk?eighthDeskHit(x,z):
+    Math.abs(x-booth.x)<=booth.w/2+.4&&z>=booth.front-booth.d-.32&&z<=booth.front+.37))return entry.id
   for(const wall of entry.returns){
     const [u,v]=wall.local(p)
     if(u>=-.06&&u<=wall.w+.06&&Math.abs(v)<.15)return entry.id
@@ -613,20 +637,22 @@ export function westCourtBarriers(blocks:Building[]):Polygon[]{
   for(const b of blocks){
     const entry=entries.get(westCourtNumber(b.id))
     if(entry?.id!==b.id)continue
-    const {q,returns,booth}=entry
-    for(const sign of sides){
-      const u=sign*2.49
+    const {q,posts,returns,booth}=entry
+    for(const {x:u,leaf,w} of posts){
       walls.push([[q(u-.4,-.39),q(u-.4,.39),q(u+.4,.39),q(u+.4,-.39)]])
       // Both doors swing into the court. The centre remains walkable.
-      const x=sign*2.13
-      walls.push([[q(x-.059,-2.23),q(x-.059,0),q(x+.059,0),q(x+.059,-2.23)]])
+      const loc=leaf.q
+      walls.push([[loc(-.06,-.059),loc(-.06,.059),loc(w,.059),loc(w,-.059)]])
     }
     for(const {q:local,w} of returns){
       walls.push([[local(0,-.117),local(0,.117),local(w,.117),local(w,-.117)]])
     }
     if(booth){
-      const l=booth.x-booth.w*.5,r=l+booth.w,rear=-.5-booth.d
-      walls.push([[q(l,rear),q(l,-.5),q(r,-.5),q(r,rear)]])
+      const {front}=booth,l=booth.x-booth.w*.5,r=l+booth.w,rear=front-booth.d
+      walls.push([[q(l,rear),q(l,front),q(r,front),q(r,rear)]])
+      if(booth===eighthDesk)for(const s of ledges){
+        walls.push([[q(s.l,s.back),q(s.l,s.front),q(s.r,s.front),q(s.r,s.back)]])
+      }
     }
   }
   return walls
@@ -635,7 +661,7 @@ export function westCourtBarriers(blocks:Building[]):Polygon[]{
 function heightOfLight(n:number){return n===8||n===10?3.06:2.93}
 export function westCourtLamps(n:number):Vec[]{
   const entry=entries.get(n)
-  return entry?sides.map(k=>entry.p(k*2.49,heightOfLight(n),0)):[]
+  return entry?entry.posts.map(({x})=>entry.p(x,heightOfLight(n),0)):[]
 }
 
 function globe(m:Model,o:Point,n:number,studied=false){
@@ -661,15 +687,17 @@ function globe(m:Model,o:Point,n:number,studied=false){
   }
 }
 
-function screen(f:Wall,door:boolean,close:boolean){
+function screen(f:Wall,door:boolean,close:boolean,eighth=false){
   const {w,face,box,detail}=f
-  const bottom=door?.19:.58,h=2.26
+  const bottom=door?eighth?.115:.19:.58,h=2.26
+  const top=door?eighth?2.54:2.39:h
   if(!detail){
     if(close){
       if(!door)face(w/2,bottom/2,0,w,bottom,gateBrick)
       const n=Math.ceil(w/(door?.28:.22))
-      for(const y of [bottom,door?2.39:h])face(w/2,y,0,w,.071,black,'metal')
-      for(let i=0;i<=n;i++)face(w*i/n,(h+bottom)/2,.015,.046,h-bottom+.28,black,'metal')
+      for(const y of [bottom,top])face(w/2,y,0,w,.071,black,'metal')
+      const high=eighth?top:h
+      for(let i=0;i<=n;i++)face(w*i/n,(high+bottom)/2,.015,.046,high-bottom+(eighth?.024:.28),black,'metal')
       return
     }
     if(!door)face(w/2,bottom/2,0,w,bottom,darkBrick)
@@ -679,7 +707,6 @@ function screen(f:Wall,door:boolean,close:boolean){
   if(!door)box(w/2,bottom/2,0,w,bottom,.234,close?gateBrick:darkBrick,'brick')
   if(close){
     const n=Math.ceil(w/(door?.215:.177))
-    const top=door?2.39:h
     for(const y of [bottom,top])box(w/2,y,0,w,.064,.069,black,'metal')
     if(door)box(w/2,1.01,0,w,.046,.049,iron,'metal')
     for(let j=0;j<=n;j++){
@@ -739,15 +766,14 @@ function gatehouse(m:Model,id:string,detail:boolean){
   const {yaw,p,q,returns,booth}=entry
   const block=(x:number,y:number,z:number,w:number,h:number,d:number,color:number,s:Surface='stone')=>
     m.box(p(x,y,z),[w,h,d],color,yaw,detail?s:'mosaic')
-  for(const sign of sides){
-    const x=sign*2.49
+  for(const {x,a,b} of entry.posts){
     block(x,1.22,0,.8,2.44,.78,booth?gateBrick:darkBrick,'brick')
     if(!detail){
       if(booth){
         block(x,2.49,0,.89,.12,.88,stone)
         block(x,2.71,0,.18,.35,.18,iron)
         globe(m,q(x,0),n)
-        screen(facade(m,q(sign*2.13,-.06),q(sign*2.13,-2.23),false),true,true)
+        screen(facade(m,a,b,false),true,true,n===8)
       }
       continue
     }
@@ -755,12 +781,13 @@ function gatehouse(m:Model,id:string,detail:boolean){
     block(x,2.558,0,.67,.105,.667,booth?gateBrick:darkBrick,'brick')
     if(!booth)block(x,2.666,0,.137,.164,.14,iron,'metal')
     globe(m,q(x,0),n,!!booth)
-    screen(facade(m,q(sign*2.13,-.06),q(sign*2.13,-2.23),true),true,!!booth)
+    screen(facade(m,a,b,true),true,!!booth,n===8)
   }
   for(const {a,b} of returns)screen(facade(m,a,b,detail),false,!!booth)
   if(n===8&&detail)cover(m,entry)
-  if(booth){
-    const {x,w,d}=booth,sgn=Math.sign(x),z=-.5-d/2
+  if(booth===eighthDesk)eighthService(m,entry,detail)
+  else if(booth){
+    const {x,w,d}=booth,sgn=Math.sign(x),z=booth.front-d/2
     block(x,1.31,z,w,2.62,d,ivory,detail?'residenceTile':'mosaic')
     block(x,2.72,z+.01,w+.76,.19,d+.6,steel,'metal')
     if(detail){
@@ -802,6 +829,7 @@ function gatehouse(m:Model,id:string,detail:boolean){
     block(-2.49,1.809,.47,.763,.117,.026,0x792f30)
     m.sign('西园'+numerals[n]+'舍',p(-2.49,2.065,.471),.702,.197,yaw,0x762e32,'serif',0,booth?.39:0)
     if(booth&&detail){
+      if(n===8)m.sign('邮政编码 610207',p(-2.49,1.809,.489),.58,.065,yaw,0xffefe0,'sans-serif',0,.42)
       // The numbered gates in the photo set both carry a small blue
       // exit plaque. Avoid inventing postal or unit numbers elsewhere.
       block(-2.49,1.127,.412,.451,.335,.041,steel,'metal')
@@ -819,8 +847,14 @@ function gatehouse(m:Model,id:string,detail:boolean){
       m.beam(p(-2.893,.14,.378),p(-2.922,.083,.536),.036,.033,steel)
       block(-2.058,1.495,.086,.092,.475,.202,0x343d40,'metal')
       block(-2.49,2.467,.45,.062,.213,.067,0x7c3734,'metal')
-      for(const sign of sides)for(const y of [.42,2.02]){
-        block(sign*2.097,y,-.189,.116,.271,.138,black,'metal')
+      for(const {x,sign} of entry.posts)for(const y of [.42,2.02]){
+        block(x-sign*.393,y,n===8?-.31:-.189,n===8?.168:.116,.271,.138,black,'metal')
+      }
+      if(n===8){
+        const x=entry.posts[1].x-.428
+        block(x,1.245,.374,.031,2.363,.035,steel,'metal')
+        block(x,2.417,.04,.031,.032,.689,steel,'metal')
+        for(const y of [.37,1.36,2.24])block(x+.007,y,.372,.057,.021,.056,iron,'metal')
       }
     }
   }

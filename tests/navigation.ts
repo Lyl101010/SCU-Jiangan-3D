@@ -605,6 +605,20 @@ for(const stairs of [true,false]){
 }
 for(const poly of mailBarriers(data.buildings))sample(poly[0][0],false,'mail entrance')
 for(const poly of westCourtBarriers(data.buildings))sample(poly[0][0],false,'west-courts entrance')
+{
+  const {q}=frame([-758.43,531.33],-76*Math.PI/180)
+  // Through the opened leaves, then alongside the counter's projection.
+  for(const u of [-1.42,0,1.42])for(let i=-14;i<=8;i++)sample(q(u,i*.25),true,'west 8 passage')
+  for(const v of [-4.58,-4.1,-3.55,-3.02]){
+    sample(q(2.03,v),true,'west 8 counter approach')
+    sample(q(2.06,v),false,'west 8 counter edge')
+  }
+  sample(q(1.55,-2.47),true,'west 8 beside right leaf')
+  sample(q(1.71,-2.47),false,'west 8 right leaf')
+  sample(q(3.66,-.53),true,'west 8 outside booth')
+  sample(q(3.66,-.61),false,'west 8 booth window')
+  sample(q(3.66,-.735),false,'west 8 front wall')
+}
 for(const poly of northHallBarriers(data.buildings))sample(poly[0][0],false,'north-halls entrance')
 for(const poly of recreationBarriers(data.buildings))sample(poly[0][0],false,'recreation entrance')
 for(const poly of eastSiteBarriers(data.buildings))sample(poly[0][0],false,'east-sites entrance')

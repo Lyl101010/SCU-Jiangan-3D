@@ -5,10 +5,14 @@ import { inside, signedArea } from '../src/core/geometry'
 import { views } from '../src/core/views'
 import { frame } from '../src/model/api'
 import { Batch,release } from '../src/model/batch'
-import { westCourt,westCourtLamps } from '../src/model/westCourts'
+import { westCourt,westCourtLamps,westCourtGateOwner } from '../src/model/westCourts'
 import type { Materials } from '../src/world/materials'
 
-const photo:Point[]=[[272,129],[251,272],[244,435],[180,216],[331,221],[177,619],[1002,221],[1005,601],[319,244],[188,244]]
+// Keep the eight left-hand anchors from the old fit. The right side
+// has two floor corners, a globe clipped by the frame and a hinge. The
+// earlier near/far identification is documented in WEST_COURTS.
+const photo:Point[]=[[272,129],[251,272],[244,435],[180,216],[331,221],[177,619],[319,244],[188,244],
+  [996,579],[1071,600],[1064,137],[997,226]]
 const sites=[
   [8,'w599579631',[-758.43,531.33],-76],
   [10,'w599573411',[-892.05,390.98],104]
@@ -79,8 +83,20 @@ export function checkWestEntries(data:Campus){
       }
       const refs:Vec[]=[lamp.getCenter(new T.Vector3()).toArray(),signs.get('西园八舍')!,signs.get('出口')!,
         corner(poles[0],-1,2.42),corner(poles[0],1,2.42),corner(poles[0],-1,.074),
-        corner(poles[1],-1,2.42),corner(poles[1],-1,.074),
         corner(sign,1,2.247),corner(sign,-1,2.247)]
+      const [u,v]=f.local([poles[1].pos[0],poles[1].pos[2]])
+      const inner=u-poles[1].size[0]/2
+      const [lx,,lz]=lights[1],bulb=f.local([lx,lz])
+      const rail=boxes.find(b=>Math.abs(b.size[0]-2.24)<.0001&&b.pos[1]>2.5&&b.size[1]===.064&&
+        f.local([b.pos[0],b.pos[2]])[0]>0)!
+      // Recover the hinge-side end of the open rail from the real mesh.
+      const [cx,cz]=f.local([rail.pos[0],rail.pos[2]])
+      const hinge=boxes.find(b=>b.size[0]===.168&&b.size[1]===.271&&
+        f.local([b.pos[0],b.pos[2]])[0]>0)!
+      const hingeV=f.local([hinge.pos[0],hinge.pos[2]])[1]
+      const start=cx+Math.sqrt((rail.size[0]*.5)**2-(hingeV-cz)**2)
+      refs.push(f.p(inner,.074,v-poles[1].size[2]/2),corner(poles[1],-1,.074),
+        f.p(bulb[0]-.233,lights[1][1],bulb[1]),f.p(start,rail.pos[1],hingeV))
       const residuals=refs.map((v,i)=>{
         const [u,w]=project(v)
         return Math.hypot(u-photo[i][0],w-photo[i][1])
@@ -89,6 +105,49 @@ export function checkWestEntries(data:Campus){
       assert.ok(mean<8&&Math.max(...residuals)<15)
       console.log('West gate No. 8,',refs.length,'marks, mean',mean.toFixed(2),'max',Math.max(...residuals).toFixed(2),'px')
       assert.ok(inside(f.q(-1.63,2.30),g))
+      assert.ok(signs.has('邮政编码 610207')&&signs.has('学生社区'))
+      const at=(h:number,w:number)=>boxes.find(b=>Math.abs(b.size[1]-h)<1e-5&&Math.abs(b.size[0]-w)<1e-5)!
+      const cornerAt=(b:typeof sign,h:number)=>{
+        const [x,z]=f.local([b.pos[0],b.pos[2]])
+        const point=f.q(x-b.size[0]/2,z+b.size[2]/2)
+        assert.equal(westCourtGateOwner('w599579632',point),id)
+        return project(corner(b,-1,h))
+      }
+      const lower=at(1.083,4.28),upper=at(.26,4.28),roof=at(.055,5.26),rim=at(.2,5.26)
+      const booth=[cornerAt(lower,.074),cornerAt(upper,upper.pos[1]+upper.size[1]/2),
+        cornerAt(roof,roof.pos[1]+roof.size[1]/2),cornerAt(rim,rim.pos[1]-rim.size[1]/2)]
+      const window=[[952,552],[956,223],[893,171],[895,205]]
+      const errors=booth.map(([x,y],i)=>Math.hypot(x-window[i][0],y-window[i][1]))
+      console.log('Service corner offsets',errors.map(v=>v.toFixed(2)))
+      assert.ok(Math.max(...errors)<4)
+      const sill=at(.086,.384),s=f.local([sill.pos[0],sill.pos[2]])
+      const near=s[1]+sill.size[2]/2
+      const end=2*cx-start
+      const open=start+(near-hingeV)*(end-start)/(2*(cz-hingeV))
+      assert.ok(s[0]-sill.size[0]/2-open>.07,'door clears counter')
+
+      // Both levels of detail must clear the centre and retain the
+      // hinge-side vertical bar up to the raised top rail.
+      const far=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+      far.sign=()=>{}
+      westCourt(far,data.buildings.find(a=>a.id===id)!,false)
+      const simple=far.build(id)
+      simple.updateMatrixWorld(true)
+      const hits=(mesh:T.Group,a:Vec,b:Vec)=>{
+        const pos=new T.Vector3(...a),d=new T.Vector3(...b).sub(pos)
+        return new T.Raycaster(pos,d.clone().normalize(),0,d.length()).intersectObject(mesh).length
+      }
+      for(const mesh of [root,simple]){
+        for(let i=-14;i<=14;i++)for(const y of [.21,1.16,1.71,2.02])
+          assert.equal(hits(mesh,f.p(i/10,y,3.9),f.p(i/10,y,-4)),0,'open entry')
+        for(let i=0;i<10;i++){
+          const y=2.39+i*.014
+          assert.ok(hits(mesh,f.p(start-.11,y,hingeV),f.p(start+.037,y,hingeV)),'connected gate rail')
+        }
+      }
+      release(simple)
+    }else{
+      assert(!signs.has('邮政编码 610207')&&!signs.has('学生社区'))
     }
     release(root)
   }
