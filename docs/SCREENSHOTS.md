@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 图书馆八级石阶
+
+[![图书馆八级石阶](screenshots/2027-01-01/8fb41db-libraryStairs.webp)](screenshots/2027-01-01/8fb41db-libraryStairs.webp)
+
+[从广场走到灯下](LIBRARY_STAIRS.md#d1021--从知识广场上阶再返回) · [近看石缝、夜景和雨景](LIBRARY_STAIRS.md#d1022--加上广场和邻楼再看一次)。下方图集记录改造前的 8a6820a。
+
 ## 2027 年 1 月 1 日 · 全校与七个近景
 
 点图看大图，点地名进入三维校园。
