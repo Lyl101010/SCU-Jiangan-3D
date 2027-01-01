@@ -1,0 +1,11 @@
+{
+  "view": "summer",
+  "source": "https://www.scu.edu.cn/info/1794/35390.htm",
+  "size": [3812,2583],
+  "note": "Right-hand corners read in the oblique SCU photograph. The hinge is partly hidden. The six distant highlights are ambiguous. Indices start at zero on the west end of the front elevation.",
+  "pair": [
+    {"bay":3, "hinge":[1908,1245], "sill":[1908,1311], "tip":[1949,1268]},
+    {"bay":4, "hinge":[1959,1260], "sill":[1959,1325], "tip":[2000,1282]}
+  ],
+  "distant": [[2832,1553],[2873,1563],[2913,1574],[2947,1584],[2982,1593],[3012,1600]]
+}
