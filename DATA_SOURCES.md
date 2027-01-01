@@ -1366,3 +1366,5 @@ D1008。沿用 D994 校方 [2025 年近照](https://www.scu.edu.cn/info/1794/353
 D1009。据 D1008 同两张照片校核[西路树列](docs/ARENA.md#d1009-西路树列与通行)。十处树位为草带内推测。冠幅、分枝、根部白色和生长状况是外观近似。未延长道路或删除后建建筑。原始地理数据和授权未变。
 
 D1011。沿用 D994 和 D1001 的两图车道估计与 OSM 前坪范围，把[相同边线用于二维地图](docs/PERFORMANCE.md#d1011--入口车道和草带)。仅绘制已有的车道和草带，不补正式路名、通行权限或校外连接。
+
+D1017。重新核对[校方 1702](https://xcb.scu.edu.cn/info/1029/1702.htm)、[设计方正面 026](https://amanatarchitect.com/wp-content/uploads/2005/04/026-copy-1.jpg)和 [Hossein Amanat 的 2006 年入口近照](https://commons.wikimedia.org/wiki/File:Sichuan_University_Jiangan_Library.jpg)（[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）。[八级及分块](docs/LIBRARY_STAIRS.md)有历史照片支持，现状与各段米制尺寸未实测。仅保留读数与独立渲染。
