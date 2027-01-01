@@ -97,6 +97,23 @@ def fit(scene, crop=200):
     return pose(result.x)
 
 
+def constrained(scene, eye):
+    """Refit the optical terms with a fixed viewpoint in a bank opening."""
+    labels, xyz, marks, weights = scene
+    mask = np.isin(labels, ['control', 'towerFront', 'towerRear'])
+    displacement = np.array(eye) - point(0., 0.)
+    start = np.array([displacement@U, eye[1], displacement@V, 4., 6.9, 2360., 1., -160., 35.])
+
+    def objective(t):
+        error = residual(camera(pose(np.r_[start[:3], t])), xyz[mask], marks[mask])
+        prior = (t-[9., 3., 1920., 1., 0., 75.])/[16., 5., 1100., 1.5, 200., 120.]
+        return np.r_[(error/weights[mask, None]).ravel(), prior]
+
+    values = least_squares(objective, start[3:], xtol=1.e-12,
+                           bounds=([-30, -17, 580, -5, -380, -490], [29, 23, 5700, 5, 380, 500]))
+    return pose(np.r_[start[:3], values.x])
+
+
 def preset():
     content = (ROOT / 'src/core/views.ts').read_text(encoding='utf-8')
     match = re.search(r'^\s*researchPhoto:\{eye:(\[[^]]+\]),aim:(\[[^]]+\]),fov:([.\d]+),'
@@ -110,7 +127,9 @@ def preset():
 def main():
     scene = model()
     labels, xyz, marks, _ = scene
-    fitted = fit(scene)
+    initial = fit(scene)
+    print('Original fit:', *(np.round(t, 7).tolist() for t in initial))
+    fitted = constrained(scene, photo['clearEye'])
     print('Fit:', *(np.round(t, 7).tolist() for t in fitted))
     actual = camera(preset())
     error = residual(actual, xyz, marks)

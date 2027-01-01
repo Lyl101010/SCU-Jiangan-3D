@@ -361,6 +361,23 @@ async function northStudy(row:Landing){
   return {height:eye[1]-foot,total:samples.length,blocked:samples.filter(Boolean).length}
 }
 
+// Check the opening behind the willow independently of the window fit.
+// The 85 m cut-off excludes the more distant foliage across the river.
+async function researchStudy(row:Landing){
+  const {eye:[x,y,z]}=views.researchPhoto
+  const foot=ground.at(x,z)
+  if(foot===null)throw Error('Unsafe bank at researchPhoto')
+  const start:Point=[x,z],look:Point=[-844,-396],len=dist(start,look)
+  const dx=(look[0]-x)/len,dz=(look[1]-z)/len
+  const angles=Array.from({length:9},(_,i)=>(i-5)*.036)
+  const poses=[.202,.157,.113,.086,.05].map((s,i)=>({
+    ...row,id:'research'+i,start,look,len,dx,dz,y:y-eyeLevel,pitch:Math.atan(s*190/len)
+  }))
+  const limits=Object.fromEntries(poses.map(r=>[r.id,angles.map(()=>['',85])]))
+  const samples=Object.values(await treesInView(poses,limits,angles)).flat()
+  return {height:y-foot,total:samples.length,blocked:samples.filter(Boolean).length}
+}
+
 // Focus on the distant library and both groves from a walkable point.
 // A clear trunk collision test alone still allows low willow branches
 // to obscure the facade. Keep this independent from camera fitting.
@@ -438,9 +455,10 @@ async function inspect(){
   const foliage=options.foliage?await treesInView(rows,rays):{}
   const lake=options.foliage?await lakeStudy(rows):[]
   const north=options.foliage?await northStudy(rows[0]):null
+  const researchBank=options.foliage?await researchStudy(rows[0]):null
   const summer=options.foliage?await summerStudy(rows[0]):null
   const river=options.foliage?await riverStudy(rows[0]):{}
   const decks=canalSite(data).map(pool=>pool.plan)
-  return {rows,walls:[...walls],decks,bridgeExits,rays,foliage,lake,north,summer,river}
+  return {rows,walls:[...walls],decks,bridgeExits,rays,foliage,lake,north,researchBank,summer,river}
 }
 process.stdout.write(JSON.stringify(options.routes?replay(options.routes):await inspect()))

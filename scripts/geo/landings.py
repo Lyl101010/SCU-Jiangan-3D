@@ -298,7 +298,7 @@ def main():
         raise SystemExit('Inputs changed during review. Please run the checks again.')
     if args.json:
         print(json.dumps(dict(sources=fingerprints, rows=rows, lake=inspection['lake'], north=inspection['north'],
-                              summer=inspection['summer'],river=inspection['river']),
+                              researchBank=inspection['researchBank'], summer=inspection['summer'],river=inspection['river']),
                          ensure_ascii=False, allow_nan=False))
     else:
         print('检查指纹', fingerprints)
@@ -308,11 +308,16 @@ def main():
                   f"中心 {sample['central']}/9。")
         if north:=inspection['north']:
             print(f"图书馆对岸机位高 {north['height']:.2f} 米，70 米内枝叶遮挡 {north['blocked']}/{north['total']}。")
+        if bank:=inspection['researchBank']:
+            print(f"多学科大楼对岸机位高 {bank['height']:.2f} 米，85 米内枝叶遮挡 {bank['blocked']}/{bank['total']}。")
         if summer:=inspection['summer']:
             print('湖边柳树', pair(summer['start']), f"25 米内枝叶遮挡 {summer['blocked']}/{summer['total']}。")
         for name,probe_row in inspection['river'].items():
             print(f"江安河 {name} 近处枝叶遮挡 {probe_row['blocked']}/{probe_row['total']}。")
     north=inspection['north']
+    bank=inspection['researchBank']
+    if args.strict and bank and (bank['blocked'] or not 1.5<bank['height']<1.85):
+        raise SystemExit('Recheck the bank opening for the north-west research tower.')
     if args.strict and inspection['summer'] and inspection['summer']['blocked']:
         raise SystemExit('Check the summer shoreline and willow branches.')
     if args.strict and any(s['blocked'] for s in inspection['river'].values()):
