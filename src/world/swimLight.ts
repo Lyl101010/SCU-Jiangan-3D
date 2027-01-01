@@ -34,19 +34,18 @@ function frontShadow(){
   ).join('\n')
 }
 
-// The forecourt includes the grey concrete outside the entrance and a
-// darker service strip along the west. Approximate contact at the kerbs.
+// The asphalt shares the regular campus road material. Keep the
+// shadow of the entrance beds and stairs on the concrete only.
 export const poolApron=/* glsl */`
 ${mastLight('aquatic')}
 vec3 poolGround(vec3 rgb,vec3 pos,float nights){
   vec3 p=poolLocal(pos);
-  float west=smoothstep(41.92,42.08,-p.x)*(1.-smoothstep(34.1,35.41,p.z));
   float occ=99.;
   if(p.z>29.71&&p.z<36.02&&p.x>-38.61&&p.x<33.47){
 ${frontShadow()}
   }
   float shade=1.-.43*(1.-smoothstep(.018,.668,occ))*smoothstep(29.2,30.12,p.z);
-  vec3 lit=rgb*shade*mix(vec3(1.),vec3(.342,.352,.351),west);
+  vec3 lit=rgb*shade*mix(vec3(1.88,1.75,1.39),vec3(1.),nights);
   return plazaLamp(lit+nights*poolLight(p)*vec3(.31,.299,.29),p,nights);
 }
 `
@@ -163,7 +162,8 @@ ${rootShadows}
   float ceiling=smoothstep(4.48,4.83,p.y);
   float frame=(.135+.751*exposure)*mix(1.,.62,smoothstep(2.93,4.24,p.y));
   float corridor=mix(frame,.147+.416*exposure,ceiling);
-  float apronLight=.089+3.33*exposure*exposure+.64*front;
+  float apronLight=.17+2.31*exposure*exposure+.459*front;
+  apronLight+=.915*inset*exp(-inset*.96);
   corridor=mix(corridor,apronLight,stone);
   corridor=mix(corridor,.68+.25*rear+.05*front+.09*n.z-.49*ceiling,outside);
   if(p.z<-3.9&&p.x<-36.26&&p.y<6.52){

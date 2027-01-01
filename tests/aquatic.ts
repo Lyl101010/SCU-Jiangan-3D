@@ -6,6 +6,7 @@ import screens from '../data/aquatic-screens.json'
 import {swimCrowns,stems,topiary} from '../src/model/swimGarden'
 import approaches from '../data/aquatic-entry.json'
 import stair from '../data/aquatic-stair.json'
+import {checkSwimStreet,checkSwimKerbs} from './swimDrive'
 import {views} from '../src/core/views'
 import {aquatic} from '../src/model/aquatic'
 import {swimFrame,swimYaw,floor,stairRuns,stairSoffit,sectionHeight,fins,entry,entrances,entranceTop,poolCycle,parked,swimHeight,lower,piers,swimBeds,approachBeds,swimApproach} from '../src/model/swimPlan'
@@ -227,6 +228,7 @@ function compareApproaches(posts:Post[]){
 }
 
 export function checkAquatic(data:Campus,ground:Ground){
+  checkSwimStreet(data,ground,poolPixel)
   const block=data.buildings.find(b=>b.kind==='aquatic')!
   assert.deepEqual(block.center,[507.2,-178.39])
   for(const point of block.plan[0]){
@@ -379,6 +381,7 @@ export function checkAquatic(data:Campus,ground:Ground){
     console.log('Pool west stair max px',compareStair(corners),stairRays(root,detail))
     compareApproaches(posts)
     checkLanding(root,ground,detail)
+    checkSwimKerbs(root,ground)
     const targets=root.children.filter(o=>o.name==='stone'||o.name==='paving')
     const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
     let max=0,n=0

@@ -316,7 +316,7 @@ void main(){
         groundTint*=mix(vec3(1.),vec3(.69,.91,.32),moss);
         rough=mix(.85,.65+.10*detail,strip);
       #else
-        groundTint*=ringTone(surfacePos.xz,groundNoise);
+        groundTint*=ringTone(surfacePos,groundNoise);
         slope=asphaltNormal(surfacePos.xz);
         sun=max(0.,sun+dot(slope-vec3(0.,1.,0.),sunDirection));
       #endif

@@ -1705,7 +1705,7 @@ export class Materials {
         vec3 sh = texture2D(groundMap,clamp(groundUV,.0001,.9999)).rgb;
         sh=mix(sh,vec3(1.,1.,0.),smoothstep(.457,.498,max(abs(groundUV.x-.5),abs(groundUV.y-.5))));
         float detail = texture2D(noiseMap,uvWorld*.000165).r*.66+texture2D(noiseMap,uvWorld*.00078).g*.34;
-        ${road?'diffuseColor.rgb*=ringTone(uvWorld,noiseMap);':''}
+        ${road?'diffuseColor.rgb*=ringTone(vCampusPos,noiseMap);':''}
         ${track?'diffuseColor.rgb*=trackColour(uvWorld,noiseMap);':''}
         ${market?'diffuseColor.rgb=marketStone(diffuseColor.rgb,uvWorld);':''}
         ${arch?archFloor:''}

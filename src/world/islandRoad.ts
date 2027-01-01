@@ -1,3 +1,4 @@
+import {pavingLevel} from '../core/elevation'
 import type {Car} from '../model/islandParking'
 
 // Copy a pose and four dimensions for each stationary vehicle. The road
@@ -70,12 +71,31 @@ vec3 underCars(vec2 point,vec3 light,float beam){
   }
   return (1.-contact)*mix(vec3(1.),vec3(.18,.269,.396),.77*shade);
 }
-float ringTone(vec2 point,sampler2D grain){
+float ringTone(vec3 position,sampler2D grain){
+  vec2 point=position.xz;
   vec2 delta=point-lawnCircle.xy;
   float r=length(delta);
   float d=r-lawnCircle.z;
   vec2 dx=dFdx(point),dy=dFdy(point);
   float pixel=max(fwidth(d),.001);
+  // The service road beside the pool shares the campus asphalt batch.
+  // Broad weathered patches sit along the tree side, with chipped edges.
+  if(abs(position.y-${pavingLevel.plaza})<.001&&point.x>435.&&point.x<526.){
+    vec2 q=point-vec2(507.2,-178.39);
+    vec2 p=vec2(dot(q,vec2(.591402,.806377)),dot(q,vec2(-.806377,.591402)));
+    if(abs(p.x+43.8)<3.4&&abs(p.y-1.1)<51.1){
+      vec2 worn=textureGrad(grain,point*.0041,dx*.0041,dy*.0041).rb-.5;
+      vec2 grit=textureGrad(grain,point*.024,dx*.024,dy*.024).ga-.5;
+      vec2 fleck=textureGrad(grain,point*.118,dx*.118,dy*.118).ra-.5;
+      float stain=min(length((p-vec2(-45.91,19.36))*vec2(1.07,.181)),
+                      length((p-vec2(-43.81,21.74))*vec2(2.43,.29)));
+      stain=min(stain,length((p-vec2(-46.39,30.74))*vec2(1.87,.69)));
+      float edge=stain+dot(worn,vec2(.72,.49))+dot(grit,vec2(.64,.43))+.42*fleck.x;
+      float dark=1.-smoothstep(.56,.97,edge);
+      float mineral=.126*worn.x+.174*grit.y+dot(fleck,vec2(.31,.22));
+      return (1.035+mineral)*(1.-.541*dark);
+    }
+  }
   if(lawnCircle.z<=0.||d<1.2||d>15.9)return 1.;
   vec2 axis=delta/max(.1,r);
   float mip=max(0.,log2(pixel*.8));

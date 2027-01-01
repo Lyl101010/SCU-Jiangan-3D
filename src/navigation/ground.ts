@@ -14,6 +14,7 @@ import { qizhiBarriers,qizhiFront } from '../model/qizhiPlan'
 import { shuimingBarriers,shuimingFront } from '../model/shuimingPlan'
 import { sportsMasts } from '../model/sportsLamp'
 import { arenaApron,arenaBarriers } from '../model/arenaPlan'
+import {poolStreetLevel} from '../model/swimDrive'
 import { swimBarriers,swimHeight } from '../model/swimPlan'
 import { yimingBarriers } from '../model/colleges'
 import { jingxingBarriers } from '../model/jingxingPlan'
@@ -95,7 +96,7 @@ function level(x:number,z:number,bank:number) {
     const [u,v]=basis.local([x,z])
     if(u>=a&&u<=b&&v>=inside&&v<=outside)y=Math.max(y,Math.min(1,(outside-v)/run)*rise)
   }
-  y=Math.max(y,marketHeight(x,z),youthHeight(x,z),mingyuanHeight(x,z),qimingHeight(x,z),swimHeight(x,z))
+  y=Math.max(y,marketHeight(x,z),youthHeight(x,z),mingyuanHeight(x,z),qimingHeight(x,z),swimHeight(x,z),poolStreetLevel(x,z))
   onStairs(qizhiFront,96,106.5,76.8,82.35,3.6,1.5)
   const [a,b]=qizhiFront.local([x,z])
   if(a>=94.4&&a<=117.2&&b>=64.92&&b<=76.8)y=Math.max(y,1.5)

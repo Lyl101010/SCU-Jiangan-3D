@@ -14,10 +14,13 @@ const script=await build({
     import {views} from './src/core/views'
     import {conditions,Materials} from './src/world/materials'
     import {Atmosphere} from './src/world/atmosphere'
+    import {meadowShade} from './src/world/meadowLight'
     import {arenaTrees} from './src/world/arenaLight'
     import {Batch} from './src/model/batch'
     import {arena} from './src/model/arena'
     import {aquatic} from './src/model/aquatic'
+    import {Triangles} from './src/core/geometry'
+    import {swimDrive} from './src/model/swimDrive'
     import {swimFrame} from './src/model/swimPlan'
     import {swimLeaves} from './src/world/swimLeaves'
     import pool from './data/aquatic.json'
@@ -32,7 +35,7 @@ const script=await build({
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
       renderer.toneMapping=T.ACESFilmicToneMapping
       const env=conditions(),scene=new T.Scene()
-      const m=new Materials(env,ground,null,atlas,()=>arenaTrees(plants,atlas))
+      const m=new Materials(env,ground,null,atlas,()=>arenaTrees(plants,atlas),null,null,()=>meadowShade(data))
       m.sampling(tier==='high'?4:1)
       const air=new Atmosphere(scene,m,renderer)
       air.sky.visible=false
@@ -47,9 +50,25 @@ const script=await build({
       if(tier!=='low')await m.detail(()=>{})
       const sprays=await loadMap('sprays.webp',true)
       sprays.anisotropy=2
-      let garden
+      let garden,street
+      const addStreet=()=>{
+        street=new T.Group()
+        const strip=new Triangles(),lane=new Triangles(),lawn=new Triangles()
+        swimDrive(data.areas.find(a=>a.id==='swim-apron').plan,strip,lane,lawn)
+        for(const [shape,material] of [[strip,m.floor('swimPaving',-2)],
+            [lane,m.floor('road',-4)],[lawn,m.floor('grass',-1,'mapped-lawn')]]){
+          const mesh=new T.Mesh(shape.bake(),material)
+          mesh.layers.set(1)
+          mesh.receiveShadow=true
+          street.add(mesh)
+        }
+        scene.add(street)
+      }
       window.draw=shot=>{
-        const [key,weather='overcast']=shot.split('@')
+        const [name,weather='overcast']=shot.split('@')
+        const key=name.replace(/Street$/,''),apron=name!==key
+        if(apron&&!street)addStreet()
+        if(street)street.visible=apron
         const canal=key==='gymCanal',hall=key.startsWith('gym')
         const view=(hall||key.startsWith('swim'))&&views[key]
         const base=key.replace(/Garden$/,'')
@@ -100,7 +119,7 @@ const script=await build({
         objects[1].visible=!hall
         // Calibrated views retain the original bare shell for comparisons.
         // Web perspectives and both garden crops include the layer from Grove.
-        const leaves=!hall&&!!(view||crop)
+        const leaves=!hall&&!!(view||crop||apron)
         if(leaves&&!garden){
           garden=swimLeaves(sprays,m)
           scene.add(garden)

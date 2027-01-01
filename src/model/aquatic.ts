@@ -5,6 +5,7 @@ import { floor,lower,terrace,roof,fins,entry,entrances,entranceTop,railStart,rai
 import {parkedCycle} from './arenaCycles'
 import {sportsMast,sportsMasts} from './sportsLamp'
 import { westStair } from './swimStair'
+import {westKerbs} from './swimDrive'
 import { swimGarden } from './swimGarden'
 
 const pearl=0xf1f1eb, chalk=0xdfe3e0, blue=0x739bad, steel=0xb5c3c3, vent=0x46575d
@@ -332,6 +333,7 @@ export function aquatic(m:Model,b:Building,detail:boolean){
   colonnade(m,detail)
   swimDoors(m,detail)
   swimGarden(m,detail)
+  westKerbs(m,detail)
   const {u:bx,v:bz,turn,color}=poolCycle
   parkedCycle(m,detail,q(bx,bz),entranceTop,swimYaw+turn,color)
   sportsMast(m,sportsMasts.aquatic,detail)

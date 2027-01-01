@@ -1,3 +1,4 @@
+import {swimDrive} from '../model/swimDrive'
 import {roadPaint} from './roadPaint'
 import {paveLab} from './labApron'
 import {layStrip,layStripJoints} from '../model/plazaStrips'
@@ -125,7 +126,12 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     if(a.id==='swim-apron'||a.id==='arena-apron'){
       const gym=a.id==='arena-apron'
       const slabs=new Triangles()
-      slabs.face(a.plan,y,0xffffff)
+      if(gym)slabs.face(a.plan,y,0xffffff)
+      else{
+        if(!mats.has('road'))mats.set('road',new Triangles())
+        if(!mats.has('grass'))mats.set('grass',new Triangles())
+        swimDrive(a.plan,slabs,mats.get('road')!,mats.get('grass')!)
+      }
       addMesh(group,slabs,m.floor(gym?'arenaPaving':'swimPaving',-2),gym?'体育馆 · 折线铺地':'游泳馆 · 门前广场',true)
       continue
     }
