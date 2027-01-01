@@ -56,6 +56,21 @@ function fitLens(view:View,scale:number){
   return {...view,fov:Math.atan(Math.tan(view.fov!*Math.PI/360)*scale)*360/Math.PI}
 }
 export function scenicFrame(name:string,ratio:number,height=800,dock=height<=560?21:28):View|undefined{
+  if(name==='researchCourt'){
+    // Projecting the four roof edges and the lowest tread with unit
+    // focal length gives x [-.207, .337], y [-.254, .341]. Hold the
+    // viewing position fixed so rotating a phone does not move the eye.
+    const h=Math.max(300,height),short=h<=560
+    const top=Math.max(.085,(short?61:84)/h)
+    const base=1-(dock+(short?124:130))/h
+    // Reserve the right edge for the compass and zoom controls.
+    const side=Math.min(.21,Math.max(.081,64/(h*ratio)))
+    const half=Math.max(.454,.303/Math.max(.33,base-top),.272/(Math.max(.3,ratio)*(.92-side)))
+    const narrow=1.-Math.min(1,Math.max(0,(ratio-.69)/.62))
+    const centre=(.065/(2*half*ratio)+(side-.08)*.5)*narrow
+    return {...views[name],fov:Math.atan(half)*360/Math.PI,
+      shift:[-centre,(top+base-1)*.5+.0435/(2*half)]}
+  }
   if(name==='mingyuanPhoto'&&(ratio<1.1||height<=560)){
     // The calibrated panorama is wide. The parapet reaches .60
     // focal lengths above centre and the last

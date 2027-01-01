@@ -56,6 +56,10 @@ export const views:Record<string,View>={
   researchPhoto:{eye:[-854.5,1.69,-203.39],aim:[-879.119143,23.752366,-388.993894],fov:14.479782,roll:1.546077,shift:[-0.13592576,0.06933151]},
   researchGallery:{eye:[-844.171,13.9,-365.407],aim:[-843.001,14.07,-396.168],fov:24},
   researchBays:{eye:[-851.656,28,-361.947],aim:[-849.78,30,-394.878],fov:23},
+  researchCourt:{eye:[-804,28.1,-320.12],aim:[-850.12,19,-400.92],fov:48.84},
+  // At the plaza keep the tower in view, but aim just left of
+  // the central stone sign so a forward walk reaches the glazed door.
+  researchDoorWalk:{eye:[-840.73,1.72,-382.35],aim:[-844.71027,4.39,-395.68011],fov:69},
   researchEntry:{eye:[-840.73,1.72,-382.35],aim:[-843.32,4.8,-396.15],fov:56},
   researchPorch:{eye:[-842.305687,1.06979,-386.294553],aim:[-843.048434,2.410171,-395.99637],fov:40.702025,roll:0.04153},
   researchPlaque:{eye:[-842.427389,1.25753,-390.741944],aim:[-843.476989,1.270978,-395.914812],fov:54.253258,roll:0.22597},

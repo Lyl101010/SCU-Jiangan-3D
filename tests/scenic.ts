@@ -99,7 +99,59 @@ function plazaStarts(ground:Ground,data:Campus){
   }
 }
 
+function researchCourt(data:Campus,ground:Ground){
+  const tower=data.buildings.find(b=>b.id==='e-nw-research')!
+  const walk=views.researchDoorWalk
+  const corners=tower.plan[0].flatMap(([x,z])=>[0,tower.height+.25].map(y=>new Vector3(x,y,z)))
+  corners.push(new Vector3(-842.9,0,-391.9))
+  let projections=0
+  for(const [w,h] of [[320,568],[320,940],[375,667],[390,844],[411,915],[700,910],[768,768],
+    [568,320],[844,390],[960,600],[1152,756],[1366,768],[1440,900],[1920,1080]]){
+    const dock=h<=560?21:28
+    const v=scenicFrame('researchCourt',w/h,h,dock)!
+    assert.deepEqual(v.eye,views.researchCourt.eye)
+    const cam=new PerspectiveCamera(v.fov,w/h,.1,900)
+    cam.position.fromArray(v.eye)
+    cam.lookAt(...v.aim)
+    shiftLens(cam,v.shift)
+    cam.updateMatrixWorld(true)
+    for(const mark of corners){
+      const q=mark.clone().project(cam)
+      const x=w*(1+q.x)/2,y=h*(1-q.y)/2
+      assert.ok(x>w*.074&&x<w-59&&y>=(h<=560?60:83)&&y<=h-dock-(h<=560?123:129),
+        JSON.stringify({w,h,x,y}))
+      projections++
+    }
+    const stop=station(ground,'researchCourt',v)
+    assert.deepEqual(stop?.point,[walk.eye[0],walk.eye[2]])
+    assert.deepEqual(stop?.look,[walk.aim[0],walk.aim[2]])
+  }
+  const [x,,z]=walk.eye,dx=walk.aim[0]-x,dz=walk.aim[2]-z,len=Math.hypot(dx,dz)
+  const end=ground.move([x,z],dx*13.47/len,dz*13.47/len)
+  const d=Math.hypot(end[0]-x,end[1]-z)
+  // Approach the left door. End one player radius short of the
+  // handles, with a clear path past the centre pier.
+  assert.ok(d>13.42&&d<13.49)
+  const [a,b]=tower.plan[0],length=Math.hypot(b[0]-a[0],b[1]-a[1])
+  const along=(p:number[])=>((b[0]-a[0])*(p[0]-a[0])+(b[1]-a[1])*(p[1]-a[1]))/length-23.55
+  const out=(-(b[1]-a[1])*(end[0]-a[0])+(b[0]-a[0])*(end[1]-a[1]))/length
+  assert.ok(Math.abs(out-.615)<.003&&Math.abs(along(end)+1.37)<.02)
+  for(let i=0;i<=64;i++){
+    const r=d*i/64
+    const p=ground.move([x,z],r*dx/len,r*dz/len)
+    assert.ok(Math.abs(Math.hypot(p[0]-x,p[1]-z)-r)<.003)
+    if(r>=11.86)assert.ok(along(p)<-1.18)
+  }
+  // Continuing diagonally must slide along the glass, not through it.
+  const slide=ground.move([x,z],dx*1.3,dz*1.3)
+  const normal=(-(b[1]-a[1])*(slide[0]-a[0])+(b[0]-a[0])*(slide[1]-a[1]))/length
+  assert.ok(Math.abs(normal-out)<.003&&along(slide)<along(end)-.41)
+  assert.equal(ground.at(...end),.56)
+  console.log('Research court tower and stair projections',projections,'walk to glass',d.toFixed(3))
+}
+
 export function checkScenic(ground:Ground,data:Campus){
+  researchCourt(data,ground)
   plazaStarts(ground,data)
   artFrames()
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
@@ -142,7 +194,7 @@ export function checkScenic(ground:Ground,data:Campus){
     assert(original)
     assert.equal(search(searchable,key)[0],original,key+' building search')
   }
-  for(const [q,id] of [['图书馆正门','library'],['图书馆正面','library'],['环岛','plazaRing'],['知识广场环岛','plazaRing'],
+  for(const [q,id] of [['网安学院正门','researchCourt'],['网安学院远景','researchCourt'],['图书馆正门','library'],['图书馆正面','library'],['环岛','plazaRing'],['知识广场环岛','plazaRing'],
     ['启明楼倒影','hallLake'],['长桥望一教','hallLake'],['水上报告厅倒影','hallLake']]){
     const item=search(searchable,q)[0]
     assert(item&&'open' in item)
@@ -151,7 +203,7 @@ export function checkScenic(ground:Ground,data:Campus){
     assert.equal(opened,id)
     assert.equal(search(places,q).length,0,'Scenic search should leave the map alone')
   }
-  for(const key of ['图书馆','江安图书馆','广场','知识广场','图书馆广场']){
+  for(const key of ['图书馆','江安图书馆','广场','知识广场','图书馆广场','网安学院','网络空间安全学院','多学科交叉研究创新大楼']){
     assert.equal(search(searchable,key)[0],search(places,key)[0],key+' location search')
   }
   for(const s of scenes.filter(s=>Object.hasOwn(artStarts,s.id))){

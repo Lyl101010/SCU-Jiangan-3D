@@ -1,6 +1,6 @@
 # 校园风景与步行起点
 
-在屏幕下方点「风景」，从 [41 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
+在屏幕下方点「风景」，从 [42 幅校园画面](../data/scenic.json)中选择想看的地方。点左右箭头换景，点标题重新选图，点链接图标复制当前风景。点右侧的关闭按钮收起控制条。在键盘上可以使用左右方向键和 Esc。
 
 | 在哪里 | 选择一处风景 |
 | --- | --- |
@@ -10,11 +10,18 @@
 | 教学与行政 | [启明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qiming) · [一教银杏](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wingAutumn) · [雨中明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=mingyuanPhoto) · [明远广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=fountain) |
 | 校门与长廊 | [雨中东门](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPortal) · [东门晚霞](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gateDusk) · [南门远眺](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=southGate) · [长廊斜桥](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=cultureWalk) |
 | 实验楼与学院 | [水明楼](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=shuimingFront) · [启智楼夜径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=qizhiPath) · [法学院倒影](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=lawBank) · [文襄楼转角](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=wenGlass) |
+| 网安学院 | [远望网安学院](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=researchCourt) · [门前起步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=researchCourt&mode=walk) · [夜间入口](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=researchCourt&mode=walk&weather=night) · [凹阳台](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=researchGallery) · [湖侧横幅镜头](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=researchPhoto) |
 | 艺术学院 | [美术馆小径](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artGallery) · [艺术学院展廊](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artPassage) · [艺术学院草坡](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artSlope) · [翰雅楼夜阶](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=artStairPhoto) |
 | 东园与西园 | [东园一舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastPorch) · [东园街景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=eastLane) · [西园北望](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westLane) · [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) |
 | 学生生活 | [青春广场](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=youthWalk) · [西园一餐厅](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westCafe) · [商业街夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=street) |
 | 体育场馆 | [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming) · [江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto) |
 | 河畔与山林 | [江安河畔](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=riverEntry) · [白石桥暮色](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=whiteWalk) · [不高山](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=hillWalk) |
+
+## 从网安学院门前起步
+
+点「远望网安学院」可看见十层主楼和左侧低楼之间的连廊。点「步行」来到门前广场，沿面向的方向走约 13 米上四级台阶，从正中石柱左侧到达玻璃门。回头能看到刚才映在门上的路树。入口以外观为主，无法进入室内。
+
+在三维搜索框输入「网安学院正门」可以找到这张风景。只搜「网安学院」会优先显示多学科交叉研究创新大楼。门厅尺寸、楼高和窗格来自[照片对照和估算](RESEARCH.md)。
 
 ## 在翰雅楼散步
 
@@ -403,3 +410,9 @@ node tests/scenic.mjs doorsMobile mobile entrances
 ### D1044 · 西园八舍
 
 重拍[西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)一张。2027-01-01 夏季夜景、均衡档，`node scripts/scenic-cards.mjs westEightGate` 在本地建成的网页拍摄 960 × 600，缩至 384 × 240。替换后的[风景图](../public/scenery/westEightGate.webp)含院内的树、打开的门、值班窗和铺砖，从 10594 字节变为 11278 字节。其余 40 张保留，41 张共 573534 字节，打开风景菜单时按需载入。详见[天气对照](WEST_COURTS.md#d1044--从球灯下看地砖)。
+
+## D1071 · 网安学院的全楼取景与步行
+
+从东南、西南、较高东南、较远南侧四个位置拍摄，叠加午后和夕照两种比较。选取 (−804, 28.1, −320.12) 的晴天全楼和连廊，保留原来的地点相机和照片校准镜头。菜单使用 `node scripts/scenic-cards.mjs researchCourt --gallery` 拍摄的[384 × 240 缩略图](../public/scenery/researchCourt.webp)，19,734 字节。生成后重新构建以写入文件版本。42 个缩略图总计 593,268 字节，按需加载。
+
+初版桌面和手机实走都在 11.949 米停在中柱正前。现在从 (−840.73, −382.35) 朝 (−844.71027, −395.68011) 看，步行目标略向左。按真实楼宇坐标在 14 个屏幕尺寸检查楼顶、基座和门前一级台阶，留出顶部、底部和右边控件。新增 65 个前进取样点，检验终点在平台上且仍在玻璃外。继续斜行时应贴边滑动。

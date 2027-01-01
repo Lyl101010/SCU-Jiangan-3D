@@ -97,6 +97,7 @@ export class Gallery{
       s?.landing==='libraryStep'?'从长桥起步，面向图书馆':
       s?.landing==='eastApproach'?'从四舍与五舍之间的路口起步':
       s?.landing==='westWalk'?'从六舍与七舍之间起步':
+      s?.landing==='researchDoorWalk'?'从网安学院门前起步':
       s?.landing==='southGateWalk'?'从南门内侧起步':
       s?.landing?'从附近步道起步':s?'从取景处起步':'进入步行'
     for(const btn of all('#sceneGrid button'))btn.setAttribute('aria-current',String(btn.dataset.sceneId===s?.id))

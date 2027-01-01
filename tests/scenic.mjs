@@ -12,7 +12,7 @@ const mobile=device!=='desktop'
 const portrait={width:390,height:844},landscape={width:844,height:390}
 const size=mobile?device==='landscape'?landscape:portrait:{width:1152,height:756}
 const {page,browser,errors}=await open({...size,mobile})
-page.setDefaultTimeout(viewTimeout(art||entrances||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='hallLake'||survey==='avenue'||survey==='west'||survey==='eight'||survey==='east'?280000:85000))
+page.setDefaultTimeout(viewTimeout(art||entrances||survey==='artSwitch'||survey==='venues'||survey==='plaza'||survey==='qiming'||survey==='hallLake'||survey==='avenue'||survey==='west'||survey==='research'||survey==='eight'||survey==='east'?280000:85000))
 const press=id=>mobile?page.tap(id):page.click(id)
 const read=()=>page.evaluate(()=>window.__metrics())
 const snap=name=>page.screenshot({path:'artifacts/'+tag+'-'+name+'.png',animations:'disabled'})
@@ -462,6 +462,70 @@ async function avenue(){
 
 // Night preset and named daytime destination have different starts.
 // Cross the same opening with the real joystick or keyboard in both.
+async function research(){
+  const id='researchCourt',link=entry+'?scene='+id,walking=link+'&mode=walk'
+  const {drive}=walkInput(page,mobile,tag)
+  const checkFrame=async()=>{
+    const m=await settled(id)
+    for(const [i,v] of [-804,28.1,-320.12].entries())near(m.camera[i],v)
+    assert.equal(m.weather,'sunny')
+    assert.equal(await page.textContent('#sceneTitle'),'远望网安学院')
+    assert.equal(await page.getAttribute('#walk','title'),'从网安学院门前起步')
+    await controls()
+    return m
+  }
+  await goto(link)
+  const first=await checkFrame()
+  assert.equal(imgs.size,0,'direct link fetched a card')
+  await snap('view')
+  assert.equal(await copyLink(),link)
+  await press('#sceneTitle')
+  const card=page.locator('[data-scene-id=researchCourt]')
+  await card.scrollIntoViewIfNeeded()
+  assert.equal(await card.getAttribute('aria-current'),'true')
+  assert.deepEqual(await card.locator('img').evaluate(async el=>{
+    await el.decode()
+    return [el.naturalWidth,el.naturalHeight]
+  }),[384,240])
+  assert(imgs.has(id+'.webp'))
+  await snap('menu')
+  await press('[data-scene-id=researchCourt]')
+  await checkFrame()
+  const checkStart=async (weather)=>{
+    const m=await settled('','walk')
+    near(m.camera[0],-840.73)
+    near(m.camera[2],-382.35)
+    near(m.heading,Math.atan2(-844.71027+840.73,-382.35+395.68011))
+    near(m.fov,69)
+    opticalCentre(m)
+    assert.equal(m.weather,weather)
+    return m
+  }
+  await press('#walk')
+  const foot=await checkStart('sunny')
+  await snap('start')
+  assert.equal(await copyLink(true),walking)
+  await drive(true,()=>page.waitForFunction(([x,,z])=>{
+    const [a,,b]=window.__metrics().camera
+    return Math.hypot(a-x,b-z)>13.432
+  },foot.camera))
+  const onStep=await settled('','walk')
+  const travel=Math.hypot(onStep.camera[0]-foot.camera[0],onStep.camera[2]-foot.camera[2])
+  near(travel,13.454,.043)
+  near(onStep.camera[1],2.2,.026)
+  await snap('step')
+  if(mobile)await page.setViewportSize(size===portrait?landscape:portrait)
+  await press('#aerial')
+  const back=await checkFrame()
+  if(mobile)assert.ok(Math.abs(first.fov-back.fov)>1)
+  await snap('return')
+  await goto(walking+'&weather=night')
+  await checkStart('night')
+  await snap('night')
+  assert.equal(await copyLink(true),walking+'&weather=night')
+  console.log('PASS research',device,'fov',first.fov,back.fov,'walk m',travel,'step',onStep.camera)
+}
+
 async function westEight(){
   const id='westEightGate',place='w599579631'
   const {drive}=walkInput(page,mobile,tag)
@@ -900,6 +964,7 @@ try{
   else if(survey==='qiming')await qiming()
   else if(survey==='avenue')await avenue()
   else if(survey==='west')await west()
+  else if(survey==='research')await research()
   else if(survey==='eight')await westEight()
   else if(survey==='east')await east()
   else await gallery()

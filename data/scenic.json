@@ -32,6 +32,7 @@
   {"id":"artPassage","title":"艺术学院展廊","place":"翰雅楼","weather":"overcast","season":"summer","landing":"artEntry","aliases":["艺术学院入口","翰雅楼入口","翰雅楼展廊","美术馆展墙"]},
   {"id":"artSlope","title":"艺术学院草坡","place":"翰雅楼","weather":"sunny","season":"summer","landing":"artRamp","aliases":["翰雅楼草坡","艺术学院大台阶","翰雅楼南坡"]},
   {"id":"artStairPhoto","title":"翰雅楼夜阶","place":"翰雅楼","weather":"night","season":"summer","landing":"artNorthStair","aliases":["翰雅楼内院","艺术学院夜景","翰雅楼夜景"]},
+  {"id":"researchCourt","title":"远望网安学院","place":"网安学院","season":"summer","weather":"sunny","landing":"researchDoorWalk","aliases":["网安学院远景","网安学院正门","网安楼门口"]},
   {"id":"wenGlass","title":"文襄楼转角","place":"文襄楼","weather":"sunny","season":"summer"},
   {"id":"southGate","title":"南门远眺","place":"南大门","weather":"sunny","season":"summer","landing":"southGateWalk"},
   {"id":"hillWalk","title":"不高山","weather":"sunny","season":"summer"},
