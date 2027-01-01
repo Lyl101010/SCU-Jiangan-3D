@@ -109,6 +109,12 @@ vec3 researchFinish(vec3 rgb,vec3 tint,vec3 pos,float dark,float dusk,float wet)
   vec2 grad=fwidth(p);
   float size=max(grad.x,max(grad.y,fwidth(pos.y)));
   float lamp=max(dark,.43*dusk);
+  if(pos.y>17.95){
+    vec2 q=vec2(min(abs(p.x+1.79),abs(p.x-1.99)),z+1.8);
+    float halo=exp(-length(q)*2.1);
+    return mix(vec3(.044,.052,.068)*(.52+.18*halo),vec3(.012,.014,.019),lamp)+
+      vec3(.166,.089,.039)*halo*(.15+.85*lamp);
+  }
   float radius=entryLights(p);
   float level=1./(1.+radius*radius);
   float course=step(.002,h)*step(h,3.558)*step(a,.434)*step(.75,z)*step(z,1.587);
@@ -262,7 +268,10 @@ vec3 researchWindow(vec3 base,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 ray,
   float rim=1.-clamp(abs(dot(gaze,normalWorld)),0.,1.);
   float pane=.49+.364*lift+.364*rnd+.17*rim*rim;
   float skyOpening=smoothstep(34.,42.,y);
-  pane*=mix(.706,1.004,skyOpening);
+  // Sky and pale stone returned by the projecting edge of the slab.
+  float lip=(1.-wing)*front*smoothstep(17.6,19.,y)*(1.-smoothstep(24.,31.2,y));
+  pane*=mix(.706,1.004,skyOpening)+.045*lip;
+  pane*=1.+.078*(1.-wing)*front*smoothstep(.48,.57,fract(p.x/5.089))*smoothstep(18.,19.,y);
   vec3 screen=mix(vec3(.028,.053,.071),vec3(.135,.161,.173),fall);
   screen*=1.+.21*cos(y*94.)*louvre*fall;
   float recess=front*(1.-wing)*step(19.,p.x)*step(p.y,-1.)*step(y,18.6);
@@ -324,6 +333,21 @@ vec3 researchWindow(vec3 base,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 ray,
     unlit=mix(unlit,actual,doorGain*.917);
   }
 #endif
+  // A sheltered landing, two doors and indirect light from the
+  // fittings under the balcony slab. Keep the corner glazing dark.
+  if(wing<.5&&p.y< -3.67&&p.y> -4.23&&y>9.96&&y<18.24&&p.x>19.7&&p.x<27.1){
+    float centre=min(abs(p.x-21.796),abs(p.x-25.732));
+    float reveal=1.-smoothstep(.49,.68,centre);
+    float insideLight=.38+.27*reveal+.28*(1.-smoothstep(20.,26.,p.x));
+    float transom=smoothstep(12.13,12.24,y)*(1.-smoothstep(12.33,12.48,y));
+    float topGlow=exp(-abs(y-16.94)*1.36)*(.32+.67*reveal);
+    float landing=1.-smoothstep(12.22,13.76,y);
+    vec3 interior=vec3(.253,.162,.087)*insideLight*(.17+.71*landing+.17*transom+.12*reveal);
+    interior+=vec3(.167,.111,.064)*topGlow;
+    float blind=1.-.13*cos(y*93.79)*louvre*smoothstep(13.69,14.61,y);
+    unlit=mix(unlit,interior*blind+.049*exterior,.89);
+    day+=interior*(.46*evening+.19*timeOfDay.x);
+  }
   return mix(day,unlit,max(darkness,smoothstep(.1,.6,abs(normalWorld.y))));
 }
 `

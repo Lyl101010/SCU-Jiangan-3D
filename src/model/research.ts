@@ -75,7 +75,7 @@ function wall(m:Model,detail:boolean,a:Point,b:Point){
     // The pale rainscreen facing the lake receives sky bounce. Carry the
     // same finish on the moving shells, including their horizontal strips.
     if(k==='stone'&&c===chalk){
-      const a=X-x>2?2.29:2.61
+      const a=X-x>2?2.43:2.74
       m.quad(p(x,y,z),p(X,y,z),p(X,Y,z),p(x,Y,z),c,k,undefined,[a,a,a,a])
     }else quad([x,y,z],[X,y,z],[X,Y,z],[x,Y,z],c,k)
   }
@@ -103,19 +103,58 @@ function curtain(f:Face,a:number,b:number,y:number,h:number,z:number,n:number,ro
   }
 }
 
+// A small selection of middle lights appear tilted outwards in the
+// campus banner. Count storeys downwards, groups and lights rightwards.
+const tilted=new Set([162,282,352,353,362,431,432,463,521,632,723,732])
+function lakeLights(f:Face,l:number,r:number,t:number,h:number,floor:number,bay:number,slot:number){
+  const {panel,quad,rod}=f
+  const top=floor===0
+  const upper=h-(top?1.12:1.408),lower=h-(top?2.39:2.607)
+  const bead=0xc9cecf,frame=0x65727a
+  // A shadowed head, two narrow side seals and a drip above the stone.
+  panel(l,r,h-.091,h,.119,dark)
+  panel(l,r,t,t+.049,.117,edge)
+  for(const u of [l,r-.023])panel(u,u+.023,t,h,.104,frame)
+  for(const y of [upper,lower]){
+    const w=y===lower?.026:top?.037:.021
+    panel(l,r,y-w,y+w,.127,top&&y===upper?dark:frame)
+    panel(l,r,y-w,y-w+(top?.008:y===lower?.013:.018),.132,bead)
+  }
+  if(slot===0){
+    const x=(l+r)*.5
+    panel(x-.031,x+.031,t,h,.146,frame)
+    panel(x-.027,x-.012,t,h,.148,bead)
+  }
+  for(const id of slot?[slot+1]:[0,1]){
+    if(!tilted.has(floor*100+bay*10+id))continue
+    const a=(id===1?(l+r)/2:l)+.036,b=(id===0?(l+r)/2:r)-.036
+    const y=lower+.054,Y=upper-.044
+    // Short returns show the gap under the tilted pane from street level.
+    panel(a,b,y-.033,Y,.082,0x20272c,'metal')
+    const A:Vec=[a,y,.346],B:Vec=[b,y,.346],C:Vec=[b,Y,.131],D:Vec=[a,Y,.131]
+    quad(A,B,C,D,slate,'darkGlass')
+    rod(A,B,.039,dark)
+    rod(D,C,.032,edge)
+    rod(A,D,.032,steel)
+    rod(B,C,.032,steel)
+    for(const u of [a+.015,b-.015])rod([u,y+.16,.098],[u,y+.34,.293],.022,steel)
+  }
+}
+
 // A broad pane, followed by two tall, narrow panes, repeats across the
 // six upper storeys. Upper and lower panes share a recessed stone jamb.
-function windows(f:Face,n:number,bottom:number,rows:number,pitch:number,seed:number,short=false){
+function windows(f:Face,n:number,bottom:number,rows:number,pitch:number,seed:number,short=false,lake=false){
   const {detail,panel,quad,w}=f
-  const step=w/(short?n-.17:n+.123)
+  // Moving the balcony reveal must not stretch the four bays to its west.
+  const step=short?19.42/3.83:w/(n+.123),offset=short?.113:0
   if(!detail)panel(0,w,bottom,bottom+rows*pitch-.03,.112,chalk,'stone')
   for(let j=0;j<rows;j++){
-    const low=bottom+j*pitch+.385,high=low+pitch-.81
+    const low=bottom+j*pitch+.385+offset,high=low+pitch-.81
     const last=j===rows-1&&bottom+rows*pitch>40
     let previous=0
     if(detail){
-      panel(0,w,low-.385,low,.265,chalk,'stone')
-      panel(0,w,high,high+.425,.265,chalk,'stone')
+      panel(0,w,low-.385-offset,low,.265,chalk,'stone')
+      panel(0,w,high,high+.425-offset,.265,chalk,'stone')
     }
     for(let i=0;i<n;i++)for(let slot=0;slot<3;slot++){
       if(short&&i===n-1&&slot===2)continue
@@ -133,15 +172,18 @@ function windows(f:Face,n:number,bottom:number,rows:number,pitch:number,seed:num
       panel(left,right,low,high,.051,color,code<3?'lit':'glass')
       const l=left,r=right,t=last?low+.38:low
       if(last)panel(l,r,low,t,.072,porcelain)
-      panel(l,r,t+.62*(high-t),t+.62*(high-t)+.045,.094,steel)
-      if(slot===0)panel((l+r)/2-.027,(l+r)/2+.027,t,high,.121,dark)
+      if(lake)lakeLights(f,l,r,t,high,9-Math.round(bottom/pitch)-j,i,slot)
+      else{
+        panel(l,r,t+.62*(high-t),t+.62*(high-t)+.045,.094,steel)
+        if(slot===0)panel((l+r)/2-.027,(l+r)/2+.027,t,high,.121,dark)
+      }
       quad([l,low,.265],[r,low,.265],[r,low,.046],[l,low,.046],granite)
       quad([l,high,.046],[r,high,.046],[r,high,.265],[l,high,.265],concrete)
       for(const x of [left,right]){
         const z0=x===left?.265:.046,z1=.311-z0
         quad([x,low,z0],[x,low,z1],[x,high,z1],[x,high,z0],granite)
       }
-      if(slot&&code===6){
+      if(!lake&&slot&&code===6){
         const u=t+.15,v=t+.61*(high-t)
         quad([l,u,.29],[r,u,.29],[r,v,.084],[l,v,.084],tint,'darkGlass')
         panel(l,r,u-.025,u+.035,.302,dark)
@@ -290,6 +332,98 @@ function glassBase(f:Face,w:number,h:number) {
   }
 }
 
+// Shared narrow modules can be read on the rear doors and across the
+// folded facade. Keep the rails in front of the doors at true depth.
+function gallery(f:Face,left:number,right:number,balcony:number,soffit:number,inset:number){
+  const {box,quad,rod,panel,detail,w}=f
+  const face=-4.04,glazing=face+.053,fold=-inset+.053
+  const deck=10.02,limit=27.18,glassTop=17.87,ceiling=18.29
+  const pitch=1.312,first=21.14,last=27.09
+  const light=0xc6d0d0,rail=0xb3c3c1,trim=0x585f63
+  const horizontal=(l:number,r:number,y:number,z:number,a=.031,c=steel)=>
+    panel(l,r,y-a,y+a,z,c)
+  const upright=(x:number,y:number,h:number,z:number,a=.032,c=dark)=>
+    panel(x-a,x+a,y,h,z,c)
+  const curtainWall=(a:number,b:number,start:number,top:number,z:number,front:boolean)=>{
+    panel(a,b,start,top,z,front?sky:blue,'glass')
+    for(const t of [12.26,13.54,14.6,16.97])horizontal(a,b,t,z+.033,.028)
+    const x0=front?a:first
+    for(let i=0;x0+i*pitch<b;i++){
+      const u=x0+i*pitch
+      upright(u,start,top,z+.043)
+      if(!detail)continue
+      const end=Math.min(b,u+pitch)
+      if(i%2===Number(!front)){
+        horizontal(u,end,15.64,z+.041,.038)
+        if(front&&i===2){
+          const a:Vec=[u+.041,15.712,z+.232],b:Vec=[end-.041,15.712,z+.232]
+          const c:Vec=[end-.041,16.927,z+.084],d:Vec=[u+.041,16.927,z+.084]
+          quad(a,b,c,d,slate,'darkGlass')
+          rod(a,b,.044,steel)
+          rod(b,c,.038,steel)
+          rod(d,c,.043,dark)
+          rod(a,d,.038,steel)
+        }
+      }
+      if(front||i===1||i===3)horizontal(u,end,14.64,z+.05,.019,edge)
+    }
+    if(front){
+      panel(a,b,13.684,14.592,z+.025,0x9fb8c8,'metal')
+      for(let i=1;detail&&a+i*pitch<b;i++)upright(a+i*pitch,13.68,14.60,z+.057,.023,steel)
+    }
+  }
+  // The stone face continues past the ends of the inset doors. It is
+  // taller than the intermediate slab visible along the east front.
+  box(left,right,balcony-.271,deck-.018,face,.215,0xb7a9a4)
+  box(left,right,deck-.028,deck,-4.036,.256,granite)
+  panel(left,right,balcony-.27,deck-.041,.227,0xb8aca7,'stone')
+  box(left,right,ceiling,soffit+.01,face,.256,chalk)
+  panel(left,right,ceiling-.019,ceiling+.067,.259,chalk,'stone')
+  quad([left,ceiling-.017,0],[left,ceiling-.017,face],[right,ceiling-.017,face],[right,ceiling-.017,0],dark,'ashlar')
+  panel(left,right,glassTop,ceiling,glazing,0x3e4951)
+  curtainWall(left+.025,last,deck,glassTop,glazing,false)
+  curtainWall(right,w-inset-.035,balcony+.015,18.235,fold,true)
+  panel(last,right-.027,deck,glassTop,glazing,slate,'darkGlass')
+  for(let i=0;i<3;i++)upright(last+i*.245,deck,glassTop,glazing+.088,.049)
+  for(const i of [0,3]){
+    const x=first+i*pitch,y=12.129,mid=x+.5*pitch
+    for(const u of [x,mid,x+pitch])upright(u,deck,y,glazing+.102,.055,steel)
+    horizontal(x,x+pitch,y,glazing+.112,.069,dark)
+    if(detail)for(const s of [-1,1]){
+      const u=mid+s*.112
+      box(u-.018,u+.018,deck+.72,deck+1.34,glazing+.133,glazing+.168,edge,'metal')
+      for(const t of [deck+.76,deck+1.285])
+        box(u-.012,u+.012,t-.014,t+.014,glazing+.1,glazing+.158,edge,'metal')
+    }
+  }
+  const top=11.138,z=.181
+  box(left,limit,top-.034,top+.034,z-.049,z+.048,light,'metal')
+  box(left,limit,deck+.034,deck+.092,z-.042,z+.035,trim,'metal')
+  for(let j=0;j<=8;j++){
+    const u=left+.052+j*(limit-left-.104)/8
+    box(u-.021,u+.021,deck,top,z-.063,z+.008,rail,'metal')
+  }
+  if(!detail)return
+  for(const y of [deck+.416,deck+.743])
+    rod([left,y,z+.029],[limit,y,z+.029],.027,rail)
+  for(let j=0;j<8;j++){
+    const a=left+.052+j*(limit-left-.104)/8
+    panel(a+.006,a+(limit-left-.104)/8-.006,deck+.091,top-.04,z+.012,0x95bac4,'skylight')
+  }
+  // Short return at the open end. Carry the rail down to the window.
+  rod([limit,top,z],[limit,top,fold+.08],.052,light)
+  for(let i=0;i<4;i++){
+    const a=z+(fold+.08-z)*i/3
+    rod([limit,deck,a],[limit,top,a],.045,rail)
+  }
+  quad([limit,deck+.083,z],[limit,deck+.083,fold+.08],[limit,top-.03,fold+.08],
+    [limit,top-.03,z],0x95bac4,'skylight')
+  for(const u of [21.76,25.54]){
+    box(u-.132,u+.132,ceiling-.052,ceiling-.016,-1.771,-1.509,steel,'metal')
+    box(u-.095,u+.095,ceiling-.058,ceiling-.049,-1.735,-1.545,porcelain,'lit')
+  }
+}
+
 // East tower. The double recess is cut into the two floors above the
 // podium. A slot separates the lake-facing and rear volumes on both sides.
 function tower(m:Model,b:Building,r:Ring,detail:boolean) {
@@ -298,7 +432,7 @@ function tower(m:Model,b:Building,r:Ring,detail:boolean) {
   const {w,q,box,local}=south,h=b.height,pitch=h/10
   const first=pitch,balcony=2*pitch,soffit=4*pitch
   const front=21.71,rear=26.86,gap=3.29
-  const left=19.42,right=27.32,inset=2.65
+  const left=19.79,right=27.78,inset=2.65
   const tail=[q(w,-front),q(w-gap,-front),q(w-gap,-rear),q(w,-rear),r[2],r[3],
     q(0,-rear),q(gap,-rear),q(gap,-front),q(0,-front)]
   const upper=[r[0],r[1],...tail]
@@ -317,8 +451,8 @@ function tower(m:Model,b:Building,r:Ring,detail:boolean) {
   }
   parapet(south,h)
   parapet(north,h)
-  windows(south,9,soffit,6,pitch,3)
-  windows(face(r[0],q(left,0)),4,first,3,pitch,3,true)
+  windows(south,9,soffit,6,pitch,3,false,true)
+  windows(face(r[0],q(left,0)),4,first,3,pitch,3,true,true)
   windows(north,9,first,9,pitch,19)
   lakePorch(south)
 
@@ -338,23 +472,10 @@ function tower(m:Model,b:Building,r:Ring,detail:boolean) {
     if(detail)f.panel(.02,f.w-.02,3*pitch-.24,3*pitch+.33,.12,edge)
   }
   cut(mid[1],mid[2],3)
-  cut(mid[2],mid[3],5)
+  gallery(south,left,right,balcony,soffit,inset)
   cut(mid[3],mid[4],1)
-  cut(mid[4],mid[5],10,sky)
   cut(mid[5],mid[6],11,sky)
   cut(mid[6],mid[7],1)
-  if(detail) {
-    south.quad([left,soffit-.026,0],[left,soffit-.026,-4.04],[right,soffit-.026,-4.04],[right,soffit-.026,0],dark,'metal')
-    for(let i=0;i<=12;i++){
-      const x=left+.15+i*(right-left-.25)/12
-      box(x-.026,x+.026,balcony,balcony+.99,.084,.136,steel,'metal')
-    }
-    box(left,right,balcony+.96,balcony+1.045,.055,.172,edge,'metal')
-    for(let i=0;i<4;i++){
-      const u=left+.91+i*2
-      box(u-.114,u+.114,soffit-.041,soffit-.018,-1.64,-1.44,porcelain,'lit')
-    }
-  }
   for(const positive of [true,false]){
     const end=positive?w:0,x=positive?w-gap:gap
     const start=positive?r[1]:r[0],back=positive?r[2]:r[3]

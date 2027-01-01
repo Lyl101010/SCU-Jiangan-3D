@@ -319,8 +319,8 @@ X 向东、Z 向南，单位米，中心四舍五入至米。原点 WGS84 东经
 
 | 地图编号 | 名称 | 命名证据 | 中心 X, Z | 轮廓 | 层 / 米 | 尺度依据 | 建模 | 待核实 |
 |---|---|---|---|---|---|---|---|---|
-| [w914372357](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w914372357) | 多学科交叉研究创新大楼 | 仅楼群 G·C | -904, -394 | OSM | 3 / 14 | 照片推断·估高 | [专项](src/model/research.ts) | 西侧附翼归属、主楼檐高 |
-| [e-nw-research](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-research) | 多学科交叉研究创新大楼 | 推断 | -848, -420 | 补绘 Overture+S2+SCU | 10 / 46.2 | 校方至少10层·估高 | [专项](src/model/research.ts) | 轮廓、西侧附翼归属、主楼檐高 |
+| [w914372357](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w914372357) | 多学科交叉研究创新大楼 | 仅楼群 G·C | -904, -394 | OSM | 3 / 14 | 照片推断·估高 | [专项](src/model/research.ts) | [西侧附翼](docs/RESEARCH.md)归属、层高、位置与窗格待核，现保留 OSM 轮廓 |
+| [e-nw-research](https://lyl101010.github.io/SCU-Jiangan-3D/?place=e-nw-research) | 多学科交叉研究创新大楼 | 推断 | -848, -420 | 补绘 Overture+S2+SCU | 10 / 46.2 | 校方至少10层·估高 | [专项](src/model/research.ts) | 轮廓、进深、檐高、背面与照明为估计。[南面窗组、凹阳台与门厅](docs/RESEARCH.md)已按三机位复核 |
 
 ### [实验车间和训练中心](docs/WORKSHOPS.md) · 5 个面
 

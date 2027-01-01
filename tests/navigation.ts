@@ -13,6 +13,7 @@ import {checkHallView} from './hallView'
 import {checkLibraryView,compareWindows} from './libraryView'
 import {checkResearchView} from './researchView'
 import {checkResearchPorch} from './researchPorch'
+import {checkResearchGallery} from './researchGallery'
 import {checkFootSlide} from './footSlide'
 import {checkRoutes} from './routeSteps'
 import {checkOrbitWalls} from './orbitWalls'
@@ -381,6 +382,7 @@ sample([566.73,-275.58],false,'arts door')
 sample([-874.42,-392.91],true,'research link underpass')
 sample([-842.97,-394.52],false,'research front pillar')
 checkResearchPorch(data,ground)
+checkResearchGallery(data)
 sample([-882.03,-398.22],true,'research side landing',.56)
 for(const p of places){
   const loc=walkPoint(p)
