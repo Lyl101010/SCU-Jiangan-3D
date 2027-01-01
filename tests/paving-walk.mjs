@@ -31,6 +31,7 @@ async function compare(fast,still,travel){
   if(mobile)return
   // Half-open CSS pixel bounds in a 1080 × 680 frame, DPR 1. Compare
   // encoded sRGB bytes within each fixed pair, never between cameras.
+  const westEight=[[476,522,653,611],[677,525,876,634],[205,566,344,658],[457,422,650,508]]
   const market=[
     [252,532,673,666],[817,551,1046,651], // bricks
     [8,389,325,528],[14,157,301,255],[171,31,346,132],[811,342,1062,479] // doors, rail, upstairs and opposite
@@ -38,7 +39,7 @@ async function compare(fast,still,travel){
   const bounds={
     // West 8. Two pale areas facing the gate, one near the wall
     // and one between the leaves of the open portal.
-    'westEightPhoto@overcast':[[476,522,653,611],[677,525,876,634],[205,566,344,658],[457,422,650,508]],
+    'westEightPhoto@overcast':westEight,'westEightPhoto@sunny':westEight,
     // Five patches of the forecourt followed by two on the public walk.
     'shuimingRail@overcast':[
       [40,423,428,536],[9,480,358,550],[56,407,266,459],
@@ -141,6 +142,8 @@ async function compare(fast,still,travel){
     }else console.log('Outside calibrated paint masks',travel)
   }
   console.log('Mean absolute RGB difference per patch',deltas)
+  if(shot==='westEightPhoto'&&travel<=1.2)
+    assert.ok(deltas.every(value=>value<13),'West 8 entrance changes brightness '+deltas.join(', '))
 }
 try{
   await page.emulateMedia({reducedMotion:'reduce'})

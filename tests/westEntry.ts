@@ -2,6 +2,7 @@ import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import type { Campus,Point,Vec } from '../src/core/types'
 import {residenceGrid} from '../src/world/eastSlabs'
+import {daylight} from '../src/world/twilight'
 import {paveWestEight} from '../src/world/westPaving'
 import { inside, signedArea, Triangles } from '../src/core/geometry'
 import { views } from '../src/core/views'
@@ -62,6 +63,32 @@ function checkWestPavers(data:Campus,camera:T.PerspectiveCamera){
   mat.dispose();mesh.geometry.dispose()
   console.log('West 8 paving, corners, offset joints, mean and max fit (mm)',error.length,bonds.length,
     Math.round(error.reduce((sum,n)=>sum+n,0)*1000/error.length),Math.round(Math.max(...error)*1000))
+}
+
+// The first software view has no shadow texture yet. Validate its
+// default-sun fallback on the same surface the visitor can stand on.
+function checkApronShadow(data:Campus,west:T.Group,f:ReturnType<typeof frame>,ground:Campus['areas'][number]['plan'],mat:T.Material){
+  const id='w599579632'
+  const east=new Batch({use:()=>mat,floor:()=>mat} as unknown as Materials)
+  east.sign=()=>{}
+  westCourt(east,data.buildings.find(b=>b.id===id)!,true)
+  const wing=east.build(id)
+  wing.updateMatrixWorld(true)
+  const casters:T.Mesh[]=[]
+  for(const root of [west,wing])root.traverse(node=>{
+    if(node instanceof T.Mesh&&node.castShadow)casters.push(node)
+  })
+  const ray=new T.Raycaster(new T.Vector3(),daylight,.05,40)
+  let count=0
+  for(let v=-10;v<=12;v+=.5)for(let u=-9;u<=9;u+=.5){
+    if(!inside(f.q(u,v),ground))continue
+    ray.ray.origin.fromArray(f.p(u,.148,v))
+    assert.ok(ray.intersectObjects(casters,false).length,'Uncovered entry at '+u+','+v)
+    count++
+  }
+  release(wing)
+  assert.ok(count>650)
+  console.log('West 8 sunny courtyard paving checked against both wings',count)
 }
 
 /** The reference uses one hand-marked frame. Residuals are a regression
@@ -151,6 +178,7 @@ export function checkWestEntries(data:Campus){
       const mean=residuals.reduce((a,b)=>a+b)/refs.length
       assert.ok(mean<8&&Math.max(...residuals)<15)
       console.log('West gate No. 8,',refs.length,'marks, mean',mean.toFixed(2),'max',Math.max(...residuals).toFixed(2),'px')
+      checkApronShadow(data,root,f,g,mat)
       assert.ok(inside(f.q(-1.63,2.30),g))
       assert.ok(signs.has('邮政编码 610207')&&signs.has('学生社区'))
       const at=(h:number,w:number)=>boxes.find(b=>Math.abs(b.size[1]-h)<1e-5&&Math.abs(b.size[0]-w)<1e-5)!

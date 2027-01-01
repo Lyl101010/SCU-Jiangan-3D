@@ -243,6 +243,10 @@ void main(){
     if(rain<.5)sun=facadeSun(sun);
     #if defined(SHOP_PAVING) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
       if(!receiveShadow&&night+rain+dawn+twilight+afternoon+golden<.01)sun*=arcadeSun(surfacePos.xz);
+    #elif defined(WEST_APRON) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+      // Before the first shadow render, the two wings block the entire
+      // apron at the default sun angle. Keep the sky and reflected light.
+      if(!facadeDepth()&&night+rain+dawn+twilight+afternoon+golden<.01)sun=0.;
     #endif
   #endif
   vec3 rgb=tint*(vec3(.329,.366,.404)+sun*vec3(.856,.747,.569)*(1.-clouds*.70));
@@ -593,7 +597,7 @@ export class Motion {
       const plazaStone=local==='plaza-stone'
       const casing=(local==='foyer-frame'||plazaStone)&&name==='stone'
       const shopWalk=local==='market-entry'
-      const receiver=gallery||casing||bank||teaching||shopWalk
+      const receiver=gallery||casing||bank||teaching||shopWalk||local==='west-entry-8'
       // Keep the stone courses and their glancing highlights in daylight
       // too. Only the spill from the paired ceiling lights is conditional.
       const block=casing?facadeLight+serviceVarying+'uniform sampler2D facingStone;\n'+fragment.replace('// LANDMARK_SPILL',`
@@ -825,6 +829,7 @@ export class Motion {
       if(surface<.5)item.defines.GROUND_SURFACE=surface
       if(teaching&&surface===1)item.defines.TEACHING_SOLID=1
       if(receiver)item.defines.FACADE_SHADOW=1
+      if(local==='west-entry-8')item.defines.WEST_APRON=1
       if(surface>0&&!rear&&(lampsOnly.has(local)||local==='deck'&&(name==='foliage'||name==='mosaic')||
           local==='entrance'&&!granite)){
         const off=fixture?schoolLight(glass+block):lakeSurface?withBank(block):block

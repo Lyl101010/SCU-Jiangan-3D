@@ -226,6 +226,11 @@ export function checkMotionLights(){
       assert.notEqual(eight.original,porch.original)
       assert.equal(eight.original.map,porch.original.map)
       const pavingShader=eight.shader().fragmentShader
+      assert.ok(eight.shader().lights)
+      assert.ok(eight.shader().uniforms.directionalShadowMap)
+      assert.equal(eight.shader().defines.FACADE_SHADOW,1)
+      assert.equal(eight.shader().defines.WEST_APRON,1)
+      assert.equal(porch.shader().defines.WEST_APRON,undefined)
       const entry=pavingShader.indexOf('eightSky(eighthPoint(surfacePos))*groundTint')
       // groundTint is local to the horizontal-surface branch.
       assert.ok(entry>pavingShader.indexOf('vec3 groundTint=')&&entry<pavingShader.indexOf('vec2 surfaceUV=pavingUV;'))
