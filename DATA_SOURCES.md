@@ -1358,3 +1358,5 @@ D1001。[西廊通道](docs/ARENA.md#d1001-两张照片里的侧路)沿用 D994 
 D1002–D1003。[转角玻璃和遮阳片](docs/ARENA.md#d1002-复核玻璃亮带)沿用 D994 双图标定，另用程序化雨天正面检查连续眩光，未用正面实测。亮度、反射、涂层及风化程度均为近似。
 
 D1004。[游泳馆上层可开启窗](docs/ARENA.md#d1004-外推窗与远处的亮点)沿用[川大 2025 年近照](https://www.scu.edu.cn/info/1794/35390.htm)。保留 12 个自读点和单视图估计。两组近窗细撑可辨，另六处远光斑性质存疑。[2023 小图](https://www.scu.edu.cn/info/1203/27236.htm)无法确认详细开合。
+
+D1006。继续使用 D994 两图核对[两行馆名](docs/ARENA.md#d1006-两行馆名的位置和字形来源)。字形复用 D634 的云端 [Noto Sans CJK SC Bold 2.004](https://github.com/notofonts/noto-cjk/tree/main/Sans)，© 2014–2021 Adobe，[SIL OFL 1.1](public/licenses/font.txt)。新增五个汉字和三个大写字母的轮廓，其他字母与艺术学院共用，不分发原字体文件。

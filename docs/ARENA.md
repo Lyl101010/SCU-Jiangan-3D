@@ -502,3 +502,11 @@ Contains modified Copernicus Sentinel data 2026. [数据条款](https://dataspac
 - [批处理后的几何](../tests/swimWindows.ts)用于检查 8 扇、16 根斜撑。固定端在竖框内，活动端接到扇边。检查每个框件和支撑的八个角，相对遮阳片留缝最小 10.99 毫米。投到 1300 × 881 近照的近窗右框与远亮点最大偏差分别 4.59 和 1.97 像素。位置和数量来自同一照片，未独立测量。近景 66075 三角形，增加 572，远景 10697 不变。
 - 沿用 D1002 命令。[亮点复核](../scripts/geo/check_swim_fins.py)在六个端点各向左上移动 3 像素后检查 12 × 12 范围。为排除部分棕红金属，统计亮度大于 190 且 B − R 大于 −12 的像素。2025 年图为 1 / 7 / 9 / 6 / 5 / 4，改前 0 / 0 / 0 / 0 / 0 / 0，初次提亮合计 81，按挑出量衰减后 6 / 8 / 6 / 6 / 8 / 3。第一处仍偏多。雨天迎面观察没有整排发白。
 - 阴天近照、晴天第二图和雨天正面经独立几何渲染。侧推形式、铰链、斜撑、背板、色泽和小窗的开启状态都属外观估计。
+
+## D1006 两行馆名的位置和字形来源
+
+在校方两张图可读到“未来游泳馆”和 FUTURE SWIMMING CENTER。按现有近似墙面 u = −34.90，竖直校正招牌。用 `python scripts/geo/check_swim_sign.py summer 近照.jpg artifacts/corner-summerStreet@overcast.png`，第二图改为 `opening` 及 `openingStreet@sunny` 的图。估计挑出量沿用 0.90 米，依据为遮阳片和字之间的可见空间。受相机误差、遮挡和亮度阈值影响。
+
+- [标定脚本](../scripts/geo/check_swim_sign.py)沿纵向每厘米检查，横向超过 15% 采样的亮度大于 160 / 129 时保留。照片近、远两组中文带分别为 13.71 至 15.13、13.62 至 15.06 米，英文 13.07 至 13.47、12.94 至 13.35 米，均为校园模型中的高度。旧近照视角渲染分别 13.45 至 15.09、12.80 至 13.11 米，英文偏低。模型优先采用清晰近照，同时复查小图。
+- 原图里字较粗、侧面可见。现有平面字按系统字体绘制，斜向压缩后细笔画和底色混在一起。参照[艺术学院已有方案](HANYA.md)试用带厚度的汉字和字母。复用草坡的 [Noto Sans CJK SC Bold](../data/art-letters.json) 轮廓。[新文件](../data/swim-letters.json)仅补未来游泳馆、F、W、M 八个字形，389 个轮廓点、5 个内环、3946 字节。此为近似印刷体，无法确定实物字体。
+- 复算 `python scripts/geo/art_letters.py /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc --pool --check`。去掉 `--pool` 可复核草坡。云端两项均通过。保留 [OFL 1.1 和版权](../public/licenses/font.txt)，发布包不包含完整字库。

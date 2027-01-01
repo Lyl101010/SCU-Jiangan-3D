@@ -1,4 +1,4 @@
-"""Turn selected glyphs into integer profiles for two physical campus signs.
+"""Turn selected glyphs into integer profiles for three campus signs.
 
 Optional tool only. Noto Sans CJK SC Bold 2.004 and Noto Serif CJK SC Regular 2.003
 (SIL OFL 1.1, public/licenses/font.txt), fontTools and Shapely.
@@ -81,6 +81,10 @@ def main(args):
     else:
         family, style, version = 'Noto Sans CJK SC', 'Bold', '2.004'
         letters, output = LETTERS, OUTPUT
+        if args.pool:
+            title = '未来游泳馆FUTURESWIMMINGCENTER'
+            letters = ''.join(ch for ch in title if ch not in LETTERS)
+            output = OUTPUT.with_name('swim-letters.json')
     with TTFont(args.font, fontNumber=2) as face:
         if not (face['name'].getDebugName(1) == family and
                 face['name'].getDebugName(2) == style and
@@ -104,6 +108,8 @@ def main(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('font', type=Path)
-    parser.add_argument('--gallery', action='store_true', help='Convert the Noto Serif gallery letters')
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument('--gallery', action='store_true', help='Convert the Noto Serif gallery letters')
+    target.add_argument('--pool', action='store_true', help='Add swimming hall glyphs missing from the lawn')
     parser.add_argument('--check', action='store_true')
     main(parser.parse_args())
