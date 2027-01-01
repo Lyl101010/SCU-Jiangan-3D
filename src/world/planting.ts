@@ -42,6 +42,10 @@ export function crownScale(x:number,z:number){
   // branches. Only the shared silhouette needs to be expanded.
   return laneTree(x,z)?.width??Math.abs(canopyProfile(x,z))
 }
+// HQ 8757. This isolated crown stays framed by the two leaves of
+// the gate. Share its ordinary type-4 branches during a close walk.
+export const westEntryRoot=[-738.3,524.3] as const
+export const westEntryStem=(x:number,z:number)=>x===westEntryRoot[0]&&z===westEntryRoot[1]
 // A change elsewhere on campus must not rotate or recolour this tree.
 export function specimenSeed(x:number,z:number){
   return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
@@ -74,20 +78,20 @@ uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
-  bool square=stem.w==-1.,corner=stem.w==-2.;
+  bool square=stem.w==-1.,corner=stem.w==-2.,entry=stem.w==-3.;
   bool portal=stem.w>=20.;
   bool east=stem.w>=16.&&!portal;
   float weight=portal?${archDistance}:!east?1.:stem.w==16.?${eastDistance[0]}:stem.w==17.?${eastDistance[1]}:${eastDistance[2]};
   bool broad=stem.w>=12.&&stem.w<16.;
   bool tower=stem.w>=8.&&stem.w<12.;
-  float k=portal?stem.w-20.:east?4.:broad?1.:tower?2.:corner?5.:max(0.,stem.w);
+  float k=portal?stem.w-20.:east||entry?4.:broad?1.:tower?2.:corner?5.:max(0.,stem.w);
   float h=stem.z;
   vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   bool avenue=k==4.&&ginkgoRow(stem.xy);
   bool bed=k==4.&&westBed(stem.xy);
-  float limit=(avenue||bed||east||portal||corner)?abs(region.w):region.w;
+  float limit=(avenue||bed||east||portal||corner||entry)?abs(region.w):region.w;
   if(square&&region.w<0.)
     limit=region.w==-${walkRange.avenue[0]**2}.0 ? ${walkRange.square[0]**2}.0 : ${walkRange.square[1]**2}.0;
   if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*weight<limit){
@@ -124,6 +128,7 @@ void main(){
     raised.w=-1.;
     treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.94);
   }
+  if(entry&&autumn<.5)treeTint=vec4(.417,.697,.126,-.94);
   float span=mix(h,w,high);
   vec3 loc=base+vec3(0.,h*(.5+.12*high),0.)+right*(position.x*w+swing)+upper*((y-.5)*span);
   vec4 mvPosition=viewMatrix*vec4(loc,1.);
@@ -133,6 +138,7 @@ void main(){
   float flank=dot(right.xz,normalize(sun.xz));
   float fill=mix(.68,1.11,y)+position.x*flank*.29;
   shade=(bed?mix(pigment,vec3(.953),.79):pigment)*mix(fill,.99,high)*(1.-.39*clouds);
+  if(entry&&autumn<.5)shade=vec3(mix(.89,1.05,y)+position.x*flank*.13);
   vec3 canopy=mix(vec3(1.),vec3(.049,.077,.155),night);
   if(dawn>.5)canopy=vec3(.272,.281,.352)+vec3(.88,.271,.022)*y*y*(.42+position.x*flank);
   if(golden>.5)canopy=vec3(.496,.524,.506)+vec3(1.08,.639,.152)*y*(.54+position.x*flank);
@@ -428,8 +434,9 @@ export class Planting {
       if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
       const bed=k===4?eastTree(x,z):undefined
-      // Negative slots for plaza broadleaves (0) and the pool corner (5).
-      const slot=k===0&&bridgeTree(x,z)?-1:k===5&&swimTree(x,z)?.open?-2:archTree(x,z)?.tall?20+k:bed?16+bed.band:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
+      // Negative slots for plaza broadleaves (0), pool corner (5) and West 8 (4).
+      const slot=k===0&&bridgeTree(x,z)?-1:k===5&&swimTree(x,z)?.open?-2:
+        k===4&&westEntryStem(x,z)?-3:archTree(x,z)?.tall?20+k:bed?16+bed.band:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
       stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),canopyProfile(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48

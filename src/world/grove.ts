@@ -33,7 +33,7 @@ import {avenueTree,limeTone,walkRow} from '../model/qimingWalkPlan'
 import {hillLime} from './hillLight'
 import { foliageColour,woodLight } from './foliage'
 import { broadWidth,broadYaw,lakeLimbs, lakeSprayHeight, lakeWidth, lakeYaw, limeHeight } from './libraryGrove'
-import { crownScale, specimenSeed, type Plant } from './planting'
+import { crownScale, specimenSeed, westEntryRoot, westEntryStem, type Plant } from './planting'
 
 type TreeShape=[number[],number[]]
 const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0)
@@ -417,7 +417,7 @@ export class Grove {
       for(const p of this.plants)this.items.push(specimenAt(p,this.hill(p[0],p[1])))
       for(const item of this.items){
         const [x,z]=item.p
-        if(avenueTree(x,z))this.row.push(item)
+        if(avenueTree(x,z)||item.p[3]===4&&westEntryStem(x,z))this.row.push(item)
         if(item.p[3]===0&&bridgeTree(x,z))this.square.push(item)
         if(laneTree(x,z)?.raised)this.courtyard.push(item)
         if(swimTree(x,z)?.open)this.verge.push(item)
@@ -477,11 +477,14 @@ export class Grove {
     const arch=nearArch(x,z)
     const trees=arch?this.archRow:east?this.saplings:west?this.courtyard:this.row
     const parts=arch?this.archFront:east?this.eastFront:west?this.courtyardFront:this.front
+    // The ginkgo avenue and this gate are more than 600 metres apart.
+    // Reuse the type-4 buffer and repack it when the camera changes area.
+    const entry=Math.abs(x-westEntryRoot[0])<38&&Math.abs(z-westEntryRoot[1])<38
     const central=parts===this.front
     const square=central&&this.square.length>0
     const pool=arch&&this.vergeFront.length>0
     if(!this.walking.parent||(!parts.length&&!square&&!pool)||y>27||
-       (central&&(x< -218||x> -18||z<(square?91:188)||z>356))){c.w=0;return}
+       (central&&!entry&&(x< -218||x> -18||z<(square?91:188)||z>356))){c.w=0;return}
     if(this.activeFront!==parts){
       for(const m of this.activeFront)m.visible=false
       for(const m of this.squareFront)m.visible=false
@@ -490,7 +493,7 @@ export class Grove {
       c.w=0
     }
     const tier=level==='low'?0:1
-    const radius=arch||east?nearRadius(level):west?(tier?32:19):walkRange.avenue[tier]
+    const radius=arch||east?nearRadius(level):west?(tier?32:19):entry?(tier?35:19):walkRange.avenue[tier]
     if(c.w!==-radius*radius||Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)>=1.6){
       c.set(x,y,z,-radius*radius)
       this.packWalk(trees,parts,radius)

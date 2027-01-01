@@ -58,7 +58,7 @@ async function compare(fast,still,travel){
     'lawCycles@golden':[[200,438,516,488],[674,430,889,503]]
   }[shot+'@'+weather]
   if(!bounds)return
-  const {deltas,paint,edge}=await page.evaluate(async({srcs,bounds,road})=>{
+  const {deltas,paint,edge,crown}=await page.evaluate(async({srcs,bounds,road,gate})=>{
     const canvas=document.createElement('canvas')
     canvas.width=1080
     canvas.height=680
@@ -123,8 +123,33 @@ async function compare(fast,still,travel){
       }
       return {visible,maxGap}
     }):[]
-    return {deltas,paint,edge}
-  },{srcs:[fast.src,still.src],bounds,road:shot==='hillEast'&&weather==='sunny'})
+    // The isolated crown inside the open gate. Ignore walls and the
+    // trunk. Compare only a fixed camera pair in sunny / overcast mode.
+    let crown
+    if(gate){
+      const values=[[],[]]
+      let both=0,either=0
+      for(let y=205;y<317;y++)for(let x=449;x<554;x++){
+        const i=(y*1080+x)*4
+        let hits=0
+        for(let n=0;n<2;n++){
+          const p=images[n],r=p[i],g=p[i+1],b=p[i+2]
+          if(g>=.94*r&&g>1.45*b&&r>1.19*b&&g-b>12){
+            values[n].push(.2126*r+.7152*g+.0722*b)
+            hits++
+          }
+        }
+        if(hits)either++
+        if(hits===2)both++
+      }
+      crown={pixels:values.map(v=>v.length),overlap:both/either,light:values.map(v=>{
+        v.sort((a,b)=>a-b)
+        return (v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2
+      })}
+    }
+    return {deltas,paint,edge,crown}
+  },{srcs:[fast.src,still.src],bounds,road:shot==='hillEast'&&weather==='sunny',
+    gate:bounds===westEight&&travel<=1.2})
   if(paint.length){
     if(travel===0){
       console.log('Opposite stripe, moving and stationary',edge)
@@ -142,8 +167,13 @@ async function compare(fast,still,travel){
     }else console.log('Outside calibrated paint masks',travel)
   }
   console.log('Mean absolute RGB difference per patch',deltas)
-  if(shot==='westEightPhoto'&&travel<=1.2)
+  if(crown){
+    console.log('West 8 tree',crown)
+    assert.ok(crown.pixels.every(n=>n>3000))
+    assert.ok(Math.abs(crown.light[0]-crown.light[1])<12,'crown brightness changes at the gate')
+    assert.ok(crown.overlap>(travel===0?.68:.84),'tree silhouette shifted')
     assert.ok(deltas.every(value=>value<13),'West 8 entrance changes brightness '+deltas.join(', '))
+  }
 }
 try{
   await page.emulateMedia({reducedMotion:'reduce'})
