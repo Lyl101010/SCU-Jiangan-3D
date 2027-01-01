@@ -3330,3 +3330,19 @@ VITE_PROFILE=1 node_modules/.bin/vite build --outDir diagnostic
 DRAW_REFRESH=1 DRAW_ROUNDS=2 node tests/mirror-programs.mjs j1519shadow gate,westEightGate,swimPorch,gymPass medium boxes diagnostic 1072 710
 DRAW_ROUNDS=2 node tests/mirror-programs.mjs j1519repeat gymPass,swimPorch,westEightGate,gate medium boxes diagnostic 1072 710
 ```
+
+## D1043 · 西园八舍与旧版浏览器缓存
+
+用同一锁文件和 Vite 7.3.8 构建。以 05b7e28 为对照，比较三维启动脚本在 dist/assets 的文件名。排除单独打开的地图、白模和问路脚本。按文件用 Node zlib 默认 gzip 分别估算体积。未包括 HTML、纹理和数据，也未模拟缓存过期、传输头和 CDN 的压缩设置。
+
+| 目录 | 方案 | 入口字节 | 10 个脚本 gzip | 变名数 | 变名部分 gzip |
+| --- | --- | ---: | ---: | ---: | ---: |
+| j1521 | 未调整 | 679584 | 884623 | 0 | 0 |
+| j1525 | 井盖数据与轻量平面图同包 | 681391 | 885207 | 9 | 748649 |
+| j1526 | 移入东园三舍玻璃和反射索引 | 674480 | 885197 | 10 | 885197 |
+| j1527 | 西园光照和门前基点随建筑打包 | 679069 | 885498 | 4 | 618630 |
+| j1528 | 沿用 j1527，加晴雨的间接光 | 679055 | 885573 | 4 | 618705 |
+
+j1526 入口最小，但 Three.js 的文件名也变化。j1528 相比 j1526 完整请求估计增加 376 字节，变名部分减少约 266 kB。保留原 Three.js、平面图、几何工具、通用材质、启明楼及界面文件。变化的是 index、buildings、arts-labs 和 start。二维路径仍为 4 段、80486 字节。各次试验也存在少量光照差异，表中比较完整结果，不能把每一个字节差都归为分包效果。保留原 680 kB 告警。
+
+03:19:16 至 03:20:40 UTC，j1526 验证 D1042 的四处走动铺砖。第一对平均绝对差 6.56 / 6.26 / 5.58 / 6.42，前行后 7.17 / 7.27 / 7.01 / 7.35。首对井盖上方矩形 (352,577) 至 (481,629) RGB 均值分别为 145,138,129 和 143,137,129。走动时只表现外圈、中盘和盘心，停稳后有完整纹路。粗模的出口牌和学生社区字面与精细模型共用，均有位置检查。
