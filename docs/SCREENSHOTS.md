@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 明远楼门前的路面
+
+[补上地面与道路后](screenshots/2027-01-01/26ed5ce-mingyuan-doors.png) · [补之前的正式站](screenshots/2027-01-01/bb45439-mingyuan-doors.png)
+
+26ed5ce，云端独立生产包。Chromium 156，SwiftShader，晴天、均衡、1072 × 710、DPR 1。两幅都用按键走上最后一级台阶。停步位置略有偏差，见[固定站位检查](MINGYUAN.md#d999--门玻璃里的草地与环路)。入口旁的树干接到草地，左边玻璃里出现沿水面伸展的环路和浅色石面。
+
 ## 2027 年 1 月 1 日 · 明远楼门厅的倒影
 
 [正式站走上台阶的原始画面](screenshots/2027-01-01/bb45439-mingyuan-doors.png) · [从门前出发](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w604461376&mode=walk)
