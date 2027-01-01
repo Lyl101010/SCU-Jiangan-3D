@@ -18,6 +18,7 @@ import { shopVertex,shopWindow,shopSpill,shopFloor } from './marketLight'
 import {visitorLight} from './visitorLight'
 import { diningAxes,diningSpill } from './diningLight'
 import { officeGlass,officeLocal,officeSpill } from './mingyuanLight'
+import {researchGlass} from './researchGlass'
 import { teachingFrame,teachingGlass,teachingSpill,rearPanels,classroomShade } from './qimingLight'
 import {foldVarying,louvreFinish} from './louvreFinish'
 import {bridgeFinish,finishVarying} from './linkFinish'
@@ -78,7 +79,7 @@ varying vec3 surfacePos;
   varying vec2 lakePane;
 #endif
 uniform vec3 sunDirection;
-#if defined(SURFACE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
+#if defined(SURFACE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(RESEARCH_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
   varying vec3 paneNormal;
 #endif
 #ifdef DISTANT_BUILDINGS
@@ -119,7 +120,7 @@ void main(){
   vec3 normalWorld=normalize(mat3(modelMatrix)*n);
   facing=dot(normalWorld,sunDirection);
   ${shadePoint}
-  #if defined(SURFACE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
+  #if defined(SURFACE_NORMAL) || defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(RESEARCH_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
     paneNormal=normalWorld;
   #endif
   #ifdef LIBRARY_STONE
@@ -447,7 +448,7 @@ void main(){
     #endif
     rgb=rgb*(.18+.15*variation)+light+reflected*(.16+.72*silver)*(.83+.17*variation)*(1.-night*.96);
     rgb*=1.-(.24*edge+.33*frame)*fading;
-    #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
+    #if defined(READING_ROOM) || defined(OFFICE_GLASS) || defined(RESEARCH_GLASS) || defined(TEACHING_GLASS) || defined(POOL_GLASS) || defined(ARENA_GLASS) || defined(SHOP_GLASS)
       vec3 normalWorld=normalize(paneNormal);
       vec3 gaze=-view/distanceToEye;
       vec3 reflectedRay=reflect(gaze,normalWorld);
@@ -459,6 +460,8 @@ void main(){
         rgb=poolPane(rgb,surfacePos,gaze,reflectedRay,night,clouds,twilight);
       #elif defined(TEACHING_GLASS)
         rgb=teachingPane(rgb,surfacePos,gaze,reflectedRay,sunDirection,night,clouds,twilight,dawn,afternoon,golden);
+      #elif defined(RESEARCH_GLASS)
+        rgb=researchWindow(rgb,surfacePos,normalWorld,gaze,reflectedRay,vec3(clouds,rain,night),vec4(dawn,afternoon,golden,twilight));
       #elif defined(OFFICE_GLASS)
         rgb=officeWindows(rgb,surfacePos,normalWorld,gaze,reflectedRay,night,clouds,twilight,sunDirection,dawn,golden);
       #else
@@ -579,15 +582,16 @@ export class Motion {
       const granite=local==='entrance'&&name==='stone'
       const risers=local==='entrance'&&name==='paving'
       const reading=local==='reading-room'
+      const study=local==='e-nw-research'?this.m.research?.tower:local==='w914372357'?this.m.research?.west:undefined
       const tower=local==='office-glass'
       const teaching=local==='teaching-glass'||local==='teaching-wall'||fixture
       const arena=local==='arena-glass'
       const pool=local==='pool-glass'
       const shop=local==='shop-glass'
-      const glass=shop||reading||tower||teaching||pool||arena?`
+      const glass=shop||reading||tower||study||teaching||pool||arena?`
         uniform sampler2D skyNoise;
         ${teaching?facadeLight:'uniform vec3 sunDirection; varying vec3 paneNormal;'}
-      `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+'\n#ifndef TEACHING_SOLID\n'+teachingGlass+'\n#endif\n':tower?officeLocal+officeGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
+      `+(shop?shopWindow:arena?arenaFrame+arenaGlazing:pool?poolFrame+poolGlazing:teaching?teachingFrame+'\n#ifndef TEACHING_SOLID\n'+teachingGlass+'\n#endif\n':tower?officeLocal+officeGlass:study?researchGlass:libraryFrame+libraryGlazing+libraryMotionBars+libraryBays):''
       const rear=local==='knowledge-entry'&&name==='facingPanel'
       const courses=local==='knowledge-entry'&&name.startsWith('floor-')
       const aisle=local==='avenue'||courses
@@ -770,7 +774,7 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:west||east||service||link||fold||plate||gallery||bed||casing?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1,PAVING_COORDS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(court?{PAVING_COORDS:1,EAST_PAVING:1,ACES_RESPONSE:1,...(shopWalk?{SHOP_PAVING:1}:{})}:arts||retreat||risers?{PAVING_COORDS:1}:arch?{ARCH_PAVING:1,ACES_RESPONSE:1}:road?{ROAD_PAVING:1,ACES_RESPONSE:1}:lawn?{MAPPED_LAWN:1,ACES_RESPONSE:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:office?{OFFICE_PAVING:1,PAVING_COORDS:1,ACES_RESPONSE:1}:{})}:{},
+        defines:west||east||service||link||fold||plate||gallery||bed||casing?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:study?{RESEARCH_GLASS:1,ACES_RESPONSE:1}:teaching?{TEACHING_GLASS:1,PAVING_COORDS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(court?{PAVING_COORDS:1,EAST_PAVING:1,ACES_RESPONSE:1,...(shopWalk?{SHOP_PAVING:1}:{})}:arts||retreat||risers?{PAVING_COORDS:1}:arch?{ARCH_PAVING:1,ACES_RESPONSE:1}:road?{ROAD_PAVING:1,ACES_RESPONSE:1}:lawn?{MAPPED_LAWN:1,ACES_RESPONSE:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:office?{OFFICE_PAVING:1,PAVING_COORDS:1,ACES_RESPONSE:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):east?
           eastVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;roomUV=uv;'):west?
           westVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;westUV=uv;'):fold?
@@ -801,7 +805,7 @@ export class Motion {
           ...(causeway?{canalNoise:{value:this.m.noise},canalShade:{value:this.m.groundMap},cycadMap:this.m.cycadMap}:{}),
           ...(local==='hill-paving'?{hillNoise:{value:this.m.noise},hillShade:{value:this.m.groundMap}}:{}),
           ...(tiles?{mosaicTiles:{value:this.m.texture('mosaic')},courseNoise:{value:this.m.noise}}:{}),
-          ...(shop||reading||tower||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
+          ...(shop||reading||tower||study||teaching||pool||arena?{skyNoise:{value:this.m.noise}}:{}),
           ...(reading?{libraryPlanting:{value:this.m.libraryPlanting},libraryView:this.m.libraryView.texture}:{}),
           ...(arena?{arenaGarden:{value:this.m.arenaGarden}}:{}),
           ...(fold?this.m.avenueMaps:{}),
@@ -814,6 +818,7 @@ export class Motion {
           ...(teaching?{schoolWall:{value:schoolWall}}:{}),
           ...(teaching||aisle||rear?this.m.teachingMaps:{}),
           ...(tower?this.m.squareMaps:{}),
+          ...study?.uniforms,
           ...(arch||local==='east-portal'?{archMap:{value:this.m.plazaMask}}:{}),
           ...(courses?{sunsetPavingTint:original.userData.sunsetPavingTint,dayPavingTint:original.userData.dayPavingTint,plazaPavers:original.userData.plazaPavers}:{}),
           ...(court||arch||road||lawn||courses||office?{groundNoise:{value:this.m.noise}}:{}),

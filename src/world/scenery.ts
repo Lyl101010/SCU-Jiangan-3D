@@ -89,6 +89,8 @@ import { Grove } from './grove'
 import { BankCanopy } from './bankCanopy'
 import { meadowShade } from './meadowLight'
 import {LibraryView} from './libraryView'
+import {ResearchViews} from './researchGlass'
+import {daylight} from './twilight'
 import {HallView} from './hallView'
 import { Atmosphere } from './atmosphere'
 import { Visitors } from './visitors'
@@ -221,7 +223,8 @@ export class Scenery {
       loadData<Polygon[]>('earth.json'),loadMap('ground.webp'),loadMap('trees.webp',true),
       loadData<Plant[]>('canopy.json'),loadData<string[]>('cells.json'),loadMap('crowns.webp',true)])
     const quayside=quayLamps(this.data)
-    const m=this.mat=new Materials(this.env,ground,()=>officeMaps(this.data,plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),new HallView(this.data,plants),new LibraryView(this.data,plants),quayside,()=>thirdView(this.data,plants))
+    const m=this.mat=new Materials(this.env,ground,()=>officeMaps(this.data,plants,canopy),canopy,()=>arenaTrees(plants,canopy),(atlas,target)=>lakeTrees(plants,canopy,atlas,target),()=>foyerView(this.data,plants),()=>meadowShade(this.data),new HallView(this.data,plants),new LibraryView(this.data,plants),quayside,()=>thirdView(this.data,plants),
+      new ResearchViews(this.data,plants,daylight,canopy))
     m.rails.value=quayRails(this.data)
     this.motion=new Motion(m,this.env.sun.value)
     const stage=this.scene
@@ -509,6 +512,7 @@ export class Scenery {
     this.mat.hall.detail(this.camera,this.cameraFrustum,()=>this.changed())
     this.mat.libraryView.detail(this.camera,this.cameraFrustum,()=>this.changed(),this.weather==='golden')
     this.mat.district.detail(c.y,()=>this.changed())
+    this.mat.research?.detail(this.camera,this.cameraFrustum,()=>this.changed())
     if(this.quality!=='low'&&c.y<52)void this.mat.detail(()=>this.changed())
     const lens=this.camera.projectionMatrix.elements
     for(const o of this.landmarks) {

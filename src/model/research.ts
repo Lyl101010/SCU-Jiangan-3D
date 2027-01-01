@@ -4,7 +4,7 @@ import { frame, type Model, type Surface } from './api'
 // The lake-facing elevation is anchored to the existing georeferenced
 // footprints. The tower and low west wing share one elevated glazed link.
 const east='e-nw-research', west='w914372357'
-const chalk=0xe8e4da, porcelain=0xf2eee4, granite=0xb7b6ad, concrete=0xa9a8a1
+const chalk=0xfff8fd, porcelain=0xf2eee4, granite=0xb7b6ad, concrete=0xa9a8a1
 const plinth=0x424750, steel=0x545e68, edge=0x9ea9b2, dark=0x303b47
 const sky=0x69899f, blue=0x547690, tint=0x415f78, slate=0x455566
 
@@ -54,8 +54,14 @@ function wall(m:Model,detail:boolean,a:Point,b:Point){
   const f=axis(a,b), {p,yaw}=f
   const quad=(v0:Vec,v1:Vec,v2:Vec,v3:Vec,c:number,k:Surface='stone')=>
     m.quad(p(...v0),p(...v1),p(...v2),p(...v3),c,k)
-  const panel=(x:number,X:number,y:number,Y:number,z:number,c:number,k:Surface='metal')=>
-    quad([x,y,z],[X,y,z],[X,Y,z],[x,Y,z],c,k)
+  const panel=(x:number,X:number,y:number,Y:number,z:number,c:number,k:Surface='metal')=>{
+    // The pale rainscreen facing the lake receives sky bounce. Carry the
+    // same finish on the moving shells, including their horizontal strips.
+    if(k==='stone'&&c===chalk){
+      const a=X-x>2?2.29:2.61
+      m.quad(p(x,y,z),p(X,y,z),p(X,Y,z),p(x,Y,z),c,k,undefined,[a,a,a,a])
+    }else quad([x,y,z],[X,y,z],[X,Y,z],[x,Y,z],c,k)
+  }
   const box=(x:number,X:number,y:number,Y:number,z:number,Z:number,c:number,k:Surface='stone')=>
     m.box(p((x+X)/2,(y+Y)/2,(z+Z)/2),[X-x,Y-y,Z-z],c,yaw,k)
   const rod=(v:Vec,V:Vec,w:number,c:number)=>m.beam(p(...v),p(...V),w,w,c,'metal')
@@ -85,6 +91,7 @@ function curtain(f:Face,a:number,b:number,y:number,h:number,z:number,n:number,ro
 function windows(f:Face,n:number,bottom:number,rows:number,pitch:number,seed:number,short=false){
   const {detail,panel,quad,w}=f
   const step=w/(short?n-.17:n+.123)
+  if(!detail)panel(0,w,bottom,bottom+rows*pitch-.03,.112,chalk,'stone')
   for(let j=0;j<rows;j++){
     const low=bottom+j*pitch+.385,high=low+pitch-.81
     const last=j===rows-1&&bottom+rows*pitch>40
@@ -100,7 +107,7 @@ function windows(f:Face,n:number,bottom:number,rows:number,pitch:number,seed:num
       const code=(seed+19*i+7*j+11*slot)%31
       const color=code%3===0?sky:code%3===1?blue:tint
       if(!detail){
-        panel(left,right,low,high,.055,color,code<3?'lit':'glass')
+        panel(left,right,low,high,.191,color,code<3?'lit':'glass')
         continue
       }
       // The outer face is made of strips so the recess has real depth.

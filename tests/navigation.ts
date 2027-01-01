@@ -11,6 +11,7 @@ import { mailBarriers } from '../src/model/mail'
 import {checkDistrict} from './district'
 import {checkHallView} from './hallView'
 import {checkLibraryView,compareWindows} from './libraryView'
+import {checkResearchView} from './researchView'
 import {checkFootSlide} from './footSlide'
 import {checkRoutes} from './routeSteps'
 import {checkOrbitWalls} from './orbitWalls'
@@ -138,6 +139,7 @@ checkRootShade(data,trees)
 await checkDistrict()
 await checkHallView(data,trees)
 await checkLibraryView(data,trees)
+await checkResearchView(data,trees)
 if(process.env.COMPARE_LIBRARY==='1')compareWindows(data,trees)
 const ground=new Ground(data,[trees])
 checkWestEntryTree(data,ground,trees)

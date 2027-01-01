@@ -1386,3 +1386,5 @@ D1054。2027-01-01 UTC 复查[网络空间安全学院](https://ccs.scu.edu.cn/)
 D1058。沿用 D1054 校方横幅，仅保存[窗角及轮廓坐标](data/research-elevation.json)。以[同日成对观测](docs/ROOF_EVIDENCE.md#一原始资料和取样)的 Sentinel-2 L2A 48RVU，2026-05-05 与 07-24，各两景，B04、B08 与观测角元数据作[屋高灵敏度交叉检查](docs/RESEARCH.md#两次同日反向观测)。Contains modified Copernicus Sentinel data 2026. 影像不进入网站和仓库。
 
 D1061。复用 D1054 网络空间安全学院横幅和 D1058 窗角。计算[六组采样统计](docs/RESEARCH.md#d1061--比较朝湖面的窗墙与腰线)。只记录颜色统计与取样方法，不用校方照片生成纹理。
+
+D1063。沿用 D1054、D1061 的横幅与校内参考，窗外树来自既有 `canopy.json`，叶片使用站内 `trees.webp`，建筑由 `layout.json` 投影。未复制照片、院徽或人物。主楼及西翼名称、地理面、层数、高度和可信度保持原等级。

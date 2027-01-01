@@ -62,7 +62,7 @@ export default defineConfig({
         if(/\/src\/model\/(?:wing\w+|hall(?:Access|Entry|Room|Roof)|qiming(?:Hall|Roof|Return\w*|Walk\w*))\.ts$/.test(id))return 'qiming'
         // The light falloff reads the lamp positions, wall returns
         // and recessed court directly from the West Garden model.
-        if(id.endsWith('/src/world/westLight.ts'))return 'buildings'
+        if(id.endsWith('/src/world/westLight.ts')||id.endsWith('/src/world/whiteLight.ts'))return 'buildings'
         // Keep the residence facades and their registry with the 3D entry.
         // Edits to a dormitory no longer invalidate every other building.
         if(/\/src\/model\/(?:residence|residenceFace|east(?:Residences|Screens|Six|TowerFace)|sixEntry|registry)\.ts$/.test(id))return
@@ -82,7 +82,8 @@ export default defineConfig({
         // pass use the same view-independent helpers. Reuse this bundle.
         // Keep glass shading and reflection helpers independent of the
         // site models. Both rendering modes use the same source.
-        if(/\/src\/world\/(?:officeGlass|lakeSnapshot|mirrorPrograms)\.ts$/.test(id))return 'surfaces'
+        // These facades use the shared frame and the 3D-only window profiles.
+        if(/\/src\/world\/(?:researchGlass|officeGlass|lakeSnapshot|mirrorPrograms)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:staticBuildings|surfaceInputs|startup|motionResolution)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:roadPaint|frustumRuns|sampleCoverage|movingLandmarks|distance|(?:arch|east|west|thin)Crown)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:water|foliage|canalPrint|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'

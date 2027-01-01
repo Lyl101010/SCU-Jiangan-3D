@@ -72,6 +72,7 @@ import { WetPaving } from './reflections'
 import { libraryBays,libraryGlazing,libraryMasonry } from './libraryLight'
 import {District,districtLight,districtSun} from './district'
 import type {LibraryView} from './libraryView'
+import {researchGlass,type ResearchViews} from './researchGlass'
 import type {HallView} from './hallView'
 import {bridgeSun} from './bridgeSun'
 import {landingFinish,smallPitch,plazaAngle} from './landingFinish'
@@ -677,7 +678,7 @@ export class Materials {
   get arenaGarden(){return this.arenaMap??=this.projectArena()}
   readonly rails={value:new Float32Array(24)}
   readonly quayLight:string
-  constructor(readonly env:Conditions,readonly groundMap:T.Texture,private projectSquare:()=>ReturnType<typeof officeMaps>,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[],private projectThird?:()=>T.DataTexture){
+  constructor(readonly env:Conditions,readonly groundMap:T.Texture,private projectSquare:()=>ReturnType<typeof officeMaps>,private trees:T.Texture,private projectArena:()=>T.Texture,private projectLake:(atlas?:T.Texture,target?:T.Texture)=>T.Texture,private projectDoors:()=>T.DataTexture,private projectMeadow:()=>T.DataTexture,readonly hall:HallView,readonly libraryView:LibraryView,spots:number[][]=[],private projectThird?:()=>T.DataTexture,readonly research?:ResearchViews){
     this.quayLight=quaysideLight(spots)
   }
   private samples=4
@@ -714,7 +715,7 @@ export class Materials {
     }
   }
   preparing=false
-  get pending(){return this.district.pending||this.hall.pending||this.libraryView.pending||this.preparing&&!this.detailed}
+  get pending(){return this.district.pending||this.hall.pending||this.libraryView.pending||this.research?.pending||this.preparing&&!this.detailed}
   /** Share the five small CC0 height details between materials. The base
    * scene never waits for them; they only load when approaching the ground. */
   async detail(changed:()=>void) {
@@ -1115,6 +1116,8 @@ export class Materials {
     const teaching=owner==='w604436540'&&['glass','lit','darkGlass'].includes(key)
     const office=owner==='w604461376'
     const forecourt=office&&['paving','stone','metal'].includes(key)
+    const survey=owner==='e-nw-research'?this.research?.tower:owner==='w914372357'?this.research?.west:undefined
+    const researchPane=survey&&['glass','lit','darkGlass'].includes(key)
     const towerGlass=office&&['glass','lit','darkGlass'].includes(key)
     const readingRoom=owner==='w599647565'
     const stepStone=readingRoom&&key==='paving'
@@ -1147,12 +1150,12 @@ export class Materials {
     const outcrop=owner==='hill'&&key==='plaster'
     const palms=owner==='palms'&&key==='foliage',rind=(owner==='hill'||owner==='canal')&&key==='wood'
     const beds=owner==='homes-east'&&key==='foliage'
-    const variant=teachingWall?'teaching-wall':beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
+    const variant=teachingWall?'teaching-wall':beds?'gallery-bed':key==='eastPanel'?'gallery-panel':gallery?'gallery-wall':laneWall?'west-tower':waterproofing?'qiming-roof':shelter?'east-shelter':planter?'pot-red':granitePath?'causeway':palms?'palm-leaf':rind?'palm-stem':outcrop?'hill-sand':hillPath?'hill-paving':posts?'river-post':river?'river-stone':white?'white-stone':basin?'cut-stone':gateWall?'south-stone':gatePane?'south-pane':lab?'lab-court':portal?'east-portal':foyer?'foyer-frame':shop?'shop-glass':arcade?'shop-walk':cafe?'cafe-entry':terrace?'terrace':arenaPane?'arena-glass':arenaSkin?'arena-shell':poolPane?'pool-glass':poolGreen?'pool-bed':pool?'pool':classroom?'knowledge-entry':quay?'quay':teaching?'teaching-glass':louvers?'yiming':forecourt?'office-entry':towerGlass?'office-glass':researchPane?'research-glass':opal?'globe':court?'courtyard':lampFace?'bridge-lamp':deck?'deck':door?'entrance':readingGlass?'reading-room':''
     const hedge=key==='foliage'&&(owner==='w604434193'||owner==='plaza'||owner==='jingxing'||owner==='homes-east'||owner==='r9454823')
     const artFinish=owner==='w604434193'&&(key==='foliage'||key==='artStone'||key==='paving')
     const artSolid=owner==='w604434193'&&(key==='stone'||key==='plaster')
     const plazaStone=owner==='plaza'&&key==='stone'
-    const cache=plazaStone?'plaza-stone':artFinish||artSolid?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
+    const cache=researchPane?owner+key:plazaStone?'plaza-stone':artFinish||artSolid?'art-'+key:hedge&&!beds?'cut-hedges':key+variant
     const cached=this.items.get(cache)
     if(cached)return cached
     const gl=key==='glass'||key==='darkGlass'||key==='lit'
@@ -1164,6 +1167,7 @@ export class Materials {
     })
     if(teachingWall||beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
+    if(researchPane)m.userData.physicalArea=owner
     if(plazaStone)m.userData.physicalArea='plaza-stone'
     if(artFinish)m.userData.artFinish=true
     if(artSolid)m.userData.artSolid=true
@@ -1522,9 +1526,10 @@ export class Materials {
           '#include <begin_vertex>','#include <begin_vertex>\nlakePane=uv;')
       }
       if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
+      if(researchPane)Object.assign(shader.uniforms,survey.uniforms)
       if(towerGlass)Object.assign(shader.uniforms,this.squareMaps)
       if(teaching)Object.assign(shader.uniforms,this.teachingMaps)
-      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(gatePane?southGlass:shop?shopWindow:arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
+      shader.fragmentShader='uniform sampler2D skyNoise;\n'+(gatePane?southGlass:shop?shopWindow:arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:researchPane?researchGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader
       // The reflection gradient follows the observer. Warm interior panes
       // stay sparse to avoid turning the whole city into a light source.
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -1590,6 +1595,7 @@ export class Materials {
         ${poolPane?'outgoingLight=poolPane(outgoingLight,vCampusPos,gaze,R,night,clouds,twilight);':''}
         ${lampFace?'outgoingLight+=dawn*vec3(.94,.216,.014);':''}
         ${teaching?'outgoingLight=teachingPane(outgoingLight,vCampusPos,gaze,R,sun,night,clouds,twilight,dawn,afternoon,golden);':''}
+        ${researchPane?'outgoingLight=researchWindow(outgoingLight,vCampusPos,N,gaze,R,vec3(clouds,rain,night),vec4(dawn,afternoon,golden,twilight));':''}
         ${towerGlass?'outgoingLight=officeWindows(outgoingLight,vCampusPos,N,gaze,R,night,clouds,twilight,sun,dawn,golden);':''}
         ${readingGlass?`outgoingLight=libraryWindows(outgoingLight,vCampusPos,gaze,R,N,facing,haze,night,clouds,twilight,${key==='darkGlass'?'1.':'0.'},sun*golden,afternoon,sun.y);`:''}
         #include <opaque_fragment>`)

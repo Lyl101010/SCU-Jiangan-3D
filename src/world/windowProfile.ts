@@ -11,6 +11,7 @@ export type WindowStrip={
   frame:Frame,yaw:number,light:T.Vector3
   a:number,b:number,height:number,depth:number,tilt:number
   radius:number,samples:number,treeSplit?:number
+  separateTrees?:ReadonlySet<Plant>
 }
 // One horizontal fan per station on the glass. Encode the skyline, first
 // facade and tree line separately so high floors can appear above a low roof.
@@ -49,7 +50,7 @@ export function* projectWindows(data:Campus,plants:Plant[],strip:WindowStrip,sam
     image[j+3]=q&255
   }
   for(const b of data.buildings){
-    if(b.kind===strip.exclude)continue
+    if(b.kind===strip.exclude||b.id===strip.exclude)continue
     const outline=b.plan[0].map(frame.local)
     for(let i=0;i<outline.length;i++){
       if((++work&15)===0)yield
@@ -82,7 +83,9 @@ export function* projectWindows(data:Campus,plants:Plant[],strip:WindowStrip,sam
       }
     }
   }
-  for(const [px,pz,height] of plants){
+  for(const plant of plants){
+    if(strip.separateTrees?.has(plant))continue
+    const [px,pz,height]=plant
     if((++work&63)===0)yield
     const [centre,normal]=frame.local([px,pz])
     const ahead=normal-glassZ,radius=height*.25
