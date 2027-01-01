@@ -1049,3 +1049,9 @@ node tests/views.mjs reference westTenGate@overcast,eastSixDoors@overcast,home@s
 03:29:56 至 03:34:37，构建、清单与全套 `npm test` 通过。03:32:59 至 03:34:37，`node tests/paving-walk.mjs westWalk desktop dist westEightPhoto overcast`，1080 × 680 均衡。D1042 的四块铺装，第一幅与精细画面的 RGB 平均绝对差分别为 6.56 / 6.26 / 5.58 / 6.42，前行 1.08 米后走动与停稳分别为 7.14 / 7.28 / 6.93 / 7.49。两对画面各自视点一致。四幅的批次数依次是 206、830、152、830。程序没有修改到转向和步速。浏览器之间有并发，不用这些记录推断加载速度。
 
 README 把原来的生活区一行分为三行，新增八舍步行和近景入口。单独重跑 [checkGuide](../tests/guide.ts)，380 处校园链接对应 283 个不同的网址，另有 763 个本地引用。包含清单、风景、截图等四份页面。公网复核用 README 和风景指南两个文件的不同链接。
+
+## D1050 · 从提交重建并复查八舍夜景
+
+2027-01-01 03:51:17 至 03:52:37 UTC，在 D1049 使用的 j1534 生产包运行 `node tests/paving-walk.mjs westNight desktop dist westEightPhoto night`。桌面 1080 × 680，均衡，Chromium 156，SwiftShader。首幅 206 次绘制，静止 851 次。向前约 1.93 米，移动帧 155 次、66138 个三角形，停下后 851 次、1218171 个三角形。同机位的树干和树冠均可见，保留两盏门灯，夜窗光色、砖柱与窗框仍有切换。没有用日间选色条件判断夜景。
+
+03:51:56 UTC 另从 [3b84203](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/3b84203b84ae6e950df1c24405790dd4831e0d12) 导出干净副本 j1535，重新运行 `npm run build`、`node scripts/verify.mjs` 和 `npm run check:records`。本地对 dist 逐项比较，和 j1534 相同。余下检查使用这一副本。D1049 的三张图均来自网页渲染。
