@@ -178,7 +178,8 @@ async function venues(){
   if(plaza){
     const expected=second==='library'?[-81.73,1.71,153.01]:[-105,1.71,160.3564]
     expected.forEach((x,i)=>near(x,foot.camera[i]))
-    assert.equal(await copyLink(true),entry+'?scene='+second+'&mode=walk')
+    walkUrl=await copyLink(true)
+    assert.equal(walkUrl,entry+'?scene='+second+'&mode=walk')
   }else if(art){
     const [x,y,z,u,w]={
       artGallery:[-582,1.758,185.3,-555,182.63],
@@ -240,7 +241,7 @@ async function venues(){
     near(restored.heading,foot.heading,.003)
     assert.equal(restored.weather,view.weather)
     assert.equal(restored.season,view.season)
-    await snap(entrances?'entrance-start':survey==='venues'?'venue-start':'art-start')
+    await snap(entrances?'entrance-start':survey==='venues'?'venue-start':plaza?'plaza-start':'art-start')
   }
   console.log('PASS',survey,device,first,'reload',second,'walk',foot.camera,moved.camera)
 }
