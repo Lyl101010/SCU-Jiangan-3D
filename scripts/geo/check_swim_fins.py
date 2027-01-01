@@ -46,13 +46,24 @@ def regions(ref):
 
 
 def report(ref, path):
-    dims = tuple(ref['viewport'])
+    if ref:
+        dims = tuple(ref['viewport'])
+        masks = regions(ref)
+    else:
+        # swimWalkStreet, a web view. This checks head-on reflections
+        # independently of the two calibrated corner photographs.
+        dims = (1068, 712)
+        masks = {}
+        for name, a, b in [('central', 369, 706), ('upper', 43, 1025)]:
+            mask = np.zeros(dims[::-1], bool)
+            mask[84:221, a:b] = True
+            masks[name] = mask
     with Image.open(path) as raw:
         if abs(raw.width / raw.height - dims[0] / dims[1]) > .004:
             raise ValueError(f'{path} must be the full photograph or calibrated view')
         im = np.asarray(raw.convert('RGB').resize(dims, Image.Resampling.LANCZOS), float)
     print(path.name, 'samples / Y10, Y50, Y90 / percent above 192 / median RGB')
-    for name, mask in regions(ref).items():
+    for name, mask in masks.items():
         rgb = im[mask]
         y = rgb @ [.2126, .7152, .0722]
         print(name, len(y), np.percentile(y, [10, 50, 90]).round(1),
@@ -61,8 +72,8 @@ def report(ref, path):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('view', choices=('summer', 'opening'))
+    parser.add_argument('view', choices=('summer', 'opening', 'walk'))
     parser.add_argument('images', type=Path, nargs='+')
     args = parser.parse_args()
     for path in args.images:
-        report(references[args.view], path)
+        report(references.get(args.view), path)

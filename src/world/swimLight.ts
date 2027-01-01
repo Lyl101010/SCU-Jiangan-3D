@@ -191,22 +191,35 @@ ${rootShadows}
     corridor=mix(corridor,1.,cheek);
   }
   finish*=mix(vec3(1.),corridor*vec3(.955,1.03,.97),day*porch);
+  // Small metal caps between the blades and the rolled roof sit
+  // directly below the soffit. Only their outer lip sees the square.
+  float cap=smoothstep(15.38,15.47,p.y)*(1.-smoothstep(16.09,16.19,p.y));
+  float face=panel.x>panel.y?n.x:n.z;
+  cap*=white*step(-.01,push)*step(push,.177);
+  finish*=1.-day*cap*(.762-.562*face);
   // Separate the narrow leading edge of the oxide blades from their
   // shaded flanks. Both materials share this in still and motion frames.
   if(red>.001){
-    float tip=panel.x>panel.y?n.x:n.z;
     float depth=panel.x>panel.y?${fins.side}:${fins.front};
     vec3 toward=poolRotate(normalize(cameraPosition-pos));
     float facing=abs(panel.x>panel.y?toward.x:toward.z);
     float ambient=smoothstep(.28,.69,facing);
-    float rimLight=tip*(.91+.09*strip);
+    float rimLight=face*(.91+.09*strip);
     float occluded=1.-smoothstep(.02,depth,push);
     float openSide=smoothstep(.36,1.86,p.y-6.414);
     vec3 base=finish*vec3(.643,.867,.91)*(.967-.586*occluded);
     vec3 glint=(paint*vec3(.71,.775,.854)+vec3(.245,.182,.186))*(2.07-1.73*ambient);
     base+=vec3(.008,.008,.009)*cloud+rimLight*glint;
     base+=vec3(.009,.021,.024)*ambient*ambient*cloud*(1.-rimLight);
-    if(panel.x>panel.y)base*=mix(1.216,3.12,rimLight)*(.7+.63*smoothstep(.08,depth,push));
+    float openEnd=1.-smoothstep(.25,6.42,-min(panel.x,panel.y));
+    float lip=smoothstep(13.27,15.35,p.y);
+    float side=step(panel.y,panel.x);
+    base*=mix(1.,mix(.797,1.09,rimLight),side);
+    base*=mix(.88,1.16,smoothstep(.008,depth,push));
+    vec3 bounce=mix(vec3(.036,.073,.123),vec3(.076,.063,.052),cloud);
+    base+=bounce*openEnd*(1.-.76*lip)*(1.-rimLight);
+    base+=mix(vec3(.024,.019,.033),vec3(.003,.003,.001),cloud)*(1.-rimLight);
+    base*=1.-rimLight*(.225*(1.-cloud)-.208*cloud+.29*(1.-ambient));
     finish=mix(finish,base,red*day);
     finish+=rgb*red*.117*openSide*day*rimLight;
   }
@@ -235,12 +248,12 @@ const reflections=reflectionPlants.map(c=>{
 export const poolGlazing=/* glsl */`
 ${slotTable('frontCuts',frontSlots)}
 ${slotTable('returnCuts',sideSlots)}
-float poolCut(bool side,float index,float y){
+float poolCut(bool side,float index,float y,float halfSpan){
   float t=clamp(index,0.,1.)*${(frontSlots[0][0].length-1).toFixed(1)};
   int i=int(floor(min(t,${(frontSlots[0][0].length-2).toFixed(1)})));
   float f=t-float(i);
   vec4 cuts=side?mix(returnCuts[i],returnCuts[i+1],f):mix(frontCuts[i],frontCuts[i+1],f);
-  vec2 band=cuts.yw-abs(cuts.xz-y);
+  vec2 band=cuts.yw-abs(cuts.xz-y)-halfSpan;
   return smoothstep(.001,.049,max(band.x,band.y));
 }
 float poolTree(vec3 p,vec3 ray,float roughness,vec4 plant,vec3 crown){
@@ -282,20 +295,48 @@ vec3 poolPane(vec3 rgb,vec3 point,vec3 ray,vec3 bounced,float nights,float cloud
       float depth=w?${fins.side}:${fins.front};
       float cell=(along+(w?26.25:34.))/spacing-.65;
       float stepTo=step(0.,tangent);
-      float index=(floor(cell)+stepTo)/(w?${(fins.returnCount-1).toFixed(1)}:${(fins.count-1).toFixed(1)});
+      float last=w?${(fins.returnCount-1).toFixed(1)}:${(fins.count-1).toFixed(1)};
+      float index=(floor(cell)+stepTo)/last;
       if(w&&p.x<0.)index=1.-index;
       float freeSpan=mix(fract(cell),1.-fract(cell),stepTo)*spacing-${fins.width/2};
-      float at=p.y+freeSpan*r.y/max(.001,abs(tangent));
+      float rise=r.y/max(.001,abs(tangent));
+      float at=p.y+freeSpan*rise;
       float push=w?abs(p.x)-34.:abs(p.z)-26.25;
-      float lengthLeft=mix(depth,${fins.notch},poolCut(w,index,at))-push;
-      float reach=max(0.,lengthLeft)*abs(tangent)/outwards;
-      float clearSpan=smoothstep(-.038,.058,freeSpan-reach);
+      // The upper and lower edges of a notch shade the reflected
+      // ray over the thickness of the fin. The open end has no next fin.
+      float halfSpan=${fins.width/2}*rise;
+      float notch=poolCut(w,index,at+halfSpan,abs(halfSpan));
+      float blade=step(0.,index)*step(index,1.);
+      float oblique=abs(tangent)/outwards;
+      float reach=max(0.,depth-push)*oblique;
+      float cut=max(0.,${fins.notch}-push)*oblique;
+      float gap=1.-blade*(1.-smoothstep(-.032,.025,freeSpan-reach));
+      // For a view through the cut on this side of the glass the
+      // opposing cheek screens part of the reflected sky as well.
+      float reverse=spacing-${fins.width}-freeSpan;
+      float exposed=step(0.,cell)*step(cell,last);
+      float returnShade=exposed*(1.-smoothstep(-.066,.012,reverse-reach));
+      float slot=smoothstep(-.025,.041,freeSpan-cut)*notch*(1.-gap);
       float optical=.79+.28*haze+.067*room;
-      float hood=smoothstep(15.9,16.38,p.y+3.28*r.y/outwards);
-      vec3 reflected=mix(vec3(.283,.65,1.16),vec3(1.09,1.42,1.63),cloud);
-      vec3 flank=vec3(.031,.059,.064)*(.83+.40*behind);
-      shade=mix(flank,reflected,clearSpan)*optical*(1.-.91*hood);
-      rgb*=.369+.631*clearSpan;
+      float hood=smoothstep(16.11,16.38,p.y+3.28*r.y/outwards);
+      float border=1.-smoothstep(0.,6.8,(w?26.25:34.)-abs(along));
+      float soft=1.-smoothstep(.74,1.8,oblique);
+      float shelter=1.-smoothstep(15.39,15.61,p.y);
+      // Adjacent painted metal replaces the full sky in the recess.
+      // The return at a corner admits light from both elevations.
+      vec3 reflected=mix(vec3(.213,.578,1.04),vec3(.762,1.16,1.55),cloud);
+      vec3 finish=mix(vec3(.033,.057,.084),vec3(.051,.055,.057),cloud);
+      float cover=smoothstep(12.79,15.83,p.y)*(.63+.37*cloud);
+      vec3 flank=finish*(.84+.31*behind+.31*soft+1.59*border)*(1.-.65*cover);
+      float daylight=gap*(1.-.26*hood)*(1.-.283*returnShade)+slot*(.043+.113*soft*soft);
+      // A nearly head-on view through the screen shows less sky.
+      // A thin reflected strip stays bright near a corner.
+      float slant=smoothstep(.29,1.41,oblique);
+      float incidence=mix(.072+.739*slant,1.,border);
+      daylight*=shelter*incidence;
+      reflected*=1.+.16*border;
+      shade=mix(flank,reflected,daylight)*optical*(1.-(.12+.32*cloud)*(1.-shelter));
+      rgb*=.149+.747*daylight+.172*border*(1.-.64*cover);
     }
     return rgb*.65+shade*day+nights*glow;
   }
