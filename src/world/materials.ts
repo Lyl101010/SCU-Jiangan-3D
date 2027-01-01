@@ -1534,7 +1534,7 @@ export class Materials {
           '#include <begin_vertex>','#include <begin_vertex>\nlakePane=uv;')
       }
       if(arenaPane)shader.uniforms.arenaGarden={value:this.arenaGarden}
-      if(researchPane)Object.assign(shader.uniforms,survey.uniforms)
+      if(researchPane)Object.assign(shader.uniforms,survey.uniforms,this.research!.mirror.uniforms)
       if(towerGlass)Object.assign(shader.uniforms,this.squareMaps)
       if(teaching)Object.assign(shader.uniforms,this.teachingMaps)
       shader.fragmentShader='uniform sampler2D skyNoise;\n'+(gatePane?southGlass:shop?shopWindow:arenaPane?arenaFrame+arenaGlazing:poolPane?poolFrame+poolGlazing:readingGlass?libraryFrame+libraryGlazing+libraryBays:towerGlass?officeLocal+officeGlass:researchPane?researchGlass:teaching?teachingFrame+teachingGlass:'')+shader.fragmentShader

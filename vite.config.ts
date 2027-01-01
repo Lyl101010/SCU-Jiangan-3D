@@ -83,7 +83,7 @@ export default defineConfig({
         // Keep glass shading and reflection helpers independent of the
         // site models. Both rendering modes use the same source.
         // These facades use the shared frame and the 3D-only window profiles.
-        if(/\/src\/world\/(?:researchGlass|officeGlass|lakeSnapshot|mirrorPrograms)\.ts$/.test(id))return 'surfaces'
+        if(/\/src\/world\/(?:researchGlass|doorMirror|officeGlass|lakeSnapshot|mirrorPrograms)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:staticBuildings|surfaceInputs|startup|motionResolution)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:roadPaint|frustumRuns|sampleCoverage|movingLandmarks|distance|(?:arch|east|west|thin)Crown)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:water|foliage|canalPrint|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'

@@ -4,7 +4,7 @@
   "sill": 1.695, "transom": 3.281,
   "pillar": 0.867, "offset": 1.55, "course": 0.604,
   "plaque": 0.443, "drop": 0.954, "height": 3.56, "depth": 4.54,
-  "canopyHalfWidth": 7.84, "reflectedRow": [-4.49, 5.81],
+  "canopyHalfWidth": 7.84, "runners": [-5.93, -0.31, 6.21], "reflectedRow": [-4.49, 5.81],
   "frontRow": [-1.93, 0.72, 3.39],
   "backRow": [-3.19, 1.71, 4.53],
   "frontDepth": 3.29, "backDepth": 0.655

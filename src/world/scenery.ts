@@ -493,7 +493,7 @@ export class Scenery {
     if(!projectTrees(weather))this.mat?.crowns.release()
     this.changed()
   }
-  changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed();this.mat?.wet.changed()}
+  changed(){this.dirty=true;this.atmosphere?.changed();this.water?.changed();this.mat?.wet.changed();this.mat?.research?.mirror.changed()}
   // Hysteresis avoids repeated loads as someone walks across a boundary.
   // A deliberate return to a preset should have its original working set.
   reframe(){
@@ -835,6 +835,7 @@ export class Scenery {
     this.mat.wet.update(this.renderer,this.scene,camera,t,this.quality,this.weather==='rain',moved,this.fast,shared)
     this.mat.wet.drawPeople(this.renderer,camera,this.populated&&this.weather==='rain'?this.visitors.reflection:undefined)
     this.water.update(this.renderer,this.scene,camera,t,this.quality,moved,this.cameraFrustum,this.fast,opening&&this.stagedStart,shared)
+    this.mat.research?.mirror.update(this.renderer,this.scene,camera,this.cameraFrustum,this.quality,this.fast,this.grove.region.value,shared,active?t:undefined)
     // A first-person arrival can render one real reflection even in fast
     // mode. Its view differs from the main camera, so trim only afterwards.
     if(this.fast)this.clipping?.select(this.cameraFrustum,samples)
@@ -892,6 +893,7 @@ export class Scenery {
   stats(){
     const info=this.renderer.info
     return {quality:this.quality,visitors:this.showVisitors,software:this.software,sunPatches:this.visitors.sunPatches,scale:this.resolution,weather:this.weather,frames:this.frames,
+      doorPasses:this.mat?.research?.mirror.passes,doorBuffer:this.mat?.research?.mirror.size,
       peopleFrames:this.peopleFrames,peopleActive:!!this.refinement?.reusable,
       season:this.season,presentedSeason:this.presentedSeason,presentedWeather:this.presentedWeather,draws:this.lastDraws,triangles:this.lastTriangles,
       wetMotion:this.mat?.wet.movingSize,wetMovingPasses:this.mat?.wet.movingPasses,

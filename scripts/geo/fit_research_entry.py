@@ -156,6 +156,16 @@ def check():
         print('reflected eave span, x', lip[:, 0].round(3))
         assert np.max(abs(lip[:, 0])) < plan['canopyHalfWidth']
         assert np.max(abs(lip[:, 0])) > plan['halfSpan']
+        # Outer runners come from the virtual underside reflected by
+        # the glass. The centre one comes from the real overhead view.
+        for j, pixels in enumerate(photo['runners']):
+            if not pixels:
+                continue
+            a = at_height(pixels, plan['height'])
+            forward = a[:, 2] if j == 1 else -a[:, 2]
+            assert np.all((forward > 1.46) & (forward < plan['depth']+.08))
+            print('runner', j, 'lateral position', a[:, 0].round(3))
+            np.testing.assert_allclose(a[:, 0], plan['runners'][j], atol=.225)
         if photo['lamps']:
             lamps = at_height(photo['lamps'], plan['height'])
             print('lamp positions, x and z', lamps[:, [0, 2]].round(3).tolist())

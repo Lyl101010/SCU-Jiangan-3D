@@ -159,7 +159,7 @@ function lakePorch(f:Face){
   const {step,glass:g,offset,pillar,plaque,drop,depth,course,pitch,shift}=entry
   const A=x-width/2,B=x+width/2,H=step+entry.height
   const face=g+offset,cap=g+depth,left=x-pillar/2,right=x+pillar/2
-  const darkStone=0x695f57,black=0x23292e,trim=0xe3dfd1
+  const darkStone=0x534941,black=0x23292e,trim=0xe3dfd1
   const stone=(a:number,b:number,y:number,Y:number,z:number,Z:number,c:number)=>
     box(a,b,y,Y,z,Z,c,'ashlar')
   // The slight projections keep the glass, handle and joint planes distinct.
@@ -200,8 +200,9 @@ function lakePorch(f:Face){
   stone(x-e+.04,x+e-.04,H+.045,H+.115,.09,cap-.028,0x333b3d)
   const cross=face-.09
   stone(x-e+.04,x+e-.04,H-.008,H+.12,cross-.097,cross+.097,trim)
-  for(const u of [A-.046,x,B+.046]){
-    stone(u-.143,u+.143,H,H+.126,cross+.078,cap-.036,trim)
+  for(const dx of entry.runners){
+    const u=x+dx,r=dx===entry.runners[1]?.137:.104
+    stone(u-r,u+r,H,H+.126,cross+.078,cap-.036,trim)
   }
   const line=[...entry.frontRow,...entry.reflectedRow]
   for(const [row,z,w] of [[line,g+entry.frontDepth,.854],[entry.backRow,g+entry.backDepth,.886]] as const){

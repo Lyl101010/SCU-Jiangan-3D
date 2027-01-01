@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {doorGroundLayer} from './doorMirror'
 import type { SampleCoverage } from './sampleCoverage'
 
 type Indices=Uint16Array|Uint32Array
@@ -143,7 +144,7 @@ export class MovingSurfaces {
       const g=m.geometry
       // A small apron can have a large bounding sphere but cover no
       // pixels. Limit whole-mesh tests to fixed, camera-only paving.
-      if(m.visible&&m.layers.mask===2&&m.material instanceof T.MeshStandardMaterial&&
+      if(m.visible&&(m.layers.mask&~(1<<doorGroundLayer))===2&&m.material instanceof T.MeshStandardMaterial&&
         m.material.name.startsWith('floor-')&&g.index&&g.index.count<540&&!g.groups.length&&
         g.attributes.position instanceof T.BufferAttribute&&g.attributes.position.itemSize===3&&
         g.drawRange.start===0&&g.drawRange.count===Infinity){

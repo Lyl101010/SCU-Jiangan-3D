@@ -4,6 +4,7 @@ import type {Campus,Point} from '../core/types'
 import type {Plant} from './planting'
 import {frame} from '../model/api'
 import {WindowProfile} from './windowProfile'
+import {DoorMirror} from './doorMirror'
 
 const samples=19,height=5,rowCapacity=12
 // Profile the lake-facing bays independently. The low court projects
@@ -48,8 +49,13 @@ function survey(data:Campus,plants:Plant[],light:T.Vector3,id:string,anchor:Poin
 export class ResearchViews {
   readonly tower
   readonly west
+  readonly mirror:DoorMirror
   constructor(data:Campus,plants:Plant[],light:T.Vector3,atlas:T.Texture){
     this.tower=survey(data,plants,light,'e-nw-research',[-866.48,-391.7],false,atlas)
+    const axis=this.tower.uniforms.researchAxis.value
+    const yaw=Math.atan2(axis.w,axis.z)
+    const point=frame([axis.x,axis.y],yaw).p(entry.centre,entry.step+entry.height*.5,entry.glass)
+    this.mirror=new DoorMirror(new T.Vector3(...point),yaw,entry.halfSpan*2,entry.height)
     this.west=survey(data,plants,light,'w914372357',[-919.08,-361.51],true,atlas)
   }
   get pending(){return this.tower.profile.pending||this.west.profile.pending}
@@ -114,8 +120,8 @@ vec3 researchFinish(vec3 rgb,vec3 tint,vec3 pos,float dark,float dusk,float wet)
     vec3 j=fract(cell.xyx*vec3(.14369,.26117,.10749));
     j+=dot(j,j.yzx+19.19);
     float grain=(fract((j.x+j.y)*j.z)-.5)*(1.-smoothstep(.004,.016,size));
-    vec3 stone=vec3(.217,.216,.181)*(1.+grain*1.49);
-    vec3 plate=vec3(.669,.566,.438)*(.92+.085*cos(h*3.2)+grain*.08);
+    vec3 stone=vec3(.223,.222,.197)*(1.+grain*1.49);
+    vec3 plate=vec3(.516,.448,.371)*(.88+.142*cos(h*3.2)+grain*.08);
     vec3 body=mix(stone,plate,signFace);
     float capShade=smoothstep(.0,.47,3.56-h);
     color=mix(rgb,body*(.69+.22*capShade),.81);
@@ -123,7 +129,13 @@ vec3 researchFinish(vec3 rgb,vec3 tint,vec3 pos,float dark,float dusk,float wet)
   }else if(h>3.54){
     float rib=entryRibs(z,grad.y);
     float pale=smoothstep(.23,.41,tint.r);
-    color=mix(vec3(.022,.031,.036)*(.35+.94*rib),vec3(.498,.46,.375),pale);
+    // A slightly warmer lip catches daylight. Vary adjacent strips
+    // without introducing a screen-space pattern while walking.
+    float groove=banding(vec2(p.x*.36,19.*z));
+    float wash=.68+.32*smoothstep(.0,3.3,z);
+    float pop=.96+.17*groove+.095*cos(1.54*p.x+z);
+    vec3 ceilingTint=mix(vec3(.077,.078,.079),vec3(.124,.117,.094),z*.218);
+    color=mix(ceilingTint*(.56+.91*rib),vec3(.441,.419,.359),pale)*wash*pop;
     color=mix(color,color*vec3(.39,.31,.274)*(.7+level),lamp);
     color+=lamp*vec3(.165,.081,.026)*exp(-radius*4.3);
   }else{
@@ -136,7 +148,7 @@ vec3 researchFinish(vec3 rgb,vec3 tint,vec3 pos,float dark,float dusk,float wet)
     vein*=1.-smoothstep(.012,.033,size);
     float mineralGlow=mineral(floor(p*236.))-.5;
     vec3 floorLight=vec3(1.,.693,.438)*(.034+.13*level);
-    color+=mix(tint*.3, floorLight*(.35+tint*2.),lamp);
+    color+=mix(tint*.22, floorLight*(.35+tint*2.),lamp);
     color*=(1.-.34*joint)*(.87+vein*(.36+.22*wet)+drift*.132+mineralGlow*.108);
   }
   return color;
@@ -147,6 +159,10 @@ vec3 researchFinish(vec3 rgb,vec3 tint,vec3 pos,float dark,float dusk,float wet)
 // are shared by the normal pass and the lightweight motion pass.
 export const researchGlass=/* glsl */`
 ${ceiling}
+#ifndef RESEARCH_GLASS
+uniform sampler2D doorScene;
+uniform float doorGain;
+#endif
 uniform sampler2D researchLine;
 uniform sampler2D researchTrees;
 uniform vec4 researchRow[${rowCapacity}];
@@ -262,7 +278,10 @@ vec3 researchWindow(vec3 base,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 ray,
   float light=0.;
   if(cover>.0){
     float crossBeam=abs(hit.y-${entry.offset}+.09);
-    float beam=1.-smoothstep(.081,.111+softness*.6,crossBeam);
+    vec3 gaps=abs(hit.x-vec3(${entry.runners.join(',')}));
+    float ribPos=min(min(gaps.x,gaps.z),gaps.y-.03);
+    float ribEdge=min(crossBeam,max(ribPos,${entry.offset}-hit.y));
+    float beam=1.-smoothstep(.081,.111+softness*.6,ribEdge);
     light=1.-smoothstep(.032,.066+softness*.45,entryLights(hit));
     vec3 shade=vec3(.009,.011,.012)*(.225+entryRibs(hit.y,softness));
     shade=mix(shade,vec3(.041,.044,.043),beam);
@@ -281,6 +300,30 @@ vec3 researchWindow(vec3 base,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 ray,
   inside*=.64+.27*cos(.74*p.x)+.21*clamp(y*.52,0.,1.);
   vec3 mirror=mix(inside,vec3(.022,.023,.025)+vec3(.67,.465,.23)*light,cover);
   vec3 unlit=mix(base,mirror,door*.925);
+#ifndef RESEARCH_GLASS
+  if(doorGain>0.&&door>.01&&abs(p.y-${entry.glass})<.008){
+    vec2 uv=vec2(.5-(p.x-${entry.centre})/${entry.halfSpan*2},(y-${entry.step})/${entry.height});
+    vec3 outside=textureLod(doorScene,uv,.34).rgb;
+    vec3 inner=mix(vec3(.018,.023,.029),inside*.78,darkness);
+    vec3 tint=mix(vec3(.459,.583,.672),vec3(.728,.654,.49),darkness);
+    float openSky=smoothstep(.01,.135,outside.b-outside.r)*smoothstep(.23,.54,outside.g);
+    float roofShade=cover*(1.-darkness);
+    tint*=1.+vec3(.62,.46,.38)*openSky*(1.-haze*.68);
+    // Glazing suppresses greens under the canopy. Supplement the
+    // coarse mirror with antialiased ribs at the ray-ceiling hit.
+    float rib=entryRibs(hit.y,softness);
+    vec3 grey=vec3(dot(outside,vec3(.23,.66,.11)));
+    outside=mix(outside,grey,.23*(1.-openSky)*(1.-darkness));
+    vec3 actual=outside*tint*(1.-.67*roofShade)+inner*(1.-.64*roofShade);
+    actual+=vec3(.023,.021,.019)*roofShade*(rib-.1);
+    // The lower part of an uncoated pane also transmits a little
+    // interior light. Keep the steps legible through the reflection.
+    float lower=1.-smoothstep(.08,.52,uv.y);
+    actual=mix(actual,vec3(.023,.036,.053),lower*.27*(1.-darkness));
+    day=mix(day,actual,doorGain*.942);
+    unlit=mix(unlit,actual,doorGain*.917);
+  }
+#endif
   return mix(day,unlit,max(darkness,smoothstep(.1,.6,abs(normalWorld.y))));
 }
 `

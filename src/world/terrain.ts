@@ -31,6 +31,7 @@ import {canalSurfaces} from '../model/canalSurface'
 import { riverMeshes } from '../model/riverSurface'
 import { shoreSlopes } from '../model/shore'
 import { hill } from './planting'
+import {doorGroundLayer} from './doorMirror'
 import { groundPlane } from './riverCut'
 import {paving as entryLevel} from '../../data/east-entrance.json'
 import {hillLawn,hillPavers} from '../model/hillSurface'
@@ -58,6 +59,7 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     bank.sides(g,lakeLevel-.42,0,0x8b805e,.54)
   }
   const field=addMesh(group,groundPlane(earth),m.floor('grass'),'草坪',true)!
+  field.layers.enable(doorGroundLayer)
   addMesh(group,bank,m.use('stone'),'湖岸')
   const canal=canalSurfaces(data),granite=m.use('plaster','causeway')
   addMesh(group,canal.stone,granite,'历史文化长廊 · 石桥与两级水岸')
@@ -275,7 +277,8 @@ export function terrain(data:Campus,earth:Polygon[],m:Materials){
     const [, ,name,offset]=roadStyle[k as Layer]!
     // Keep detailed turf in motion on the mapped patches only. The
     // underlying ground plane and forests cover much larger surfaces.
-    addMesh(group,g,m.floor(name,offset,k==='grass'?'mapped-lawn':''),k,true)
+    const ground=addMesh(group,g,m.floor(name,offset,k==='grass'?'mapped-lawn':''),k,true)
+    if(['road','path','curb','plaza','grass','wood'].includes(k))ground?.layers.enable(doorGroundLayer)
   }
   const entrance=hillPavers()
   addMesh(group,hillLawn(),m.floor('grass',0,'hill-lawn'),'不高山 · 石前草坡',true)

@@ -61,6 +61,11 @@ export function checkResearchPorch(data:Campus,ground:Ground){
     hit(x,2.12,face+.025,'ashlar')
     hit(x+.353,2.12,face,'ashlar')
     hit(x-1.34,2.78,glass,'darkGlass')
+    for(const dx of entry.runners){
+      const u=x+dx
+      test(f.p(u,1.7,2.74),f.p(u,H,2.74),'ashlar')
+      test(f.p(u+.24,1.7,2.74),f.p(u+.24,H+.045,2.74),'ashlar')
+    }
     for(let j=0;j<4;j++){
       const z=landing+j*.38-.115
       test(f.p(x+2,2,z),f.p(x+2,step-j*.14,z),'ashlar')

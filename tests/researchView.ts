@@ -33,6 +33,31 @@ export async function checkResearchView(data:Campus,plants:Plant[]){
     }
   }
 
+  // Test the mirror from the calibrated tripods, both sides of the
+  // pillar, and the final walkable position at the glass.
+  const glass=survey.mirror
+  const forward=new T.Vector3(Math.sin(glass.yaw),0,Math.cos(glass.yaw))
+  const across=new T.Vector3(forward.z,0,-forward.x)
+  const at=(a:number,b:number,d:number)=>{
+    const p=glass.center.clone().addScaledVector(across,a).addScaledVector(forward,d)
+    return p.setY(p.y+b)
+  }
+  assert.ok(!glass.project(at(0,0,-2)))
+  for(const eye of [new T.Vector3(...views.researchPorch.eye),new T.Vector3(...views.researchPlaque.eye),
+    at(-3.9,0,.456),at(2.9,.06,8.2),at(7.,1.3,3.2)]){
+    const cam=glass.project(eye)!
+    assert.ok(cam&&cam.position.distanceTo(eye)>0)
+    // Projected location agrees with a ray through the actual mirror,
+    // independent of off-axis angle. The wall itself must be clipped.
+    for(const u of [-.5,0,.5])for(const v of [-.5,0,.5]){
+      const panel=at(u*glass.width,v*glass.height,0)
+      const q=panel.clone().project(cam)
+      assert.ok(Math.abs(q.x+u*2)<1e-7&&Math.abs(q.y-v*2)<1e-7&&q.z< -1)
+      const beyond=panel.clone().sub(eye).reflect(forward).multiplyScalar(3.).add(panel).project(cam)
+      assert.ok(Math.abs(beyond.x-q.x)<1e-7&&Math.abs(beyond.y-q.y)<1e-7&&beyond.z> -1&&beyond.z<1)
+    }
+  }
+
   let changes=0,disposed=0
   function watch(key:string,reverse=false){
     const shot=views[key]
