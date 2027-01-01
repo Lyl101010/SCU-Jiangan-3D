@@ -930,3 +930,26 @@ ce961b7，独立目录 j1441。沿用 GitHub Pages 项目子路径和本地 Chro
 01:44:27 至 01:44:35 UTC。用 j1507 的 `dist` 和 [check-site.mjs](../scripts/check-site.mjs) 实测[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)。123 / 123 个文件共 7,050,612 字节，111 / 111 条导览请求共 7,027,077 字节，解码后均逐个相同。两次首页 SHA-256 均为 `c74c27421e92aa80cfb64b50a3877feca7238b443e8c0138a7feeea214b8aba4`。导览核对的是页面文件，另用浏览器实际进入景点、地图、步行和重开链接。
 
 在工作分支扩展 [scenic.mjs](../tests/scenic.mjs) 的 venues 流程，追加从设置中复制步行链接并重开，验证地点、朝向、天气与季节。发布包无需重建。
+
+### D1015 · 八个机位和正式站地图
+
+2027-01-01 01:42:27 至 01:47:08 UTC。[整组画面](SCREENSHOTS.md#2027-年-1-月-1-日--全校与七个近景)由 D1013 生产包运行 [views.mjs](../tests/views.mjs)，与 D1014 的线上文件相同。云端 Chromium 156，SwiftShader，均衡档，夏季，DPR 1，固定时间、减弱动态、去界面。逐项核对镜头、视角、投影中心和天气。原始 PNG 参与画面检查，文档的同尺寸 WebP 共 1,550,904 字节，不随应用传输。
+
+```sh
+node tests/views.mjs confirm overview,library,bridge,qiming,westEightGate,gate,swimming@overcast,mingyuanPhoto@rain 1072 710 medium --bare --fixed-time --reduced-motion
+```
+
+| 机位 | 绘制批次 | 三角形 |
+| --- | ---: | ---: |
+| 全校鸟瞰 | 396 | 556,395 |
+| 江安图书馆正面 | 353 | 840,998 |
+| 从东侧看长桥 | 511 | 1,054,792 |
+| 启明楼 A 座 | 474 | 831,774 |
+| 西园八舍门外 | 806 | 1,165,530 |
+| 东门牌坊 | 895 | 1,633,968 |
+| 阴天游泳馆 | 259 | 755,596 |
+| 雨天明远楼 | 361 | 563,599 |
+
+与[校方正面照](https://xcb.scu.edu.cn/info/1029/1702.htm)相比，图书馆入口脚下的竖缝、错缝和石材深浅在本版不够显眼。东门和西园静止时绘制批次较多。需要分别排查。此表不含移动时间。
+
+01:45:16 至 01:46:47 UTC。设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`，直接加载正式站，运行 [smoke.mjs](../tests/smoke.mjs) flat、[mapDetail.mjs](../tests/mapDetail.mjs)、[mapPhone.mjs](../tests/mapPhone.mjs) 与 [loading.mjs](../tests/loading.mjs)。二维搜索、泳馆车道 15 点、点击楼和选路、桥面与岸线、庭院、触屏视口 DPR 2 双指缩放与转屏通过。二维仅 4 个脚本 80,486 字节，二维、白模、三维分别取 1、1、22 个带内容版本的数据文件。旧南区宿舍链接在两种模式均可恢复。线上显示 146 个建筑面。与八机位拍摄部分同时，未用于性能比较。

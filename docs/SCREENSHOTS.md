@@ -1,5 +1,28 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 全校与七个近景
+
+点图看大图，点地名进入三维校园。
+
+| [全校鸟瞰](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=overview) | [江安图书馆](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=library) |
+| --- | --- |
+| [![全校鸟瞰](screenshots/2027-01-01/8a6820a-overview.webp)](screenshots/2027-01-01/8a6820a-overview.webp) | [![江安图书馆](screenshots/2027-01-01/8a6820a-library.webp)](screenshots/2027-01-01/8a6820a-library.webp) |
+
+| [长桥与明远湖](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=bridge) | [启明楼 A 座](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=qiming) |
+| --- | --- |
+| [![长桥与明远湖](screenshots/2027-01-01/8a6820a-bridge.webp)](screenshots/2027-01-01/8a6820a-bridge.webp) | [![启明楼 A 座](screenshots/2027-01-01/8a6820a-qiming.webp)](screenshots/2027-01-01/8a6820a-qiming.webp) |
+
+| [西园八舍](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westEightGate) | [东门牌坊](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=gate) |
+| --- | --- |
+| [![西园八舍](screenshots/2027-01-01/8a6820a-westEightGate.webp)](screenshots/2027-01-01/8a6820a-westEightGate.webp) | [![东门牌坊](screenshots/2027-01-01/8a6820a-gate.webp)](screenshots/2027-01-01/8a6820a-gate.webp) |
+
+| [未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=swimming&weather=overcast) | [雨中的明远楼](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=mingyuanPhoto&weather=rain) |
+| --- | --- |
+| [![未来游泳馆](screenshots/2027-01-01/8a6820a-swimming-overcast.webp)](screenshots/2027-01-01/8a6820a-swimming-overcast.webp) | [![雨中的明远楼](screenshots/2027-01-01/8a6820a-mingyuanPhoto-rain.webp)](screenshots/2027-01-01/8a6820a-mingyuanPhoto-rain.webp) |
+
+
+[8a6820a 的生产包](DEPLOYMENT.md#d1015--八个机位和正式站地图)。云端 Chromium 156，SwiftShader，均衡档，夏季，1072 × 710，DPR 1。固定着色时间并减弱动态，隐藏界面。游泳馆为阴天，明远楼为雨天，其余晴天。保留完整取景，按 WebP 质量 94 保存。可见的校外楼群为简化背景。
+
 ## 2027 年 1 月 1 日 · 从平面图到泳馆前坪
 
 [二维地图中的西侧小路](screenshots/2027-01-01/be6487f-swim-plan.png) · [进入三维并选择步行](screenshots/2027-01-01/be6487f-swim-square.png) · [同一地点的地图链接](https://lyl101010.github.io/SCU-Jiangan-3D/?flat=1&place=w1174250744&weather=rain)
