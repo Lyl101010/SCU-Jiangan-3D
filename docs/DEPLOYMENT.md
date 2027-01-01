@@ -953,3 +953,10 @@ node tests/views.mjs confirm overview,library,bridge,qiming,westEightGate,gate,s
 与[校方正面照](https://xcb.scu.edu.cn/info/1029/1702.htm)相比，图书馆入口脚下的竖缝、错缝和石材深浅在本版不够显眼。东门和西园静止时绘制批次较多。需要分别排查。此表不含移动时间。
 
 01:45:16 至 01:46:47 UTC。设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/`，直接加载正式站，运行 [smoke.mjs](../tests/smoke.mjs) flat、[mapDetail.mjs](../tests/mapDetail.mjs)、[mapPhone.mjs](../tests/mapPhone.mjs) 与 [loading.mjs](../tests/loading.mjs)。二维搜索、泳馆车道 15 点、点击楼和选路、桥面与岸线、庭院、触屏视口 DPR 2 双指缩放与转屏通过。二维仅 4 个脚本 80,486 字节，二维、白模、三维分别取 1、1、22 个带内容版本的数据文件。旧南区宿舍链接在两种模式均可恢复。线上显示 146 个建筑面。与八机位拍摄部分同时，未用于性能比较。
+
+### D1018 · 正式站步行链接与双端操作
+
+2027-01-01 UTC，Chromium 156、SwiftShader、DPR 1，设置 `CAMPUS_URL=https://lyl101010.github.io/SCU-Jiangan-3D/` 实际加载 8a6820a。两组有重叠，不测时间表现。
+
+- 01:50:18 至 01:54:51。在 ddbf96b 加强后的 [scenic.mjs](../tests/scenic.mjs) venues 流程里，桌面 1152 × 756 从体育馆打开图库再选泳馆，手机仿真 390 × 844 反向。先取风景链接，检查两张缩图，再进入步行。打开设置，桌面允许剪贴板，手机仿真走选中链接后手动复制的备用入口。各自前进并回到风景视角，刷新恢复原链接，打开刚才的步行网址。桌面[未来游泳馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=swimming&mode=walk)起点 (444.384, 1.71, −189.984)，手机[江安体育馆](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=gymPhoto&mode=walk)起点 (379.2473, 1.71, −146.1406)。三轴误差各在 0.015 米内，朝向相差不到 0.003 弧度，天气和季节一致。
+- 01:50:19 至 01:55:14。运行 [smoke.mjs](../tests/smoke.mjs) 的 `--doorway`，条件沿用 D1013。到达启明楼 A 座的坐标与本地相同。桌面前进 2.067 米、转动 0.432 弧度，手机仿真前进 3.248 米、转动 −0.52 弧度。两端都通过搜索、夜景、画质、地名开关、地图、全景、巡游切换与重载。未报脚本或网络错误。
