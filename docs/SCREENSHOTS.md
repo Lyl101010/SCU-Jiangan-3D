@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 未来游泳馆的转角和树冠
+
+[阴天](screenshots/2027-01-01/8b7fbcd-swimming-overcast.png) · [夜间](screenshots/2027-01-01/8b7fbcd-swimming-night.png) · [观察西侧的上层窗和新馆名](ARENA.md#d1007-西侧立体馆名) · [树列校核](ARENA.md#d1009-西路树列与通行)
+
+8b7fbcd 的独立生产构建。云端 Chromium 156、SwiftShader、DPR 1、1072 × 710、夏季均衡。网页机位 `swimming`，固定着色时间，减弱运动并隐藏界面。两图来自本项目渲染。左方后建楼与两张用于校核的校方旧照有年代差异。照片未上传。
+
 ## 2027 年 1 月 1 日 · 明远楼门前的路面
 
 [补上地面与道路后](screenshots/2027-01-01/26ed5ce-mingyuan-doors.png) · [补之前的正式站](screenshots/2027-01-01/bb45439-mingyuan-doors.png)
