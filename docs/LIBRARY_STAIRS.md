@@ -59,3 +59,34 @@ python scripts/geo/check_library_stairs.py --near W11908219.jpg --architect 026-
 - 旧行走斜面从零高处起，取每个旧踏面的中点与真实三角形比较，高差约 8.3 厘米。若九改八后直接沿用，在新第一级中心会低约 15 厘米。现在从第一级前半个踏面开始上升，在最后一级中央达到顶面，镜头保持连续。走动时实际铺地用 0.07 米，取两者较高值。台阶棱角处与平滑斜面仍有约半级差。
 - 旧测试将所有带正向贴图坐标的面都认作外墙。保留原立面限制，对台阶另查纹理与朝向。[新检查](../tests/libraryStairs.ts)横向 17 条线、每条 8 级。两档各查 136 组真实踏面、立板及石缝，近看另查 136 个斜边。中心标高与行走高度相差不到 0.01 毫米，这是模型内部一致性。每 5 厘米走一步，共 1360 段，单步抬升不超过 2 厘米。去回都能走通，两端高侧墙不能横穿。保留门前桌椅和花池碰撞。
 - 入口、屋顶、窗格、广场、花园及侧路定向检查与源码类型检查通过。正面七个标志点平均误差维持 0.51 像素。新加 `libraryStairs`、`libraryTreads` 两个斜视核查镜头。下一步用实景正面和原模型复比，对照整场景与移动光照。
+
+## D1021 · 从知识广场上阶再返回
+
+[![图书馆门前的八级石阶](screenshots/2027-01-01/8fb41db-libraryStairs.webp)](screenshots/2027-01-01/8fb41db-libraryStairs.webp)
+
+8fb41db 的生产构建，云端 Chromium，SwiftShader，均衡画质，1072 × 710，DPR 1。固定镜头 `libraryStairs` 使用 [views.mjs](../tests/views.mjs)，关闭行人、固定风和水面时间，保留全校光照、邻楼与地面。截图无裁切。另用 [officeWalk.mjs](../tests/officeWalk.mjs) 在正常界面、默认行人工况实走。均为 WebP 质量 94，四张共 573470 字节，存放在文档中。
+
+| [广场起点](screenshots/2027-01-01/8fb41db-libraryWalk-square.webp) | [走到门前](screenshots/2027-01-01/8fb41db-libraryWalk-doors.webp) | [退回阶下](screenshots/2027-01-01/8fb41db-libraryWalk-return.webp) |
+| --- | --- | --- |
+| ![广场](screenshots/2027-01-01/8fb41db-libraryWalk-square.webp) | ![门前](screenshots/2027-01-01/8fb41db-libraryWalk-doors.webp) | ![阶下](screenshots/2027-01-01/8fb41db-libraryWalk-return.webp) |
+
+2027-01-01 02:07:55 至 02:09:28 UTC。通过地点步行链接进入，按 Shift + W 走上台阶，再用 Shift + S 后退到广场石面。镜头高度 1.710、3.140、1.710 米。门前停在局部坐标 0.05、0.32，仍可看见后退约 5 米的玻璃门和告示。三处均在加载结束、停止移动并恢复原画质后读数，网页无报错。入口梁柱以外没有室内。此为工作分支的生产构建，未更新公开站点。
+
+### 同机位比较
+
+先用 [lake-facades.mjs](../tests/lake-facades.mjs) 隔离楼体。相同光照、投影与画质，均无广场地面和邻楼阴影。比较 `library`、`libraryCourt`、`libraryEntry`、`libraryStairs`、`libraryTreads` 五组机位。旧版用 8a6820a 加两个校核镜头。1024 × 682 每张静帧少提交 1116 个三角形，512 × 341 每张移动帧少 14 个，绘制次数未增。D1017 所取三段的 8 位亮度按行标准差中位数如下。亮度越接近照片，说明这三处横向明暗变化幅度越接近，不能单独证明楼体比例准确。
+
+| 画面 | 左 | 中 | 右 | 三处亮度中位数 |
+| --- | ---: | ---: | ---: | --- |
+| 校方 1702 | 11.29 | 17.10 | 12.68 | 100 / 102 / 94 |
+| 原台阶 | 4.20 | 4.33 | 4.37 | 115 / 116 / 117 |
+| 八级台阶 | 10.79 | 14.33 | 12.03 | 107 / 105 / 106.5 |
+
+从近处斜看，台阶和外墙的石缝已分开。退远还有底色偏亮和纹理重复。补查阴、雨、夜与先建立静态阴影再移动的 9 张图，滚动到简模时石缝仍向下延续。保持外墙、天光和门厅灯的设置。
+
+```sh
+node tests/officeWalk.mjs libraryWalk sunny medium library
+node tests/views.mjs front libraryStairs 1072 710 medium --bare --fixed-time --reduced-motion
+node tests/lake-facades.mjs stone library,libraryCourt,libraryEntry,libraryStairs,libraryTreads default medium 1024x682
+node tests/lake-facades.mjs moving libraryStairs,libraryStairs@rain,libraryStairs@night,libraryTreads default medium 512x341 --moving --retained
+```
