@@ -427,6 +427,8 @@ export const views:Record<string,View>={
   librarySashes:{eye:[-119.416,2.22,121.58],aim:[-129.129,18.22,87.144],fov:38},
   librarySashesHigh:{eye:[-87.469,21.76,149.809],aim:[-121.954,17.8,81.474],fov:27},
   libraryCourt:{eye:[-91.02,1.72,105.18],aim:[-108.05,7.45,87.62],fov:68},
+  libraryStairs:{eye:[-94.3509,1.72,90.6048],aim:[-105.4593,2.28,86.7391],fov:63},
+  libraryTreads:{eye:[-90.7236,1.715,83.1345],aim:[-97.9519,1.14,84.0021],fov:55},
   libraryEntry:{eye:[-100.8,1.8,95.15],aim:[-107.5,5.95,88.2],fov:68},
   library:{eye:[-81.73,2.15,153.01],aim:[-125.63,14.81,81.34],fov:38.55},
   lake:{eye:[-375,6,85],aim:[-143,13,144],fov:42},

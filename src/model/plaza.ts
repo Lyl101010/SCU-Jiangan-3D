@@ -26,7 +26,7 @@ function lathe(m:Model, [x,z]:Point) {
 }
 
 /** The pale crescent opens towards the traffic island. Its profile is
- * visible from above but its rise is unknown, so keep it flush. The nine
+ * visible from above but its rise is unknown, so keep it flush. The eight
  * walkable entrance steps and the raised planting already belong to library. */
 function apron(m:Model, outline:Ring, detail:boolean) {
   const points=outline.map(q=>door.local(q)).sort((a,b)=>a[0]-b[0])

@@ -1,3 +1,4 @@
+import {stairStone} from './stairStone'
 import {canalPrint} from './canalPrint'
 import {artPrint} from './artPrint'
 import {artLeaves} from './artLeaves'
@@ -747,10 +748,11 @@ export class Materials {
     })
     changed()
   }
-  texture(kind:Fabric|'hedge'|'quayStone'):T.Texture {
+  texture(kind:Fabric|'hedge'|'quayStone'|'stairStone'):T.Texture {
     let map=this.maps.get(kind)
     if(!map){
-      if(kind==='westBlock')map=alignWest(this.texture('residencePaving').clone(),false)
+      if(kind==='stairStone')map=repeatTexture(512,1,stairStone)
+      else if(kind==='westBlock')map=alignWest(this.texture('residencePaving').clone(),false)
       else if(kind==='westYard')map=alignWest(repeatTexture(512,1,squarePavers),true)
       else if(kind==='quayStone')map=repeatTexture(512,1/stoneSpan,quayStone)
       else map=kind==='hedge'?repeatTexture(256,1.09,hedgeLeaf):surfaceMap(kind)
@@ -1115,6 +1117,7 @@ export class Materials {
     const forecourt=office&&['paving','stone','metal'].includes(key)
     const towerGlass=office&&['glass','lit','darkGlass'].includes(key)
     const readingRoom=owner==='w599647565'
+    const stepStone=readingRoom&&key==='paving'
     const door=readingRoom&&['stone','plaster','paving','metal'].includes(key)
     const atrium=readingRoom&&key==='lit'
     const readingGlass=readingRoom&&['lit','darkGlass','glass'].includes(key)
@@ -1157,14 +1160,14 @@ export class Materials {
     const m=new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:gl?.18:key==='metal'?.48:key==='facingPanel'?.57:basin?.53:.85,
       metalness:gl?.23:key==='metal'?.32:key==='facingPanel'?.085:.015,
-      map:textured?this.texture(quay&&key==='ashlar'?'quayStone':key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen||(terrace||quay)&&key==='foliage'?'hedge':key==='foliage'?'grass':key as Fabric):null
+      map:textured?this.texture(stepStone?'stairStone':quay&&key==='ashlar'?'quayStone':key==='towerScreen'?key:gallery?'galleryTile':basin||portal&&key==='stone'?'plaster':hedge||poolGreen||(terrace||quay)&&key==='foliage'?'hedge':key==='foliage'?'grass':key as Fabric):null
     })
     if(teachingWall||beds||gallery||laneWall||shelter||planter||granitePath||palms||outcrop||river||white||gateWall||gatePane||lab||portal||foyer||shop||arcade||cafe||terrace||arenaPane||arenaSkin||pool||lampFace||classroom||quay||teaching||louvers||deck||door||readingGlass||towerGlass||forecourt||court||opal)m.userData.physicalArea=variant
     m.name=key
     if(plazaStone)m.userData.physicalArea='plaza-stone'
     if(artFinish)m.userData.artFinish=true
     if(artSolid)m.userData.artSolid=true
-    if(textured&&key!=='foliage')this.layer(m,basin?'stone':key as Fabric)
+    if(textured&&key!=='foliage')this.layer(m,stepStone?'plaster':basin?'stone':key as Fabric)
     if(silver){m.roughness=.36;m.metalness=.53}
     m.customProgramCacheKey=()=>silver?'bridge-silver':deckTop?'bridge-paving':(gl||terrace||deck&&key==='foliage'||cafe&&key==='stone'||classroom?key:'solid')+variant
     if(artFinish||artSolid){

@@ -9,11 +9,9 @@ import {libraryLane,laneBarriers,laneLights} from './libraryLane'
 import {eastElevation,eastLibraryBarriers} from './libraryEast'
 import {gardenBeacons,westElevation,westLibraryBarriers} from './libraryWest'
 import { frame, type Model, type Surface } from './api'
+import {stair, stairHeight, libraryStairs} from './libraryStairs'
 
-const sill=1.5, halfWidth=43.575, stairRun=3.6
-function riserFront(x: number) {
-  return 6 - 2.05*(x/halfWidth)**2
-}
+const {top:sill,half:halfWidth}=stair
 function entranceFrame(left: Point, right: Point) {
   const yaw=Math.atan2(left[1]-right[1], right[0]-left[0])
   return {yaw, ...frame([(left[0]+right[0])*.5, (left[1]+right[1])*.5],yaw)}
@@ -39,12 +37,10 @@ export function libraryDesk():Polygon {
   return [[[-.88,-.53],[.87,-.53],[.87,.54],[-.88,.54]].map(([x,z])=>entrance.q(deskU+x,deskV+z))]
 }
 
-/** A continuous ramp under the nine steps keeps walking free of camera jumps. */
+/** A continuous ramp under the entrance steps keeps walking free of camera jumps. */
 export function librarySteps(x:number, z:number): number {
   if (Math.abs(x+107.5)>42 || Math.abs(z-88.225)>42) return 0
-  const [u,v]=entrance.local([x,z])
-  if (Math.abs(u)>halfWidth || v<-.5 || v>6) return 0
-  return sill*Math.min(1,Math.max(0,(riserFront(u)-v)/stairRun))
+  return stairHeight(...entrance.local([x,z]))
 }
 
 /**
@@ -205,20 +201,8 @@ export function library(m: Model, b: Building, detail: boolean) {
   libraryRim(m,entrance,detail)
   libraryCovers(m,entrance,detail)
 
-  // Granite entrance and nine risers. The glass doors sit behind the deep reveal.
-  const segments = detail ? 22 : 10
-  const arc = (setback:number): Ring => Array.from({length:segments+1},(_,i) => {
-    const x=halfWidth*(2*i/segments-1)
-    return [x,riserFront(x)-setback]
-  })
-  slab([...arc(stairRun),[halfWidth,-20.18],[-halfWidth,-20.18]],.012,sill-.012,granite)
-  const risers = 9
-  for (let i=0;i<risers;i++) {
-    const h = sill*(i+1)/risers, front = stairRun*i/risers
-    slab([...arc(front),...arc(front+stairRun/risers).reverse()],0,h,
-      i%2 ? 0x918679 : 0x94887a,'paving')
-    if (detail) slab([...arc(front-.025),...arc(front+.075).reverse()],h-.036,.044,0xb1a597,'paving')
-  }
+  const landing=libraryStairs(m,p,detail)
+  slab([...landing,[halfWidth,-20.18],[-halfWidth,-20.18]],.012,sill-.012,granite)
   // The entrance is clad in staggered courses of granite. A dark
   // continuous backing closes the joints even at a grazing viewing angle.
   // Each end of a course follows the local parapet height, so the upper

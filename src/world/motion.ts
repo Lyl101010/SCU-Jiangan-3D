@@ -572,6 +572,7 @@ export class Motion {
       const spill=local==='quay'?this.m.quayLight:knowledge?(fixture?'':teachingFrame)+teachingSpill+(fixture?fixtureLights:''):local==='office-entry'?officeLocal+officeSpill:local==='deck'?deckIllumination+(name==='paving'?bridgeSun:rail?'uniform vec3 sunDirection; varying vec3 paneNormal;\n'+bridgeSteel:pier?'varying vec3 paneNormal;\n'+bridgeConcrete:''):local==='entrance'?libraryFrame+entranceLight:''
       const stone=local==='hill-sand',grass=local==='hill-lawn'
       const granite=local==='entrance'&&name==='stone'
+      const risers=local==='entrance'&&name==='paving'
       const reading=local==='reading-room'
       const tower=local==='office-glass'
       const teaching=local==='teaching-glass'||local==='teaching-wall'||fixture
@@ -740,7 +741,7 @@ export class Motion {
       // Fittings and walls use the same program in daylight.
       // Only brick and plaster sample the original surface and its UV scale.
       const schoolWall=local==='teaching-wall'&&!!original.map
-      const entry=teaching?(schoolWall?original.map:this.m.groundMap):quayPart===2?this.m.groundMap:(lakeSurface||arts||court||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||retreat||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-officePaving'))&&original.map
+      const entry=teaching?(schoolWall?original.map:this.m.groundMap):quayPart===2?this.m.groundMap:(risers||lakeSurface||arts||court||road||lawn||name==='floor-paving0'||aisle||arch||name.startsWith('floor-labPaving')||name.startsWith('floor-southPaving')||retreat||name.startsWith('floor-youthPaving')||name.startsWith('floor-arenaPaving')||name.startsWith('floor-swimPaving')||name.startsWith('floor-officePaving'))&&original.map
       if(entry&&entry.matrixAutoUpdate)entry.updateMatrix()
       const withBank=(body:string)=>{
         const choice=bank?'quayPart!=0?quayWalk(surfacePos,tint*pavingTint,sun,rain):':''
@@ -760,7 +761,7 @@ export class Motion {
         rgb*=movingLawn(surfacePos.xz,(1.-night)*(1.-max(max(twilight,afternoon),max(dawn,golden)))*(1.-.88*clouds));
       `:''
       item=new T.ShaderMaterial({
-        defines:west||east||service||link||fold||plate||gallery||bed||casing?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1,PAVING_COORDS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(court?{PAVING_COORDS:1,EAST_PAVING:1,ACES_RESPONSE:1,...(shopWalk?{SHOP_PAVING:1}:{})}:arts||retreat?{PAVING_COORDS:1}:arch?{ARCH_PAVING:1,ACES_RESPONSE:1}:road?{ROAD_PAVING:1,ACES_RESPONSE:1}:lawn?{MAPPED_LAWN:1,ACES_RESPONSE:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:office?{OFFICE_PAVING:1,PAVING_COORDS:1,ACES_RESPONSE:1}:{})}:{},
+        defines:west||east||service||link||fold||plate||gallery||bed||casing?{ACES_RESPONSE:1,SURFACE_NORMAL:1}:vent?{ACES_RESPONSE:1}:local==='yiming'?{YIMING_FINS:1}:rail||pier||local==='pedestrian'?{SURFACE_NORMAL:1}:causeway?{CAUSEWAY:1}:tiles?{DECK_TILES:1}:granite?{LIBRARY_STONE:1}:reading?{READING_ROOM:1}:tower?{OFFICE_GLASS:1}:teaching?{TEACHING_GLASS:1,PAVING_COORDS:1}:arena?{ARENA_GLASS:1}:pool?{POOL_GLASS:1}:shop?{SHOP_GLASS:1}:entry?{ENTRY_PAVING:1,...(court?{PAVING_COORDS:1,EAST_PAVING:1,ACES_RESPONSE:1,...(shopWalk?{SHOP_PAVING:1}:{})}:arts||retreat||risers?{PAVING_COORDS:1}:arch?{ARCH_PAVING:1,ACES_RESPONSE:1}:road?{ROAD_PAVING:1,ACES_RESPONSE:1}:lawn?{MAPPED_LAWN:1,ACES_RESPONSE:1}:local==='arena-entry'?{ARENA_PAVING:1}:knowledge?{KNOWLEDGE_PAVING:1}:office?{OFFICE_PAVING:1,PAVING_COORDS:1,ACES_RESPONSE:1}:{})}:{},
         vertexShader:shop?shopVertex(vertex):east?
           eastVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;roomUV=uv;'):west?
           westVarying+vertex.replace('surfacePos=world.xyz;','surfacePos=world.xyz;westUV=uv;'):fold?

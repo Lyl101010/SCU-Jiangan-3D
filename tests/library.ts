@@ -25,7 +25,8 @@ import {gradeShoulder,islandProfile,islandShoulder} from '../src/model/plazaIsla
 import {signedArea,inside,insideRing,nearSegment,Triangles} from '../src/core/geometry'
 import {knowledgePlaza} from '../src/model/plaza'
 import {Batch,release} from '../src/model/batch'
-import {library,librarySteps,libraryLights} from '../src/model/library'
+import {library,libraryLights} from '../src/model/library'
+import {checkLibraryStairs,walkLibraryStairs} from './libraryStairs'
 import type {Materials} from '../src/world/materials'
 
 // Reference marks read by eye on SCU's 1024 × 682 exterior photograph.
@@ -318,6 +319,7 @@ function libraryPhotos(scene:T.Group,detail:boolean){
 }
 
 export function checkLibraryGarden(data:Campus,ground:Ground){
+  walkLibraryStairs(ground)
   const surf=data.areas.filter(a=>a.layer==='path'&&a.id.startsWith('library-')&&a.id!=='library-lane')
   const area=surf.reduce((t,a)=>t+Math.abs(signedArea(a.plan[0]))-
     a.plan.slice(1).reduce((s,r)=>s+Math.abs(signedArea(r)),0),0)
@@ -420,8 +422,12 @@ export function checkLibrary(b:Building){
     const courses=[0,0,0,0,0,0,0,0]
     const lakeUV=[0,0,0,0,0,0]
     const openBack:number[][]=[[],[],[]]
-    batch.quad=(a,b,c,d,color,surface,uv)=>{
-      panel(a,b,c,d,color,surface,uv)
+    batch.quad=(a,b,c,d,color,surface,uv,shade,smooth)=>{
+      panel(a,b,c,d,color,surface,uv,shade,smooth)
+      if(surface==='paving'){
+        assert.ok(uv&&uv.length===4&&uv[0]>=0&&uv[2]>uv[0]&&uv[1]>=0&&uv[3]<=1)
+        return
+      }
       if(uv&&uv[1]<0){
         const [l,code,r,top]=uv
         const wall=-code-1
@@ -569,20 +575,10 @@ export function checkLibrary(b:Building){
       ray.set(from,dir.normalize())
       assert.equal(ray.intersectObject(scene,true).length,0,'obstructed letters')
     }
-    let off=0
-    for(let i=-8;i<=8;i++)for(let step=0;step<9;step++){
-      const x=i*2.3,z=6-2.05*(x/43.575)**2-.4*(step+.5)
-      const from=V(front.p(x,2.05,z))
-      ray.set(from,new T.Vector3(0,-1,0))
-      ray.far=2.1
-      const hit=ray.intersectObject(scene,true)[0]
-      assert.ok(hit,'missing step')
-      off=Math.max(off,Math.abs(hit.point.y-librarySteps(from.x,from.z)))
-    }
+    const off=checkLibraryStairs(scene,detail)
     const average=errors.reduce((sum,v)=>sum+v,0)/errors.length
     console.log('Library',detail?'near':'far',triangles,'triangles, stairs',off.toFixed(3),
       'm, marks',errors.map(e=>e.toFixed(1)).join('/'),'mean',average.toFixed(2),'px')
-    assert.ok(off<.18)
     assert.ok(average<3&&Math.max(...errors)<6)
     release(scene)
   }
