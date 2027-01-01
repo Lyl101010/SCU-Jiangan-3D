@@ -1,0 +1,468 @@
+--- a/src/world/frustumRuns.ts
++++ b/src/world/frustumRuns.ts
+@@ -78,6 +78,22 @@
+   write(frustum:T.Frustum,stream:IndexStream){
+     writeVisible(frustum,this.bounds,stream,this.start,this.end,stride)
+   }
++}
++
++/** Batch.fixedBoxes uses a shared unit cube in campus coordinates. */
++export function boxExtents(a:Float32Array){
++  const b=new Float32Array(a.length/16*6)
++  // Only the shared unit cube. For each axis take the extent of the
++  // three rotated and scaled basis vectors, padded by ten centimetres.
++  for(let i=0,j=0;i<a.length;i+=16,j+=6){
++    for(let k=0;k<3;k++){
++      const p=i+k
++      const r=(Math.abs(a[p])+Math.abs(a[p+4])+Math.abs(a[p+8]))*.5+.1
++      b[j+k]=a[p+12]-r
++      b[j+k+3]=a[p+12]+r
++    }
++  }
++  return b
+ }
+
+ /** Extents are minXYZ, maxXYZ. Feed consecutive runs to the index stream
+--- a/src/world/movingLandmarks.ts
++++ b/src/world/movingLandmarks.ts
+@@ -1,6 +1,6 @@
+ import * as T from 'three'
+ import type {SampleCoverage} from './sampleCoverage'
+-import {MovingFaces,IndexStream,writeVisible} from './frustumRuns'
++import {MovingFaces,IndexStream,writeVisible,boxExtents} from './frustumRuns'
+
+ interface Selection {
+   select(frustum:T.Frustum,samples?:SampleCoverage):boolean
+@@ -18,17 +18,7 @@
+     const a=this.source=(pose.array as Float32Array).slice()
+     this.transforms=new IndexStream(a,pose)
+     this.tints=new IndexStream((paint.array as Float32Array).slice(),paint)
+-    const b=this.bounds=new Float32Array(mesh.count*6)
+-    // Only the shared unit cube. For each axis take the extent of the
+-    // three rotated and scaled basis vectors, padded by ten centimetres.
+-    for(let i=0,j=0;i<a.length;i+=16,j+=6){
+-      for(let k=0;k<3;k++){
+-        const p=i+k
+-        const r=(Math.abs(a[p])+Math.abs(a[p+4])+Math.abs(a[p+8]))*.5+.1
+-        b[j+k]=a[p+12]-r
+-        b[j+k+3]=a[p+12]+r
+-      }
+-    }
++    this.bounds=boxExtents(a)
+   }
+   append(first:number,end:number){
+     if(!this.samples){this.write(first,end);return}
+--- a/src/world/scenery.ts
++++ b/src/world/scenery.ts
+@@ -391,7 +391,7 @@
+       if(refresh)sun.shadow.updateMatrices(sun)
+       const shadow=refresh?sun.shadow.getFrustum():undefined
+       buildings.select(camera,shadow)
+-      this.stationary?.select(stage,camera,shadow)
++      this.stationary?.select(stage,camera,shadow,camera===this.camera?renderer.info.render.frame:undefined)
+     }
+     stage.onAfterRender=()=>{
+       this.stationary?.restore()
+--- /dev/null
++++ b/src/world/stationaryBoxes.ts
+@@ -0,0 +1,128 @@
++import * as T from 'three'
++import {boxExtents,IndexStream,writeVisible} from './frustumRuns'
++
++const identity=new T.Matrix4()
++
++// The colour pass uses the ordered prefix. Extra off-camera casters go
++// last, after all visible instances. Only the sun sees the full stream.
++class Subset {
++  readonly mesh:T.InstancedMesh
++  private poses:IndexStream
++  private tints:IndexStream
++  private colour=0
++  lastShadow=-1
++  constructor(source:T.InstancedMesh){
++    const m=this.mesh=new T.InstancedMesh(source.geometry,source.material,source.count)
++    const a=source.instanceMatrix,b=source.instanceColor!
++    m.instanceMatrix.array.set(a.array)
++    m.instanceMatrix.setUsage(T.DynamicDrawUsage)
++    m.instanceColor=new T.InstancedBufferAttribute((b.array as Float32Array).slice(),3)
++    m.instanceColor.setUsage(T.DynamicDrawUsage)
++    this.poses=new IndexStream(a.array as Float32Array,m.instanceMatrix)
++    this.tints=new IndexStream(b.array as Float32Array,m.instanceColor)
++    m.name=source.name
++    m.onBeforeShadow=renderer=>{this.lastShadow=renderer.info.render.frame}
++    m.onBeforeRender=()=>{m.count=this.colour}
++    const dispose=()=>{
++      source.removeEventListener('dispose',dispose)
++      m.dispose()
++    }
++    source.addEventListener('dispose',dispose)
++  }
++  prepare(source:T.InstancedMesh,mask:Uint8Array,colour:number,casts:boolean){
++    const m=this.mesh
++    m.layers.mask=source.layers.mask
++    m.material=source.material
++    m.renderOrder=source.renderOrder
++    m.matrixWorld.copy(source.matrixWorld)
++    m.boundingSphere=source.boundingSphere
++    m.receiveShadow=source.receiveShadow
++    m.castShadow=casts
++    this.colour=colour
++    this.poses.begin()
++    this.tints.begin()
++    for(let pass=1;pass<=(casts?2:1);pass++){
++      for(let i=0;i<source.count;){
++        if(mask[i]!==pass){i++;continue}
++        const start=i++
++        while(i<source.count&&mask[i]===pass)i++
++        this.poses.append(start*16,i*16)
++        this.tints.append(start*3,i*3)
++      }
++    }
++    m.count=this.poses.finish()/16
++    this.tints.finish()
++    return m
++  }
++}
++
++type Cached={bounds:Float32Array,subset?:Subset}
++
++/** A single stationary main-camera render on software. Use separate
++ * instance attributes so the lake, rain, and moving views never depend
++ * on this camera's clipping or on a restoration upload. */
++export class StationaryBoxes {
++  private cache=new WeakMap<T.InstancedMesh,Cached>()
++  private flags=new Uint8Array()
++  private light=false
++  private colour=0
++  private extra=0
++  private casts=false
++  private active:{source:T.InstancedMesh,mask:number,copy?:T.InstancedMesh}[]=[]
++  append(start:number,end:number){
++    if(this.light){
++      this.casts=true
++      for(let i=start;i<end;i++)if(!this.flags[i]){
++        this.flags[i]=2
++        this.extra++
++      }
++    }else{
++      this.flags.fill(1,start,end)
++      this.colour+=end-start
++    }
++  }
++  consider(source:T.InstancedMesh,view:T.Frustum,sun:T.Frustum|undefined,frame:number){
++    const {count:n,material:m}=source
++    if(n<64||source.name!=='metal-instances'||source.children.length||!source.frustumCulled||
++       source.userData.stationary||n!==source.instanceMatrix.count||n!==source.instanceColor?.count||
++       !source.matrixWorld.equals(identity)||!(m instanceof T.MeshStandardMaterial)||m.transparent||
++       !m.visible||!m.depthWrite||m.displacementMap)return
++    const main=view.intersectsObject(source),shadow=sun&&source.castShadow&&sun.intersectsObject(source)
++    if(!main&&!shadow)return
++    let item=this.cache.get(source)
++    if(!item){
++      item={bounds:boxExtents(source.instanceMatrix.array as Float32Array)}
++      this.cache.set(source,item)
++    }
++    // r180 may already have uploaded this same object for the previous
++    // shadow pass under the next frame number. Use the original instead.
++    if(item.subset?.lastShadow===frame)return
++    if(this.flags.length<n)this.flags=new Uint8Array(n)
++    else this.flags.fill(0,0,n)
++    this.colour=this.extra=0
++    this.casts=this.light=false
++    if(main)writeVisible(view,item.bounds,this)
++    if(shadow){
++      this.light=true
++      writeVisible(sun,item.bounds,this)
++    }
++    const keep=this.colour+this.extra
++    const saved=(main?n-this.colour:0)+(shadow?n-(this.casts?keep:0):0)
++    if(saved<24)return
++    const copy=keep?(item.subset??=new Subset(source)).prepare(source,this.flags,this.colour,this.casts):undefined
++    this.active.push({source,mask:source.layers.mask,copy})
++  }
++  apply(){
++    for(const {source,copy} of this.active){
++      source.layers.mask=0
++      if(copy)source.add(copy)
++    }
++  }
++  restore(){
++    for(const {source,copy,mask} of this.active){
++      source.layers.mask=mask
++      if(copy)source.remove(copy)
++    }
++    this.active.length=0
++  }
++}
+--- a/src/world/surfaceInputs.ts
++++ b/src/world/surfaceInputs.ts
+@@ -1,4 +1,5 @@
+ import * as T from 'three'
++import { StationaryBoxes } from './stationaryBoxes'
+
+ type Pair={source:T.Mesh,instance:T.InstancedMesh}
+
+@@ -11,6 +12,7 @@
+  * surfaces and its tinted box instances. One white identity instance
+  * preserves the baked positions, normals, UV seams and vertex colours. */
+ export class StationaryInputs {
++  boxes=new StationaryBoxes()
+   private pairs=new WeakMap<T.Mesh,Pair>()
+   private active:Pair[]=[]
+   private frustum=new T.Frustum()
+@@ -54,15 +56,18 @@
+   // Startup only needs a representative, without touching the hierarchy.
+   prepare(source:T.Mesh){return this.pair(source).instance}
+
+-  select(scene:T.Scene,camera:T.Camera,shadow?:T.Frustum){
++  select(scene:T.Scene,camera:T.Camera,shadow?:T.Frustum,frame?:number){
+     const clip=this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+     this.frustum.setFromProjectionMatrix(clip)
+     scene.traverseVisible(node=>{
++      if(frame!==undefined&&node.userData.fixedBoxes&&node.layers.test(camera.layers)&&node instanceof T.InstancedMesh)
++        this.boxes.consider(node,this.frustum,shadow,frame)
+       if(!node.userData.fixedSurface||!(node instanceof T.Mesh)||!node.layers.test(camera.layers)||!this.eligible(node))return
+       if(node.frustumCulled&&!this.frustum.intersectsObject(node)&&
+         !(shadow&&node.castShadow&&shadow.intersectsObject(node)))return
+       this.active.push(this.pair(node))
+     })
++    this.boxes.apply()
+     // Keep the original hierarchy intact while traversing. The refinement
+     // passes and the two mirrors each have their own visibility and masks.
+     for(const {source,instance} of this.active){
+@@ -71,6 +76,7 @@
+     }
+   }
+   restore(){
++    this.boxes.restore()
+     for(const {source,instance} of this.active){
+       source.layers.mask=instance.layers.mask
+       source.remove(instance)
+--- a/tests/mirror-programs.mjs
++++ b/tests/mirror-programs.mjs
+@@ -1,5 +1,6 @@
+ /** Switch one policy on an unchanged campus frame: mirror program
+- * sharing by default, distant building batches, or static surface inputs.
++ * sharing by default, distant building batches, static surface inputs,
++ * or fixed metal instances in the main and shadow cameras.
+  * Check the raw reflectors as well as the display, including a repeat of
+  * the control to identify nondeterministic fragments. Offline build only. */
+ import {strict as assert} from 'node:assert'
+@@ -8,10 +9,11 @@
+ assert(!process.env.CAMPUS_URL)
+ const [tag='mirror',shots='bridgePhoto,sun@golden,fountain@night,library@rain',quality='medium',
+   compare='programs',root='dist',width='960',height='640']=process.argv.slice(2)
+-assert(['programs','buildings','inputs'].includes(compare))
++assert(['programs','buildings','inputs','boxes'].includes(compare))
+ const {browser,page,errors}=await open({width:+width,height:+height,root,mobile:+width<600})
+ page.setDefaultTimeout(300000)
+ const rounds=Number(process.env.DRAW_ROUNDS||0)
++const refresh=process.env.DRAW_REFRESH==='1'
+ assert(Number.isInteger(rounds)&&rounds>=0&&rounds<=6)
+ const measurements={}
+ try{
+@@ -23,7 +25,7 @@
+       const m=window.__metrics()
+       return m.frames&&!m.fast&&!m.flight&&!m.drawing&&!m.loading&&m.scale===1
+     })
+-    const {images,...result}=await page.evaluate(({compare,rounds})=>{
++    const {images,...result}=await page.evaluate(({compare,rounds,refresh})=>{
+       document.body.dataset.ready='probe'
+       const w=window.profileScene
+       const {renderer:r,camera,scene,water,cameraFrustum,mirrors,quality,weather,mat:{wet}}=w
+@@ -33,9 +35,31 @@
+       const sizes={},images={},draws=[]
+       const geometry=compare!=='programs',buildings=compare==='buildings',inputs=compare==='inputs'
+       const batch=w.staticBuildings?.select,stationary=w.stationary
++      const boxes=compare==='boxes',clip=stationary?.boxes
++      // Keep the two older geometry controls independent of box selection.
++      if((buildings||inputs)&&clip)clip.consider=()=>{}
++      if(boxes&&!clip)throw Error('No stationary boxes')
++      const selectBoxes=clip?.consider
+       if(buildings&&!batch)throw Error('No building batches')
+       if(inputs&&!stationary)throw Error('No stationary inputs')
+       const saved=[],applied=[]
++      // Count bound and instance storage once per source, outside timed
++      // draws. Does not include JS object or driver overhead.
++      function storage(){
++        if(!boxes)return
++        let batches=0,copies=0,bounds=0,attributes=0
++        for(const [source] of saved){
++          const cached=clip.cache.get(source)
++          if(!cached)continue
++          batches++
++          bounds+=cached.bounds.byteLength
++          if(!cached.subset)continue
++          const m=cached.subset.mesh
++          copies++
++          attributes+=m.instanceMatrix.array.byteLength+m.instanceColor.array.byteLength
++        }
++        return {batches,copies,bounds,attributes,mask:clip.flags.byteLength}
++      }
+       if(inputs){
+         const select=stationary.select
+         stationary.select=function(...args){
+@@ -43,12 +67,16 @@
+           applied.push(this.active.length)
+         }
+       }
+-      if(inputs)scene.traverse(o=>{
+-        if(o.userData.fixedSurface)saved.push([o,o.material,o.geometry,o.layers.mask,o.visible,...o.children])
++      if(inputs||boxes)scene.traverse(o=>{
++        if(inputs?o.userData.fixedSurface:o.userData.fixedBoxes)
++          saved.push([o,o.material,o.geometry,o.layers.mask,o.visible,o.castShadow,o.count,o.instanceColor,o.instanceMatrix,...o.children])
+       })
+       function check(){
+         if(stationary.active.length)throw Error('Lingering inputs')
+-        for(const [o,m,g,mask,shown,...children] of saved){
++        if(clip?.active.length)throw Error('Lingering box selection')
++        for(const [o,m,g,mask,shown,casts,count,colours,poses,...children] of saved){
++          if(o.castShadow!==casts||o.count!==count||o.instanceColor!==colours||o.instanceMatrix!==poses)
++            throw Error('Unrestored instances '+o.name)
+           if(o.material!==m||o.geometry!==g||o.layers.mask!==mask||o.visible!==shown||
+              o.children.length!==children.length||children.some((v,i)=>v!==o.children[i]))
+             throw Error('Unrestored object '+o.name)
+@@ -72,9 +100,10 @@
+         const method=geometry||use?mirrors:undefined
+         if(buildings)w.staticBuildings.select=use?batch:()=>{}
+         if(inputs)w.stationary=use?stationary:undefined
++        if(boxes)clip.consider=use?selectBoxes:()=>{}
+         if(geometry){
+           // First pair renews the shadow map, second pair reuses it.
+-          r.shadowMap.needsUpdate=!!label&&w.atmosphere.sun.castShadow
++          r.shadowMap.needsUpdate=(!!label||refresh&&t>=stamp+8)&&w.atmosphere.sun.castShadow
+         }
+         const result={}
+         r.info.reset()
+@@ -86,12 +115,12 @@
+         }
+         water.update(r,scene,camera,t,quality,true,cameraFrustum,false,false,method)
+         if(water.reflectAmt.value>0)result.water=read('water',water.rt)
+-        if(inputs)check()
++        if(inputs||boxes)check()
+         if(!geometry&&!result.water&&!result.wet)throw Error('No mirrors in this view')
+         if(mirrors.enabled.value)throw Error('reflection flag survived its draw')
+         r.render(scene,camera)
+         result.display=read('display',null)
+-        if(inputs)check()
++        if(inputs||boxes)check()
+         if(geometry){
+           const map=w.atmosphere.sun.shadow.map
+           if(label&&map&&w.atmosphere.sun.castShadow)result.shadow=read('shadow',map)
+@@ -123,7 +152,8 @@
+       const begin=programs(),a=draw(stamp,true,'shared'),afterShared=programs()
+       const b=draw(stamp+2,false,'control'),afterControl=programs()
+       const c=draw(stamp+4,false),d=draw(stamp+6,true)
+-      // Warm programs, unchanged pose and reused shadows. Included in
++      // Warm programs, unchanged pose. Reuse shadows unless the timed
++      // draws explicitly request DRAW_REFRESH=1. Included in
+       // each interval: submission, drawing, and readback of all buffers.
+       const timings=[]
+       for(let i=0;i<rounds;i++){
+@@ -136,9 +166,9 @@
+             throw Error('timed '+id+' image changed')
+         }
+       }
+-      return {sizes,draws,timings,begin,checked:saved.length,applied,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
++      return {sizes,draws,timings,refresh,storage:storage(),begin,checked:saved.length,applied,afterShared,afterControl,final:programs(),difference:diff(b,a),repeat:diff(b,c),
+         second:diff(c,d),images}
+-    },{compare,rounds})
++    },{compare,rounds,refresh})
+     measurements[place]=result
+     for(const [name,image] of Object.entries(images))
+       await writeFile('artifacts/'+tag+'-'+place+'-'+name+'.png',Buffer.from(image,'base64'))
+@@ -152,6 +182,11 @@
+       assert.deepEqual(result.draws[0],result.draws[1],name+' refresh')
+       assert.deepEqual(result.draws[2],result.draws[3],name+' reuse')
+     }
++    if(compare==='boxes'){
++      assert.ok(result.checked)
++      for(const [a,b] of [[0,1],[3,2]])for(const k of [0,1])
++        assert.ok(result.draws[a][k]<=result.draws[b][k],name+' more work')
++    }
+     if(compare==='buildings'){
+       for(const [a,b] of [[0,1],[2,3]]){
+         assert.equal(result.draws[a][1],result.draws[b][1],name+' triangles')
+--- a/tests/staticBuildings.ts
++++ b/tests/staticBuildings.ts
+@@ -115,7 +115,80 @@
+   paint.dispose();glass.dispose()
+ }
+
++function stationaryBoxCheck(){
++  const paint=new T.MeshStandardMaterial({vertexColors:true})
++  const batch=new Batch({use:()=>paint} as unknown as Materials)
++  const scene=new T.Scene(),inputs=new StationaryInputs()
++  const camera=new T.OrthographicCamera(-5,5,5,-5,.1,60)
++  const place=(x:number)=>{
++    camera.position.x=x
++    camera.updateMatrixWorld()
++    return new T.Frustum().setFromProjectionMatrix(
++      new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
++  }
++  const sun=place(8)
++  for(let i=0;i<120;i++){
++    const x=[-18,0,4,8,21][i%5]
++    batch.box([x,1,-10-i/10],[.6,1,.9],0x121212+1503*i,i*.2,'metal')
++  }
++  // A diagonal bar crosses the frustum even though its centre is outside.
++  batch.beam([4.8,-1,-9],[14,2,-6],.1,.1,0x523508)
++  const root=batch.build('test')
++  scene.add(root)
++  scene.updateMatrixWorld(true)
++  const source=root.children[0] as T.InstancedMesh
++  const original=stream(source)
++  const main=original.filter((_,i)=>i%5===1||i%5===2||i===120)
++  const shadow=original.filter((_,i)=>i%5===3)
++  const saved=source.layers.mask
++  const check=()=>{
++    inputs.restore()
++    assert.equal(source.layers.mask,saved)
++    assert.equal(source.children.length,0)
++    assert.deepEqual(stream(source),original)
++    assert(source.castShadow)
++  }
++  place(0)
++  // Mirrors pass no frame. The scene must be left untouched.
++  inputs.select(scene,camera)
++  assert.equal(source.layers.mask,saved)
++  check()
++  inputs.select(scene,camera,sun,7)
++  const proxy=source.children[0] as T.InstancedMesh
++  assert.equal(source.layers.mask,0)
++  assert.equal(proxy.layers.mask,saved)
++  assert.equal(proxy.geometry,source.geometry)
++  assert.equal(proxy.material,source.material)
++  assert(proxy.receiveShadow&&proxy.castShadow)
++  assert.deepEqual(stream(proxy),[...main,...shadow])
++  const shadowFrame={info:{render:{frame:8}}} as T.WebGLRenderer
++  proxy.onBeforeShadow(shadowFrame,proxy,camera,camera,proxy.geometry,paint,null)
++  proxy.onBeforeRender(shadowFrame,scene,camera,proxy.geometry,paint,null!)
++  assert.deepEqual(stream(proxy),main)
++  check()
++  place(-18)
++  inputs.select(scene,camera,undefined,8)
++  assert.equal(source.layers.mask,saved)
++  check()
++  inputs.select(scene,camera,undefined,9)
++  assert.equal(source.children[0],proxy)
++  assert(!proxy.castShadow)
++  assert.deepEqual(stream(proxy),original.filter((_,i)=>i!==120&&i%5===0))
++  check()
++  place(-9)
++  inputs.select(scene,camera,undefined,10)
++  assert.equal(source.layers.mask,0)
++  assert.equal(source.children.length,0)
++  check()
++  let disposed=0
++  proxy.addEventListener('dispose',()=>disposed++)
++  release(root)
++  assert.equal(disposed,1)
++  paint.dispose()
++}
++
+ export function staticCheck(){
++  stationaryBoxCheck()
+   stationaryCheck()
+   const walls=new T.MeshStandardMaterial(),rail=new T.MeshStandardMaterial()
+   const glass=new T.MeshStandardMaterial({transparent:true})
