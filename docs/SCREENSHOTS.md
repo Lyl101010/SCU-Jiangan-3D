@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 第九次暂停，工作分支
+
+[远望网安学院](screenshots/2027-01-01/pause-research-court.webp) · [手机门前起步](screenshots/2027-01-01/pause-research-walk.webp) · [阳台夜景](screenshots/2027-01-01/pause-research-night.webp) · [贴近玻璃时的模糊](screenshots/2027-01-01/pause-research-close.webp)
+
+均为暂停前已生成的浏览器画面。新模型和第 42 张风景卡尚未发布。见[第九次交接](PAUSE-2027-01-01.md)。
+
 ## 2027 年 1 月 1 日 · 西园八舍院门
 
 | [阴天近看门柱](https://lyl101010.github.io/SCU-Jiangan-3D/?shot=westEightPhoto&weather=overcast) | [夜间从门口起步](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate) |

@@ -505,13 +505,20 @@ async function research(){
   const foot=await checkStart('sunny')
   await snap('start')
   assert.equal(await copyLink(true),walking)
-  await drive(true,()=>page.waitForFunction(([x,,z])=>{
+  const edge={x:-866.48,z:-391.7,dx:45.61,dz:-8.68,len:Math.hypot(45.61,8.68)}
+  await drive(true,()=>page.waitForFunction(({x,z,dx,dz,len})=>{
     const [a,,b]=window.__metrics().camera
-    return Math.hypot(a-x,b-z)>13.432
-  },foot.camera))
+    return ((b-z)*dx-(a-x)*dz)/len<.617
+  },edge))
   const onStep=await settled('','walk')
   const travel=Math.hypot(onStep.camera[0]-foot.camera[0],onStep.camera[2]-foot.camera[2])
-  near(travel,13.454,.043)
+  // With diagonal input the browser can present several frames between
+  // contact and key-up. Check the barrier normal and leaf actually hit.
+  const x=onStep.camera[0]-edge.x,z=onStep.camera[2]-edge.z
+  const across=(x*edge.dx+z*edge.dz)/edge.len-23.55
+  const outward=(z*edge.dx-x*edge.dz)/edge.len
+  near(outward,.615,.003)
+  assert.ok(across< -1.35&&across> -2.813,'left door '+across)
   near(onStep.camera[1],2.2,.026)
   await snap('step')
   if(mobile)await page.setViewportSize(size===portrait?landscape:portrait)
@@ -523,7 +530,7 @@ async function research(){
   await checkStart('night')
   await snap('night')
   assert.equal(await copyLink(true),walking+'&weather=night')
-  console.log('PASS research',device,'fov',first.fov,back.fov,'walk m',travel,'step',onStep.camera)
+  console.log('PASS research',device,'fov',first.fov,back.fov,'walk m',travel,'along and out',across,outward,'step',onStep.camera)
 }
 
 async function westEight(){
