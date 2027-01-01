@@ -1360,3 +1360,5 @@ D1002–D1003。[转角玻璃和遮阳片](docs/ARENA.md#d1002-复核玻璃亮�
 D1004。[游泳馆上层可开启窗](docs/ARENA.md#d1004-外推窗与远处的亮点)沿用[川大 2025 年近照](https://www.scu.edu.cn/info/1794/35390.htm)。保留 12 个自读点和单视图估计。两组近窗细撑可辨，另六处远光斑性质存疑。[2023 小图](https://www.scu.edu.cn/info/1203/27236.htm)无法确认详细开合。
 
 D1006。继续使用 D994 两图核对[两行馆名](docs/ARENA.md#d1006-两行馆名的位置和字形来源)。字形复用 D634 的云端 [Noto Sans CJK SC Bold 2.004](https://github.com/notofonts/noto-cjk/tree/main/Sans)，© 2014–2021 Adobe，[SIL OFL 1.1](public/licenses/font.txt)。新增五个汉字和三个大写字母的轮廓，其他字母与艺术学院共用，不分发原字体文件。
+
+D1008。沿用 D994 校方 [2025 年近照](https://www.scu.edu.cn/info/1794/35390.htm)和 [2023 年远照](https://www.scu.edu.cn/info/1203/27236.htm)。均可见左侧树列、树冠空隙、下部浅色树干，记录[分段统计](docs/ARENA.md#d1008-西侧树冠的参照范围)。拍摄间隔和道路尽端新建物会改变轮廓。树种、树距、高度、株数和涂白高度无现场测量。照片仅限内部校核。
