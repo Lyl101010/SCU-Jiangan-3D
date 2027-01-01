@@ -6,6 +6,10 @@ import { views } from '../src/core/views'
 import { frame } from '../src/model/api'
 import { Batch,release } from '../src/model/batch'
 import { westCourt,westCourtLamps,westCourtGateOwner } from '../src/model/westCourts'
+import { readFileSync } from 'node:fs'
+import type { Ground } from '../src/navigation/ground'
+import { specimenAt,specimenParts } from '../src/world/grove'
+import { plantRoots,crownScale,type Plant } from '../src/world/planting'
 import type { Materials } from '../src/world/materials'
 
 // Keep the eight left-hand anchors from the old fit. The right side
@@ -152,4 +156,55 @@ export function checkWestEntries(data:Campus){
     release(root)
   }
   mat.dispose()
+}
+
+/** The courtyard photograph places the crown, not its obscured root.
+ * Check the planting against the derived grass gap and actual branches. */
+export function checkWestEntryTree(data:Campus,ground:Ground,trees:Plant[]){
+  const plant=trees.find(([x,z])=>x===-738.3&&z===524.3)
+  assert(plant)
+  const [x,z,h,k]=plant
+  const y=plantRoots(data)(x,z)
+  assert.deepEqual([h,k,y],[7.1,4,0])
+  assert.equal(ground.at(x,z),null)
+  const gate=frame([-758.43,531.33],-76*Math.PI/180)
+  const {angle}=specimenAt(plant,y)
+  const geometry=specimenParts(JSON.parse(readFileSync('public/data/boughs.json','utf8'))[k],k)
+  const w=h*crownScale(x,z),c=w*Math.cos(angle),s=w*Math.sin(angle)
+  const camera=new T.PerspectiveCamera(views.westEightPhoto.fov,4/3,.1,800)
+  camera.position.fromArray(views.westEightPhoto.eye)
+  camera.lookAt(...views.westEightPhoto.aim)
+  camera.updateMatrixWorld()
+  const point=new T.Vector3()
+  let lowest=Infinity,foot=Infinity,top=Infinity,spans=0
+  const screen=new T.Box2()
+  for(const [part,g] of geometry.entries()){
+    const pos=g.getAttribute('position')
+    for(let i=0;i<pos.count;i++){
+      const a=pos.getX(i),b=pos.getZ(i),dx=c*a+s*b,dz=c*b-s*a
+      const [u,v]=gate.local([x+dx,z+dz])
+      const height=h*pos.getY(i)
+      // The two nearest building sides are at v=-24.74 and u=+3.05.
+      assert(v> -24.4&&u<2.7,'clear of the stepped wing')
+      if(Math.hypot(dx,dz)>.82)lowest=Math.min(lowest,height)
+      if(!part){foot=Math.min(foot,height);continue}
+      point.set(x+dx,y+height,z+dz).project(camera)
+      const px=540*(1+point.x),py=405*(1-point.y)
+      screen.expandByPoint(new T.Vector2(px,py))
+      top=Math.min(top,py)
+      if(px>=400&&px<=512&&py>208&&py<276)spans++
+    }
+    g.dispose()
+  }
+  // The lower rim of a tapered branch crosses the ground. No gap
+  // under the root and no low limb over either verge.
+  assert(foot<=0&&foot>-.06,'root should reach just below grade')
+  assert(lowest>2.19,'clear trunk at walk height')
+  assert(top>188&&top<229&&screen.min.x<411&&screen.max.x>498&&spans>60,'crown through the gate')
+  for(let j=0;j<16;j++){
+    const a=j*Math.PI/8
+    assert.notEqual(ground.at(x+.63*Math.cos(a),z+.63*Math.sin(a)),null)
+  }
+  console.log('West gate tree',spans,'leaf vertices, top row, foot and verge clearance',
+    [top,foot,lowest].map(v=>v.toFixed(2)))
 }

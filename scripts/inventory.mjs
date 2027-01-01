@@ -90,7 +90,7 @@ const buildings=scene.buildings.map(b=>{
     b.id==='w599571305'?'门厅桁架、弧窗分格、后墙及挑檐高度':
     b.id==='w604461377'?'各座分界、矮带用途、[内院](docs/MINGYUAN.md#明远楼后院的三排树)、后侧楼层与檐口、[连廊接口](docs/COLLEGES.md#与明远楼的接口)':
     b.id==='w599579631'?'[右柱与门扇](docs/WEST_COURTS.md#d1034--再看清右柱的两个边角)和[值班窗](src/model/westService.ts)按照片估计，开门角度、左翼楼角和立管位置待核':
-    b.id==='w599579632'?'[院门后侧](docs/WEST_COURTS.md#照片与楼角的差异)的楼角、窗列、空调与支架位置仍为估计':
+    b.id==='w599579632'?'[院门后侧](docs/WEST_COURTS.md#照片与楼角的差异)的楼角、窗列、空调、支架位置和[门内树位](docs/WEST_COURTS.md#d1038--从门上缘看进去)仍为估计':
     b.id==='w923118807'?'[门位和楼梯间](docs/EAST_PAIR_DOOR.md)、[窗组](docs/RESIDENCE.md#四舍和五舍的内凹窗)及[铺地](docs/RESIDENCE.md#东园四五舍入口铺地)依校方照片，窗深、左端轮廓与背面待核':
     b.id==='w923118700'?'[百叶及双板](docs/RESIDENCE.md#四舍和五舍的内凹窗)借鉴对楼，[庭院路口](docs/RESIDENCE.md#东园四五舍入口铺地)由照片推定，侧翼色带、背面与设备位置待核':
     b.id==='w604433995'?'[沿街低翼](docs/EAST_THIRD_WING.md)两处高窗参考校方旧照。[巷口树位与玻璃倒影](docs/EAST_THIRD_WING.md#d766--西北巷口)随步道校正。屋顶高度、侧墙、入口和铺面用途待核':

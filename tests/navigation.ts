@@ -60,7 +60,7 @@ import {checkArchGarden} from './archGarden'
 import {checkGateStone} from './gateStone'
 import {checkDataRequest} from './dataRequest'
 import {checkGarden} from './garden'
-import {checkWestEntries} from './westEntry'
+import {checkWestEntries,checkWestEntryTree} from './westEntry'
 import {checkWestLane} from './westLane'
 import {checkWestLow} from './westLow'
 import {checkWestWindows} from './westWindows'
@@ -140,6 +140,7 @@ await checkHallView(data,trees)
 await checkLibraryView(data,trees)
 if(process.env.COMPARE_LIBRARY==='1')compareWindows(data,trees)
 const ground=new Ground(data,[trees])
+checkWestEntryTree(data,ground,trees)
 checkFurniture(data,trees,ground)
 checkLaw(data,ground)
 checkWenWater(data,ground)
