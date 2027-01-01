@@ -90,3 +90,20 @@ node tests/views.mjs front libraryStairs 1072 710 medium --bare --fixed-time --r
 node tests/lake-facades.mjs stone library,libraryCourt,libraryEntry,libraryStairs,libraryTreads default medium 1024x682
 node tests/lake-facades.mjs moving libraryStairs,libraryStairs@rain,libraryStairs@night,libraryTreads default medium 512x341 --moving --retained
 ```
+
+## D1022 · 加上广场和邻楼再看一次
+
+| [斜看踏面](screenshots/2027-01-01/8fb41db-libraryTreads.webp) | [门厅夜景](screenshots/2027-01-01/8fb41db-libraryStairs-night.webp) | [雨天入口](screenshots/2027-01-01/8fb41db-libraryStairs-rain.webp) |
+| --- | --- | --- |
+| ![踏面](screenshots/2027-01-01/8fb41db-libraryTreads.webp) | ![夜间](screenshots/2027-01-01/8fb41db-libraryStairs-night.webp) | ![雨中](screenshots/2027-01-01/8fb41db-libraryStairs-rain.webp) |
+
+与 D1021 第一张同组。2027-01-01 02:08:46 至 02:12:20 UTC，生产版 8fb41db 五个固定画面全部通过视角、天气、季节、实际绘制和网页错误检查。顺序和复测命令如下。
+
+```sh
+node tests/views.mjs j1511full libraryStairs,library,libraryTreads,libraryStairs@night,libraryStairs@rain 1072 710 medium --bare --fixed-time --reduced-motion
+python scripts/geo/check_library_stairs.py --render artifacts/j1511full-library.png
+```
+
+用未压缩的正面截图与 D1015 同视口的 8a6820a 对比。三段的横向灰度标准差中位数从 3.91、4.02、3.95 变为 11.61、14.57、12.62。三处与 1702 读数的平均绝对差从 9.73 降至 0.97。亮度中位数从 116、115、117 变为 105、105、107，实景为 100、102、94。广场右端依然偏亮。夜间靠门的一侧比两端明亮，雨天石面、地砖和门前玻璃能分开辨认。近看还能看到错缝的规律性，现场尺度有待进一步证据。
+
+在隔离导出的源码依次执行构建、资源验证、登记表核对和 `npm test`，02:07:05 至 02:11:08 UTC 全部通过。生产文件共 7052266 字节，检查 7156 个导航样本、146 个建筑面、9105 株树。
