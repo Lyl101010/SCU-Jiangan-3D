@@ -24,6 +24,9 @@ import {eastTree} from '../model/eastCourtPlan'
 import {archCrown} from './archCrown'
 import {thinCrown} from './thinCrown'
 import {canalYaw} from '../model/canalPlan'
+import {swimLime,swimTree} from './swimRow'
+import {swimYaw} from '../model/swimPlan'
+import {swimCrown} from './swimCrown'
 import {archDistance,archLime,archTree} from '../model/archGardenPlan'
 import {canalLime} from '../model/canalGardenPlan'
 import {avenueTree,limeTone,walkRow} from '../model/qimingWalkPlan'
@@ -39,7 +42,7 @@ const limit=96
 const nearRadius=(level:Quality)=>level==='low'?19:level==='medium'?35:56
 // Enclose the whole area in which a high-detail tree could replace a
 // distant card. The arch, residences and avenue masks do not intersect.
-const nearArch=(x:number,z:number)=>x>378&&x<686&&z> -476&&z< -163
+const nearArch=(x:number,z:number)=>x>378&&x<686&&z> -476&&z< -138
 // The westernmost stem on the East Eight approach is at -16 m. Keep
 // it inside the loading window for the full 104 m high-tier radius.
 const nearEast=(x:number,z:number)=>x> -126&&x<375&&z> -688&&z< -366
@@ -140,6 +143,7 @@ export function lakeTreeParts([limbs,tips]:TreeShape){
 
 const vs=westTreeTest+walkRow+archLime+canalLime+hillLime+hedgeSpill+canopyLamps+`
 ${foliageColour}
+${swimLime}
 ${woodLight}
 #include <fog_pars_vertex>
 varying vec2 vImage;
@@ -192,6 +196,7 @@ void main(){
     // Keep the autumn colour of species four on the right-hand row.
     if(treeKind==10.&&archAcross(origin.xz)>0.)treeTint=treePalette(origin.xz,4.,0.,false);
     if(treeKind==9.)treeTint=autumn>.5?vec4(1.14,.865,.425,.95):vec4(.501,.707,.327,.86);
+    treeTint=poolTint(origin.xz,treeTint);
     float green=treeTint.a<0.?woodFill(color.g):color.g;
     vec3 leaf=mix(color,treeTint.rgb*green,abs(treeTint.a));
     // Skylight catches the tips. Keep deep overlapping branches in
@@ -228,7 +233,7 @@ void main(){
     float aspect=length(instanceMatrix[0].xyz)/length(instanceMatrix[1].xyz);
     bool bed=origin.y>.44&&westBed(origin.xz);
     trunkLight=vec2(ginkgo?.5+.5*dot(norm.xz,normalize(sun.xz)):bed?-2.:-1.,1.-max(night,clouds));
-    whiteFoot=bed?.49:ginkgo||hillAvenue(origin.xz)||canalAvenue(origin.xz)||archRow(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
+    whiteFoot=bed?.49:ginkgo||hillAvenue(origin.xz)||canalAvenue(origin.xz)||archRow(origin.xz)||swimRow(origin.xz)?whiteLine:origin.x<0.&&(aspect<.8||aspect>1.1)?${limeHeight}:-1.;
   #endif
   vec3 canopy=mix(vec3(1.),vec3(.048,.074,.153),night);
   if(dawn>.5)canopy=vec3(.489,.526,.665)+vec3(.953,.341,.035)*direct;
@@ -312,7 +317,7 @@ export function specimenAt(p:Plant,height:number):Specimen{
   // without moving the roots or shrinking either canopy.
   const river=(x===-590.4&&z===-9.2)||(x===-505.4&&z===10.3)
   const well=archTree(x,z)
-  const angle=well?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
+  const angle=swimTree(x,z)?.open?swimYaw:well?.sparse?canalYaw:x===-363.7&&z===56.3?2.6716:x===-362.3&&z===61.2?1.4149:rand()*6.2832+(river?.45:0)
   return {p,height,angle:lakeWidth(x,z)?lakeYaw(x,z):broadWidth(x,z)?broadYaw(x,z):cornerAngle(x,z)??angle,
     shade:new T.Color(s*(.84+.29*rand()),.937*s,s*(.89+.28*rand())),distance:0,
     weight:well?.tall?archDistance:eastTree(x,z)?.distance??0,arch:!!well?.tall}
@@ -339,6 +344,9 @@ export class Grove {
   private readonly archRow:Specimen[]=[]
   private readonly archFront:T.InstancedMesh[]=[]
   private makeArch?:()=>void
+  private readonly verge:Specimen[]=[]
+  private readonly vergeFront:T.InstancedMesh[]=[]
+  private makeVerge?:()=>void
   private activeFront=this.courtyardFront
   private readonly front:T.InstancedMesh[]=[]
   private readonly items:Specimen[]=[]
@@ -382,11 +390,11 @@ export class Grove {
         }
       })
       const bark=material(false),leaf=material(true)
-      // 6–7 are the lake, 8 the sparse gate tree, 9–10 the residences, 11 the tall gate trees.
+      // 6–7 are the lake, 8 the sparse gate tree, 9–10 the residences, 11 the tall gate trees, 12 the pool.
       const pair=(index:number,[limbs,tips]:TreeShape)=>{
-        const capacity=index===11?this.archRow.length:index===10?this.saplings.length:index===9?2:index===8?1:limit
-        const species=index===11?1:index>=8?4:index
-        const kind=index>=9?index-1:species
+        const capacity=index===12?1:index===11?this.archRow.length:index===10?this.saplings.length:index===9?2:index===8?1:limit
+        const species=index===12?5:index===11?1:index>=8?4:index
+        const kind=index===12?species:index>=9?index-1:species
         const [wood,sprigs]=index===6?lakeTreeParts([limbs,tips]):index===7?
           broadTreeParts([limbs,tips]):specimenParts([limbs,tips],species,kind)
         const meshes=[
@@ -412,6 +420,7 @@ export class Grove {
         if(avenueTree(x,z))this.row.push(item)
         if(item.p[3]===0&&bridgeTree(x,z))this.square.push(item)
         if(laneTree(x,z)?.raised)this.courtyard.push(item)
+        if(swimTree(x,z)?.open)this.verge.push(item)
         if(item.arch)this.archRow.push(item)
         else if(item.weight)this.saplings.push(item)
       }
@@ -445,6 +454,11 @@ export class Grove {
         share(11,this.archFront,this.archRow.length)
         this.makeArch=undefined
       }
+      if(this.verge.length)this.makeVerge=()=>{
+        pair(12,swimCrown())
+        share(12,this.vergeFront,1)
+        this.makeVerge=undefined
+      }
       this.state='ready'
       changed()
     }catch{
@@ -453,7 +467,8 @@ export class Grove {
     }
   }
   // The last two square trees can be close to the ginkgos. Pack both
-  // sets when crossing the plaza. The other walks are disjoint.
+  // sets when crossing the plaza. The pool corner and arch can also
+  // be visible together at high quality.
   private alongWalk(cam:T.PerspectiveCamera,level:Quality,frustum?:T.Frustum){
     const {x,y,z}=cam.position,c=this.region.value
     this.walking.visible=false
@@ -464,11 +479,13 @@ export class Grove {
     const parts=arch?this.archFront:east?this.eastFront:west?this.courtyardFront:this.front
     const central=parts===this.front
     const square=central&&this.square.length>0
-    if(!this.walking.parent||(!parts.length&&!square)||y>27||
+    const pool=arch&&this.vergeFront.length>0
+    if(!this.walking.parent||(!parts.length&&!square&&!pool)||y>27||
        (central&&(x< -218||x> -18||z<(square?91:188)||z>356))){c.w=0;return}
     if(this.activeFront!==parts){
       for(const m of this.activeFront)m.visible=false
       for(const m of this.squareFront)m.visible=false
+      for(const m of this.vergeFront)m.visible=false
       this.activeFront=parts
       c.w=0
     }
@@ -477,10 +494,11 @@ export class Grove {
     if(c.w!==-radius*radius||Math.abs(c.x-x)+Math.abs(c.y-y)+Math.abs(c.z-z)>=1.6){
       c.set(x,y,z,-radius*radius)
       this.packWalk(trees,parts,radius)
+      if(pool)this.packWalk(this.verge,this.vergeFront,radius)
       this.squareMask=-1
     }
     if(square)this.showSquare(walkRange.square[tier],frustum)
-    this.walkingCount=(parts[0]?.count??0)+(square?this.squareFront[0].count:0)
+    this.walkingCount=(parts[0]?.count??0)+(square?this.squareFront[0].count:0)+(pool?this.vergeFront[0].count:0)
     this.walking.visible=this.walkingCount>0
   }
   // The range centre stays still between small steps. The camera may
@@ -548,6 +566,7 @@ export class Grove {
     if(this.makeCourtyard&&y<74&&x> -902&&x< -748&&z>524&&z<680)this.makeCourtyard()
     if(this.makeEast&&y<74&&nearEast(x,z))this.makeEast()
     if(this.makeArch&&y<74&&nearArch(x,z))this.makeArch()
+    if(this.makeVerge&&y<74&&x>391&&x<514&&z> -260&&z< -138)this.makeVerge()
     const radius=nearRadius(level)
     if(fast){
       this.root.visible=false
@@ -614,7 +633,9 @@ export class Grove {
     for(const tree of near){
       if(tree.distance>=clip)break
       const [a,b,,k]=tree.p
-      const group=tree.arch?11:tree.weight?10:laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
+      const verge=tree===this.verge[0]
+      if(verge)this.makeVerge?.()
+      const group=verge?12:tree.arch?11:tree.weight?10:laneTree(a,b)?.raised?9:archTree(a,b)?.sparse?8:k===2&&lakeWidth(a,b)?6:k===1&&broadWidth(a,b)?7:k
       this.place(tree,this.meshes[group])
     }
     this.meshes.forEach(parts=>this.changedParts(parts))

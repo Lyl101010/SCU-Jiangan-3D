@@ -527,6 +527,8 @@ from geo.canal_wood import planting as thicken_wood
 thicken_wood(canopy,hedges,lights+benches,planting_areas,campus,shells,water,paths,green)
 from geo.canal_display import planting as display_trees, shadows as display_shadows
 display_trees(canopy,hedges,lights+benches,lawn)
+from geo.swim_row import planting as swim_trees
+spread.update(swim_trees(canopy,hedges,lights+benches,campus,shells,water,paths,areas))
 (OUT/'canopy.json').write_text(encode(canopy))
 from geo.canal_lane import lamp_row
 from prepare import ways

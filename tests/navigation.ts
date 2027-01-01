@@ -21,6 +21,7 @@ import {checkSportsMasts} from './sportsLamp'
 import {checkArena} from './arena'
 import {checkTrack} from './track'
 import {checkAquatic} from './aquatic'
+import {checkSwimRow} from './swimRow'
 import {checkQuay} from './quay'
 import {checkJingxing} from './jingxing'
 import {checkQiming} from './qiming'
@@ -185,6 +186,7 @@ checkApron(data)
 checkDriveSupport(data)
 await checkIslandRoutes(data,ground)
 checkAquatic(data,ground)
+checkSwimRow(data,ground,trees)
 checkWhiteBridge(data,ground)
 checkCanal(data,ground,trees)
 checkCanalWood(data,ground,trees)

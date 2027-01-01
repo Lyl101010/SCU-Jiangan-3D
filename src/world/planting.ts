@@ -13,6 +13,8 @@ import { loadMap } from '../core/assets'
 import { canopyLamps,type TreeLights } from './treeLight'
 import {canalLime,alleyTree} from '../model/canalGardenPlan'
 import {avenueTree,ginkgos,walkRow,walkProfile,limeTone} from '../model/qimingWalkPlan'
+import {swimTree,swimLime} from './swimRow'
+import {pavingLevel} from '../core/elevation'
 import {hillLime} from './hillLight'
 import { foliageColour,woodLight } from './foliage'
 import { broadHeight,broadView,broadWidth, clearFraction, lakeWidth, lakeView, limeHeight } from './libraryGrove'
@@ -33,7 +35,7 @@ export function hill(x:number,z:number) {
 export function canopyProfile(x:number,z:number){
   if(x<0)return eastTree(x,z)?.width??laneTree(x,z)?.sheet??avenueTree(x,z)?.width??lakeWidth(x,z)??broadWidth(x,z)??1
   if(alleyTree(x,z))return .72
-  return eastTree(x,z)?.width??archTree(x,z)?.width??officeProfile(x,z)??1
+  return eastTree(x,z)?.width??archTree(x,z)?.width??swimTree(x,z)?.width??officeProfile(x,z)??1
 }
 export function crownScale(x:number,z:number){
   // The clipped West canopy has its own full-width three-dimensional
@@ -45,6 +47,7 @@ export function specimenSeed(x:number,z:number){
   return Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)
 }
 export function plantBase(x:number,z:number){
+  if(swimTree(x,z))return pavingLevel.plaza
   const bed=eastTree(x,z)
   if(bed?.soil)return bed.soil
   const t=laneTree(x,z)
@@ -57,6 +60,7 @@ export function plantRoots(data:Campus){
 }
 const plantVs=westTreeTest+walkRow+archLime+canalLime+hillLime+canopyLamps+`
 ${foliageColour}
+${swimLime}
 attribute vec4 stem;
 attribute vec2 profile;
 attribute vec3 pigment;
@@ -70,20 +74,20 @@ uniform vec3 sun;
 uniform vec4 region;
 #include <fog_pars_vertex>
 void main(){
-  bool square=stem.w<0.;
+  bool square=stem.w==-1.,corner=stem.w==-2.;
   bool portal=stem.w>=20.;
   bool east=stem.w>=16.&&!portal;
   float weight=portal?${archDistance}:!east?1.:stem.w==16.?${eastDistance[0]}:stem.w==17.?${eastDistance[1]}:${eastDistance[2]};
   bool broad=stem.w>=12.&&stem.w<16.;
   bool tower=stem.w>=8.&&stem.w<12.;
-  float k=portal?stem.w-20.:east?4.:broad?1.:tower?2.:max(0.,stem.w);
+  float k=portal?stem.w-20.:east?4.:broad?1.:tower?2.:corner?5.:max(0.,stem.w);
   float h=stem.z;
   vec3 base=vec3(stem.x,profile.x,stem.y);
   // Keep the whole tree in the reflected view below the lake.
   vec3 test=base+vec3(0.,h*.47,0.)-region.xyz;
   bool avenue=k==4.&&ginkgoRow(stem.xy);
   bool bed=k==4.&&westBed(stem.xy);
-  float limit=(avenue||bed||east||portal)?abs(region.w):region.w;
+  float limit=(avenue||bed||east||portal||corner)?abs(region.w):region.w;
   if(square&&region.w<0.)
     limit=region.w==-${walkRange.avenue[0]**2}.0 ? ${walkRange.square[0]**2}.0 : ${walkRange.square[1]**2}.0;
   if(k<6.&&cameraPosition.y>-.5&&dot(test,test)*weight<limit){
@@ -103,7 +107,7 @@ void main(){
   float w=h*abs(profile.y)*(k==2.0?.433:k==3.0?1.15:k==4.0?.78:k>=6.?1.48:.965);
   // Use the original local height. Species 4 and 5 use the lower
   // half of the texture atlas, where a global UV would paint the crown.
-  float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy))?
+  float lime=k<6.&&(hillAvenue(stem.xy)||canalAvenue(stem.xy)||archRow(stem.xy)||swimRow(stem.xy))?
     max(.0001,uv.y*h/whiteLine):0.;
   raised.zw=vec2(0.);
   if(avenue){
@@ -112,6 +116,7 @@ void main(){
   }
   raised.xy=tower?vec2(h,stem.w-8.):broad?vec2(-h,stem.w-12.):vec2(0.,lime);
   treeTint=treePalette(stem.xy,tower?6.:(k<6.?k:7.),h,sun.x>.5&&sun.y>.55&&clouds<.1&&night<.01);
+  if(k<6.)treeTint=poolTint(stem.xy,treeTint);
   float y=bed?position.y*(1.+.067*(1.-top)):position.y;
   float swing=(.013+rain*.017)*h*y*y*sin(clock*1.58+stem.x*.82+stem.y);
   if(bed){raised.z=-1.;treeTint=vec4(.447,.576,.366,1.);}
@@ -423,8 +428,8 @@ export class Planting {
       if(this.lamps)bulbs.setXY(stems.length/4,...this.lamps.at(x,z))
       const side=k===1?broadView(x,z):undefined
       const bed=k===4?eastTree(x,z):undefined
-      // A negative slot identifies plaza broadleaves. They use species zero.
-      const slot=k===0&&bridgeTree(x,z)?-1:archTree(x,z)?.tall?20+k:bed?16+bed.band:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
+      // Negative slots for plaza broadleaves (0) and the pool corner (5).
+      const slot=k===0&&bridgeTree(x,z)?-1:k===5&&swimTree(x,z)?.open?-2:archTree(x,z)?.tall?20+k:bed?16+bed.band:side!==undefined?12+side:k===2&&lakeWidth(x,z)?8+lakeView(x,z):k
       stems.push(x,z,h,slot);heights.push(this.rootHeight(x,z),canopyProfile(x,z))
       const random=seeded(specimenSeed(x,z)+salt)
       const scale=.70+random()*.48

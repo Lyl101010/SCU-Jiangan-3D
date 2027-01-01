@@ -1,8 +1,9 @@
 import type {Point,Polygon,Ring} from '../core/types'
 import {pavingLevel} from '../core/elevation'
 import {seeded,type Triangles} from '../core/geometry'
-import {swimFrame,terrace,floor,lawn,type Bed} from './swimPlan'
+import {swimFrame,terrace,floor,lawn} from './swimPlan'
 import type {Model} from './api'
+import site from '../../data/aquatic-row.json'
 
 const {p,q,local}=swimFrame
 
@@ -10,7 +11,7 @@ const {p,q,local}=swimFrame
 // outside both views stay on the existing forecourt.
 export const serviceLane={
   left:-46.85,right:-40.62,corner:29.67,back:-30.03,top:.124,lip:.155,
-  planting:[-49.25,-47.005,-44,34] as Bed
+  planting:site.bed as [number,number,number,number]
 }
 const drive=serviceLane
 const cornerEnd=lawn[3]-.08

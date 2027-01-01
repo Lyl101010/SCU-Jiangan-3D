@@ -22,6 +22,11 @@ const script=await build({
     import {Triangles} from './src/core/geometry'
     import {swimDrive} from './src/model/swimDrive'
     import {swimFrame} from './src/model/swimPlan'
+    import {Planting,plantRoots} from './src/world/planting'
+    import {outdoorBulbs,TreeLights} from './src/world/treeLight'
+    import {Grove} from './src/world/grove'
+    import {swimTree} from './src/world/swimRow'
+    import {archTree,archDistance} from './src/model/archGardenPlan'
     import {swimLeaves} from './src/world/swimLeaves'
     import pool from './data/aquatic.json'
     import planting from './data/aquatic-plants.json'
@@ -50,7 +55,7 @@ const script=await build({
       if(tier!=='low')await m.detail(()=>{})
       const sprays=await loadMap('sprays.webp',true)
       sprays.anisotropy=2
-      let garden,street
+      let garden,street,row
       const addStreet=()=>{
         street=new T.Group()
         const strip=new Triangles(),lane=new Triangles(),lawn=new Triangles()
@@ -64,9 +69,50 @@ const script=await build({
         }
         scene.add(street)
       }
-      window.draw=shot=>{
+      window.testSwimWalk=async()=>{
+        const roots=plantRoots(data)
+        const group=plants.filter(([x,z])=>swimTree(x,z)?.open||archTree(x,z)?.tall)
+        if(group.length!==7)throw Error('Expected one corner and six gate trees')
+        const close=new Grove(m,group,roots)
+        const parent=new T.Group()
+        parent.add(close.walking,close.root)
+        const eye=new T.PerspectiveCamera()
+        eye.position.set(0,1.72,0)
+        await new Promise(done=>close.tick(eye,tier,false,done))
+        if(close.state!=='ready'||close.vergeFront.length)throw Error('Early pool allocation')
+        const [sx,sz]=group.find(([x,z])=>swimTree(x,z)?.open)
+        const gate=group.find(([x,z])=>archTree(x,z)?.tall)
+        let checks=0,together=0,pool=0
+        for(const quality of ['low','medium','high']){
+          for(const direction of [1,-1]){
+            for(let j=-45;j<=198;j++){
+              const t=(direction>0?j:153-j)/153
+              eye.position.set(sx+t*(gate[0]-sx),1.72,sz+t*(gate[1]-sz))
+              for(const fast of [true,false]){
+                close.tick(eye,quality,fast,()=>{})
+                const c=close.region.value
+                const wanted=group.filter(([x,z,h])=>{
+                  const d=(x-c.x)**2+(z-c.z)**2+(roots(x,z)+h*.47-c.y)**2
+                  return d*(archTree(x,z)?.tall?archDistance:1)<Math.abs(c.w)
+                })
+                const open=wanted.some(([x,z])=>swimTree(x,z)?.open)
+                const parts=fast?close.vergeFront:close.meshes[12]
+                if((parts?.[0].count||0)!==Number(open)||wanted.length!==close.count)
+                  throw Error('Corner and gate disagree '+[quality,j,fast,close.count,wanted.length])
+                if(open)pool++
+                if(open&&wanted.length>1)together++
+                checks++
+              }
+            }
+          }
+        }
+        if(!pool||!together)throw Error('Did not cross both areas')
+        return {checks,pool,together}
+      }
+      window.draw=async shot=>{
         const [name,weather='overcast']=shot.split('@')
-        const key=name.replace(/Street$/,''),apron=name!==key
+        const key=name.replace(/(?:Street|Row|Move)$/,''),apron=name!==key
+        const moving=name.endsWith('Move'),withRow=moving||name.endsWith('Row')
         if(apron&&!street)addStreet()
         if(street)street.visible=apron
         const canal=key==='gymCanal',hall=key.startsWith('gym')
@@ -115,6 +161,31 @@ const script=await build({
           }
         }
         eye.updateMatrixWorld()
+        if(withRow&&!row){
+          // Include both existing rows along the main campus street.
+          const base=plantRoots(data),bulbs=new TreeLights(outdoorBulbs(data),data)
+          const chosen=plants.filter(([x,z])=>{
+            const [u,v]=swimFrame.local([x,z])
+            return u> -76&&u< -46.96&&v> -57&&v<51
+          })
+          const close=new Grove(m,chosen,base,undefined,bulbs)
+          const trees=new Planting(m,atlas,await loadMap('crowns.webp',true),close.region,bulbs,base)
+          const group=new T.Group()
+          group.add(trees.forest(chosen),close.root,close.walking)
+          scene.add(group)
+          await new Promise(resolve=>close.tick(eye,tier,false,resolve))
+          if(close.state!=='ready')throw Error('Missing tree meshes')
+          row={group,close,trees}
+        }
+        if(row){
+          row.group.visible=withRow
+          if(withRow){
+            const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(
+              eye.projectionMatrix,eye.matrixWorldInverse))
+            row.close.tick(eye,tier,moving,()=>{},frustum)
+            row.trees.cull(eye,frustum,height,moving)
+          }
+        }
         objects[0].visible=hall
         objects[1].visible=!hall
         // Calibrated views retain the original bare shell for comparisons.
@@ -144,6 +215,12 @@ try{
   await page.addScriptTag({content:script.outputFiles[0].text})
   await page.evaluate(level=>window.calibrate(level),tier)
   for(const shot of shots.split(',')){
+    if(shot==='treeRange'){
+      const result=await page.evaluate(()=>window.testSwimWalk())
+      assert.equal(result.checks,2928)
+      console.log('Pool and gate tree ranges',result)
+      continue
+    }
     const {png,calls,triangles}=await page.evaluate(k=>window.draw(k),shot)
     assert.ok(calls>0&&triangles>0)
     await writeFile('artifacts/'+tag+'-'+shot+'.png',Buffer.from(png,'base64'))

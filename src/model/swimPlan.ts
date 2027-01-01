@@ -1,10 +1,11 @@
 import type { Point,Polygon } from '../core/types'
 import { frame } from './api'
+import site from '../../data/aquatic-row.json'
 
 // Estimated from the two SCU corner views. The OSM polygon is a sports
 // parcel. Its envelope is too large to use as the exterior wall.
-export const swimYaw=-.938
-export const swimFrame=frame([507.2,-178.39],swimYaw)
+export const swimYaw=site.yaw
+export const swimFrame=frame(site.origin as Point,swimYaw)
 export const floor=.094
 export const lower={left:-29.45,right:32.99,front:29.38,rear:-26.72,bay:4.46}
 export const terrace={u:39.3,v:29.90,base:floor+4.84,deck:floor+6.32}
