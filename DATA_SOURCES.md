@@ -1388,3 +1388,5 @@ D1058。沿用 D1054 校方横幅，仅保存[窗角及轮廓坐标](data/resear
 D1061。复用 D1054 网络空间安全学院横幅和 D1058 窗角。计算[六组采样统计](docs/RESEARCH.md#d1061--比较朝湖面的窗墙与腰线)。只记录颜色统计与取样方法，不用校方照片生成纹理。
 
 D1063。沿用 D1054、D1061 的横幅与校内参考，窗外树来自既有 `canopy.json`，叶片使用站内 `trees.webp`，建筑由 `layout.json` 投影。未复制照片、院徽或人物。主楼及西翼名称、地理面、层数、高度和可信度保持原等级。
+
+D1064。沿用[2026 年夏令营](https://ccs.scu.edu.cn/info/1012/2276.htm)第 1 图与[2025 年迎新](https://ccs.scu.edu.cn/info/1012/1798.htm)第 4 图，原图哈希及建筑像素点见 [research-porch.json](data/research-porch.json)。两机位、玻璃反射、柱深及平台按[净高约束估算](docs/RESEARCH.md)。只用建筑坐标，未收入人员图像及学院图标。

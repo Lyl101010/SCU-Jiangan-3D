@@ -1,0 +1,10 @@
+{
+  "centre": 23.55, "glass": 0.16, "step": 0.56, "landing": 3.89,
+  "pitch": 1.041, "shift": 0.31, "halfSpan": 4.9,
+  "sill": 1.695, "transom": 3.281,
+  "pillar": 0.867, "offset": 1.55, "course": 0.604,
+  "plaque": 0.443, "drop": 0.954, "height": 3.56, "depth": 4.54,
+  "frontRow": [-1.93, 0.72, 3.39],
+  "backRow": [-3.19, 1.71, 4.53],
+  "frontDepth": 3.29, "backDepth": 0.63
+}
