@@ -1088,3 +1088,14 @@ README 把原来的生活区一行分为三行，新增八舍步行和近景入�
 - 04:07:05–04:07:12，`node --use-env-proxy scripts/check-site.mjs` 读取[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/)。123 个文件全部返回 200，类型与解码后 SHA-256 均通过，合计 7,060,589 字节。
 - 04:07:12–04:07:15，同一命令加 `--guide`，118 个带参数的入口全部返回与本地相同的 HTML。含[夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)和[直接步行](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631&mode=walk&weather=overcast)。本项检查的是响应内容，交互与实际场景另用浏览器检查。
 - 首页 SHA-256 `0d79739a5035ea7fc2881ae93dcb6e252391d682d02d4ec38f958bef87f3f083`。
+
+## D1056 · 八舍正式站实走与同角度复核
+
+2027-01-01 04:11:11–04:21:02 UTC。[正式站](https://lyl101010.github.io/SCU-Jiangan-3D/) e22dffc，Linux 云端 Chromium 156、SwiftShader。桌面与触屏仿真有并行，耗时不纳入单独冷启动统计。
+
+- `smoke.mjs flat`、`mapDetail.mjs`、`mapPhone.mjs` 通过。覆盖平面图轮廓、点击、DPR 2 双指缩放、比例尺、横竖屏切换与复位。加载测试核对平面图的 4 个脚本、回退、白模、完整 3D 所用资源及两种模式下的旧链接，实时面数为 146。
+- `opening-paint.mjs` 录到桌面 2.190 秒和触屏视口 2.507 秒已有可辨认开场画面。此时仍在加载。两种视口的 `smoke.mjs --doorway` 完成搜索、入口、步行、转向、切天、地图、刷新及恢复。
+- `scenic.mjs` 的 eight 组两端各穿门两次。桌面在[夜景](https://lyl101010.github.io/SCU-Jiangan-3D/?scene=westEightGate)和[白天步行](https://lyl101010.github.io/SCU-Jiangan-3D/?place=w599579631&mode=walk&weather=overcast)分别前进 11.01、17.49 米。手机仿真分别前进 20.78、18.54 米。四次均到达门内。保留[桌面夜间院内](screenshots/2027-01-01/westEight-online.webp)和[手机白天起步](screenshots/2027-01-01/westEight-online-mobile.webp)。步行距离取实际位置变化，受输入时长影响。
+- `views.mjs` 使用 1080 × 810，均衡，固定时间、减少动画、隐藏界面。同轮正式站与 D1051 待发布包原始无损截图对比，westEightPhoto 晴和 westEightGate 夜全部 RGB 一致。westEightPhoto 雨、阴各有 1 个像素不同，均在 (82, 606)，单通道最大差 10、7。没有可见的成片差异。原始测试文件只在云端保存。
+
+本轮所有脚本正常结束。当前没有真实手机或独立显卡上的帧率数据。
