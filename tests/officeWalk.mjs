@@ -4,6 +4,7 @@ import {strict as assert} from 'node:assert'
 import {open,entry} from './browser.mjs'
 
 const [tag='officeWalk',weather='sunny',quality='medium',site='mingyuan']=process.argv.slice(2)
+const fromMap=process.argv.includes('--from-map')
 const qiming=site==='qiming',swim=site==='swim',gym=site==='gym'
 const place=gym?'w573621755':swim?'w1174250744':qiming?'w604436540':'w604461376'
 const {page,browser,errors}=await open({width:1072,height:710})
@@ -26,10 +27,30 @@ async function move(key,until) {
   return read()
 }
 try{
-  await page.goto(entry+'?mode=walk&place='+place+'&weather='+weather+'&quality='+quality,{waitUntil:'domcontentloaded'})
+  const next=entry+'?quality='+quality+'&weather='+weather+'&place='+place
+  if(fromMap){
+    await page.goto(next+'&flat=1',{waitUntil:'domcontentloaded'})
+    await page.waitForSelector('body[data-ready=fallback]')
+    await page.waitForSelector('#loader',{state:'hidden'})
+    const enter=page.locator('#openCampus')
+    assert.equal(await enter.getAttribute('href'),next)
+    assert.equal(await page.locator('body').getAttribute('data-place'),place)
+    await capture('plan')
+    await enter.click()
+  }else await page.goto(entry+'?mode=walk&place='+place+'&weather='+weather+'&quality='+quality,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('body[data-ready=campus]',{timeout:80000})
   await page.waitForSelector('#loader',{state:'hidden',timeout:80000})
   await stable()
+  if(fromMap){
+    const at=await read()
+    assert.equal(at.place,place)
+    assert.equal(at.weather,weather)
+    assert.equal(at.quality,quality)
+    await capture('place')
+    await page.click('#walkHere')
+    await page.waitForFunction(()=>window.__metrics().mode==='walk')
+    await stable()
+  }
   const begin=await read()
   assert.equal(begin.mode,'walk')
   assert.equal(begin.weather,weather)

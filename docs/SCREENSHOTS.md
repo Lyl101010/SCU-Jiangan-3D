@@ -1,5 +1,11 @@
 # 江安漫游 · 阶段截图
 
+## 2027 年 1 月 1 日 · 从平面图到泳馆前坪
+
+[二维地图中的西侧小路](screenshots/2027-01-01/be6487f-swim-plan.png) · [进入三维并选择步行](screenshots/2027-01-01/be6487f-swim-square.png) · [同一地点的地图链接](https://lyl101010.github.io/SCU-Jiangan-3D/?flat=1&place=w1174250744&weather=rain)
+
+be6487f，云端 Chromium 156、SwiftShader、DPR 1、1072 × 710，雨天均衡。通过浏览器进入三维，选中场馆、走上四级台阶再退回。截图保留实际界面。地图来自 © OpenStreetMap 贡献者和[项目补绘](../DATA_SOURCES.md)。
+
 ## 2027 年 1 月 1 日 · 未来游泳馆的转角和树冠
 
 [阴天](screenshots/2027-01-01/8b7fbcd-swimming-overcast.png) · [夜间](screenshots/2027-01-01/8b7fbcd-swimming-night.png) · [观察西侧的上层窗和新馆名](ARENA.md#d1007-西侧立体馆名) · [树列校核](ARENA.md#d1009-西路树列与通行)
