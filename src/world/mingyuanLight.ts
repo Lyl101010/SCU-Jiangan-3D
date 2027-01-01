@@ -3,6 +3,9 @@ import {linkGlass} from './skywayLight'
 import {officeFrame,officeOrigin,officeYaw,lobbyHeight,lampU,lampV,uplights} from '../model/mingyuanPlaza'
 import type {Plant} from './planting'
 
+// Keep the ground in the reflection continuous up to the last row of trees.
+const groveEnd=221
+
 /** Two shallow layers of reflected planting. Project the same tree atlas and
  * positions used by the scene, looking out from the entrance. Nearby trees
  * move faster than the background as the viewer walks past the doors. */
@@ -16,7 +19,7 @@ export function officeTrees(trees:Plant[],atlas:T.Texture){
     .map(([x,z,h,k])=>{
       const [u,v]=officeFrame.local([x,z])
       return {u,v,h,k}
-    }).filter(({u,v,k})=>k<6&&v>=18&&v<221&&Math.abs(u-7.7)<v*1.78+13)
+    }).filter(({u,v,k})=>k<6&&v>=18&&v<groveEnd&&Math.abs(u-7.7)<v*1.78+13)
     .sort((a,b)=>b.v-a.v)
   for(const near of [true,false]){
     const floor=near?128:256
@@ -142,10 +145,11 @@ vec3 officeWindows(vec3 rgb,vec3 pos,vec3 normalWorld,vec3 gaze,vec3 refl,
     float drive=smoothstep(-.222,-.012,r.y);
     sky=mix(vec3(.114,.117,.115)*(.61+.29*cloudsNear),sky,drive);
     if(foyer>.5){
-      // The lawn meets the roots in the far slice. Rays which hit the
-      // ground before the nearest trunks see the tiled square instead.
-      float ht=p.y+(132.-p.z)*slope.y;
-      float edge=smoothstep(-.93,.23,ht-.53*(haze-.5));
+      // The far atlas stands at 132 m. Trees continue beyond it.
+      // From the upper step, a ray reaching ground under the last row
+      // can pass well above the base of that plane.
+      float ht=p.y+(${groveEnd.toFixed(1)}-p.z)*slope.y;
+      float edge=smoothstep(.26,2.69,ht-.44*(haze-.5));
       vec3 garden=mix(vec3(.015,.048,.047),vec3(.039,.087,.078),cloudsNear);
       sky=mix(garden,sky,edge);
       sky=gardenLayer(sky,p,slope,132.,vec2(360.,45.),0.,farLod);
