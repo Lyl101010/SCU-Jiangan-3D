@@ -48,6 +48,45 @@ try{
     let start=0,last=0,n=0,current
     // Count only our isolated production build. Compare complete shader
     // sources within this page, with no extra synchronous WebGL queries.
+    // Optional local build with VITE_PROFILE=1. Tag each linked pair with
+    // what the app actually drew. Do not query any GL state or retain meshes.
+    Object.defineProperty(window,'profileScene',{configurable:true,set(world){
+      Object.defineProperty(window,'profileScene',{value:world})
+      const {renderer}=world
+      const before=renderer.renderBufferDirect
+      probe.buffers=[]
+      const size=renderer.setDrawingBufferSize
+      renderer.setDrawingBufferSize=function(w,h,r){
+        const start=performance.now()
+        const result=size.call(this,w,h,r)
+        probe.buffers.push({w,h,r,start,ms:performance.now()-start})
+        return result
+      }
+      renderer.renderBufferDirect=function(camera,scene,geometry,material,obj,group){
+        const r=renderer.info.render,was=r.calls,tri=r.triangles
+        const out=before.call(this,camera,scene,geometry,material,obj,group)
+        if(was!==r.calls&&current){
+          const original=world.motion.regular.get(obj)||material
+          const kind=original.userData.physicalArea||''
+          const name=original.name||obj.name||obj.parent?.name||material.type
+          const role=(kind?kind+'/':'')+name
+          current.owners??={}
+          current.owners[role]=(current.owners[role]||0)+r.triangles-tri
+          if(r.triangles===tri&&obj.isMesh){
+            const e=current.empty??=[]
+            const address=[]
+            for(let m=obj;m&&m!==scene;m=m.parent)address.push(m.name||m.type)
+            const matched=world.clipping?.groups.flatMap(g=>g.items.filter(it=>it.mesh===obj))??[]
+            e.push({role,address,pass:camera===world.camera?'main':'other',
+              count:obj.count,indices:geometry.index?.count,positions:geometry.attributes.position?.count,
+              drawRange:{...geometry.drawRange},visibility:obj.visible,
+              clip:matched.map(p=>[!!p.selection,!!p.patch]),flags:Object.keys(obj.userData)})
+          }
+          current.flags??=Object.keys(material.defines||{})
+        }
+        return out
+      }
+    }})
     const sources=new Map(),shaders=new WeakMap(),links=new WeakMap(),programs=new WeakMap()
     const source=api.shaderSource,attach=api.attachShader
     api.shaderSource=function(shader,code){
