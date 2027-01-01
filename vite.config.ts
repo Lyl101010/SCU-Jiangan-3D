@@ -84,7 +84,7 @@ export default defineConfig({
         if(/\/src\/world\/(?:roadPaint|frustumRuns|sampleCoverage|movingLandmarks|distance|(?:arch|east|west|thin)Crown)\.ts$/.test(id))return 'surfaces'
         if(/\/src\/world\/(?:water|foliage|canalPrint|islandRoad|summerSky|artLeaves|artStone|artGlass|hedgeLeaf|gateMasonry|labPaving|windowProfile|(?:east|link)Finish|(?:west|link)Glass|wingGlazing|(?:market|river|south|street|terrace|wing)Light)\.ts$/.test(id))return 'surfaces'
         if(!id.includes('/src/model/')||id.endsWith('/facade.ts'))return
-        return /\/(api|canalPlan|arenaPlan|swimPlan|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
+        return /\/(api|canalPlan|arenaPlan|swimSite|southGatePlan|axialPlan|westGatePlan|qimingArcade|auditoriumPlan)\.ts$/.test(id)?'plan':'buildings'
       },
     }},
   },

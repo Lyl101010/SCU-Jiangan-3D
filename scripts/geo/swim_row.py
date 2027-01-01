@@ -5,9 +5,11 @@ from pathlib import Path
 
 from shapely.geometry import Point, Polygon
 
-spec = json.loads((Path(__file__).resolve().parents[2]/'data/aquatic-row.json').read_text())
-origin = spec['origin']
-c, s = math.cos(spec['yaw']), math.sin(spec['yaw'])
+root = Path(__file__).resolve().parents[2]/'data'
+site = json.loads((root/'aquatic-site.json').read_text())
+spec = json.loads((root/'aquatic-row.json').read_text())
+origin = site['origin']
+c, s = math.cos(site['yaw']), math.sin(site['yaw'])
 
 
 def world(u, v):
@@ -17,7 +19,7 @@ def world(u, v):
 def planting(canopy, hedges, furniture, campus, shells, water, paths, areas):
     rings = next(a['plan'] for a in areas if a['id'] == 'swim-apron')
     apron = Polygon(rings[0], rings[1:])
-    a, b, lo, hi = spec['bed']
+    a, b, lo, hi = site['bed']
     lawn = Polygon([world(a, lo), world(b, lo), world(b, hi), world(a, hi)])
     assert apron.contains(lawn)
     widths, checks = {}, []

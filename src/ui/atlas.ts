@@ -4,6 +4,7 @@ import {poolIds} from '../core/elevation'
 import {exposed,inside} from '../core/polygon'
 import {canalSite} from '../model/canalPlan'
 import {gatePlans} from './gatePlan'
+import {swimStreet} from '../model/swimSite'
 
 export const extent=[2580,1670]
 const cacheScale=.7
@@ -55,6 +56,12 @@ export class Atlas {
       const id=poolIds.includes(a.id)?'w604526845':
         a.deck?.way==='w681334498'||a.id==='canal-shoulder'?'corridor-bridge':a.id
       this.shapes.push({...path(exposed(a)),kind,id,fill:groundColor(a.id,kind)})
+      if(id==='swim-apron'){
+        // The broad road outline would swallow the narrow planting strip.
+        const {street,bed}=swimStreet(a.plan)
+        this.shapes.push({...path([street]),kind:'lane',id,fill:mapColors.road},
+          {...path([bed]),kind:'grass',id,fill:mapColors.grass})
+      }
     }
     for(const crossing of canalSite(data)){
       this.shapes.push({...path(crossing.plan),kind:'crossing',fill:mapColors.bridge,

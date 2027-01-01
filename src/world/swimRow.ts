@@ -1,5 +1,5 @@
 import spec from '../../data/aquatic-row.json'
-import {swimFrame,swimYaw} from '../model/swimPlan'
+import {serviceLane,swimFrame,swimYaw} from '../model/swimSite'
 
 // Width is relative to the shared tree. Both tiers use decimetre roots.
 export const swimTrees=spec.row.map(([u,v,h,kind,width],i)=>{
@@ -12,7 +12,7 @@ export function swimTree(x:number,z:number){
 }
 
 // The grassy strip stops short of both ends of the forecourt.
-const [a,b,c,d]=spec.bed
+const [a,b,c,d]=serviceLane.planting
 const middle=swimFrame.q((a+b)/2,(c+d)/2)
 const vector=(x:number,y:number)=>'vec2('+x.toFixed(6)+','+y.toFixed(6)+')'
 export const swimLime=/* glsl */`

@@ -63,6 +63,24 @@ try{
   await openPlace('w599647565',2)
   await openPlace('w291753949',2)
   await openPlace('culture-walk',3)
+  await openPlace('w1174250744')
+  const pool=[507.20,-178.39]
+  // Ground positions in metres across the west entrance. Test the large
+  // map at its capped zoom, independently of the 3D material programs.
+  const west=(u,v)=>[pool[0]+Math.cos(-.938)*u+Math.sin(-.938)*v,
+                     pool[1]-Math.sin(-.938)*u+Math.cos(-.938)*v]
+  const checks=[12,20,28].flatMap(v=>[-50.3,-48.13,-45.9,-41.1,-39.95].map(u=>west(u,v)))
+  const street=await sample(pool,checks)
+  const plaza=[241,222,193],grass=[195,223,178],road=[255,254,250]
+  for(let i=0;i<street.length;i+=5)
+    assert.deepEqual(street.slice(i,i+5),[plaza,grass,road,road,plaza])
+  await page.click('#closeInfo')
+  await shot('pool-road')
+  await click(pool,west(-43,24))
+  assert.notEqual(await choice(),'w1174250744')
+  await click(pool,west(-32,24))
+  assert.equal(await choice(),'w1174250744')
+  console.log('Pool lane',street.length,'samples, roadway and hall clicks')
   await openPlace('long')
   const bridge=[-300,228.8]
   const deck=await sample(bridge,[[-280,216],[-280,224],[-280,232],[-308,231]])

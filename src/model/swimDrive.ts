@@ -1,28 +1,14 @@
-import type {Point,Polygon,Ring} from '../core/types'
+import type {Point,Polygon} from '../core/types'
 import {pavingLevel} from '../core/elevation'
 import {seeded,type Triangles} from '../core/geometry'
 import {swimFrame,terrace,floor,lawn} from './swimPlan'
 import type {Model} from './api'
-import site from '../../data/aquatic-row.json'
+import {asphaltEdge,serviceLane,swimStreet} from './swimSite'
+export {asphaltEdge,serviceLane} from './swimSite'
 
 const {p,q,local}=swimFrame
-
-// Estimated in the frame fitted to the two SCU photographs. The ends
-// outside both views stay on the existing forecourt.
-export const serviceLane={
-  left:-46.85,right:-40.62,corner:29.67,back:-30.03,top:.124,lip:.155,
-  planting:site.bed as [number,number,number,number]
-}
 const drive=serviceLane
 const cornerEnd=lawn[3]-.08
-
-// The visible asphalt edge continues past the turn into the square.
-// A small taper between the observed corner and foreground reconciles
-// the two views. Outside that span, retain the street direction.
-const end=drive.corner+10,inset=.36
-export function asphaltEdge(v:number){
-  return drive.right-inset*Math.min(1,Math.max(0,(v-drive.corner)/(end-drive.corner)))
-}
 
 // The inside of this strip meets the slab until the last corner,
 // then the curb turns towards the front edge of the planted bed.
@@ -52,37 +38,9 @@ export function poolStreetLevel(x:number,z:number){
   return 0
 }
 
-/** Intersect the two straight road edges with the actual plaza boundary.
- * Both ends connect to existing surfaces. The pavilion cutout is to
- * the right of the road. The left strip has a new opening for the grass. */
-function cut(ring:Ring,edge:number,side:number){
-  const out:Ring=[],crossings:number[]=[]
-  let [u,v]=local(ring[ring.length-1])
-  for(const point of ring){
-    const [x,z]=local(point)
-    if((u<edge)!==(x<edge)){
-      // Both intersection segments lie entirely beyond the taper.
-      const across=side===1?asphaltEdge(Math.min(v,z)):edge
-      const t=v+(z-v)*(across-u)/(x-u)
-      out.push(q(across,t))
-      if(side===1&&x<edge){
-        const turn=[drive.corner,end].map(s=>q(asphaltEdge(s),s))
-        out.push(...(t<drive.corner?turn:turn.reverse()))
-      }
-      crossings.push(t)
-    }
-    if((x-edge)*side>=0)out.push(point)
-    u=x
-    v=z
-  }
-  const range=crossings.sort((a,b)=>a-b)
-  return {out,range}
-}
-
 export function swimDrive(apron:Polygon,slabs:Triangles,road:Triangles,grass:Triangles){
-  const {left,right,planting:[a,b,c,d]}=drive
-  const l=cut(apron[0],left,-1),r=cut(apron[0],right,1)
-  const bed=[q(a,c),q(b,c),q(b,d),q(a,d)]
+  const {left,right}=drive
+  const {l,r,bed,stops}=swimStreet(apron)
   const y=pavingLevel.plaza
   slabs.face([r.out,...apron.slice(1)],y,0xffffff)
   slabs.face([l.out,bed],y,0xf7f3ec)
@@ -93,7 +51,6 @@ export function swimDrive(apron:Polygon,slabs:Triangles,road:Triangles,grass:Tri
   const random=seeded(6941)
   const lanes=[0,.115,.45,1.64,3.17,4.72,5.78,6.11,right-left]
   const start=road.positions.length/3,n=lanes.length
-  const stops=[r.range[0],drive.corner,end,r.range[1]]
   const rows:number[]=[stops[0]]
   for(let k=1;k<stops.length;k++){
     const a=stops[k-1],b=stops[k]

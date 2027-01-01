@@ -8,6 +8,7 @@ import {Triangles,signedArea,inside} from '../src/core/geometry'
 import {pavingLevel} from '../src/core/elevation'
 import {asphaltEdge,driveEdge,poolStreetLevel,serviceLane,swimDrive} from '../src/model/swimDrive'
 import {swimFrame,floor,lawn} from '../src/model/swimPlan'
+import {swimStreet} from '../src/model/swimSite'
 
 const {q,p}=swimFrame
 const {right,left,top,corner,lip,planting}=serviceLane
@@ -48,6 +49,9 @@ export function checkSwimStreet(data:Campus,ground:Ground,pixel:(ref:Ref,p:Vec)=
   }
   const original=apron.reduce((s,r,i)=>s+(i?-1:1)*Math.abs(signedArea(r)),0)
   const patches=[slabs,road,grass].map(area)
+  const {street,bed}=swimStreet(apron)
+  assert(Math.abs(Math.abs(signedArea(street))-patches[1])<.00001)
+  assert(Math.abs(Math.abs(signedArea(bed))-patches[2])<.00001)
   assert(Math.abs(original-patches.reduce((a,b)=>a+b))<.00001)
   console.log('Swim plaza m²',original.toFixed(2),'stone, asphalt, verge',patches.map(a=>a.toFixed(2)))
   const mat=new T.MeshBasicMaterial()
@@ -57,6 +61,8 @@ export function checkSwimStreet(data:Campus,ground:Ground,pixel:(ref:Ref,p:Vec)=
   for(let v=-47.03;v<50;v+=.49){
     const finish=asphaltEdge(v)
     const edge=(u:number,index:number)=>{
+      assert.equal(inside(q(u,v),[street]),index===1,'road disagrees with 2D map')
+      assert.equal(inside(q(u,v),[bed]),index===2,'grass disagrees with 2D map')
       ray.set(new T.Vector3(...p(u,.25,v)),down)
       const hits=ray.intersectObjects(meshes)
       assert.equal(hits.length,1,'Gap or overlap '+u+' '+v)

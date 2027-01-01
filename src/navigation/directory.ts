@@ -3,7 +3,7 @@ import type { Building, Campus, Category, Point, Polygon, Ring } from '../core/t
 import {footprint} from '../core/buildingPlan'
 import { hasCourtGate } from '../model/westGatePlan'
 import { gymApproach,gymTarget } from '../model/arenaPlan'
-import { swimApproach,swimTarget } from '../model/swimPlan'
+import { swimApproach,swimTarget } from '../model/swimSite'
 import { panel } from '../model/auditoriumPlan'
 import { qimingFrame,midDoor } from '../model/qimingArcade'
 import {canalAxis,canalSite,deckTop} from '../model/canalPlan'

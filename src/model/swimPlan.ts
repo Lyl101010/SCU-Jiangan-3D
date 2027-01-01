@@ -1,13 +1,11 @@
 import type { Point,Polygon } from '../core/types'
 import { frame } from './api'
-import site from '../../data/aquatic-row.json'
+import {doorAxis,lower,swimFrame,swimYaw} from './swimSite'
+export {lower,swimApproach,swimFrame,swimTarget,swimYaw} from './swimSite'
 
 // Estimated from the two SCU corner views. The OSM polygon is a sports
 // parcel. Its envelope is too large to use as the exterior wall.
-export const swimYaw=site.yaw
-export const swimFrame=frame(site.origin as Point,swimYaw)
 export const floor=.094
-export const lower={left:-29.45,right:32.99,front:29.38,rear:-26.72,bay:4.46}
 export const terrace={u:39.3,v:29.90,base:floor+4.84,deck:floor+6.32}
 export const roof={u:37.45,v:29.65,x:34,z:26.25}
 // Pairs of top and cut-back edges in the two SCU views. The far side
@@ -30,7 +28,7 @@ export const sideSlots=[
 export const entrances=[
   [31.98,7.42], [32.09,5.90], [33.23,6.04], [33.91,6.68]
 ].map(([foot,width],i)=>({
-  x:lower.left+(7+2*i)*lower.bay,half:width/2+.108,foot,
+  x:doorAxis(i),half:width/2+.108,foot,
   rails:i===1?[-width/2,0,width/2]:[-width/2,width/2],
   count:4,run:.31,rise:.116
 }))
@@ -172,7 +170,3 @@ export function swimHeight(x:number,z:number){
   if(Math.abs(u)<=terrace.u+.13&&Math.abs(v)<=terrace.v+.13)return floor
   return 0
 }
-
-/** Open western colonnade and the main stairs share the same datum. */
-export const swimApproach:Point=swimFrame.q(entry.x-2.05,47.3)
-export const swimTarget:Point=swimFrame.q(entry.x-2.05,lower.front)
