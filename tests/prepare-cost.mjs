@@ -111,7 +111,7 @@ try{
     '128x128':'eastPanel',
     '256x256':'asphalt brick courtPaving fanPanel hedge inlayPaving mosaic paving plaster road roof stone towerScreen wood',
     '512x512':'archPaving artStone ashlar courtVent eastPaving facingPanel galleryTile gateAshlar grass knowledgePaving labPaving '+
-      'marketPaving officePaving quayStone residencePaving residenceTile southPaving swimPaving westBlock westYard youthPaving',
+      'marketPaving officePaving quayStone residencePaving residenceTile southPaving stairStone swimPaving westBlock westYard youthPaving',
     '512x256':'labRoof',
     '768x512':'artLeaf',
     '1024x1024':'arenaPaving',

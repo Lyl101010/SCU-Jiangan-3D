@@ -3346,3 +3346,28 @@ DRAW_ROUNDS=2 node tests/mirror-programs.mjs j1519repeat gymPass,swimPorch,westE
 j1526 入口最小，但 Three.js 的文件名也变化。j1528 相比 j1526 完整请求估计增加 376 字节，变名部分减少约 266 kB。保留原 Three.js、平面图、几何工具、通用材质、启明楼及界面文件。变化的是 index、buildings、arts-labs 和 start。二维路径仍为 4 段、80486 字节。各次试验也存在少量光照差异，表中比较完整结果，不能把每一个字节差都归为分包效果。保留原 680 kB 告警。
 
 03:19:16 至 03:20:40 UTC，j1526 验证 D1042 的四处走动铺砖。第一对平均绝对差 6.56 / 6.26 / 5.58 / 6.42，前行后 7.17 / 7.27 / 7.01 / 7.35。首对井盖上方矩形 (352,577) 至 (481,629) RGB 均值分别为 145,138,129 和 143,137,129。走动时只表现外圈、中盘和盘心，停稳后有完整纹路。粗模的出口牌和学生社区字面与精细模型共用，均有位置检查。
+
+## D1047 · 开始操作之前的网页和图形工作
+
+2027-01-01 UTC。云端 Linux、Chromium 156、4 核配额、SwiftShader、均衡。首帧样本使用 D1045 的生产文件，从本机 Playwright 拦截读取，按桌面、竖屏顺序各开一次新浏览器。03:39:05 至 03:39:46。保留计时探针，所以不用于正式站性能比较。两次都没有 KHR_parallel_shader_compile。
+
+| 初始视口，DPR 1 | 程序数 / 无绘制 | 绘制 / 三角形 | 首次提交 | 加载层消失 | 首个 GL 栅栏完成 | getProgramInfoLog | texSubImage2D |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 桌面 1280 × 800 | 41 / 0 | 144 / 113146 | 12492 | 18101 | 20062 | 3473 | 948 |
+| 竖屏 390 × 844 | 38 / 0 | 105 / 44494 | 10325 | 13975 | 15754 | 4170 | 658 |
+
+后三个里程碑和两项 API 累计用时均为毫秒。前者从导航开始计，后者含驱动排队，不能相加当成独立的耗时。两次均有 25 次纹理上传，3072 宽的 ground.webp 对应的调用各 718 和 387 毫秒。两次都有一对不同顶点输入使用同样的片段程序。每个程序都有实际绘制。详见 [startup.mjs](../tests/startup.mjs)。
+
+另在代码相同的非压缩版（e9f2649）上用 Chrome Profiler 采样，03:40:00 至 03:40:20。桌面样本 16033 毫秒。空闲约 5451 毫秒，Three.js 的 onFirstUse 约 3483 毫秒、上传纹理 1132 毫秒、调用 setDrawingBufferSize 1064 毫秒、getExtension 803 毫秒。场景初始化栈含子调用约 2036 毫秒，地面栈约 671 毫秒。采样包含前面提交的图形指令的等待，无法归因于单个程序或一次画布改型。优先检查可复用的输入组合和有无重复准备。不要删除图形编译错误检查。
+
+[准备阶段检查](../tests/prepare-cost.mjs) 首次发现预期清单漏列了 8fb41db 新增的 stairStone。核对 materials.ts 的 512 方形贴图定义及实物后加入检查表。03:40:24 至 03:40:41 用 j1531 分别强制和按需绘制。该副本另有西园阴影试改，此项只执行初始化，不绘制三维帧。131 组地标，初始化时绘制 34 和 0 项。两次最后比对的 41 个条目全部相同，包括图像摘要、大小、采样、旋转、偏移和纹理矩阵，保留西园的共用贴图。到准备完成各 2622 和 2080 毫秒，渲染器创建本身有波动，不能把两者的差当作网站提速。
+
+```sh
+node tests/startup.mjs firstD desktop medium probe dist --first
+node tests/startup.mjs firstM mobile medium probe dist --first
+node tests/prepare-cost.mjs eager --eager
+node tests/prepare-cost.mjs lazy eager
+# 在另一独立源码目录中运行以下两行，保留生产包
+node_modules/.bin/vite build --minify false
+node tests/boot-cost.mjs startCPU
+```
