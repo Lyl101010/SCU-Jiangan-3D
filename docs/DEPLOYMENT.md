@@ -998,3 +998,11 @@ node tests/views.mjs confirm overview,library,bridge,qiming,westEightGate,gate,s
 2027-01-01 UTC。Git 推送后，main 和 resume/jiang-an 均指向 [8b8b122](https://github.com/Lyl101010/SCU-Jiangan-3D/commit/8b8b1222c2bd09141dd111e0250315408c491e6f)。[GitHub Actions 53075561347](https://github.com/Lyl101010/SCU-Jiangan-3D/actions/runs/53075561347) 从 02:24:54 到 02:27:21 完成检查、测试、生产构建和发布。
 
 02:27:27 至 02:27:34 用 [check-site.mjs](../scripts/check-site.mjs) 先后检查[正式网址](https://lyl101010.github.io/SCU-Jiangan-3D/)和 `--guide`。与 D1026 的干净产物逐字节比较，123/123 个文件一致，解码后 7052880 字节。README 和 [导览](SCENIC.md) 中 116/116 个不同站内地址都取回预期文件，入口 HTML 的 SHA-256 为 `d8eea5629bd6870db0379ba43e61e277f65ca587773c4ded9d5529d1293cc30a`。此处核实网络资源，链接能否进入正确位置、视角和天气另用浏览器复查。
+
+### D1030 · 8b8b122 的公开地图与开场
+
+2027-01-01 02:32:50 至 02:35:00 UTC。直接访问 [Pages](https://lyl101010.github.io/SCU-Jiangan-3D/)，Chromium 156。 [平面图](../tests/smoke.mjs)入口、[桌面地图](../tests/mapDetail.mjs)和 [390 × 844 DPR 2 触屏地图](../tests/mapPhone.mjs)通过。泳馆旁车道的 15 个样点及道路和楼体的点击、长桥与岸边水面、两个院落及翼楼、比例尺、双指缩放、横竖屏切换、复位均符合预期。
+
+[条件加载](../tests/loading.mjs)检查了地图脚本 4 份共 80486 个解码字节，地图与白模各 1 份带版本号的数据资源，南区步行 22 份。原南区学生宿舍旧链接在平面和三维都对应现有入口 B，建筑面数字为 146。未见脚本或资源错误。
+
+02:35:00 至 02:35:49 同一正式站上记录[开场画面](../tests/opening-paint.mjs)。桌面 1136 × 720 流畅，前 6 帧样本中首次匹配横长桥图在第 2101 毫秒，偏差 3.26。390 × 844 手机视口默认画质，5 帧样本中首次匹配竖长桥图在第 1852 毫秒，偏差 6.10。两端各请求适合当前屏幕的一张开场图，均早于三维就绪。这里用浏览器合成画面与对应参考图比较，录制和并行操作会影响时间。冷启动看 [D1029](PERFORMANCE.md#d1029--8b8b122-正式站冷启动)。
